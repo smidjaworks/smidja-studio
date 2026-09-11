@@ -1,0 +1,182 @@
+# sprite-packer
+
+Pack a folder of images into a sprite sheet. Point it at a directory, get back
+one PNG plus a `.json` atlas recording where every frame landed and what it came
+from.
+
+The end of the chain that starts at `frame-extractor` — pull the frames out of a
+capture, thin them to the unique ones with `frame-picker`, then pack those into
+a sheet:
+
+```powershell
+uv run --project ../frame-extractor extract-frames run.mp4
+uv run --project ../frame-picker pick-frames frames/run --unique
+uv run pack-sprites picked/run
+```
+
+## Setup
+
+```powershell
+uv sync
+```
+
+Pillow is the only dependency.
+
+## Usage
+
+```powershell
+uv run pack-sprites frames/run
+```
+
+Writes `sheets/run.png` and `sheets/run.json`. Some common variations:
+
+```powershell
+# A single horizontal strip, 2px between frames
+uv run pack-sprites frames/run -c 12 --padding 2
+
+# What would this look like? Writes nothing.
+uv run pack-sprites frames/run --dry-run
+
+# Icons of assorted sizes, packed tight and rounded to a power of two
+uv run pack-sprites icons --layout packed --trim --pot -o out/icons.png
+```
+
+## Choosing a layout
+
+`--layout` picks between two genuinely different arrangements.
+
+**`grid` (the default) puts every frame on the same lattice.** Cells are the
+size of the largest source image unless `--cell` says otherwise, and smaller
+frames are centred in them. The sheet is then fully described by three numbers —
+columns, rows, cell size — so an engine can slice it without reading the atlas
+at all. This is what Godot's `AnimatedSprite2D`, Unity's grid slicer, and
+`hframes`/`vframes` all expect.
+
+**`packed` sorts frames tallest-first onto shelves**, wrapping at `--max-width`.
+Nothing lines up, so the atlas is the only way to find a frame — but on
+mismatched sizes it is dramatically smaller. One 64×64 icon plus eight 8×8 ones:
+
+| layout | sheet | used by frames |
+|---|---|---|
+| `grid` | 192×192 | 12% |
+| `packed` | 128×64 | 56% |
+
+For animation frames, which are usually all one size, the grid wastes nothing
+and you should keep it. For an atlas of odds and ends, use `packed`.
+
+The summary line reports how much of the sheet the frames actually claim, and
+says so when a grid is mostly empty cells.
+
+## Trimming
+
+`--trim` crops each frame's transparent border before packing, and the atlas
+records the original size and the offset that was cropped away.
+
+In grid mode the frames stay **registered**: each one is drawn back at the
+offset it was cropped from, so a sprite that moves around inside its canvas
+still animates smoothly. Trimming a grid therefore saves no space by itself —
+the cells are still the size of the source canvas — it only shrinks what the
+atlas claims per frame. `--trim --layout packed` is where it pays off:
+
+| | sheet |
+|---|---|
+| grid | 96×64 |
+| grid + `--trim` | 96×64 |
+| packed + `--trim` | 48×8 |
+
+(Six frames of an 8×8 dot wandering around a 32×32 canvas.)
+
+Trimming judges emptiness by the alpha channel alone, so a transparent *white*
+border is cropped and an opaque black one is kept.
+
+## Frame order
+
+Frames are laid out in **natural** order by default: `frame_2` comes before
+`frame_10`, where plain lexicographic sorting would not. `--sort name` gives
+that plain order, `--sort mtime` uses modification time, and `--sort none`
+takes the directory as it comes.
+
+## Options
+
+| flag | default | |
+|---|---|---|
+| `input` | — | folder of images |
+| `-o, --output` | `sheets/<folder>.png` | output sheet |
+| `--layout` | `grid` | `grid` or `packed` |
+| `-c, --columns` | near-square | grid columns |
+| `-r, --rows` | derived | grid rows |
+| `--cell` | largest image | force cell size, as `WxH` |
+| `-p, --padding` | `0` | gap between sprites |
+| `-m, --margin` | `0` | border around the sheet |
+| `--trim` | off | crop transparent borders |
+| `--max-width` | `2048` | wrap width, packed layout |
+| `--pot` | off | round the sheet up to a power of two |
+| `--square` | off | make the sheet square |
+| `--background` | transparent | `none`, `#rrggbb[aa]`, a colour name, or `r,g,b[,a]` |
+| `--sort` | `natural` | `natural`, `name`, `mtime`, `none` |
+| `--recursive` | off | include subfolders |
+| `--atlas` | `<sheet>.json` | atlas path |
+| `--no-atlas` | off | write the sheet only |
+| `--dry-run` | off | report the sheet, write nothing |
+| `--force` | off | overwrite an existing sheet |
+| `-q, --quiet` | off | no progress or summary output |
+
+## Output
+
+```
+sheets/
+  run.png
+  run.json
+```
+
+```json
+{
+  "sheet": {
+    "file": "run.png",
+    "width": 384, "height": 256,
+    "layout": "grid",
+    "columns": 4, "rows": 4,
+    "cell": { "width": 96, "height": 64 }
+  },
+  "source": { "dir": "J:\\...\\frames\\run", "count": 16 },
+  "occupancy": 1.0,
+  "frames": [
+    {
+      "name": "frame_1", "file": "frame_1.png", "index": 0,
+      "x": 0, "y": 0, "w": 96, "h": 64,
+      "source": { "w": 96, "h": 64, "offset_x": 0, "offset_y": 0 }
+    }
+  ]
+}
+```
+
+`x/y/w/h` is the rectangle on the sheet. `source` is the image it came from:
+its full size, and where the kept pixels sat inside it. Without `--trim` those
+are always the whole image; with it, they are what an engine needs to place the
+sprite as if it had never been cropped.
+
+## As a library
+
+```python
+from sprite_packer import compose, find_images, load, pack
+
+sources = [load(p, trim=True) for p in find_images("frames/run")]
+layout = pack(sources, mode="packed", max_width=1024)
+compose(sources, layout).save("sheet.png")
+
+for box in layout.boxes:
+    print(box.index, box.x, box.y, box.width, box.height)
+```
+
+`grid_layout` and `shelf_layout` take plain `Sprite(width, height, ...)` records
+and return rectangles, so a different source of images — or a different notion
+of what to pack — needs none of the file handling above.
+
+## Tests
+
+```powershell
+uv run pytest
+```
+
+The suite covers the packing geometry directly, then runs the packer end to end
+over folders of generated PNGs and checks the pixels land where the atlas says.

@@ -1,0 +1,317 @@
+"""Command line entry point."""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+import time
+from pathlib import Path
+
+from PIL import ImageColor
+
+from .images import SORTS
+from .layout import DEFAULT_MAX_WIDTH
+from .sheet import write_sheet
+
+PROGRESS_INTERVAL_S = 0.25
+
+# A grid of mismatched sizes pads every frame out to the largest one, which can
+# leave most of the sheet empty. Say so rather than let the user ship it.
+LOW_OCCUPANCY = 0.6
+LOW_OCCUPANCY_MIN_SPRITES = 4
+
+_CELL = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pack-sprites",
+        description="Pack a folder of images into a sprite sheet and an atlas.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""\
+layout
+  grid (default)  uniform cells, filled left to right, top to bottom. The cell
+                  is the largest source image unless --cell says otherwise, and
+                  smaller frames are centred in it. Predictable: an engine can
+                  slice the sheet by columns x rows without reading the atlas.
+  packed          sprites sorted tall-to-short onto shelves, wrapping at
+                  --max-width. Much tighter when the images differ in size, but
+                  only navigable through the atlas.
+
+trimming
+  --trim crops transparent borders before packing. In grid mode the frames stay
+  registered -- each one is placed back at the offset it was cropped from, so
+  the animation does not jitter -- and the atlas records the original size.
+
+examples
+  pack-sprites frames/run
+  pack-sprites frames/run -c 8 --padding 2
+  pack-sprites frames/run --dry-run --trim
+  pack-sprites icons --layout packed --trim --pot -o out/icons.png
+""",
+    )
+    parser.add_argument("input", type=Path, help="folder of images to pack")
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help="output sheet (default: sheets/<folder name>.png)",
+    )
+    parser.add_argument(
+        "--layout",
+        dest="mode",
+        choices=("grid", "packed"),
+        default="grid",
+        help="uniform grid, or shelf-packed by size",
+    )
+    parser.add_argument("-c", "--columns", type=int, help="grid columns")
+    parser.add_argument("-r", "--rows", type=int, help="grid rows")
+    parser.add_argument(
+        "--cell", help="force the grid cell size, as WxH (default: the largest image)"
+    )
+    parser.add_argument(
+        "-p",
+        "--padding",
+        type=int,
+        default=0,
+        help="pixels of gap between sprites (default: 0)",
+    )
+    parser.add_argument(
+        "-m",
+        "--margin",
+        type=int,
+        default=0,
+        help="pixels of border around the sheet (default: 0)",
+    )
+    parser.add_argument(
+        "--trim", action="store_true", help="crop transparent borders before packing"
+    )
+    parser.add_argument(
+        "--max-width",
+        type=int,
+        default=DEFAULT_MAX_WIDTH,
+        help=f"packed layout wraps at this width (default: {DEFAULT_MAX_WIDTH})",
+    )
+    parser.add_argument(
+        "--pot",
+        action="store_true",
+        help="round the sheet up to a power of two",
+    )
+    parser.add_argument("--square", action="store_true", help="make the sheet square")
+    parser.add_argument(
+        "--background",
+        default="none",
+        help="fill colour: none (default), #rrggbb[aa], a colour name, or r,g,b[,a]",
+    )
+    parser.add_argument(
+        "--sort",
+        choices=SORTS,
+        default="natural",
+        help="frame order: natural (frame_9 before frame_10), name, mtime, none",
+    )
+    parser.add_argument(
+        "--recursive", action="store_true", help="also pack images in subfolders"
+    )
+    parser.add_argument(
+        "--atlas", type=Path, help="atlas path (default: the sheet path, as .json)"
+    )
+    parser.add_argument(
+        "--no-atlas",
+        dest="write_atlas",
+        action="store_false",
+        help="write the sheet only",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="report the sheet it would produce without writing anything",
+    )
+    parser.add_argument(
+        "--force", action="store_true", help="overwrite an existing sheet"
+    )
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="suppress progress output"
+    )
+    return parser
+
+
+def parse_cell(value: str) -> tuple[int, int]:
+    match = _CELL.match(value.strip())
+    if not match:
+        raise ValueError(f"cell must look like 64x64, not {value!r}")
+    width, height = int(match.group(1)), int(match.group(2))
+    if width < 1 or height < 1:
+        raise ValueError("cell must be at least 1x1")
+    return width, height
+
+
+def parse_color(value: str) -> tuple[int, int, int, int] | None:
+    """Parse a background colour, or None for transparent."""
+    value = value.strip()
+    if value.lower() in ("none", "transparent"):
+        return None
+
+    if "," in value:
+        try:
+            parts = [int(p) for p in value.split(",")]
+        except ValueError:
+            raise ValueError(f"not a colour: {value!r}") from None
+        if len(parts) == 3:
+            parts.append(255)
+        if len(parts) != 4 or not all(0 <= p <= 255 for p in parts):
+            raise ValueError(f"not a colour: {value!r}")
+        return tuple(parts)  # type: ignore[return-value]
+
+    try:
+        return ImageColor.getcolor(value, "RGBA")  # type: ignore[return-value]
+    except ValueError:
+        raise ValueError(f"not a colour: {value!r}") from None
+
+
+def _make_progress(quiet: bool):
+    """A throttled one-line progress reporter on stderr."""
+    if quiet or not sys.stderr.isatty():
+        return None
+
+    last = 0.0
+
+    def report(loaded: int, total: int) -> None:
+        nonlocal last
+        now = time.monotonic()
+        if now - last < PROGRESS_INTERVAL_S and loaded < total:
+            return
+        last = now
+        print(f"\r  loaded {loaded}/{total}", end="", file=sys.stderr)
+
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    if not args.input.is_dir():
+        print(f"error: no such folder: {args.input}", file=sys.stderr)
+        return 2
+    for name in ("padding", "margin"):
+        if getattr(args, name) < 0:
+            print(f"error: --{name} must be >= 0", file=sys.stderr)
+            return 2
+
+    try:
+        cell = parse_cell(args.cell) if args.cell else None
+        background = parse_color(args.background)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    output = args.output or Path("sheets") / f"{args.input.resolve().name}.png"
+    if not args.dry_run and not args.force and output.exists():
+        print(
+            f"error: {output} already exists; pass --force to overwrite it",
+            file=sys.stderr,
+        )
+        return 2
+
+    try:
+        atlas = write_sheet(
+            args.input,
+            output,
+            dry_run=args.dry_run,
+            recursive=args.recursive,
+            sort=args.sort,
+            trim=args.trim,
+            background=background,
+            atlas=args.atlas,
+            write_atlas=args.write_atlas,
+            on_progress=_make_progress(args.quiet),
+            mode=args.mode,
+            columns=args.columns,
+            rows=args.rows,
+            cell=cell,
+            padding=args.padding,
+            margin=args.margin,
+            max_width=args.max_width,
+            pot=args.pot,
+            square=args.square,
+        )
+    except Exception as exc:  # noqa: BLE001 - surface any pack failure plainly
+        print(f"\rerror: {exc}", file=sys.stderr)
+        return 1
+
+    if not args.quiet:
+        atlas_path = None
+        if args.write_atlas:
+            atlas_path = args.atlas or output.with_suffix(".json")
+        _summarize(
+            atlas,
+            output,
+            atlas_path=atlas_path,
+            trim=args.trim,
+            dry_run=args.dry_run,
+        )
+    return 0
+
+
+def _summarize(
+    atlas: dict,
+    output: Path,
+    *,
+    atlas_path: Path | None,
+    trim: bool,
+    dry_run: bool,
+) -> None:
+    sheet = atlas["sheet"]
+    count = atlas["source"]["count"]
+    used = f"{atlas['occupancy'] * 100:.0f}% used"
+
+    if sheet["layout"] == "grid":
+        cell = sheet["cell"]
+        shape = (
+            f"grid, {sheet['columns']}x{sheet['rows']} of "
+            f"{cell['width']}x{cell['height']} cells"
+        )
+    else:
+        shape = "packed"
+
+    print(
+        f"\r{count} sprites packed into {sheet['width']}x{sheet['height']} "
+        f"({shape}, {used})",
+        file=sys.stderr,
+    )
+
+    if dry_run:
+        print("dry run: nothing written", file=sys.stderr)
+    else:
+        also = f" and {atlas_path}" if atlas_path else ""
+        print(f"written to {output}{also}", file=sys.stderr)
+
+    if _wasteful(atlas):
+        advice = (
+            "        pack-sprites <folder> --layout packed"
+            if trim
+            else "        pack-sprites <folder> --trim --layout packed"
+        )
+        print(
+            "\nnote: most of this sheet is empty. A grid is sized by its cells, and\n"
+            "      every frame claims a whole one whether it fills it or not.\n"
+            "      Packing by size instead would use the space:\n" + advice,
+            file=sys.stderr,
+        )
+
+
+def _wasteful(atlas: dict) -> bool:
+    """Did the grid leave most of the sheet unclaimed by any frame?
+
+    Only grids can waste space this way -- a shelf pack is already as tight as
+    this packer gets, so there would be nothing to suggest.
+    """
+    return (
+        atlas["sheet"]["layout"] == "grid"
+        and atlas["source"]["count"] >= LOW_OCCUPANCY_MIN_SPRITES
+        and atlas["occupancy"] < LOW_OCCUPANCY
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

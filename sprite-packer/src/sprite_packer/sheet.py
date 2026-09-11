@@ -1,0 +1,211 @@
+"""Turn a folder of images into a sheet and the atlas that describes it.
+
+This is the glue: it loads the sources, asks :mod:`layout` where everything
+goes, composites the pixels, and records the result. ``dry_run`` stops short of
+the compositing step, so a shape can be tried out for the cost of reading the
+image headers.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from pathlib import Path
+
+from PIL import Image
+
+from .images import Source, find_images, load
+from .layout import DEFAULT_MAX_WIDTH, Layout, Sprite, expand, grid_layout, shelf_layout
+
+MODES = ("grid", "packed")
+
+TRANSPARENT = (0, 0, 0, 0)
+
+
+def to_sprites(sources: list[Source]) -> list[Sprite]:
+    """Describe each loaded image to the packer."""
+    return [
+        Sprite(
+            width=source.image.width,
+            height=source.image.height,
+            cell_width=source.source_size[0],
+            cell_height=source.source_size[1],
+            offset_x=source.offset[0],
+            offset_y=source.offset[1],
+            name=source.path.name,
+        )
+        for source in sources
+    ]
+
+
+def pack(
+    sources: list[Source],
+    *,
+    mode: str = "grid",
+    columns: int | None = None,
+    rows: int | None = None,
+    cell: tuple[int, int] | None = None,
+    padding: int = 0,
+    margin: int = 0,
+    max_width: int = DEFAULT_MAX_WIDTH,
+    pot: bool = False,
+    square: bool = False,
+) -> Layout:
+    """Choose an arrangement for the loaded sources."""
+    if mode not in MODES:
+        raise ValueError(f"mode must be one of {', '.join(MODES)}")
+
+    sprites = to_sprites(sources)
+    if mode == "grid":
+        layout = grid_layout(
+            sprites,
+            columns=columns,
+            rows=rows,
+            cell=cell,
+            padding=padding,
+            margin=margin,
+        )
+    else:
+        layout = shelf_layout(
+            sprites, max_width=max_width, padding=padding, margin=margin
+        )
+
+    if pot or square:
+        layout = expand(layout, pot=pot, square=square)
+    return layout
+
+
+def compose(
+    sources: list[Source],
+    layout: Layout,
+    *,
+    background: tuple[int, int, int, int] | None = None,
+) -> Image.Image:
+    """Draw every sprite into a single RGBA image."""
+    sheet = Image.new("RGBA", (layout.width, layout.height), background or TRANSPARENT)
+    for source, box in zip(sources, layout.boxes):
+        # alpha_composite rather than paste, so a sprite with soft edges blends
+        # into an opaque background instead of punching a hole in it.
+        sheet.alpha_composite(source.image, (box.x, box.y))
+    return sheet
+
+
+def build_atlas(
+    sources: list[Source],
+    layout: Layout,
+    *,
+    sheet_file: str,
+    input_dir: Path | None = None,
+    settings: dict | None = None,
+) -> dict:
+    """Describe the sheet: its shape, the settings used, and every frame."""
+    frames = [
+        {
+            "name": source.name,
+            "file": source.path.name,
+            "index": box.index,
+            "x": box.x,
+            "y": box.y,
+            "w": box.width,
+            "h": box.height,
+            "source": {
+                "w": source.source_size[0],
+                "h": source.source_size[1],
+                "offset_x": source.offset[0],
+                "offset_y": source.offset[1],
+            },
+        }
+        for source, box in zip(sources, layout.boxes)
+    ]
+
+    sheet = {
+        "file": sheet_file,
+        "width": layout.width,
+        "height": layout.height,
+        "layout": layout.mode,
+    }
+    if layout.mode == "grid":
+        sheet["columns"] = layout.columns
+        sheet["rows"] = layout.rows
+        sheet["cell"] = {"width": layout.cell[0], "height": layout.cell[1]}
+
+    return {
+        "sheet": sheet,
+        "source": {
+            "dir": str(input_dir.resolve()) if input_dir else None,
+            "count": len(frames),
+        },
+        "settings": settings or {},
+        "occupancy": round(layout.occupancy, 4),
+        "frames": frames,
+    }
+
+
+def write_sheet(
+    input_dir: str | Path,
+    output: str | Path,
+    *,
+    dry_run: bool = False,
+    recursive: bool = False,
+    sort: str = "natural",
+    trim: bool = False,
+    background: tuple[int, int, int, int] | None = None,
+    atlas: str | Path | None = None,
+    write_atlas: bool = True,
+    on_progress: Callable[[int, int], None] | None = None,
+    **pack_kwargs,
+) -> dict:
+    """Pack ``input_dir`` into ``output`` and return the atlas.
+
+    With ``dry_run`` the images are still read and placed, but no sheet is
+    composited and nothing is written -- enough to report the sheet size and
+    how much of it would be used.
+    """
+    input_dir = Path(input_dir)
+    output = Path(output)
+
+    paths = find_images(input_dir, recursive=recursive, sort=sort)
+    if not paths:
+        raise ValueError(f"no images found in {input_dir}")
+
+    sources = []
+    for path in paths:
+        sources.append(load(path, trim=trim))
+        if on_progress is not None:
+            on_progress(len(sources), len(paths))
+
+    layout = pack(sources, **pack_kwargs)
+
+    settings = {
+        "layout": layout.mode,
+        "sort": sort,
+        "trim": trim,
+        "recursive": recursive,
+        "padding": pack_kwargs.get("padding", 0),
+        "margin": pack_kwargs.get("margin", 0),
+        "max_width": pack_kwargs.get("max_width", DEFAULT_MAX_WIDTH),
+        "pot": pack_kwargs.get("pot", False),
+        "square": pack_kwargs.get("square", False),
+        "background": list(background) if background else None,
+        "dry_run": dry_run,
+    }
+    manifest = build_atlas(
+        sources,
+        layout,
+        sheet_file=output.name,
+        input_dir=input_dir,
+        settings=settings,
+    )
+
+    if dry_run:
+        return manifest
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    compose(sources, layout, background=background).save(output)
+
+    if write_atlas:
+        atlas_path = Path(atlas) if atlas else output.with_suffix(".json")
+        atlas_path.parent.mkdir(parents=True, exist_ok=True)
+        atlas_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    return manifest
