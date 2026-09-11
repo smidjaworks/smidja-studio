@@ -72,14 +72,14 @@ next stage in the chain trace a frame back to its moment in the video.
 
 Shared across the tools, and worth keeping consistent in a new one:
 
-| flag | |
-|---|---|
-| `-o, --output` | where to write |
-| `--dry-run` | report what would happen, write nothing |
-| `--force` | write into a non-empty directory, or overwrite |
-| `-q, --quiet` | no per-item output and no summary |
-| `--recursive` | include subfolders |
-| `--sort` | `natural`, `name`, `mtime` or `none`, natural by default |
+| flag           |                                                          |
+| -------------- | -------------------------------------------------------- |
+| `-o, --output` | where to write                                           |
+| `--dry-run`    | report what would happen, write nothing                  |
+| `--force`      | write into a non-empty directory, or overwrite           |
+| `-q, --quiet`  | no per-item output and no summary                        |
+| `--recursive`  | include subfolders                                       |
+| `--sort`       | `natural`, `name`, `mtime` or `none`, natural by default |
 
 Natural sort is the default everywhere, so `frame_2` comes before `frame_10`.
 

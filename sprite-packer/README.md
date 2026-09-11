@@ -56,10 +56,10 @@ at all. This is what Godot's `AnimatedSprite2D`, Unity's grid slicer, and
 Nothing lines up, so the atlas is the only way to find a frame — but on
 mismatched sizes it is dramatically smaller. One 64×64 icon plus eight 8×8 ones:
 
-| layout | sheet | used by frames |
-|---|---|---|
-| `grid` | 192×192 | 12% |
-| `packed` | 128×64 | 56% |
+| layout   | sheet   | used by frames |
+| -------- | ------- | -------------- |
+| `grid`   | 192×192 | 12%            |
+| `packed` | 128×64  | 56%            |
 
 For animation frames, which are usually all one size, the grid wastes nothing
 and you should keep it. For an atlas of odds and ends, use `packed`.
@@ -78,11 +78,11 @@ still animates smoothly. Trimming a grid therefore saves no space by itself —
 the cells are still the size of the source canvas — it only shrinks what the
 atlas claims per frame. `--trim --layout packed` is where it pays off:
 
-| | sheet |
-|---|---|
-| grid | 96×64 |
-| grid + `--trim` | 96×64 |
-| packed + `--trim` | 48×8 |
+|                   | sheet |
+| ----------------- | ----- |
+| grid              | 96×64 |
+| grid + `--trim`   | 96×64 |
+| packed + `--trim` | 48×8  |
 
 (Six frames of an 8×8 dot wandering around a 32×32 canvas.)
 
@@ -98,28 +98,28 @@ takes the directory as it comes.
 
 ## Options
 
-| flag | default | |
-|---|---|---|
-| `input` | — | folder of images |
-| `-o, --output` | `sheets/<folder>.png` | output sheet |
-| `--layout` | `grid` | `grid` or `packed` |
-| `-c, --columns` | near-square | grid columns |
-| `-r, --rows` | derived | grid rows |
-| `--cell` | largest image | force cell size, as `WxH` |
-| `-p, --padding` | `0` | gap between sprites |
-| `-m, --margin` | `0` | border around the sheet |
-| `--trim` | off | crop transparent borders |
-| `--max-width` | `2048` | wrap width, packed layout |
-| `--pot` | off | round the sheet up to a power of two |
-| `--square` | off | make the sheet square |
-| `--background` | transparent | `none`, `#rrggbb[aa]`, a colour name, or `r,g,b[,a]` |
-| `--sort` | `natural` | `natural`, `name`, `mtime`, `none` |
-| `--recursive` | off | include subfolders |
-| `--atlas` | `<sheet>.json` | atlas path |
-| `--no-atlas` | off | write the sheet only |
-| `--dry-run` | off | report the sheet, write nothing |
-| `--force` | off | overwrite an existing sheet |
-| `-q, --quiet` | off | no progress or summary output |
+| flag            | default               |                                                      |
+| --------------- | --------------------- | ---------------------------------------------------- |
+| `input`         | —                     | folder of images                                     |
+| `-o, --output`  | `sheets/<folder>.png` | output sheet                                         |
+| `--layout`      | `grid`                | `grid` or `packed`                                   |
+| `-c, --columns` | near-square           | grid columns                                         |
+| `-r, --rows`    | derived               | grid rows                                            |
+| `--cell`        | largest image         | force cell size, as `WxH`                            |
+| `-p, --padding` | `0`                   | gap between sprites                                  |
+| `-m, --margin`  | `0`                   | border around the sheet                              |
+| `--trim`        | off                   | crop transparent borders                             |
+| `--max-width`   | `2048`                | wrap width, packed layout                            |
+| `--pot`         | off                   | round the sheet up to a power of two                 |
+| `--square`      | off                   | make the sheet square                                |
+| `--background`  | transparent           | `none`, `#rrggbb[aa]`, a colour name, or `r,g,b[,a]` |
+| `--sort`        | `natural`             | `natural`, `name`, `mtime`, `none`                   |
+| `--recursive`   | off                   | include subfolders                                   |
+| `--atlas`       | `<sheet>.json`        | atlas path                                           |
+| `--no-atlas`    | off                   | write the sheet only                                 |
+| `--dry-run`     | off                   | report the sheet, write nothing                      |
+| `--force`       | off                   | overwrite an existing sheet                          |
+| `-q, --quiet`   | off                   | no progress or summary output                        |
 
 ## Output
 

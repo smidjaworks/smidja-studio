@@ -39,15 +39,15 @@ PNGs. Use `--dry-run` first if you are not sure what you are pointing at.
 
 ## Options
 
-| flag | default | |
-|---|---|---|
-| `input` | — | the video file |
-| `-o, --output` | `frames/<name>/` | output directory |
-| `--start`, `--end` | — | time range, in seconds |
-| `--max-frames` | — | stop after extracting this many |
-| `--dry-run` | off | count frames, write nothing |
-| `--force` | off | write into a non-empty output directory |
-| `-q, --quiet` | off | no progress or summary output |
+| flag               | default          |                                         |
+| ------------------ | ---------------- | --------------------------------------- |
+| `input`            | —                | the video file                          |
+| `-o, --output`     | `frames/<name>/` | output directory                        |
+| `--start`, `--end` | —                | time range, in seconds                  |
+| `--max-frames`     | —                | stop after extracting this many         |
+| `--dry-run`        | off              | count frames, write nothing             |
+| `--force`          | off              | write into a non-empty output directory |
+| `-q, --quiet`      | off              | no progress or summary output           |
 
 ## Output
 
