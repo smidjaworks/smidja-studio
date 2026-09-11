@@ -1,0 +1,371 @@
+"""Command line entry point."""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+import time
+from pathlib import Path
+
+from PIL import ImageColor
+
+from .animate import (
+    DEFAULT_COLORS,
+    DEFAULT_QUALITY,
+    DEFAULT_SUFFIX,
+    FORMATS,
+    write_animation,
+)
+from .frames import RESAMPLES
+from .images import SORTS
+from .timing import DEFAULT_FPS, parse_durations, parse_hold
+
+PROGRESS_INTERVAL_S = 0.25
+
+# A handful of frames gone by in a quarter of a second reads as a flicker
+# rather than as an animation. Say so rather than let the user ship it.
+BRIEF_MS = 400
+BRIEF_FRAMES = 6
+
+_SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="build-animation",
+        description="Build a GIF, APNG or animated WebP from a folder of frames.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""\
+timing
+  Every frame lasts 1000/--fps milliseconds unless told otherwise. --duration
+  sets the same span in milliseconds instead, and --durations spells the whole
+  sequence out: 100x3,500,100x2 is six frames, the fourth one held. The list
+  must match the frame count or divide evenly into it.
+
+  --hold overrides single frames afterwards, and repeats: --hold last=500,
+  --hold 3=200, --hold 4-7=200. Use last rather than -1, which argparse reads
+  as a flag.
+
+formats
+  gif   256 colours and one-bit transparency, and delays in hundredths of a
+        second, so durations are rounded and the summary says by how much. One
+        palette is shared across every frame, or the colours shimmer.
+  apng  full alpha, full colour, millisecond delays. Written as .png.
+  webp  full alpha, millisecond delays, lossless unless --lossy. Lossless
+        suits sprites and is enormous for anything photographic; --lossy is
+        a fraction of the size of the same animation as a gif.
+
+examples
+  build-animation frames/run
+  build-animation frames/run --fps 8 --hold last=400
+  build-animation picked/run --durations 60x4,300,60x2 --format webp
+  build-animation cutouts --boomerang --scale 2 -o out/run.png
+""",
+    )
+    parser.add_argument("input", type=Path, help="folder of frames to animate")
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help="output animation (default: anims/<folder name>.gif)",
+    )
+    parser.add_argument(
+        "--format",
+        dest="fmt",
+        choices=FORMATS,
+        help="gif, apng or webp (default: from the output suffix)",
+    )
+    # All three answer the same question, so argparse refuses the combination
+    # rather than the tool quietly picking a winner.
+    rate = parser.add_mutually_exclusive_group()
+    rate.add_argument(
+        "--fps",
+        type=float,
+        help=f"frames per second (default: {DEFAULT_FPS:g})",
+    )
+    rate.add_argument(
+        "-d", "--duration", type=int, help="milliseconds per frame, every frame"
+    )
+    rate.add_argument(
+        "--durations",
+        help="milliseconds per frame, spelled out: 100x3,500,100x2",
+    )
+    parser.add_argument(
+        "--hold",
+        dest="holds",
+        action="append",
+        default=[],
+        metavar="TARGET=MS",
+        help="hold some frames longer: 3=200, 4-7=200, first=200, last=200",
+    )
+    parser.add_argument(
+        "--loop",
+        type=int,
+        default=0,
+        help="times to repeat, 0 for forever (default: 0)",
+    )
+    parser.add_argument(
+        "--reverse", action="store_true", help="play the frames backwards"
+    )
+    parser.add_argument(
+        "--boomerang",
+        action="store_true",
+        help="append the return leg for a ping-pong loop",
+    )
+    size = parser.add_mutually_exclusive_group()
+    size.add_argument("--scale", type=float, help="resize by a factor, e.g. 0.5")
+    size.add_argument("--resize", help="resize to an exact size, as WxH")
+    parser.add_argument(
+        "--resample",
+        choices=RESAMPLES,
+        default="nearest",
+        help="resampling filter, nearest keeps pixel art crisp (default: nearest)",
+    )
+    parser.add_argument(
+        "--background",
+        default="none",
+        help="fill colour: none (default), #rrggbb[aa], a colour name, or r,g,b[,a]",
+    )
+    parser.add_argument(
+        "--colors",
+        type=int,
+        default=DEFAULT_COLORS,
+        help=f"gif palette size, 2 to 256 (default: {DEFAULT_COLORS})",
+    )
+    parser.add_argument(
+        "--no-dither",
+        dest="dither",
+        action="store_false",
+        help="gif: flat bands of colour instead of dithering",
+    )
+    parser.add_argument(
+        "--lossy",
+        dest="lossless",
+        action="store_false",
+        help="webp: compress lossily, at --quality",
+    )
+    parser.add_argument(
+        "--quality",
+        type=int,
+        default=DEFAULT_QUALITY,
+        help=f"webp quality when --lossy, 0 to 100 (default: {DEFAULT_QUALITY})",
+    )
+    parser.add_argument(
+        "--sort",
+        choices=SORTS,
+        default="natural",
+        help="frame order: natural (frame_9 before frame_10), name, mtime, none",
+    )
+    parser.add_argument(
+        "--recursive", action="store_true", help="also animate frames in subfolders"
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="report the animation it would produce without writing anything",
+    )
+    parser.add_argument(
+        "--force", action="store_true", help="overwrite an existing animation"
+    )
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="suppress progress output"
+    )
+    return parser
+
+
+def parse_size(value: str) -> tuple[int, int]:
+    match = _SIZE.match(value.strip())
+    if not match:
+        raise ValueError(f"resize must look like 128x128, not {value!r}")
+    width, height = int(match.group(1)), int(match.group(2))
+    if width < 1 or height < 1:
+        raise ValueError("resize must be at least 1x1")
+    return width, height
+
+
+def parse_color(value: str) -> tuple[int, int, int, int] | None:
+    """Parse a background colour, or None for transparent."""
+    value = value.strip()
+    if value.lower() in ("none", "transparent"):
+        return None
+
+    if "," in value:
+        try:
+            parts = [int(p) for p in value.split(",")]
+        except ValueError:
+            raise ValueError(f"not a colour: {value!r}") from None
+        if len(parts) == 3:
+            parts.append(255)
+        if len(parts) != 4 or not all(0 <= p <= 255 for p in parts):
+            raise ValueError(f"not a colour: {value!r}")
+        return tuple(parts)  # type: ignore[return-value]
+
+    try:
+        return ImageColor.getcolor(value, "RGBA")  # type: ignore[return-value]
+    except ValueError:
+        raise ValueError(f"not a colour: {value!r}") from None
+
+
+def _make_progress(quiet: bool):
+    """A throttled one-line progress reporter on stderr."""
+    if quiet or not sys.stderr.isatty():
+        return None
+
+    last = 0.0
+
+    def report(loaded: int, total: int) -> None:
+        nonlocal last
+        now = time.monotonic()
+        if now - last < PROGRESS_INTERVAL_S and loaded < total:
+            return
+        last = now
+        print(f"\r  loaded {loaded}/{total}", end="", file=sys.stderr)
+
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    if not args.input.is_dir():
+        print(f"error: no such folder: {args.input}", file=sys.stderr)
+        return 2
+    if args.loop < 0:
+        print("error: --loop must be >= 0", file=sys.stderr)
+        return 2
+    if not 2 <= args.colors <= 256:
+        print("error: --colors must be between 2 and 256", file=sys.stderr)
+        return 2
+    if not 0 <= args.quality <= 100:
+        print("error: --quality must be between 0 and 100", file=sys.stderr)
+        return 2
+
+    try:
+        background = parse_color(args.background)
+        resize = parse_size(args.resize) if args.resize else None
+        durations = parse_durations(args.durations) if args.durations else None
+        holds = [parse_hold(text) for text in args.holds]
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    output = args.output
+    if output is None:
+        suffix = DEFAULT_SUFFIX[args.fmt or "gif"]
+        output = Path("anims") / f"{args.input.resolve().name}{suffix}"
+    if not args.dry_run and not args.force and output.exists():
+        print(
+            f"error: {output} already exists; pass --force to overwrite it",
+            file=sys.stderr,
+        )
+        return 2
+
+    try:
+        manifest = write_animation(
+            args.input,
+            output,
+            fmt=args.fmt,
+            fps=args.fps,
+            duration=args.duration,
+            durations=durations,
+            holds=holds,
+            loop=args.loop,
+            reverse=args.reverse,
+            boomerang=args.boomerang,
+            scale=args.scale,
+            resize=resize,
+            resample=args.resample,
+            background=background,
+            colors=args.colors,
+            dither=args.dither,
+            lossless=args.lossless,
+            quality=args.quality,
+            recursive=args.recursive,
+            sort=args.sort,
+            dry_run=args.dry_run,
+            on_progress=_make_progress(args.quiet),
+        )
+    except ValueError as exc:
+        print(f"\rerror: {exc}", file=sys.stderr)
+        return 2
+    except Exception as exc:  # noqa: BLE001 - surface any build failure plainly
+        print(f"\rerror: {exc}", file=sys.stderr)
+        return 1
+
+    if not args.quiet:
+        _summarize(manifest, output, dry_run=args.dry_run)
+    return 0
+
+
+def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
+    animation = manifest["animation"]
+    loop = animation["loop"]
+    repeat = "loops forever" if loop == 0 else f"loops {loop}x"
+
+    print(
+        f"\r{animation['frames']} frames, {animation['duration_ms']}ms, "
+        f"{animation['format']} {animation['width']}x{animation['height']}, {repeat}",
+        file=sys.stderr,
+    )
+
+    if dry_run:
+        print("dry run: nothing written", file=sys.stderr)
+    else:
+        sidecar = output.with_suffix(".json")
+        print(f"written to {output} and {sidecar}", file=sys.stderr)
+
+    _advise(manifest)
+
+
+def _advise(manifest: dict) -> None:
+    """Say something when the animation looks like it will disappoint."""
+    animation = manifest["animation"]
+    settings = manifest["settings"]
+    frames = manifest["frames"]
+
+    rounded = sum(1 for f in frames if f["duration_ms"] != f["effective_ms"])
+    if rounded:
+        asked = sum(f["duration_ms"] for f in frames)
+        print(
+            f"\nnote: gif stores delays in hundredths of a second, so "
+            f"{rounded} of {len(frames)} frames moved and the\n"
+            f"      animation runs {animation['duration_ms']}ms rather than "
+            f"{asked}ms. For exact timing:\n"
+            f"        build-animation <folder> --format webp",
+            file=sys.stderr,
+        )
+
+    stored = animation["stored_frames"]
+    if stored is not None and stored < animation["frames"]:
+        print(
+            f"\nnote: only {stored} of {animation['frames']} frames reached the "
+            f"file. Frames identical to the one\n"
+            f"      before them are merged by the encoder, and their time added "
+            f"to it.",
+            file=sys.stderr,
+        )
+
+    if animation["duration_ms"] < BRIEF_MS and animation["frames"] < BRIEF_FRAMES:
+        print(
+            f"\nnote: the whole animation lasts {animation['duration_ms']}ms, "
+            f"which reads as a flicker.\n"
+            f"      Slow it down, or hold the last frame:\n"
+            f"        build-animation <folder> --fps 4 --hold last=500",
+            file=sys.stderr,
+        )
+
+    scale = settings["scale"]
+    if scale is not None and scale < 1 and settings["resample"] == "nearest":
+        print(
+            "\nnote: nearest-neighbour scaling down drops whole rows and columns, "
+            "which looks\n"
+            "      ragged on anything but pixel art:\n"
+            "        build-animation <folder> --scale "
+            f"{scale:g} --resample lanczos",
+            file=sys.stderr,
+        )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

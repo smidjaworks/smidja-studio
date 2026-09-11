@@ -1,0 +1,162 @@
+# animation-builder examples
+
+`input/` holds the seven cutouts `remove-background` produced from
+`samples/fox-girl.mp4`: 128x128 RGBA, the character keyed off its white
+background.
+
+`result/fox.gif` and `result/fox.json` are example 2's output, committed so the
+animation can be played without running anything.
+
+Run every example:
+
+```powershell
+pwsh examples/run.ps1
+```
+
+Output goes to `examples/out/`, which is not tracked.
+
+## 1. What would it build?
+
+```powershell
+uv run build-animation examples/input --dry-run
+```
+
+```
+7 frames, 560ms, gif 128x128, loops forever
+dry run: nothing written
+
+note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and the
+      animation runs 560ms rather than 581ms. For exact timing:
+        build-animation <folder> --format webp
+```
+
+A dry run does all the reading and all the arithmetic and stops just short of the
+encoder, so the advice arrives before the file does. What the note is about is
+example 2.
+
+## 2. The default
+
+```powershell
+uv run build-animation examples/input -o examples/out/fox.gif
+```
+
+```
+7 frames, 560ms, gif 128x128, loops forever
+written to examples\out\fox.gif and examples\out\fox.json
+
+note: gif stores delays in hundredths of a second, so 7 of 7 frames moved and the
+      animation runs 560ms rather than 581ms. For exact timing:
+        build-animation <folder> --format webp
+```
+
+This is `result/fox.gif`. Twelve frames per second is 83.3ms each, GIF can only
+store whole hundredths, and 83 rounds to 80 — so every frame lost 3ms and the
+animation is 21ms short. The tool says so rather than let you find out later.
+Nothing here is wrong; it is simply what GIF can hold.
+
+The seven frames are not evenly spaced moments of the clip, because `pick-frames`
+chose them by content. Played back at a flat 12 fps the result is a rough
+flip-through rather than the original motion, which is the usual trade for a
+seven-frame sprite animation.
+
+## 3. Slower, holding the last frame
+
+```powershell
+uv run build-animation examples/input --fps 8 --hold last=400 -o examples/out/held.gif
+```
+
+```
+7 frames, 1180ms, gif 128x128, loops forever
+written to examples\out\held.gif and examples\out\held.json
+
+note: gif stores delays in hundredths of a second, so 6 of 7 frames moved and the
+      animation runs 1180ms rather than 1150ms. For exact timing:
+        build-animation <folder> --format webp
+```
+
+`--fps 8` sets every frame to 125ms, then `--hold` overrides single frames
+afterwards — so six frames at 125ms and a last one at 400ms, which reads as a
+beat at the end of the loop rather than a hard cut back to the start. Use `last`
+rather than `-1`, which argparse reads as a flag.
+
+## 4. The same timing, exactly
+
+```powershell
+uv run build-animation examples/input --fps 8 --hold last=400 -o examples/out/exact.webp
+```
+
+```
+7 frames, 1150ms, webp 128x128, loops forever
+written to examples\out\exact.webp and examples\out\exact.json
+```
+
+1150ms, which is 6x125 + 400 with nothing rounded, and no note. WebP stores
+millisecond delays and full alpha, so nothing has to be approximated.
+
+That costs something. The same seven frames, at the same timing, in each format
+this tool writes:
+
+| command                  | file          |   bytes |                                       |
+| ------------------------ | ------------- | ------- | ------------------------------------- |
+| `-o lossy.webp --lossy`  | webp, lossy   |  37,646 | smallest, and softens the flat colour |
+| `-o held.gif`            | gif           |  62,169 | 256 colours, 1-bit alpha, 10ms steps  |
+| `-o exact.webp`          | webp lossless | 130,482 | exact timing, full alpha, every pixel |
+| `-o apng.png`            | apng          | 173,825 | the same, and always the largest      |
+
+WebP is only the small one when `--lossy` is in play. Lossless, it is twice the
+GIF, because the GIF is throwing away colour to get there. Pick GIF for reach,
+lossless WebP when the alpha edge matters, and `--lossy` when neither does.
+
+The format comes from the suffix. `--format webp` on a file called `.gif` is an
+error rather than an override, on the grounds that one of the two is a typo and
+guessing which would be rude.
+
+## 5. A rhythm spelled out
+
+```powershell
+uv run build-animation examples/input --durations 80x3,400,80x3 -o examples/out/rhythm.gif
+```
+
+```
+7 frames, 880ms, gif 128x128, loops forever
+written to examples\out\rhythm.gif and examples\out\rhythm.json
+```
+
+`80x3,400,80x3` is seven durations for seven frames, with the fourth held. No
+note this time: 80 and 400 are already whole hundredths, so nothing moved. The
+sidecar lays the timeline out:
+
+| frame | duration_ms | effective_ms | start_ms |
+| ----- | ----------- | ------------ | -------- |
+| 0     | 80          | 80           | 0        |
+| 1     | 80          | 80           | 80       |
+| 2     | 80          | 80           | 160      |
+| 3     | 400         | 400          | 240      |
+| 4     | 80          | 80           | 640      |
+| 5     | 80          | 80           | 720      |
+| 6     | 80          | 80           | 800      |
+
+`duration_ms` is what was asked for and `effective_ms` is what the file holds.
+Where a GIF rounds, those two part company and the gap is the note's whole
+argument.
+
+## 6. There and back again
+
+```powershell
+uv run build-animation examples/input --boomerang --scale 2 --fps 10 -o examples/out/pingpong.gif
+```
+
+```
+12 frames, 1200ms, gif 256x256, loops forever
+written to examples\out\pingpong.gif and examples\out\pingpong.json
+```
+
+Twelve frames from seven: the return leg leaves out both ends, so neither the
+first nor the last frame is shown twice in a row as the loop turns around. The
+sidecar's `source_index` shows the path — 0 1 2 3 4 5 6 5 4 3 2 1 — and each
+frame is loaded once however many times it plays.
+
+`--scale 2` doubles it to 256x256 with nearest-neighbour resampling, which keeps
+the pixel edges hard. Scaling **down** with nearest drops whole rows and columns
+and looks ragged on anything but pixel art, so the tool suggests `--resample
+lanczos` when it sees that combination.

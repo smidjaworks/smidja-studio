@@ -1,0 +1,398 @@
+"""Encoding the animation and writing the manifest beside it.
+
+The only module here that touches the filesystem. By the time it is called
+every decision has been made -- the frames are loaded and sized, the durations
+are settled -- so what is left is the awkwardness of three formats that
+disagree about colour, alpha and time.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable, Sequence
+from pathlib import Path
+
+from PIL import Image, PngImagePlugin
+
+from .frames import (
+    Frame,
+    boomerang_frames,
+    flatten,
+    load,
+    resize_frames,
+    reverse_frames,
+    target_size,
+)
+from .images import find_images
+from .timing import Hold, frame_durations, quantize_gif, timeline
+
+FORMATS = ("gif", "apng", "webp")
+
+# An .apng suffix is not a real thing as far as most software is concerned, but
+# people do write it, and it says exactly what they meant.
+SUFFIX_FORMATS = {".gif": "gif", ".png": "apng", ".apng": "apng", ".webp": "webp"}
+DEFAULT_SUFFIX = {"gif": ".gif", "apng": ".png", "webp": ".webp"}
+
+DEFAULT_COLORS = 256
+DEFAULT_QUALITY = 80
+
+# WebP stores a dimension in fourteen bits.
+WEBP_MAX_SIDE = 16383
+
+# GIF transparency is one bit, so every pixel has to pick a side.
+ALPHA_CUTOFF = 128
+
+# How many frames the shared palette is worked out from. A 124 frame folder at
+# 640x640 is a 150MB strip, and the hundredth frame teaches the quantiser
+# nothing the first sixty-four did not.
+PALETTE_SAMPLE_FRAMES = 64
+
+
+def resolve_format(output: Path, fmt: str | None = None) -> str:
+    """Decide which of the three formats to write.
+
+    The suffix is the usual answer. ``--format`` fills in when the suffix has
+    nothing to say, and contradicting it is an error rather than an override: a
+    .gif asked to hold WebP is a typo in one place or the other, and guessing
+    which would be rude.
+    """
+    from_suffix = SUFFIX_FORMATS.get(output.suffix.lower())
+    if fmt is None:
+        if from_suffix is None:
+            raise ValueError(
+                f"cannot tell the format from {output.name}; pass --format"
+            )
+        return from_suffix
+    if fmt not in FORMATS:
+        raise ValueError(f"format must be one of {', '.join(FORMATS)}")
+    if from_suffix is not None and from_suffix != fmt:
+        raise ValueError(
+            f"--format {fmt} and the {output.suffix} suffix disagree; "
+            f"one of them is a typo"
+        )
+    return fmt
+
+
+def shared_palette(images: Sequence[Image.Image], colors: int) -> Image.Image:
+    """Work out one palette for the whole animation.
+
+    Quantising each frame on its own gives every frame its own idea of the
+    colours and the result visibly shimmers. Stacking them into a single tall
+    image and quantising that once gives them all the same palette to answer
+    to. Alpha is dropped rather than composited, so a transparent edge does not
+    drag a fringe of matte colour into the palette.
+
+    Long animations are sampled evenly rather than read whole, which keeps the
+    strip a sane size without changing the colours it finds.
+    """
+    step = max(1, len(images) // PALETTE_SAMPLE_FRAMES)
+    sample = list(images[::step])[:PALETTE_SAMPLE_FRAMES]
+
+    width, height = images[0].size
+    strip = Image.new("RGB", (width, height * len(sample)))
+    for index, image in enumerate(sample):
+        strip.paste(image.convert("RGB"), (0, index * height))
+    return strip.quantize(colors=colors, method=Image.Quantize.MEDIANCUT)
+
+
+def to_palette(
+    images: Sequence[Image.Image],
+    *,
+    colors: int = DEFAULT_COLORS,
+    dither: bool = True,
+    transparent: bool = True,
+) -> tuple[list[Image.Image], int | None]:
+    """Convert RGBA frames to palette frames that all share one palette.
+
+    When transparency is wanted the last slot is held back for it, which is why
+    the quantiser is only offered ``colors - 1`` of them.
+    """
+    if not 2 <= colors <= 256:
+        raise ValueError(f"colors must be between 2 and 256, not {colors}")
+
+    mode = Image.Dither.FLOYDSTEINBERG if dither else Image.Dither.NONE
+    slots = colors - 1 if transparent else colors
+    master = shared_palette(images, slots)
+    table = master.getpalette()[: slots * 3]
+
+    converted = []
+    for image in images:
+        frame = image.convert("RGB").quantize(palette=master, dither=mode)
+        if transparent:
+            frame.putpalette(table + [0, 0, 0])
+            stencil = image.getchannel("A").point(
+                lambda alpha: 255 if alpha < ALPHA_CUTOFF else 0
+            )
+            frame.paste(slots, mask=stencil.convert("1"))
+        converted.append(frame)
+
+    return converted, (slots if transparent else None)
+
+
+def encode(
+    images: Sequence[Image.Image],
+    output: str | Path,
+    *,
+    fmt: str,
+    durations: Sequence[int],
+    loop: int = 0,
+    colors: int = DEFAULT_COLORS,
+    dither: bool = True,
+    transparent: bool = True,
+    lossless: bool = True,
+    quality: int = DEFAULT_QUALITY,
+) -> None:
+    """Write the animation. Frames arrive RGBA and already the right size."""
+    output = Path(output)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    delays = list(durations)
+
+    if fmt == "gif":
+        palette_frames, transparency = to_palette(
+            images, colors=colors, dither=dither, transparent=transparent
+        )
+        extra: dict = {}
+        if transparency is not None:
+            # Clear each frame before drawing the next, or a sprite that moves
+            # leaves a trail of itself behind.
+            extra = {"transparency": transparency, "disposal": 2}
+        palette_frames[0].save(
+            output,
+            format="GIF",
+            save_all=True,
+            append_images=palette_frames[1:],
+            duration=delays,
+            loop=loop,
+            # Pillow's optimiser renumbers palettes frame by frame, which is
+            # the shimmer the shared palette was built to prevent. --colors is
+            # the size lever here instead.
+            #
+            # Pillow still repeats the table in every frame after the first
+            # rather than leaning on the global one. It writes the same bytes
+            # each time, so the colours hold; it costs 768 bytes a frame, and
+            # the alternative -- handing it the palette to make global -- has
+            # it renumber indices and lose track of the transparent one.
+            optimize=False,
+            **extra,
+        )
+        return
+
+    if fmt == "apng":
+        images[0].save(
+            output,
+            format="PNG",
+            save_all=True,
+            append_images=list(images[1:]),
+            duration=delays,
+            loop=loop,
+            default_image=False,
+            disposal=PngImagePlugin.Disposal.OP_BACKGROUND,
+            blend=PngImagePlugin.Blend.OP_SOURCE,
+        )
+        return
+
+    images[0].save(
+        output,
+        format="WEBP",
+        save_all=True,
+        append_images=list(images[1:]),
+        duration=delays,
+        loop=loop,
+        lossless=lossless,
+        quality=quality,
+    )
+
+
+def stored_frame_count(path: str | Path) -> int:
+    """How many frames the written file actually holds.
+
+    Worth asking. Pillow drops any GIF frame identical to the one before it and
+    adds its delay to that one instead, so a folder with a repeated image comes
+    out shorter than it went in.
+    """
+    with Image.open(path) as opened:
+        return getattr(opened, "n_frames", 1)
+
+
+def build_manifest(
+    folder: Path,
+    output: Path,
+    played: Sequence[Frame],
+    requested: Sequence[int],
+    effective: Sequence[int],
+    *,
+    fmt: str,
+    size: tuple[int, int],
+    loop: int,
+    found: int,
+    stored: int | None,
+    settings: dict,
+) -> dict:
+    """The record of what was built, written beside the animation as JSON."""
+    starts = timeline(effective)
+    return {
+        "animation": {
+            "file": output.name,
+            "format": fmt,
+            "width": size[0],
+            "height": size[1],
+            "frames": len(played),
+            "stored_frames": stored,
+            "duration_ms": sum(effective),
+            "loop": loop,
+        },
+        "source": {"dir": str(folder.resolve()), "count": found},
+        "settings": settings,
+        "frames": [
+            {
+                "name": frame.name,
+                "file": frame.path.name,
+                "index": index,
+                "source_index": frame.source_index,
+                "duration_ms": requested[index],
+                "effective_ms": effective[index],
+                "start_ms": starts[index],
+            }
+            for index, frame in enumerate(played)
+        ],
+    }
+
+
+def write_animation(
+    folder: str | Path,
+    output: str | Path,
+    *,
+    fmt: str | None = None,
+    fps: float | None = None,
+    duration: int | None = None,
+    durations: Sequence[int] | None = None,
+    holds: Sequence[Hold] = (),
+    loop: int = 0,
+    reverse: bool = False,
+    boomerang: bool = False,
+    scale: float | None = None,
+    resize: tuple[int, int] | None = None,
+    resample: str = "nearest",
+    background: tuple[int, int, int, int] | None = None,
+    colors: int = DEFAULT_COLORS,
+    dither: bool = True,
+    lossless: bool = True,
+    quality: int = DEFAULT_QUALITY,
+    recursive: bool = False,
+    sort: str = "natural",
+    dry_run: bool = False,
+    on_progress: Callable[[int, int], None] | None = None,
+) -> dict:
+    """Build an animation out of ``folder`` and write it to ``output``.
+
+    Returns the manifest either way: a dry run does all of the reading and all
+    of the arithmetic and stops just short of the encoder.
+    """
+    folder = Path(folder)
+    output = Path(output)
+    fmt = resolve_format(output, fmt)
+
+    paths = find_images(folder, recursive=recursive, sort=sort)
+    if not paths:
+        raise ValueError(f"no images in {folder}")
+
+    loaded = []
+    for index, path in enumerate(paths):
+        loaded.append(load(path, index))
+        if on_progress:
+            on_progress(index + 1, len(paths))
+
+    sizes = {frame.size for frame in loaded}
+    if len(sizes) > 1 and resize is None:
+        shapes = ", ".join(f"{width}x{height}" for width, height in sorted(sizes))
+        raise ValueError(
+            f"the frames are not all the same size ({shapes}); "
+            f"pass --resize WxH to settle it"
+        )
+
+    size = target_size(loaded[0].size, scale=scale, resize=resize)
+    if fmt == "webp" and max(size) > WEBP_MAX_SIDE:
+        raise ValueError(
+            f"webp cannot store a side longer than {WEBP_MAX_SIDE}px, "
+            f"and this is {size[0]}x{size[1]}"
+        )
+
+    loaded = resize_frames(loaded, size, resample=resample)
+    if background is not None:
+        loaded = flatten(loaded, background)
+
+    spans = frame_durations(
+        len(loaded), fps=fps, duration=duration, durations=durations, holds=holds
+    )
+    if reverse:
+        loaded, spans = reverse_frames(loaded, spans)
+    if boomerang:
+        loaded, spans = boomerang_frames(loaded, spans)
+
+    # GIF counts in hundredths of a second. Rounding here rather than letting
+    # the encoder floor it keeps the file and the manifest in agreement.
+    effective = quantize_gif(spans) if fmt == "gif" else list(spans)
+    transparent = background is None
+
+    stored = None
+    if not dry_run:
+        encode(
+            [frame.image for frame in loaded],
+            output,
+            fmt=fmt,
+            durations=effective,
+            loop=loop,
+            colors=colors,
+            dither=dither,
+            transparent=transparent,
+            lossless=lossless,
+            quality=quality,
+        )
+        stored = stored_frame_count(output)
+
+    manifest = build_manifest(
+        folder,
+        output,
+        loaded,
+        spans,
+        effective,
+        fmt=fmt,
+        size=size,
+        loop=loop,
+        found=len(paths),
+        stored=stored,
+        settings={
+            "fps": fps,
+            "duration": duration,
+            "durations": list(durations) if durations is not None else None,
+            "holds": [_hold_text(hold) for hold in holds],
+            "sort": sort,
+            "recursive": recursive,
+            "reverse": reverse,
+            "boomerang": boomerang,
+            "scale": scale,
+            "resize": list(resize) if resize is not None else None,
+            "resample": resample,
+            "background": list(background) if background is not None else None,
+            "colors": colors if fmt == "gif" else None,
+            "dither": dither if fmt == "gif" else None,
+            "lossless": lossless if fmt == "webp" else None,
+            "quality": quality if fmt == "webp" else None,
+            "loop": loop,
+            "dry_run": dry_run,
+        },
+    )
+
+    if not dry_run:
+        sidecar = output.with_suffix(".json")
+        sidecar.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
+
+
+def _hold_text(hold: Hold) -> str:
+    """Spell a hold back the way it was written on the command line."""
+    if hold.start == hold.end:
+        target = "last" if hold.start == -1 else str(hold.start)
+    else:
+        target = f"{hold.start}-{hold.end}"
+    return f"{target}={hold.duration}"
