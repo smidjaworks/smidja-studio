@@ -1,0 +1,103 @@
+# scripts
+
+Four command-line tools that turn a video into a sprite sheet. Each is useful on
+its own, and they are built to chain: every stage writes a folder the next stage
+reads, plus a manifest recording what it did and why.
+
+```
+capture.mp4
+    |  frame-extractor    decode every frame to PNG
+    v
+frames/
+    |  frame-picker       drop the near-duplicates
+    v
+picked/
+    |  background-remover key the background out
+    v
+cutouts/
+    |  sprite-packer      lay them onto one sheet
+    v
+sheets/  sheet.png + sheet.json
+```
+
+## The tools
+
+| folder | command | |
+|---|---|---|
+| [`frame-extractor`](frame-extractor/README.md) | `extract-frames` | extract the frames of an mp4 as PNGs |
+| [`frame-picker`](frame-picker/README.md) | `pick-frames` | thin a folder of frames down to the ones worth keeping |
+| [`background-remover`](background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges |
+| [`sprite-packer`](sprite-packer/README.md) | `pack-sprites` | pack a folder of images into a sprite sheet plus an atlas |
+
+Each README covers its own tool in full: every flag, what the output looks like,
+and how to call it as a library instead.
+
+## End to end
+
+`samples/MiniMax_H3_00010_.mp4` is a 640x640 clip, 5.2 seconds at 24 fps, of a
+character animating against white. The whole chain over it:
+
+```powershell
+cd frame-extractor
+
+uv run extract-frames ../samples/MiniMax_H3_00010_.mp4
+uv run --project ../frame-picker pick-frames frames/MiniMax_H3_00010_ --unique --pick sharpest
+uv run --project ../background-remover remove-background picked/MiniMax_H3_00010_ --soft 40 --despill
+uv run --project ../sprite-packer pack-sprites cutouts --trim
+```
+
+```
+124 of 124 decoded frames
+written to frames\MiniMax_H3_00010_
+
+7 of 124 frames
+written to picked\MiniMax_H3_00010_
+
+frame_000004_t0.167s.png: 640x640, #ffffff: 52% cleared (209590 pixels, 3054 faded)
+...
+7 images, 51% cleared overall
+written to cutouts
+
+7 sprites packed into 1920x1920 (grid, 3x3 of 640x640 cells, 63% used)
+written to sheets\cutouts.png and sheets\cutouts.json
+```
+
+124 frames down to 7: everything else was the frame before it again. The
+background colour is not named anywhere, because `remove-background` samples it
+off the border of each image and reports what it found.
+
+`uv run --project ../<tool>` runs a sibling tool in its own environment without
+leaving the folder you are working in, so the whole chain happens in one place.
+Every stage takes `--dry-run`, which reports what it would do and writes
+nothing — worth using first, since a minute of 60 fps footage is 3600 PNGs.
+
+## Layout
+
+Each tool is an independent [uv](https://docs.astral.sh/uv/) project with its own
+lockfile and its own `.venv`. There is no workspace and no shared environment,
+which is deliberate: `frame-extractor` pulls in PyAV and a bundled FFmpeg, and
+the other three have no use for it.
+
+```
+background-remover/     numpy, pillow
+frame-extractor/        av, pillow
+frame-picker/           numpy, pillow
+sprite-packer/          pillow
+samples/                a clip to try the chain on
+```
+
+Nothing is installed globally. `uv run` builds the environment on first use.
+
+## Requirements
+
+Python 3.11 and uv. The examples are written for PowerShell on Windows, but
+nothing in the tools is platform-specific.
+
+```powershell
+cd frame-extractor
+uv sync
+uv run pytest
+```
+
+Repeat in each folder you intend to use, or skip `uv sync` entirely and let the
+first `uv run` do it.

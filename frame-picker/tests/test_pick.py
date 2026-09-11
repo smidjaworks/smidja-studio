@@ -1,0 +1,227 @@
+"""The picking pipeline, end to end."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+from PIL import Image, ImageFilter
+
+from frame_picker.pick import pick_frames, write_picks
+
+SIZE = 256
+RUNS = 5
+PER_RUN = 6
+SHARP_AT = 3  # which frame of each run is the one in focus
+
+
+def scene(seed: int) -> Image.Image:
+    blocks = np.random.default_rng(seed).integers(0, 256, size=(16, 16, 3), dtype=np.uint8)
+    return Image.fromarray(blocks).resize((SIZE, SIZE), Image.NEAREST)
+
+
+@pytest.fixture(scope="module")
+def frames(tmp_path_factory) -> tuple[Path, list[str]]:
+    """Five distinct shots, six near-identical frames each, one sharp per shot.
+
+    This is the shape the tool exists for: a capture where almost everything is
+    a repeat of the frame before it, and the frame actually worth keeping is
+    buried somewhere in the middle of the run.
+    """
+    folder = tmp_path_factory.mktemp("frames")
+    planted: list[str] = []
+
+    index = 0
+    for run in range(RUNS):
+        base = scene(run)
+        blurred = base.filter(ImageFilter.GaussianBlur(radius=4))
+        for position in range(PER_RUN):
+            name = f"frame_{index:06d}.png"
+            sharp = position == SHARP_AT
+            (base if sharp else blurred).save(folder / name)
+            if sharp:
+                planted.append(name)
+            index += 1
+
+    return folder, planted
+
+
+def test_without_grouping_every_frame_is_picked(frames):
+    folder, _ = frames
+    assert len(pick_frames(folder)) == RUNS * PER_RUN
+
+
+def test_unique_collapses_each_run_to_one_frame(frames):
+    folder, _ = frames
+    picks = pick_frames(folder, unique=True)
+
+    assert len(picks) == RUNS
+    assert all(item.group_size == PER_RUN for item in picks)
+    assert [item.group for item in picks] == list(range(RUNS))
+
+
+def test_sharpest_finds_the_one_frame_in_focus(frames):
+    folder, planted = frames
+    picks = pick_frames(folder, unique=True, pick="sharpest")
+
+    assert [item.path.name for item in picks] == planted
+
+
+def test_pick_first_and_middle_land_where_they_say(frames):
+    folder, _ = frames
+    first = pick_frames(folder, unique=True, pick="first")
+    middle = pick_frames(folder, unique=True, pick="middle")
+
+    assert first[0].index == 0
+    assert middle[0].index == PER_RUN // 2
+
+
+def test_compare_modes_all_see_the_same_five_shots(frames):
+    folder, _ = frames
+    for compare in ("last", "first", "all"):
+        picks = pick_frames(folder, unique=True, compare=compare)
+        assert len(picks) == RUNS, compare
+
+
+def test_compare_all_drops_a_shot_that_comes_back(tmp_path):
+    folder = tmp_path / "repeat"
+    folder.mkdir()
+    for index, seed in enumerate([0, 0, 1, 1, 0, 0]):
+        scene(seed).save(folder / f"frame_{index:06d}.png")
+
+    assert len(pick_frames(folder, unique=True, compare="last")) == 3
+    assert len(pick_frames(folder, unique=True, compare="all")) == 2
+
+
+def test_scenes_cuts_on_a_new_shot(tmp_path):
+    """Three shots, four frames each, the light shifting a little within one.
+
+    The point of a histogram cut is that it ignores what happens inside a shot
+    and fires on the change between them, so the fixture has to hold both.
+    """
+    folder = tmp_path / "shots"
+    folder.mkdir()
+    index = 0
+    for shot in range(3):
+        base = scene(shot)
+        for step in range(4):
+            brighter = base.point(lambda value, step=step: min(255, value + step * 2))
+            brighter.save(folder / f"frame_{index:06d}.png")
+            index += 1
+
+    assert len(pick_frames(folder, scenes=True)) == 3
+
+
+def test_every_thins_before_anything_else(frames):
+    folder, _ = frames
+    assert len(pick_frames(folder, every=3)) == RUNS * PER_RUN // 3
+
+
+def test_min_sharpness_drops_the_blurred_frames(frames):
+    folder, planted = frames
+    sharp = pick_frames(folder, pick="sharpest")[SHARP_AT].stats.sharpness
+    blurred = pick_frames(folder)[0].stats.sharpness
+
+    picks = pick_frames(folder, min_sharpness=(sharp + blurred) / 2)
+
+    assert [item.path.name for item in picks] == planted
+
+
+def test_max_spreads_across_the_folder(frames):
+    folder, _ = frames
+    picks = pick_frames(folder, unique=True, max_frames=3)
+
+    assert [item.group for item in picks] == [0, 2, 4]
+
+
+def test_rejects_nonsense_settings(frames):
+    folder, _ = frames
+    with pytest.raises(ValueError, match="threshold"):
+        pick_frames(folder, unique=True, threshold=99)
+    with pytest.raises(ValueError, match="compare"):
+        pick_frames(folder, compare="sideways")
+
+
+def test_write_picks_copies_the_frames_and_a_manifest(frames, tmp_path):
+    folder, planted = frames
+    output = tmp_path / "picked"
+
+    manifest = write_picks(folder, output, unique=True, pick="sharpest")
+
+    assert manifest["frames_scanned"] == RUNS * PER_RUN
+    assert manifest["frames_picked"] == RUNS
+    assert manifest["settings"]["pick"] == "sharpest"
+    assert [entry["file"] for entry in manifest["frames"]] == planted
+    assert sorted(p.name for p in output.iterdir()) == sorted([*planted, "manifest.json"])
+
+    written = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
+    assert written == manifest
+    assert len(written["frames"][0]["hash"]) == 16
+
+
+def test_manifest_separates_what_was_found_from_what_was_read(frames, tmp_path):
+    folder, _ = frames
+    manifest = write_picks(folder, tmp_path / "strided", every=3, dry_run=True)
+
+    assert manifest["source"]["frames_found"] == RUNS * PER_RUN
+    assert manifest["frames_scanned"] == RUNS * PER_RUN // 3
+
+
+def test_dry_run_reports_without_writing(frames, tmp_path):
+    folder, _ = frames
+    output = tmp_path / "nothing"
+
+    manifest = write_picks(folder, output, unique=True, dry_run=True)
+
+    assert manifest["frames_picked"] == RUNS
+    assert not output.exists()
+
+
+def run_cli(*args: str, cwd: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, "-m", "frame_picker", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_cli_picks_and_reports(frames, tmp_path):
+    folder, _ = frames
+    result = run_cli(str(folder), "--unique", "--pick", "sharpest", cwd=tmp_path)
+
+    assert result.returncode == 0
+    assert f"{RUNS} of {RUNS * PER_RUN} frames" in result.stderr
+    assert (tmp_path / "picked" / folder.name / "manifest.json").is_file()
+
+
+def test_cli_refuses_a_non_empty_output(frames, tmp_path):
+    folder, _ = frames
+    output = tmp_path / "taken"
+    output.mkdir()
+    (output / "already.png").write_bytes(b"")
+
+    result = run_cli(str(folder), "-o", str(output), cwd=tmp_path)
+
+    assert result.returncode == 2
+    assert "--force" in result.stderr
+
+
+def test_cli_rejects_a_missing_folder(tmp_path):
+    result = run_cli(str(tmp_path / "gone"), cwd=tmp_path)
+
+    assert result.returncode == 2
+    assert "no such directory" in result.stderr
+
+
+def test_cli_rejects_a_silly_threshold(frames, tmp_path):
+    folder, _ = frames
+    result = run_cli(str(folder), "-t", "99", cwd=tmp_path)
+
+    assert result.returncode == 2
+    assert "--threshold" in result.stderr

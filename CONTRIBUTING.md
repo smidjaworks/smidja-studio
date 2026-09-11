@@ -1,0 +1,94 @@
+# Contributing
+
+The four tools are separate projects that happen to live in one repository. Work
+happens inside a tool's folder, not at the root.
+
+## Setup
+
+```powershell
+cd sprite-packer
+uv sync
+```
+
+Each project has its own lockfile and its own `.venv`, so syncing one leaves the
+others alone. `uv run` syncs on demand, so this step is optional.
+
+## Tests
+
+```powershell
+uv run pytest
+```
+
+From inside the project you changed. The suites generate their own inputs —
+PNGs drawn in code, an mp4 encoded on the fly — so there are no fixture files to
+keep in step and no network access is needed. Each one tests the geometry or the
+maths directly, then runs the tool end to end and checks what landed on disk.
+
+## How a tool is put together
+
+All four have the same shape:
+
+```
+sprite-packer/
+  pyproject.toml          project metadata, dependencies, the console script
+  .python-version         3.11
+  .gitignore              its own output folder
+  README.md
+  src/sprite_packer/
+    __init__.py           re-exports the public API
+    __main__.py           python -m sprite_packer
+    cli.py                argument parsing and reporting
+    layout.py, ...        the actual work
+  tests/
+```
+
+The library comes first and the CLI sits on top of it. `cli.py` parses
+arguments, calls into the library, and prints the summary; it holds no logic of
+its own. That is what makes every tool importable as well as runnable, and it is
+worth preserving.
+
+The public API is whatever `__init__.py` lists in `__all__`. Keep that list
+sorted and keep it honest — the READMEs document it as the supported surface.
+
+## Adding a tool
+
+Copy the shape above. The details that are easy to miss:
+
+- `[project.scripts]` in `pyproject.toml` declares the command, pointing at
+  `<package>.cli:main`.
+- The build backend is hatchling.
+- `native-tls = true` under `[tool.uv]`. This machine sits behind a
+  TLS-inspecting proxy, so uv has to trust the system certificate store rather
+  than its own bundled roots. Every project carries it with a comment saying so.
+- The tool's `.gitignore` lists its own output folder. The root `.gitignore`
+  also catches `frames/`, `picked/`, `cutouts/` and `sheets/` anywhere in the
+  tree, since the chain is usually run from one folder.
+
+If it writes a folder of files, write a `manifest.json` beside them recording
+the source, the settings used, and one entry per file. That is what lets the
+next stage in the chain trace a frame back to its moment in the video.
+
+## Flags
+
+Shared across the tools, and worth keeping consistent in a new one:
+
+| flag | |
+|---|---|
+| `-o, --output` | where to write |
+| `--dry-run` | report what would happen, write nothing |
+| `--force` | write into a non-empty directory, or overwrite |
+| `-q, --quiet` | no per-item output and no summary |
+| `--recursive` | include subfolders |
+| `--sort` | `natural`, `name`, `mtime` or `none`, natural by default |
+
+Natural sort is the default everywhere, so `frame_2` comes before `frame_10`.
+
+## Documentation
+
+Every tool's README follows the same order: what it does, setup, usage with a
+couple of worked variations, how it decides whatever it decides, an options
+table, the output it writes, how to use it as a library, and tests. Prose is
+plain and declarative. Examples are real — run the command and paste what it
+actually printed.
+
+Update the root README when a tool joins the chain or a stage's role changes.

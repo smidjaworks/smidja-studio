@@ -1,0 +1,30 @@
+[project]
+name = "frame-extractor"
+version = "0.1.0"
+description = "Extract the frames of an mp4 as PNGs"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "av>=13.1.0",
+    "pillow>=11.0.0",
+]
+
+[project.scripts]
+extract-frames = "frame_extractor.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true

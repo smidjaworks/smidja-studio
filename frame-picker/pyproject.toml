@@ -1,0 +1,30 @@
+[project]
+name = "frame-picker"
+version = "0.1.0"
+description = "Thin a folder of frames down to the ones worth keeping"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.1.0",
+    "pillow>=11.0.0",
+]
+
+[project.scripts]
+pick-frames = "frame_picker.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true
