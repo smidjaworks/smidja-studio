@@ -84,11 +84,11 @@ proportion to how close they are. An anti-aliased outline lives in exactly that
 band, so this is what keeps a cut edge smooth instead of turning it into a
 staircase:
 
-| | edge |
-|---|---|
-| `-t 12` | hard, jagged, keeps a rim of background |
-| `-t 12 -s 40` | smooth, still slightly tinted |
-| `-t 12 -s 40 --despill` | smooth and clean |
+|                         | edge                                    |
+| ----------------------- | --------------------------------------- |
+| `-t 12`                 | hard, jagged, keeps a rim of background |
+| `-t 12 -s 40`           | smooth, still slightly tinted           |
+| `-t 12 -s 40 --despill` | smooth and clean                        |
 
 `--despill` finishes the job. A half-transparent edge pixel is a *blend* of the
 subject and whatever was behind it, so keying a strong background leaves a
@@ -113,20 +113,20 @@ uv run remove-background frames/run --recursive -o clean/
 
 ## Options
 
-| flag | default | |
-|---|---|---|
-| `input` | — | image, or folder of images |
-| `color` | sampled | colour to remove: `#rrggbb`, a name, or `r,g,b` |
-| `-o, --output` | `cutouts/<name>.png` | output file or folder |
-| `-t, --tolerance` | `12` | how far a channel may stray and still be erased |
-| `-s, --soft` | `0` | fade, rather than erase, over this much further |
-| `--despill` | off | take the key colour out of faded edge pixels |
-| `--everywhere` | off | ignore reachability; take every matching pixel |
-| `--border` | `1` | how deep to sample the background from |
-| `--recursive` | off | include subfolders |
-| `--dry-run` | off | report what would go, write nothing |
-| `--force` | off | overwrite an existing output |
-| `-q, --quiet` | off | no per-image output |
+| flag              | default              |                                                 |
+| ----------------- | -------------------- | ----------------------------------------------- |
+| `input`           | —                    | image, or folder of images                      |
+| `color`           | sampled              | colour to remove: `#rrggbb`, a name, or `r,g,b` |
+| `-o, --output`    | `cutouts/<name>.png` | output file or folder                           |
+| `-t, --tolerance` | `12`                 | how far a channel may stray and still be erased |
+| `-s, --soft`      | `0`                  | fade, rather than erase, over this much further |
+| `--despill`       | off                  | take the key colour out of faded edge pixels    |
+| `--everywhere`    | off                  | ignore reachability; take every matching pixel  |
+| `--border`        | `1`                  | how deep to sample the background from          |
+| `--recursive`     | off                  | include subfolders                              |
+| `--dry-run`       | off                  | report what would go, write nothing             |
+| `--force`         | off                  | overwrite an existing output                    |
+| `-q, --quiet`     | off                  | no per-image output                             |
 
 ## Output
 

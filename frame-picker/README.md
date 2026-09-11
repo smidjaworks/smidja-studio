@@ -70,11 +70,11 @@ moment collapse into a run, and each run gives up exactly one frame.
 
 `--compare` decides what each frame is measured against:
 
-| mode | |
-|---|---|
-| `last` | the frame immediately before it, so a run ends when motion appears between neighbours |
-| `first` | the frame that opened the run, so a slow pan drifts away from its anchor and eventually breaks |
-| `all` | as `first`, plus a pass that drops any run repeating one already kept, however far back — for footage that pans away and pans back |
+| mode    |                                                                                                                                    |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `last`  | the frame immediately before it, so a run ends when motion appears between neighbours                                              |
+| `first` | the frame that opened the run, so a slow pan drifts away from its anchor and eventually breaks                                     |
+| `all`   | as `first`, plus a pass that drops any run repeating one already kept, however far back — for footage that pans away and pans back |
 
 `-t` is a distance between two 64-bit hashes: `0` keeps only frames identical in
 miniature, `2` is strict, `5` is a good start, `10` is loose. Passing `-t` on its
@@ -87,24 +87,24 @@ comparison a run needs.
 
 ## Options
 
-| flag | default | |
-|---|---|---|
-| `input` | — | the folder of frames |
-| `-o, --output` | `picked/<folder name>/` | output directory |
-| `-r, --recursive` | off | also pick from subfolders |
-| `--sort` | `natural` | `natural`, `name`, `mtime` or `none` |
-| `--every` | — | consider only every Nth frame |
-| `--unique` | off | group near-duplicates and keep one of each |
-| `-t, --threshold` | `5` | hash distance that ends a run, 0-64; implies `--unique` |
-| `--compare` | `last` | `last`, `first` or `all` |
-| `--scenes` | off | end a run on a scene cut |
-| `--scene-threshold` | `0.25` | histogram distance that counts as a cut, 0-1; implies `--scenes` |
-| `--pick` | `first` | `first`, `middle` or `sharpest` frame of each run |
-| `--min-sharpness` | — | drop frames blurrier than this outright |
-| `--max` | — | keep at most this many, spread evenly |
-| `--dry-run` | off | report the pick, write nothing |
-| `--force` | off | write into a non-empty output directory |
-| `-q, --quiet` | off | no progress or summary output |
+| flag                | default                 |                                                                  |
+| ------------------- | ----------------------- | ---------------------------------------------------------------- |
+| `input`             | —                       | the folder of frames                                             |
+| `-o, --output`      | `picked/<folder name>/` | output directory                                                 |
+| `-r, --recursive`   | off                     | also pick from subfolders                                        |
+| `--sort`            | `natural`               | `natural`, `name`, `mtime` or `none`                             |
+| `--every`           | —                       | consider only every Nth frame                                    |
+| `--unique`          | off                     | group near-duplicates and keep one of each                       |
+| `-t, --threshold`   | `5`                     | hash distance that ends a run, 0-64; implies `--unique`          |
+| `--compare`         | `last`                  | `last`, `first` or `all`                                         |
+| `--scenes`          | off                     | end a run on a scene cut                                         |
+| `--scene-threshold` | `0.25`                  | histogram distance that counts as a cut, 0-1; implies `--scenes` |
+| `--pick`            | `first`                 | `first`, `middle` or `sharpest` frame of each run                |
+| `--min-sharpness`   | —                       | drop frames blurrier than this outright                          |
+| `--max`             | —                       | keep at most this many, spread evenly                            |
+| `--dry-run`         | off                     | report the pick, write nothing                                   |
+| `--force`           | off                     | write into a non-empty output directory                          |
+| `-q, --quiet`       | off                     | no progress or summary output                                    |
 
 ## Output
 
