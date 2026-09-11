@@ -1,0 +1,29 @@
+[project]
+name = "animation-builder"
+version = "0.1.0"
+description = "Build a GIF, APNG or animated WebP from a folder of frames"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "pillow>=11.0.0",
+]
+
+[project.scripts]
+build-animation = "animation_builder.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true
