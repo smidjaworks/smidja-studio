@@ -9,13 +9,8 @@ from pathlib import Path
 
 from .images import SORTS
 from .metrics import HASH_BITS
-from .pick import (
-    COMPARES,
-    DEFAULT_SCENE_THRESHOLD,
-    DEFAULT_THRESHOLD,
-    PICKS,
-    write_picks,
-)
+from .pick import PICKS, write_picks
+from .unique import COMPARES, DEFAULT_SCENE_THRESHOLD, DEFAULT_THRESHOLD
 
 PROGRESS_INTERVAL_S = 0.25
 
@@ -166,17 +161,20 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        _summarize(manifest, output, dry_run=args.dry_run)
+        # Whichever knob is on is the one worth naming in a hint. With both on,
+        # -t is the one that does the fine work.
+        knob = "-t" if unique else "--scene-threshold" if scenes else None
+        _summarize(manifest, output, dry_run=args.dry_run, knob=knob)
     return 0
 
 
-def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
+def _summarize(manifest: dict, output: Path, *, dry_run: bool, knob: str | None) -> None:
     picked = manifest["frames_picked"]
     found = manifest["source"]["frames_found"]
     of_total = f" of {found}" if found else ""
     print(f"\r{picked}{of_total} frames", file=sys.stderr)
 
-    _advise(manifest)
+    _advise(manifest, knob)
 
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
@@ -184,16 +182,12 @@ def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
         print(f"written to {output}", file=sys.stderr)
 
 
-def _advise(manifest: dict) -> None:
+def _advise(manifest: dict, knob: str | None) -> None:
     """Say something when the result looks like the threshold is wrong."""
-    settings = manifest["settings"]
     scanned = manifest["frames_scanned"]
-    if not (settings["unique"] or settings["scenes"]) or scanned < 2:
+    if knob is None or scanned < 2:
         return
 
-    # Whichever knob is on is the one worth naming. With both on, -t is the
-    # one that does the fine work.
-    knob = "-t" if settings["unique"] else "--scene-threshold"
     picked = manifest["frames_picked"]
 
     if picked == 1:

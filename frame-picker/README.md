@@ -49,6 +49,13 @@ uv run pick-frames frames/capture --scenes --max 16 -o out/contact
 uv run pick-frames frames/capture --every 5
 ```
 
+## Examples
+
+[`examples/`](examples/README.md) works through the flags above against
+`examples/input`, sixteen consecutive frames of the sample clip in which the
+character moves twice and stands still for the rest. `pwsh examples/run.ps1` or
+`bash examples/run.sh` runs the lot.
+
 ## How it picks
 
 Frames run through a fixed pipeline, and every stage is off by default:
@@ -67,6 +74,9 @@ moment collapse into a run, and each run gives up exactly one frame.
   than `--scene-threshold`.
 - Both together end a run on whichever notices first. With neither, nothing is
   grouped and every frame stands for itself.
+
+Either way the test that ends a run is an interface, and a library caller can
+hand in one of their own: see [grouping by your own rule](#grouping-by-your-own-rule).
 
 `--compare` decides what each frame is measured against:
 
@@ -123,7 +133,11 @@ pick:
 ```json
 {
   "source": { "folder": "frames/capture", "frames_found": 124, "recursive": false, "sort": "natural" },
-  "settings": { "unique": true, "threshold": 5, "compare": "last", "pick": "sharpest", "max": null },
+  "settings": {
+    "every": null,
+    "unique": { "kind": "hash-distance", "threshold": 5, "compare": "last" },
+    "pick": "sharpest", "min_sharpness": null, "max": null
+  },
   "frames_scanned": 124,
   "frames_picked": 13,
   "frames": [
@@ -132,6 +146,9 @@ pick:
   ]
 }
 ```
+
+`settings.unique` is the grouping test as it was configured, so a manifest says
+exactly how its picks were reached. It is `null` when nothing grouped.
 
 `group_size` says how many frames that pick stood in for, which is the quickest
 way to tell whether the threshold is doing anything. `frames_found` is the size
@@ -151,6 +168,42 @@ for item in pick_frames("frames/capture", unique=True, pick="sharpest"):
 is the one that copies and writes the manifest. Every frame is opened exactly
 once and reduced to a `FrameStats`, so a folder of a thousand PNGs is read from
 disk once no matter how many stages are enabled.
+
+### Grouping by your own rule
+
+What ends a run is the only judgement in the pipeline, and it is an interface.
+`--unique` builds a `HashDistance`, `--scenes` builds a `SceneCut`, both
+together build an `AnyOf` of the two, and `uniqueness=` takes one of your own
+instead:
+
+```python
+from frame_picker import Uniqueness, pick_frames
+
+class BottomHalf(Uniqueness):
+    """Only the ground matters; ignore whatever the sky is doing."""
+
+    def breaks_run(self, frame, run):
+        return crop_hash(frame.path) != crop_hash(run[-1].path)
+
+picks = pick_frames("frames/capture", uniqueness=BottomHalf(), pick="sharpest")
+```
+
+`breaks_run` is the only method that has to be written. `run` is the run being
+built, never empty and in frame order, so `run[-1]` is the frame immediately
+before this one and `run[0]` is the one that opened the run.
+
+Two more methods carry defaults. `repeats(frame, kept)` sees the representative
+of each run once the grouping is done and drops the ones that have been kept
+before, which is how `--compare all` catches footage that pans away and pans
+back; by default nothing is a repeat. `describe()` is what the manifest records
+under `settings.unique`, and defaults to the class name.
+
+Every frame is measured before any of this is called, so a test works on
+`FrameStats` — a 64-bit perceptual hash, a sharpness score and a colour
+histogram — and pays nothing for the frames it compares. One that needs
+something else, as the sketch above does, opens the file itself and pays for it
+on every frame. `uniqueness=` cannot be combined with `unique=` or `scenes=`;
+pass `AnyOf(BottomHalf(), SceneCut())` to run yours alongside a stock one.
 
 ## Tests
 
