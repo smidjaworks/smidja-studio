@@ -37,6 +37,12 @@ uv run extract-frames capture.mp4 --max-frames 50
 Every decoded frame in range is written, so a minute of 60 fps footage is 3600
 PNGs. Use `--dry-run` first if you are not sure what you are pointing at.
 
+## Examples
+
+[`examples/`](examples/README.md) works through the flags above against
+`samples/fox-girl.mp4`, the clip in the root of the repository, with the
+output each command printed. `pwsh examples/run.ps1` or `bash examples/run.sh` runs the lot.
+
 ## Options
 
 | flag               | default          |                                         |

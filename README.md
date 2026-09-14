@@ -1,8 +1,9 @@
 # scripts
 
-Four command-line tools that turn a video into a sprite sheet. Each is useful on
-its own, and they are built to chain: every stage writes a folder the next stage
-reads, plus a manifest recording what it did and why.
+Five command-line tools that turn a video into a sprite sheet, or into an
+animation. Each is useful on its own, and they are built to chain: every stage
+writes a folder the next stage reads, plus a manifest recording what it did and
+why. The last two are alternative endings rather than consecutive steps.
 
 ```
 capture.mp4
@@ -15,9 +16,11 @@ picked/
     |  background-remover key the background out
     v
 cutouts/
-    |  sprite-packer      lay them onto one sheet
-    v
-sheets/  sheet.png + sheet.json
+    |                                  \
+    |  sprite-packer                    \  animation-builder
+    |  lay them onto one sheet           \ play them back as one file
+    v                                     v
+sheets/  sheet.png + sheet.json        anims/  cutouts.gif + cutouts.json
 ```
 
 ## The tools
@@ -28,30 +31,43 @@ sheets/  sheet.png + sheet.json
 | [`frame-picker`](frame-picker/README.md)             | `pick-frames`       | thin a folder of frames down to the ones worth keeping              |
 | [`background-remover`](background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges |
 | [`sprite-packer`](sprite-packer/README.md)           | `pack-sprites`      | pack a folder of images into a sprite sheet plus an atlas           |
+| [`animation-builder`](animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp        |
 
 Each README covers its own tool in full: every flag, what the output looks like,
 and how to call it as a library instead.
 
+Each tool also has an `examples/` folder: sample frames, every documented command
+run against them, and the output each one printed. They are meant to be run —
+
+```powershell
+cd sprite-packer
+pwsh examples/run.ps1   # or: bash examples/run.sh
+```
+
+The sample images all come from the clip below, downscaled to 128x128, so the
+five folders are five consecutive stages of one piece of footage.
+
 ## End to end
 
-`samples/MiniMax_H3_00010_.mp4` is a 640x640 clip, 5.2 seconds at 24 fps, of a
+`samples/fox-girl.mp4` is a 640x640 clip, 5.2 seconds at 24 fps, of a
 character animating against white. The whole chain over it:
 
 ```powershell
 cd frame-extractor
 
-uv run extract-frames ../samples/MiniMax_H3_00010_.mp4
-uv run --project ../frame-picker pick-frames frames/MiniMax_H3_00010_ --unique --pick sharpest
-uv run --project ../background-remover remove-background picked/MiniMax_H3_00010_ --soft 40 --despill
+uv run extract-frames ../samples/fox-girl.mp4
+uv run --project ../frame-picker pick-frames frames/fox-girl --unique --pick sharpest
+uv run --project ../background-remover remove-background picked/fox-girl --soft 40 --despill
 uv run --project ../sprite-packer pack-sprites cutouts --trim
+uv run --project ../animation-builder build-animation cutouts --fps 8 --hold last=400
 ```
 
 ```
 124 of 124 decoded frames
-written to frames\MiniMax_H3_00010_
+written to frames\fox-girl
 
 7 of 124 frames
-written to picked\MiniMax_H3_00010_
+written to picked\fox-girl
 
 frame_000004_t0.167s.png: 640x640, #ffffff: 52% cleared (209590 pixels, 3054 faded)
 ...
@@ -60,11 +76,22 @@ written to cutouts
 
 7 sprites packed into 1920x1920 (grid, 3x3 of 640x640 cells, 63% used)
 written to sheets\cutouts.png and sheets\cutouts.json
+
+7 frames, 1180ms, gif 640x640, loops forever
+written to anims\cutouts.gif and anims\cutouts.json
+
+note: gif stores delays in hundredths of a second, so 6 of 7 frames moved and the
+      animation runs 1180ms rather than 1150ms. For exact timing:
+        build-animation <folder> --format webp
 ```
 
 124 frames down to 7: everything else was the frame before it again. The
 background colour is not named anywhere, because `remove-background` samples it
 off the border of each image and reports what it found.
+
+The last two stages both read `cutouts/` and neither feeds the other. The sheet
+is what an engine slices; the GIF is what you look at to check the animation
+moves the way you meant.
 
 `uv run --project ../<tool>` runs a sibling tool in its own environment without
 leaving the folder you are working in, so the whole chain happens in one place.
@@ -79,6 +106,7 @@ which is deliberate: `frame-extractor` pulls in PyAV and a bundled FFmpeg, and
 the other three have no use for it.
 
 ```
+animation-builder/      pillow
 background-remover/     numpy, pillow
 frame-extractor/        av, pillow
 frame-picker/           numpy, pillow

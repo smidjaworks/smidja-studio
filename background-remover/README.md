@@ -44,6 +44,13 @@ uv run remove-background hero.png
 
 That is a guess, so the summary line always says which colour it used.
 
+## Examples
+
+[`examples/`](examples/README.md) works through the flags above against
+`examples/input`, seven frames of the sample clip drawn on flat white — including
+what `--everywhere` does to the whites of the character's eyes.
+`pwsh examples/run.ps1` or `bash examples/run.sh` runs the lot.
+
 ## How it decides
 
 A pixel goes when it **matches the colour** *and* **can be reached from the
