@@ -7,7 +7,8 @@ instead of arguing over one mode switch::
 
 Grouping is the heart of it. Consecutive frames that look like the same moment
 collapse into a run, and each run gives up exactly one frame. What counts as
-"the same moment" is a perceptual hash distance, a colour cut, or both.
+"the same moment" is a :class:`~frame_picker.unique.Uniqueness`: a perceptual
+hash distance by default, a colour cut, both, or whatever the caller hands in.
 """
 
 from __future__ import annotations
@@ -19,13 +20,17 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .images import SORTS, find_images
-from .metrics import HASH_BITS, FrameStats, hamming, hist_distance, stats_for
+from .metrics import FrameStats, stats_for
+from .unique import (
+    DEFAULT_SCENE_THRESHOLD,
+    DEFAULT_THRESHOLD,
+    AnyOf,
+    HashDistance,
+    SceneCut,
+    Uniqueness,
+)
 
-COMPARES = ("last", "first", "all")
 PICKS = ("first", "middle", "sharpest")
-
-DEFAULT_THRESHOLD = 5
-DEFAULT_SCENE_THRESHOLD = 0.25
 
 
 @dataclass(frozen=True)
@@ -48,27 +53,47 @@ class Pick:
 def _validate(
     *,
     sort: str,
-    compare: str,
     pick: str,
-    threshold: int,
-    scene_threshold: float,
     every: int | None,
     max_frames: int | None,
 ) -> None:
     if sort not in SORTS:
         raise ValueError(f"sort must be one of {', '.join(SORTS)}")
-    if compare not in COMPARES:
-        raise ValueError(f"compare must be one of {', '.join(COMPARES)}")
     if pick not in PICKS:
         raise ValueError(f"pick must be one of {', '.join(PICKS)}")
-    if not 0 <= threshold <= HASH_BITS:
-        raise ValueError(f"threshold must be between 0 and {HASH_BITS}")
-    if not 0.0 <= scene_threshold <= 1.0:
-        raise ValueError("scene-threshold must be between 0 and 1")
     if every is not None and every < 1:
         raise ValueError("every must be 1 or more")
     if max_frames is not None and max_frames < 1:
         raise ValueError("max must be 1 or more")
+
+
+def _uniqueness(
+    *,
+    given: Uniqueness | None,
+    unique: bool,
+    threshold: int,
+    compare: str,
+    scenes: bool,
+    scene_threshold: float,
+) -> Uniqueness | None:
+    """The test that ends a run: the caller's, or one built from the flags.
+
+    ``None`` means nothing groups and every frame stands for itself.
+    """
+    if given is not None:
+        if unique or scenes:
+            raise ValueError("pass either uniqueness or unique and scenes, not both")
+        return given
+
+    # Both tests are built whatever the flags say, because a nonsense threshold
+    # is worth refusing even when the stage it belongs to is switched off.
+    by_hash = HashDistance(threshold, compare)
+    by_scene = SceneCut(scene_threshold)
+    parts = [test for test, wanted in ((by_hash, unique), (by_scene, scenes)) if wanted]
+
+    if not parts:
+        return None
+    return parts[0] if len(parts) == 1 else AnyOf(*parts)
 
 
 def _representative(run: list[FrameStats], pick: str) -> FrameStats:
@@ -96,21 +121,20 @@ def _thin_evenly(picks: list[Pick], limit: int) -> list[Pick]:
     return [picks[i] for i in wanted]
 
 
-def _drop_repeats(picks: list[Pick], threshold: int) -> list[Pick]:
-    """Drop a run that repeats one already kept, however far back it was.
+def _drop_repeats(picks: list[Pick], test: Uniqueness) -> list[Pick]:
+    """Drop a run the test recognises as one already kept, however far back.
 
     Runs only ever compare against their own neighbours, so footage that pans
     away and pans back produces the same picture twice. This is the pass that
-    notices.
+    notices, and a test that only cares about neighbours sits it out.
     """
     kept: list[Pick] = []
+    seen: list[FrameStats] = []
     for candidate in picks:
-        if any(
-            hamming(candidate.stats.hash, seen.stats.hash) <= threshold
-            for seen in kept
-        ):
+        if test.repeats(candidate.stats, seen):
             continue
         kept.append(candidate)
+        seen.append(candidate.stats)
     return kept
 
 
@@ -125,6 +149,7 @@ def pick_frames(
     compare: str = "last",
     scenes: bool = False,
     scene_threshold: float = DEFAULT_SCENE_THRESHOLD,
+    uniqueness: Uniqueness | None = None,
     pick: str = "first",
     min_sharpness: float | None = None,
     max_frames: int | None = None,
@@ -133,18 +158,23 @@ def pick_frames(
 ) -> list[Pick]:
     """Every frame in ``folder`` that survives the pipeline, in order.
 
+    ``unique`` and ``scenes`` build the stock tests out of ``threshold``,
+    ``compare`` and ``scene_threshold``. ``uniqueness`` replaces the lot with a
+    test of your own, and cannot be combined with those two flags. See
+    :mod:`frame_picker.unique`.
+
     ``on_found`` fires once with the size of the folder, before any frame is
     opened. ``--every`` thins that list first, so it is the only place the
     caller can learn what it was pointed at.
     """
-    _validate(
-        sort=sort,
-        compare=compare,
-        pick=pick,
+    _validate(sort=sort, pick=pick, every=every, max_frames=max_frames)
+    test = _uniqueness(
+        given=uniqueness,
+        unique=unique,
         threshold=threshold,
+        compare=compare,
+        scenes=scenes,
         scene_threshold=scene_threshold,
-        every=every,
-        max_frames=max_frames,
     )
 
     paths = find_images(folder, recursive=recursive, sort=sort)
@@ -165,40 +195,19 @@ def pick_frames(
         if min_sharpness is not None and stats.sharpness < min_sharpness:
             continue
 
-        if not runs:
-            runs.append([stats])
-            continue
-
-        if not (unique or scenes):
-            # Nothing is grouping, so every frame stands for itself.
-            runs.append([stats])
-            continue
-
-        current = runs[-1]
-        # "last" watches for movement between neighbours; "first" and "all"
-        # measure against the frame that opened the run, so a slow pan drifts
-        # away from its anchor and eventually breaks into a new one.
-        reference = current[-1] if compare == "last" else current[0]
-
-        broke = unique and hamming(stats.hash, reference.hash) > threshold
-        if scenes and not broke:
-            broke = (
-                hist_distance(stats.histogram, current[-1].histogram)
-                > scene_threshold
-            )
-
-        if broke:
+        # No test means nothing is grouping, so every frame stands for itself.
+        if not runs or test is None or test.breaks_run(stats, runs[-1]):
             runs.append([stats])
         else:
-            current.append(stats)
+            runs[-1].append(stats)
 
     picks = [
         Pick(stats=_representative(run, pick), group=number, group_size=len(run))
         for number, run in enumerate(runs)
     ]
 
-    if unique and compare == "all":
-        picks = _drop_repeats(picks, threshold)
+    if test is not None:
+        picks = _drop_repeats(picks, test)
     if max_frames is not None:
         picks = _thin_evenly(picks, max_frames)
 
@@ -238,6 +247,7 @@ def write_picks(
     compare: str = "last",
     scenes: bool = False,
     scene_threshold: float = DEFAULT_SCENE_THRESHOLD,
+    uniqueness: Uniqueness | None = None,
     pick: str = "first",
     min_sharpness: float | None = None,
     max_frames: int | None = None,
@@ -264,16 +274,23 @@ def write_picks(
         if on_progress is not None:
             on_progress(done, picked)
 
-    picks = pick_frames(
-        folder,
-        recursive=recursive,
-        sort=sort,
-        every=every,
+    # Settled here rather than left to pick_frames, because the manifest has to
+    # record the test that was actually used, whoever supplied it.
+    test = _uniqueness(
+        given=uniqueness,
         unique=unique,
         threshold=threshold,
         compare=compare,
         scenes=scenes,
         scene_threshold=scene_threshold,
+    )
+
+    picks = pick_frames(
+        folder,
+        recursive=recursive,
+        sort=sort,
+        every=every,
+        uniqueness=test,
         pick=pick,
         min_sharpness=min_sharpness,
         max_frames=max_frames,
@@ -297,11 +314,7 @@ def write_picks(
         },
         "settings": {
             "every": every,
-            "unique": unique,
-            "threshold": threshold,
-            "compare": compare,
-            "scenes": scenes,
-            "scene_threshold": scene_threshold,
+            "unique": test.describe() if test is not None else None,
             "pick": pick,
             "min_sharpness": min_sharpness,
             "max": max_frames,
