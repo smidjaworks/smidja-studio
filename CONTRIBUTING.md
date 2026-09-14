@@ -1,6 +1,6 @@
 # Contributing
 
-The four tools are separate projects that happen to live in one repository. Work
+The five tools are separate projects that happen to live in one repository. Work
 happens inside a tool's folder, not at the root.
 
 ## Setup
@@ -26,7 +26,7 @@ maths directly, then runs the tool end to end and checks what landed on disk.
 
 ## How a tool is put together
 
-All four have the same shape:
+All five have the same shape:
 
 ```
 sprite-packer/
@@ -40,6 +40,7 @@ sprite-packer/
     cli.py                argument parsing and reporting
     layout.py, ...        the actual work
   tests/
+  examples/               sample inputs, the commands, and what they printed
 ```
 
 The library comes first and the CLI sits on top of it. `cli.py` parses
@@ -61,8 +62,13 @@ Copy the shape above. The details that are easy to miss:
   TLS-inspecting proxy, so uv has to trust the system certificate store rather
   than its own bundled roots. Every project carries it with a comment saying so.
 - The tool's `.gitignore` lists its own output folder. The root `.gitignore`
-  also catches `frames/`, `picked/`, `cutouts/` and `sheets/` anywhere in the
-  tree, since the chain is usually run from one folder.
+  also catches `frames/`, `picked/`, `cutouts/`, `anims/` and `sheets/`
+  anywhere in the tree, since the chain is usually run from one folder.
+- `examples/` holds `README.md`, an `input/` of committed sample images, a
+  `run.ps1` and a matching `run.sh` that run every command in that README, and a
+  `result/` only where the output is a picture worth looking at. The runners
+  write to `examples/out/`, which the `out/` rule already ignores. Nothing under
+  `examples/` may be named after an output folder, or git will swallow it.
 
 If it writes a folder of files, write a `manifest.json` beside them recording
 the source, the settings used, and one entry per file. That is what lets the
@@ -86,9 +92,16 @@ Natural sort is the default everywhere, so `frame_2` comes before `frame_10`.
 ## Documentation
 
 Every tool's README follows the same order: what it does, setup, usage with a
-couple of worked variations, how it decides whatever it decides, an options
-table, the output it writes, how to use it as a library, and tests. Prose is
-plain and declarative. Examples are real — run the command and paste what it
-actually printed.
+couple of worked variations, a link to `examples/`, how it decides whatever it
+decides, an options table, the output it writes, how to use it as a library, and
+tests. Prose is plain and declarative. Examples are real — run the command and
+paste what it actually printed.
+
+That last rule is what `examples/` is for. Every command in an
+`examples/README.md` also appears in `examples/run.ps1` and `examples/run.sh`,
+and the block quoted under it is what the scripts print. When a flag changes,
+rerun the script and paste the new output rather than editing the old one by
+hand. The sample images all come from `samples/fox-girl.mp4`, downscaled to
+128x128 so that a folder of them is small enough to commit.
 
 Update the root README when a tool joins the chain or a stage's role changes.

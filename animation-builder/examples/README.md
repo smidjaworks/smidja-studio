@@ -13,6 +13,12 @@ Run every example:
 pwsh examples/run.ps1
 ```
 
+or, from bash:
+
+```bash
+bash examples/run.sh
+```
+
 Output goes to `examples/out/`, which is not tracked.
 
 ## 1. What would it build?

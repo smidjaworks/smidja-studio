@@ -41,6 +41,12 @@ uv run pack-sprites frames/run --dry-run
 uv run pack-sprites icons --layout packed --trim --pot -o out/icons.png
 ```
 
+## Examples
+
+[`examples/`](examples/README.md) works through the flags above against
+`examples/input`, seven cutouts from the sample clip, and commits the sheet it
+builds as `examples/result/fox.png`. `pwsh examples/run.ps1` or `bash examples/run.sh` runs the lot.
+
 ## Choosing a layout
 
 `--layout` picks between two genuinely different arrangements.

@@ -58,7 +58,7 @@ uv run build-animation cutouts --dry-run
 
 [`examples/`](examples/README.md) works through the flags above against
 `examples/input`, seven cutouts from the sample clip, and commits the animation
-it builds as `examples/result/fox.gif`. `pwsh examples/run.ps1` runs the lot.
+it builds as `examples/result/fox.gif`. `pwsh examples/run.ps1` or `bash examples/run.sh` runs the lot.
 
 ## Timing
 

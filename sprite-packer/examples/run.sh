@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Runs every command in examples/README.md, writing to examples/out/.
+# Example 2 is the one committed as examples/result/fox.png.
+# From the project folder:  bash examples/run.sh
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+step() {
+    printf '\n\033[36m--- %s\033[0m\n' "$1"
+}
+
+step "1  what would the sheet look like?"
+uv run pack-sprites examples/input --dry-run
+
+step "2  the default grid"
+uv run pack-sprites examples/input -o examples/out/fox.png --force
+
+step "3  packed and trimmed, where the space is won"
+uv run pack-sprites examples/input --layout packed --trim -o examples/out/packed.png --force
+
+step "4  one padded strip, rounded to a power of two"
+uv run pack-sprites examples/input -c 7 --padding 2 --pot -o examples/out/strip.png --force
