@@ -209,8 +209,8 @@ export function PickStage({ stage, onSaved }) {
       <${Slider} label="size" title="thumbnail size" min="80" max="320"
         value=${zoom} onInput=${(e) => setZoom(Number(e.currentTarget.value))} />
     </div>
-    <p class="hint">arrows move &middot; space or click picks &middot; shift-click
-      takes a range &middot; l or double-click enlarges</p>
+    <p class="hint">arrows move · space or click picks · shift-click
+      takes a range · l or double-click enlarges</p>
     ${frames.length
       ? html`<div class="grid" ref=${grid} tabIndex="0" onKeyDown=${onGridKey}
                    style=${`--cell: ${zoom}px`}>

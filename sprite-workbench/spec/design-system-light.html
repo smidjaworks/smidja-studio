@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Extracted Design System — Invoke UI (Light)</title>
+<style>
+  :root {
+    --bg-app: #f4f4f2;
+    --bg-panel: #ffffff;
+    --bg-panel-raised: #eef0ee;
+    --bg-input: #e9ebe8;
+    --border-subtle: #e0e1de;
+    --border-strong: #cacbc7;
+    --text-primary: #1c1d1f;
+    --text-secondary: #6a6d70;
+    --text-tertiary: #9a9c9c;
+    --accent-brand: #f5893a;
+    --accent-brand-text: #ffffff;
+    --accent-info: #2f7de0;
+    --accent-teal: #159a8b;
+    --accent-danger: #d0433c;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --font-ui: -apple-system, "Inter", "Segoe UI", Roboto, sans-serif;
+    --font-mono: "SF Mono", "Roboto Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 40px 48px 80px;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin: 0 0 40px;
+  }
+  section { margin-bottom: 44px; }
+  h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 10px;
+    margin: 0 0 18px;
+  }
+  .grid { display: grid; gap: 14px; }
+  .swatches { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .swatch {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg-panel);
+  }
+  .swatch-color { height: 56px; border-bottom: 1px solid var(--border-subtle); }
+  .swatch-label { padding: 8px 10px; font-size: 11.5px; }
+  .swatch-name { color: var(--text-primary); font-weight: 500; }
+  .swatch-hex { color: var(--text-tertiary); font-family: var(--font-mono); font-size: 10.5px; margin-top: 2px; }
+
+  .type-row {
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .type-row:last-child { border-bottom: none; }
+  .type-meta { width: 190px; flex-shrink: 0; color: var(--text-secondary); font-size: 11.5px; font-family: var(--font-mono); }
+  .type-sample-sub { font-size: 14px; font-weight: 600; }
+  .type-sample-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+  .type-sample-body { font-size: 13px; font-weight: 400; }
+  .type-sample-mono { font-size: 12px; font-family: var(--font-mono); color: var(--text-secondary); }
+
+  .panel-demo {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 18px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .field-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    border: none;
+    cursor: default;
+  }
+  .btn-primary { background: var(--accent-brand); color: var(--accent-brand-text); }
+  .btn-secondary { background: var(--bg-panel-raised); color: var(--text-primary); border: 1px solid var(--border-strong); }
+  .btn-ghost { background: transparent; color: var(--text-secondary); border: 1px solid transparent; }
+
+  /* Toggle */
+  .toggle { width: 34px; height: 18px; border-radius: 999px; background: var(--bg-input); border: 1px solid var(--border-strong); position: relative; }
+  .toggle.on { background: var(--accent-info); border-color: var(--accent-info); }
+  .toggle .knob { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.2); }
+  .toggle.on .knob { left: auto; right: 2px; }
+
+  /* Slider */
+  .slider-track { height: 4px; background: var(--bg-input); border-radius: 999px; position: relative; }
+  .slider-fill { position: absolute; top: 0; left: 0; height: 100%; background: var(--text-secondary); border-radius: 999px; }
+  .slider-handle { position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: var(--bg-panel); border: 2px solid var(--text-primary); transform: translate(-50%, -50%); }
+
+  /* Select */
+  .select-box {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--bg-input); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); padding: 7px 10px; font-size: 12.5px; color: var(--text-primary);
+  }
+
+  /* Tabs */
+  .tab-row { display: flex; gap: 2px; border-bottom: 1px solid var(--border-subtle); }
+  .tab { padding: 8px 14px; font-size: 12.5px; color: var(--text-secondary); border-bottom: 2px solid transparent; }
+  .tab.active { color: var(--text-primary); border-bottom-color: var(--accent-brand); }
+
+  /* Card / thumbnail */
+  .thumb-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .thumb { aspect-ratio: 1; border-radius: var(--radius-sm); background: linear-gradient(135deg, #cfe0ff, #f4d9ec); border: 1px solid var(--border-subtle); }
+  .thumb.selected { border: 2px solid var(--accent-info); }
+
+  .spacing-row { display: flex; align-items: flex-end; gap: 18px; }
+  .spacing-block { background: var(--accent-info); opacity: 0.3; }
+  .spacing-label { font-size: 10.5px; color: var(--text-tertiary); font-family: var(--font-mono); margin-top: 6px; text-align: center; }
+
+  .principle {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .principle h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .principle p { margin: 0; color: var(--text-secondary); font-size: 12.5px; }
+  .principles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+
+  /* App bar */
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+  .appbar-left { display: flex; align-items: center; gap: 10px; }
+  .appbar-logo { width: 20px; height: 20px; border-radius: 4px; background: var(--text-primary); opacity: 0.85; }
+  .stepper { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.06); padding: 2px 8px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; }
+  .appbar-icons { display: flex; align-items: center; gap: 12px; color: var(--text-secondary); font-size: 14px; }
+
+  /* Icon rail */
+  .icon-rail { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 14px 0; width: 44px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+  .rail-icon { width: 18px; height: 18px; border-radius: 4px; background: var(--text-tertiary); opacity: 0.7; }
+  .rail-icon.active { background: var(--accent-brand); opacity: 1; }
+
+  /* Floating tool strip */
+  .floating-toolbar { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 6px; width: 34px; background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+  .tool-icon { width: 16px; height: 16px; border-radius: 3px; background: var(--text-secondary); opacity: 0.6; }
+  .tool-icon.active { background: var(--accent-brand); opacity: 1; }
+
+  /* Accordion header */
+  .accordion-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 2px; border-bottom: 1px solid var(--border-subtle); }
+  .accordion-title { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--text-primary); }
+  .accordion-chevron { color: var(--text-tertiary); font-size: 11px; }
+  .accordion-actions { display: flex; align-items: center; gap: 10px; color: var(--text-tertiary); font-size: 12px; }
+
+  /* Badge */
+  .badge { font-size: 10px; font-weight: 600; letter-spacing: 0.02em; padding: 2px 6px; border-radius: 3px; background: var(--bg-input); color: var(--text-secondary); border: 1px solid var(--border-strong); }
+  .badge.accent { background: var(--accent-brand); color: var(--accent-brand-text); border-color: var(--accent-brand); }
+
+  /* List row (boards / layers) */
+  .list-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--radius-sm); border: 1px solid transparent; }
+  .list-row.selected { border-color: var(--accent-info); background: rgba(47,125,224,0.06); }
+  .list-row-thumb { width: 28px; height: 28px; border-radius: 4px; background: linear-gradient(135deg,#cfe0ff,#f4d9ec); flex-shrink: 0; }
+  .list-row-body { flex: 1; min-width: 0; }
+  .list-row-title { font-size: 12.5px; color: var(--text-primary); }
+  .list-row-sub { font-size: 11px; color: var(--text-tertiary); }
+  .list-row-count { font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono); }
+  .list-row-actions { display: flex; gap: 8px; color: var(--text-tertiary); font-size: 12px; }
+
+  /* Popover menu */
+  .popover-menu { width: 190px; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 10px; box-shadow: 0 10px 24px rgba(0,0,0,0.12); }
+  .popover-group-label { font-size: 10.5px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.04em; margin: 6px 4px; }
+  .popover-item { display: flex; align-items: center; gap: 8px; padding: 6px 6px; border-radius: var(--radius-sm); font-size: 12px; color: var(--text-primary); }
+  .popover-item .plus { color: var(--text-tertiary); }
+</style>
+</head>
+<body>
+
+<h1>Extracted Design System — Light</h1>
+<p class="subtitle">Same tokens and component logic as the dark theme, inverted onto a light surface — same warm-orange accent throughout.</p>
+
+<section>
+  <h2>Color Palette</h2>
+  <div class="grid swatches">
+    <div class="swatch"><div class="swatch-color" style="background:var(--bg-app)"></div><div class="swatch-label"><div class="swatch-name">App Background</div><div class="swatch-hex">#F4F4F2</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--bg-panel)"></div><div class="swatch-label"><div class="swatch-name">Panel Background</div><div class="swatch-hex">#FFFFFF</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--bg-panel-raised)"></div><div class="swatch-label"><div class="swatch-name">Raised Surface</div><div class="swatch-hex">#EEF0EE</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--bg-input)"></div><div class="swatch-label"><div class="swatch-name">Input / Track</div><div class="swatch-hex">#E9EBE8</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--border-subtle)"></div><div class="swatch-label"><div class="swatch-name">Border Subtle</div><div class="swatch-hex">#E0E1DE</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--border-strong)"></div><div class="swatch-label"><div class="swatch-name">Border Strong</div><div class="swatch-hex">#CACBC7</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--text-primary)"></div><div class="swatch-label"><div class="swatch-name">Text Primary</div><div class="swatch-hex">#1C1D1F</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--text-secondary)"></div><div class="swatch-label"><div class="swatch-name">Text Secondary</div><div class="swatch-hex">#6A6D70</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--text-tertiary)"></div><div class="swatch-label"><div class="swatch-name">Text Tertiary</div><div class="swatch-hex">#9A9C9C</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--accent-brand)"></div><div class="swatch-label"><div class="swatch-name">Brand Accent</div><div class="swatch-hex">#F5893A</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--accent-info)"></div><div class="swatch-label"><div class="swatch-name">Info / Active</div><div class="swatch-hex">#2F7DE0</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--accent-danger)"></div><div class="swatch-label"><div class="swatch-name">Danger</div><div class="swatch-hex">#D0433C</div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Typography</h2>
+  <div class="panel-demo">
+    <div class="type-row"><div class="type-meta">Section Header / 13px / 600</div><div class="type-sample-sub">Generation</div></div>
+    <div class="type-row"><div class="type-meta">Field Label / 12px / 500</div><div class="type-sample-label">Denoising Strength</div></div>
+    <div class="type-row"><div class="type-meta">Body / Value / 13px / 400</div><div class="type-sample-body">880 × 1184 px</div></div>
+    <div class="type-row"><div class="type-meta">Mono / Numeric readouts / 12px</div><div class="type-sample-mono">132.36%&nbsp;&nbsp;&nbsp;0.75&nbsp;&nbsp;&nbsp;50 px</div></div>
+  </div>
+  <p style="color:var(--text-tertiary); font-size:11.5px; margin-top:10px;">
+    Same single sans-serif face and size/weight hierarchy as the dark theme (11–13px, weights 400/500/600). Numeric values keep the monospace treatment for alignment.
+  </p>
+</section>
+
+<section>
+  <h2>Spacing Scale</h2>
+  <div class="spacing-row">
+    <div><div class="spacing-block" style="width:4px; height:4px;"></div><div class="spacing-label">4</div></div>
+    <div><div class="spacing-block" style="width:8px; height:8px;"></div><div class="spacing-label">8</div></div>
+    <div><div class="spacing-block" style="width:12px; height:12px;"></div><div class="spacing-label">12</div></div>
+    <div><div class="spacing-block" style="width:16px; height:16px;"></div><div class="spacing-label">16</div></div>
+    <div><div class="spacing-block" style="width:24px; height:24px;"></div><div class="spacing-label">24</div></div>
+    <div><div class="spacing-block" style="width:32px; height:32px;"></div><div class="spacing-label">32</div></div>
+  </div>
+  <p style="color:var(--text-tertiary); font-size:11.5px; margin-top:14px;">Same 4px base unit and radii as the dark theme. Panels get a faint 1px shadow instead of an elevation border, since a hairline alone reads too flat on white.</p>
+</section>
+
+<section>
+  <h2>Components</h2>
+  <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 20px;">
+
+    <div class="panel-demo">
+      <div class="field-label">Buttons</div>
+      <div class="btn-row">
+        <button class="btn btn-primary">Invoke</button>
+        <button class="btn btn-secondary">Cancel</button>
+        <button class="btn btn-ghost">Reset</button>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Toggle</div>
+      <div style="display:flex; gap:16px; align-items:center;">
+        <div class="toggle on"><div class="knob"></div></div>
+        <div class="toggle"><div class="knob"></div></div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label"><span>Slider</span><span>0.75</span></div>
+      <div class="slider-track">
+        <div class="slider-fill" style="width:75%;"></div>
+        <div class="slider-handle" style="left:75%;"></div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Dropdown / Select</div>
+      <div class="select-box"><span>Z-Image Turbo (quantized)</span><span>⌄</span></div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Tabs</div>
+      <div class="tab-row">
+        <div class="tab active">Canvas</div>
+        <div class="tab">Viewer</div>
+        <div class="tab">Launchpad</div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Thumbnail grid</div>
+      <div class="thumb-grid">
+        <div class="thumb selected"></div>
+        <div class="thumb"></div>
+        <div class="thumb"></div>
+        <div class="thumb"></div>
+        <div class="thumb"></div>
+        <div class="thumb"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <h2>Navigation &amp; Chrome</h2>
+  <div class="grid" style="grid-template-columns: 1fr; gap: 16px;">
+
+    <div class="panel-demo">
+      <div class="field-label">Top App Bar</div>
+      <div class="appbar">
+        <div class="appbar-left">
+          <div class="appbar-logo"></div>
+          <button class="btn btn-primary" style="display:flex; align-items:center; gap:8px;">Invoke <span class="stepper">1</span></button>
+        </div>
+        <div class="appbar-icons">☰ &nbsp; ▢ &nbsp; ▣</div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Tab Strip (below app bar)</div>
+      <div class="tab-row">
+        <div class="tab">Launchpad</div>
+        <div class="tab active">Canvas</div>
+        <div class="tab">Viewer</div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Left Icon Rail &amp; Floating Canvas Toolbar</div>
+      <div style="display:flex; gap:24px;">
+        <div class="icon-rail">
+          <div class="rail-icon active"></div>
+          <div class="rail-icon"></div>
+          <div class="rail-icon"></div>
+          <div class="rail-icon"></div>
+          <div style="flex:1;"></div>
+          <div class="rail-icon"></div>
+          <div class="rail-icon"></div>
+        </div>
+        <div class="floating-toolbar">
+          <div class="tool-icon"></div>
+          <div class="tool-icon"></div>
+          <div class="tool-icon"></div>
+          <div class="tool-icon"></div>
+          <div class="tool-icon"></div>
+          <div class="tool-icon active"></div>
+          <div class="tool-icon"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Accordion Section Header</div>
+      <div class="accordion-header">
+        <div class="accordion-title"><span class="accordion-chevron">⌄</span> Control Layers <span class="badge">2</span></div>
+        <div class="accordion-actions">👁 &nbsp; 🔒 &nbsp; 🗑</div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">List Row — Board / Layer item</div>
+      <div class="list-row selected">
+        <div class="list-row-thumb"></div>
+        <div class="list-row-body">
+          <div class="list-row-title">city</div>
+          <div class="list-row-sub">Josh</div>
+        </div>
+        <span class="badge accent">AUTO</span>
+        <div class="list-row-count">23&nbsp;|&nbsp;0</div>
+      </div>
+      <div class="list-row" style="margin-top:6px;">
+        <div class="list-row-thumb"></div>
+        <div class="list-row-body">
+          <div class="list-row-title">Control Layer</div>
+          <div class="list-row-sub">Z-Image ControlNet Union</div>
+        </div>
+        <span class="badge">TRANSPARENCY</span>
+        <div class="list-row-actions">👁 🔒 ⧉ 🗑</div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Popover / Add Menu</div>
+      <div class="popover-menu">
+        <div class="popover-group-label">Regional</div>
+        <div class="popover-item"><span class="plus">+</span> Inpaint Mask</div>
+        <div class="popover-item"><span class="plus">+</span> Regional Guidance</div>
+        <div class="popover-group-label">Layers</div>
+        <div class="popover-item"><span class="plus">+</span> Control Layer</div>
+        <div class="popover-item"><span class="plus">+</span> Raster Layer</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <h2>Design Principles</h2>
+  <div class="principles-grid">
+    <div class="principle">
+      <h3>Light, paper-toned chrome</h3>
+      <p>White panels on an off-white app background, separated by hairlines and a whisper of shadow rather than a strong border.</p>
+    </div>
+    <div class="principle">
+      <h3>Same single accent</h3>
+      <p>The warm-orange accent carries over unchanged — it's the one color that should read identically in both themes.</p>
+    </div>
+    <div class="principle">
+      <h3>Density preserved</h3>
+      <p>Row heights, padding, and type scale stay the same as the dark theme — only surface and border values change between modes.</p>
+    </div>
+    <div class="principle">
+      <h3>Contrast rebalanced, not inverted</h3>
+      <p>Text and border values were re-tuned for AA contrast on white, not simply flipped from the dark palette's numbers.</p>
+    </div>
+    <div class="principle">
+      <h3>Structural panels, not cards</h3>
+      <p>Same accordion/panel structure as the dark theme — a light shadow replaces the dark theme's border as the primary separator.</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
