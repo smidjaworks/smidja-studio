@@ -2,7 +2,7 @@
 
 // The pieces every stage is built from: switches, sliders, selects, number
 // and text fields, the banner, and the lightbox. Material Design 3 shapes,
-// the same look pick-frames --ui wears, as preact components.
+// as preact components.
 
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
@@ -90,16 +90,22 @@ export function useDebounced(callback, ms) {
   };
 }
 
-export function Lightbox({ src, caption, step, onClose }) {
+export function Lightbox({ src, caption, step, onToggle, onClose }) {
   useEffect(() => {
     const onKey = (event) => {
       if (event.key === "ArrowLeft") step(-1);
       else if (event.key === "ArrowRight") step(1);
       else if (event.key === "Escape") onClose();
+      // Only the stages that own a selection pass onToggle; space picks
+      // the frame being looked at without closing the lightbox.
+      else if (onToggle && event.key === " ") {
+        event.preventDefault();
+        onToggle();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [step, onClose]);
+  }, [step, onToggle, onClose]);
 
   if (src == null) return null;
   return html`<div

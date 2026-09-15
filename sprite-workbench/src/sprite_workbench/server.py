@@ -104,11 +104,11 @@ def _make_handler(workbench: Workbench, on_save: OnSave | None):
                 self._send(
                     200,
                     "application/json",
-                    json.dumps(workbench.pick.session.payload()).encode(),
+                    json.dumps(workbench.pick.payload()).encode(),
                 )
                 return
 
-            session = workbench.pick.session
+            session = workbench.pick
             match = re.fullmatch(r"/pick/thumb/(\d+)", url.path)
             if match:
                 try:
@@ -121,7 +121,7 @@ def _make_handler(workbench: Workbench, on_save: OnSave | None):
                 return
 
             for prefix, stage in (
-                ("/pick/frame/", workbench.pick.session),
+                ("/pick/frame/", workbench.pick),
                 ("/animate/frame/", workbench.animate),
             ):
                 if url.path.startswith(prefix):
@@ -151,7 +151,7 @@ def _make_handler(workbench: Workbench, on_save: OnSave | None):
 
             if path == "/pick/group":
                 try:
-                    workbench.pick.session.regroup(
+                    workbench.pick.regroup(
                         unique=_knob(body, "unique"),
                         threshold=_knob(body, "threshold"),
                         compare=_knob(body, "compare"),
@@ -165,7 +165,7 @@ def _make_handler(workbench: Workbench, on_save: OnSave | None):
                 except (TypeError, ValueError) as exc:
                     self._json(400, {"error": str(exc)})
                     return
-                self._json(200, workbench.pick.session.payload())
+                self._json(200, workbench.pick.payload())
                 return
 
             if path == "/pick/save":

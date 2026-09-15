@@ -9,15 +9,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- `pick-frames --ui`, which picks by hand instead of by pipeline: it serves a
-  page on `127.0.0.1` showing every frame, the run it falls into, and the
-  frame each run would give up. Clicking picks, the grouping knobs regroup
-  live, and Save writes the picks and their manifest with
-  `"mode": "manual"`, recording the grouping under `settings.suggestions` as
-  advice rather than the deciding hand. Behind it a new `frame_picker.ui`
-  package (`PickerSession`, `serve_picker`, `picker_server`) and the pipeline
-  in pieces (`group_frames`, `picks_from_runs`, `representative`,
-  `write_selected`), which is what the page runs on.
+- `sprite-workbench`, the sixth tool: the chain in a browser. It serves the
+  pick stage and both endings as pages — thumbnails with the runs and the
+  suggestions, a sheet recomposed for every layout setting, an animation
+  played at its computed timings — and every Save writes exactly what the
+  command line would. The pick stage owns its session: it measures the
+  folder once, regroups under the page's knobs, and turns the clicked
+  frames into a `"mode": "manual"` manifest via frame-picker's
+  `write_selected`.
 - `examples/run.sh` beside every `examples/run.ps1`, so the examples run from
   bash as well as PowerShell. Both scripts run the same commands in the same
   order.
@@ -35,6 +34,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   behind `--unique`, `SceneCut` the one behind `--scenes`, and `AnyOf` runs
   several at once. Library callers pass their own as `uniqueness=` to
   `pick_frames` or `write_picks`.
+- The pipeline in pieces in `frame_picker.pick` — `group_frames`,
+  `picks_from_runs`, `representative` and `write_selected` — so a caller that
+  holds its own selection (the workbench's pick page) can land on the same
+  runs and the same manifest the pipeline writes.
 
 ### Changed
 

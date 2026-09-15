@@ -1,6 +1,5 @@
 /* Material Design 3, hand-rolled: the tokens, shapes, elevation and
-   components, without a framework's stylesheet, a network or a build step.
-   The same look pick-frames --ui wears. */
+   components, without a framework's stylesheet, a network or a build step. */
 
 :root {
   --primary: #6750a4;

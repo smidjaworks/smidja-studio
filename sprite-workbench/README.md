@@ -1,7 +1,7 @@
 # sprite-workbench
 
 The chain in a browser. Opens a folder of frames and serves three pages —
-pick, pack, animate — where the knobs of `pick-frames --ui`, `pack-sprites`
+pick, pack, animate — where the knobs of `pick-frames`, `pack-sprites`
 and `build-animation` can be turned with the result drawn on screen, and
 every Save writes exactly what the command line would have: the same files,
 the same manifests.
@@ -32,8 +32,8 @@ serves the workbench on `127.0.0.1` and opens it. The three pages:
 
 - **pick** — every frame a thumbnail, the run it falls into as a `#group x
   size` badge, the frame each run would give up marked `auto`. Clicking
-  picks; Save writes `picked/<name>/` plus its manifest, exactly as
-  `pick-frames --ui` would.
+  picks; Save writes `picked/<name>/` plus its manifest, the same
+  hand-picked files `pick-frames` reads.
 - **pack** — the layout knobs of `pack-sprites` — grid or shelf, columns,
   cell, padding, margin, trim, pot, square, background — with the sheet
   recomposed for every setting, an occupancy bar, and Save writing the sheet
@@ -78,8 +78,9 @@ The library comes first and the page sits on top:
 
 - `chain.py` holds the `Workbench`: which folder each stage reads, where it
   writes, and the re-aiming that follows a pick save.
-- `pick.py` wraps frame-picker's `PickerSession` — the measuring, grouping
-  and suggestion engine is theirs, unmodified.
+- `pick.py` holds the pick stage, driving frame-picker's grouping in
+  pieces — measure once, regroup under the page's knobs, and turn the
+  clicked frames into the manifest `write_selected` writes.
 - `pack.py` wraps sprite-packer's `pack`/`compose`/`write_sheet`; sources
   are loaded once per trim setting and cached, so turning a knob after that
   is pure geometry.

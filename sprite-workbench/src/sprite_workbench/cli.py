@@ -28,7 +28,8 @@ stages
   One page per stage, and the stages hand off to each other:
 
     pick     every frame a thumbnail, the runs they fall into, click what
-             stays. Save writes picked/<name>/ exactly as pick-frames --ui.
+             stays. Save writes picked/<name>/ plus its manifest, the same
+             hand-picked files pick-frames reads.
     pack     the layout knobs of pack-sprites -- columns, padding, trim,
              grid or shelf -- with the sheet drawn for every setting.
     animate  the timing knobs of build-animation -- fps, holds, loop,

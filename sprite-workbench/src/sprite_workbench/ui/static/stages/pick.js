@@ -1,7 +1,7 @@
 "use strict";
 
-// The pick stage: pick-frames --ui's page, wearing the workbench's chrome.
-// The folder arrives measured; the selection leaves as a list of indices.
+// The pick stage: the folder arrives measured; the selection leaves as a
+// list of indices.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { folderName, html } from "../html.js";
@@ -237,9 +237,10 @@ export function PickStage({ stage, onSaved }) {
       ? html`<${Lightbox} src=${"/pick/frame/" + focus}
           caption=${focused.name + " - run " + focused.group + " of " +
             focused.group_size + " - sharpness " + focused.sharpness +
-            "  (arrows step, esc closes)"}
+            "  (arrows step, space picks, esc closes)"}
           step=${(d) =>
             setFocus((f) => Math.max(0, Math.min(frames.length - 1, f + d)))}
+          onToggle=${() => toggle(focus)}
           onClose=${() => setEnlarged(false)} />`
       : null}
     ${banner}

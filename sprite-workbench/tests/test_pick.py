@@ -1,14 +1,28 @@
-"""The pick stage: frame-picker's session, aimed at a workbench output."""
+"""The pick stage: measured frames, regrouped on demand, saved by hand."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
+from PIL import Image, ImageFilter
 
 from sprite_workbench.pick import PickStage
 
 from conftest import runs_of_frames
+
+SIZE = 256
+RUNS = 3
+PER_RUN = 4
+SHARP_AT = 1  # which frame of each run is the one in focus
+
+
+def shot(seed: int) -> Image.Image:
+    blocks = np.random.default_rng(seed).integers(
+        0, 256, size=(16, 16, 3), dtype=np.uint8
+    )
+    return Image.fromarray(blocks).resize((SIZE, SIZE), Image.NEAREST)
 
 
 @pytest.fixture()
@@ -20,13 +34,103 @@ def frames(tmp_path: Path) -> Path:
     return folder
 
 
+@pytest.fixture(scope="module")
+def sharp_frames(tmp_path_factory) -> tuple[Path, list[str]]:
+    """Three distinct shots, four near-identical frames each, one sharp per shot."""
+    folder = tmp_path_factory.mktemp("frames")
+    planted: list[str] = []
+
+    index = 0
+    for run in range(RUNS):
+        base = shot(run)
+        blurred = base.filter(ImageFilter.GaussianBlur(radius=4))
+        for position in range(PER_RUN):
+            name = f"frame_{index:06d}.png"
+            sharp = position == SHARP_AT
+            (base if sharp else blurred).save(folder / name)
+            if sharp:
+                planted.append(name)
+            index += 1
+
+    return folder, planted
+
+
 def test_the_stage_measures_the_whole_folder(frames, tmp_path):
     stage = PickStage(frames, output=tmp_path / "picked")
     assert stage.count == 6
-    assert stage.session.payload()["count"] == 6
+    assert stage.payload()["count"] == 6
 
 
-def test_save_writes_what_pick_frames_ui_would(frames, tmp_path):
+def test_the_stage_reports_the_runs_and_their_suggestions(sharp_frames, tmp_path):
+    folder, planted = sharp_frames
+    stage = PickStage(folder, output=tmp_path / "picked", unique=True, pick="sharpest")
+    payload = stage.payload()
+
+    assert payload["count"] == RUNS * PER_RUN
+    assert payload["knobs"]["pick"] == "sharpest"
+    suggested = [frame["name"] for frame in payload["frames"] if frame["suggested"]]
+    assert suggested == planted
+    assert all(frame["group_size"] == PER_RUN for frame in payload["frames"])
+
+
+def test_regrouping_under_new_knobs_rereads_nothing(sharp_frames, tmp_path):
+    folder, _ = sharp_frames
+    stage = PickStage(folder, output=tmp_path / "picked", unique=True, pick="sharpest")
+
+    stage.regroup(
+        unique=True,
+        threshold=64,
+        compare="last",
+        scenes=False,
+        scene_threshold=0.25,
+        pick="first",
+    )
+    payload = stage.payload()
+
+    assert payload["count"] == RUNS * PER_RUN
+    assert all(frame["group"] == 0 for frame in payload["frames"])
+    assert [frame["name"] for frame in payload["frames"] if frame["suggested"]] == [
+        "frame_000000.png"
+    ]
+
+
+def test_regrouping_refuses_knobs_the_tests_refuse(frames, tmp_path):
+    stage = PickStage(frames, output=tmp_path / "picked")
+    with pytest.raises(ValueError, match="pick must be"):
+        stage.regroup(
+            unique=True,
+            threshold=5,
+            compare="last",
+            scenes=False,
+            scene_threshold=0.25,
+            pick="loveliest",
+        )
+
+
+def test_thumbnails_are_jpeg_and_cached(frames, tmp_path):
+    stage = PickStage(frames, output=tmp_path / "picked")
+
+    first = stage.thumbnail(0)
+    again = stage.thumbnail(0, 320)
+
+    assert first[:2] == b"\xff\xd8"
+    assert again == first
+
+
+def test_frames_a_browser_cannot_decode_arrive_as_png(tmp_path):
+    """TGA and TIFF count as frames but not as anything a lightbox can show,
+    so the page gets them re-encoded rather than broken."""
+    shot(0).save(tmp_path / "frame_000000.tiff")
+
+    stage = PickStage(tmp_path, output=tmp_path / "picked")
+
+    body, suffix = stage.frame_bytes(0)
+
+    assert suffix == ".png"
+    assert body[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_save_writes_a_manual_manifest(frames, tmp_path):
     stage = PickStage(frames, output=tmp_path / "picked")
 
     manifest = stage.save([0, 5])
@@ -38,6 +142,28 @@ def test_save_writes_what_pick_frames_ui_would(frames, tmp_path):
         "frame_000005.png",
         "manifest.json",
     ]
+
+
+def test_saving_records_the_grouping_as_suggestions(sharp_frames, tmp_path):
+    folder, planted = sharp_frames
+    stage = PickStage(folder, output=tmp_path / "picked", unique=True, pick="sharpest")
+
+    manifest = stage.save([SHARP_AT, PER_RUN + SHARP_AT])
+
+    assert manifest["settings"]["mode"] == "manual"
+    assert manifest["settings"]["suggestions"]["unique"]["kind"] == "hash-distance"
+    assert [entry["file"] for entry in manifest["frames"]] == planted[:2]
+    assert sorted(p.name for p in (tmp_path / "picked").iterdir()) == [
+        *planted[:2],
+        "manifest.json",
+    ]
+
+
+def test_saving_refuses_an_index_that_is_not_a_whole_frame(frames, tmp_path):
+    stage = PickStage(frames, output=tmp_path / "picked")
+
+    with pytest.raises(TypeError, match="no frame"):
+        stage.save([1.5])
 
 
 def test_a_second_save_is_refused_until_the_stage_is_forced(frames, tmp_path):

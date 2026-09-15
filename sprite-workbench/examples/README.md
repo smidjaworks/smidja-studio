@@ -61,9 +61,9 @@ animate   16 frames  examples\input
 
 Regrouped at `-t 10` — the loose grouping from frame-picker's example 3 —
 the sixteen frames fall into two runs: before the first move, and everything
-after. The runner then keeps frames 0, 2, 3 and 15 by hand, the same set
-frame-picker's example 5 kept: the two mid-move moments, and the last of the
-still stretch where the pipeline took the first.
+after. The runner then keeps frames 0, 2, 3 and 15 by hand: the two mid-move
+moments, and the last of the still stretch where the pipeline took the first.
+frame-picker's example 5 tells the same story from its side.
 
 ```
 the 16 frames fall into 2 runs
