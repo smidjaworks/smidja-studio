@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Layout System — Invoke UI</title>
+<style>
+  :root {
+    --bg-app: #191a1e;
+    --bg-panel: #202226;
+    --bg-panel-raised: #26282d;
+    --bg-input: #2b2d33;
+    --border-subtle: #35373d;
+    --border-strong: #45484f;
+    --text-primary: #e8e9eb;
+    --text-secondary: #9a9da3;
+    --text-tertiary: #6b6e75;
+    --accent-brand: #f5893a;
+    --accent-brand-text: #1a1c1f;
+    --accent-info: #4a9eff;
+    --accent-danger: #e2534d;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --font-ui: -apple-system, "Inter", "Segoe UI", Roboto, sans-serif;
+    --font-mono: "SF Mono", "Roboto Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 40px 48px 80px;
+  }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .subtitle { color: var(--text-secondary); font-size: 13px; margin: 0 0 40px; }
+  section { margin-bottom: 48px; }
+  h2 { font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px; margin: 0 0 18px; }
+  p.note { color: var(--text-tertiary); font-size: 11.5px; margin-top: 12px; }
+  code { font-family: var(--font-mono); font-size: 11.5px; background: var(--bg-input); padding: 1px 5px; border-radius: 3px; color: var(--text-secondary); }
+
+  /* Whole-app scaled diagram */
+  .app-frame {
+    display: grid;
+    grid-template-rows: 34px 1fr;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg-app);
+    height: 460px;
+  }
+  .app-frame-topbar {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--bg-panel); border-bottom: 1px solid var(--border-subtle);
+    padding: 0 10px; font-size: 10.5px; color: var(--text-tertiary);
+  }
+  .app-frame-body { display: grid; grid-template-columns: 34px 22% 1fr 20%; }
+  .zone {
+    position: relative;
+    border-right: 1px solid var(--border-subtle);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding-top: 10px;
+  }
+  .zone:last-child { border-right: none; }
+  .zone-rail { background: var(--bg-panel); flex-direction: column; }
+  .zone-left { background: var(--bg-panel); }
+  .zone-canvas { background: #101114; }
+  .zone-right { background: var(--bg-panel); }
+  .zone-label {
+    font-size: 10px; color: var(--text-tertiary); text-align: center;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .zone-label b { color: var(--text-secondary); font-weight: 600; font-size: 10.5px; }
+  .zone-tag {
+    position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+    font-family: var(--font-mono); font-size: 9.5px; color: var(--accent-brand);
+    background: rgba(245,137,58,0.1); padding: 2px 6px; border-radius: 3px; white-space: nowrap;
+  }
+  .toolbar-ghost {
+    position: absolute; left: 8px; top: 40px; width: 14px; height: 70px;
+    background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: 4px;
+  }
+  .popover-ghost {
+    position: absolute; right: 6px; bottom: 6px; width: 60px; height: 38px;
+    background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: 4px;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.3);
+  }
+
+  /* Dimension table */
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border-subtle); }
+  th { color: var(--text-tertiary); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+  td { color: var(--text-primary); }
+  td.mono, th.mono { font-family: var(--font-mono); color: var(--text-secondary); }
+  .panel-demo { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 18px; }
+
+  /* Panel anatomy */
+  .anatomy { display: flex; gap: 24px; }
+  .anatomy-col { flex: 1; }
+  .anatomy-stack { border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
+  .anatomy-row {
+    padding: 10px 12px; font-size: 11.5px; color: var(--text-secondary);
+    border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between;
+  }
+  .anatomy-row:last-child { border-bottom: none; }
+  .anatomy-row b { color: var(--text-primary); font-weight: 500; }
+  .anatomy-row.header { background: var(--bg-panel-raised); }
+  .anatomy-row.scroll { background: var(--bg-app); min-height: 90px; align-items: center; justify-content: center; color: var(--text-tertiary); font-size: 11px; }
+  .anatomy-row.accordion { background: var(--bg-panel-raised); }
+
+  /* Z-layers */
+  .zstack { display: flex; flex-direction: column-reverse; gap: 10px; }
+  .zlayer {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);
+    font-size: 12px;
+  }
+  .zlayer .zindex { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); }
+  .z0 { background: var(--bg-panel); margin-left: 0; }
+  .z1 { background: var(--bg-panel-raised); margin-left: 24px; }
+  .z2 { background: #2f2a22; border-color: rgba(245,137,58,0.4); margin-left: 48px; }
+  .z3 { background: #302426; border-color: rgba(226,83,77,0.3); margin-left: 72px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+</style>
+</head>
+<body>
+
+<h1>Layout System</h1>
+<p class="subtitle">Macro structure of the Invoke app screen — regions, proportions, panel anatomy, and stacking order. Companion to the color/typography and component design systems.</p>
+
+<section>
+  <h2>Page Composition</h2>
+  <div class="app-frame">
+    <div class="app-frame-topbar">Top App Bar — logo · Invoke CTA · utility icons</div>
+    <div class="app-frame-body">
+      <div class="zone zone-rail">
+        <div class="zone-label"><b>Icon Rail</b></div>
+        <div class="zone-tag">~48px fixed</div>
+      </div>
+      <div class="zone zone-left">
+        <div class="zone-label"><b>Parameters Panel</b><span>Prompt, Image, Generation,<br>Compositing, Advanced</span></div>
+        <div class="zone-tag">~22% / 320–340px</div>
+      </div>
+      <div class="zone zone-canvas">
+        <div class="zone-label"><b>Canvas</b><span>Tab strip + zoom bar above,<br>floating tool strip left</span></div>
+        <div class="toolbar-ghost"></div>
+        <div class="zone-tag">flexible / fills remainder</div>
+        <div class="popover-ghost"></div>
+      </div>
+      <div class="zone zone-right">
+        <div class="zone-label"><b>Boards &amp; Layers Panel</b><span>Boards list, thumbnail grid,<br>layer stack</span></div>
+        <div class="zone-tag">~20% / 300–320px</div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Proportions derived from the source screenshot at its native aspect ratio; treat the pixel figures as targets for a ~1440–1600px desktop viewport, not exact measurements. The floating tool strip (left) and the "add layer" popover (bottom-right) sit <em>above</em> their host regions rather than occupying grid space — see Z-Layers below.</p>
+</section>
+
+<section>
+  <h2>Region Dimensions</h2>
+  <table>
+    <tr><th>Region</th><th class="mono">Width</th><th class="mono">Behavior</th></tr>
+    <tr><td>Icon rail</td><td class="mono">48px fixed</td><td>Always visible, never collapses</td></tr>
+    <tr><td>Parameters panel (left)</td><td class="mono">320–340px</td><td>Fixed width, vertically scrollable, independently collapsible</td></tr>
+    <tr><td>Canvas (center)</td><td class="mono">flex: 1 1 auto</td><td>Absorbs all remaining width; never shrinks below a usable minimum</td></tr>
+    <tr><td>Boards/Layers panel (right)</td><td class="mono">300–320px</td><td>Fixed width, vertically scrollable, independently collapsible</td></tr>
+    <tr><td>Top app bar</td><td class="mono">48px height</td><td>Full width, fixed, always visible</td></tr>
+    <tr><td>Canvas tab strip + zoom bar</td><td class="mono">~36px height</td><td>Sits inside the canvas region, full canvas width</td></tr>
+  </table>
+  <p class="note">Both side panels collapse independently (see the two panel-toggle icons in the app bar) — the canvas is the only region that always keeps its space.</p>
+</section>
+
+<section>
+  <h2>Panel Anatomy</h2>
+  <div class="anatomy">
+    <div class="anatomy-col">
+      <div class="panel-demo" style="margin-bottom:8px;"><b style="font-size:12px;">Side panel structure</b></div>
+      <div class="anatomy-stack">
+        <div class="anatomy-row header"><b>Section header</b><span>label + collapse chevron</span></div>
+        <div class="anatomy-row accordion"><b>Accordion group</b><span>fields, sliders, inputs</span></div>
+        <div class="anatomy-row scroll">repeats: n accordion sections, independently collapsible</div>
+        <div class="anatomy-row header"><b>Next section header</b><span>…</span></div>
+      </div>
+    </div>
+    <div class="anatomy-col">
+      <div class="panel-demo" style="margin-bottom:8px;"><b style="font-size:12px;">Right panel structure</b></div>
+      <div class="anatomy-stack">
+        <div class="anatomy-row header"><b>Boards</b><span>list of board rows</span></div>
+        <div class="anatomy-row accordion"><b>Selected board</b><span>Images/Assets tabs + thumb grid</span></div>
+        <div class="anatomy-row accordion"><b>Layer stack</b><span>Inpaint / Regional / Control / Raster, each an accordion</span></div>
+        <div class="anatomy-row scroll">floating "add" popover overlays bottom-right on demand</div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Both panels follow the same pattern: a fixed header row, then a vertically stacked, independently collapsible list of accordion sections — no tabs-within-panels except the Images/Assets pair inside the selected board.</p>
+</section>
+
+<section>
+  <h2>Stacking Order (Z-Layers)</h2>
+  <div class="zstack">
+    <div class="zlayer z3"><span>Popover / context menus (add-layer menu, dropdowns)</span><span class="zindex">z-index: 30</span></div>
+    <div class="zlayer z2"><span>Floating canvas toolbar (tool strip)</span><span class="zindex">z-index: 20</span></div>
+    <div class="zlayer z1"><span>Side panels &amp; top app bar</span><span class="zindex">z-index: 10</span></div>
+    <div class="zlayer z0"><span>Canvas content (base layer)</span><span class="zindex">z-index: 0</span></div>
+  </div>
+  <p class="note">Only two elements actually float above the base grid: the tool strip (persistent, pinned to the canvas edge) and transient popovers/dropdowns (appear on demand, dismiss on outside click). Everything else lives in the static three-column grid.</p>
+</section>
+
+<section>
+  <h2>Responsive Notes <span style="color:var(--text-tertiary); font-weight:400;">— inferred, not visible in the source</span></h2>
+  <div class="grid-2">
+    <div class="panel-demo">
+      <b style="font-size:12px;">≥1440px (source viewport)</b>
+      <p class="note" style="margin-top:8px;">Full three-column layout as captured: icon rail + both panels + canvas, all simultaneously visible.</p>
+    </div>
+    <div class="panel-demo">
+      <b style="font-size:12px;">~1024–1440px</b>
+      <p class="note" style="margin-top:8px;">Likely candidate: one side panel collapses to icon-only or is user-toggled off first, since the app bar already exposes per-panel toggle icons for this.</p>
+    </div>
+    <div class="panel-demo">
+      <b style="font-size:12px;">&lt;1024px</b>
+      <p class="note" style="margin-top:8px;">Not evidenced by the screenshot — a professional tool like this may simply enforce a minimum viewport rather than reflow further. Flag before assuming a mobile layout.</p>
+    </div>
+    <div class="panel-demo">
+      <b style="font-size:12px;">What's certain vs. assumed</b>
+      <p class="note" style="margin-top:8px;">Certain: three-column desktop grid, per-panel collapse toggles exist. Assumed: everything about behavior below 1440px.</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

@@ -91,7 +91,7 @@ function SequenceStrip({ plan, position, repeats, onSeek, onCount }) {
         <img loading="lazy" draggable="false" alt=${"frame " + src}
              src=${"/animate/thumb/" + src + "?w=96"} />
         ${countOf(src) > 1
-          ? html`<span class="times">&times;${countOf(src)}</span>`
+          ? html`<span class="times">×${countOf(src)}</span>`
           : null}
         <div class="bar">
           <button class="step" title="play this frame less often"
@@ -99,7 +99,7 @@ function SequenceStrip({ plan, position, repeats, onSeek, onCount }) {
                   onClick=${(event) => {
                     event.stopPropagation();
                     onCount(src, countOf(src) - 1);
-                  }}>&minus;</button>
+                  }}>−</button>
           <span class="src">#${src}</span>
           <button class="step" title="play this frame more often"
                   onClick=${(event) => {
@@ -267,13 +267,13 @@ export function AnimateStage({ stage, onSaved }) {
           </div>
           <div class="controls">
             <button class="btn text" title="previous frame" disabled=${!order.length}
-                    onClick=${() => step(-1)}>&#9664;</button>
+                    onClick=${() => step(-1)}>◀</button>
             <span class="count">
               ${order.length ? position + 1 : 0} / ${order.length}
-              &middot; ${plan.total_ms}ms &middot; ${plan.size[0]}x${plan.size[1]}
+              · ${plan.total_ms}ms · ${plan.size[0]}x${plan.size[1]}
             </span>
             <button class="btn text" title="next frame" disabled=${!order.length}
-                    onClick=${() => step(1)}>&#9654;</button>
+                    onClick=${() => step(1)}>▶</button>
           </div>
         </div>
         ${order.length

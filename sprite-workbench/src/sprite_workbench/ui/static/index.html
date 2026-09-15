@@ -4,6 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>sprite-workbench</title>
+<script>
+// Set the theme before the stylesheet paints, so there's no flash of the
+// wrong theme. app.js reads document.documentElement.dataset.theme back out
+// once it mounts, and writes here again whenever the switch is toggled.
+(function () {
+  try {
+    var saved = localStorage.getItem("sprite-workbench:theme");
+    var theme = saved === "light" || saved === "dark"
+      ? saved
+      : (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+    document.documentElement.dataset.theme = theme;
+  } catch (error) {
+    document.documentElement.dataset.theme = "dark";
+  }
+})();
+</script>
 <link rel="stylesheet" href="./style.css">
 <!-- hooks.module.js imports the bare specifier "preact"; this is where the
      browser is told what that name means. -->

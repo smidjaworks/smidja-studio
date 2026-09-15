@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Workbench UI — Dark</title>
+<style>
+  :root {
+    --bg-app: #191a1e;
+    --bg-panel: #202226;
+    --bg-panel-raised: #26282d;
+    --bg-input: #2b2d33;
+    --border-subtle: #35373d;
+    --border-strong: #45484f;
+    --text-primary: #e8e9eb;
+    --text-secondary: #9a9da3;
+    --text-tertiary: #6b6e75;
+    --accent-brand: #f5893a;
+    --accent-brand-text: #1a1c1f;
+    --accent-info: #4a9eff;
+    --accent-danger: #e2534d;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --font-ui: -apple-system, "Inter", "Segoe UI", Roboto, sans-serif;
+    --font-mono: "SF Mono", "Roboto Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 40px 48px 80px;
+  }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .doc-subtitle { color: var(--text-secondary); font-size: 13px; margin: 0 0 6px; }
+  .doc-note { color: var(--text-tertiary); font-size: 11.5px; margin: 0 0 40px; }
+  section { margin-bottom: 44px; }
+  h2 {
+    font-size: 13px; font-weight: 600; color: var(--text-primary);
+    border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px; margin: 0 0 18px;
+  }
+
+  /* Reference-page scaffolding only (doc-* classes never appear in the real
+     app; every other class name below is real and lifted straight from
+     style.css / components.js / stages/*.js). */
+  .doc-grid { display: grid; gap: 14px; }
+  .doc-ph { background: linear-gradient(135deg, #2a3550, #4a2f55); display: block; }
+  .swatches { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .swatch { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-panel); }
+  .swatch-color { height: 56px; }
+  .swatch-label { padding: 8px 10px; font-size: 11.5px; }
+  .swatch-name { color: var(--text-primary); font-weight: 500; }
+  .swatch-hex { color: var(--text-tertiary); font-family: var(--font-mono); font-size: 10.5px; margin-top: 2px; }
+
+  .type-row { display: flex; align-items: baseline; gap: 20px; padding: 12px 0; border-bottom: 1px solid var(--border-subtle); }
+  .type-row:last-child { border-bottom: none; }
+  .type-meta { width: 190px; flex-shrink: 0; color: var(--text-secondary); font-size: 11.5px; font-family: var(--font-mono); }
+  .type-sample-sub { font-size: 14px; font-weight: 600; }
+  .type-sample-label { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+  .type-sample-body { font-size: 13px; font-weight: 400; }
+  .type-sample-mono { font-size: 12px; font-family: var(--font-mono); color: var(--text-secondary); }
+
+  .panel-demo { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 18px; }
+  .field-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+
+  .spacing-row { display: flex; align-items: flex-end; gap: 18px; }
+  .spacing-block { background: var(--accent-info); opacity: 0.35; }
+  .spacing-label { font-size: 10.5px; color: var(--text-tertiary); font-family: var(--font-mono); margin-top: 6px; text-align: center; }
+
+  .principle { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 16px 18px; }
+  .principle h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  .principle p { margin: 0; color: var(--text-secondary); font-size: 12.5px; }
+  .principles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+
+  /* ===================== sprite-workbench's real classes ===================== */
+
+  /* Buttons — style.css .btn(.filled|.tonal|.text|.tab.on) */
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .btn { font-family: var(--font-ui); font-size: 13px; font-weight: 600; padding: 8px 16px; border-radius: var(--radius-sm); border: none; cursor: default; }
+  .btn.filled { background: var(--accent-brand); color: var(--accent-brand-text); }
+  .btn.tonal { background: var(--bg-panel-raised); color: var(--text-primary); border: 1px solid var(--border-strong); }
+  .btn.text { background: transparent; color: var(--text-secondary); border: 1px solid transparent; }
+  .btn:disabled { opacity: 0.4; }
+  .btn.tab { padding: 8px 14px; font-size: 12.5px; font-weight: 500; border-radius: 0; border-bottom: 2px solid transparent; }
+  .btn.tab.on { font-weight: 700; color: var(--text-primary); border-bottom-color: var(--accent-brand); }
+
+  /* Switch — components.js Switch() */
+  .switch { display: inline-flex; align-items: center; gap: 8px; }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch .track { width: 34px; height: 18px; border-radius: 999px; background: var(--bg-input); border: 1px solid var(--border-strong); position: relative; flex: none; }
+  .switch .thumb { position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+  .switch input:checked + .track { background: var(--accent-info); border-color: var(--accent-info); }
+  .switch input:checked + .track .thumb { left: auto; right: 2px; }
+  .switch-label { font-size: 12.5px; color: var(--text-secondary); }
+
+  /* Knobs — label + control, inline: Slider / Select / NumberField / TextField */
+  .knob { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); }
+  .knob .value { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); min-width: 2ch; text-align: center; }
+  input[type="range"] { accent-color: var(--accent-info); }
+  .select { padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: inherit; font-size: 12.5px; }
+  .select.number { width: 6em; font-family: var(--font-mono); }
+  .select.text { width: 12em; }
+
+  /* App bar + the row/row.knobs toolbar pattern (app.js header, every stage's own header) */
+  .app-bar { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+  .row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 14px; }
+  .row.knobs { padding: 0 14px 12px; gap: 16px; border-top: 1px solid var(--border-subtle); }
+  .title { font-size: 14px; font-weight: 600; }
+  .subtitle { font-size: 12px; color: var(--text-secondary); max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .count { font-size: 11.5px; color: var(--text-secondary); background: var(--bg-input); border: 1px solid var(--border-strong); padding: 3px 10px; border-radius: var(--radius-sm); white-space: nowrap; }
+  .grow { flex: 1; }
+  .tabs { display: inline-flex; gap: 2px; }
+
+  /* Thumbnail grid / cell — pick stage */
+  .grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .cell { position: relative; overflow: hidden; border: 2px solid transparent; border-radius: var(--radius-sm); background: var(--bg-panel-raised); aspect-ratio: 1; }
+  .cell .doc-ph { position: absolute; inset: 0; }
+  .cell.selected { border-color: var(--accent-info); }
+  .cell.selected::before {
+    content: "\2713"; position: absolute; top: 6px; left: 6px; z-index: 1;
+    width: 18px; height: 18px; border-radius: 50%; background: var(--accent-info); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;
+  }
+  .badge { position: absolute; left: 6px; bottom: 6px; z-index: 1; padding: 2px 6px; border-radius: var(--radius-sm); background: rgba(0,0,0,0.55); color: #fff; font-size: 10px; font-family: var(--font-mono); white-space: nowrap; }
+  .mark { position: absolute; top: 6px; right: 6px; z-index: 1; padding: 2px 6px; border-radius: var(--radius-sm); background: var(--accent-brand); color: var(--accent-brand-text); font-size: 10px; font-weight: 600; display: none; }
+  .cell.suggested .mark { display: block; }
+
+  /* Sequence strip / tile — animate stage */
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+  .tile { position: relative; flex: none; width: 84px; border: 2px solid transparent; border-radius: var(--radius-sm); background: var(--bg-panel-raised); overflow: hidden; }
+  .tile.now { border-color: var(--accent-info); }
+  .tile .doc-ph { width: 100%; height: 60px; }
+  .tile .times { position: absolute; top: 4px; right: 4px; padding: 1px 6px; border-radius: var(--radius-sm); background: var(--accent-brand); color: var(--accent-brand-text); font-size: 10px; font-weight: 600; }
+  .tile .bar { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono); padding: 3px 0; }
+  .tile .step { border: none; background: none; color: var(--accent-info); font-size: 13px; line-height: 1; cursor: default; padding: 2px 7px; border-radius: 999px; }
+  .tile .step:disabled { color: var(--text-tertiary); opacity: 0.5; }
+
+  /* Checker preview + stats + occupancy — pack stage */
+  .stats { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-secondary); }
+  .occupancy { width: 120px; height: 6px; border-radius: 999px; background: var(--bg-input); overflow: hidden; }
+  .occupancy span { display: block; height: 100%; background: var(--accent-brand); }
+  .checker {
+    padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);
+    background: repeating-conic-gradient(var(--bg-panel-raised) 0% 25%, var(--bg-panel) 0% 50%) 0 0 / 20px 20px;
+    display: flex; justify-content: center;
+  }
+  .checker .doc-ph { width: 160px; height: 120px; border-radius: 4px; }
+
+  /* Player controls — animate stage */
+  .player { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .player .frame { width: 100%; max-width: 260px; }
+  .player .frame .doc-ph { width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius-md); }
+  .player .controls { display: flex; align-items: center; gap: 14px; }
+
+  /* Notes */
+  .notes { display: flex; flex-direction: column; gap: 4px; }
+  .note { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--bg-panel-raised); border: 1px solid var(--border-strong); color: var(--text-secondary); font-size: 12.5px; }
+
+  /* Snackbar */
+  .snackbar { display: inline-block; padding: 10px 16px; border-radius: var(--radius-sm); background: var(--bg-panel-raised); border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 13px; box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
+  .snackbar.error { background: var(--accent-danger); border-color: var(--accent-danger); color: #fff; }
+
+  /* Lightbox — shown contained here for the reference page; real usage is
+     position: fixed, full-viewport, over a click-to-close scrim. */
+  .doc-lightbox-frame { position: relative; height: 240px; border-radius: var(--radius-md); overflow: hidden; background: var(--bg-app); }
+  .lightbox { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: rgba(0,0,0,0.7); }
+  .lightbox .doc-ph { width: 280px; height: 170px; border-radius: var(--radius-md); }
+  .lightbox .cap { color: var(--text-primary); padding: 8px; font-size: 12.5px; }
+
+  /* Empty / hint states */
+  .empty { padding: 32px; text-align: center; color: var(--text-secondary); font-size: 13.5px; }
+  .hint { margin: 0; text-align: center; color: var(--text-tertiary); font-size: 11.5px; }
+</style>
+</head>
+<body>
+
+<h1>Workbench UI — Dark</h1>
+<p class="doc-subtitle">sprite-workbench's design system: a dense, professional dark UI for picking, packing and animating frames.</p>
+<p class="doc-note">Every class demoed below (anything not prefixed <code>doc-</code>) is a real class from <code>style.css</code> / <code>components.js</code> / <code>stages/*.js</code> — this page exists so the live app can be restyled to match it.</p>
+
+<section>
+  <h2>Color Palette</h2>
+  <div class="doc-grid swatches">
+    <div class="swatch"><div class="swatch-color" style="background:var(--bg-app)"></div><div class="swatch-label"><div class="swatch-name">App Background</div><div class="swatch-hex">#191A1E</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--bg-panel)"></div><div class="swatch-label"><div class="swatch-name">Panel Background</div><div class="swatch-hex">#202226</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--bg-panel-raised)"></div><div class="swatch-label"><div class="swatch-name">Raised Surface</div><div class="swatch-hex">#26282D</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--bg-input)"></div><div class="swatch-label"><div class="swatch-name">Input / Track</div><div class="swatch-hex">#2B2D33</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--border-subtle)"></div><div class="swatch-label"><div class="swatch-name">Border Subtle</div><div class="swatch-hex">#35373D</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--border-strong)"></div><div class="swatch-label"><div class="swatch-name">Border Strong</div><div class="swatch-hex">#45484F</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--text-primary)"></div><div class="swatch-label"><div class="swatch-name">Text Primary</div><div class="swatch-hex">#E8E9EB</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--text-secondary)"></div><div class="swatch-label"><div class="swatch-name">Text Secondary</div><div class="swatch-hex">#9A9DA3</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--text-tertiary)"></div><div class="swatch-label"><div class="swatch-name">Text Tertiary</div><div class="swatch-hex">#6B6E75</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--accent-brand)"></div><div class="swatch-label"><div class="swatch-name">Brand Accent</div><div class="swatch-hex">#F5893A</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--accent-info)"></div><div class="swatch-label"><div class="swatch-name">Info / Active</div><div class="swatch-hex">#4A9EFF</div></div></div>
+    <div class="swatch"><div class="swatch-color" style="background:var(--accent-danger)"></div><div class="swatch-label"><div class="swatch-name">Danger</div><div class="swatch-hex">#E2534D</div></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Typography</h2>
+  <div class="panel-demo">
+    <div class="type-row"><div class="type-meta">Section Header / 13px / 600</div><div class="type-sample-sub">Pick Frames</div></div>
+    <div class="type-row"><div class="type-meta">Field Label / 12px / 500</div><div class="type-sample-label">threshold</div></div>
+    <div class="type-row"><div class="type-meta">Body / Value / 13px / 400</div><div class="type-sample-body">24 of 96 selected</div></div>
+    <div class="type-row"><div class="type-meta">Mono / Numeric readouts / 12px</div><div class="type-sample-mono">12 fps&nbsp;&nbsp;&nbsp;0.75&nbsp;&nbsp;&nbsp;880&times;1184</div></div>
+  </div>
+  <p style="color:var(--text-tertiary); font-size:11.5px; margin-top:10px;">
+    Single sans-serif system face throughout. No display face — hierarchy comes from size (11–14px) and weight (400/500/600/700), not scale jumps. Frame counts, fps, thresholds and dimensions shift to a monospace/tabular face for alignment.
+  </p>
+</section>
+
+<section>
+  <h2>Spacing Scale</h2>
+  <div class="spacing-row">
+    <div><div class="spacing-block" style="width:4px; height:4px;"></div><div class="spacing-label">4</div></div>
+    <div><div class="spacing-block" style="width:8px; height:8px;"></div><div class="spacing-label">8</div></div>
+    <div><div class="spacing-block" style="width:12px; height:12px;"></div><div class="spacing-label">12</div></div>
+    <div><div class="spacing-block" style="width:16px; height:16px;"></div><div class="spacing-label">16</div></div>
+    <div><div class="spacing-block" style="width:24px; height:24px;"></div><div class="spacing-label">24</div></div>
+    <div><div class="spacing-block" style="width:32px; height:32px;"></div><div class="spacing-label">32</div></div>
+  </div>
+  <p style="color:var(--text-tertiary); font-size:11.5px; margin-top:14px;">Tight 4px base unit. Toolbar padding ~10–14px, section gaps ~18–20px, inline knob gaps ~8–16px. Corner radius stays small (4–6px) everywhere — no large rounded cards, no pill-shaped buttons.</p>
+</section>
+
+<section>
+  <h2>Components</h2>
+  <div class="doc-grid" style="grid-template-columns: 1fr 1fr; gap: 20px;">
+
+    <div class="panel-demo">
+      <div class="field-label">Buttons — .btn.tonal / .text / .filled</div>
+      <div class="btn-row">
+        <button class="btn tonal">use suggestions</button>
+        <button class="btn text">clear</button>
+        <button class="btn filled">save 3 picks</button>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Switch — .switch</div>
+      <div style="display:flex; gap:20px; align-items:center;">
+        <label class="switch"><input type="checkbox" checked /><span class="track"><span class="thumb"></span></span><span class="switch-label">reverse</span></label>
+        <label class="switch"><input type="checkbox" /><span class="track"><span class="thumb"></span></span><span class="switch-label">boomerang</span></label>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Slider — .knob (range input)</div>
+      <label class="knob">size
+        <input type="range" min="80" max="320" value="160" style="width:130px" />
+        <span class="value">160</span>
+      </label>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Select / Number / Text — .select(.number|.text)</div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <label class="knob">format
+          <select class="select"><option>gif</option><option selected>apng</option><option>webp</option></select>
+        </label>
+        <label class="knob">columns <input type="number" class="select number" value="4" min="1" /></label>
+        <label class="knob">resize <input type="text" class="select text" placeholder="WxH" /></label>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Tabs — .btn.tab(.on)</div>
+      <nav class="tabs">
+        <button class="btn tab text">pick</button>
+        <button class="btn tab tonal on">pack</button>
+        <button class="btn tab text">animate</button>
+      </nav>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Thumbnail Grid / Cell — .grid / .cell</div>
+      <div class="grid" style="--cell:70px; grid-template-columns:repeat(4,1fr);">
+        <div class="cell selected"><div class="doc-ph"></div><span class="badge">sharp .92</span></div>
+        <div class="cell suggested"><div class="doc-ph"></div><span class="mark">AUTO</span></div>
+        <div class="cell"><div class="doc-ph"></div></div>
+        <div class="cell"><div class="doc-ph"></div></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <h2>Navigation &amp; Chrome</h2>
+  <div class="doc-grid" style="grid-template-columns: 1fr; gap: 16px;">
+
+    <div class="panel-demo">
+      <div class="field-label">Top App Bar — .app-bar &gt; .row (app.js header)</div>
+      <div class="app-bar">
+        <div class="row">
+          <span class="title">sprite-workbench</span>
+          <span class="subtitle" title="footage/goblin-walk/cutouts">footage/goblin-walk/cutouts</span>
+          <span class="grow"></span>
+          <nav class="tabs">
+            <button class="btn tab text">pick</button>
+            <button class="btn tab tonal on">pack</button>
+            <button class="btn tab text">animate</button>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Stage Toolbar — .row + .row.knobs (each stage's own header)</div>
+      <div class="row" style="padding-left:0; padding-right:0;">
+        <span class="title">goblin-walk</span>
+        <span class="count">24 of 96 selected</span>
+        <span class="grow"></span>
+        <button class="btn tonal">use suggestions</button>
+        <button class="btn text">clear</button>
+        <button class="btn filled">save 24 picks</button>
+      </div>
+      <div class="row knobs" style="padding-left:0; padding-right:0;">
+        <label class="switch"><input type="checkbox" checked /><span class="track"><span class="thumb"></span></span><span class="switch-label">near-duplicates</span></label>
+        <label class="knob">-t <input type="range" min="0" max="64" value="12" style="width:90px" /><span class="value">12</span></label>
+        <label class="knob">compare
+          <select class="select"><option selected>last</option><option>first</option><option>all</option></select>
+        </label>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Sequence Strip / Tile — .strip / .tile(.now) / .times / .step</div>
+      <div class="strip">
+        <div class="tile"><div class="doc-ph"></div><div class="bar"><button class="step">&minus;</button><span>#00</span><button class="step">+</button></div></div>
+        <div class="tile now" style="position:relative;"><div class="doc-ph"></div><span class="times">&times;3</span><div class="bar"><button class="step">&minus;</button><span>#01</span><button class="step">+</button></div></div>
+        <div class="tile"><div class="doc-ph"></div><div class="bar"><button class="step" disabled>&minus;</button><span>#02</span><button class="step">+</button></div></div>
+        <div class="tile"><div class="doc-ph"></div><div class="bar"><button class="step">&minus;</button><span>#03</span><button class="step">+</button></div></div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Checker Preview + Stats + Occupancy — .checker / .stats / .occupancy (pack stage)</div>
+      <div class="stats">
+        <span>24 sprites</span>
+        <span class="occupancy"><span style="width:78%"></span></span>
+        <span>78% packed &middot; 512&times;512</span>
+      </div>
+      <div class="checker" style="margin-top:10px;"><div class="doc-ph"></div></div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Player Controls — .player / .player .controls (animate stage)</div>
+      <div class="player">
+        <div class="frame"><div class="doc-ph"></div></div>
+        <div class="controls">
+          <button class="btn text">&larr; prev</button>
+          <span class="count" style="border:none;background:none;padding:0;">12 / 48</span>
+          <button class="btn text">next &rarr;</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Notes — .notes / .note</div>
+      <div class="notes">
+        <div class="note">fps is set — durations and holds are ignored</div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Snackbar — .snackbar(.error) (useBanner)</div>
+      <div style="display:flex; flex-direction:column; gap:10px; align-items:flex-start;">
+        <div class="snackbar">written to out/goblin-walk.gif (24 frames)</div>
+        <div class="snackbar error">pack failed: no frames in footage/goblin-walk/cutouts</div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Lightbox — .lightbox / .cap</div>
+      <div class="doc-lightbox-frame">
+        <div class="lightbox">
+          <div class="doc-ph"></div>
+          <div class="cap">frame 12 &middot; sharpness 0.92</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-demo">
+      <div class="field-label">Empty / Hint states — .empty / .hint</div>
+      <div class="empty">no frames found in footage/goblin-walk/cutouts</div>
+      <p class="hint">arrows move &middot; space or click picks &middot; shift-click takes a range &middot; l or double-click enlarges</p>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <h2>Design Principles</h2>
+  <div class="principles-grid">
+    <div class="principle">
+      <h3>Near-black chrome, few elevation steps</h3>
+      <p>App background and its panels sit only two or three shades apart — nothing pure black. Separation comes from hairline borders, not shadows.</p>
+    </div>
+    <div class="principle">
+      <h3>One accent, used sparingly</h3>
+      <p>A single warm-orange accent marks each stage's primary action — save a pick, a sheet, an animation. Blue is reserved for what's selected or currently playing, never decoration.</p>
+    </div>
+    <div class="principle">
+      <h3>Density over whitespace</h3>
+      <p>This is a working tool for picking, packing and animating hundreds of frames: rows, knobs and thumbnails sit close together at 11–13px, nothing oversized for touch.</p>
+    </div>
+    <div class="principle">
+      <h3>Frames are the interface</h3>
+      <p>The pick grid, the sequence strip and the sheet preview are the content. The app bar and knob rows stay a single thin band above them.</p>
+    </div>
+    <div class="principle">
+      <h3>Structural panels, not cards</h3>
+      <p>Layout is a sticky app bar, a bordered toolbar row and a content area — hairline-bordered rectangles, not rounded, shadowed "cards."</p>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
