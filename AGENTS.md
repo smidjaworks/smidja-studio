@@ -1,13 +1,18 @@
 # Working in this repo
 
-Five command-line tools that turn a video into a sprite sheet, or into an
-animation. They are separate uv projects that happen to share a repository.
-There is no workspace, no root environment, and no shared package.
+Six tools that turn a video into a sprite sheet, or into an animation. Five
+are command-line tools; the sixth, sprite-workbench, drives three of them
+from a browser. They are separate uv projects that happen to share a
+repository. There is no workspace, no root environment, and no shared
+package.
 
 ```
 frame-extractor -> frame-picker -> background-remover -> cutouts/
                                                            |-> sprite-packer
                                                            `-> animation-builder
+
+sprite-workbench -> serves frame-picker, sprite-packer and animation-builder
+                    as one set of pages, saving what the commands would
 ```
 
 `README.md` is the tour. `CONTRIBUTING.md` is the spec for how a tool is built
@@ -63,6 +68,10 @@ Every tool has to stay importable as well as runnable.
 
 `images.py` is deliberately duplicated across tools rather than shared. Do not
 factor it out into a common package; the projects are meant to stand alone.
+sprite-workbench is the one exception on dependencies: it consumes
+frame-picker, sprite-packer and animation-builder as libraries through uv
+path sources in its `pyproject.toml`. The tools it consumes know nothing
+about it, and no other cross-dependency is wanted.
 
 `[tool.uv] native-tls = true` is in every `pyproject.toml` with a comment
 explaining it. This machine sits behind a TLS-inspecting proxy. Do not remove it.

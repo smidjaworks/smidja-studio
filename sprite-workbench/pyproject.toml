@@ -1,0 +1,39 @@
+[project]
+name = "sprite-workbench"
+version = "0.1.0"
+description = "The chain in a browser: pick, pack and animate with your eyes"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "animation-builder>=0.1.0",
+    "frame-picker>=0.1.0",
+    "sprite-packer>=0.1.0",
+]
+
+[project.scripts]
+sprite-workbench = "sprite_workbench.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true
+
+# The one project allowed to depend on the others. The three tools stay
+# standalone; this is a consumer of their libraries, pointed at the siblings
+# in this repository.
+[tool.uv.sources]
+animation-builder = { path = "../animation-builder", editable = true }
+frame-picker = { path = "../frame-picker", editable = true }
+sprite-packer = { path = "../sprite-packer", editable = true }

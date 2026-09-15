@@ -1,0 +1,247 @@
+"use strict";
+
+// The pick stage: pick-frames --ui's page, wearing the workbench's chrome.
+// The folder arrives measured; the selection leaves as a list of indices.
+
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { folderName, html } from "../html.js";
+import { getJson, postJson } from "../api.js";
+import {
+  Lightbox,
+  Select,
+  Slider,
+  Switch,
+  useBanner,
+  useDebounced,
+} from "../components.js";
+
+const EMPTY_KNOBS = {
+  unique: true,
+  threshold: 5,
+  compare: "last",
+  scenes: false,
+  scene_threshold: 0.25,
+  pick: "first",
+};
+
+function fmt(sharp) {
+  return sharp >= 1000 ? (sharp / 1000).toFixed(1) + "k" : String(Math.round(sharp));
+}
+
+function cellClass(frame, isSelected) {
+  return (
+    "cell" +
+    (isSelected ? " selected" : "") +
+    (frame.suggested ? " suggested" : "")
+  );
+}
+
+export function PickStage({ stage, onSaved }) {
+  const [frames, setFrames] = useState([]);
+  const [knobs, setKnobs] = useState(EMPTY_KNOBS);
+  const [selected, setSelected] = useState(() => new Set());
+  const [zoom, setZoom] = useState(140);
+  const [enlarged, setEnlarged] = useState(false);
+  const [focus, setFocus] = useState(0);
+  const lastClicked = useRef(null);
+  const grid = useRef(null);
+  const [banner, showBanner] = useBanner();
+
+  useEffect(() => {
+    getJson("/pick/frames.json")
+      .then((data) => {
+        setFrames(data.frames);
+        setKnobs(data.knobs || EMPTY_KNOBS);
+        // A selection held from the last look at this folder still counts,
+        // when every index is still a frame.
+        try {
+          const saved = JSON.parse(
+            sessionStorage.getItem("pick:" + data.folder) || "[]"
+          );
+          if (
+            saved.length &&
+            saved.length <= data.frames.length &&
+            saved.every((i) => Number.isInteger(i) && i >= 0 && i < data.frames.length)
+          ) {
+            setSelected(new Set(saved));
+          }
+        } catch (error) {
+          /* storage can be blocked; the picking matters more */
+        }
+      })
+      .catch((error) => showBanner(String(error), true));
+  }, []);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        "pick:" + stage.input,
+        JSON.stringify([...selected])
+      );
+    } catch (error) {
+      /* a selection that will not persist is a disappointment, not a stop */
+    }
+  }, [selected, stage.input]);
+
+  const regroup = useDebounced(async (next) => {
+    try {
+      const data = await postJson("/pick/group", next);
+      setFrames(data.frames);
+    } catch (error) {
+      showBanner(String(error), true);
+    }
+  }, 250);
+
+  const setKnob = (name, value) => {
+    const next = { ...knobs, [name]: value };
+    setKnobs(next);
+    regroup(next);
+  };
+
+  const toggle = (i) =>
+    setSelected((set) => {
+      const next = new Set(set);
+      next.has(i) ? next.delete(i) : next.add(i);
+      return next;
+    });
+
+  const onClick = (event, i) => {
+    if (event.shiftKey && lastClicked.current !== null) {
+      const lo = Math.min(lastClicked.current, i);
+      const hi = Math.max(lastClicked.current, i);
+      setSelected((set) => {
+        const next = new Set(set);
+        for (let j = lo; j <= hi; j++) next.add(j);
+        return next;
+      });
+    } else {
+      toggle(i);
+    }
+    lastClicked.current = i;
+    setFocus(i);
+  };
+
+  const onGridKey = (event) => {
+    if (enlarged) return; // the lightbox has the keys
+    const columns = getComputedStyle(grid.current).gridTemplateColumns.split(" ")
+      .length;
+    const moves = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -columns,
+      ArrowDown: columns,
+    };
+    if (event.key in moves) {
+      event.preventDefault();
+      setFocus((f) => Math.max(0, Math.min(frames.length - 1, f + moves[event.key])));
+    } else if (event.key === " " || event.key === "Enter") {
+      event.preventDefault();
+      toggle(focus);
+    } else if (event.key === "l" || event.key === "L") {
+      setEnlarged(true);
+    }
+  };
+
+  useEffect(() => {
+    const cell = grid.current && grid.current.children[focus];
+    if (cell) cell.focus({ preventScroll: false });
+  }, [focus]);
+
+  const useSuggestions = () =>
+    setSelected(
+      new Set(frames.filter((frame) => frame.suggested).map((frame) => frame.index))
+    );
+
+  const save = async () => {
+    try {
+      const data = await postJson("/pick/save", {
+        indices: [...selected].sort((a, b) => a - b),
+      });
+      showBanner(`written to ${data.output} (${data.written} frames)`);
+      if (onSaved) onSaved();
+    } catch (error) {
+      showBanner(String(error), true);
+    }
+  };
+
+  const count = selected.size;
+  const focused = frames[focus];
+
+  return html`<div class="stage">
+    <div class="row">
+      <span class="title">${folderName(stage.input)}</span>
+      <span class="count">${count} of ${frames.length} selected</span>
+      <span class="grow"></span>
+      <button class="btn tonal" title="keep the frame each run would give up"
+              disabled=${!frames.length} onClick=${useSuggestions}>
+        use suggestions
+      </button>
+      <button class="btn text" disabled=${!count}
+              onClick=${() => setSelected(new Set())}>clear</button>
+      <button class="btn filled" disabled=${!count} onClick=${save}>
+        save ${count || ""} ${count === 1 ? "pick" : "picks"}
+      </button>
+    </div>
+    <div class="row knobs">
+      <${Switch} label="near-duplicates"
+        title="end a run when the picture stops looking the same"
+        checked=${knobs.unique}
+        onChange=${(e) => setKnob("unique", e.currentTarget.checked)} />
+      <${Slider} label="-t" title="hash distance that ends a run" min="0" max="64"
+        value=${knobs.threshold}
+        onInput=${(e) => setKnob("threshold", Number(e.currentTarget.value))} />
+      <${Select} label="compare" title="what each frame is measured against"
+        value=${knobs.compare} options=${["last", "first", "all"]}
+        onChange=${(e) => setKnob("compare", e.currentTarget.value)} />
+      <${Select} label="keep" title="which frame of a run to keep"
+        value=${knobs.pick} options=${["first", "middle", "sharpest"]}
+        onChange=${(e) => setKnob("pick", e.currentTarget.value)} />
+      <${Switch} label="scenes" title="end a run on a scene cut"
+        checked=${knobs.scenes}
+        onChange=${(e) => setKnob("scenes", e.currentTarget.checked)} />
+      <label class="knob" title="histogram distance that counts as a cut">cut
+        <input type="number" class="select number" min="0" max="1" step="0.01"
+               value=${knobs.scene_threshold}
+               onInput=${(e) =>
+                 setKnob("scene_threshold", Number(e.currentTarget.value))} />
+      </label>
+      <span class="grow"></span>
+      <${Slider} label="size" title="thumbnail size" min="80" max="320"
+        value=${zoom} onInput=${(e) => setZoom(Number(e.currentTarget.value))} />
+    </div>
+    <p class="hint">arrows move &middot; space or click picks &middot; shift-click
+      takes a range &middot; l or double-click enlarges</p>
+    ${frames.length
+      ? html`<div class="grid" ref=${grid} tabIndex="0" onKeyDown=${onGridKey}
+                   style=${`--cell: ${zoom}px`}>
+          ${frames.map(
+            (frame, i) => html`<div key=${i} class=${cellClass(frame, selected.has(i))}
+              tabIndex="-1"
+              title=${frame.name + " - sharpness " + frame.sharpness}
+              onClick=${(event) => onClick(event, i)}
+              onDblclick=${() => {
+                setFocus(i);
+                setEnlarged(true);
+              }}>
+              <img loading="lazy" draggable="false" alt=${frame.name}
+                   src=${"/pick/thumb/" + i + "?w=" + Math.min(640, Math.round(zoom * 2))} />
+              <span class="badge">
+                #${frame.group} x${frame.group_size} ${fmt(frame.sharpness)}
+              </span>
+              <span class="mark">auto</span>
+            </div>`
+          )}
+        </div>`
+      : html`<div class="empty">no frames found in this folder</div>`}
+    ${enlarged && focused
+      ? html`<${Lightbox} src=${"/pick/frame/" + focus}
+          caption=${focused.name + " - run " + focused.group + " of " +
+            focused.group_size + " - sharpness " + focused.sharpness +
+            "  (arrows step, esc closes)"}
+          step=${(d) =>
+            setFocus((f) => Math.max(0, Math.min(frames.length - 1, f + d)))}
+          onClose=${() => setEnlarged(false)} />`
+      : null}
+    ${banner}
+  </div>`;
+}

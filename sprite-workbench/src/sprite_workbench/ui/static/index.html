@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sprite-workbench</title>
+<link rel="stylesheet" href="./style.css">
+<!-- hooks.module.js imports the bare specifier "preact"; this is where the
+     browser is told what that name means. -->
+<script type="importmap">
+{ "imports": { "preact": "./vendor/preact.module.js" } }
+</script>
+</head>
+<body>
+<div id="app"></div>
+<noscript>the workbench is a page; it needs JavaScript.</noscript>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
