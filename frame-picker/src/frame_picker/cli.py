@@ -31,7 +31,6 @@ examples
   pick-frames frames/capture --unique -t 2 --dry-run
   pick-frames frames/capture --scenes --max 16 -o out/contact
   pick-frames frames/capture --every 5
-  pick-frames frames/capture --ui
 
 how it picks
   Frames run through a fixed pipeline, and every stage is off by default:
@@ -58,11 +57,11 @@ thresholds
   came first.
 
 picking by hand
-  --ui looks at the folder with your eyes instead of the pipeline: it serves
-  a page on 127.0.0.1 showing every frame, the runs they fall into, and the
-  frame each run would give up, and Save writes whatever you clicked with the
-  same manifest the pipeline would. The grouping flags set the page's opening
-  suggestions; from there the knobs live in the page.
+  The pipeline decides by arithmetic; a person with eyes on the frames
+  decides better. sprite-workbench serves the same grouping as a page --
+  thumbnails, the runs they fall into, the frame each run would give up --
+  and Save writes whatever was clicked with the same manifest the pipeline
+  would.
 """,
     )
     parser.add_argument("input", type=Path, help="folder of frames")
@@ -143,21 +142,6 @@ picking by hand
         help="write into the output directory even if it is not empty",
     )
     parser.add_argument(
-        "--ui",
-        action="store_true",
-        help="pick by hand in the browser instead of running the pipeline",
-    )
-    parser.add_argument(
-        "--port",
-        type=int,
-        metavar="N",
-        default=0,
-        help="port to serve --ui on (default: a free one)",
-    )
-    parser.add_argument(
-        "--no-browser", action="store_true", help="do not open a browser for --ui"
-    )
-    parser.add_argument(
         "-q", "--quiet", action="store_true", help="suppress progress output"
     )
     return parser
@@ -195,31 +179,6 @@ def main(argv: list[str] | None = None) -> int:
         else args.scene_threshold
     )
 
-    # The page is the pipeline's opposite: flags that only make sense when
-    # nobody is looking are refused rather than ignored, and the ones that
-    # only make sense with it are too.
-    if args.ui and (args.dry_run or args.quiet):
-        print("error: --dry-run and -q do not apply to --ui", file=sys.stderr)
-        return 2
-    if args.ui and (
-        args.every is not None
-        or args.max_frames is not None
-        or args.min_sharpness is not None
-    ):
-        print(
-            "error: --every, --max and --min-sharpness do not apply to --ui",
-            file=sys.stderr,
-        )
-        return 2
-    if not args.ui and (args.port or args.no_browser):
-        print(
-            "error: --port and --no-browser are only useful with --ui", file=sys.stderr
-        )
-        return 2
-    if not 0 <= args.port <= 65535:
-        print("error: --port must be between 0 and 65535", file=sys.stderr)
-        return 2
-
     if not args.input.is_dir():
         print(f"error: no such directory: {args.input}", file=sys.stderr)
         return 2
@@ -252,16 +211,6 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    if args.ui:
-        return _run_ui(
-            args,
-            output,
-            unique=unique,
-            scenes=scenes,
-            threshold=threshold,
-            scene_threshold=scene_threshold,
-        )
-
     try:
         manifest = write_picks(
             args.input,
@@ -289,60 +238,6 @@ def main(argv: list[str] | None = None) -> int:
         # -t is the one that does the fine work.
         knob = "-t" if unique else "--scene-threshold" if scenes else None
         _summarize(manifest, output, dry_run=args.dry_run, knob=knob)
-    return 0
-
-
-def _run_ui(
-    args: argparse.Namespace,
-    output: Path,
-    *,
-    unique: bool,
-    scenes: bool,
-    threshold: int,
-    scene_threshold: float,
-) -> int:
-    """Serve the folder, report each save, and return when the page is done."""
-    from .ui import PickerSession, serve_picker
-
-    # With no grouping asked for at all, the page still opens with the default
-    # grouping as its suggestions, or the one button worth pressing starts
-    # from nothing. The flags a user did pass arrive untouched.
-    if not unique and not scenes:
-        unique = True
-
-    def report(manifest: dict, out: Path) -> None:
-        knob = "-t" if unique else "--scene-threshold" if scenes else None
-        _summarize(manifest, out, dry_run=False, knob=knob)
-
-    try:
-        session = PickerSession(
-            args.input,
-            recursive=args.recursive,
-            sort=args.sort,
-            unique=unique,
-            threshold=threshold,
-            compare=args.compare,
-            scenes=scenes,
-            scene_threshold=scene_threshold,
-            pick=args.pick,
-            on_progress=_make_progress(args.quiet),
-        )
-    except Exception as exc:  # noqa: BLE001 - surface any read failure plainly
-        print(f"\rerror: {exc}", file=sys.stderr)
-        return 1
-
-    try:
-        serve_picker(
-            session,
-            output,
-            force=args.force,
-            port=args.port,
-            open_browser=not args.no_browser,
-            on_save=report,
-        )
-    except OSError as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 1
     return 0
 
 

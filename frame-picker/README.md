@@ -51,28 +51,18 @@ uv run pick-frames frames/capture --every 5
 
 ### Picking by hand
 
-The pipeline decides by arithmetic; `--ui` decides by you:
+The pipeline decides by arithmetic; a person with eyes on the frames decides
+better. [`sprite-workbench`](../sprite-workbench/README.md) serves the same
+grouping as a page — every frame as a thumbnail, the run it falls into, and
+the frame each run would give up — with the grouping knobs in the page,
+regrouping while you look. Click frames to keep them, or start from the
+suggestions with one button and take away from there. Save writes the picks
+and their manifest exactly as the pipeline would, with the grouping recorded
+as advice rather than the deciding hand:
 
 ```powershell
-uv run pick-frames frames/capture --ui
+uv run --project ../sprite-workbench sprite-workbench frames/capture
 ```
-
-serves a page on `127.0.0.1` showing every frame, the run it falls into,
-and the frame each run would give up. Click frames to keep them, or start
-from the suggestions with one button and take away from there. The grouping
-knobs live in the page and regroup while you look; Save writes the picks
-and their manifest exactly as the pipeline would. The grouping flags set
-the page's opening suggestions, so:
-
-```powershell
-uv run pick-frames frames/capture --ui -t 10 --pick sharpest
-```
-
-opens with the looser grouping and the crispest frame of each run marked as
-the suggestion. `--port` pins the port, `--no-browser` skips opening one,
-and Ctrl+C stops the server. The flags that only make sense when nobody is
-looking — `--dry-run`, `-q`, `--every`, `--max`, `--min-sharpness` — are
-refused with `--ui`, and `--port` and `--no-browser` are refused without it.
 
 ## Examples
 
@@ -139,9 +129,6 @@ comparison a run needs.
 | `--max`             | —                       | keep at most this many, spread evenly                            |
 | `--dry-run`         | off                     | report the pick, write nothing                                   |
 | `--force`           | off                     | write into a non-empty output directory                          |
-| `--ui`              | off                     | pick by hand in the browser instead of running the pipeline      |
-| `--port`            | `0`                     | port to serve `--ui` on; `0` takes a free one                    |
-| `--no-browser`      | off                     | do not open a browser for `--ui`                                 |
 | `-q, --quiet`       | off                     | no progress or summary output                                    |
 
 ## Output
@@ -179,7 +166,8 @@ pick:
 exactly how its picks were reached. It is `null` when nothing grouped.
 
 A hand-picked run records its settings differently, because the grouping was
-advice rather than the deciding hand:
+advice rather than the deciding hand. It comes out of
+[sprite-workbench](../sprite-workbench/README.md)'s pick page:
 
 ```json
 {
@@ -216,21 +204,10 @@ disk once no matter how many stages are enabled.
 
 `group_frames`, `picks_from_runs`, `representative` and `write_selected` are
 the pipeline in pieces — `write_selected` takes an explicit list of picks,
-which is what anything with its own idea of a selection wants.
-
-The page is a library too, and starts the same way the command does:
-
-```python
-from frame_picker import PickerSession, serve_picker
-
-session = PickerSession("frames/capture", unique=True, pick="sharpest")
-serve_picker(session, "picked/capture")
-```
-
-`PickerSession` measures the folder once and regroups it on demand;
-`serve_picker` puts it on `127.0.0.1` and returns when the page is done
-(Ctrl+C, or a POST to `/quit`). `picker_server` hands back the server
-unstarted, for embedding or testing.
+which is what anything with its own idea of a selection wants. The pieces are
+what sprite-workbench's pick page runs on: it measures the folder once,
+regroups under knobs turned in the browser, and hands the clicked frames to
+`write_selected`.
 
 ### Grouping by your own rule
 
@@ -276,5 +253,5 @@ uv run pytest
 
 The suite builds its own folder of five shots with six near-identical frames
 each, one of them planted in focus, and checks that the pick finds them. The
-page is tested over real HTTP on a port the machine picks — page, thumbnails,
-regrouping, saving, quitting — and its command as a subprocess like the rest.
+command runs as a subprocess in the tests, asserting on the exit code and
+stderr.

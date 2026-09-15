@@ -79,8 +79,9 @@ def uniqueness_from_flags(
     """The test that ends a run: the caller's, or one built from the flags.
 
     ``None`` means nothing groups and every frame stands for itself. The
-    picker page builds its suggestions here too, so a retuned knob in the
-    browser lands on the same test a rerun of the command line would.
+    workbench's pick page builds its suggestions here too, so a retuned
+    knob in the browser lands on the same test a rerun of the command line
+    would.
     """
     if given is not None:
         if unique or scenes:
@@ -117,10 +118,10 @@ def group_frames(
     """Split measured frames into runs, one list per same moment.
 
     The grouping half of the pipeline on its own, for a caller that already
-    holds measured frames -- the picker page regrouping under a new threshold
-    -- so it lands on the runs ``pick_frames`` would without re-reading
-    anything. ``test`` of ``None`` groups nothing and every frame stands for
-    itself.
+    holds measured frames -- the workbench's pick page regrouping under a
+    new threshold -- so it lands on the runs ``pick_frames`` would without
+    re-reading anything. ``test`` of ``None`` groups nothing and every
+    frame stands for itself.
     """
     runs: list[list[FrameStats]] = []
     scanned = 0
@@ -370,9 +371,9 @@ def write_selected(
 ) -> dict:
     """Copy an explicit selection into ``output`` and write ``manifest.json``.
 
-    ``write_picks`` decides the selection and lands here; the picker page
-    hands in one a person clicked. ``settings`` is recorded as given, so a
-    hand-picked manifest can say how it was made.
+    ``write_picks`` decides the selection and lands here; the workbench's
+    pick page hands in one a person clicked. ``settings`` is recorded as
+    given, so a hand-picked manifest can say how it was made.
     """
     folder = Path(folder)
     output = Path(output)
