@@ -9,6 +9,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `pick-frames --ui`, which picks by hand instead of by pipeline: it serves a
+  page on `127.0.0.1` showing every frame, the run it falls into, and the
+  frame each run would give up. Clicking picks, the grouping knobs regroup
+  live, and Save writes the picks and their manifest with
+  `"mode": "manual"`, recording the grouping under `settings.suggestions` as
+  advice rather than the deciding hand. Behind it a new `frame_picker.ui`
+  package (`PickerSession`, `serve_picker`, `picker_server`) and the pipeline
+  in pieces (`group_frames`, `picks_from_runs`, `representative`,
+  `write_selected`), which is what the page runs on.
 - `examples/run.sh` beside every `examples/run.ps1`, so the examples run from
   bash as well as PowerShell. Both scripts run the same commands in the same
   order.

@@ -115,6 +115,47 @@ it lands wherever it lands: the move at 18 and 19 is missed entirely, and three
 of the four picks are the same still pose. Thinning by content beats thinning by
 count on anything that does not move at a constant rate.
 
+## 5. Picking by hand
+
+```powershell
+uv run pick-frames examples/input --ui
+```
+
+opens the folder in the browser: every frame a thumbnail, the run it falls
+into as a `#group x size` badge, the frame each run would give up marked
+`auto`, and the grouping knobs live in the page. Clicking picks, `use
+suggestions` starts from the pipeline's answer, and Save writes the picks
+and their manifest.
+
+A click-through cannot be scripted, so the runner drives the HTTP endpoints
+the page uses and keeps frames 0, 2, 3 and 15 — the two mid-move moments
+and the last of the still stretch, where the pipeline took the first:
+
+```powershell
+uv run pick-frames examples/input --ui --no-browser --port 31287 -o examples/out/by-hand --force
+```
+
+```
+serving 16 frames at http://127.0.0.1:31287/ (Ctrl+C to stop)
+4 of 16 frames
+written to examples\out\by-hand
+{"written":4,"output":"examples\\out\\by-hand"}
+```
+
+```
+frame_000016_t0.667s.png
+frame_000018_t0.750s.png
+frame_000019_t0.792s.png
+frame_000031_t1.292s.png
+manifest.json
+```
+
+The manifest calls itself `"mode": "manual"` and records the grouping under
+`suggestions`, honest that the grouping advised and the clicks decided. Note
+the last pick: frame 31, the end of the twelve-frame still stretch, standing
+in for all of it exactly as frame 30 did in example 2 — the runs agree, the
+hand picked a different representative.
+
 ## Next
 
 `background-remover` keys the white background off frames like these. Its
