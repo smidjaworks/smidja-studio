@@ -31,6 +31,7 @@ examples
   pick-frames frames/capture --unique -t 2 --dry-run
   pick-frames frames/capture --scenes --max 16 -o out/contact
   pick-frames frames/capture --every 5
+  pick-frames frames/capture --ui
 
 how it picks
   Frames run through a fixed pipeline, and every stage is off by default:
@@ -55,40 +56,110 @@ thresholds
   --pick sharpest is what makes a run worth grouping: of six near-identical
   frames it hands back the one that is actually in focus rather than whichever
   came first.
+
+picking by hand
+  --ui looks at the folder with your eyes instead of the pipeline: it serves
+  a page on 127.0.0.1 showing every frame, the runs they fall into, and the
+  frame each run would give up, and Save writes whatever you clicked with the
+  same manifest the pipeline would. The grouping flags set the page's opening
+  suggestions; from there the knobs live in the page.
 """,
     )
     parser.add_argument("input", type=Path, help="folder of frames")
-    parser.add_argument("-o", "--output", type=Path,
-                        help="output directory (default: picked/<folder name>/)")
-    parser.add_argument("-r", "--recursive", action="store_true",
-                        help="also pick from subfolders")
-    parser.add_argument("--sort", choices=SORTS, default="natural",
-                        help="frame order (default: natural)")
-    parser.add_argument("--every", type=int, metavar="N",
-                        help="consider only every Nth frame")
-    parser.add_argument("--unique", action="store_true",
-                        help="group near-duplicate frames and keep one of each")
-    parser.add_argument("-t", "--threshold", type=int, metavar="N",
-                        help=f"hash distance that ends a run, 0-{HASH_BITS} "
-                             f"(default: {DEFAULT_THRESHOLD}); implies --unique")
-    parser.add_argument("--compare", choices=COMPARES, default="last",
-                        help="what each frame is measured against (default: last)")
-    parser.add_argument("--scenes", action="store_true",
-                        help="end a run on a scene cut")
-    parser.add_argument("--scene-threshold", type=float, metavar="F",
-                        help=f"histogram distance that counts as a cut, 0-1 "
-                             f"(default: {DEFAULT_SCENE_THRESHOLD}); implies --scenes")
-    parser.add_argument("--pick", choices=PICKS, default="first",
-                        help="which frame of a run to keep (default: first)")
-    parser.add_argument("--min-sharpness", type=float, metavar="F",
-                        help="drop frames blurrier than this outright")
-    parser.add_argument("--max", type=int, metavar="N", dest="max_frames",
-                        help="keep at most this many, spread evenly")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="report what would be picked without writing anything")
-    parser.add_argument("--force", action="store_true",
-                        help="write into the output directory even if it is not empty")
-    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress output")
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help="output directory (default: picked/<folder name>/)",
+    )
+    parser.add_argument(
+        "-r", "--recursive", action="store_true", help="also pick from subfolders"
+    )
+    parser.add_argument(
+        "--sort",
+        choices=SORTS,
+        default="natural",
+        help="frame order (default: natural)",
+    )
+    parser.add_argument(
+        "--every", type=int, metavar="N", help="consider only every Nth frame"
+    )
+    parser.add_argument(
+        "--unique",
+        action="store_true",
+        help="group near-duplicate frames and keep one of each",
+    )
+    parser.add_argument(
+        "-t",
+        "--threshold",
+        type=int,
+        metavar="N",
+        help=f"hash distance that ends a run, 0-{HASH_BITS} "
+        f"(default: {DEFAULT_THRESHOLD}); implies --unique",
+    )
+    parser.add_argument(
+        "--compare",
+        choices=COMPARES,
+        default="last",
+        help="what each frame is measured against (default: last)",
+    )
+    parser.add_argument(
+        "--scenes", action="store_true", help="end a run on a scene cut"
+    )
+    parser.add_argument(
+        "--scene-threshold",
+        type=float,
+        metavar="F",
+        help=f"histogram distance that counts as a cut, 0-1 "
+        f"(default: {DEFAULT_SCENE_THRESHOLD}); implies --scenes",
+    )
+    parser.add_argument(
+        "--pick",
+        choices=PICKS,
+        default="first",
+        help="which frame of a run to keep (default: first)",
+    )
+    parser.add_argument(
+        "--min-sharpness",
+        type=float,
+        metavar="F",
+        help="drop frames blurrier than this outright",
+    )
+    parser.add_argument(
+        "--max",
+        type=int,
+        metavar="N",
+        dest="max_frames",
+        help="keep at most this many, spread evenly",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="report what would be picked without writing anything",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="write into the output directory even if it is not empty",
+    )
+    parser.add_argument(
+        "--ui",
+        action="store_true",
+        help="pick by hand in the browser instead of running the pipeline",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        metavar="N",
+        default=0,
+        help="port to serve --ui on (default: a free one)",
+    )
+    parser.add_argument(
+        "--no-browser", action="store_true", help="do not open a browser for --ui"
+    )
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="suppress progress output"
+    )
     return parser
 
 
@@ -119,8 +190,35 @@ def main(argv: list[str] | None = None) -> int:
     scenes = args.scenes or args.scene_threshold is not None
     threshold = DEFAULT_THRESHOLD if args.threshold is None else args.threshold
     scene_threshold = (
-        DEFAULT_SCENE_THRESHOLD if args.scene_threshold is None else args.scene_threshold
+        DEFAULT_SCENE_THRESHOLD
+        if args.scene_threshold is None
+        else args.scene_threshold
     )
+
+    # The page is the pipeline's opposite: flags that only make sense when
+    # nobody is looking are refused rather than ignored, and the ones that
+    # only make sense with it are too.
+    if args.ui and (args.dry_run or args.quiet):
+        print("error: --dry-run and -q do not apply to --ui", file=sys.stderr)
+        return 2
+    if args.ui and (
+        args.every is not None
+        or args.max_frames is not None
+        or args.min_sharpness is not None
+    ):
+        print(
+            "error: --every, --max and --min-sharpness do not apply to --ui",
+            file=sys.stderr,
+        )
+        return 2
+    if not args.ui and (args.port or args.no_browser):
+        print(
+            "error: --port and --no-browser are only useful with --ui", file=sys.stderr
+        )
+        return 2
+    if not 0 <= args.port <= 65535:
+        print("error: --port must be between 0 and 65535", file=sys.stderr)
+        return 2
 
     if not args.input.is_dir():
         print(f"error: no such directory: {args.input}", file=sys.stderr)
@@ -142,18 +240,44 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     output = args.output or Path("picked") / args.input.resolve().name
-    if not args.dry_run and not args.force and output.is_dir() and any(output.iterdir()):
-        print(f"error: {output} is not empty; pass --force to write into it anyway",
-              file=sys.stderr)
+    if (
+        not args.dry_run
+        and not args.force
+        and output.is_dir()
+        and any(output.iterdir())
+    ):
+        print(
+            f"error: {output} is not empty; pass --force to write into it anyway",
+            file=sys.stderr,
+        )
         return 2
+
+    if args.ui:
+        return _run_ui(
+            args,
+            output,
+            unique=unique,
+            scenes=scenes,
+            threshold=threshold,
+            scene_threshold=scene_threshold,
+        )
 
     try:
         manifest = write_picks(
-            args.input, output,
-            dry_run=args.dry_run, recursive=args.recursive, sort=args.sort,
-            every=args.every, unique=unique, threshold=threshold, compare=args.compare,
-            scenes=scenes, scene_threshold=scene_threshold, pick=args.pick,
-            min_sharpness=args.min_sharpness, max_frames=args.max_frames,
+            args.input,
+            output,
+            dry_run=args.dry_run,
+            recursive=args.recursive,
+            sort=args.sort,
+            every=args.every,
+            unique=unique,
+            threshold=threshold,
+            compare=args.compare,
+            scenes=scenes,
+            scene_threshold=scene_threshold,
+            pick=args.pick,
+            min_sharpness=args.min_sharpness,
+            max_frames=args.max_frames,
             on_progress=_make_progress(args.quiet),
         )
     except Exception as exc:  # noqa: BLE001 - surface any read failure plainly
@@ -168,7 +292,63 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _summarize(manifest: dict, output: Path, *, dry_run: bool, knob: str | None) -> None:
+def _run_ui(
+    args: argparse.Namespace,
+    output: Path,
+    *,
+    unique: bool,
+    scenes: bool,
+    threshold: int,
+    scene_threshold: float,
+) -> int:
+    """Serve the folder, report each save, and return when the page is done."""
+    from .ui import PickerSession, serve_picker
+
+    # With no grouping asked for at all, the page still opens with the default
+    # grouping as its suggestions, or the one button worth pressing starts
+    # from nothing. The flags a user did pass arrive untouched.
+    if not unique and not scenes:
+        unique = True
+
+    def report(manifest: dict, out: Path) -> None:
+        knob = "-t" if unique else "--scene-threshold" if scenes else None
+        _summarize(manifest, out, dry_run=False, knob=knob)
+
+    try:
+        session = PickerSession(
+            args.input,
+            recursive=args.recursive,
+            sort=args.sort,
+            unique=unique,
+            threshold=threshold,
+            compare=args.compare,
+            scenes=scenes,
+            scene_threshold=scene_threshold,
+            pick=args.pick,
+            on_progress=_make_progress(args.quiet),
+        )
+    except Exception as exc:  # noqa: BLE001 - surface any read failure plainly
+        print(f"\rerror: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        serve_picker(
+            session,
+            output,
+            force=args.force,
+            port=args.port,
+            open_browser=not args.no_browser,
+            on_save=report,
+        )
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _summarize(
+    manifest: dict, output: Path, *, dry_run: bool, knob: str | None
+) -> None:
     picked = manifest["frames_picked"]
     found = manifest["source"]["frames_found"]
     of_total = f" of {found}" if found else ""
@@ -191,11 +371,17 @@ def _advise(manifest: dict, knob: str | None) -> None:
     picked = manifest["frames_picked"]
 
     if picked == 1:
-        print(f"note: the whole folder collapsed into one frame; "
-              f"lower {knob} to tell the frames apart", file=sys.stderr)
+        print(
+            f"note: the whole folder collapsed into one frame; "
+            f"lower {knob} to tell the frames apart",
+            file=sys.stderr,
+        )
     elif picked / scanned > BUSY_RATIO:
-        print(f"note: almost nothing was grouped away; "
-              f"raise {knob} to collapse more of it", file=sys.stderr)
+        print(
+            f"note: almost nothing was grouped away; "
+            f"raise {knob} to collapse more of it",
+            file=sys.stderr,
+        )
 
 
 if __name__ == "__main__":

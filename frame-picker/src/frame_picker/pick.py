@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -67,7 +67,7 @@ def _validate(
         raise ValueError("max must be 1 or more")
 
 
-def _uniqueness(
+def uniqueness_from_flags(
     *,
     given: Uniqueness | None,
     unique: bool,
@@ -78,7 +78,9 @@ def _uniqueness(
 ) -> Uniqueness | None:
     """The test that ends a run: the caller's, or one built from the flags.
 
-    ``None`` means nothing groups and every frame stands for itself.
+    ``None`` means nothing groups and every frame stands for itself. The
+    picker page builds its suggestions here too, so a retuned knob in the
+    browser lands on the same test a rerun of the command line would.
     """
     if given is not None:
         if unique or scenes:
@@ -96,13 +98,47 @@ def _uniqueness(
     return parts[0] if len(parts) == 1 else AnyOf(*parts)
 
 
-def _representative(run: list[FrameStats], pick: str) -> FrameStats:
+def representative(run: Sequence[FrameStats], pick: str) -> FrameStats:
     """The one frame that speaks for a run."""
     if pick == "first":
         return run[0]
     if pick == "middle":
         return run[len(run) // 2]
     return max(run, key=lambda stats: stats.sharpness)
+
+
+def group_frames(
+    frames: Iterable[FrameStats],
+    test: Uniqueness | None = None,
+    *,
+    min_sharpness: float | None = None,
+    on_progress: Callable[[int, int], None] | None = None,
+) -> list[list[FrameStats]]:
+    """Split measured frames into runs, one list per same moment.
+
+    The grouping half of the pipeline on its own, for a caller that already
+    holds measured frames -- the picker page regrouping under a new threshold
+    -- so it lands on the runs ``pick_frames`` would without re-reading
+    anything. ``test`` of ``None`` groups nothing and every frame stands for
+    itself.
+    """
+    runs: list[list[FrameStats]] = []
+    scanned = 0
+
+    for stats in frames:
+        scanned += 1
+        if on_progress is not None:
+            on_progress(scanned, len(runs))
+
+        if min_sharpness is not None and stats.sharpness < min_sharpness:
+            continue
+
+        # No test means nothing is grouping, so every frame stands for itself.
+        if not runs or test is None or test.breaks_run(stats, runs[-1]):
+            runs.append([stats])
+        else:
+            runs[-1].append(stats)
+    return runs
 
 
 def _thin_evenly(picks: list[Pick], limit: int) -> list[Pick]:
@@ -138,6 +174,19 @@ def _drop_repeats(picks: list[Pick], test: Uniqueness) -> list[Pick]:
     return kept
 
 
+def picks_from_runs(
+    runs: list[list[FrameStats]], test: Uniqueness | None, pick: str
+) -> list[Pick]:
+    """One pick per run: its representative, minus runs already kept."""
+    picks = [
+        Pick(stats=representative(run, pick), group=number, group_size=len(run))
+        for number, run in enumerate(runs)
+    ]
+    if test is not None:
+        picks = _drop_repeats(picks, test)
+    return picks
+
+
 def pick_frames(
     folder: str | Path,
     *,
@@ -168,7 +217,7 @@ def pick_frames(
     caller can learn what it was pointed at.
     """
     _validate(sort=sort, pick=pick, every=every, max_frames=max_frames)
-    test = _uniqueness(
+    test = uniqueness_from_flags(
         given=uniqueness,
         unique=unique,
         threshold=threshold,
@@ -183,31 +232,20 @@ def pick_frames(
     if every:
         paths = paths[::every]
 
-    runs: list[list[FrameStats]] = []
     scanned = 0
 
-    for index, path in enumerate(paths):
-        stats = stats_for(path, index)
-        scanned += 1
-        if on_progress is not None:
-            on_progress(scanned, len(runs))
+    def measured() -> Iterator[FrameStats]:
+        nonlocal scanned
+        for index, path in enumerate(paths):
+            stats = stats_for(path, index)
+            scanned += 1
+            yield stats
 
-        if min_sharpness is not None and stats.sharpness < min_sharpness:
-            continue
+    runs = group_frames(
+        measured(), test, min_sharpness=min_sharpness, on_progress=on_progress
+    )
+    picks = picks_from_runs(runs, test, pick)
 
-        # No test means nothing is grouping, so every frame stands for itself.
-        if not runs or test is None or test.breaks_run(stats, runs[-1]):
-            runs.append([stats])
-        else:
-            runs[-1].append(stats)
-
-    picks = [
-        Pick(stats=_representative(run, pick), group=number, group_size=len(run))
-        for number, run in enumerate(runs)
-    ]
-
-    if test is not None:
-        picks = _drop_repeats(picks, test)
     if max_frames is not None:
         picks = _thin_evenly(picks, max_frames)
 
@@ -276,7 +314,7 @@ def write_picks(
 
     # Settled here rather than left to pick_frames, because the manifest has to
     # record the test that was actually used, whoever supplied it.
-    test = _uniqueness(
+    test = uniqueness_from_flags(
         given=uniqueness,
         unique=unique,
         threshold=threshold,
@@ -298,6 +336,49 @@ def write_picks(
         on_progress=count,
     )
 
+    settings = {
+        "every": every,
+        "unique": test.describe() if test is not None else None,
+        "pick": pick,
+        "min_sharpness": min_sharpness,
+        "max": max_frames,
+    }
+    return write_selected(
+        folder,
+        output,
+        picks,
+        settings=settings,
+        frames_found=found,
+        frames_scanned=scanned,
+        recursive=recursive,
+        sort=sort,
+        dry_run=dry_run,
+    )
+
+
+def write_selected(
+    folder: str | Path,
+    output: str | Path,
+    picks: list[Pick],
+    *,
+    settings: dict,
+    frames_found: int,
+    frames_scanned: int | None = None,
+    recursive: bool = False,
+    sort: str = "natural",
+    dry_run: bool = False,
+) -> dict:
+    """Copy an explicit selection into ``output`` and write ``manifest.json``.
+
+    ``write_picks`` decides the selection and lands here; the picker page
+    hands in one a person clicked. ``settings`` is recorded as given, so a
+    hand-picked manifest can say how it was made.
+    """
+    folder = Path(folder)
+    output = Path(output)
+    if frames_scanned is None:
+        frames_scanned = frames_found
+
     names = _output_names(picks)
 
     if not dry_run:
@@ -308,18 +389,12 @@ def write_picks(
     manifest = {
         "source": {
             "folder": str(folder),
-            "frames_found": found,
+            "frames_found": frames_found,
             "recursive": recursive,
             "sort": sort,
         },
-        "settings": {
-            "every": every,
-            "unique": test.describe() if test is not None else None,
-            "pick": pick,
-            "min_sharpness": min_sharpness,
-            "max": max_frames,
-        },
-        "frames_scanned": scanned,
+        "settings": settings,
+        "frames_scanned": frames_scanned,
         "frames_picked": len(picks),
         "frames": [
             {

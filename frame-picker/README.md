@@ -49,6 +49,31 @@ uv run pick-frames frames/capture --scenes --max 16 -o out/contact
 uv run pick-frames frames/capture --every 5
 ```
 
+### Picking by hand
+
+The pipeline decides by arithmetic; `--ui` decides by you:
+
+```powershell
+uv run pick-frames frames/capture --ui
+```
+
+serves a page on `127.0.0.1` showing every frame, the run it falls into,
+and the frame each run would give up. Click frames to keep them, or start
+from the suggestions with one button and take away from there. The grouping
+knobs live in the page and regroup while you look; Save writes the picks
+and their manifest exactly as the pipeline would. The grouping flags set
+the page's opening suggestions, so:
+
+```powershell
+uv run pick-frames frames/capture --ui -t 10 --pick sharpest
+```
+
+opens with the looser grouping and the crispest frame of each run marked as
+the suggestion. `--port` pins the port, `--no-browser` skips opening one,
+and Ctrl+C stops the server. The flags that only make sense when nobody is
+looking — `--dry-run`, `-q`, `--every`, `--max`, `--min-sharpness` — are
+refused with `--ui`, and `--port` and `--no-browser` are refused without it.
+
 ## Examples
 
 [`examples/`](examples/README.md) works through the flags above against
@@ -114,6 +139,9 @@ comparison a run needs.
 | `--max`             | —                       | keep at most this many, spread evenly                            |
 | `--dry-run`         | off                     | report the pick, write nothing                                   |
 | `--force`           | off                     | write into a non-empty output directory                          |
+| `--ui`              | off                     | pick by hand in the browser instead of running the pipeline      |
+| `--port`            | `0`                     | port to serve `--ui` on; `0` takes a free one                    |
+| `--no-browser`      | off                     | do not open a browser for `--ui`                                 |
 | `-q, --quiet`       | off                     | no progress or summary output                                    |
 
 ## Output
@@ -150,6 +178,23 @@ pick:
 `settings.unique` is the grouping test as it was configured, so a manifest says
 exactly how its picks were reached. It is `null` when nothing grouped.
 
+A hand-picked run records its settings differently, because the grouping was
+advice rather than the deciding hand:
+
+```json
+{
+  "mode": "manual",
+  "suggestions": {
+    "unique": { "kind": "hash-distance", "threshold": 5, "compare": "last" },
+    "pick": "first", "every": null, "min_sharpness": null, "max": null
+  }
+}
+```
+
+`suggestions` says what the page was suggesting when Save was pressed, and
+each frame entry still carries the `group` and `group_size` it had under
+that grouping.
+
 `group_size` says how many frames that pick stood in for, which is the quickest
 way to tell whether the threshold is doing anything. `frames_found` is the size
 of the folder and `frames_scanned` is how many were actually opened, so the two
@@ -168,6 +213,24 @@ for item in pick_frames("frames/capture", unique=True, pick="sharpest"):
 is the one that copies and writes the manifest. Every frame is opened exactly
 once and reduced to a `FrameStats`, so a folder of a thousand PNGs is read from
 disk once no matter how many stages are enabled.
+
+`group_frames`, `picks_from_runs`, `representative` and `write_selected` are
+the pipeline in pieces — `write_selected` takes an explicit list of picks,
+which is what anything with its own idea of a selection wants.
+
+The page is a library too, and starts the same way the command does:
+
+```python
+from frame_picker import PickerSession, serve_picker
+
+session = PickerSession("frames/capture", unique=True, pick="sharpest")
+serve_picker(session, "picked/capture")
+```
+
+`PickerSession` measures the folder once and regroups it on demand;
+`serve_picker` puts it on `127.0.0.1` and returns when the page is done
+(Ctrl+C, or a POST to `/quit`). `picker_server` hands back the server
+unstarted, for embedding or testing.
 
 ### Grouping by your own rule
 
@@ -212,4 +275,6 @@ uv run pytest
 ```
 
 The suite builds its own folder of five shots with six near-identical frames
-each, one of them planted in focus, and checks that the pick finds them.
+each, one of them planted in focus, and checks that the pick finds them. The
+page is tested over real HTTP on a port the machine picks — page, thumbnails,
+regrouping, saving, quitting — and its command as a subprocess like the rest.

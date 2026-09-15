@@ -11,7 +11,15 @@ import numpy as np
 import pytest
 from PIL import Image, ImageFilter
 
-from frame_picker.pick import pick_frames, write_picks
+from frame_picker.metrics import stats_for
+from frame_picker.pick import (
+    group_frames,
+    pick_frames,
+    representative,
+    write_picks,
+    write_selected,
+)
+from frame_picker.unique import HashDistance
 
 SIZE = 256
 RUNS = 5
@@ -20,7 +28,9 @@ SHARP_AT = 3  # which frame of each run is the one in focus
 
 
 def scene(seed: int) -> Image.Image:
-    blocks = np.random.default_rng(seed).integers(0, 256, size=(16, 16, 3), dtype=np.uint8)
+    blocks = np.random.default_rng(seed).integers(
+        0, 256, size=(16, 16, 3), dtype=np.uint8
+    )
     return Image.fromarray(blocks).resize((SIZE, SIZE), Image.NEAREST)
 
 
@@ -156,7 +166,9 @@ def test_write_picks_copies_the_frames_and_a_manifest(frames, tmp_path):
     assert manifest["frames_picked"] == RUNS
     assert manifest["settings"]["pick"] == "sharpest"
     assert [entry["file"] for entry in manifest["frames"]] == planted
-    assert sorted(p.name for p in output.iterdir()) == sorted([*planted, "manifest.json"])
+    assert sorted(p.name for p in output.iterdir()) == sorted(
+        [*planted, "manifest.json"]
+    )
 
     written = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
     assert written == manifest
@@ -169,6 +181,53 @@ def test_manifest_separates_what_was_found_from_what_was_read(frames, tmp_path):
 
     assert manifest["source"]["frames_found"] == RUNS * PER_RUN
     assert manifest["frames_scanned"] == RUNS * PER_RUN // 3
+
+
+def test_grouping_on_measured_frames_matches_the_pipeline(frames):
+    """The picker page regroups from stats it already holds, so its runs have
+    to be the ones a full pick over the folder would produce."""
+    folder, _ = frames
+    paths = sorted(folder.iterdir())
+    stats = [stats_for(path, index) for index, path in enumerate(paths)]
+
+    runs = group_frames(stats, HashDistance())
+
+    assert len(runs) == RUNS
+    assert all(len(run) == PER_RUN for run in runs)
+    assert [run[0].index for run in runs] == [run * PER_RUN for run in range(RUNS)]
+
+
+def test_representative_hands_back_the_sharpest_frame_of_a_run(frames):
+    folder, planted = frames
+    paths = sorted(folder.iterdir())
+    stats = [stats_for(path, index) for index, path in enumerate(paths)]
+    runs = group_frames(stats, HashDistance())
+
+    kept = [representative(run, "sharpest").path.name for run in runs]
+
+    assert kept == planted
+
+
+def test_write_selected_records_the_choice_as_given(frames, tmp_path):
+    """A hand-picked manifest says how the choice was made, in its own words."""
+    folder, _ = frames
+    output = tmp_path / "by-hand"
+    picks = pick_frames(folder, unique=True, pick="sharpest")
+
+    manifest = write_selected(
+        folder,
+        output,
+        picks,
+        settings={"mode": "manual", "suggestions": {"unique": None, "pick": "first"}},
+        frames_found=RUNS * PER_RUN,
+    )
+
+    assert manifest["settings"]["mode"] == "manual"
+    assert manifest["frames_picked"] == RUNS
+    assert sorted(p.name for p in output.iterdir()) == [
+        *(entry["file"] for entry in manifest["frames"]),
+        "manifest.json",
+    ]
 
 
 def test_dry_run_reports_without_writing(frames, tmp_path):

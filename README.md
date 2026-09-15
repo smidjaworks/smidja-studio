@@ -25,13 +25,13 @@ sheets/  sheet.png + sheet.json        anims/  cutouts.gif + cutouts.json
 
 ## The tools
 
-| folder                                               | command             |                                                                     |
-| ---------------------------------------------------- | ------------------- | ------------------------------------------------------------------- |
-| [`frame-extractor`](frame-extractor/README.md)       | `extract-frames`    | extract the frames of an mp4 as PNGs                                |
-| [`frame-picker`](frame-picker/README.md)             | `pick-frames`       | thin a folder of frames down to the ones worth keeping              |
-| [`background-remover`](background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges |
-| [`sprite-packer`](sprite-packer/README.md)           | `pack-sprites`      | pack a folder of images into a sprite sheet plus an atlas           |
-| [`animation-builder`](animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp        |
+| folder                                               | command             |                                                                      |
+| ---------------------------------------------------- | ------------------- | -------------------------------------------------------------------- |
+| [`frame-extractor`](frame-extractor/README.md)       | `extract-frames`    | extract the frames of an mp4 as PNGs                                 |
+| [`frame-picker`](frame-picker/README.md)             | `pick-frames`       | thin a folder of frames down to the ones worth keeping, by pipeline or by hand (`--ui`) |
+| [`background-remover`](background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges  |
+| [`sprite-packer`](sprite-packer/README.md)           | `pack-sprites`      | pack a folder of images into a sprite sheet plus an atlas            |
+| [`animation-builder`](animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp         |
 
 Each README covers its own tool in full: every flag, what the output looks like,
 and how to call it as a library instead.
