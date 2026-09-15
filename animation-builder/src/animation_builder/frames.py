@@ -1,9 +1,9 @@
 """Loading the frames, and the few things done to them before encoding.
 
-The order is fixed -- resize, flatten, reverse, mirror -- and that is the whole
-argument for keeping these apart from the encoder. Flattening before mirroring
-means a frame that plays twice is composited once; reversing after resizing
-costs nothing either way.
+The order is fixed -- resize, flatten, repeat, reverse, mirror -- and that is
+the whole argument for keeping these apart from the encoder. Flattening
+before mirroring means a frame that plays twice is composited once;
+reversing after resizing costs nothing either way.
 """
 
 from __future__ import annotations
@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image
+
+from .timing import Repeat, repeat_counts
 
 RESAMPLES = ("nearest", "bilinear", "bicubic", "lanczos")
 
@@ -114,6 +116,30 @@ def reverse_frames(
 ) -> tuple[list[Frame], list[int]]:
     """Play the animation backwards, durations and all."""
     return list(reversed(frames)), list(reversed(durations))
+
+
+def repeat_frames(
+    frames: Sequence[Frame], durations: Sequence[int], repeats: Sequence[Repeat]
+) -> tuple[list[Frame], list[int]]:
+    """Play some frames more than once, durations and all.
+
+    A repeated frame is the same Frame object standing in the list again --
+    same path, same source index -- which is what the manifest should say:
+    the folder held one such image and the animation plays it ``times`` over.
+    """
+    counts = repeat_counts(len(frames), repeats)
+    return (
+        [
+            frame
+            for frame, times in zip(frames, counts)
+            for _ in range(times)
+        ],
+        [
+            span
+            for span, times in zip(durations, counts)
+            for _ in range(times)
+        ],
+    )
 
 
 def boomerang_frames(

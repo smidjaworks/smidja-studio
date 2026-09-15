@@ -212,9 +212,26 @@ def test_the_animate_endpoints_plan_play_and_save(site):
     assert plan["order"] == list(range(RUNS * PER_RUN))
     assert plan["durations"] == [100] * (RUNS * PER_RUN)
 
+    status, plan = post(
+        base + "/animate/plan",
+        {"format": "gif", "duration": 100, "repeats": ["0=2"]},
+    )
+    assert status == 200
+    assert plan["order"] == [0, 0, *range(1, RUNS * PER_RUN)]
+    assert plan["played"] == RUNS * PER_RUN + 1
+
     status, content_type, frame = get(base + "/animate/frame/0")
     assert status == 200
     assert content_type == "image/png"
+
+    status, content_type, thumb = get(base + "/animate/thumb/0?w=96")
+    assert status == 200
+    assert content_type == "image/jpeg"
+    assert thumb[:2] == b"\xff\xd8"
+
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        get(base + "/animate/thumb/999")
+    assert exc.value.code == 404
 
     status, payload = post(
         base + "/animate/save", {"format": "gif", "fps": 10, "holds": ["last=400"]}

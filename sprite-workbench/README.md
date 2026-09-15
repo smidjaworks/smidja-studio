@@ -39,8 +39,10 @@ serves the workbench on `127.0.0.1` and opens it. The three pages:
   recomposed for every setting, an occupancy bar, and Save writing the sheet
   and its atlas.
 - **animate** — the timing knobs of `build-animation` — fps, durations,
-  holds, loop, reverse, boomerang, scale, resample, format — with the frames
-  played in the page at the durations the file will store. Save is the only
+  holds, repeats, loop, reverse, boomerang, scale, resample, format — with
+  the frames played in the page at the durations the file will store. Under
+  the player, the sequence strip shows one tile per played position with a
+  `−`/`+` stepper setting how many times each frame plays; Save is the only
   thing that encodes.
 
 Saving picks re-aims the pack and animate pages at the new folder, so the
@@ -84,9 +86,12 @@ The library comes first and the page sits on top:
 - `pack.py` wraps sprite-packer's `pack`/`compose`/`write_sheet`; sources
   are loaded once per trim setting and cached, so turning a knob after that
   is pure geometry.
-- `animate.py` mirrors `write_animation`'s arithmetic — timing, reverse,
-  boomerang, GIF's hundredths-of-a-second rounding — without encoding
-  anything; the page plays the frames at the computed durations instead.
+- `animate.py` mirrors `write_animation`'s arithmetic — timing, repeats,
+  reverse, boomerang, GIF's hundredths-of-a-second rounding — without
+  encoding anything; the page plays the frames at the computed durations
+  instead.
+- `thumbs.py` shrinks frames into the JPEG thumbnails pick's grid and
+  animate's sequence strip share.
 - `server.py` is a stdlib `http.server` on `127.0.0.1`. Nothing leaves the
   machine: no external assets, and frames are served by their position in
   the folder rather than by path.
@@ -145,7 +150,7 @@ are importable on their own, each with the same knobs the page sends:
 from sprite_workbench import AnimateStage
 
 stage = AnimateStage("frames/capture")
-plan = stage.plan({"format": "gif", "fps": 8, "holds": ["last=400"]})
+plan = stage.plan({"format": "gif", "fps": 8, "repeats": ["3=2"]})
 print(plan["order"], plan["effective"], plan["notes"])
 ```
 

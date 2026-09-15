@@ -19,7 +19,7 @@ from .animate import (
 )
 from .frames import RESAMPLES
 from .images import SORTS
-from .timing import DEFAULT_FPS, parse_durations, parse_hold
+from .timing import DEFAULT_FPS, parse_durations, parse_hold, parse_repeat
 
 PROGRESS_INTERVAL_S = 0.25
 
@@ -46,6 +46,10 @@ timing
   --hold overrides single frames afterwards, and repeats: --hold last=500,
   --hold 3=200, --hold 4-7=200. Use last rather than -1, which argparse reads
   as a flag.
+
+  --repeat plays a frame more than once, and repeats: --repeat 3=2, --repeat
+  4-7=2, --repeat last=3. The count is total plays, so 3=2 puts frame 3 in
+  the sequence twice, each copy at the duration the timing knobs gave it.
 
 formats
   gif   256 colours and one-bit transparency, and delays in hundredths of a
@@ -98,6 +102,14 @@ examples
         default=[],
         metavar="TARGET=MS",
         help="hold some frames longer: 3=200, 4-7=200, first=200, last=200",
+    )
+    parser.add_argument(
+        "--repeat",
+        dest="repeats",
+        action="append",
+        default=[],
+        metavar="TARGET=N",
+        help="play some frames more than once: 3=2, 4-7=2, first=2, last=3",
     )
     parser.add_argument(
         "--loop",
@@ -246,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
         resize = parse_size(args.resize) if args.resize else None
         durations = parse_durations(args.durations) if args.durations else None
         holds = [parse_hold(text) for text in args.holds]
+        repeats = [parse_repeat(text) for text in args.repeats]
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -270,6 +283,7 @@ def main(argv: list[str] | None = None) -> int:
             duration=args.duration,
             durations=durations,
             holds=holds,
+            repeats=repeats,
             loop=args.loop,
             reverse=args.reverse,
             boomerang=args.boomerang,

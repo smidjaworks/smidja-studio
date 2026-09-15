@@ -55,6 +55,41 @@ def test_holds_land_on_the_frames_they_name(frames):
     assert plan["durations"] == [50, 100, 100, 400]
 
 
+def test_a_repeated_frame_plays_again_where_it_stands(frames):
+    plan = AnimateStage(frames).plan({"duration": 100, "repeats": ["1=3"]})
+
+    assert plan["count"] == 4
+    assert plan["played"] == 6
+    assert plan["order"] == [0, 1, 1, 1, 2, 3]
+    assert plan["durations"] == [100] * 6
+
+
+def test_repeats_compose_with_reverse_and_boomerang(frames):
+    stage = AnimateStage(frames)
+
+    plan = stage.plan({"duration": 100, "repeats": ["1=2"], "reverse": True})
+    assert plan["order"] == [3, 2, 1, 1, 0]
+
+    plan = stage.plan({"duration": 100, "repeats": ["1=2"], "boomerang": True})
+    assert plan["order"] == [0, 1, 1, 2, 3, 2, 1, 1]
+
+
+def test_a_repeat_past_the_last_frame_is_refused(frames):
+    with pytest.raises(ValueError, match="past the last frame"):
+        AnimateStage(frames).plan({"duration": 100, "repeats": ["9=2"]})
+
+
+def test_thumbnails_are_jpegs_and_come_back_cached(frames):
+    stage = AnimateStage(frames)
+
+    first = stage.thumbnail(0, 96)
+    assert first[:2] == b"\xff\xd8"
+    assert stage.thumbnail(0, 96) is first
+
+    with pytest.raises(IndexError):
+        stage.thumbnail(99, 96)
+
+
 def test_mismatched_sizes_want_a_resize(tmp_path):
     folder = tmp_path / "mixed"
     folder.mkdir()
@@ -102,6 +137,19 @@ def test_save_writes_the_animation_and_manifest_build_animation_would(
 
     with pytest.raises(FileExistsError):
         stage.save({"fps": 10}, output)
+
+
+def test_save_passes_repeats_through_to_the_writer(frames, tmp_path):
+    stage = AnimateStage(frames)
+    output = tmp_path / "run.png"
+
+    manifest = stage.save(
+        {"duration": 100, "repeats": ["2=2"], "format": "apng"}, output
+    )
+
+    assert manifest["animation"]["frames"] == 5
+    assert manifest["settings"]["repeats"] == ["2=2"]
+    assert [f["source_index"] for f in manifest["frames"]] == [0, 1, 2, 2, 3]
 
 
 def test_the_format_names_the_output_it_wants(frames):

@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 from animation_builder.animate import resolve_format, write_animation
-from animation_builder.timing import parse_hold
+from animation_builder.timing import parse_hold, parse_repeat
 
 
 @pytest.fixture
@@ -240,6 +240,41 @@ def test_a_boomerang_writes_more_frames_than_there_are_images(folder, tmp_path):
     ]
 
 
+def test_a_repeated_frame_lands_in_the_file_where_it_stood(folder, tmp_path):
+    output = tmp_path / "out.png"
+    manifest = write_animation(
+        folder, output, duration=100, repeats=[parse_repeat("2=2")]
+    )
+
+    assert frame_count(output) == 7
+    assert [f["source_index"] for f in manifest["frames"]] == [
+        0, 1, 2, 2, 3, 4, 5,
+    ]
+    assert [f["name"] for f in manifest["frames"]][2:4] == ["frame_2", "frame_2"]
+
+
+def test_each_copy_of_a_repeated_frame_lasts_as_long_as_the_frame(folder, tmp_path):
+    output = tmp_path / "out.png"
+    write_animation(
+        folder, output, duration=100, repeats=[parse_repeat("last=3")]
+    )
+
+    assert delays(output) == [100] * 8
+
+
+def test_a_repeated_frame_is_timed_by_the_knobs_not_the_copies(folder, tmp_path):
+    output = tmp_path / "out.png"
+    write_animation(
+        folder,
+        output,
+        duration=100,
+        holds=[parse_hold("2=400")],
+        repeats=[parse_repeat("2=2")],
+    )
+
+    assert delays(output) == [100, 100, 400, 400, 100, 100, 100]
+
+
 def test_scaling_changes_the_canvas_and_the_manifest_agrees(folder, tmp_path):
     output = tmp_path / "out.png"
     manifest = write_animation(folder, output, duration=100, scale=4)
@@ -269,6 +304,13 @@ def test_the_manifest_records_the_settings_it_was_given(folder, tmp_path):
     assert manifest["settings"]["holds"] == ["last=400"]
 
 
+def test_the_manifest_records_repeats_as_written(folder, tmp_path):
+    manifest = write_animation(
+        folder, tmp_path / "out.gif", duration=100, repeats=[parse_repeat("last=3")]
+    )
+    assert manifest["settings"]["repeats"] == ["last=3"]
+
+
 def test_dry_run_reports_the_animation_without_writing_it(folder, tmp_path):
     output = tmp_path / "out.gif"
     manifest = write_animation(folder, output, duration=100, dry_run=True)
@@ -290,6 +332,30 @@ def test_cli_writes_an_animation_and_its_manifest(folder, tmp_path):
     assert output.exists()
     assert (tmp_path / "out.json").exists()
     assert "6 frames" in result.stderr
+
+
+def test_cli_repeats_a_frame_into_the_animation(folder, tmp_path):
+    output = tmp_path / "out.png"
+    result = run_cli(folder, "-o", output, "--fps", "8", "--repeat", "2=2")
+
+    assert result.returncode == 0, result.stderr
+    assert "7 frames" in result.stderr
+    assert frame_count(output) == 7
+
+
+def test_the_cli_says_when_a_gif_merged_the_repeated_copies(folder, tmp_path):
+    """A repeated frame is identical to its twin, and gif drops the twin.
+
+    The summary still counts the frames asked for, and the advisory note says
+    where the copies went -- honest about it rather than letting the count
+    imply they all reached the file.
+    """
+    output = tmp_path / "out.gif"
+    result = run_cli(folder, "-o", output, "--fps", "8", "--repeat", "2=2")
+
+    assert result.returncode == 0, result.stderr
+    assert frame_count(output) == 6
+    assert "only 6 of 7 frames reached the file" in result.stderr
 
 
 def test_cli_refuses_to_overwrite_without_force(folder, tmp_path):
@@ -323,6 +389,8 @@ def test_cli_reports_a_missing_folder(tmp_path):
         ("--durations", "abc"),
         ("--durations", "100x0"),
         ("--hold", "x=1"),
+        ("--repeat", "x=1"),
+        ("--repeat", "3=0"),
         ("--background", "not-a-colour"),
         ("--resize", "wide"),
     ],

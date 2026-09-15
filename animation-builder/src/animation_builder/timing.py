@@ -24,6 +24,7 @@ GIF_MIN_TICKS = 2
 
 _ITEM = re.compile(r"^(\d+)(?:[xX](\d+))?$")
 _HOLD = re.compile(r"^(first|last|\d+(?:-\d+)?)=(\d+)$", re.IGNORECASE)
+_REPEAT = re.compile(r"^(first|last|\d+(?:-\d+)?)=(\d+)$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,31 @@ class Hold:
             if not 0 <= edge < count:
                 raise ValueError(
                     f"hold index {edge} is past the last frame ({count} frames)"
+                )
+        return range(start, end + 1)
+
+
+@dataclass(frozen=True)
+class Repeat:
+    """One ``--repeat``: which frames it covers, and how many times they play.
+
+    Indices are inclusive at both ends, and negative ones count from the end,
+    which is how ``last`` is stored. The count is total plays -- ``3=2`` puts
+    frame 3 in the sequence twice, not three times.
+    """
+
+    start: int
+    end: int
+    times: int
+
+    def indices(self, count: int) -> range:
+        """The frames this repeat covers, in a sequence of ``count`` frames."""
+        start = self.start if self.start >= 0 else count + self.start
+        end = self.end if self.end >= 0 else count + self.end
+        for edge in (start, end):
+            if not 0 <= edge < count:
+                raise ValueError(
+                    f"repeat index {edge} is past the last frame ({count} frames)"
                 )
         return range(start, end + 1)
 
@@ -98,6 +124,46 @@ def parse_hold(text: str) -> Hold:
 
     index = int(target)
     return Hold(index, index, milliseconds)
+
+
+def parse_repeat(text: str) -> Repeat:
+    """Read one ``3=2``, ``4-7=2``, ``first=2`` or ``last=3``."""
+    match = _REPEAT.match(text.strip())
+    if not match:
+        raise ValueError(
+            f"repeat must look like 3=2, 4-7=2 or last=3, not {text!r}"
+        )
+
+    target = match.group(1).lower()
+    times = int(match.group(2))
+    if times < 1:
+        raise ValueError("repeat count must be at least 1")
+
+    if target == "first":
+        return Repeat(0, 0, times)
+    if target == "last":
+        return Repeat(-1, -1, times)
+    if "-" in target:
+        start, end = (int(part) for part in target.split("-"))
+        if end < start:
+            raise ValueError(f"repeat range {target} runs backwards")
+        return Repeat(start, end, times)
+
+    index = int(target)
+    return Repeat(index, index, times)
+
+
+def repeat_counts(total: int, repeats: Sequence[Repeat]) -> list[int]:
+    """How many times each of ``total`` frames plays.
+
+    Every frame plays once unless a repeat names it, and a later repeat wins
+    over an earlier one, the way a later hold does.
+    """
+    counts = [1] * total
+    for repeat in repeats:
+        for index in repeat.indices(total):
+            counts[index] = repeat.times
+    return counts
 
 
 def frame_durations(

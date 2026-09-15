@@ -1,0 +1,380 @@
+# sprite-workbench — specification
+
+What sprite-workbench must do, and the rules it must keep, stated so the
+module could be built from this document alone. The README is the tour;
+this is the contract. The three sibling tools — frame-picker,
+sprite-packer, animation-builder — are assumed to exist and to be
+importable; their libraries are the engine, and this module is a consumer
+of them and nothing more.
+
+## Purpose and role
+
+The chain in a browser. sprite-workbench opens a folder of frames and
+serves three pages — pick, pack, animate — where the knobs of
+`pick-frames`, `pack-sprites` and `build-animation` can be turned with the
+result drawn on screen.
+
+It is the one project in the repository that depends on the others: the
+three sibling tools are mounted as editable uv path sources, stay
+standalone, and know nothing about it. What the workbench adds is the
+looking — a folder measured once and regrouped while you watch, a sheet
+recomposed for every layout setting, an animation played at its computed
+timings before anything is encoded. Saves add no semantics: every Save
+writes exactly what the command line would have, the same files under the
+same names, the same manifests, byte for byte.
+
+A save that would overwrite earlier output is refused until the process
+is restarted with `--force` — the same refusal every tool in the chain
+makes.
+
+## Project layout and dependencies
+
+Hatchling build, console script `sprite-workbench =
+sprite_workbench.cli:main`, Python 3.11, `[tool.uv] native-tls = true`
+(kept, with its comment: the machine sits behind a TLS-inspecting proxy).
+The path sources point at `../frame-picker`, `../sprite-packer` and
+`../animation-builder`, all editable. No other cross-dependency is
+wanted, and the siblings must never import this package.
+
+```
+src/sprite_workbench/
+  __init__.py     re-exports the public API
+  chain.py        the Workbench: which folder each stage reads, where it writes
+  pick.py         the pick stage
+  pack.py         the pack stage, plus the parsing animate reuses
+  animate.py      the animate stage
+  thumbs.py       the JPEG thumbnails pick's grid and animate's strip share
+  server.py       the localhost HTTP server
+  cli.py          argument parsing, progress, save reporting
+  ui/static/      the page: index.html, app.js, stages/, components, vendor/
+```
+
+The sibling-library surface each stage is allowed to touch:
+
+| stage  | imports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| pick   | `frame_picker.images.find_images`; `frame_picker.metrics` (`FrameStats`, `stats_for`); `frame_picker.pick` (`PICKS`, `Pick`, `group_frames`, `picks_from_runs`, `uniqueness_from_flags`, `write_selected`); `frame_picker.unique` (`DEFAULT_THRESHOLD`, `DEFAULT_SCENE_THRESHOLD`, `Uniqueness`)                                                                                                                                                                                                                                                                      |
+| pack   | `sprite_packer` (`Source`, `build_atlas`, `compose`, `find_images`, `load`, `pack`, `write_sheet`); `sprite_packer.layout.DEFAULT_MAX_WIDTH`                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| animate | `animation_builder` (`find_images`, `frame_durations`, `parse_durations`, `parse_hold`, `parse_repeat`, `quantize_gif`, `repeat_counts`, `target_size`, `write_animation`); `animation_builder.animate` (`DEFAULT_COLORS`, `DEFAULT_QUALITY`, `FORMATS`, `WEBP_MAX_SIDE`); `animation_builder.frames.RESAMPLES`                                                                                                                                                                                                                                                                                     |
+
+The library comes first and the page sits on top: `cli.py` parses
+arguments and reports, holding no logic of its own, and the module stays
+importable as well as runnable.
+
+## The chain model
+
+`Workbench(folder, *, output_root="out", recursive=False, sort="natural",
+force=False, on_progress=None)` builds the three stages and owns the
+hand-off between them.
+
+- `name` is the resolved input folder's name. Pick writes to
+  `<output_root>/picked/<name>/`.
+- At construction, if that picked folder already exists and is not empty,
+  the pack and animate stages read it instead of the raw input — a folder
+  left by an earlier run counts, so the later pages open on frames
+  already thinned rather than re-reading the originals.
+- `note_saved_picks()` rebuilds the pack and animate stages on the pick
+  stage's output, which is what a pick save from the page triggers.
+- `sheet_output()` is `<output_root>/sheets/<pack folder name>.png`;
+  `anim_output(fmt)` is `<output_root>/anims/<animate folder
+  name><suffix>` where suffix is `.gif`, `.png` (apng) or `.webp`.
+- `state()` answers what the page sees: the input, the output root, and
+  per stage the folder it reads, where it writes (pick and pack), and how
+  many frames it holds.
+
+The recursive and sort settings given to the Workbench apply to every
+stage; natural sort is the default, as everywhere in the chain.
+
+## The pick stage
+
+`PickStage(folder, *, output, ...)` measures the folder once and holds
+the measurements for the rest of the session. Every frame is opened
+exactly once, at construction, and grouped as it goes — the same pipeline
+`pick-frames` runs, in pieces — with the progress callback fed as frames
+are measured. `regroup()` rebuilds the runs from the stats already held,
+never touching disk again, which is what makes retuning a threshold in
+the page instant. The stage is thread-safe (an RLock around the shared
+state), since the server serves each request on its own thread.
+
+Knobs, all regroupable:
+
+| knob             | default                      |                                            |
+| ---------------- | ---------------------------- | ------------------------------------------ |
+| `unique`         | `True`                       | group near-duplicates at all               |
+| `threshold`      | frame-picker's default       | how different neighbours must be           |
+| `compare`        | `"last"`                     | what a frame is compared against           |
+| `scenes`         | `False`                      | cut on hard scene changes too              |
+| `scene_threshold`| frame-picker's default       | how hard a cut must be                     |
+| `pick`           | `"first"`                    | which frame of a run is suggested          |
+
+`payload()` is the folder as the page sees it: the folder, the count, the
+knobs in force, and one entry per frame — index, name, sharpness rounded
+to 0.1, the run it falls into, that run's size, and whether it is the
+suggested pick.
+
+Serving:
+
+- `thumbnail(index, width)` — a JPEG (quality 80, bilinear) of one frame,
+  width clamped to 48–640 (default 320), cached by frame and width in an
+  LRU of 512 entries. Alpha is flattened over white before shrinking, so
+  a folder of cutouts shows its silhouettes instead of a black rectangle.
+  The flattening and the shrinking live in `thumbs.py`, one implementation
+  shared with the animate stage's strip.
+- `frame_bytes(index)` — the full-size frame for the lightbox, served raw
+  when the suffix is one a browser decodes (`.png`, `.jpg`, `.jpeg`,
+  `.webp`, `.gif`, `.bmp`) and re-encoded as PNG otherwise (TIFF, TGA,
+  and friends count as frames but not as anything a browser can show).
+
+`save(indices)` copies the clicked frames into the output folder and
+writes the manifest through frame-picker's `write_selected`:
+
+- each index must be an int (bools rejected — `True` would silently read
+  as frame 1) in range; duplicates collapse; the picks carry the run and
+  run size in force at the moment of saving;
+- the manifest says `"mode": "manual"` and records the grouping under
+  `settings.suggestions` — honest about what it was, which is advice, not
+  the deciding hand — with `frames_found` the measured count;
+- a non-empty output folder is a `FileExistsError` unless the stage was
+  built with force.
+
+## The pack stage
+
+`PackStage(folder, *, recursive, sort, force)` finds its images once.
+Sources are loaded once per trim setting and cached, so turning any knob
+after that is pure geometry: `layout` and `preview` re-run only the
+packer.
+
+- `layout(knobs)` — the atlas as the page sees it: `build_atlas` over the
+  `pack` placement, the sheet file named after the input folder, and the
+  page's knobs recorded in the manifest's settings.
+- `preview(knobs)` — the real sheet, composed with the background colour
+  and downscaled to at most 1280px wide, as PNG so transparency survives
+  the wire.
+- `save(knobs, output)` — sprite-packer's `write_sheet` itself, so the
+  sheet, atlas and manifest land exactly as `pack-sprites` would have
+  written them. An existing output is a `FileExistsError` unless force.
+
+Knobs:
+
+| knob          | default                  | rule                                        |
+| ------------- | ------------------------ | ------------------------------------------- |
+| `mode`        | `"grid"`                 | `grid` or `packed`                          |
+| `columns`     | none                     | whole number ≥ 1, if given                  |
+| `rows`        | none                     | whole number ≥ 1, if given                  |
+| `cell`        | none                     | `WxH`, each at least 1                      |
+| `padding`     | `0`                      | whole number ≥ 0                            |
+| `margin`      | `0`                      | whole number ≥ 0                            |
+| `max_width`   | sprite-packer's default  | whole number ≥ 1                            |
+| `pot`         | off                      | power-of-two sheet                          |
+| `square`      | off                      | square sheet                                |
+| `trim`        | off                      | trim transparent borders (reloads sources)  |
+| `background`  | `none`                   | see the colour grammar below                |
+
+The colour grammar, shared with the animate stage: `none`,
+`transparent` or empty means see-through; otherwise a hex code, a colour
+name, or `r,g,b[,a]` with every part 0–255. The number, cell (`WxH`) and
+colour parsers live in `pack.py` and are imported by `animate.py`; they
+are one implementation, not two. Whole-number checking rejects bools
+(bool is an int), non-numbers, fractions, and anything under the
+minimum.
+
+## The animate stage
+
+`AnimateStage(folder, *, recursive, sort, force)` reads each frame's size
+off the header alone; pixels stay unread until a frame is served or an
+animation saved. `thumbnail(index, width)` serves the sequence strip the
+same JPEGs pick's grid gets — quality 80, bilinear, alpha flattened over
+white, width clamped to 48–640 (default 320), cached in an LRU of 512
+entries — from the one shared implementation in `thumbs.py`.
+
+`animation_args(knobs)` is the single place the knobs are read; `plan`
+and `save` both go through it, so the two can never disagree about what
+was asked for. Validation rules:
+
+- `format` is one of animation-builder's formats — gif, apng, webp.
+- At most one of `fps`, `duration`, `durations` is set; more than one is
+  an error.
+- Either `scale` (a number > 0) or `resize` (`WxH`), not both.
+- `resample` is one of animation-builder's resamples (nearest by
+  default); `colors` 2–256 and `quality` 0–100 at their defaults; `loop`
+  a whole number ≥ 0, where 0 loops forever; `holds` a list of
+  animation-builder hold strings; `repeats` a list of animation-builder
+  repeat strings — `3=2` puts frame 3 in the sequence twice, the count
+  being total plays; `reverse`, `boomerang`, `dither` and `lossless` booleans
+  at their defaults; `background` the shared colour grammar.
+
+`plan(knobs)` mirrors `write_animation`'s arithmetic without encoding
+anything — what the page previews is what the file will do:
+
+- frames of mismatched sizes with no `resize` set are an error naming the
+  shapes; the output size is `target_size` of the first frame; a webp
+  longer on a side than animation-builder's limit is an error.
+- The sequence is the one the writer puts frames through: time the
+  originals (`frame_durations` with the rate and holds), expand each frame
+  to its repeat count (`repeat_counts`; each copy carries the frame's own
+  span), reverse both order and spans if asked, then append the
+  boomerang's return leg — the frames between last and first, exclusive —
+  when there are at least three.
+- Effective durations are the spans quantized to gif's
+  hundredths-of-a-second grid for gif, the spans as asked for everything
+  else. Frames whose duration moved are counted, and the notes say so
+  and point at webp for exact timing.
+- The plan answers: folder, count, played (frames after reverse and
+  boomerang), order, durations asked, effective durations, format, size,
+  loop, total in effective ms, notes.
+
+`save(knobs, output)` runs animation-builder's `write_animation` and
+writes the manifest beside the file. An existing output is a
+`FileExistsError` unless force. The suffix per format — `.gif`, `.png`
+for apng, `.webp` — is what names the output before the format is even
+validated for saving.
+
+## The HTTP interface
+
+A stdlib `ThreadingHTTPServer` (daemon threads) bound to `127.0.0.1`
+only; port 0 asks the machine for a free one. Nothing leaves the
+machine: the page carries no external assets (the UI library is
+vendored), frames are served by their position in the folder rather than
+by path, and static paths are never URL-decoded and must resolve inside
+the static folder — there is no route from a URL to an arbitrary file.
+
+GET:
+
+| route                    | answers                                          |
+| ------------------------ | ------------------------------------------------ |
+| `/`, static assets       | the page and its files, correct content types    |
+| `/state.json`            | `workbench.state()`                              |
+| `/pick/frames.json`      | the pick payload                                 |
+| `/pick/thumb/<i>?w=N`    | a JPEG thumbnail, cacheable (max-age 3600)       |
+| `/pick/frame/<i>`        | the full frame, cacheable                        |
+| `/animate/frame/<i>`     | the full frame, cacheable                        |
+| `/animate/thumb/<i>?w=N` | a JPEG thumbnail, cacheable (max-age 3600)       |
+
+POST, with a JSON object body (anything else is a 400):
+
+| route            | does                                                          |
+| ---------------- | ------------------------------------------------------------- |
+| `/pick/group`    | regroup under the six knobs (all required) → new payload       |
+| `/pick/save`     | `{"indices": [...]}`, non-empty → picks written, chain re-aimed |
+| `/pack/layout`   | the atlas geometry for the knobs                               |
+| `/pack/preview`  | the composed sheet as a PNG body                               |
+| `/pack/save`     | sheet and atlas written                                        |
+| `/animate/plan`  | the plan                                                       |
+| `/animate/save`  | the animation encoded and written                              |
+| `/quit`          | shuts the server down, from a worker thread                    |
+
+Errors are JSON, `{"error": message}`: 400 for a malformed body or a knob
+the library refuses, 404 for an unknown route or a frame index that is
+not there, 409 for a refused overwrite, 500 for the disk's own
+complaints. Frames do not change under a running session, so frame and
+thumbnail responses carry `Cache-Control: max-age=3600`. The request log
+is dropped — it would bury the few lines that matter.
+
+`workbench_server(workbench, *, port=0, on_save=None)` hands back the
+server bound but unstarted, `server_address[1]` holding the port it got,
+for embedding and testing. `serve_workbench(workbench, *, port=0,
+open_browser=True, start_stage="pick", on_save=None)` validates the
+start stage, prints the serving line on stderr (`serving N frames from
+<folder> at <url> (Ctrl+C to stop)`), opens the browser unless asked not
+to, and serves until Ctrl+C or a POST `/quit`, closing the server either
+way. `on_save(stage, manifest, output)` fires after every successful
+save.
+
+## The command line
+
+`main(argv=None) -> int`, `build_parser()` separate, with
+`RawDescriptionHelpFormatter` and a lowercase-prose epilog ending in
+`examples`, per the repo's conventions.
+
+| flag              | default    |                                                |
+| ----------------- | ---------- | ---------------------------------------------- |
+| `input`           | —          | the folder of frames                           |
+| `-o, --output`    | `out/`     | folder the chain writes into                   |
+| `--stage`         | `pick`     | opening page: `pick`, `pack` or `animate`      |
+| `--port`          | `0`        | port to serve on; `0` takes a free one         |
+| `--no-browser`    | off        | do not open a browser                          |
+| `-r, --recursive` | off        | also read subfolders                           |
+| `--sort`          | `natural`  | `natural`, `name`, `mtime` or `none`           |
+| `--force`         | off        | let the stages write over earlier output       |
+
+Exit 2 for a missing input directory or a port outside 0–65535; exit 1
+when the workbench could not be built (any read failure, reported as
+`error: {message}`) or the server failed with an `OSError`; exit 0 on a
+clean stop.
+
+Progress goes to stderr, only when it is a tty, as one line throttled to
+every 0.25s: `measured N frames, M runs`. Each save is then reported on
+stderr in the words its own tool would use — pick: `N of M frames` and
+where they landed; pack: `N sprites packed into WxH`, the shape (grid
+with columns, rows and cell, or packed) and the occupancy; animate: the
+frame count, effective duration, format, size and loop count, and where
+the file and manifest landed. Two advisory `note:` hints fire when a
+result looks wrong, naming the exact fix: a grid sheet with at least
+four sprites under 60% occupancy suggests the packed layout with trim
+on; a gif whose delays moved under hundredths-of-a-second rounding
+points at `build-animation <folder> --format webp`.
+
+## The page
+
+Preact with htm, vendored under `ui/static/vendor/` — about 16KB of
+MIT-licensed JavaScript, no build step, no node, nothing fetched at run
+time. Native ES modules are served as-is; an import map in `index.html`
+is the only wiring. `.js` is served as `text/javascript`, the MIME type
+native modules require.
+
+One page, three tabs — pick, pack, animate — with `?stage=` picking the
+opening tab. `/state.json` is re-fetched after every save, so the tabs
+re-aim at the folders the chain now reads. When no stage holds frames,
+the page says so plainly.
+
+- **pick** — every frame a thumbnail with its run as a `#group size`
+  badge and its sharpness; the frame each run would give up is marked.
+  Clicking toggles, shift-click spans a range from the last click. The
+  selection is kept in sessionStorage, per folder, and restored when the
+  indices still fit. Knob edits regroup on the server, debounced 250ms;
+  a lightbox shows any frame at full size.
+- **pack** — the layout knobs with the sheet recomposed for every
+  setting and an occupancy bar under it.
+- **animate** — the timing knobs with the frames played at the effective
+  durations the file will store; Save is the only thing that encodes. Under
+  the player sits the sequence strip: one thumbnail tile per played
+  position, so repeats, reverse and the boomerang leg are all visible as
+  the tiles they are. Clicking a tile seeks; the `−`/`+` under each tile
+  sets how many times its source frame plays — every copy of a repeated
+  frame answers to the same count — which is the page's spelling of
+  `--repeat`.
+
+Errors and refused saves show as a banner, not a silent failure.
+
+## Invariants
+
+- `plan`, `layout`, `preview`, `regroup` and the parsers never write.
+  Only `save` does — one write path per stage, and it is the sibling
+  tool's own writer.
+- Every save is byte-for-byte what the command line would have written;
+  each manifest is its tool's format, with the workbench's knobs
+  recorded under settings rather than disguised as the tool's own.
+- A save that would overwrite earlier output is refused — 409 over
+  HTTP, `FileExistsError` in the library — until the process is
+  restarted with `--force`.
+- Natural sort is the default everywhere; the shared flag spellings
+  (`-o/--output`, `--force`, `--recursive`, `--sort`) match the chain.
+- Nothing leaves the machine: localhost only, no run-time fetches, no
+  route from a URL to an arbitrary file.
+- Animate's preview is honest: played at the effective durations,
+  rounding included, never at the asked ones.
+
+## Tests
+
+`uv run pytest` from the project folder. One test module per source
+module; inputs drawn in code — three shots of noise, mismatched sizes
+where a refusal is wanted — so there are no fixtures and no network.
+
+- Each stage is checked on its arithmetic: regrouping from held stats,
+  atlas geometry, the timing plan including gif rounding and the
+  boomerang's return leg.
+- The server is exercised over real HTTP on a port the machine picks,
+  through the same endpoints the pages use.
+- The CLI is driven as a subprocess (`python -m sprite_workbench`),
+  asserting on the exit code and stderr, as the rest of the repository
+  does. No browser is required.

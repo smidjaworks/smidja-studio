@@ -4,10 +4,13 @@ import pytest
 
 from animation_builder.timing import (
     Hold,
+    Repeat,
     frame_durations,
     parse_durations,
     parse_hold,
+    parse_repeat,
     quantize_gif,
+    repeat_counts,
     timeline,
 )
 
@@ -153,6 +156,65 @@ def test_a_malformed_hold_is_refused(text):
 def test_holds_are_applied_over_whatever_the_base_decided():
     durations = frame_durations(4, durations=[60, 90], holds=[Hold(0, 0, 300)])
     assert durations == [300, 90, 60, 90]
+
+
+# --- repeats ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("3=2", Repeat(3, 3, 2)),
+        ("4-7=2", Repeat(4, 7, 2)),
+        ("first=3", Repeat(0, 0, 3)),
+        ("last=3", Repeat(-1, -1, 3)),
+        ("LAST=3", Repeat(-1, -1, 3)),
+    ],
+)
+def test_repeats_are_parsed_from_their_written_form(text, expected):
+    assert parse_repeat(text) == expected
+
+
+def test_a_repeat_count_is_how_many_times_the_frame_plays_in_total():
+    assert parse_repeat("3=2").times == 2
+
+
+def test_a_repeat_of_zero_plays_is_refused():
+    with pytest.raises(ValueError, match="repeat count must be at least 1"):
+        parse_repeat("3=0")
+
+
+def test_a_repeat_range_that_runs_backwards_is_refused():
+    with pytest.raises(ValueError, match="runs backwards"):
+        parse_repeat("7-4=2")
+
+
+@pytest.mark.parametrize("text", ["x=2", "3=", "=2", "3-4", "3=-1"])
+def test_a_malformed_repeat_is_refused(text):
+    with pytest.raises(ValueError):
+        parse_repeat(text)
+
+
+def test_repeats_leave_the_frames_they_do_not_name_alone():
+    assert repeat_counts(4, [Repeat(1, 1, 3)]) == [1, 3, 1, 1]
+
+
+def test_a_repeat_range_is_inclusive_at_both_ends():
+    assert repeat_counts(5, [Repeat(1, 3, 2)]) == [1, 2, 2, 2, 1]
+
+
+def test_last_repeats_the_final_frame():
+    assert repeat_counts(3, [parse_repeat("last=3")]) == [1, 1, 3]
+
+
+def test_a_later_repeat_wins_over_an_earlier_one():
+    repeats = [Repeat(0, 2, 2), Repeat(1, 1, 4)]
+    assert repeat_counts(3, repeats) == [2, 4, 2]
+
+
+def test_a_repeat_past_the_last_frame_is_refused():
+    with pytest.raises(ValueError, match="past the last frame"):
+        repeat_counts(7, [Repeat(9, 9, 2)])
 
 
 # --- the floor ------------------------------------------------------------

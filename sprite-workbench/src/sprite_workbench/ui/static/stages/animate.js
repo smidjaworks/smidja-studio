@@ -2,9 +2,11 @@
 
 // The animate stage: build-animation's timing knobs, and the frames played
 // at them. The page plays files it already holds; nothing is encoded until
-// Save.
+// Save. The sequence strip under the player is the played order -- one tile
+// per position, duplicates visible -- and where a frame's repeat count is
+// set, the same knob --repeat spells on the command line.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { folderName, html } from "../html.js";
 import { postJson } from "../api.js";
 import {
@@ -35,7 +37,7 @@ const DEFAULTS = {
   quality: 80,
 };
 
-function payload(knobs) {
+function payload(knobs, repeats = {}) {
   return {
     format: knobs.format,
     fps: knobs.fps === "" ? null : Number(knobs.fps),
@@ -44,6 +46,9 @@ function payload(knobs) {
     holds: knobs.holds
       ? knobs.holds.split(",").map((part) => part.trim()).filter(Boolean)
       : [],
+    repeats: Object.entries(repeats)
+      .filter(([, times]) => times > 1)
+      .map(([index, times]) => `${index}=${times}`),
     loop: Number(knobs.loop),
     reverse: knobs.reverse,
     boomerang: knobs.boomerang,
@@ -65,8 +70,51 @@ function playerStyle(plan, resample) {
   );
 }
 
+// One tile per played position. The stepper acts on the tile's source frame,
+// so bumping any copy of a repeated frame changes it everywhere at once.
+function SequenceStrip({ plan, position, repeats, onSeek, onCount }) {
+  const strip = useRef(null);
+
+  useEffect(() => {
+    const now = strip.current && strip.current.querySelector(".tile.now");
+    if (now) now.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [position]);
+
+  const countOf = (src) => repeats[src] || 1;
+
+  return html`<div class="strip" ref=${strip}>
+    ${plan.order.map(
+      (src, i) => html`<div key=${i}
+        class=${"tile" + (i === position ? " now" : "")}
+        title=${"frame " + src + " - play " + countOf(src) + "x"}
+        onClick=${() => onSeek(i)}>
+        <img loading="lazy" draggable="false" alt=${"frame " + src}
+             src=${"/animate/thumb/" + src + "?w=96"} />
+        ${countOf(src) > 1
+          ? html`<span class="times">&times;${countOf(src)}</span>`
+          : null}
+        <div class="bar">
+          <button class="step" title="play this frame less often"
+                  disabled=${countOf(src) <= 1}
+                  onClick=${(event) => {
+                    event.stopPropagation();
+                    onCount(src, countOf(src) - 1);
+                  }}>&minus;</button>
+          <span class="src">#${src}</span>
+          <button class="step" title="play this frame more often"
+                  onClick=${(event) => {
+                    event.stopPropagation();
+                    onCount(src, countOf(src) + 1);
+                  }}>+</button>
+        </div>
+      </div>`
+    )}
+  </div>`;
+}
+
 export function AnimateStage({ stage, onSaved }) {
   const [knobs, setKnobs] = useState(DEFAULTS);
+  const [repeats, setRepeats] = useState({});
   const [plan, setPlan] = useState(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -91,7 +139,15 @@ export function AnimateStage({ stage, onSaved }) {
   const set = (name, value) => {
     const next = { ...knobs, [name]: value };
     setKnobs(next);
-    replan(payload(next));
+    replan(payload(next, repeats));
+  };
+
+  const setCount = (src, times) => {
+    const next = { ...repeats };
+    if (times > 1) next[src] = times;
+    else delete next[src];
+    setRepeats(next);
+    replan(payload(knobs, next));
   };
 
   // The player: step through the played order at the durations the file
@@ -113,9 +169,14 @@ export function AnimateStage({ stage, onSaved }) {
     setPosition((p) => (p + delta + order.length) % order.length);
   };
 
+  const seek = (i) => {
+    setPlaying(false);
+    setPosition(i);
+  };
+
   const save = async () => {
     try {
-      const data = await postJson("/animate/save", payload(knobs));
+      const data = await postJson("/animate/save", payload(knobs, repeats));
       const sidecar = data.output.replace(/\.[^.]+$/, ".json");
       showBanner(`written to ${data.output} and ${sidecar}`);
       if (onSaved) onSaved();
@@ -215,6 +276,10 @@ export function AnimateStage({ stage, onSaved }) {
                     onClick=${() => step(1)}>&#9654;</button>
           </div>
         </div>
+        ${order.length
+          ? html`<${SequenceStrip} plan=${plan} position=${position}
+              repeats=${repeats} onSeek=${seek} onCount=${setCount} />`
+          : null}
         ${plan.notes.length
           ? html`<div class="notes">
               ${plan.notes.map((note) => html`<p class="note">${note}</p>`)}

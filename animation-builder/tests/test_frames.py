@@ -10,10 +10,12 @@ from animation_builder.frames import (
     boomerang_frames,
     flatten,
     load,
+    repeat_frames,
     resize_frames,
     reverse_frames,
     target_size,
 )
+from animation_builder.timing import Repeat
 
 
 def make(count, size=(8, 8)):
@@ -69,6 +71,47 @@ def test_reverse_and_boomerang_compose_into_a_bounce_from_the_end():
     frames, durations = reverse_frames(make(4), [10, 20, 30, 40])
     played, _ = boomerang_frames(frames, durations)
     assert [f.source_index for f in played] == [3, 2, 1, 0, 1, 2]
+
+
+def test_a_repeated_frame_plays_again_where_it_stands():
+    played, durations = repeat_frames(make(3), [10, 20, 30], [Repeat(1, 1, 3)])
+
+    assert [f.source_index for f in played] == [0, 1, 1, 1, 2]
+    assert durations == [10, 20, 20, 20, 30]
+
+
+def test_each_copy_of_a_repeated_frame_carries_the_duration_with_it():
+    played, durations = repeat_frames(make(2), [10, 999], [Repeat(1, 1, 2)])
+
+    assert [f.source_index for f in played] == [0, 1, 1]
+    assert durations == [10, 999, 999]
+
+
+def test_a_repeated_frame_is_the_same_frame_twice_over():
+    played, _ = repeat_frames(make(2), [10, 10], [Repeat(0, 0, 2)])
+
+    assert [f.name for f in played] == ["frame_0", "frame_0", "frame_1"]
+
+
+def test_a_repeat_range_expands_every_frame_it_names():
+    played, durations = repeat_frames(make(3), [10, 20, 30], [Repeat(0, 1, 2)])
+
+    assert [f.source_index for f in played] == [0, 0, 1, 1, 2]
+    assert durations == [10, 10, 20, 20, 30]
+
+
+def test_no_repeats_leave_the_sequence_as_it_was():
+    played, durations = repeat_frames(make(2), [10, 20], [])
+
+    assert [f.source_index for f in played] == [0, 1]
+    assert durations == [10, 20]
+
+
+def test_repeat_then_reverse_plays_the_copies_back_to_front():
+    frames, durations = repeat_frames(make(3), [10, 20, 30], [Repeat(2, 2, 2)])
+    played, _ = reverse_frames(frames, durations)
+
+    assert [f.source_index for f in played] == [2, 2, 1, 0]
 
 
 # --- sizes ----------------------------------------------------------------

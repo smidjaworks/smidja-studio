@@ -108,17 +108,20 @@ def _make_handler(workbench: Workbench, on_save: OnSave | None):
                 )
                 return
 
-            session = workbench.pick
-            match = re.fullmatch(r"/pick/thumb/(\d+)", url.path)
-            if match:
-                try:
-                    width = int((parse_qs(url.query).get("w") or [320])[0])
-                    body = session.thumbnail(int(match.group(1)), width)
-                except (IndexError, ValueError):
-                    self._json(404, {"error": "no such frame"})
+            for prefix, session in (
+                ("/pick/thumb/", workbench.pick),
+                ("/animate/thumb/", workbench.animate),
+            ):
+                match = re.fullmatch(prefix + r"(\d+)", url.path)
+                if match:
+                    try:
+                        width = int((parse_qs(url.query).get("w") or [320])[0])
+                        body = session.thumbnail(int(match.group(1)), width)
+                    except (IndexError, ValueError):
+                        self._json(404, {"error": "no such frame"})
+                        return
+                    self._send(200, "image/jpeg", body, cache=True)
                     return
-                self._send(200, "image/jpeg", body, cache=True)
-                return
 
             for prefix, stage in (
                 ("/pick/frame/", workbench.pick),

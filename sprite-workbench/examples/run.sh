@@ -57,8 +57,8 @@ print("%d sprites, %dx%d, %d%% used" % (
 curl -sf -X POST http://127.0.0.1:31290/pack/save \
   -H "Content-Type: application/json" -d "$knobs" > /dev/null
 
-step "the animate page: 8fps, the last frame held 400ms"
-knobs='{"format":"gif","fps":8,"holds":["last=400"]}'
+step "the animate page: 8fps, the last frame held 400ms, frame 1 twice"
+knobs='{"format":"gif","fps":8,"holds":["last=400"],"repeats":["1=2"]}'
 curl -sf -X POST http://127.0.0.1:31290/animate/plan \
   -H "Content-Type: application/json" -d "$knobs" |
   python -c 'import json,sys
