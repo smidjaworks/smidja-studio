@@ -19,12 +19,13 @@ from .frames import (
     boomerang_frames,
     flatten,
     load,
+    repeat_frames,
     resize_frames,
     reverse_frames,
     target_size,
 )
 from .images import find_images
-from .timing import Hold, frame_durations, quantize_gif, timeline
+from .timing import Hold, Repeat, frame_durations, quantize_gif, timeline
 
 FORMATS = ("gif", "apng", "webp")
 
@@ -267,6 +268,7 @@ def write_animation(
     duration: int | None = None,
     durations: Sequence[int] | None = None,
     holds: Sequence[Hold] = (),
+    repeats: Sequence[Repeat] = (),
     loop: int = 0,
     reverse: bool = False,
     boomerang: bool = False,
@@ -324,6 +326,8 @@ def write_animation(
     spans = frame_durations(
         len(loaded), fps=fps, duration=duration, durations=durations, holds=holds
     )
+    if repeats:
+        loaded, spans = repeat_frames(loaded, spans, repeats)
     if reverse:
         loaded, spans = reverse_frames(loaded, spans)
     if boomerang:
@@ -366,6 +370,7 @@ def write_animation(
             "duration": duration,
             "durations": list(durations) if durations is not None else None,
             "holds": [_hold_text(hold) for hold in holds],
+            "repeats": [_repeat_text(repeat) for repeat in repeats],
             "sort": sort,
             "recursive": recursive,
             "reverse": reverse,
@@ -396,3 +401,12 @@ def _hold_text(hold: Hold) -> str:
     else:
         target = f"{hold.start}-{hold.end}"
     return f"{target}={hold.duration}"
+
+
+def _repeat_text(repeat: Repeat) -> str:
+    """Spell a repeat back the way it was written on the command line."""
+    if repeat.start == repeat.end:
+        target = "last" if repeat.start == -1 else str(repeat.start)
+    else:
+        target = f"{repeat.start}-{repeat.end}"
+    return f"{target}={repeat.times}"

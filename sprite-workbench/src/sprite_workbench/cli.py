@@ -32,8 +32,9 @@ stages
              hand-picked files pick-frames reads.
     pack     the layout knobs of pack-sprites -- columns, padding, trim,
              grid or shelf -- with the sheet drawn for every setting.
-    animate  the timing knobs of build-animation -- fps, holds, loop,
-             boomerang -- played in the page before anything is encoded.
+    animate  the timing knobs of build-animation -- fps, holds, repeats,
+             loop, boomerang -- played in the page before anything is
+             encoded.
 
   Saving picks re-aims the later stages at the new folder, so the chain
   moves forward without retyping a path. A picked folder left by an earlier

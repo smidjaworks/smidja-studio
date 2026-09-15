@@ -10,6 +10,8 @@ rounding included.
 from __future__ import annotations
 
 import re
+import threading
+from collections import OrderedDict
 from io import BytesIO
 from pathlib import Path
 
@@ -19,7 +21,9 @@ from animation_builder import (
     frame_durations,
     parse_durations,
     parse_hold,
+    parse_repeat,
     quantize_gif,
+    repeat_counts,
     target_size,
     write_animation,
 )
@@ -32,10 +36,14 @@ from animation_builder.animate import (
 from animation_builder.frames import RESAMPLES
 
 from .pack import _whole, parse_color
+from .thumbs import flatten_over_white, jpeg_thumbnail
 
 # The suffix each format writes, so a saved animation lands where the command
 # line chain would have put it: anims/<name>.gif, .png or .webp.
 SUFFIX = {"gif": ".gif", "apng": ".png", "webp": ".webp"}
+
+THUMB_WIDTH = 320
+THUMB_CACHE = 512  # entries; a 320px JPEG is a few KB, so this is tens of MB
 
 # What a browser can decode straight from the wire. The rest of the image
 # suffixes count as frames but not as anything the page can play, so those
@@ -117,6 +125,7 @@ def animation_args(knobs: dict) -> dict:
         "duration": duration,
         "durations": durations,
         "holds": [parse_hold(str(text)) for text in knobs.get("holds") or []],
+        "repeats": [parse_repeat(str(text)) for text in knobs.get("repeats") or []],
         "loop": _whole(knobs.get("loop", 0), "loop", minimum=0),
         "reverse": bool(knobs.get("reverse")),
         "boomerang": bool(knobs.get("boomerang")),
@@ -153,6 +162,10 @@ class AnimateStage:
         for path in self.paths:
             with Image.open(path) as opened:
                 self.sizes.append(opened.size)
+        # The paths never change under a session, but the thumbnail cache is
+        # shared by every request thread, so the LRU still needs a guard.
+        self._lock = threading.Lock()
+        self._thumbs: OrderedDict[tuple[int, int], bytes] = OrderedDict()
 
     @property
     def count(self) -> int:
@@ -175,6 +188,26 @@ class AnimateStage:
             opened.save(buffer, "PNG")
         return buffer.getvalue(), ".png"
 
+    def thumbnail(self, index: int, width: int = THUMB_WIDTH) -> bytes:
+        """A JPEG thumbnail of one frame, cached by frame and width."""
+        width = max(48, min(640, width))
+        key = (index, width)
+        with self._lock:
+            cached = self._thumbs.get(key)
+            if cached is not None:
+                self._thumbs.move_to_end(key)
+                return cached
+
+        path = self.paths[index]  # IndexError reaches the page as a 404
+        with Image.open(path) as opened:
+            data = jpeg_thumbnail(flatten_over_white(opened), width)
+
+        with self._lock:
+            self._thumbs[key] = data
+            while len(self._thumbs) > THUMB_CACHE:
+                self._thumbs.popitem(last=False)
+        return data
+
     def plan(self, knobs: dict) -> dict:
         """What Save would write: the played order, the timings, the caveats."""
         args = animation_args(knobs)
@@ -195,7 +228,8 @@ class AnimateStage:
             )
 
         # The same sequence write_animation puts the frames through: time the
-        # originals, then reverse, then append the boomerang's return leg.
+        # originals, expand each frame to its repeat count, then reverse, then
+        # append the boomerang's return leg.
         order = list(range(len(self.paths)))
         spans = frame_durations(
             len(order),
@@ -204,6 +238,17 @@ class AnimateStage:
             durations=args["durations"],
             holds=args["holds"],
         )
+        counts = repeat_counts(len(order), args["repeats"])
+        order = [
+            index
+            for index, times in zip(order, counts)
+            for _ in range(times)
+        ]
+        spans = [
+            span
+            for span, times in zip(spans, counts)
+            for _ in range(times)
+        ]
         if args["reverse"]:
             order, spans = order[::-1], spans[::-1]
         if args["boomerang"] and len(order) >= 3:

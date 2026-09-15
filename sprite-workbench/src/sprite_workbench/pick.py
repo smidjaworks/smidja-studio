@@ -38,28 +38,14 @@ from frame_picker.unique import (
     Uniqueness,
 )
 
+from .thumbs import flatten_over_white, jpeg_thumbnail
+
 THUMB_WIDTH = 320
 THUMB_CACHE = 512  # entries; a 320px JPEG is a few KB, so this is tens of MB
 
 # What a browser can decode straight from the wire. The rest of SUFFIXES is
 # re-encoded before the lightbox ever asks for it.
 BROWSER_TYPES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"})
-
-
-def _flatten(image: Image.Image) -> Image.Image:
-    """An RGB copy, with any transparency laid over white.
-
-    Frames from a video are opaque, but a folder of cutouts is not, and a
-    black background would eat the silhouette a thumbnail exists to show.
-    """
-    has_alpha = image.mode in ("RGBA", "LA") or (
-        image.mode == "P" and "transparency" in image.info
-    )
-    if not has_alpha:
-        return image.convert("RGB")
-    rgba = image.convert("RGBA")
-    page = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-    return Image.alpha_composite(page, rgba).convert("RGB")
 
 
 class PickStage:
@@ -242,13 +228,8 @@ class PickStage:
 
         stats = self.stats[index]  # IndexError reaches the page as a 404
         with Image.open(stats.path) as opened:
-            image = _flatten(opened)
-            height = max(1, round(image.height * width / image.width))
-            image = image.resize((width, height), Image.BILINEAR)
-            buffer = BytesIO()
-            image.save(buffer, "JPEG", quality=80)
+            data = jpeg_thumbnail(flatten_over_white(opened), width)
 
-        data = buffer.getvalue()
         with self._lock:
             self._thumbs[key] = data
             while len(self._thumbs) > THUMB_CACHE:

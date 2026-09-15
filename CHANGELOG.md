@@ -9,6 +9,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `--repeat` in `animation-builder`: play a frame more than once, with the
+  same target grammar `--hold` uses (`3=2`, `4-7=2`, `first=2`, `last=3`) and
+  the count meaning total plays. Each copy carries the frame's own duration;
+  the manifest records a `source_index` per copy, and the summary says when
+  GIF or WebP merged identical neighbours back into one longer frame.
+- The animate page's sequence strip in `sprite-workbench`: one thumbnail tile
+  per played position under the player, duplicates, reverse and the boomerang
+  leg all visible, click to seek, and a `−`/`+` stepper per tile setting how
+  many times its source frame plays — the page's spelling of `--repeat`.
+  The thumbnails come from a new shared `thumbs.py`, the one implementation
+  of the flattening and shrinking pick's grid already used.
 - `sprite-workbench`, the sixth tool: the chain in a browser. It serves the
   pick stage and both endings as pages — thumbnails with the runs and the
   suggestions, a sheet recomposed for every layout setting, an animation

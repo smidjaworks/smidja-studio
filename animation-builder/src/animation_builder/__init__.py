@@ -13,6 +13,7 @@ from .frames import (
     boomerang_frames,
     flatten,
     load,
+    repeat_frames,
     resize_frames,
     reverse_frames,
     target_size,
@@ -20,16 +21,20 @@ from .frames import (
 from .images import find_images, natural_key, sort_paths
 from .timing import (
     Hold,
+    Repeat,
     frame_durations,
     parse_durations,
     parse_hold,
+    parse_repeat,
     quantize_gif,
+    repeat_counts,
     timeline,
 )
 
 __all__ = [
     "Frame",
     "Hold",
+    "Repeat",
     "boomerang_frames",
     "build_manifest",
     "encode",
@@ -40,8 +45,10 @@ __all__ = [
     "natural_key",
     "parse_durations",
     "parse_hold",
+    "parse_repeat",
     "quantize_gif",
-    "resize_frames",
+    "repeat_counts",
+    "repeat_frames",
     "resolve_format",
     "reverse_frames",
     "shared_palette",

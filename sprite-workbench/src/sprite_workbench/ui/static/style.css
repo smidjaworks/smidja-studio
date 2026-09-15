@@ -301,6 +301,72 @@ input[type="range"] { accent-color: var(--primary); }
   gap: 16px;
   padding: 4px 0 12px;
 }
+
+/* The animate sequence strip: one tile per played position, duplicates
+   visible as repeated tiles, the player's current place marked. The -/+ in
+   each tile sets how many times its source frame plays. */
+.strip {
+  display: flex;
+  gap: 8px;
+  padding: 0 14px 4px;
+  overflow-x: auto;
+}
+.tile {
+  position: relative;
+  flex: none;
+  width: 88px;
+  border: 3px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  transition: box-shadow .15s, border-color .15s;
+}
+.tile:hover { box-shadow: var(--elev-1); }
+.tile.now { border-color: var(--primary); }
+.tile img {
+  display: block;
+  width: 100%;
+  height: 64px;
+  object-fit: contain;
+  border-radius: calc(var(--radius) - 3px);
+  background: repeating-conic-gradient(
+      var(--surface-container-highest) 0% 25%, var(--surface) 0% 50%)
+    0 0 / 16px 16px;
+  user-select: none;
+}
+.tile .times {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 11px;
+  font-weight: 500;
+}
+.tile .bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+.tile .step {
+  border: none;
+  background: none;
+  color: var(--primary);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 3px 7px;
+  border-radius: 999px;
+}
+.tile .step:hover:not(:disabled) { background: var(--primary-container); }
+.tile .step:disabled { color: rgba(29, 27, 32, .38); cursor: default; }
+
 .notes { padding: 0 16px 16px; }
 .note {
   margin: 4px 0;

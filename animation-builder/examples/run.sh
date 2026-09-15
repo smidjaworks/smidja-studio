@@ -31,3 +31,9 @@ uv run build-animation examples/input --durations 80x3,400,80x3 -o examples/out/
 
 step "6  there and back again, at double size"
 uv run build-animation examples/input --boomerang --scale 2 --fps 10 -o examples/out/pingpong.gif --force
+
+step "7  a frame that plays twice"
+uv run build-animation examples/input --fps 8 --repeat 3=2 -o examples/out/repeated.gif --force
+
+step "7b  the same repeat, where apng keeps the copy"
+uv run build-animation examples/input --fps 8 --repeat 3=2 -o examples/out/repeated.png --force

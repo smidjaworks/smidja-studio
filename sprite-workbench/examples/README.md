@@ -38,11 +38,11 @@ written to examples\out\picked\input
 4 sprites packed into 258x258 (grid, 2x2 of 128x128 cells, 98% used)
 written to examples\out\sheets\input.png and examples\out\sheets\input.json
 
-4 frames, 790ms, gif 128x128, loops forever
+5 frames, 920ms, gif 128x128, loops forever
 written to examples\out\anims\input.gif and examples\out\anims\input.json
 
-note: gif stores delays in hundredths of a second, so 3 of 4 frames moved and
-      the animation runs 790ms rather than 775ms. For exact timing:
+note: gif stores delays in hundredths of a second, so 4 of 5 frames moved and
+      the animation runs 920ms rather than 900ms. For exact timing:
         build-animation <folder> --format webp
 ```
 
@@ -89,17 +89,20 @@ sheet and the atlas — `pack-sprites examples/out/picked/input -c 2 --padding
 
 ## 5. The animate page
 
-At 8 fps with the last frame held 400ms, the plan is computed before
-anything is encoded:
+At 8 fps with the last frame held 400ms and frame 1 played twice, the plan is
+computed before anything is encoded:
 
 ```
-4 frames, 790ms
-gif stores delays in hundredths of a second, so 3 of 4 frames will move and the animation runs 790ms rather than 775ms. webp keeps exact timing.
+5 frames, 920ms
+gif stores delays in hundredths of a second, so 4 of 5 frames will move and the animation runs 920ms rather than 900ms. webp keeps exact timing.
 ```
 
-Save is the only step that encodes, and the note survives into the command's
-own report: the file runs 790ms, not the 775ms asked for, because GIF counts
-in hundredths of a second. `--format webp` keeps exact timing.
+Four picked frames become five played — on the page's sequence strip, frame 1
+shows as two tiles, each carrying a ×2 badge, and either copy's −/+ stepper
+moves the one count they share. Save is the only step that encodes, and the
+note survives into the command's own report: the file runs 920ms, not the
+900ms asked for, because GIF counts in hundredths of a second. `--format webp`
+keeps exact timing.
 
 ## What landed
 
@@ -110,7 +113,7 @@ examples/out/
                       manifest.json
   sheets/input.png    the sheet, 258x258
   sheets/input.json   the atlas
-  anims/input.gif     the animation, 790ms
+  anims/input.gif     the animation, 920ms
   anims/input.json    its manifest
 ```
 

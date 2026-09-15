@@ -65,8 +65,8 @@ try {
     Invoke-RestMethod -Method Post "http://127.0.0.1:$port/pack/save" `
         -ContentType "application/json" -Body $knobs | Out-Null
 
-    Step "the animate page: 8fps, the last frame held 400ms"
-    $knobs = '{"format":"gif","fps":8,"holds":["last=400"]}'
+    Step "the animate page: 8fps, the last frame held 400ms, frame 1 twice"
+    $knobs = '{"format":"gif","fps":8,"holds":["last=400"],"repeats":["1=2"]}'
     $plan = Invoke-RestMethod -Method Post "http://127.0.0.1:$port/animate/plan" `
         -ContentType "application/json" -Body $knobs
     "{0} frames, {1}ms" -f $plan.played, $plan.total_ms

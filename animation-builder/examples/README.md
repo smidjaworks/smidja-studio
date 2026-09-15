@@ -166,3 +166,40 @@ frame is loaded once however many times it plays.
 the pixel edges hard. Scaling **down** with nearest drops whole rows and columns
 and looks ragged on anything but pixel art, so the tool suggests `--resample
 lanczos` when it sees that combination.
+
+## 7. A frame that plays twice
+
+```powershell
+uv run build-animation examples/input --fps 8 --repeat 3=2 -o examples/out/repeated.gif
+```
+
+```
+8 frames, 1040ms, gif 128x128, loops forever
+written to examples\out\repeated.gif and examples\out\repeated.json
+
+note: gif stores delays in hundredths of a second, so 8 of 8 frames moved and the
+      animation runs 1040ms rather than 1000ms. For exact timing:
+        build-animation <folder> --format webp
+
+note: only 7 of 8 frames reached the file. Frames identical to the one
+      before them are merged by the encoder, and their time added to it.
+```
+
+`--repeat 3=2` puts frame 3 in the sequence twice, each copy at the 125ms the
+`--fps 8` gave it: eight frames played, seven images in the folder. The count in
+the first line is what was asked for; the second note says where the eighth went
+— a repeated frame is identical to its twin, and GIF folds the copy back into
+one 250ms frame. WebP merges it the same way, at exact timing. APNG is the one
+format that keeps every copy:
+
+```powershell
+uv run build-animation examples/input --fps 8 --repeat 3=2 -o examples/out/repeated.png
+```
+
+```
+8 frames, 1000ms, apng 128x128, loops forever
+written to examples\out\repeated.png and examples\out\repeated.json
+```
+
+Eight stored frames and no note, so a sequence that needs its duplicates on disk
+as duplicates is an APNG.

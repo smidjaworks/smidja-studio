@@ -50,6 +50,9 @@ uv run build-animation cutouts --format webp --boomerang --lossy
 # Four quick frames, one long one, two quick
 uv run build-animation picked/run --durations 60x4,300,60x2
 
+# A pose that needs to land twice in the sequence
+uv run build-animation cutouts --repeat 3=2
+
 # What would this look like? Writes nothing.
 uv run build-animation cutouts --dry-run
 ```
@@ -88,12 +91,25 @@ words `first` and `last`. Later holds win, so a range can be set and then one
 frame inside it overridden. Prefer `last` to a negative index: argparse reads
 `--hold -1=500` as an unknown flag, and it only works spelled `--hold=-1=500`.
 
-Indices are positions in the **finished** animation, after `--reverse` and
-`--boomerang`. On a boomerang, `last` is the frame next to the start, not the
-turn.
+Indices are positions in the sorted folder. Holds are applied before
+`--reverse` and `--boomerang` and travel with the frames they name, so on a
+boomerang `last` is the turn itself.
 
-In order: the base rate, then the holds, then a floor of 10ms that nothing gets
-under, then whatever the format can actually store.
+`--repeat` puts a frame in the sequence more than once, and repeats:
+
+```powershell
+uv run build-animation cutouts --repeat 3=2 --repeat 4-7=2
+```
+
+The count is total plays: `3=2` puts frame 3 in the sequence twice, each copy
+at the duration the timing knobs gave it — a hold stretches one frame's time,
+a repeat plays the frame again. Indices follow the same rules as holds. GIF
+and WebP merge a copy identical to its twin back into one longer frame, and
+the summary says they did; APNG stores every copy.
+
+In order: the base rate, then the holds, then a floor of 10ms that nothing
+gets under, then the repeats expanding the timed sequence, then whatever the
+format can actually store.
 
 ## Formats
 
@@ -146,6 +162,7 @@ is what you want, `--hold first=` and `--hold last=` ask for it directly.
 | `-d, --duration` | —                  | milliseconds per frame                                |
 | `--durations`   | —                   | milliseconds per frame, as `100x3,500,100x2`          |
 | `--hold`        | —                   | `3=200`, `4-7=200`, `first=200`, `last=200`; repeats  |
+| `--repeat`      | —                   | `3=2`, `4-7=2`, `first=2`, `last=3`; repeats          |
 | `--loop`        | `0`                 | times to repeat, 0 for forever                        |
 | `--reverse`     | off                 | play the frames backwards                             |
 | `--boomerang`   | off                 | append the return leg                                 |
@@ -230,7 +247,7 @@ takes a list of RGBA images and writes any of the three formats.
 uv run pytest
 ```
 
-The suite covers the duration maths directly — patterns, holds, precedence, and
-what GIF rounds them to — then builds all three formats over folders of
-generated PNGs and reads the delays, the frame count and the palettes back off
-disk.
+The suite covers the duration maths directly — patterns, holds, repeats,
+precedence, and what GIF rounds them to — then builds all three formats over
+folders of generated PNGs and reads the delays, the frame count and the
+palettes back off disk.
