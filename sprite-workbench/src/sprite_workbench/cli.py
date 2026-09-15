@@ -1,0 +1,216 @@
+"""Command line entry point."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+from .chain import Workbench
+from .server import serve_workbench
+
+PROGRESS_INTERVAL_S = 0.25
+
+# A grid of mismatched sizes pads every frame out to the largest one, which
+# can leave most of the sheet empty. Say so, as pack-sprites does.
+LOW_OCCUPANCY = 0.6
+LOW_OCCUPANCY_MIN_SPRITES = 4
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="sprite-workbench",
+        description="Pick, pack and animate a folder of frames from the browser.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""\
+stages
+  One page per stage, and the stages hand off to each other:
+
+    pick     every frame a thumbnail, the runs they fall into, click what
+             stays. Save writes picked/<name>/ exactly as pick-frames --ui.
+    pack     the layout knobs of pack-sprites -- columns, padding, trim,
+             grid or shelf -- with the sheet drawn for every setting.
+    animate  the timing knobs of build-animation -- fps, holds, loop,
+             boomerang -- played in the page before anything is encoded.
+
+  Saving picks re-aims the later stages at the new folder, so the chain
+  moves forward without retyping a path. A picked folder left by an earlier
+  run counts too, so the workbench can be opened straight onto a folder the
+  pipeline already thinned.
+
+outputs
+  Everything lands under one root, with the names the command line chain
+  uses: <root>/picked/<name>/, <root>/sheets/<name>.png and
+  <root>/anims/<name>.<gif|png|webp>, each with the manifest its tool
+  writes. Running the commands themselves would produce the same files.
+
+examples
+  sprite-workbench frames/capture
+  sprite-workbench frames/capture --stage animate
+  sprite-workbench frames/capture -o out --port 31287 --no-browser
+""",
+    )
+    parser.add_argument("input", type=Path, help="folder of frames")
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help="folder the chain writes into (default: out/)",
+    )
+    parser.add_argument(
+        "--stage",
+        choices=("pick", "pack", "animate"),
+        default="pick",
+        help="which page to open on (default: pick)",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        metavar="N",
+        default=0,
+        help="port to serve on (default: a free one)",
+    )
+    parser.add_argument(
+        "--no-browser", action="store_true", help="do not open a browser"
+    )
+    parser.add_argument(
+        "-r", "--recursive", action="store_true", help="also read subfolders"
+    )
+    parser.add_argument(
+        "--sort",
+        # The same four orders every tool in the chain accepts.
+        choices=("natural", "name", "mtime", "none"),
+        default="natural",
+        help="frame order (default: natural)",
+    )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="let the stages write over earlier output",
+    )
+    return parser
+
+
+def _make_progress():
+    """A throttled one-line progress reporter on stderr."""
+    if not sys.stderr.isatty():
+        return None
+
+    last = 0.0
+
+    def report(scanned: int, picked: int) -> None:
+        nonlocal last
+        now = time.monotonic()
+        if now - last < PROGRESS_INTERVAL_S:
+            return
+        last = now
+        print(f"\r  measured {scanned} frames, {picked} runs", end="", file=sys.stderr)
+
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    if not args.input.is_dir():
+        print(f"error: no such directory: {args.input}", file=sys.stderr)
+        return 2
+    if not 0 <= args.port <= 65535:
+        print("error: --port must be between 0 and 65535", file=sys.stderr)
+        return 2
+
+    try:
+        workbench = Workbench(
+            args.input,
+            output_root=args.output or Path("out"),
+            recursive=args.recursive,
+            sort=args.sort,
+            force=args.force,
+            on_progress=_make_progress(),
+        )
+    except Exception as exc:  # noqa: BLE001 - surface any read failure plainly
+        print(f"\rerror: {exc}", file=sys.stderr)
+        return 1
+
+    try:
+        serve_workbench(
+            workbench,
+            port=args.port,
+            open_browser=not args.no_browser,
+            start_stage=args.stage,
+            on_save=_report,
+        )
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _report(stage: str, manifest: dict, output: Path) -> None:
+    """Say what each save wrote, in the words its own tool would use."""
+    if stage == "pick":
+        picked = manifest["frames_picked"]
+        found = manifest["source"]["frames_found"]
+        of_total = f" of {found}" if found else ""
+        print(f"\r{picked}{of_total} frames", file=sys.stderr)
+        print(f"written to {output}", file=sys.stderr)
+        return
+
+    if stage == "pack":
+        sheet = manifest["sheet"]
+        count = manifest["source"]["count"]
+        used = f"{manifest['occupancy'] * 100:.0f}% used"
+        if sheet["layout"] == "grid":
+            cell = sheet["cell"]
+            shape = (
+                f"grid, {sheet['columns']}x{sheet['rows']} of "
+                f"{cell['width']}x{cell['height']} cells"
+            )
+        else:
+            shape = "packed"
+        print(
+            f"\r{count} sprites packed into {sheet['width']}x{sheet['height']} "
+            f"({shape}, {used})",
+            file=sys.stderr,
+        )
+        print(f"written to {output} and {output.with_suffix('.json')}", file=sys.stderr)
+        if (
+            sheet["layout"] == "grid"
+            and count >= LOW_OCCUPANCY_MIN_SPRITES
+            and manifest["occupancy"] < LOW_OCCUPANCY
+        ):
+            print(
+                "\nnote: most of this sheet is empty. A grid is sized by its cells, "
+                "and\n      every frame claims a whole one whether it fills it or "
+                "not. Packing by size\n      instead would use the space: try the "
+                "packed layout, with trim on.",
+                file=sys.stderr,
+            )
+        return
+
+    animation = manifest["animation"]
+    repeat = "loops forever" if animation["loop"] == 0 else f"loops {animation['loop']}x"
+    print(
+        f"\r{animation['frames']} frames, {animation['duration_ms']}ms, "
+        f"{animation['format']} {animation['width']}x{animation['height']}, {repeat}",
+        file=sys.stderr,
+    )
+    print(
+        f"written to {output} and {output.with_suffix('.json')}",
+        file=sys.stderr,
+    )
+    rounded = sum(1 for f in manifest["frames"] if f["duration_ms"] != f["effective_ms"])
+    if rounded:
+        asked = sum(f["duration_ms"] for f in manifest["frames"])
+        print(
+            f"\nnote: gif stores delays in hundredths of a second, so {rounded} of "
+            f"{len(manifest['frames'])} frames moved and\n      the animation runs "
+            f"{animation['duration_ms']}ms rather than {asked}ms. For exact timing:\n"
+            f"        build-animation <folder> --format webp",
+            file=sys.stderr,
+        )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
