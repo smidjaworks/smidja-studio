@@ -62,8 +62,145 @@ body {
 
 .grow { flex: 1; }
 
-/* Top app bar: the workbench name, the folder, the theme switch and the
-   stage tabs. */
+/* The page shell: a collapsible sidebar (library + stage tabs) beside the
+   app bar and its stage. */
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+.content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar {
+  width: 220px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border-subtle);
+  transition: width .15s;
+  overflow: hidden;
+}
+.sidebar.collapsed { width: 56px; }
+.sidebar .collapse-toggle { margin: 8px 8px 0 auto; }
+.sidebar-section {
+  padding: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sidebar-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  padding: 4px 2px 8px;
+}
+.icon-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+}
+.icon-btn:hover { color: var(--text-primary); background: var(--bg-panel-raised); }
+
+/* Sidebar tabs stack vertically and mark the active stage on their left
+   edge instead of underlining it. */
+.sidebar .btn.tab {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  justify-content: flex-start;
+  border-bottom: none;
+  border-left: 2px solid transparent;
+  border-radius: var(--radius-sm);
+}
+.sidebar .btn.tab.on {
+  background: var(--bg-panel-raised);
+  border-left-color: var(--accent-brand);
+}
+
+/* The view switch atop the sidebar: workflow vs. library. */
+.view-switch {
+  flex-direction: row;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-input);
+  border-radius: var(--radius-sm);
+  border-bottom: none;
+}
+.view-switch .opt {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 3px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.view-switch .opt.on { background: var(--bg-panel-raised); color: var(--text-primary); }
+
+.project-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+.project-item {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+}
+.project-item.on { background: var(--bg-panel-raised); }
+.project-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  border-radius: var(--radius-sm);
+}
+.project-item.on .project-open { color: var(--text-primary); font-weight: 600; }
+.project-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Top app bar: the workbench name, the folder and the theme switch. */
 .app-bar {
   position: sticky;
   top: 0;
@@ -84,7 +221,14 @@ body {
   gap: 16px;
   border-top: 1px solid var(--border-subtle);
 }
-.title { font-size: 14px; font-weight: 600; }
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
 .subtitle {
   font-size: 12px;
   color: var(--text-secondary);
@@ -102,8 +246,6 @@ body {
   border-radius: var(--radius-sm);
   white-space: nowrap;
 }
-.tabs { display: inline-flex; gap: 2px; }
-
 /* Buttons: filled for the one action that matters, tonal and text for the
    rest. Tabs are buttons too -- .tab.on marks the current stage. */
 .btn {
@@ -123,8 +265,6 @@ body {
 .btn.text { background: none; color: var(--text-secondary); border: 1px solid transparent; }
 .btn.text:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-panel-raised); }
 .btn:disabled { opacity: .4; cursor: default; }
-.btn.tab { padding: 8px 14px; font-size: 12.5px; font-weight: 500; border-radius: 0; border-bottom: 2px solid transparent; }
-.btn.tab.on { font-weight: 700; color: var(--text-primary); border-bottom-color: var(--accent-brand); }
 
 /* Switches for the settings that are simply on or off (and the theme). */
 .switch {
@@ -408,6 +548,197 @@ input[type="range"] { accent-color: var(--accent-info); }
 }
 .lightbox img { max-width: 92vw; max-height: 84vh; border-radius: var(--radius-md); }
 .lightbox .cap { color: #fff; padding: 8px; font-size: 12.5px; }
+
+/* The folder-browse dialog: a scrim behind a centered card, same tokens as
+   the lightbox and snackbar above. */
+.dialog-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--scrim);
+}
+.dialog {
+  width: min(480px, 90vw);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-snackbar);
+}
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-weight: 600;
+}
+.dialog-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.browse-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.browse-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  text-align: left;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.browse-list button:hover { background: var(--bg-panel-raised); }
+.browse-list button.selected { background: var(--bg-panel-raised); color: var(--accent-brand); }
+.extract-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel-raised);
+}
+.extract-form .row { padding: 0; gap: 10px; flex-wrap: wrap; }
+.dialog-error { color: var(--accent-danger); font-size: 12px; margin: 0; }
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* The extract stage: the browse dialog's body, in-page instead of an
+   overlay -- same list and trim-form shapes, just not a scrim. */
+.extract-panel {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The library page: a sort/filter toolbar over a tile grid. */
+.lib-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-tertiary);
+}
+.gallery-grid {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+.gallery-tile {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel-raised);
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition: border-color .15s;
+}
+.gallery-tile:hover:not(:disabled) { border-color: var(--border-strong); }
+.gallery-tile:disabled { cursor: default; opacity: .5; }
+.gallery-tile .thumb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100px;
+  background: repeating-conic-gradient(
+      var(--bg-panel) 0% 25%, var(--bg-panel-raised) 0% 50%)
+    0 0 / 16px 16px;
+}
+.gallery-tile .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.gallery-tile .kind-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(245, 137, 58, .15);
+  color: var(--accent-brand);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.gallery-tile.missing .kind-badge { background: rgba(226, 83, 77, .15); color: var(--accent-danger); }
+.gallery-tile .cap { padding: 8px 10px; }
+.gallery-tile .name {
+  font-weight: 600;
+  font-size: 12px;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gallery-tile .meta {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-tertiary);
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+}
+
+/* The gallery preview overlay: the dialog shape, plus a checkered art area
+   and a metadata table. */
+.gallery-preview { width: min(420px, 90vw); }
+.gallery-preview .preview-art {
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: repeating-conic-gradient(
+      var(--bg-panel-raised) 0% 25%, var(--bg-panel) 0% 50%)
+    0 0 / 20px 20px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.gallery-preview .preview-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.gallery-preview .meta-table { gap: 0; }
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 12.5px;
+}
+.meta-row span:first-child { color: var(--text-tertiary); }
+.gallery-preview .dialog-footer { justify-content: space-between; }
 
 /* Snackbar for save results and errors. */
 .snackbar {

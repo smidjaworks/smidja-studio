@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.11"
 dependencies = [
     "animation-builder>=0.1.0",
+    "frame-extractor>=0.1.0",
     "frame-picker>=0.1.0",
     "sprite-packer>=0.1.0",
 ]
@@ -35,5 +36,6 @@ native-tls = true
 # in this repository.
 [tool.uv.sources]
 animation-builder = { path = "../animation-builder", editable = true }
+frame-extractor = { path = "../frame-extractor", editable = true }
 frame-picker = { path = "../frame-picker", editable = true }
 sprite-packer = { path = "../sprite-packer", editable = true }

@@ -7,8 +7,10 @@ import sys
 import time
 from pathlib import Path
 
+from frame_extractor.extract import write_frames
+
 from .chain import Workbench
-from .server import serve_workbench
+from .server import VIDEO_SUFFIXES, serve_workbench
 
 PROGRESS_INTERVAL_S = 0.25
 
@@ -41,6 +43,10 @@ stages
   run counts too, so the workbench can be opened straight onto a folder the
   pipeline already thinned.
 
+  Given a video instead of a folder, its frames are extracted first (the
+  same engine extract-frames uses) and the chain opens on the result --
+  video is stage zero, ahead of pick.
+
 outputs
   Everything lands under one root, with the names the command line chain
   uses: <root>/picked/<name>/, <root>/sheets/<name>.png and
@@ -51,14 +57,28 @@ examples
   sprite-workbench frames/capture
   sprite-workbench frames/capture --stage animate
   sprite-workbench frames/capture -o out --port 31287 --no-browser
+  sprite-workbench capture.mp4
+  sprite-workbench capture.mp4 --start 12 --end 18 --max-frames 50
 """,
     )
-    parser.add_argument("input", type=Path, help="folder of frames")
+    parser.add_argument(
+        "input",
+        type=Path,
+        nargs="?",
+        help=(
+            "folder of frames, or a video to extract them from first "
+            "(omit to open straight into the library)"
+        ),
+    )
     parser.add_argument(
         "-o",
         "--output",
         type=Path,
-        help="folder the chain writes into (default: out/)",
+        help=(
+            "folder the chain writes into (default: out/); for a video "
+            "input, where the extracted frames land instead "
+            "(default: <video folder>/frames/<video name>/)"
+        ),
     )
     parser.add_argument(
         "--stage",
@@ -89,7 +109,25 @@ examples
     parser.add_argument(
         "--force",
         action="store_true",
-        help="let the stages write over earlier output",
+        help="let the stages write over earlier output (a video input's own, non-empty extraction folder too)",
+    )
+    parser.add_argument(
+        "--start",
+        type=float,
+        metavar="S",
+        help="video input only: skip to this time, in seconds",
+    )
+    parser.add_argument(
+        "--end",
+        type=float,
+        metavar="S",
+        help="video input only: stop at this time, in seconds",
+    )
+    parser.add_argument(
+        "--max-frames",
+        type=int,
+        metavar="N",
+        help="video input only: stop after extracting this many frames",
     )
     return parser
 
@@ -112,28 +150,90 @@ def _make_progress():
     return report
 
 
+def _make_extract_progress():
+    """A throttled one-line progress reporter for the extraction pass."""
+    if not sys.stderr.isatty():
+        return None
+
+    last = 0.0
+
+    def report(decoded: int, kept: int) -> None:
+        nonlocal last
+        now = time.monotonic()
+        if now - last < PROGRESS_INTERVAL_S:
+            return
+        last = now
+        print(f"\r  decoded {decoded}, kept {kept}", end="", file=sys.stderr)
+
+    return report
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    if not args.input.is_dir():
-        print(f"error: no such directory: {args.input}", file=sys.stderr)
+    is_video = (
+        args.input is not None
+        and args.input.suffix.lower() in VIDEO_SUFFIXES
+        and args.input.is_file()
+    )
+    if args.input is not None and not is_video and not args.input.is_dir():
+        if args.input.suffix.lower() in VIDEO_SUFFIXES:
+            print(f"error: no such file: {args.input}", file=sys.stderr)
+        else:
+            print(f"error: no such directory: {args.input}", file=sys.stderr)
         return 2
     if not 0 <= args.port <= 65535:
         print("error: --port must be between 0 and 65535", file=sys.stderr)
         return 2
-
-    try:
-        workbench = Workbench(
-            args.input,
-            output_root=args.output or Path("out"),
-            recursive=args.recursive,
-            sort=args.sort,
-            force=args.force,
-            on_progress=_make_progress(),
+    if not is_video and (
+        args.start is not None or args.end is not None or args.max_frames is not None
+    ):
+        print(
+            "error: --start/--end/--max-frames require a video input",
+            file=sys.stderr,
         )
-    except Exception as exc:  # noqa: BLE001 - surface any read failure plainly
-        print(f"\rerror: {exc}", file=sys.stderr)
-        return 1
+        return 2
+
+    folder = args.input
+    output_root = args.output or Path("out")
+    if is_video:
+        extract_dir = args.output or (args.input.parent / "frames" / args.input.stem)
+        if not args.force and extract_dir.is_dir() and any(extract_dir.iterdir()):
+            print(
+                f"error: {extract_dir} is not empty; pass --force to write "
+                "into it anyway",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            write_frames(
+                args.input,
+                extract_dir,
+                start=args.start,
+                end=args.end,
+                max_frames=args.max_frames,
+                on_progress=_make_extract_progress(),
+            )
+        except Exception as exc:  # noqa: BLE001 - surface any decode failure plainly
+            print(f"\rerror: {exc}", file=sys.stderr)
+            return 1
+        folder = extract_dir
+        output_root = Path("out")
+
+    workbench = None
+    if folder is not None:
+        try:
+            workbench = Workbench(
+                folder,
+                output_root=output_root,
+                recursive=args.recursive,
+                sort=args.sort,
+                force=args.force,
+                on_progress=_make_progress(),
+            )
+        except Exception as exc:  # noqa: BLE001 - surface any read failure plainly
+            print(f"\rerror: {exc}", file=sys.stderr)
+            return 1
 
     try:
         serve_workbench(

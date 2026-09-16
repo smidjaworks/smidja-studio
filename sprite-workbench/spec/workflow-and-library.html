@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Workflow &amp; Library — Redesign Mockup</title>
+<style>
+  :root {
+    --bg-app: #191a1e;
+    --bg-panel: #202226;
+    --bg-panel-raised: #26282d;
+    --bg-input: #2b2d33;
+    --border-subtle: #35373d;
+    --border-strong: #45484f;
+    --text-primary: #e8e9eb;
+    --text-secondary: #9a9da3;
+    --text-tertiary: #6b6e75;
+    --accent-brand: #f5893a;
+    --accent-brand-text: #1a1c1f;
+    --accent-info: #4a9eff;
+    --accent-danger: #e2534d;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --font-ui: -apple-system, "Inter", "Segoe UI", Roboto, sans-serif;
+    --font-mono: "SF Mono", "Roboto Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 40px 48px 80px;
+  }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .subtitle { color: var(--text-secondary); font-size: 13px; margin: 0 0 40px; max-width: 78ch; }
+  section { margin-bottom: 48px; }
+  h2 { font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px; margin: 0 0 18px; display: flex; align-items: center; gap: 10px; }
+  h2 .status { font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; }
+  h2 .status.now { color: #7ee2a8; background: rgba(126,226,168,0.12); }
+  h2 .status.later { color: var(--accent-brand); background: rgba(245,137,58,0.12); }
+  p.note { color: var(--text-tertiary); font-size: 11.5px; margin-top: 12px; }
+  code { font-family: var(--font-mono); font-size: 11.5px; background: var(--bg-input); padding: 1px 5px; border-radius: 3px; color: var(--text-secondary); }
+
+  /* App frame mock (shared by the workflow and library screens) */
+  .frame-mock {
+    display: flex; flex-direction: column; border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md); overflow: hidden; background: var(--bg-app);
+  }
+  .bar-mock {
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    background: var(--bg-panel); border-bottom: 1px solid var(--border-strong);
+  }
+  .bar-mock .title { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+  .bar-mock .subtitle-txt { font-size: 12px; color: var(--text-secondary); }
+  .bar-mock .grow { flex: 1; }
+  .body-mock { display: flex; min-height: 300px; }
+
+  .rail-mock {
+    width: 200px; flex: none; background: var(--bg-panel);
+    border-right: 1px solid var(--border-subtle); padding: 10px; font-size: 12.5px;
+    display: flex; flex-direction: column;
+  }
+  .view-switch {
+    display: flex; gap: 4px; padding: 4px; margin-bottom: 10px;
+    background: var(--bg-input); border-radius: var(--radius-sm);
+  }
+  .view-switch .opt {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 6px 4px; border-radius: 3px; color: var(--text-secondary); font-size: 11.5px; font-weight: 600;
+  }
+  .view-switch .opt.on { background: var(--bg-panel-raised); color: var(--text-primary); }
+
+  .rail-mock .heading {
+    display: flex; align-items: center; gap: 6px; color: var(--text-tertiary);
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; padding: 4px 2px 8px;
+  }
+  .rail-mock .fill { flex: 1; }
+  .rail-mock .entry { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius-sm); color: var(--text-secondary); }
+  .rail-mock .entry.on { color: var(--text-primary); font-weight: 600; background: var(--bg-panel-raised); }
+  .rail-mock .divider { border-top: 1px solid var(--border-subtle); margin: 8px 0; }
+  .rail-mock .section { padding: 2px 0; }
+  .rail-mock .tab {
+    display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: var(--radius-sm);
+    color: var(--text-secondary); border-left: 2px solid transparent;
+  }
+  .rail-mock .tab.on { color: var(--text-primary); font-weight: 600; background: var(--bg-panel-raised); border-left-color: var(--accent-brand); }
+  .rail-mock .tab.disabled { color: var(--text-tertiary); opacity: .55; }
+
+  .canvas-mock { flex: 1; padding: 22px; color: var(--text-tertiary); font-size: 12px; }
+  .canvas-mock .label { color: var(--text-secondary); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 10px; }
+
+  /* Extract stage panel mock */
+  .panel-mock { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 14px; }
+  .path-field { background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 6px 8px; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; }
+  .browse-row { display: flex; align-items: center; gap: 8px; padding: 5px 4px; color: var(--text-secondary); font-size: 12px; }
+  .browse-row.video { color: var(--accent-brand); background: var(--bg-panel-raised); border-radius: var(--radius-sm); }
+  .trim-form { margin-top: 10px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-panel-raised); }
+  .trim-fields { display: flex; gap: 12px; flex-wrap: wrap; }
+  .trim-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-secondary); }
+  .trim-input { width: 72px; padding: 5px 7px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--bg-input); color: var(--text-primary); font-family: var(--font-mono); font-size: 11px; }
+  .action-row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .btn { padding: 6px 12px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; color: var(--text-secondary); background: var(--bg-input); border: 1px solid var(--border-strong); }
+  .btn.filled { background: var(--accent-brand); color: var(--accent-brand-text); border-color: transparent; }
+
+  /* Library toolbar + grid */
+  .lib-toolbar { display: flex; align-items: center; gap: 14px; padding: 10px 14px; border-bottom: 1px solid var(--border-subtle); background: var(--bg-panel); flex-wrap: wrap; }
+  .lib-toolbar .field { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 12px; }
+  .lib-toolbar select, .lib-toolbar input {
+    background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    color: var(--text-primary); font-size: 11.5px; padding: 5px 8px; font-family: var(--font-ui);
+  }
+  .lib-toolbar .grow { flex: 1; }
+
+  .gallery-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 16px; }
+  .gallery-tile { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
+  .gallery-tile .thumb { height: 84px; background: linear-gradient(135deg, var(--bg-panel-raised), var(--bg-input)); display: flex; align-items: center; justify-content: center; color: var(--text-tertiary); font-size: 10px; position: relative; }
+  .gallery-tile .kind-badge {
+    position: absolute; top: 6px; left: 6px; font-family: var(--font-mono); font-size: 9px; font-weight: 700;
+    letter-spacing: .03em; padding: 2px 6px; border-radius: 999px; background: rgba(245,137,58,0.15); color: var(--accent-brand);
+    text-transform: uppercase;
+  }
+  .gallery-tile .cap { padding: 8px 10px; }
+  .gallery-tile .name { font-weight: 600; font-size: 12px; margin-bottom: 4px; }
+  .gallery-tile .meta { display: flex; justify-content: space-between; color: var(--text-tertiary); font-size: 10.5px; font-family: var(--font-mono); }
+  .gallery-tile.missing { opacity: .5; }
+  .gallery-tile.missing .kind-badge { background: rgba(226,83,77,0.15); color: var(--accent-danger); }
+
+  /* Preview overlay mock */
+  .preview-mock { width: min(340px, 100%); border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-panel); margin-top: 14px; }
+  .preview-mock .head { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); font-size: 12.5px; font-weight: 600; }
+  .preview-mock .art { height: 140px; background: repeating-conic-gradient(#2b2d33 0% 25%, #232529 0% 50%) 50% / 16px 16px; display: flex; align-items: center; justify-content: center; color: var(--text-tertiary); font-size: 11px; }
+  .preview-mock .meta-table { padding: 12px; font-size: 12px; }
+  .preview-mock .meta-table .row { display: flex; justify-content: space-between; padding: 4px 0; color: var(--text-secondary); border-bottom: 1px solid var(--border-subtle); }
+  .preview-mock .meta-table .row span:first-child { color: var(--text-tertiary); }
+  .preview-mock .foot { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border-subtle); }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } .gallery-grid { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+
+<h1>Workflow &amp; Library</h1>
+<p class="subtitle">The redesigned navigation: two destinations, <b>Workflow</b> (the pipeline —
+  Projects above ordered stage tabs, Extract first) and <b>Library</b> (a sortable gallery of
+  produced sprite sheets and animations). Supersedes the sidebar/library sections of
+  <code>navbar-and-library.html</code> and the page-composition sections of
+  <code>workbench-layout.html</code>; see <code>spec.md</code>'s "The page" for the prose
+  contract once this lands. Every section here is <span class="status later" style="display:inline;padding:2px 7px;border-radius:999px;">later</span> —
+  none of it is built yet, this file is the sign-off mockup before implementation starts.</p>
+
+<section>
+  <h2><span class="status later">later</span> The View Switch</h2>
+  <p class="note" style="margin-top:0 0 14px;">A small two-option switch at the top of the
+    sidebar, above everything else, replacing the implicit "the sidebar always shows the
+    pipeline" assumption. State persists in <code>?view=</code> the same way <code>?stage=</code>
+    does today.</p>
+  <div class="rail-mock" style="width:220px;">
+    <div class="view-switch">
+      <div class="opt on">workflow</div>
+      <div class="opt">library</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="status later">later</span> Workflow: Projects Above Stage Tabs, Extract First</h2>
+  <p class="note" style="margin-top:0 0 14px;">"Which project" and "which step" are now two
+    separate lists, stacked in that order — project chosen less often than stage. The stage
+    tabs gain a fourth entry, <b>extract</b>, first in order, and render always (pick/pack/
+    animate simply disabled until a project is open) rather than disappearing, so extract is
+    always reachable.</p>
+
+  <div class="grid-2">
+    <div>
+      <p class="note" style="margin-top:0;">Nothing open yet — Extract is the entry point:</p>
+      <div class="frame-mock">
+        <div class="bar-mock">
+          <span class="title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.91a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+            sprite-workbench
+          </span>
+          <span class="grow"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </div>
+        <div class="body-mock">
+          <div class="rail-mock">
+            <div class="view-switch"><div class="opt on">workflow</div><div class="opt">library</div></div>
+            <div class="heading">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+              projects
+              <span class="fill"></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            </div>
+            <div class="entry">walk-cycle</div>
+            <div class="entry">jump</div>
+            <div class="entry">idle-blink</div>
+            <div class="divider"></div>
+            <div class="section">
+              <div class="tab on"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>extract</div>
+              <div class="tab disabled"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 22H4a2 2 0 0 1-2-2V6"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/></svg>pick</div>
+              <div class="tab disabled"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>pack</div>
+              <div class="tab disabled"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>animate</div>
+            </div>
+          </div>
+          <div class="canvas-mock">
+            <div class="label">extract stage</div>
+            the extract panel renders here — see next section
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <p class="note" style="margin-top:0;">A project is open — on Pick, its own tab active:</p>
+      <div class="frame-mock">
+        <div class="bar-mock">
+          <span class="title">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.91a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+            sprite-workbench
+          </span>
+          <span class="subtitle-txt">frames/capture</span>
+          <span class="grow"></span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </div>
+        <div class="body-mock">
+          <div class="rail-mock">
+            <div class="view-switch"><div class="opt on">workflow</div><div class="opt">library</div></div>
+            <div class="heading">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+              projects
+              <span class="fill"></span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            </div>
+            <div class="entry on">walk-cycle</div>
+            <div class="entry">jump</div>
+            <div class="entry">idle-blink</div>
+            <div class="divider"></div>
+            <div class="section">
+              <div class="tab"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>extract</div>
+              <div class="tab on"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 22H4a2 2 0 0 1-2-2V6"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/></svg>pick</div>
+              <div class="tab"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>pack</div>
+              <div class="tab"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>animate</div>
+            </div>
+          </div>
+          <div class="canvas-mock">
+            <div class="label">pick stage</div>
+            unchanged — the thumbnail grid, run badges and knobs row from today
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="status later">later</span> The Extract Stage</h2>
+  <p class="note" style="margin-top:0 0 14px;">Extract stops being a side option inside a
+    folder-browse dialog and becomes a real in-page stage — same action-row/content anatomy
+    pick/pack/animate already use — and the <i>only</i> way to start a project, whether from a
+    video or an existing frame folder. It replaces today's <code>BrowseDialog</code> modal
+    entirely; "add a project" in the sidebar just navigates here.</p>
+
+  <div class="panel-mock">
+    <div class="path-field">C:\captures</div>
+    <div class="browse-row">&uarr; up</div>
+    <div class="browse-row">📁 walk-cycle</div>
+    <div class="browse-row video">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>
+      capture.mp4
+    </div>
+    <div class="trim-form">
+      <p class="note" style="margin:0 0 8px;">extracting frames from this video into a new
+        "frames" folder next to it</p>
+      <div class="trim-fields">
+        <label>start (s)<input class="trim-input" placeholder="0"></label>
+        <label>end (s)<input class="trim-input" placeholder="end"></label>
+        <label>max frames<input class="trim-input" placeholder="all"></label>
+      </div>
+    </div>
+    <div class="action-row">
+      <span class="btn">cancel</span>
+      <span class="btn filled">extract &amp; open</span>
+    </div>
+  </div>
+  <p class="note">Selecting a plain folder instead of a video skips the trim form and the
+    action reads just "open" — the same panel handles both of today's two entry points
+    (browse a folder / browse a video) so there's exactly one way in, not two.</p>
+</section>
+
+<section>
+  <h2><span class="status later">later</span> The Library Gallery</h2>
+  <p class="note" style="margin-top:0 0 14px;">Populated only from saved outputs
+    (<code>pack</code>/<code>animate</code> saves, via the existing <code>on_save</code> hook)
+    — never a disk scan. Sortable by date saved, name/label, dimensions/frame count, and
+    format/file size; filterable by format and a free-text search over label/filename.</p>
+
+  <div class="frame-mock">
+    <div class="lib-toolbar">
+      <span class="field">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>
+        sort <select><option>date saved</option><option>name</option><option>dimensions / frame count</option><option>format / size</option></select>
+      </span>
+      <span class="field">format <select><option>all</option><option>sheet</option><option>gif</option><option>apng</option><option>webp</option></select></span>
+      <span class="grow"></span>
+      <span class="field">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input placeholder="search…">
+      </span>
+    </div>
+    <div class="gallery-grid">
+      <div class="gallery-tile">
+        <div class="thumb"><span class="kind-badge">sheet</span>[thumb]</div>
+        <div class="cap"><div class="name">walk-cycle</div><div class="meta"><span>512×256</span><span>40 KB</span></div><div class="meta"><span>24 sprites</span><span>Sep 14</span></div></div>
+      </div>
+      <div class="gallery-tile">
+        <div class="thumb"><span class="kind-badge">gif</span>[thumb]</div>
+        <div class="cap"><div class="name">jump</div><div class="meta"><span>64×64</span><span>120 KB</span></div><div class="meta"><span>12 frames</span><span>Sep 15</span></div></div>
+      </div>
+      <div class="gallery-tile">
+        <div class="thumb"><span class="kind-badge">webp</span>[thumb]</div>
+        <div class="cap"><div class="name">idle-blink</div><div class="meta"><span>96×96</span><span>88 KB</span></div><div class="meta"><span>8 frames</span><span>Sep 15</span></div></div>
+      </div>
+      <div class="gallery-tile missing">
+        <div class="thumb"><span class="kind-badge">sheet</span>[missing]</div>
+        <div class="cap"><div class="name">run (deleted)</div><div class="meta"><span>1024×512</span><span>96 KB</span></div><div class="meta"><span>32 sprites</span><span>Sep 12</span></div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">A tile whose file no longer exists on disk (checked live per request, never
+    baked into the stored index) renders muted with a "missing" badge — the index entry stays
+    until explicitly removed, it just stops claiming the file is there.</p>
+</section>
+
+<section>
+  <h2><span class="status later">later</span> The Library Preview Panel</h2>
+  <p class="note" style="margin-top:0 0 14px;">Clicking a tile opens a preview, not an
+    immediate jump into the pipeline — a native <code>&lt;img&gt;</code> plays gif/apng/webp
+    without any custom playback code. "Open project" is a separate, explicit action.</p>
+
+  <div class="preview-mock">
+    <div class="head">jump.gif
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </div>
+    <div class="art">[ animated preview ]</div>
+    <div class="meta-table">
+      <div class="row"><span>format</span><span>gif</span></div>
+      <div class="row"><span>size</span><span>64×64</span></div>
+      <div class="row"><span>frames</span><span>12</span></div>
+      <div class="row"><span>file size</span><span>120 KB</span></div>
+      <div class="row"><span>saved</span><span>2026-09-15 14:02</span></div>
+      <div class="row"><span>project</span><span>jump</span></div>
+    </div>
+    <div class="foot">
+      <span class="btn">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-right:4px;"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        remove
+      </span>
+      <span class="btn filled">
+        open project
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px;margin-left:4px;"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+      </span>
+    </div>
+  </div>
+  <p class="note">"Open project" resolves the entry's source project (adding it back to
+    <code>projects.json</code> first if it isn't already known — e.g. a CLI-run save) and lands
+    on Workflow at the stage that produced it: pack for a sheet, animate for an animation.</p>
+</section>
+
+</body>
+</html>

@@ -2,10 +2,10 @@
 
 What sprite-workbench must do, and the rules it must keep, stated so the
 module could be built from this document alone. The README is the tour;
-this is the contract. The three sibling tools — frame-picker,
-sprite-packer, animation-builder — are assumed to exist and to be
-importable; their libraries are the engine, and this module is a consumer
-of them and nothing more.
+this is the contract. The four sibling tools — frame-extractor,
+frame-picker, sprite-packer, animation-builder — are assumed to exist and
+to be importable; their libraries are the engine, and this module is a
+consumer of them and nothing more.
 
 ## Purpose and role
 
@@ -17,9 +17,10 @@ result drawn on screen.
 It is the one project in the repository that depends on the others: the
 three sibling tools are mounted as editable uv path sources, stay
 standalone, and know nothing about it. What the workbench adds is the
-looking — a folder measured once and regrouped while you watch, a sheet
-recomposed for every layout setting, an animation played at its computed
-timings before anything is encoded. Saves add no semantics: every Save
+looking — a video turned into frames without leaving the browser, a folder
+measured once and regrouped while you watch, a sheet recomposed for every
+layout setting, an animation played at its computed timings before
+anything is encoded. Saves add no semantics: every Save
 writes exactly what the command line would have, the same files under the
 same names, the same manifests, byte for byte.
 
@@ -32,9 +33,10 @@ makes.
 Hatchling build, console script `sprite-workbench =
 sprite_workbench.cli:main`, Python 3.11, `[tool.uv] native-tls = true`
 (kept, with its comment: the machine sits behind a TLS-inspecting proxy).
-The path sources point at `../frame-picker`, `../sprite-packer` and
-`../animation-builder`, all editable. No other cross-dependency is
-wanted, and the siblings must never import this package.
+The path sources point at `../frame-extractor`, `../frame-picker`,
+`../sprite-packer` and `../animation-builder`, all editable. No other
+cross-dependency is wanted, and the siblings must never import this
+package.
 
 ```
 src/sprite_workbench/
@@ -44,18 +46,20 @@ src/sprite_workbench/
   pack.py         the pack stage, plus the parsing animate reuses
   animate.py      the animate stage
   thumbs.py       the JPEG thumbnails pick's grid and animate's strip share
-  server.py       the localhost HTTP server
+  server.py       the localhost HTTP server, plus the open-folder Registry and video extraction
+  library.py      the persisted library.json: load, save, add an entry
   cli.py          argument parsing, progress, save reporting
-  ui/static/      the page: index.html, app.js, stages/, components, vendor/
+  ui/static/      the page: index.html, app.js, sidebar.js, stages/, components, vendor/
 ```
 
 The sibling-library surface each stage is allowed to touch:
 
-| stage  | imports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| pick   | `frame_picker.images.find_images`; `frame_picker.metrics` (`FrameStats`, `stats_for`); `frame_picker.pick` (`PICKS`, `Pick`, `group_frames`, `picks_from_runs`, `uniqueness_from_flags`, `write_selected`); `frame_picker.unique` (`DEFAULT_THRESHOLD`, `DEFAULT_SCENE_THRESHOLD`, `Uniqueness`)                                                                                                                                                                                                                                                                      |
-| pack   | `sprite_packer` (`Source`, `build_atlas`, `compose`, `find_images`, `load`, `pack`, `write_sheet`); `sprite_packer.layout.DEFAULT_MAX_WIDTH`                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| animate | `animation_builder` (`find_images`, `frame_durations`, `parse_durations`, `parse_hold`, `parse_repeat`, `quantize_gif`, `repeat_counts`, `target_size`, `write_animation`); `animation_builder.animate` (`DEFAULT_COLORS`, `DEFAULT_QUALITY`, `FORMATS`, `WEBP_MAX_SIDE`); `animation_builder.frames.RESAMPLES`                                                                                                                                                                                                                                                                                     |
+| stage   | imports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| extract | `frame_extractor.extract.write_frames` — called directly from `server.py`/`cli.py`, no stage object of its own                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| pick    | `frame_picker.images.find_images`; `frame_picker.metrics` (`FrameStats`, `stats_for`); `frame_picker.pick` (`PICKS`, `Pick`, `group_frames`, `picks_from_runs`, `uniqueness_from_flags`, `write_selected`); `frame_picker.unique` (`DEFAULT_THRESHOLD`, `DEFAULT_SCENE_THRESHOLD`, `Uniqueness`)                                                                                                                                                                                                                                        |
+| pack    | `sprite_packer` (`Source`, `build_atlas`, `compose`, `find_images`, `load`, `pack`, `write_sheet`); `sprite_packer.layout.DEFAULT_MAX_WIDTH`                                                                                                                                                                                                                                                                                                                                                                                              |
+| animate | `animation_builder` (`find_images`, `frame_durations`, `parse_durations`, `parse_hold`, `parse_repeat`, `quantize_gif`, `repeat_counts`, `target_size`, `write_animation`); `animation_builder.animate` (`DEFAULT_COLORS`, `DEFAULT_QUALITY`, `FORMATS`, `WEBP_MAX_SIDE`); `animation_builder.frames.RESAMPLES`                                                                                                                                                                                                                         |
 
 The library comes first and the page sits on top: `cli.py` parses
 arguments and reports, holding no logic of its own, and the module stays
@@ -229,6 +233,20 @@ writes the manifest beside the file. An existing output is a
 for apng, `.webp` — is what names the output before the format is even
 validated for saving.
 
+## Extracting frames from a video
+
+There is no `ExtractStage` object and no place in `chain.py` that knows
+about video — extraction is a one-shot write, not a live re-preview cycle
+like pick, pack or animate, so it is just a function call from `server.py`
+and `cli.py`: `frame_extractor.extract.write_frames(video, output_dir,
+start=, end=, max_frames=)`. It decodes with PyAV (no external `ffmpeg`
+binary needed), writes `frame_{index:06d}_t{time_s:.3f}s.png` files plus a
+`manifest.json` beside them — filenames that already sort correctly under
+`natural`, the chain's default order — and hands the resulting folder path
+back to whoever asked, to be opened like any other. Extracting into a
+non-empty output folder is refused (409 over HTTP, exit 2 on the command
+line) unless forced, the same refusal every write in the chain makes.
+
 ## The HTTP interface
 
 A stdlib `ThreadingHTTPServer` (daemon threads) bound to `127.0.0.1`
@@ -238,47 +256,72 @@ vendored), frames are served by their position in the folder rather than
 by path, and static paths are never URL-decoded and must resolve inside
 the static folder — there is no route from a URL to an arbitrary file.
 
+The server holds a `Registry` of every folder opened this session
+(`dict[id, Workbench]`) plus which one is active; every stage route below
+answers for whichever folder is active, moved by `POST /library/open`.
+Building a `Workbench` does real work — it scans and hashes every frame —
+so a folder is only ever built the first time it's opened, then kept
+alive for the rest of the process; opening it again is instant. If
+nothing is open yet (the server was started with no folder and none has
+been opened), every stage route answers `409 {"error": "no folder
+open"}` instead of touching a workbench. See `spec/navbar-and-library.html`
+for the fuller picture, including the still-to-come sidebar UI.
+
 GET:
 
 | route                    | answers                                          |
 | ------------------------ | ------------------------------------------------ |
 | `/`, static assets       | the page and its files, correct content types    |
-| `/state.json`            | `workbench.state()`                              |
+| `/state.json`            | `workbench.state()` for the active folder        |
 | `/pick/frames.json`      | the pick payload                                 |
 | `/pick/thumb/<i>?w=N`    | a JPEG thumbnail, cacheable (max-age 3600)       |
 | `/pick/frame/<i>`        | the full frame, cacheable                        |
 | `/animate/frame/<i>`     | the full frame, cacheable                        |
 | `/animate/thumb/<i>?w=N` | a JPEG thumbnail, cacheable (max-age 3600)       |
+| `/library.json`          | the persisted library's entries, tagged `is_open`/`is_active` |
+| `/browse?path=<p>`       | `<p>`'s immediate subdirectories and video files, each tagged `kind: "dir"`/`"video"`; omit `path` for drive letters (Windows) or the home folder |
 
 POST, with a JSON object body (anything else is a 400):
 
-| route            | does                                                          |
-| ---------------- | ------------------------------------------------------------- |
-| `/pick/group`    | regroup under the six knobs (all required) → new payload       |
-| `/pick/save`     | `{"indices": [...]}`, non-empty → picks written, chain re-aimed |
-| `/pack/layout`   | the atlas geometry for the knobs                               |
-| `/pack/preview`  | the composed sheet as a PNG body                               |
-| `/pack/save`     | sheet and atlas written                                        |
-| `/animate/plan`  | the plan                                                       |
-| `/animate/save`  | the animation encoded and written                              |
-| `/quit`          | shuts the server down, from a worker thread                    |
+| route             | does                                                          |
+| ----------------- | ------------------------------------------------------------- |
+| `/pick/group`     | regroup under the six knobs (all required) → new payload       |
+| `/pick/save`      | `{"indices": [...]}`, non-empty → picks written, chain re-aimed |
+| `/pack/layout`    | the atlas geometry for the knobs                               |
+| `/pack/preview`   | the composed sheet as a PNG body                               |
+| `/pack/save`      | sheet and atlas written                                        |
+| `/animate/plan`   | the plan                                                       |
+| `/animate/save`   | the animation encoded and written                              |
+| `/library/add`    | `{"path", "output_root"?, "label"?}` → added to `library.json`, not yet scanned |
+| `/library/open`   | `{"id"}` → lazily builds and activates that folder's `Workbench`, returns its state |
+| `/library/remove` | `{"id"}` → dropped from `library.json`, and closed if it was open |
+| `/extract`        | `{"video", "output"?, "start"?, "end"?, "max_frames"?, "force"?}` → frames and a manifest written to `output` (default `<video folder>/frames/<video name>/`), `{"output", "frames_extracted"}` back |
+| `/quit`           | shuts the server down, from a worker thread                    |
 
-Errors are JSON, `{"error": message}`: 400 for a malformed body or a knob
-the library refuses, 404 for an unknown route or a frame index that is
-not there, 409 for a refused overwrite, 500 for the disk's own
-complaints. Frames do not change under a running session, so frame and
-thumbnail responses carry `Cache-Control: max-age=3600`. The request log
-is dropped — it would bury the few lines that matter.
+Errors are JSON, `{"error": message}`: 400 for a malformed body, a knob
+the library refuses, or a library path that isn't a directory; 404 for
+an unknown route, an unknown library id, or a frame index that is not
+there; 409 for a refused overwrite or a stage route with no folder open;
+500 for the disk's own complaints. Frames do not change under a running
+session, so frame and thumbnail responses carry `Cache-Control:
+max-age=3600`. The request log is dropped — it would bury the few lines
+that matter.
 
-`workbench_server(workbench, *, port=0, on_save=None)` hands back the
-server bound but unstarted, `server_address[1]` holding the port it got,
-for embedding and testing. `serve_workbench(workbench, *, port=0,
-open_browser=True, start_stage="pick", on_save=None)` validates the
-start stage, prints the serving line on stderr (`serving N frames from
-<folder> at <url> (Ctrl+C to stop)`), opens the browser unless asked not
-to, and serves until Ctrl+C or a POST `/quit`, closing the server either
-way. `on_save(stage, manifest, output)` fires after every successful
-save.
+`workbench_server(workbench=None, *, port=0, on_save=None,
+library_path=None)` hands back the server bound but unstarted,
+`server_address[1]` holding the port it got, for embedding and testing.
+A `workbench` given here is opened directly (bootstrapped into the
+registry without touching `library.json`); omit it to start with nothing
+open. `library_path` defaults to a user-config-dir `library.json`
+(`library.default_path()` — `%APPDATA%/sprite-workbench/library.json` on
+Windows, the platform's usual config dir elsewhere). `serve_workbench(workbench=None,
+*, port=0, open_browser=True, start_stage="pick", on_save=None,
+library_path=None)` validates the start stage, prints the serving line
+on stderr (`serving N frames from <folder> at <url> (Ctrl+C to stop)`,
+or just the URL if nothing was opened directly), opens the browser
+unless asked not to, and serves until Ctrl+C or a POST `/quit`, closing
+the server either way. `on_save(stage, manifest, output)` fires after
+every successful save.
 
 ## The command line
 
@@ -286,21 +329,28 @@ save.
 `RawDescriptionHelpFormatter` and a lowercase-prose epilog ending in
 `examples`, per the repo's conventions.
 
-| flag              | default    |                                                |
-| ----------------- | ---------- | ---------------------------------------------- |
-| `input`           | —          | the folder of frames                           |
-| `-o, --output`    | `out/`     | folder the chain writes into                   |
-| `--stage`         | `pick`     | opening page: `pick`, `pack` or `animate`      |
-| `--port`          | `0`        | port to serve on; `0` takes a free one         |
-| `--no-browser`    | off        | do not open a browser                          |
-| `-r, --recursive` | off        | also read subfolders                           |
-| `--sort`          | `natural`  | `natural`, `name`, `mtime` or `none`           |
-| `--force`         | off        | let the stages write over earlier output       |
+| flag                | default    |                                                |
+| ------------------- | ---------- | ---------------------------------------------- |
+| `input`             | none       | a folder of frames, or a video to extract them from first, optional — omitted, the server starts with nothing open, ready for `/library/open` |
+| `-o, --output`      | `out/`     | folder the chain writes into; for a video `input`, where the extracted frames land instead (default `<video folder>/frames/<video name>/`) |
+| `--stage`           | `pick`     | opening page: `pick`, `pack` or `animate`      |
+| `--port`            | `0`        | port to serve on; `0` takes a free one         |
+| `--no-browser`      | off        | do not open a browser                          |
+| `-r, --recursive`   | off        | also read subfolders                           |
+| `--sort`            | `natural`  | `natural`, `name`, `mtime` or `none`           |
+| `--force`           | off        | let the stages write over earlier output — and a video `input`'s own non-empty extraction folder |
+| `--start`           | none       | video `input` only: skip to this time, in seconds |
+| `--end`             | none       | video `input` only: stop at this time, in seconds |
+| `--max-frames`      | none       | video `input` only: stop after extracting this many frames |
 
-Exit 2 for a missing input directory or a port outside 0–65535; exit 1
-when the workbench could not be built (any read failure, reported as
-`error: {message}`) or the server failed with an `OSError`; exit 0 on a
-clean stop.
+Exit 2 for an `input` given but not a directory or recognized video file,
+`--start`/`--end`/`--max-frames` given without a video `input`, or a port
+outside 0–65535; exit 1 when extraction or the workbench failed to build
+(any read/decode failure, reported as `error: {message}`) or the server
+failed with an `OSError`; exit 0 on a clean stop. A folder opened this way
+is never written to `library.json` — the command line's own trust in its
+argument doesn't extend to silently persisting it somewhere else, and the
+same holds for a folder a video was just extracted into.
 
 Progress goes to stderr, only when it is a tty, as one line throttled to
 every 0.25s: `measured N frames, M runs`. Each save is then reported on
@@ -322,10 +372,32 @@ time. Native ES modules are served as-is; an import map in `index.html`
 is the only wiring. `.js` is served as `text/javascript`, the MIME type
 native modules require.
 
-One page, three tabs — pick, pack, animate — with `?stage=` picking the
-opening tab. `/state.json` is re-fetched after every save, so the tabs
-re-aim at the folders the chain now reads. When no stage holds frames,
-the page says so plainly.
+One page, one collapsible left sidebar (`ui/static/sidebar.js`) holding the
+library and the three stage tabs — pick, pack, animate — with `?stage=`
+picking the opening tab. The sidebar's collapse state persists in
+`localStorage` the same way the theme does. `/state.json` and
+`/library.json` are both re-fetched after every save, so the tabs and the
+library list re-aim at whatever the chain now reads. When nothing is open
+at all (the server started with no folder and none has been opened yet),
+the page says so plainly and shows only the library; when a folder is open
+but no stage holds frames, it says that instead.
+
+The library section lists every persisted entry (`GET /library.json`),
+clicking one calls `POST /library/open` and swaps the active folder without
+a reload; an "open a folder" button opens a `BrowseDialog` (also in
+`sidebar.js`) backed by `GET /browse`, letting the user click through
+directories or paste a path, then add-and-open it in one step. The same
+dialog also lists video files it comes across; picking one instead reveals
+optional start/end/max-frames fields and an "extract & open" action that
+calls `POST /extract` and then adds-and-opens the resulting frame folder
+exactly like a browsed one. Removing an entry (`POST /library/remove`)
+only drops it from the list — it never touches files on disk.
+
+The app bar carries an app mark next to the title and a sun/moon icon next
+to the theme switch (`ui/static/icons.js`, hand-copied from Lucide,
+ISC-licensed) — every icon draws in `currentColor` so it inherits whatever
+text color its button or label already has, needing no theme-specific
+styling of its own. See `spec/navbar-and-library.html` for the icon set.
 
 - **pick** — every frame a thumbnail with its run as a `#group size`
   badge and its sharpness; the frame each run would give up is marked.
@@ -368,7 +440,8 @@ Errors and refused saves show as a banner, not a silent failure.
 
 `uv run pytest` from the project folder. One test module per source
 module; inputs drawn in code — three shots of noise, mismatched sizes
-where a refusal is wanted — so there are no fixtures and no network.
+where a refusal is wanted, a tiny silent mp4 encoded on the fly for
+extraction — so there are no checked-in fixture files and no network.
 
 - Each stage is checked on its arithmetic: regrouping from held stats,
   atlas geometry, the timing plan including gif rounding and the
