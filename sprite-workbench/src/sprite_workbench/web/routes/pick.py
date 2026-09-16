@@ -1,0 +1,92 @@
+"""The pick stage's endpoints: the folder's frames, and saving a selection."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, model_validator
+
+from ...chain import Workbench
+from ...services.saves import SaveFlow
+from ..deps import get_save_flow, get_workbench
+from ..wire import CONTENT_TYPES, FRAME_CACHE
+
+router = APIRouter()
+
+KNOBS = ("unique", "threshold", "compare", "scenes", "scene_threshold", "pick")
+
+
+class RegroupBody(BaseModel):
+    """The pick stage's knobs, all of which must arrive together."""
+
+    unique: bool | None = None
+    threshold: float | None = None
+    compare: str | None = None
+    scenes: bool | None = None
+    scene_threshold: float | None = None
+    pick: str | None = None
+
+    @model_validator(mode="after")
+    def _every_knob_must_be_there(self) -> RegroupBody:
+        for name in KNOBS:
+            if getattr(self, name) is None:
+                raise ValueError(f"missing knob: {name}")
+        return self
+
+    def knobs(self) -> dict:
+        return {name: getattr(self, name) for name in KNOBS}
+
+
+class PickSaveBody(BaseModel):
+    indices: list[int] | None = None
+
+    @model_validator(mode="after")
+    def _something_must_be_selected(self) -> PickSaveBody:
+        if not self.indices:
+            raise ValueError("nothing is selected")
+        return self
+
+    @property
+    def selected(self) -> list[int]:
+        return self.indices or []
+
+
+@router.get("/pick/frames.json")
+def frames(workbench: Workbench = Depends(get_workbench)) -> dict:
+    return workbench.pick.payload()
+
+
+@router.get("/pick/thumb/{index}")
+def thumb(
+    index: int,
+    w: int = Query(default=320),
+    workbench: Workbench = Depends(get_workbench),
+) -> Response:
+    body = workbench.pick.thumbnail(index, w)
+    return Response(body, media_type="image/jpeg", headers={"Cache-Control": FRAME_CACHE})
+
+
+@router.get("/pick/frame/{index}")
+def frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response:
+    try:
+        body, suffix = workbench.pick.frame_bytes(index)
+    except OSError:
+        # The scan saw it once; the file has gone since.
+        return JSONResponse({"error": "no such frame"}, status_code=404)
+    content_type = CONTENT_TYPES.get(suffix, "application/octet-stream")
+    return Response(body, media_type=content_type, headers={"Cache-Control": FRAME_CACHE})
+
+
+@router.post("/pick/group")
+def group(body: RegroupBody, workbench: Workbench = Depends(get_workbench)) -> dict:
+    workbench.pick.regroup(**body.knobs())
+    return workbench.pick.payload()
+
+
+@router.post("/pick/save")
+def save(
+    body: PickSaveBody,
+    workbench: Workbench = Depends(get_workbench),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    return flow.pick(workbench, body.selected)

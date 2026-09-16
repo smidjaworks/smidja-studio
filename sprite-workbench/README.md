@@ -92,9 +92,12 @@ The library comes first and the page sits on top:
   instead.
 - `thumbs.py` shrinks frames into the JPEG thumbnails pick's grid and
   animate's sequence strip share.
-- `server.py` is a stdlib `http.server` on `127.0.0.1`. Nothing leaves the
-  machine: no external assets, and frames are served by their position in
-  the folder rather than by path.
+- `server.py` only binds, serves and stops. The answering is `web/` — one
+  module of routes per surface, on FastAPI and pydantic bodies — over
+  `services/`: the Registry, the gallery, video extraction, the thumbnail
+  cache and the save flows. uvicorn serves it on `127.0.0.1`, and nothing
+  leaves the machine: no external assets, and frames are served by their
+  position in the folder rather than by path.
 
 The page itself is [Preact](https://preactjs.com) with
 [htm](https://github.com/developit/htm), vendored under

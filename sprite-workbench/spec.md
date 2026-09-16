@@ -46,8 +46,13 @@ src/sprite_workbench/
   pack.py         the pack stage, plus the parsing animate reuses
   animate.py      the animate stage
   thumbs.py       the JPEG thumbnails pick's grid and animate's strip share
-  server.py       the localhost HTTP server, plus the open-folder Registry and video extraction
-  library.py      the persisted library.json: load, save, add an entry
+  server.py       binds, serves and stops: a uvicorn server behind the old
+                  workbench_server/serve_workbench front
+  web/            the routes, one module per surface, on FastAPI
+  services/       the work the routes call: registry, gallery, extraction,
+                  the thumbnail cache, the save flows
+  projects.py     the persisted projects.json: load, save, add an entry
+  gallery.py      the persisted gallery.json: load, save, record a save
   cli.py          argument parsing, progress, save reporting
   ui/static/      the page: index.html, app.js, sidebar.js, stages/, components, vendor/
 ```
@@ -56,7 +61,7 @@ The sibling-library surface each stage is allowed to touch:
 
 | stage   | imports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| extract | `frame_extractor.extract.write_frames` — called directly from `server.py`/`cli.py`, no stage object of its own                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| extract | `frame_extractor.extract.write_frames` — called from `services/extraction.py`/`cli.py`, no stage object of its own                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | pick    | `frame_picker.images.find_images`; `frame_picker.metrics` (`FrameStats`, `stats_for`); `frame_picker.pick` (`PICKS`, `Pick`, `group_frames`, `picks_from_runs`, `uniqueness_from_flags`, `write_selected`); `frame_picker.unique` (`DEFAULT_THRESHOLD`, `DEFAULT_SCENE_THRESHOLD`, `Uniqueness`)                                                                                                                                                                                                                                        |
 | pack    | `sprite_packer` (`Source`, `build_atlas`, `compose`, `find_images`, `load`, `pack`, `write_sheet`); `sprite_packer.layout.DEFAULT_MAX_WIDTH`                                                                                                                                                                                                                                                                                                                                                                                              |
 | animate | `animation_builder` (`find_images`, `frame_durations`, `parse_durations`, `parse_hold`, `parse_repeat`, `quantize_gif`, `repeat_counts`, `target_size`, `write_animation`); `animation_builder.animate` (`DEFAULT_COLORS`, `DEFAULT_QUALITY`, `FORMATS`, `WEBP_MAX_SIDE`); `animation_builder.frames.RESAMPLES`                                                                                                                                                                                                                         |
@@ -249,8 +254,12 @@ line) unless forced, the same refusal every write in the chain makes.
 
 ## The HTTP interface
 
-A stdlib `ThreadingHTTPServer` (daemon threads) bound to `127.0.0.1`
-only; port 0 asks the machine for a free one. Nothing leaves the
+A FastAPI application served by uvicorn, bound to `127.0.0.1`
+only; port 0 asks the machine for a free one. `server.py` owns the
+socket — bound and ready before anything is served, stoppable by
+`POST /quit` and Ctrl+C — and every route is a plain `def`, answered
+from a worker thread exactly as the stdlib threads before it were.
+Nothing leaves the
 machine: the page carries no external assets (the UI library is
 vendored), frames are served by their position in the folder rather than
 by path, and static paths are never URL-decoded and must resolve inside
