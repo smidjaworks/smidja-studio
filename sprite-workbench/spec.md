@@ -57,7 +57,7 @@ src/sprite_workbench/
   projects.py     the persisted projects.json: load, save, add an entry
   gallery.py      the persisted gallery.json: load, save, record a save
   cli.py          argument parsing, progress, save reporting
-  ui/static/      the page: index.html, app.js, sidebar.js, stages/, components, vendor/
+  ui/static/      the page: index.html, app.js, chrome.js, stages/, components, vendor/
 ```
 
 The sibling-library surface each stage is allowed to touch:
@@ -326,8 +326,8 @@ so a folder is only ever built the first time it's opened, then kept
 alive for the rest of the process; opening it again is instant. If
 nothing is open yet (the server was started with no folder and none has
 been opened), every stage route answers `409 {"error": "no folder
-open"}` instead of touching a workbench. See `spec/navbar-and-library.html`
-for the fuller picture, including the still-to-come sidebar UI.
+open"}` instead of touching a workbench. See `spec/new_partial_design.html`
+for the page that sits on top of this.
 
 GET:
 
@@ -442,34 +442,42 @@ time. Native ES modules are served as-is; an import map in `index.html`
 is the only wiring. `.js` is served as `text/javascript`, the MIME type
 native modules require.
 
-One page, one collapsible left sidebar (`ui/static/sidebar.js`): a nav
-list of collapsible groups — workflow, whose children are the stage rows
-extract, pick, process, pack, animate; projects, whose children are the
-known folders; and library, a plain row — with `?stage=` picking the
-opening stage. The sidebar's collapse state and each group's fold persist
-in `localStorage` the same way the theme does. `/state.json` and
-`/library.json` are both re-fetched after every save, so the tabs and the
-library list re-aim at whatever the chain now reads. When nothing is open
-at all (the server started with no folder and none has been opened yet),
-the page says so plainly and shows only the library; when a folder is open
-but no stage holds frames, it says that instead.
+One page, laid out as `spec/new_partial_design.html` draws it
+(`ui/static/chrome.js` holds the pieces): a 44px title bar with the app
+mark, the name, the open folder and the theme switch; under it a strip of
+project tabs — one per persisted entry (`GET /projects.json`), a "+" that
+opens a "new project" tab on the extract step, and a "library" button
+apart at the right end that swaps the whole view; and, for the project
+being looked at, a horizontal stepper walking the chain — extract, pick,
+process, pack, animate — as numbered steps joined by hairlines. The
+current step is filled; a step that has left evidence on disk (frames
+extracted, picks saved, cutouts saved — read off `/state.json`, which
+says which folder each later stage reads) shows a check instead of its
+number. Each project keeps its own place in the chain for the session;
+`?stage=` picks the opening step, `?view=library` opens the library and
+`?view=new` opens a "new project" tab.
+The theme persists in `localStorage`. `/state.json` and `/projects.json`
+are both re-fetched after every save, so the stepper and the tabs re-aim
+at whatever the chain now reads. When nothing is open at all (the server
+started with no folder and none has been opened yet), the page says so and
+offers to open a project; when a folder is open but no stage holds frames,
+it says that instead. A folder opened from the command line, which has no
+entry of its own, shows as a tab under its folder name.
 
-The library section lists every persisted entry (`GET /library.json`),
-clicking one calls `POST /library/open` and swaps the active folder without
-a reload; an "open a folder" button opens a `BrowseDialog` (also in
-`sidebar.js`) backed by `GET /browse`, letting the user click through
-directories or paste a path, then add-and-open it in one step. The same
-dialog also lists video files it comes across; picking one instead reveals
+Clicking a project tab calls `POST /projects/open` and swaps the active
+folder without a reload; its × (`POST /projects/remove`) only drops it from
+the list — it never touches files on disk. The extract step of a new
+project is a folder browser backed by `GET /browse`, in two modes: "from
+video" lists directories and video files, and picking a video reveals
 optional start/end/max-frames fields and an "extract & open" action that
-calls `POST /extract` and then adds-and-opens the resulting frame folder
-exactly like a browsed one. Removing an entry (`POST /library/remove`)
-only drops it from the list — it never touches files on disk.
+calls `POST /extract` then adds-and-opens the resulting frame folder; "open
+folder" lists directories only and adds-and-opens the one browsed to. For
+a project already open, the extract step just shows where its frames came
+from.
 
-The app bar carries an app mark next to the title and a sun/moon icon next
-to the theme switch (`ui/static/icons.js`, hand-copied from Lucide,
-ISC-licensed) — every icon draws in `currentColor` so it inherits whatever
-text color its button or label already has, needing no theme-specific
-styling of its own. See `spec/navbar-and-library.html` for the icon set.
+Icons (`ui/static/icons.js`) are hand-copied from Lucide, ISC-licensed —
+every icon draws in `currentColor` so it inherits whatever text color its
+button or label already has, needing no theme-specific styling of its own.
 
 - **pick** — every frame a thumbnail with its run as a `#group size`
   badge and its sharpness; the frame each run would give up is marked.

@@ -1,31 +1,34 @@
 "use strict";
 
-// The workbench page: the chain state from the server, one stage at a time.
+// The workbench page: projects as tabs across the top, the chain as a
+// horizontal stepper under them, one stage at a time below that, and the
+// library as a view of its own beside the tabs.
 
 import { render } from "./vendor/preact.module.js";
 import { useEffect, useState } from "./vendor/hooks.module.js";
 import { folderName, html } from "./html.js";
 import { getJson, postJson } from "./api.js";
-import { Switch, useBanner } from "./components.js";
-import { IconLayers, IconMoon, IconSun } from "./icons.js";
+import { useBanner } from "./components.js";
+import { ProjectTabs, STEPS, Stepper, TitleBar } from "./chrome.js";
 import { LibraryPage } from "./library.js";
-import { Sidebar } from "./sidebar.js";
-import { ExtractStage } from "./stages/extract.js";
+import { ExtractStage, SourceStage } from "./stages/extract.js";
 import { PickStage } from "./stages/pick.js";
 import { ProcessStage } from "./stages/process.js";
 import { PackStage } from "./stages/pack.js";
 import { AnimateStage } from "./stages/animate.js";
 
 const PAGES = {
-  extract: ExtractStage,
   pick: PickStage,
   process: ProcessStage,
   pack: PackStage,
   animate: AnimateStage,
 };
-const VIEWS = ["workflow", "library"];
+const STEP_NAMES = STEPS.map((step) => step.name);
 const THEME_KEY = "sprite-workbench:theme";
-const SIDEBAR_KEY = "sprite-workbench:sidebar";
+// A folder opened straight from the command line has no projects.json
+// entry; the registry knows it under this id.
+const CLI_ID = "cli";
+const DRAFT_ID = "draft";
 
 // index.html sets data-theme on <html> before the page paints, so the
 // initial read here just picks up what's already there.
@@ -46,45 +49,34 @@ function useTheme() {
   return [theme, toggle];
 }
 
-function useSidebarCollapsed() {
-  const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem(SIDEBAR_KEY) === "1";
-    } catch (error) {
-      return false;
-    }
-  });
-  const toggle = () => {
-    setCollapsed((was) => {
-      const next = !was;
-      try {
-        localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0");
-      } catch (error) {
-        /* storage can be blocked; the toggle still applies for this load */
-      }
-      return next;
-    });
-  };
-  return [collapsed, toggle];
+// Which steps have left something on disk, read off the chain: process
+// reads the picked folder once picks are saved, pack reads the cutouts
+// once those are. Extract is done for any project that is open at all.
+function doneSteps(state) {
+  const done = new Set(["extract"]);
+  if (!state) return done;
+  if (state.stages.process.input !== state.input) done.add("pick");
+  if (state.stages.pack.input !== state.stages.process.input) done.add("process");
+  return done;
 }
 
 function App() {
   const [state, setState] = useState(null);
   // Distinct from `state` so "no folder open yet" never gets mistaken for
-  // "still loading" -- the server can now legitimately have nothing active.
+  // "still loading" -- the server can legitimately have nothing active.
   const [hasFolder, setHasFolder] = useState(null);
   const [entries, setEntries] = useState([]);
   const [theme, toggleTheme] = useTheme();
-  const [sidebarCollapsed, toggleSidebar] = useSidebarCollapsed();
   const [showBanner, banner] = useBanner();
-  const [view, setView] = useState(() => {
-    const asked = new URLSearchParams(location.search).get("view");
-    return VIEWS.includes(asked) ? asked : "workflow";
-  });
-  const [stage, setStage] = useState(() => {
-    const asked = new URLSearchParams(location.search).get("stage");
-    return asked in PAGES ? asked : "extract";
-  });
+  const askedView = new URLSearchParams(location.search).get("view");
+  const [view, setView] = useState(() => (askedView === "library" ? "library" : "project"));
+  // The "new project" tab: it exists once + is pressed (or ?view=new asked
+  // for it), and it is the tab being looked at until a project tab is
+  // clicked or it is closed.
+  const [hasDraft, setHasDraft] = useState(askedView === "new");
+  const [draftActive, setDraftActive] = useState(askedView === "new");
+  // Each project keeps its own place in the chain, like the mockup.
+  const [stageByProject, setStageByProject] = useState({});
   // Bumped after a save, so the whole chain -- including which folder each
   // later stage now reads -- is re-fetched from the server.
   const [version, setVersion] = useState(0);
@@ -109,18 +101,35 @@ function App() {
   }, [version]);
 
   useEffect(() => {
-    if (state) document.title = "sprite-workbench - " + folderName(state.input);
+    document.title = state
+      ? "sprite-workbench - " + folderName(state.input)
+      : "sprite-workbench";
   }, [state]);
+
+  const listedActive = entries.find((entry) => entry.is_active)?.id ?? null;
+  const activeId = listedActive ?? (hasFolder === true ? CLI_ID : null);
+
+  const defaultStage = (() => {
+    const asked = new URLSearchParams(location.search).get("stage");
+    return STEP_NAMES.includes(asked) ? asked : "pick";
+  })();
+  const stage = stageByProject[activeId] ?? defaultStage;
+  const setStage = (id, name) =>
+    setStageByProject((map) => ({ ...map, [id]: name }));
+
+  function landOn(data, id, name) {
+    setState(data);
+    setHasFolder(true);
+    setHasDraft(false);
+    setDraftActive(false);
+    setView("project");
+    setStage(id, name);
+    refreshProjects();
+  }
 
   function openEntry(id) {
     postJson("/projects/open", { id })
-      .then((data) => {
-        setState(data);
-        setHasFolder(true);
-        setView("workflow");
-        setStage("pick");
-        refreshProjects();
-      })
+      .then((data) => landOn(data, id, stageByProject[id] ?? defaultStage))
       .catch((error) => showBanner(error.message, true));
   }
 
@@ -136,89 +145,129 @@ function App() {
       .catch((error) => showBanner(error.message, true));
   }
 
-  function onExtracted(data) {
-    setState(data);
-    setHasFolder(true);
-    setStage("pick");
-    refreshProjects();
+  function selectTab(id) {
+    setView("project");
+    if (id === DRAFT_ID) {
+      setDraftActive(true);
+      return;
+    }
+    setDraftActive(false);
+    if (id !== activeId) openEntry(id);
+  }
+
+  function closeTab(id) {
+    if (id === DRAFT_ID) {
+      setHasDraft(false);
+      setDraftActive(false);
+    } else {
+      removeEntry(id);
+    }
+  }
+
+  function addProject() {
+    setHasDraft(true);
+    setDraftActive(true);
+    setView("project");
   }
 
   function openProjectFromGallery(entry) {
-    const afterOpen = (data) => {
-      setState(data);
-      setHasFolder(true);
-      setStage(entry.kind === "sheet" ? "pack" : "animate");
-      setView("workflow");
-      refreshProjects();
-    };
+    const first = entry.kind === "sheet" ? "pack" : "animate";
     const open = entry.project_id
-      ? postJson("/projects/open", { id: entry.project_id })
+      ? postJson("/projects/open", { id: entry.project_id }).then((data) => [data, entry.project_id])
       : postJson("/projects/add", {
           path: entry.project_path,
           output_root: entry.project_output_root,
-        }).then((added) => postJson("/projects/open", { id: added.id }));
-    open.then(afterOpen).catch((error) => showBanner(error.message, true));
+        }).then((added) =>
+          postJson("/projects/open", { id: added.id }).then((data) => [data, added.id])
+        );
+    open
+      .then(([data, id]) => landOn(data, id, first))
+      .catch((error) => showBanner(error.message, true));
   }
 
-  const activeId = entries.find((entry) => entry.is_active)?.id ?? null;
-  const Page = PAGES[stage] || ExtractStage;
+  const tabs = entries.map((entry) => ({
+    id: entry.id,
+    label: entry.label,
+    path: entry.path,
+    closeTitle: "remove from projects",
+  }));
+  if (hasFolder === true && listedActive === null) {
+    tabs.unshift({
+      id: CLI_ID,
+      label: folderName(state.input),
+      path: state.input,
+      closeTitle: "close",
+    });
+  }
+  if (hasDraft) tabs.push({ id: DRAFT_ID, label: "new project", path: "" });
+
+  const showLibrary = view === "library";
+  const showDraft = !showLibrary && draftActive;
+  const showProject = !showLibrary && !draftActive && hasFolder === true;
+  const showEmpty = !showLibrary && !draftActive && hasFolder === false;
+  const activeTab = showLibrary ? null : draftActive ? DRAFT_ID : activeId;
+
+  const Page = PAGES[stage];
   const current = state ? state.stages[stage] : null;
   const any = current && (state.stages.pick.count || state.stages.pack.count);
 
-  return html`
-    <div class="shell">
-      <${Sidebar}
-        collapsed=${sidebarCollapsed}
-        onToggleCollapse=${toggleSidebar}
-        view=${view}
-        onView=${setView}
-        entries=${entries}
-        activeId=${activeId}
-        hasFolder=${hasFolder === true}
-        stage=${stage}
-        onStage=${setStage}
-        onOpenEntry=${openEntry}
-        onRemoveEntry=${removeEntry}
-        onAddProject=${() => {
-          setView("workflow");
-          setStage("extract");
-        }}
-      />
-      <div class="content">
-        <header class="app-bar">
-          <div class="row">
-            <span class="title"><${IconLayers} size=${18} />sprite-workbench</span>
-            ${view === "library"
-              ? html`<span class="subtitle">library</span>`
-              : hasFolder === true &&
-                html`<span class="subtitle" title=${state.input}>${state.input}</span>`}
-            <span class="grow"></span>
-            <${theme === "dark" ? IconMoon : IconSun} size=${16} />
-            <${Switch} label="dark" title="switch between dark and light"
-              checked=${theme === "dark"} onChange=${toggleTheme} />
-          </div>
-        </header>
-        <main>
-          ${view === "library"
-            ? html`<${LibraryPage} onOpenProject=${openProjectFromGallery} />`
-            : stage === "extract"
-            ? html`<${ExtractStage} onExtracted=${onExtracted} />`
-            : hasFolder === null
-            ? html`<div class="empty">loading…</div>`
-            : hasFolder === false
-            ? html`<div class="empty">nothing open — start from the extract tab</div>`
-            : any
-            ? html`<${Page}
-                key=${stage + ":" + current.input}
-                stage=${current}
-                onSaved=${() => setVersion((v) => v + 1)}
-              />`
-            : html`<div class="empty">no frames found in ${state.input}</div>`}
-        </main>
-      </div>
-      ${banner}
-    </div>
-  `;
+  return html`<div class="shell">
+    <${TitleBar}
+      subtitle=${showLibrary ? "library" : showProject ? state.input : ""}
+      theme=${theme}
+      onToggleTheme=${toggleTheme}
+    />
+    <${ProjectTabs}
+      tabs=${tabs}
+      activeId=${activeTab}
+      onSelect=${selectTab}
+      onClose=${closeTab}
+      onAdd=${addProject}
+      libraryOn=${showLibrary}
+      onLibrary=${() => setView("library")}
+    />
+    <main>
+      ${showLibrary
+        ? html`<${LibraryPage} onOpenProject=${openProjectFromGallery} />`
+        : showDraft
+        ? html`<div class="project">
+            <${Stepper}
+              active="extract"
+              done=${new Set()}
+              disabled=${new Set(STEP_NAMES.filter((name) => name !== "extract"))}
+              onStep=${() => {}}
+              trailing="new project"
+            />
+            <${ExtractStage} onExtracted=${(data, id) => landOn(data, id, "pick")} />
+          </div>`
+        : showProject
+        ? html`<div class="project">
+            <${Stepper}
+              active=${stage}
+              done=${doneSteps(state)}
+              disabled=${new Set()}
+              onStep=${(name) => setStage(activeId, name)}
+              trailing=${folderName(state.input)}
+            />
+            ${stage === "extract"
+              ? html`<${SourceStage} state=${state} onNewProject=${addProject} />`
+              : any
+              ? html`<${Page}
+                  key=${stage + ":" + current.input}
+                  stage=${current}
+                  onSaved=${() => setVersion((v) => v + 1)}
+                />`
+              : html`<div class="empty">no frames found in ${state.input}</div>`}
+          </div>`
+        : showEmpty
+        ? html`<div class="empty-state">
+            <div>no project open</div>
+            <button class="btn filled" onClick=${addProject}>open project</button>
+          </div>`
+        : html`<div class="empty">loading…</div>`}
+    </main>
+    ${banner}
+  </div>`;
 }
 
 render(html`<${App} />`, document.getElementById("app"));

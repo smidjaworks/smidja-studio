@@ -53,7 +53,7 @@ export function ProcessStage({ stage, onSaved }) {
   const [frames, setFrames] = useState([]);
   const [knobs, setKnobs] = useState(DEFAULTS);
   const [results, setResults] = useState({});
-  const [zoom, setZoom] = useState(140);
+  const [zoom, setZoom] = useState(120);
   const [enlarged, setEnlarged] = useState(false);
   const [focus, setFocus] = useState(0);
   const [failed, setFailed] = useState(null);
@@ -151,15 +151,24 @@ export function ProcessStage({ stage, onSaved }) {
   const focusedResult = focused && results[focused.index];
 
   return html`<div class="stage">
-    <div class="row">
-      <span class="title">${folderName(stage.input)}</span>
-      <span class="count">${frames.length} cutouts</span>
+    <div class="stage-head">
+      <span class="stage-title">remove background</span>
+      <span class="count">
+        ${frames.length
+          ? complete
+            ? `${frames.length} frames keyed · ${pct(overall)} cleared on average`
+            : `keying ${done} of ${frames.length}…`
+          : "nothing to key"}
+      </span>
+      <span class="subtitle" title=${stage.input}>${folderName(stage.input)}</span>
       <span class="grow"></span>
-      <button class="btn filled" disabled=${!frames.length} onClick=${save}>
-        save cutouts
-      </button>
+      <div class="actions">
+        <button class="btn filled" disabled=${!frames.length} onClick=${save}>
+          save cutouts
+        </button>
+      </div>
     </div>
-    <div class="row knobs">
+    <div class="knobs">
       <${TextField} label="colour"
         title="background colour to remove: #rrggbb, a colour name, or r,g,b; empty samples each frame's own border"
         value=${knobs.color} placeholder="sampled"
@@ -186,13 +195,6 @@ export function ProcessStage({ stage, onSaved }) {
       <span class="grow"></span>
       <${Slider} label="size" title="thumbnail size" min="80" max="320"
         value=${zoom} onInput=${(e) => setZoom(Number(e.currentTarget.value))} />
-    </div>
-    <div class="stats">
-      ${frames.length
-        ? complete
-          ? `${frames.length} frames keyed, ${pct(overall)} cleared on average`
-          : `keying ${done} of ${frames.length}…`
-        : "nothing to key"}
     </div>
     ${notes.length
       ? html`<div class="notes">
