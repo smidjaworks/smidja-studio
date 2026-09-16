@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+
+<helmet>
+<style>
+  @font-face { font-family: 'System'; src: local('Segoe UI'); }
+  body { margin:0; background:#14161a; }
+  ::-webkit-scrollbar { width:10px; height:10px; }
+  ::-webkit-scrollbar-thumb { background:#2c2f36; border-radius:5px; }
+</style>
+</helmet>
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#14161a;color:#e6e6e8;min-height:100vh;display:flex;flex-direction:column;">
+
+  <!-- title bar -->
+  <div style="height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #24262c;background:#181a1f;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div style="width:20px;height:20px;border-radius:5px;background:linear-gradient(135deg,#e2793f,#c85a2a);flex:0 0 auto;"></div>
+      <span style="font-size:13px;font-weight:600;color:#e6e6e8;">sprite-workbench</span>
+      <span style="font-size:12px;color:#5c6068;">J:\programming-projects\games...</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="font-size:12px;color:#8b8f98;">dark</span>
+      <button style="width:36px;height:20px;border-radius:10px;background:#3a6ff0;border:none;position:relative;cursor:pointer;padding:0;" onClick="{{ noop }}">
+        <span style="position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#fff;"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- project tabs + library -->
+  <div style="flex:0 0 auto;display:flex;align-items:stretch;justify-content:space-between;background:#14161a;border-bottom:1px solid #24262c;">
+    <div style="display:flex;align-items:center;overflow-x:auto;">
+      <sc-for list="{{ projects }}" as="p" hint-placeholder-count="2">
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;border-right:1px solid #24262c;background:{{ p.tabBg }};border-bottom:2px solid {{ p.tabBorder }};" onClick="{{ p.onSelect }}">
+          <span style="width:6px;height:6px;border-radius:50%;background:#e2793f;flex:0 0 auto;opacity:{{ p.dotOpacity }};"></span>
+          <span style="font-size:13px;color:{{ p.textColor }};white-space:nowrap;">{{ p.name }}</span>
+          <span style="font-size:14px;color:#5c6068;line-height:1;padding:2px;" onClick="{{ p.onClose }}">×</span>
+        </div>
+      </sc-for>
+      <button style="background:none;border:none;color:#5c6068;font-size:18px;padding:8px 14px;cursor:pointer;" onClick="{{ addProject }}">+</button>
+    </div>
+    <button style="display:flex;align-items:center;gap:8px;background:{{ libraryBg }};border:none;border-left:1px solid #24262c;padding:0 20px;cursor:pointer;color:{{ libraryColor }};font-size:13px;font-weight:600;" onClick="{{ openLibrary }}">
+      <span style="font-size:14px;">▣</span> library
+    </button>
+  </div>
+
+  <!-- empty state: no projects open -->
+  <sc-if value="{{ showEmpty }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#5c6068;">
+      <div style="font-size:14px;">no project open</div>
+      <button style="background:#e2793f;color:#1a1200;border:none;border-radius:6px;padding:10px 18px;font-size:13px;font-weight:600;cursor:pointer;" onClick="{{ addProject }}">open project</button>
+    </div>
+  </sc-if>
+
+  <!-- PROJECT VIEW -->
+  <sc-if value="{{ showProject }}" hint-placeholder-val="{{ true }}">
+    <div style="flex:1;display:flex;flex-direction:column;min-height:0;">
+
+      <!-- stepper -->
+      <div style="flex:0 0 auto;display:flex;align-items:center;gap:0;padding:14px 20px 0 20px;background:#14161a;">
+        <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+          <div style="display:flex;align-items:center;">
+            <div style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 14px;border-radius:6px;background:{{ s.bg }};" onClick="{{ s.onClick }}">
+              <span style="width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:{{ s.dotBg }};color:{{ s.dotColor }};">{{ s.mark }}</span>
+              <span style="font-size:13px;font-weight:600;color:{{ s.textColor }};text-transform:lowercase;">{{ s.label }}</span>
+            </div>
+            <sc-if value="{{ s.hasNext }}" hint-placeholder-val="{{ true }}">
+              <div style="width:28px;height:1px;background:#2a2d34;margin:0 4px;"></div>
+            </sc-if>
+          </div>
+        </sc-for>
+        <div style="flex:1;"></div>
+        <div style="font-size:12px;color:#5c6068;padding-bottom:10px;">{{ activeProjectName }}</div>
+      </div>
+
+      <div style="height:1px;background:#24262c;margin:14px 0 0 0;"></div>
+
+      <!-- EXTRACT -->
+      <sc-if value="{{ isExtract }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;display:flex;flex-direction:column;padding:22px 24px;gap:18px;overflow:auto;">
+          <div style="display:flex;align-items:center;justify-content:between;gap:16px;">
+            <div style="font-size:16px;font-weight:600;">extract</div>
+          </div>
+          <div style="display:flex;gap:6px;background:#1b1e24;border:1px solid #2a2d34;border-radius:8px;padding:4px;width:fit-content;">
+            <div style="padding:8px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;background:{{ sourceIsVideo }};color:{{ sourceVideoColor }};" onClick="{{ setSourceVideo }}">from video</div>
+            <div style="padding:8px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;background:{{ sourceIsFolder }};color:{{ sourceFolderColor }};" onClick="{{ setSourceFolder }}">open folder</div>
+          </div>
+
+          <sc-if value="{{ isSourceVideo }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;gap:24px;flex-wrap:wrap;">
+              <div style="flex:1;min-width:280px;background:#1b1e24;border:1px solid #2a2d34;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px;">
+                <div style="font-size:12px;color:#8b8f98;text-transform:uppercase;letter-spacing:.04em;">source video</div>
+                <div style="background:#14161a;border:1px solid #2a2d34;border-radius:6px;padding:10px 12px;font-size:13px;color:#c7cad1;">tired_and_sleeping.mp4</div>
+                <div style="display:flex;gap:12px;">
+                  <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+                    <div style="font-size:11px;color:#8b8f98;">sample fps</div>
+                    <div style="background:#14161a;border:1px solid #2a2d34;border-radius:6px;padding:8px 10px;font-size:13px;">24</div>
+                  </div>
+                  <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+                    <div style="font-size:11px;color:#8b8f98;">format</div>
+                    <div style="background:#14161a;border:1px solid #2a2d34;border-radius:6px;padding:8px 10px;font-size:13px;">png</div>
+                  </div>
+                </div>
+                <button style="margin-top:6px;background:#e2793f;color:#1a1200;border:none;border-radius:6px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;">extract 124 frames</button>
+              </div>
+              <div style="flex:2;min-width:320px;background:#1b1e24;border:1px solid #2a2d34;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+                <div style="font-size:12px;color:#8b8f98;text-transform:uppercase;letter-spacing:.04em;">preview</div>
+                <div style="flex:1;display:flex;align-items:center;justify-content:center;background:#14161a;border-radius:6px;color:#3f434b;font-size:12px;min-height:220px;">video preview</div>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ isSourceFolder }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#1b1e24;border:1px solid #2a2d34;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:12px;max-width:480px;">
+              <div style="font-size:12px;color:#8b8f98;text-transform:uppercase;letter-spacing:.04em;">frames folder</div>
+              <div style="background:#14161a;border:1px solid #2a2d34;border-radius:6px;padding:10px 12px;font-size:13px;color:#c7cad1;">J:\programming-projects\games...\tired_and_sleeping\frames</div>
+              <div style="font-size:12px;color:#5c6068;">124 image files found</div>
+              <button style="margin-top:6px;background:#e2793f;color:#1a1200;border:none;border-radius:6px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;">open folder</button>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <!-- PICK -->
+      <sc-if value="{{ isPick }}" hint-placeholder-val="{{ true }}">
+        <div style="flex:1;display:flex;flex-direction:column;min-height:0;">
+          <div style="flex:0 0 auto;padding:16px 24px 12px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span style="font-size:16px;font-weight:600;">pick candidates</span>
+              <span style="font-size:12px;color:#8b8f98;">{{ selectedCount }} of {{ frames.length }} selected</span>
+            </div>
+            <div style="display:flex;gap:10px;">
+              <button style="background:#20232a;color:#c7cad1;border:1px solid #2a2d34;border-radius:6px;padding:8px 14px;font-size:12px;cursor:pointer;" onClick="{{ noop }}">use suggestions</button>
+              <button style="background:#20232a;color:#c7cad1;border:1px solid #2a2d34;border-radius:6px;padding:8px 14px;font-size:12px;cursor:pointer;" onClick="{{ noop }}">clear</button>
+              <button style="background:#e2793f;color:#1a1200;border:none;border-radius:6px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;" onClick="{{ noop }}">save picks</button>
+            </div>
+          </div>
+          <div style="flex:0 0 auto;padding:0 24px 14px 24px;display:flex;align-items:center;gap:18px;font-size:12px;color:#8b8f98;border-bottom:1px solid #24262c;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button style="width:30px;height:17px;border-radius:9px;background:#3a6ff0;border:none;position:relative;cursor:pointer;padding:0;"><span style="position:absolute;top:2px;right:2px;width:13px;height:13px;border-radius:50%;background:#fff;"></span></button>
+              near-duplicates · t <span style="color:#c7cad1;">5</span>
+            </div>
+            <div>compare <span style="color:#c7cad1;">last</span></div>
+            <div>keep <span style="color:#c7cad1;">first</span></div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button style="width:30px;height:17px;border-radius:9px;background:#2a2d34;border:none;position:relative;cursor:pointer;padding:0;"><span style="position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#8b8f98;"></span></button>
+              scenes · cut <span style="color:#c7cad1;">0.25</span>
+            </div>
+            <div style="flex:1;"></div>
+            <div>size</div>
+          </div>
+          <div style="flex:1;overflow:auto;padding:18px 24px 24px 24px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;">
+              <sc-for list="{{ frames }}" as="f" hint-placeholder-count="24">
+                <div style="position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;cursor:pointer;border:2px solid {{ f.borderColor }};background:{{ f.bg }};" onClick="{{ f.onToggle }}">
+                  <sc-if value="{{ f.auto }}" hint-placeholder-val="{{ false }}">
+                    <div style="position:absolute;top:4px;right:4px;background:#e2793f;color:#1a1200;font-size:9px;font-weight:700;padding:2px 5px;border-radius:3px;">auto</div>
+                  </sc-if>
+                  <sc-if value="{{ f.picked }}" hint-placeholder-val="{{ false }}">
+                    <div style="position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:#3a6ff0;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;">✓</div>
+                  </sc-if>
+                  <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.55);color:#c7cad1;font-size:9px;padding:3px 5px;">{{ f.label }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- PACK -->
+      <sc-if value="{{ isPack }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;display:flex;padding:22px 24px;gap:24px;overflow:auto;">
+          <div style="flex:1;min-width:280px;background:#1b1e24;border:1px solid #2a2d34;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:14px;">
+            <div style="font-size:12px;color:#8b8f98;text-transform:uppercase;letter-spacing:.04em;">atlas settings</div>
+            <div style="display:flex;gap:12px;">
+              <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+                <div style="font-size:11px;color:#8b8f98;">padding</div>
+                <div style="background:#14161a;border:1px solid #2a2d34;border-radius:6px;padding:8px 10px;font-size:13px;">2px</div>
+              </div>
+              <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+                <div style="font-size:11px;color:#8b8f98;">max size</div>
+                <div style="background:#14161a;border:1px solid #2a2d34;border-radius:6px;padding:8px 10px;font-size:13px;">2048</div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#c7cad1;">
+              <button style="width:30px;height:17px;border-radius:9px;background:#3a6ff0;border:none;position:relative;cursor:pointer;padding:0;"><span style="position:absolute;top:2px;right:2px;width:13px;height:13px;border-radius:50%;background:#fff;"></span></button>
+              power-of-two
+            </div>
+            <button style="margin-top:6px;background:#e2793f;color:#1a1200;border:none;border-radius:6px;padding:10px;font-size:13px;font-weight:600;cursor:pointer;">pack 42 picks</button>
+          </div>
+          <div style="flex:2;min-width:320px;background:#1b1e24;border:1px solid #2a2d34;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px;">
+            <div style="font-size:12px;color:#8b8f98;text-transform:uppercase;letter-spacing:.04em;">atlas preview · 512×512</div>
+            <div style="flex:1;min-height:260px;background:#14161a;border-radius:6px;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:10px;">
+              <sc-for list="{{ packSwatches }}" as="sw" hint-placeholder-count="18">
+                <div style="border-radius:3px;background:{{ sw.bg }};"></div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- ANIMATE -->
+      <sc-if value="{{ isAnimate }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;display:flex;flex-direction:column;padding:22px 24px;gap:16px;overflow:auto;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div style="font-size:16px;font-weight:600;">build animation</div>
+            <button style="background:#e2793f;color:#1a1200;border:none;border-radius:6px;padding:9px 16px;font-size:12px;font-weight:600;cursor:pointer;">export to library</button>
+          </div>
+          <div style="background:#1b1e24;border:1px solid #2a2d34;border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:14px;">
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div style="width:80px;height:80px;border-radius:6px;background:linear-gradient(135deg,#3a2f2a,#2a1f1c);display:flex;align-items:center;justify-content:center;color:#5c6068;font-size:11px;">preview</div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="font-size:13px;color:#c7cad1;">tired_and_sleeping · loop</div>
+                <div style="font-size:12px;color:#8b8f98;">42 frames · 12 fps · 3.5s</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;overflow-x:auto;padding-top:6px;border-top:1px solid #24262c;">
+              <sc-for list="{{ animFrames }}" as="af" hint-placeholder-count="20">
+                <div style="flex:0 0 auto;width:44px;height:44px;border-radius:4px;background:{{ af.bg }};border:2px solid {{ af.border }};"></div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <!-- LIBRARY VIEW -->
+  <sc-if value="{{ showLibrary }}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;display:flex;flex-direction:column;min-height:0;padding:22px 24px;gap:16px;overflow:auto;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-size:16px;font-weight:600;">library</div>
+        <div style="font-size:12px;color:#8b8f98;">finished sprite sheets &amp; animations, ready to export</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <sc-for list="{{ libraryTags }}" as="t" hint-placeholder-count="4">
+          <div style="padding:6px 12px;border-radius:14px;font-size:12px;cursor:pointer;background:{{ t.bg }};color:{{ t.color }};border:1px solid #2a2d34;" onClick="{{ t.onClick }}">{{ t.label }}</div>
+        </sc-for>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;">
+        <sc-for list="{{ libraryItems }}" as="it" hint-placeholder-count="6">
+          <div style="background:#1b1e24;border:1px solid #2a2d34;border-radius:8px;overflow:hidden;display:flex;flex-direction:column;">
+            <div style="height:120px;background:{{ it.bg }};display:flex;align-items:center;justify-content:center;color:#0008;font-size:11px;position:relative;">
+              <div style="position:absolute;top:8px;left:8px;background:rgba(0,0,0,.45);color:#e6e6e8;font-size:10px;padding:2px 6px;border-radius:3px;">{{ it.type }}</div>
+            </div>
+            <div style="padding:10px 12px;display:flex;flex-direction:column;gap:4px;">
+              <div style="font-size:13px;color:#e6e6e8;">{{ it.name }}</div>
+              <div style="font-size:11px;color:#5c6068;">from {{ it.project }} · {{ it.meta }}</div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </sc-if>
+
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+
+class Component extends DCLogic {
+  state = {
+    projects: [
+      { id: 'p1', name: 'tired_and_sleeping' },
+      { id: 'p2', name: 'idle_loop' },
+    ],
+    activeProjectId: 'p1',
+    view: 'project', // 'project' | 'library'
+    stepByProject: { p1: 'pick', p2: 'extract' },
+    picked: {},
+    libraryTag: 'all',
+    extractSource: 'video',
+  };
+
+  setSourceVideo = () => this.setState({ extractSource: 'video' });
+  setSourceFolder = () => this.setState({ extractSource: 'folder' });
+
+  noop = () => {};
+
+  colorFor(i) {
+    const palette = ['#3a2f2a','#4a2f28','#2f2a3a','#2a3a2f','#3a2a2f','#2a2f3a'];
+    return palette[i % palette.length];
+  }
+
+  addProject = () => {
+    const n = this.state.projects.length + 1;
+    const id = 'p' + Date.now();
+    const name = 'untitled_project_' + n;
+    this.setState(s => ({
+      projects: [...s.projects, { id, name }],
+      activeProjectId: id,
+      stepByProject: { ...s.stepByProject, [id]: 'extract' },
+      view: 'project',
+    }));
+  };
+
+  closeProject = (id) => {
+    this.setState(s => {
+      const projects = s.projects.filter(p => p.id !== id);
+      let activeProjectId = s.activeProjectId;
+      if (activeProjectId === id) activeProjectId = projects.length ? projects[0].id : null;
+      return { projects, activeProjectId, view: projects.length ? s.view : 'project' };
+    });
+  };
+
+  selectProject = (id) => this.setState({ activeProjectId: id, view: 'project' });
+  openLibrary = () => this.setState({ view: 'library' });
+  setStep = (step) => this.setState(s => ({ stepByProject: { ...s.stepByProject, [s.activeProjectId]: step } }));
+  setTag = (tag) => this.setState({ libraryTag: tag });
+
+  toggleFrame = (id) => {
+    this.setState(s => ({ picked: { ...s.picked, [id]: !s.picked[id] } }));
+  };
+
+  renderVals() {
+    const { projects, activeProjectId, view, stepByProject, picked } = this.state;
+    const activeProject = projects.find(p => p.id === activeProjectId);
+    const showEmpty = !activeProject;
+    const showLibrary = view === 'library';
+    const showProject = !showEmpty && !showLibrary;
+    const activeStep = activeProject ? (stepByProject[activeProject.id] || 'extract') : 'extract';
+
+    const projectVals = projects.map(p => {
+      const active = p.id === activeProjectId && !showLibrary;
+      return {
+        id: p.id, name: p.name,
+        tabBg: active ? '#1b1e24' : 'transparent',
+        tabBorder: active ? '#e2793f' : 'transparent',
+        textColor: active ? '#e6e6e8' : '#8b8f98',
+        dotOpacity: active ? 1 : 0,
+        onSelect: () => this.selectProject(p.id),
+        onClose: (e) => { e.stopPropagation && e.stopPropagation(); this.closeProject(p.id); },
+      };
+    });
+
+    const stepDefs = [
+      { key: 'extract', label: 'extract' },
+      { key: 'pick', label: 'pick' },
+      { key: 'pack', label: 'pack' },
+      { key: 'animate', label: 'animate' },
+    ];
+    const order = stepDefs.map(s => s.key);
+    const activeIdx = order.indexOf(activeStep);
+    const steps = stepDefs.map((s, i) => {
+      const isActive = s.key === activeStep;
+      const done = i < activeIdx;
+      return {
+        key: s.key, label: s.label, hasNext: i < stepDefs.length - 1,
+        bg: isActive ? '#1b1e24' : 'transparent',
+        dotBg: isActive ? '#e2793f' : (done ? '#2a3a2f' : '#20232a'),
+        dotColor: isActive ? '#1a1200' : (done ? '#7fd18a' : '#5c6068'),
+        mark: done ? '✓' : String(i + 1),
+        textColor: isActive ? '#e6e6e8' : '#8b8f98',
+        onClick: () => this.setStep(s.key),
+      };
+    });
+
+    const frameCount = 60;
+    const frames = Array.from({ length: frameCount }, (_, i) => {
+      const auto = i % 5 === 0;
+      const isPicked = !!picked[i];
+      return {
+        id: i,
+        auto,
+        picked: isPicked,
+        bg: this.colorFor(i),
+        borderColor: isPicked ? '#3a6ff0' : 'transparent',
+        label: '#' + i + ' x' + (i * 3 + 2) + ' ' + (300 - i),
+        onToggle: () => this.toggleFrame(i),
+      };
+    });
+    const selectedCount = Object.values(picked).filter(Boolean).length;
+
+    const packSwatches = Array.from({ length: 18 }, (_, i) => ({ bg: this.colorFor(i + 2) }));
+    const animFrames = Array.from({ length: 20 }, (_, i) => ({
+      bg: this.colorFor(i), border: i === 3 ? '#e2793f' : 'transparent',
+    }));
+
+    const allLibraryItems = [
+      { name: 'tired_and_sleeping.atlas', type: 'sheet', project: 'tired_and_sleeping', meta: '512×512 · 42 frames', bg: 'linear-gradient(135deg,#3a2f2a,#2a1f1c)', tag: 'fox' },
+      { name: 'idle_loop.anim', type: 'animation', project: 'idle_loop', meta: '12 fps · 3.5s', bg: 'linear-gradient(135deg,#2f2a3a,#221c2b)', tag: 'fox' },
+      { name: 'walk_cycle.anim', type: 'animation', project: 'walk_cycle', meta: '18 fps · 1.2s', bg: 'linear-gradient(135deg,#2a3a2f,#1c2b22)', tag: 'npc' },
+      { name: 'walk_cycle.atlas', type: 'sheet', project: 'walk_cycle', meta: '1024×512 · 64 frames', bg: 'linear-gradient(135deg,#3a2a2f,#2b1c22)', tag: 'npc' },
+      { name: 'attack.anim', type: 'animation', project: 'boss_intro', meta: '24 fps · 0.9s', bg: 'linear-gradient(135deg,#2a2f3a,#1c222b)', tag: 'boss' },
+      { name: 'boss_intro.atlas', type: 'sheet', project: 'boss_intro', meta: '2048×1024 · 96 frames', bg: 'linear-gradient(135deg,#3a2f2a,#2a1f1c)', tag: 'boss' },
+    ];
+    const libraryTag = this.state.libraryTag;
+    const tags = ['all', 'fox', 'npc', 'boss'];
+    const libraryTags = tags.map(t => ({
+      label: t, onClick: () => this.setTag(t),
+      bg: t === libraryTag ? '#e2793f' : '#1b1e24',
+      color: t === libraryTag ? '#1a1200' : '#8b8f98',
+    }));
+    const libraryItems = allLibraryItems.filter(it => libraryTag === 'all' || it.tag === libraryTag);
+
+    const isSourceVideo = this.state.extractSource === 'video';
+    const isSourceFolder = this.state.extractSource === 'folder';
+
+    return {
+      noop: this.noop,
+      setSourceVideo: this.setSourceVideo,
+      setSourceFolder: this.setSourceFolder,
+      isSourceVideo, isSourceFolder,
+      sourceIsVideo: isSourceVideo ? '#26282d' : 'transparent',
+      sourceVideoColor: isSourceVideo ? '#e6e6e8' : '#8b8f98',
+      sourceIsFolder: isSourceFolder ? '#26282d' : 'transparent',
+      sourceFolderColor: isSourceFolder ? '#e6e6e8' : '#8b8f98',
+      projects: projectVals,
+      addProject: this.addProject,
+      showEmpty, showProject, showLibrary,
+      libraryBg: showLibrary ? '#1b1e24' : 'transparent',
+      libraryColor: showLibrary ? '#e6e6e8' : '#8b8f98',
+      openLibrary: this.openLibrary,
+      activeProjectName: activeProject ? activeProject.name : '',
+      steps,
+      isExtract: activeStep === 'extract',
+      isPick: activeStep === 'pick',
+      isPack: activeStep === 'pack',
+      isAnimate: activeStep === 'animate',
+      frames, selectedCount,
+      packSwatches, animFrames,
+      libraryTags, libraryItems,
+    };
+  }
+}
+
+</script>
+</body>
+</html>

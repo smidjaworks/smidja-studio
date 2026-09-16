@@ -177,7 +177,11 @@ export function LibraryPage({ onOpenProject }) {
   const visible = entries ? sortEntries(filterEntries(entries, kind, query), sortBy) : [];
 
   return html`<div class="stage">
-    <div class="lib-toolbar">
+    <div class="stage-head">
+      <span class="stage-title">library</span>
+      <span class="count">finished sprite sheets and animations, ready to use</span>
+    </div>
+    <div class="knobs">
       <${IconArrowUpDown} size=${13} />
       <${Select}
         label="sort"

@@ -85,7 +85,7 @@ def test_the_page_and_its_modules_are_served(site):
         ("/stages/process.js", "text/javascript"),
         ("/stages/extract.js", "text/javascript"),
         ("/library.js", "text/javascript"),
-        ("/sidebar.js", "text/javascript"),
+        ("/chrome.js", "text/javascript"),
         ("/vendor/preact.module.js", "text/javascript"),
         ("/style.css", "text/css"),
     ):

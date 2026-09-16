@@ -40,7 +40,7 @@ export function PickStage({ stage, onSaved }) {
   const [frames, setFrames] = useState([]);
   const [knobs, setKnobs] = useState(EMPTY_KNOBS);
   const [selected, setSelected] = useState(() => new Set());
-  const [zoom, setZoom] = useState(140);
+  const [zoom, setZoom] = useState(120);
   const [enlarged, setEnlarged] = useState(false);
   const [focus, setFocus] = useState(0);
   const lastClicked = useRef(null);
@@ -168,26 +168,29 @@ export function PickStage({ stage, onSaved }) {
   const focused = frames[focus];
 
   return html`<div class="stage">
-    <div class="row">
-      <span class="title">${folderName(stage.input)}</span>
+    <div class="stage-head">
+      <span class="stage-title">pick candidates</span>
       <span class="count">${count} of ${frames.length} selected</span>
+      <span class="subtitle" title=${stage.input}>${folderName(stage.input)}</span>
       <span class="grow"></span>
-      <button class="btn tonal" title="keep the frame each run would give up"
-              disabled=${!frames.length} onClick=${useSuggestions}>
-        use suggestions
-      </button>
-      <button class="btn text" disabled=${!count}
-              onClick=${() => setSelected(new Set())}>clear</button>
-      <button class="btn filled" disabled=${!count} onClick=${save}>
-        save ${count || ""} ${count === 1 ? "pick" : "picks"}
-      </button>
+      <div class="actions">
+        <button class="btn tonal" title="keep the frame each run would give up"
+                disabled=${!frames.length} onClick=${useSuggestions}>
+          use suggestions
+        </button>
+        <button class="btn tonal" disabled=${!count}
+                onClick=${() => setSelected(new Set())}>clear</button>
+        <button class="btn filled" disabled=${!count} onClick=${save}>
+          save ${count || ""} ${count === 1 ? "pick" : "picks"}
+        </button>
+      </div>
     </div>
-    <div class="row knobs">
+    <div class="knobs">
       <${Switch} label="near-duplicates"
         title="end a run when the picture stops looking the same"
         checked=${knobs.unique}
         onChange=${(e) => setKnob("unique", e.currentTarget.checked)} />
-      <${Slider} label="-t" title="hash distance that ends a run" min="0" max="64"
+      <${Slider} label="t" title="hash distance that ends a run" min="0" max="64"
         value=${knobs.threshold}
         onInput=${(e) => setKnob("threshold", Number(e.currentTarget.value))} />
       <${Select} label="compare" title="what each frame is measured against"

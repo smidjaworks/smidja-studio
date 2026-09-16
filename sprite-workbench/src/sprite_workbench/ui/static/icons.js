@@ -1,7 +1,7 @@
 "use strict";
 
-// Nav icons, hand-copied and inlined from Lucide (https://lucide.dev,
-// ISC license) rather than vendored as a package -- the same "copy just
+// Icons, hand-copied and inlined from Lucide (https://lucide.dev, ISC
+// license) rather than vendored as a package -- the same "copy just
 // what's used" approach as vendor/. Every icon draws in currentColor, so it
 // picks up whatever text color its container already has and needs no
 // theme-specific markup of its own.
@@ -22,70 +22,9 @@ function Icon({ size = 18, children }) {
   >${children}</svg>`;
 }
 
-export function IconLayers({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.91a1 1 0 0 0 0-1.83Z" />
-    <path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" />
-    <path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" />
-  <//>`;
-}
-
-export function IconImages({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="M18 22H4a2 2 0 0 1-2-2V6" />
-    <path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18" />
-    <circle cx="12" cy="8" r="2" />
-    <rect width="16" height="16" x="6" y="2" rx="2" />
-  <//>`;
-}
-
-export function IconLayoutGrid({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <rect width="7" height="7" x="3" y="3" rx="1" />
-    <rect width="7" height="7" x="14" y="3" rx="1" />
-    <rect width="7" height="7" x="14" y="14" rx="1" />
-    <rect width="7" height="7" x="3" y="14" rx="1" />
-  <//>`;
-}
-
-export function IconPlayCircle({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <circle cx="12" cy="12" r="10" />
-    <polygon points="10 8 16 12 10 16 10 8" />
-  <//>`;
-}
-
-export function IconSun({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v2" />
-    <path d="M12 20v2" />
-    <path d="m4.93 4.93 1.41 1.41" />
-    <path d="m17.66 17.66 1.41 1.41" />
-    <path d="M2 12h2" />
-    <path d="M20 12h2" />
-    <path d="m6.34 17.66-1.41 1.41" />
-    <path d="m19.07 4.93-1.41 1.41" />
-  <//>`;
-}
-
-export function IconMoon({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-  <//>`;
-}
-
 export function IconFolder({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
-  <//>`;
-}
-
-export function IconFolderPlus({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
-    <path d="M12 10v6" />
-    <path d="M9 13h6" />
   <//>`;
 }
 
@@ -103,31 +42,10 @@ export function IconX({ size = 18 }) {
   <//>`;
 }
 
-export function IconChevronsLeft({ size = 18 }) {
+export function IconPlus({ size = 18 }) {
   return html`<${Icon} size=${size}>
-    <path d="m11 17-5-5 5-5" />
-    <path d="m18 17-5-5 5-5" />
-  <//>`;
-}
-
-export function IconChevronsRight({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="m6 17 5-5-5-5" />
-    <path d="m13 17 5-5-5-5" />
-  <//>`;
-}
-
-export function IconEraser({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" />
-    <path d="M22 21H7" />
-    <path d="m5 11 9 9" />
-  <//>`;
-}
-
-export function IconChevronDown({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="m6 9 6 6 6-6" />
+    <path d="M5 12h14" />
+    <path d="M12 5v14" />
   <//>`;
 }
 

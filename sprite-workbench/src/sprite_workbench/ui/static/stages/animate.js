@@ -94,14 +94,14 @@ function SequenceStrip({ plan, position, repeats, onSeek, onCount }) {
           ? html`<span class="times">×${countOf(src)}</span>`
           : null}
         <div class="bar">
-          <button class="step" title="play this frame less often"
+          <button class="step-btn" title="play this frame less often"
                   disabled=${countOf(src) <= 1}
                   onClick=${(event) => {
                     event.stopPropagation();
                     onCount(src, countOf(src) - 1);
                   }}>−</button>
           <span class="src">#${src}</span>
-          <button class="step" title="play this frame more often"
+          <button class="step-btn" title="play this frame more often"
                   onClick=${(event) => {
                     event.stopPropagation();
                     onCount(src, countOf(src) + 1);
@@ -186,21 +186,26 @@ export function AnimateStage({ stage, onSaved }) {
   };
 
   return html`<div class="stage">
-    <div class="row">
-      <span class="title">${folderName(stage.input)}</span>
+    <div class="stage-head">
+      <span class="stage-title">build animation</span>
       <span class="count">
-        ${plan ? `${plan.played} of ${plan.count} frames` : `${stage.count} frames`}
+        ${plan
+          ? `${plan.played} of ${plan.count} frames · ${plan.total_ms}ms · ${plan.size[0]}×${plan.size[1]}`
+          : `${stage.count} frames`}
       </span>
+      <span class="subtitle" title=${stage.input}>${folderName(stage.input)}</span>
       <span class="grow"></span>
-      <button class="btn tonal" disabled=${!plan || order.length < 2}
-              onClick=${() => setPlaying((p) => !p)}>
-        ${playing ? "pause" : "play"}
-      </button>
-      <button class="btn filled" disabled=${!plan} onClick=${save}>
-        save animation
-      </button>
+      <div class="actions">
+        <button class="btn tonal" disabled=${!plan || order.length < 2}
+                onClick=${() => setPlaying((p) => !p)}>
+          ${playing ? "pause" : "play"}
+        </button>
+        <button class="btn filled" disabled=${!plan} onClick=${save}>
+          save animation
+        </button>
+      </div>
     </div>
-    <div class="row knobs">
+    <div class="knobs">
       <${Select} label="format" title="gif, apng or webp" value=${knobs.format}
         options=${["gif", "apng", "webp"]}
         onChange=${(e) => set("format", e.currentTarget.value)} />
@@ -257,35 +262,43 @@ export function AnimateStage({ stage, onSaved }) {
               onInput=${(e) => set("quality", e.currentTarget.value)} />`
         : null}
     </div>
-    ${plan
-      ? html`<div class="player">
-          <div class="checker frame">
-            ${order.length
-              ? html`<img src=${"/animate/frame/" + order[Math.min(position, order.length - 1)]}
-                    style=${playerStyle(plan, knobs.resample)} alt="frame" />`
-              : null}
-          </div>
-          <div class="controls">
-            <button class="btn text" title="previous frame" disabled=${!order.length}
-                    onClick=${() => step(-1)}>◀</button>
-            <span class="count">
-              ${order.length ? position + 1 : 0} / ${order.length}
-              · ${plan.total_ms}ms · ${plan.size[0]}x${plan.size[1]}
-            </span>
-            <button class="btn text" title="next frame" disabled=${!order.length}
-                    onClick=${() => step(1)}>▶</button>
-          </div>
+    <div class="cards">
+      <div class="card wide">
+        <div class="card-label">
+          preview${plan ? ` · ${knobs.format} · ${knobs.loop === 0 || knobs.loop === "0" ? "loops forever" : `loops ${knobs.loop}×`}` : ""}
         </div>
-        ${order.length
-          ? html`<${SequenceStrip} plan=${plan} position=${position}
-              repeats=${repeats} onSeek=${seek} onCount=${setCount} />`
-          : null}
-        ${plan.notes.length
-          ? html`<div class="notes">
-              ${plan.notes.map((note) => html`<p class="note">${note}</p>`)}
-            </div>`
-          : null}`
-      : html`<div class="stats">set the knobs to see the animation</div>`}
+        ${plan
+          ? html`<div class="player">
+              <div class="checker frame">
+                ${order.length
+                  ? html`<img src=${"/animate/frame/" + order[Math.min(position, order.length - 1)]}
+                        style=${playerStyle(plan, knobs.resample)} alt="frame" />`
+                  : null}
+              </div>
+              <div class="controls">
+                <button class="btn text" title="previous frame" disabled=${!order.length}
+                        onClick=${() => step(-1)}>◀</button>
+                <span class="count">
+                  ${order.length ? position + 1 : 0} / ${order.length}
+                </span>
+                <button class="btn text" title="next frame" disabled=${!order.length}
+                        onClick=${() => step(1)}>▶</button>
+              </div>
+            </div>
+            ${order.length
+              ? html`<${SequenceStrip} plan=${plan} position=${position}
+                  repeats=${repeats} onSeek=${seek} onCount=${setCount} />`
+              : null}
+            ${plan.notes.length
+              ? html`<div class="notes">
+                  ${plan.notes.map((note) => html`<p class="note">${note}</p>`)}
+                </div>`
+              : null}`
+          : html`<div class="checker">
+              <span class="placeholder">set the knobs to see the animation</span>
+            </div>`}
+      </div>
+    </div>
     ${banner}
   </div>`;
 }
