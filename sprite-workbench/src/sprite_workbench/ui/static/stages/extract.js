@@ -101,7 +101,7 @@ export function ExtractStage({ onExtracted }) {
       </button>
       ${mode === "video"
         ? html`<button class="btn filled" disabled=${!video || busy} onClick=${extractAndOpen}>
-            extract &amp; open
+            extract & open
           </button>`
         : html`<button class="btn filled" disabled=${!path || busy} onClick=${openFolder}>
             open

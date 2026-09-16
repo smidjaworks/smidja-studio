@@ -77,6 +77,25 @@ wheels = [
 ]
 
 [[package]]
+name = "background-remover"
+version = "0.1.0"
+source = { editable = "../background-remover" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pillow" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "numpy", specifier = ">=2.1.0" },
+    { name = "pillow", specifier = ">=11.0.0" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
 name = "click"
 version = "8.5.0"
 source = { registry = "https://pypi.org/simple" }
@@ -589,6 +608,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "animation-builder" },
+    { name = "background-remover" },
     { name = "fastapi" },
     { name = "frame-extractor" },
     { name = "frame-picker" },
@@ -605,6 +625,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "animation-builder", editable = "../animation-builder" },
+    { name = "background-remover", editable = "../background-remover" },
     { name = "fastapi", specifier = ">=0.115.0,<0.140" },
     { name = "frame-extractor", editable = "../frame-extractor" },
     { name = "frame-picker", editable = "../frame-picker" },

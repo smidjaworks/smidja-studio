@@ -4,7 +4,7 @@ Six tools that turn a video into a sprite sheet, or into an animation. Five
 are command-line tools, each useful on its own and built to chain: every
 stage writes a folder the next stage reads, plus a manifest recording what it
 did and why. The last two are alternative endings rather than consecutive
-steps. The sixth, `sprite-workbench`, serves three of them as pages in a
+steps. The sixth, `sprite-workbench`, serves four of them as pages in a
 browser.
 
 ```
@@ -25,9 +25,10 @@ cutouts/
 sheets/  sheet.png + sheet.json        anims/  cutouts.gif + cutouts.json
 ```
 
-`sprite-workbench` wraps the pick stage and both endings in one browser
-session: the knobs of each page can be turned with the result drawn on
-screen, and every Save writes exactly what the command would.
+`sprite-workbench` wraps the pick and background-removal stages and both
+endings in one browser session: the knobs of each page can be turned with
+the result drawn on screen, and every Save writes exactly what the command
+would.
 
 ## The tools
 
@@ -38,7 +39,7 @@ screen, and every Save writes exactly what the command would.
 | [`background-remover`](background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges  |
 | [`sprite-packer`](sprite-packer/README.md)           | `pack-sprites`      | pack a folder of images into a sprite sheet plus an atlas            |
 | [`animation-builder`](animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp         |
-| [`sprite-workbench`](sprite-workbench/README.md)     | `sprite-workbench`  | pick, pack and animate the chain in a browser, with the sheet and the animation drawn live |
+| [`sprite-workbench`](sprite-workbench/README.md)     | `sprite-workbench`  | pick, key, pack and animate the chain in a browser, with the cutouts, the sheet and the animation drawn live |
 
 Each README covers its own tool in full: every flag, what the output looks like,
 and how to call it as a library instead.
@@ -100,9 +101,9 @@ The last two stages both read `cutouts/` and neither feeds the other. The sheet
 is what an engine slices; the GIF is what you look at to check the animation
 moves the way you meant.
 
-The three stages the workbench covers — pick, pack, animate — can also be
-driven from the browser, with the sheet and the animation drawn as the knobs
-turn:
+The four stages the workbench covers — pick, remove the background, pack,
+animate — can also be driven from the browser, with the cutouts, the sheet
+and the animation drawn as the knobs turn:
 
 ```powershell
 uv run --project ../sprite-workbench sprite-workbench frames/fox-girl
@@ -126,13 +127,13 @@ background-remover/     numpy, pillow
 frame-extractor/        av, pillow
 frame-picker/           numpy, pillow
 sprite-packer/          pillow
-sprite-workbench/       frame-picker, sprite-packer, animation-builder (path deps)
+sprite-workbench/       frame-picker, background-remover, sprite-packer, animation-builder (path deps)
 samples/                a clip to try the chain on
 ```
 
 Nothing is installed globally. `uv run` builds the environment on first use.
 The five chain tools stay standalone; `sprite-workbench` is the one project
-allowed to depend on the others, and only on those three.
+allowed to depend on the others, and only on those four.
 
 ## Requirements
 

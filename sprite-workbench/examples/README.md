@@ -20,13 +20,13 @@ bash examples/run.sh
 
 Output goes to `examples/out/`, which is not tracked.
 
-## 1. One session, three stages
+## 1. One session, four stages
 
 ```powershell
 uv run sprite-workbench examples/input --no-browser --port 31290 -o examples/out --force
 ```
 
-serves the three pages and reports each save in the words its own tool would
+serves the four pages and reports each save in the words its own tool would
 use. With nobody clicking, the runner does what a person would:
 
 ```
@@ -35,7 +35,10 @@ serving 16 frames from examples\input at http://127.0.0.1:31290/?stage=pick (Ctr
 4 of 16 frames
 written to examples\out\picked\input
 
-4 sprites packed into 258x258 (grid, 2x2 of 128x128 cells, 98% used)
+4 images, 51% cleared overall
+written to examples\out\cutouts\input
+
+4 sprites packed into 258x258 (grid, 2x2 of 128x128 cells, 79% used)
 written to examples\out\sheets\input.png and examples\out\sheets\input.json
 
 5 frames, 920ms, gif 128x128, loops forever
@@ -53,6 +56,7 @@ how many frames it holds.
 
 ```
 pick      16 frames  examples\input
+process   16 frames  examples\input
 pack      16 frames  examples\input
 animate   16 frames  examples\input
 ```
@@ -71,23 +75,43 @@ saved 4 picks
 ```
 
 Saving re-aims the later stages at `examples\out\picked\input` on the spot,
-which is why the pack and animate steps that follow read four frames, not
-sixteen.
+which is why the process, pack and animate steps that follow read four
+frames, not sixteen.
 
-## 4. The pack page
+## 4. The process page
+
+The frames are drawn on flat white, so the colour is left empty and sampled
+off each frame's border. `--soft 40 --despill` is the documented setting for
+anti-aliased art — the same one the root README's end-to-end run uses. The
+runner asks for frame 0's thumbnail first, as the page does, and reads the
+key colour and the share cleared off its headers:
+
+```
+frame 0 keyed on #ffffff, 51% cleared
+saved 4 cutouts, 51% cleared overall
+```
+
+Save runs background-remover's own writer, so `remove-background
+examples/out/picked/input --soft 40 --despill -o examples/out/cutouts/input`
+would have written the same four RGBA PNGs — and, like the command, no
+manifest. Saving re-aims pack and animate at the cutouts.
+
+## 5. The pack page
 
 Grid of two columns, 2px padding, transparent borders trimmed:
 
 ```
-4 sprites, 258x258, 98% used
+4 sprites, 258x258, 79% used
 ```
 
-Four 128x128 cells plus padding make 258x258, and trimming pulled the frames'
-transparent edges in until nearly the whole sheet is sprite. Save writes the
-sheet and the atlas — `pack-sprites examples/out/picked/input -c 2 --padding
-2 --trim` would have written the same pair.
+Four 128x128 cells plus padding make 258x258. The cutouts are transparent
+where the white went, so trim pulls each frame in to its silhouette and about
+a fifth of the sheet is now empty cell — before the process stage, the opaque
+picks had nothing to trim and filled 98%. Save writes the sheet and the atlas
+— `pack-sprites examples/out/cutouts/input -c 2 --padding 2 --trim` would
+have written the same pair.
 
-## 5. The animate page
+## 6. The animate page
 
 At 8 fps with the last frame held 400ms and frame 1 played twice, the plan is
 computed before anything is encoded:
@@ -111,6 +135,7 @@ examples/out/
   picked/input/       frame_000016_t0.667s.png, frame_000018_t0.750s.png,
                       frame_000019_t0.792s.png, frame_000031_t1.292s.png,
                       manifest.json
+  cutouts/input/      the same four names, keyed to RGBA, no manifest
   sheets/input.png    the sheet, 258x258
   sheets/input.json   the atlas
   anims/input.gif     the animation, 920ms
@@ -118,5 +143,6 @@ examples/out/
 ```
 
 Every manifest is the one its own tool writes — a hand-picked manifest calls
-itself `"mode": "manual"` — so the chain can be resumed from any of these
-folders by the command line tools, or by another workbench session.
+itself `"mode": "manual"`, and `remove-background` writes none — so the chain
+can be resumed from any of these folders by the command line tools, or by
+another workbench session.

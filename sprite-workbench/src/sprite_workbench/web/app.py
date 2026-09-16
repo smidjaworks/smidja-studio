@@ -9,7 +9,19 @@ from ..services.registry import Registry
 from ..services.saves import SaveFlow
 from ..services.thumbs_cache import ThumbCache
 from . import errors
-from .routes import animate, browse, extract, gallery, pack, pick, projects, quit, static, state
+from .routes import (
+    animate,
+    browse,
+    extract,
+    gallery,
+    pack,
+    pick,
+    process,
+    projects,
+    quit,
+    state,
+    static,
+)
 
 # Static's catch-all answers for everything unmatched, so it mounts last.
 ROUTERS = (
@@ -19,6 +31,7 @@ ROUTERS = (
     gallery.router,
     state.router,
     pick.router,
+    process.router,
     pack.router,
     animate.router,
     quit.router,

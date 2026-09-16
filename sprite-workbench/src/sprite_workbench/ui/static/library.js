@@ -80,7 +80,7 @@ function GalleryTile({ entry, onOpen }) {
     <span class="cap">
       <span class="name">${entry.project_label}</span>
       <span class="meta">
-        <span>${entry.width}&times;${entry.height}</span>
+        <span>${entry.width}×${entry.height}</span>
         <span>${formatBytes(entry.file_size)}</span>
       </span>
       <span class="meta">
@@ -119,7 +119,7 @@ function GalleryPreview({ entry, onClose, onRemove, onOpenProject }) {
       <div class="dialog-body meta-table">
         <div class="meta-row"><span>format</span><span>${entry.kind}</span></div>
         <div class="meta-row">
-          <span>size</span><span>${entry.width}&times;${entry.height}</span>
+          <span>size</span><span>${entry.width}×${entry.height}</span>
         </div>
         <div class="meta-row">
           <span>${entry.kind === "sheet" ? "sprites" : "frames"}</span>

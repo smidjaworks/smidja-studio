@@ -42,6 +42,17 @@ class SaveFlow:
             "output": str(workbench.pick.output),
         }
 
+    def process(self, workbench: Workbench, knobs: dict) -> dict:
+        summary = workbench.process.save(knobs)
+        # New cutouts mean new inputs for both endings.
+        workbench.note_saved_process()
+        self._report("process", summary, workbench.process.output)
+        return {
+            "output": str(workbench.process.output),
+            "written": summary["images"],
+            "cleared": summary["cleared"],
+        }
+
     def pack(self, workbench: Workbench, knobs: dict) -> dict:
         output = workbench.sheet_output()
         manifest = workbench.pack.save(knobs, output)

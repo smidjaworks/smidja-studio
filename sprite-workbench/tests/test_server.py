@@ -82,6 +82,7 @@ def test_the_page_and_its_modules_are_served(site):
         ("/app.js", "text/javascript"),
         ("/components.js", "text/javascript"),
         ("/stages/pick.js", "text/javascript"),
+        ("/stages/process.js", "text/javascript"),
         ("/stages/extract.js", "text/javascript"),
         ("/library.js", "text/javascript"),
         ("/sidebar.js", "text/javascript"),
@@ -107,6 +108,7 @@ def test_the_chain_arrives_as_state(site):
     assert status == 200
     assert state["input"] == str(workbench.folder)
     assert state["stages"]["pick"]["count"] == RUNS * PER_RUN
+    assert state["stages"]["process"]["count"] == RUNS * PER_RUN
     assert state["stages"]["pack"]["count"] == RUNS * PER_RUN
     assert state["stages"]["animate"]["count"] == RUNS * PER_RUN
 
@@ -182,6 +184,48 @@ def test_saving_an_empty_selection_is_refused(site):
     status, payload = post(base + "/pick/save", {"indices": []})
     assert status == 400
     assert "nothing is selected" in payload["error"]
+
+
+def test_the_process_endpoints_key_preview_and_save(site):
+    base, workbench, root = site
+
+    status, _, body = get(base + "/process/frames.json")
+    assert status == 200
+    assert json.loads(body)["count"] == RUNS * PER_RUN
+
+    with urllib.request.urlopen(
+        base + "/process/thumb/0?w=64&soft=4&despill=true", timeout=10
+    ) as response:
+        assert response.headers["Content-Type"] == "image/png"
+        assert response.headers["X-Key-Color"].startswith("#")
+        assert 0 <= float(response.headers["X-Cleared"]) <= 1
+        assert response.read()[:8] == b"\x89PNG\r\n\x1a\n"
+
+    status, _, body = get(base + "/process/frame/0?everywhere=true")
+    assert status == 200
+    assert body[:8] == b"\x89PNG\r\n\x1a\n"
+
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        get(base + "/process/thumb/0?tolerance=-1")
+    assert exc.value.code == 400
+    assert "tolerance must be >= 0" in json.loads(exc.value.read())["error"]
+
+    status, payload = post(base + "/process/save", {"soft": 4})
+    assert status == 200
+    assert payload["written"] == RUNS * PER_RUN
+    cutouts = root / "cutouts" / workbench.folder.name
+    assert payload["output"] == str(cutouts)
+    assert len(list(cutouts.glob("frame_*.png"))) == RUNS * PER_RUN
+
+    _, _, body = get(base + "/state.json")
+    state = json.loads(body)
+    assert state["stages"]["pack"]["input"] == str(cutouts)
+    assert state["stages"]["animate"]["input"] == str(cutouts)
+    assert state["stages"]["pack"]["count"] == RUNS * PER_RUN
+
+    status, payload = post(base + "/process/save", {})
+    assert status == 409
+    assert "restart with --force" in payload["error"]
 
 
 def test_the_pack_endpoints_lay_out_and_compose(site):

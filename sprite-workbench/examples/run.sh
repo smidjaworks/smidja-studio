@@ -13,10 +13,11 @@ step() {
 # change what the state shows. Start from nothing, every time.
 rm -rf examples/out
 
-step "one workbench session, three stages, driven over HTTP"
+step "one workbench session, four stages, driven over HTTP"
 # The pages are a click-through, so the runner drives the HTTP endpoints
-# they use: regroup the pick page, save a hand-picked set, lay out and
-# save a sheet, plan and save an animation.
+# they use: regroup the pick page, save a hand-picked set, key the
+# background out of it, lay out and save a sheet, plan and save an
+# animation.
 uv run sprite-workbench examples/input --no-browser --port 31290 \
   -o examples/out --force &
 pid=$!
@@ -44,6 +45,19 @@ step "saving picks by hand: frames 0, 2, 3 and 15"
 curl -sf -X POST http://127.0.0.1:31290/pick/save \
   -H "Content-Type: application/json" -d '{"indices":[0,2,3,15]}'
 echo
+
+step "the process page: white sampled off the border, soft 40, despill"
+curl -sf "http://127.0.0.1:31290/process/thumb/0?w=64&soft=40&despill=true" \
+  -D - -o /dev/null |
+  python -c 'import sys
+headers = dict(line.strip().split(": ", 1) for line in sys.stdin.read().splitlines() if ": " in line)
+print("frame 0 keyed on %s, %d%% cleared" % (
+    headers["x-key-color"], round(float(headers["x-cleared"]) * 100)))'
+curl -sf -X POST http://127.0.0.1:31290/process/save \
+  -H "Content-Type: application/json" -d '{"soft":40,"despill":true}' |
+  python -c 'import json,sys
+saved = json.load(sys.stdin)
+print("saved %d cutouts, %d%% cleared overall" % (saved["written"], round(saved["cleared"] * 100)))'
 
 step "the pack page: grid of two columns, 2px padding, trimmed"
 knobs='{"mode":"grid","columns":2,"padding":2,"trim":true}'
