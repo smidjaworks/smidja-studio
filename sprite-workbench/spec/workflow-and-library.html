@@ -152,6 +152,15 @@
   none of it is built yet, this file is the sign-off mockup before implementation starts.</p>
 
 <section>
+  <p class="note"><b>As shipped (2026-09):</b> the rail below renders as three
+    undivided nav rows in the style of a settings sidebar, not the boxed sections mocked
+    here — <b>workflow</b> (a collapsible group whose children are the four stage rows),
+    <b>projects</b> (a collapsible group of the known folders, with the "+" on its header)
+    and <b>library</b> (a plain row). Children are indented text without icons; the
+    current one sits on a raised rounded pill with no accent stripe. Each group's fold
+    state persists in <code>localStorage</code>. In the 56px collapsed rail the headers
+    vanish and every child shows its icon instead. The sections that follow keep the
+    original mockups for the behaviour, which is unchanged.</p>
   <h2><span class="status later">later</span> The View Switch</h2>
   <p class="note" style="margin-top:0 0 14px;">A small two-option switch at the top of the
     sidebar, above everything else, replacing the implicit "the sidebar always shows the

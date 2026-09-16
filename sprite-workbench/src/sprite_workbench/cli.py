@@ -19,11 +19,16 @@ PROGRESS_INTERVAL_S = 0.25
 LOW_OCCUPANCY = 0.6
 LOW_OCCUPANCY_MIN_SPRITES = 4
 
+# A key that takes almost nothing, or almost everything, is nearly always the
+# wrong key rather than an unusual picture -- remove-background's own view.
+NOTHING_CLEARED = 0.001
+EVERYTHING_CLEARED = 0.99
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sprite-workbench",
-        description="Pick, pack and animate a folder of frames from the browser.",
+        description="Pick, process, pack and animate a folder of frames from the browser.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""\
 stages
@@ -32,16 +37,19 @@ stages
     pick     every frame a thumbnail, the runs they fall into, click what
              stays. Save writes picked/<name>/ plus its manifest, the same
              hand-picked files pick-frames reads.
+    process  the key of remove-background -- colour, tolerance, soft edge,
+             despill -- with every frame's cutout drawn as the knobs turn.
+             Save writes cutouts/<name>/, the same files the command writes.
     pack     the layout knobs of pack-sprites -- columns, padding, trim,
              grid or shelf -- with the sheet drawn for every setting.
     animate  the timing knobs of build-animation -- fps, holds, repeats,
              loop, boomerang -- played in the page before anything is
              encoded.
 
-  Saving picks re-aims the later stages at the new folder, so the chain
-  moves forward without retyping a path. A picked folder left by an earlier
-  run counts too, so the workbench can be opened straight onto a folder the
-  pipeline already thinned.
+  Saving picks or cutouts re-aims the later stages at the new folder, so
+  the chain moves forward without retyping a path. A picked or cutouts
+  folder left by an earlier run counts too, so the workbench can be opened
+  straight onto a folder the pipeline already thinned or keyed.
 
   Given a video instead of a folder, its frames are extracted first (the
   same engine extract-frames uses) and the chain opens on the result --
@@ -49,8 +57,8 @@ stages
 
 outputs
   Everything lands under one root, with the names the command line chain
-  uses: <root>/picked/<name>/, <root>/sheets/<name>.png and
-  <root>/anims/<name>.<gif|png|webp>, each with the manifest its tool
+  uses: <root>/picked/<name>/, <root>/cutouts/<name>/, <root>/sheets/<name>.png
+  and <root>/anims/<name>.<gif|png|webp>, each with the manifest its tool
   writes. Running the commands themselves would produce the same files.
 
 examples
@@ -82,7 +90,7 @@ examples
     )
     parser.add_argument(
         "--stage",
-        choices=("pick", "pack", "animate"),
+        choices=("pick", "process", "pack", "animate"),
         default="pick",
         help="which page to open on (default: pick)",
     )
@@ -257,6 +265,28 @@ def _report(stage: str, manifest: dict, output: Path) -> None:
         of_total = f" of {found}" if found else ""
         print(f"\r{picked}{of_total} frames", file=sys.stderr)
         print(f"written to {output}", file=sys.stderr)
+        return
+
+    if stage == "process":
+        print(
+            f"\r{manifest['images']} images, {manifest['cleared'] * 100:.0f}% "
+            "cleared overall",
+            file=sys.stderr,
+        )
+        print(f"written to {output}", file=sys.stderr)
+        shares = [c["cleared"] for c in manifest["cutouts"]]
+        if shares and max(shares) < NOTHING_CLEARED:
+            print(
+                "\nnote: almost nothing matched. Check the colour, or raise "
+                "tolerance if\n      the background is not perfectly flat.",
+                file=sys.stderr,
+            )
+        elif shares and min(shares) > EVERYTHING_CLEARED:
+            print(
+                "\nnote: almost everything matched, so the subject went with the\n"
+                "      background. Lower tolerance.",
+                file=sys.stderr,
+            )
         return
 
     if stage == "pack":

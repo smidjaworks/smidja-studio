@@ -1,7 +1,7 @@
 [project]
 name = "sprite-workbench"
 version = "0.1.0"
-description = "The chain in a browser: pick, pack and animate with your eyes"
+description = "The chain in a browser: pick, process, pack and animate with your eyes"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }
@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.11"
 dependencies = [
     "animation-builder>=0.1.0",
+    "background-remover>=0.1.0",
     # <0.140 keeps Starlette below its 1.0 routing rewrite, whose grouped
     # router let a catch-all answer for other methods' paths.
     "fastapi>=0.115.0,<0.140",
@@ -41,6 +42,7 @@ native-tls = true
 # in this repository.
 [tool.uv.sources]
 animation-builder = { path = "../animation-builder", editable = true }
+background-remover = { path = "../background-remover", editable = true }
 frame-extractor = { path = "../frame-extractor", editable = true }
 frame-picker = { path = "../frame-picker", editable = true }
 sprite-packer = { path = "../sprite-packer", editable = true }

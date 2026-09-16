@@ -87,39 +87,99 @@ body {
 }
 .sidebar.collapsed { width: 56px; }
 .sidebar .collapse-toggle { margin: 8px 8px 0 auto; }
-.sidebar-section {
-  padding: 10px;
-  border-bottom: 1px solid var(--border-subtle);
+
+/* The nav: one undivided list of rows. A group header row folds its
+   children out beneath it; children are indented text with no icon, the
+   current one sitting on a raised rounded pill. No section borders, no
+   accent stripe -- the pill alone says "you are here". */
+.nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: 6px 8px;
 }
-/* The shared "small tag" typographic language: a section eyebrow
-   (.sidebar-heading) and a classification chip (.kind-badge) are both
-   short, fixed-vocabulary labels rather than sentences, so both get the
-   same uppercase + tracking treatment -- one rule, applied twice, not
-   two accidental ones. */
+.nav-group { display: flex; flex-direction: column; gap: 2px; }
+.nav-children { display: flex; flex-direction: column; gap: 2px; }
+.nav-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+button.nav-row:hover:not(:disabled),
+.nav-row.project-item:hover {
+  color: var(--text-primary);
+  background: var(--bg-panel-raised);
+}
+.nav-row.on { color: var(--text-primary); background: var(--bg-panel-raised); }
+.nav-row:disabled { opacity: .4; cursor: default; }
+.nav-row.child { padding-left: 38px; }
+.nav-row.nav-empty { color: var(--text-tertiary); cursor: default; font-weight: 400; }
+.nav-row svg { flex: none; }
+
+/* Group headers: the label part and the chevron both fold; an optional
+   action (the projects "+") sits between them. The header itself is never
+   the raised pill -- it only brightens when a child is the current place,
+   so a folded group still shows where you are. */
+.nav-group-head { padding: 0; cursor: default; }
+.nav-group-head:hover { background: var(--bg-panel-raised); }
+.nav-group-head.active { color: var(--text-primary); }
+.nav-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+}
+.nav-group-toggle:first-child { flex: 1; }
+.nav-group-head .icon-btn { color: var(--text-tertiary); }
+.nav-group-head .icon-btn:hover { color: var(--text-primary); }
+.chev { color: var(--text-tertiary); padding: 9px 10px; }
+.chev svg { transition: transform .15s; }
+.chev.open svg { transform: rotate(180deg); }
+
+/* Collapsed to a 56px icon rail, headers disappear and every child is its
+   icon alone, centred. The icon is the whole row, so it gets more weight
+   than it needs beside a label. CSS width/height on an <svg> override its
+   own presentation attributes, so no JS prop needed. */
+.sidebar.collapsed .nav { padding: 6px; }
+.sidebar.collapsed .nav-row,
+.sidebar.collapsed .nav-row.child {
+  justify-content: center;
+  padding: 9px 0;
+}
+.sidebar.collapsed .nav-row svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* The shared "small tag" typographic language for short, fixed-vocabulary
+   labels rather than sentences -- the gallery's classification chip
+   (.kind-badge) -- uppercase + tracking in one rule. */
 .tag-label {
   text-transform: uppercase;
   letter-spacing: .04em;
   font-weight: 600;
 }
-.sidebar-heading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--text-tertiary);
-  font-size: 11px;
-  padding: 4px 2px 8px;
-}
-/* Same fix as the collapsed nav rows above: two icons (the section glyph,
-   the add-project button) plus a spacer no longer fit side by side once
-   the label between them disappears -- stack instead of squeezing. */
-.sidebar.collapsed .sidebar-heading {
-  flex-direction: column;
-  gap: 4px;
-}
-.sidebar.collapsed .sidebar-heading .grow { display: none; }
 .icon-btn {
   background: none;
   border: none;
@@ -131,38 +191,8 @@ body {
 }
 .icon-btn:hover { color: var(--text-primary); background: var(--bg-panel-raised); }
 
-/* Sidebar tabs stack vertically and mark the active stage on their left
-   edge instead of underlining it. */
-.sidebar .btn.tab {
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  font-size: 12.5px;
-  font-weight: 500;
-  justify-content: flex-start;
-  border-bottom: none;
-  border-left: 2px solid transparent;
-  border-radius: var(--radius-sm);
-}
-.sidebar .btn.tab.on {
-  background: var(--bg-panel-raised);
-  border-left-color: var(--accent-brand);
-}
-/* Collapsed to a 56px icon rail, the icon is the whole row -- give it more
-   weight than it needs when a label sits beside it. CSS width/height on an
-   <svg> override its own presentation attributes, so no JS prop needed. */
-.sidebar.collapsed .btn.tab svg,
-.sidebar.collapsed .project-open svg {
-  width: 20px;
-  height: 20px;
-}
-
 /* A pill-shaped mode toggle -- used by the extract stage's "extract from
-   video" / "select folder" choice, an in-content control, not sidebar nav
-   (the sidebar's workflow/library switch is plain .btn.tab rows instead,
-   matching the rest of the rail). */
+   video" / "select folder" choice, an in-content control, not sidebar nav. */
 .view-switch {
   flex-direction: row;
   gap: 4px;
@@ -189,43 +219,35 @@ body {
 }
 .view-switch .opt.on { background: var(--bg-panel-raised); color: var(--text-primary); }
 
-.project-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow-y: auto;
-}
-.project-item {
-  display: flex;
-  align-items: center;
-  border-radius: var(--radius-sm);
-}
-.project-item.on { background: var(--bg-panel-raised); }
+/* Project rows are children like the stages, but the row is a div holding
+   two buttons: open (the label, filling the row) and remove (shown only
+   while the row is hovered or focused, so the list reads clean). */
+.nav-row.project-item { padding: 0 6px 0 0; }
+.sidebar.collapsed .nav-row.project-item { padding: 0; }
 .project-open {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
+  justify-content: inherit;
+  padding: 9px 12px 9px 38px;
   background: none;
   border: none;
-  color: var(--text-secondary);
+  color: inherit;
   cursor: pointer;
   font: inherit;
-  font-size: 12.5px;
   text-align: left;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
 }
-.project-item.on .project-open { color: var(--text-primary); font-weight: 600; }
+.sidebar.collapsed .project-open { padding: 9px 0; }
 .project-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.project-remove { opacity: 0; color: var(--text-tertiary); }
+.project-item:hover .project-remove,
+.project-item:focus-within .project-remove { opacity: 1; }
 
 /* Top app bar: the workbench name, the folder and the theme switch. */
 .app-bar {
@@ -379,6 +401,14 @@ input[type="range"] { accent-color: var(--accent-info); }
 .cell:focus-visible { border-color: var(--accent-info); }
 .cell.selected { border-color: var(--accent-info); }
 .cell img { display: block; width: 100%; height: auto; user-select: none; }
+/* The process grid: keyed frames are transparent where the background
+   went, and only a checkerboard makes that visible. */
+.cell.cut img {
+  background: repeating-conic-gradient(
+      var(--bg-panel) 0% 25%, var(--bg-panel-raised) 0% 50%)
+    0 0 / 16px 16px;
+}
+.cell.cut.pending img { opacity: .35; }
 .cell.selected::before {
   content: "\2713";
   position: absolute;

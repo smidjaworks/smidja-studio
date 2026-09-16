@@ -9,6 +9,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- A **process** stage in `sprite-workbench`, between pick and pack: the key
+  of `remove-background` — colour or sampled border, tolerance, soft edge,
+  despill, everywhere, border — with every frame's cutout drawn on a
+  checkerboard as the knobs turn, and a badge per frame saying which colour
+  went and how much of the frame it took. Save runs background-remover's own
+  `cut_out` into `cutouts/<name>/` and re-aims pack and animate at it; a
+  `cutouts/` folder left by an earlier run counts the way `picked/` does.
+  background-remover joins the workbench's path dependencies.
+- The workbench's sidebar is now a nav list of collapsible groups —
+  workflow (the stage rows), projects, library — in place of divided
+  sections, each group's fold remembered across loads.
 - `--repeat` in `animation-builder`: play a frame more than once, with the
   same target grammar `--hold` uses (`3=2`, `4-7=2`, `first=2`, `last=3`) and
   the count meaning total plays. Each copy carries the frame's own duration;

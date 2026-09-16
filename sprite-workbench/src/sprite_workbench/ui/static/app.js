@@ -12,12 +12,14 @@ import { LibraryPage } from "./library.js";
 import { Sidebar } from "./sidebar.js";
 import { ExtractStage } from "./stages/extract.js";
 import { PickStage } from "./stages/pick.js";
+import { ProcessStage } from "./stages/process.js";
 import { PackStage } from "./stages/pack.js";
 import { AnimateStage } from "./stages/animate.js";
 
 const PAGES = {
   extract: ExtractStage,
   pick: PickStage,
+  process: ProcessStage,
   pack: PackStage,
   animate: AnimateStage,
 };
@@ -115,6 +117,7 @@ function App() {
       .then((data) => {
         setState(data);
         setHasFolder(true);
+        setView("workflow");
         setStage("pick");
         refreshProjects();
       })
