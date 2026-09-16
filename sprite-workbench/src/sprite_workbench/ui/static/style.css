@@ -94,16 +94,32 @@ body {
   flex-direction: column;
   gap: 2px;
 }
+/* The shared "small tag" typographic language: a section eyebrow
+   (.sidebar-heading) and a classification chip (.kind-badge) are both
+   short, fixed-vocabulary labels rather than sentences, so both get the
+   same uppercase + tracking treatment -- one rule, applied twice, not
+   two accidental ones. */
+.tag-label {
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  font-weight: 600;
+}
 .sidebar-heading {
   display: flex;
   align-items: center;
   gap: 6px;
   color: var(--text-tertiary);
   font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: .04em;
   padding: 4px 2px 8px;
 }
+/* Same fix as the collapsed nav rows above: two icons (the section glyph,
+   the add-project button) plus a spacer no longer fit side by side once
+   the label between them disappears -- stack instead of squeezing. */
+.sidebar.collapsed .sidebar-heading {
+  flex-direction: column;
+  gap: 4px;
+}
+.sidebar.collapsed .sidebar-heading .grow { display: none; }
 .icon-btn {
   background: none;
   border: none;
@@ -134,8 +150,19 @@ body {
   background: var(--bg-panel-raised);
   border-left-color: var(--accent-brand);
 }
+/* Collapsed to a 56px icon rail, the icon is the whole row -- give it more
+   weight than it needs when a label sits beside it. CSS width/height on an
+   <svg> override its own presentation attributes, so no JS prop needed. */
+.sidebar.collapsed .btn.tab svg,
+.sidebar.collapsed .project-open svg {
+  width: 20px;
+  height: 20px;
+}
 
-/* The view switch atop the sidebar: workflow vs. library. */
+/* A pill-shaped mode toggle -- used by the extract stage's "extract from
+   video" / "select folder" choice, an in-content control, not sidebar nav
+   (the sidebar's workflow/library switch is plain .btn.tab rows instead,
+   matching the rest of the rail). */
 .view-switch {
   flex-direction: row;
   gap: 4px;
@@ -693,9 +720,6 @@ input[type="range"] { accent-color: var(--accent-info); }
   background: rgba(245, 137, 58, .15);
   color: var(--accent-brand);
   font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .03em;
-  text-transform: uppercase;
 }
 .gallery-tile.missing .kind-badge { background: rgba(226, 83, 77, .15); color: var(--accent-danger); }
 .gallery-tile .cap { padding: 8px 10px; }

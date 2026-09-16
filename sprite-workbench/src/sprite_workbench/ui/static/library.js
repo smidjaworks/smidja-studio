@@ -69,7 +69,7 @@ function GalleryTile({ entry, onOpen }) {
     onClick=${onOpen}
   >
     <span class="thumb">
-      <span class="kind-badge">${entry.exists ? entry.kind : "missing"}</span>
+      <span class="kind-badge tag-label">${entry.exists ? entry.kind : "missing"}</span>
       ${entry.exists &&
       html`<img
         loading="lazy"
