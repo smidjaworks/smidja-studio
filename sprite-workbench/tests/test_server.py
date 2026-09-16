@@ -10,13 +10,14 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import quote
 
 import pytest
 
 from sprite_workbench.chain import Workbench
 from sprite_workbench.server import workbench_server
 
-from conftest import runs_of_frames
+from conftest import VIDEO_FRAMES, runs_of_frames
 
 RUNS = 3
 PER_RUN = 4
@@ -56,7 +57,11 @@ def post(url: str, payload: dict, timeout: float = 10) -> tuple[int, dict]:
 @pytest.fixture()
 def site(frames, tmp_path):
     workbench = Workbench(frames, output_root=tmp_path / "out")
-    server = workbench_server(workbench)
+    server = workbench_server(
+        workbench,
+        projects_path=tmp_path / "config" / "projects.json",
+        gallery_path=tmp_path / "config" / "gallery.json",
+    )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     yield f"http://127.0.0.1:{server.server_address[1]}", workbench, tmp_path / "out"
@@ -77,6 +82,9 @@ def test_the_page_and_its_modules_are_served(site):
         ("/app.js", "text/javascript"),
         ("/components.js", "text/javascript"),
         ("/stages/pick.js", "text/javascript"),
+        ("/stages/extract.js", "text/javascript"),
+        ("/library.js", "text/javascript"),
+        ("/sidebar.js", "text/javascript"),
         ("/vendor/preact.module.js", "text/javascript"),
         ("/style.css", "text/css"),
     ):
@@ -243,11 +251,298 @@ def test_the_animate_endpoints_plan_play_and_save(site):
     assert (root / "anims" / (workbench.folder.name + ".json")).is_file()
 
 
+def test_saves_are_recorded_in_the_gallery(site):
+    base, workbench, _ = site
+
+    status, sheet_result = post(base + "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+    status, anim_result = post(
+        base + "/animate/save", {"format": "gif", "fps": 10}
+    )
+    assert status == 200
+
+    _, _, body = get(base + "/gallery.json")
+    entries = {e["file"]: e for e in json.loads(body)["entries"]}
+
+    sheet_entry = entries[sheet_result["output"]]
+    assert sheet_entry["kind"] == "sheet"
+    assert sheet_entry["exists"] is True
+    assert sheet_entry["project_id"] is None  # a CLI-bootstrapped workbench
+    assert sheet_entry["project_label"] == workbench.folder.name
+
+    anim_entry = entries[anim_result["output"]]
+    assert anim_entry["kind"] == "gif"
+    assert anim_entry["count"] == RUNS * PER_RUN
+    assert anim_entry["exists"] is True
+
+    status, content_type, thumb = get(
+        base + "/gallery/thumb/" + sheet_entry["id"] + "?w=64"
+    )
+    assert status == 200
+    assert content_type == "image/jpeg"
+    assert thumb[:2] == b"\xff\xd8"
+
+    status, content_type, frame = get(base + "/gallery/frame/" + anim_entry["id"])
+    assert status == 200
+    assert content_type == "image/gif"
+
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        get(base + "/gallery/thumb/nope")
+    assert exc.value.code == 404
+
+
+def test_pick_saves_are_not_recorded_in_the_gallery(site):
+    base, _, _ = site
+    post(base + "/pick/save", {"indices": [0]})
+
+    _, _, body = get(base + "/gallery.json")
+    assert json.loads(body)["entries"] == []
+
+
+def test_removing_a_gallery_entry_leaves_the_file_on_disk(site):
+    base, _, _ = site
+    status, sheet_result = post(base + "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+
+    _, _, body = get(base + "/gallery.json")
+    entry_id = json.loads(body)["entries"][0]["id"]
+
+    status, _ = post(base + "/gallery/remove", {"id": entry_id})
+    assert status == 200
+
+    _, _, body = get(base + "/gallery.json")
+    assert json.loads(body)["entries"] == []
+    assert Path(sheet_result["output"]).is_file()
+
+
+def test_a_missing_gallery_file_shows_as_not_existing(site):
+    base, _, _ = site
+    status, sheet_result = post(base + "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+    Path(sheet_result["output"]).unlink()
+
+    _, _, body = get(base + "/gallery.json")
+    entry = json.loads(body)["entries"][0]
+    assert entry["exists"] is False
+
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        get(base + "/gallery/frame/" + entry["id"])
+    assert exc.value.code == 404
+
+
 def test_a_bad_animate_knob_is_a_400_not_a_crash(site):
     base, _, _ = site
     status, payload = post(base + "/animate/plan", {"format": "avi"})
     assert status == 400
     assert "format must be one of" in payload["error"]
+
+
+@pytest.fixture()
+def empty_site(tmp_path):
+    server = workbench_server(
+        projects_path=tmp_path / "config" / "projects.json",
+        gallery_path=tmp_path / "config" / "gallery.json",
+    )
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield f"http://127.0.0.1:{server.server_address[1]}", tmp_path
+    server.shutdown()
+    server.server_close()
+    thread.join(timeout=10)
+
+
+def test_browse_lists_subdirectories(empty_site):
+    base, tmp_path = empty_site
+    (tmp_path / "alpha").mkdir()
+    (tmp_path / "beta").mkdir()
+    (tmp_path / "not-a-dir.txt").write_text("x")
+
+    status, _, body = get(base + f"/browse?path={quote(str(tmp_path))}")
+    payload = json.loads(body)
+
+    assert status == 200
+    assert [e["name"] for e in payload["entries"]] == ["alpha", "beta"]
+    assert payload["path"] == str(tmp_path.resolve())
+
+
+def test_browse_with_no_path_returns_something(empty_site):
+    base, _ = empty_site
+    status, _, body = get(base + "/browse")
+    payload = json.loads(body)
+    assert status == 200
+    assert "entries" in payload
+
+
+def test_browse_a_missing_path_is_a_404(empty_site):
+    base, tmp_path = empty_site
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        get(base + f"/browse?path={quote(str(tmp_path / 'nope'))}")
+    assert exc.value.code == 404
+
+
+def test_browse_lists_videos_alongside_folders(empty_site, video):
+    base, _ = empty_site
+    status, _, body = get(base + f"/browse?path={quote(str(video.parent))}")
+    payload = json.loads(body)
+
+    assert status == 200
+    entry = next(e for e in payload["entries"] if e["name"] == video.name)
+    assert entry["kind"] == "video"
+    assert entry["path"] == str(video)
+
+
+def test_extracting_a_video_writes_frames_and_a_manifest(empty_site, video, tmp_path):
+    base, _ = empty_site
+    output = tmp_path / "extracted"
+
+    status, payload = post(
+        base + "/extract", {"video": str(video), "output": str(output)}
+    )
+
+    assert status == 200
+    assert payload["output"] == str(output)
+    assert payload["frames_extracted"] == VIDEO_FRAMES
+    assert (output / "manifest.json").is_file()
+    assert len(list(output.glob("*.png"))) == VIDEO_FRAMES
+
+
+def test_extracting_respects_max_frames(empty_site, video, tmp_path):
+    base, _ = empty_site
+    output = tmp_path / "trimmed"
+
+    status, payload = post(
+        base + "/extract",
+        {"video": str(video), "output": str(output), "max_frames": 3},
+    )
+
+    assert status == 200
+    assert payload["frames_extracted"] == 3
+
+
+def test_extracting_into_a_nonempty_dir_is_refused_without_force(
+    empty_site, video, tmp_path
+):
+    base, _ = empty_site
+    output = tmp_path / "busy"
+    output.mkdir()
+    (output / "keep.txt").write_text("mine")
+
+    status, payload = post(
+        base + "/extract", {"video": str(video), "output": str(output)}
+    )
+    assert status == 409
+    assert "not empty" in payload["error"]
+
+    status, payload = post(
+        base + "/extract",
+        {"video": str(video), "output": str(output), "force": True},
+    )
+    assert status == 200
+
+
+def test_extracting_a_missing_video_is_a_400(empty_site, tmp_path):
+    base, _ = empty_site
+    status, payload = post(base + "/extract", {"video": str(tmp_path / "nope.mp4")})
+    assert status == 400
+    assert "no such file" in payload["error"]
+
+
+def test_extracted_frames_feed_straight_into_a_project(empty_site, video, tmp_path):
+    base, _ = empty_site
+    output = tmp_path / "pipeline"
+
+    status, extracted = post(
+        base + "/extract", {"video": str(video), "output": str(output)}
+    )
+    assert status == 200
+
+    status, entry = post(base + "/projects/add", {"path": extracted["output"]})
+    assert status == 200
+
+    status, state = post(base + "/projects/open", {"id": entry["id"]})
+    assert status == 200
+    assert state["stages"]["pick"]["count"] == VIDEO_FRAMES
+
+
+def test_routes_needing_a_folder_answer_409_when_none_is_open(empty_site):
+    base, _ = empty_site
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        get(base + "/state.json")
+    assert exc.value.code == 409
+
+    status, payload = post(base + "/pick/group", {})
+    assert status == 409
+    assert "no folder open" in payload["error"]
+
+
+def test_a_folder_is_only_scanned_when_opened_not_when_added(empty_site, frames):
+    base, _ = empty_site
+
+    status, entry = post(base + "/projects/add", {"path": str(frames)})
+    assert status == 200
+    assert entry["path"] == str(frames)
+
+    _, _, body = get(base + "/projects.json")
+    payload = json.loads(body)
+    assert payload["entries"][0]["id"] == entry["id"]
+    assert payload["entries"][0]["is_open"] is False
+
+    # Not scanned yet -- /state.json still has nothing open.
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        get(base + "/state.json")
+    assert exc.value.code == 409
+
+    status, state = post(base + "/projects/open", {"id": entry["id"]})
+    assert status == 200
+    assert state["input"] == str(frames)
+
+    status, _, body = get(base + "/state.json")
+    assert status == 200
+    assert json.loads(body)["input"] == str(frames)
+
+    _, _, body = get(base + "/projects.json")
+    reopened = json.loads(body)["entries"][0]
+    assert reopened["is_open"] is True
+    assert reopened["is_active"] is True
+    assert reopened["last_opened"] is not None
+
+
+def test_reopening_an_open_folder_reuses_the_scan(empty_site, frames):
+    base, _ = empty_site
+    _, entry = post(base + "/projects/add", {"path": str(frames)})
+    post(base + "/projects/open", {"id": entry["id"]})
+    status, state = post(base + "/projects/open", {"id": entry["id"]})
+    assert status == 200
+    assert state["input"] == str(frames)
+
+
+def test_opening_an_unknown_id_is_a_404(empty_site):
+    base, _ = empty_site
+    status, payload = post(base + "/projects/open", {"id": "nope"})
+    assert status == 404
+
+
+def test_removing_a_project_entry_closes_it_if_open(empty_site, frames):
+    base, _ = empty_site
+    _, entry = post(base + "/projects/add", {"path": str(frames)})
+    post(base + "/projects/open", {"id": entry["id"]})
+
+    status, _ = post(base + "/projects/remove", {"id": entry["id"]})
+    assert status == 200
+
+    _, _, body = get(base + "/projects.json")
+    assert json.loads(body)["entries"] == []
+
+    with pytest.raises(urllib.error.HTTPError) as exc:
+        get(base + "/state.json")
+    assert exc.value.code == 409
+
+
+def test_adding_a_nonexistent_folder_is_refused(empty_site, tmp_path):
+    base, _ = empty_site
+    status, payload = post(base + "/projects/add", {"path": str(tmp_path / "nope")})
+    assert status == 400
+    assert "no such directory" in payload["error"]
 
 
 def test_quitting_stops_the_server(frames, tmp_path):

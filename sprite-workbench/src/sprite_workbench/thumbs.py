@@ -9,6 +9,7 @@ stay with the stages, so what is cached is what was asked for by name.
 from __future__ import annotations
 
 from io import BytesIO
+from pathlib import Path
 
 from PIL import Image
 
@@ -36,3 +37,12 @@ def jpeg_thumbnail(image: Image.Image, width: int) -> bytes:
     buffer = BytesIO()
     shrunk.save(buffer, "JPEG", quality=80)
     return buffer.getvalue()
+
+
+def thumbnail_of_file(path: Path, width: int) -> bytes:
+    """A JPEG thumbnail of an arbitrary image file -- a gallery entry, not a
+    frame in a stage's own folder. Animated formats thumbnail their first
+    frame, the same still a browser shows before it starts playing."""
+    with Image.open(path) as opened:
+        opened.seek(0)
+        return jpeg_thumbnail(flatten_over_white(opened), width)

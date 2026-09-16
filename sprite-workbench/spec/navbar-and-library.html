@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Navbar &amp; Library — Workbench UI</title>
+<style>
+  :root {
+    --bg-app: #191a1e;
+    --bg-panel: #202226;
+    --bg-panel-raised: #26282d;
+    --bg-input: #2b2d33;
+    --border-subtle: #35373d;
+    --border-strong: #45484f;
+    --text-primary: #e8e9eb;
+    --text-secondary: #9a9da3;
+    --text-tertiary: #6b6e75;
+    --accent-brand: #f5893a;
+    --accent-brand-text: #1a1c1f;
+    --accent-info: #4a9eff;
+    --accent-danger: #e2534d;
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --font-ui: -apple-system, "Inter", "Segoe UI", Roboto, sans-serif;
+    --font-mono: "SF Mono", "Roboto Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg-app);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 40px 48px 80px;
+  }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .subtitle { color: var(--text-secondary); font-size: 13px; margin: 0 0 40px; max-width: 72ch; }
+  section { margin-bottom: 48px; }
+  h2 { font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--border-subtle); padding-bottom: 10px; margin: 0 0 18px; display: flex; align-items: center; gap: 10px; }
+  h2 .status { font-family: var(--font-mono); font-size: 9.5px; font-weight: 600; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; }
+  h2 .status.now { color: #7ee2a8; background: rgba(126,226,168,0.12); }
+  h2 .status.later { color: var(--accent-brand); background: rgba(245,137,58,0.12); }
+  p.note { color: var(--text-tertiary); font-size: 11.5px; margin-top: 12px; }
+  code { font-family: var(--font-mono); font-size: 11.5px; background: var(--bg-input); padding: 1px 5px; border-radius: 3px; color: var(--text-secondary); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+  th { color: var(--text-tertiary); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
+  td { color: var(--text-primary); }
+  td.mono, th.mono { font-family: var(--font-mono); color: var(--text-secondary); }
+  .panel-demo { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 18px; }
+
+  /* Icon swatches */
+  .icon-row { display: flex; flex-wrap: wrap; gap: 14px; }
+  .icon-card {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: 108px; padding: 14px 10px; border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle); background: var(--bg-panel);
+  }
+  .icon-card svg { color: var(--text-primary); }
+  .icon-card b { font-size: 11px; font-weight: 600; }
+  .icon-card span { font-size: 10px; color: var(--text-tertiary); font-family: var(--font-mono); text-align: center; }
+
+  /* App bar mock */
+  .bar-mock {
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    background: var(--bg-panel); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+  }
+  .bar-mock .title { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+  .bar-mock .subtitle { font-size: 12px; color: var(--text-secondary); }
+  .bar-mock .grow { flex: 1; }
+  .bar-mock .tabs { display: inline-flex; gap: 2px; }
+  .bar-mock .tab {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; font-size: 12.5px; font-weight: 500;
+    border-bottom: 2px solid transparent; color: var(--text-secondary);
+  }
+  .bar-mock .tab.on { font-weight: 700; color: var(--text-primary); border-bottom-color: var(--accent-brand); }
+
+  /* Sidebar mock */
+  .sidebar-mock {
+    display: flex; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+    overflow: hidden; background: var(--bg-app);
+  }
+  .rail-mock {
+    width: 200px; flex: none; background: var(--bg-panel);
+    border-right: 1px solid var(--border-subtle); padding: 10px; font-size: 12.5px;
+  }
+  .rail-mock .section { padding: 6px 0; border-bottom: 1px solid var(--border-subtle); margin-bottom: 8px; }
+  .rail-mock .tab {
+    display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: var(--radius-sm);
+    color: var(--text-secondary); border-left: 2px solid transparent;
+  }
+  .rail-mock .tab.on { color: var(--text-primary); font-weight: 600; background: var(--bg-panel-raised); border-left-color: var(--accent-brand); }
+  .rail-mock .heading {
+    display: flex; align-items: center; gap: 6px; color: var(--text-tertiary);
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; padding: 4px 2px 8px;
+  }
+  .rail-mock .entry { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius-sm); color: var(--text-secondary); }
+  .rail-mock .entry.on { color: var(--text-primary); font-weight: 600; background: var(--bg-panel-raised); }
+  .rail-mock .fill { flex: 1; }
+  .canvas-mock { flex: 1; padding: 24px; color: var(--text-tertiary); font-size: 12px; display: flex; align-items: center; justify-content: center; }
+  .collapsed-mock { width: 56px !important; padding: 10px 6px; }
+  .collapsed-mock .tab, .collapsed-mock .entry { justify-content: center; }
+
+  /* Browse dialog mock */
+  .dialog-mock {
+    width: min(360px, 100%); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+    background: var(--bg-panel); margin-top: 14px;
+  }
+  .dialog-mock .head { display: flex; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); font-size: 12.5px; font-weight: 600; }
+  .dialog-mock .body { padding: 10px 12px; font-size: 12px; }
+  .dialog-mock .path-field { background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 6px 8px; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); margin-bottom: 8px; }
+  .dialog-mock .row { display: flex; align-items: center; gap: 8px; padding: 5px 4px; color: var(--text-secondary); }
+  .dialog-mock .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border-subtle); }
+  .dialog-mock .btn { padding: 6px 12px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+  .dialog-mock .btn.filled { background: var(--accent-brand); color: var(--accent-brand-text); }
+  .dialog-mock .row.video { color: var(--accent-brand); background: var(--bg-panel-raised); border-radius: var(--radius-sm); }
+  .trim-form {
+    margin-top: 6px; padding: 10px; border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm); background: var(--bg-panel-raised);
+  }
+  .trim-fields { display: flex; gap: 12px; flex-wrap: wrap; }
+  .trim-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-secondary); }
+  .trim-input {
+    width: 72px; padding: 5px 7px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); background: var(--bg-input);
+    color: var(--text-primary); font-family: var(--font-mono); font-size: 11px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<h1>Navbar &amp; Library</h1>
+<p class="subtitle">The app bar's icons, the library backend, the sidebar that ties them
+  together, and video as a source frames can come from — all built now, across four
+  rounds of work. Companion to
+  <code>workbench-layout.html</code>, <code>workbench-design-dark.html</code> and
+  <code>workbench-design-light.html</code>, which still describe the app bar itself; this
+  file covers what rides inside it and beside it.</p>
+
+<section>
+  <h2><span class="status now">now</span> The App Bar Gets Icons</h2>
+  <p class="note" style="margin-top:0 0 14px;">The app bar's shape — sticky bar, title row,
+    tabs — was already built to <code>workbench-layout.html</code>. What was missing was
+    icons: the whole page drew zero SVGs before this. Every icon below is hand-copied and
+    inlined from <a href="https://lucide.dev" style="color:var(--accent-info)">Lucide</a>
+    (ISC license) into <code>ui/static/icons.js</code>, not pulled in as a package — the
+    same "copy just what's used" rule <code>vendor/</code> already follows.</p>
+  <div class="icon-row">
+    <div class="icon-card">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.91a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+      <b>layers</b><span>app mark, next to<br>"sprite-workbench"</span>
+    </div>
+    <div class="icon-card">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/></svg>
+      <b>images</b><span>pick tab</span>
+    </div>
+    <div class="icon-card">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+      <b>layout-grid</b><span>pack tab</span>
+    </div>
+    <div class="icon-card">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+      <b>play-circle</b><span>animate tab</span>
+    </div>
+    <div class="icon-card">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      <b>sun</b><span>theme = light</span>
+    </div>
+    <div class="icon-card">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <b>moon</b><span>theme = dark</span>
+    </div>
+  </div>
+  <p class="note">Every icon is drawn 18px (16px inside a tab, where the label is smaller
+    too) with <code>stroke="currentColor"</code> and no fill — it inherits whatever text
+    color its container already has (<code>--text-secondary</code> for an inactive tab,
+    <code>--text-primary</code> and bold for the active one, per the existing
+    <code>.btn.tab.on</code> rule), so no icon needs theme-specific CSS of its own.</p>
+
+  <div class="bar-mock" style="margin-top:18px;">
+    <span class="title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.91a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+      sprite-workbench
+    </span>
+    <span class="subtitle">frames/capture</span>
+    <span class="grow"></span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+  </div>
+  <p class="note">An icon prepended to the title, and a sun/moon glyph next to the
+    dark-mode switch — the app bar itself carries no tabs any more. Those moved into the
+    sidebar below, in the same round of work that added the library.</p>
+</section>
+
+<section>
+  <h2><span class="status now">now</span> The Library Backend: Browse, Open, Persist</h2>
+  <p class="note" style="margin-top:0 0 14px;">sprite-workbench no longer binds one
+    <code>Workbench</code> for its whole life. <code>server.py</code> now holds a
+    <code>Registry</code> — a <code>dict[id, Workbench]</code> plus which one is active —
+    and every existing stage route (<code>/state.json</code>, <code>/pick/...</code>, …)
+    answers for whichever folder is active. No URL changed shape to get there; see
+    <code>spec.md</code>'s "The HTTP interface" for the full route table.</p>
+
+  <table>
+    <tr><th>Layer</th><th>What it does</th></tr>
+    <tr>
+      <td class="mono">library.py<br>library.json</td>
+      <td>A user-config-dir file (<code>%APPDATA%\sprite-workbench\library.json</code> on
+        Windows, the platform's usual config dir elsewhere — no new dependency, just a
+        small <code>sys.platform</code> branch) — one library that follows the user across
+        folders and <code>--output</code> roots, not scoped to a single project. Each
+        entry: an id, the source folder path, its own <code>output_root</code>, a display
+        name, and created/last-opened timestamps. Entries are added by path
+        (<code>POST /library/add</code>), not by eagerly building a <code>Workbench</code>
+        — measuring every frame is real work (see <code>PickStage</code> in
+        <code>spec.md</code>), so it only happens on open.</td>
+    </tr>
+    <tr>
+      <td class="mono">GET /browse</td>
+      <td>Lists subdirectories of a given path, metadata only — never file bytes. Since a
+        filesystem browser has no natural fixed root (unlike <code>_static_file</code>'s
+        single <code>STATIC</code> root), this endpoint is intentionally unrestricted to
+        the whole disk, the same trust boundary <code>cli.py</code>'s positional
+        <code>input</code> argument already has. It stays safe by construction: it can only
+        ever answer with directory names, never serve content, so it can't become an
+        arbitrary-file-read route the way a naive "serve this path" endpoint could. With no
+        <code>path</code>, it lists drive letters on Windows or the home folder elsewhere.</td>
+    </tr>
+    <tr>
+      <td class="mono">server.py <code>Registry</code></td>
+      <td>Simpler than first sketched: rather than an <code>&lt;id&gt;</code> segment on
+        every route (<code>/w/&lt;id&gt;/state.json</code>, …), every existing route just
+        means "the active folder," and <code>POST /library/open</code> is what moves the
+        pointer. A folder built once (real I/O — scan and hash every frame) stays in memory
+        for the life of the process, so switching back to it is instant. The single-page UI
+        only ever looks at one folder at a time anyway, so per-id routes would have been
+        unused complexity. <code>chain.py</code>'s <code>Workbench</code> itself needed no
+        change — it already holds nothing but instance state, so N of them side by side was
+        mechanically fine.</td>
+    </tr>
+    <tr>
+      <td class="mono">cli.py</td>
+      <td><code>input</code> is now optional (<code>nargs="?"</code>): given, behaves
+        exactly as before (opens that one folder directly, bootstrapped into the registry
+        without ever touching <code>library.json</code> — the command line's own trust in
+        its argument doesn't extend to silently persisting it); omitted, the server starts
+        with nothing open, ready for the sidebar below to open something.</td>
+    </tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="status now">now</span> The Sidebar</h2>
+  <p class="note" style="margin-top:0 0 14px;">One left-hand sidebar
+    (<code>ui/static/sidebar.js</code>) unifies the library list with the pick/pack/animate
+    tabs — the top app bar's old tab row is gone for good. It's collapsible to a narrow
+    icon rail, the choice persisted in <code>localStorage</code> the same way the theme is.
+    Clicking a library entry <code>POST</code>s <code>/library/open</code> and swaps the
+    active folder in place — no process restart, no page reload.</p>
+
+  <div class="sidebar-mock">
+    <div class="rail-mock">
+      <div class="section">
+        <div class="tab on"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/></svg>pick</div>
+        <div class="tab"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>pack</div>
+        <div class="tab"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>animate</div>
+      </div>
+      <div class="heading">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+        library
+        <span class="fill"></span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v6"/><path d="M9 13h6"/></svg>
+      </div>
+      <div class="entry on">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+        walk-cycle
+      </div>
+      <div class="entry">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+        jump
+      </div>
+      <div class="entry">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+        idle-blink
+      </div>
+    </div>
+    <div class="canvas-mock">the active stage renders here, same as before</div>
+  </div>
+  <p class="note">Collapsed, the same regions shrink to icons only — no separate component
+    tree, the labels just stop rendering:</p>
+  <div class="sidebar-mock" style="margin-top:10px;">
+    <div class="rail-mock collapsed-mock">
+      <div class="section">
+        <div class="tab on"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 22H4a2 2 0 0 1-2-2V6"/><path d="m22 13-1.296-1.296a2.41 2.41 0 0 0-3.408 0L11 18"/><circle cx="12" cy="8" r="2"/><rect width="16" height="16" x="6" y="2" rx="2"/></svg></div>
+        <div class="tab"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></div>
+        <div class="tab"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg></div>
+      </div>
+      <div class="entry on"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></div>
+      <div class="entry"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></div>
+    </div>
+    <div class="canvas-mock">still full width</div>
+  </div>
+
+  <p class="note" style="margin-top:18px;">The "open a folder" icon opens a small dialog
+    over the page, backed by <code>GET /browse</code> — click through directories or paste
+    a path, then one "open" button both adds it to the library and activates it:</p>
+  <div class="dialog-mock">
+    <div class="head">open a folder<span>&times;</span></div>
+    <div class="body">
+      <div class="path-field">C:\frames\walk-cycle</div>
+      <div class="row">&uarr; up</div>
+      <div class="row">📁 capture-01</div>
+      <div class="row">📁 capture-02</div>
+    </div>
+    <div class="foot"><span class="btn">cancel</span><span class="btn filled">open</span></div>
+  </div>
+  <p class="note">Removing an entry (the small &times; next to a library row) only drops
+    it from <code>library.json</code> — it never touches anything on disk, so it needs no
+    confirmation.</p>
+</section>
+
+<section>
+  <h2><span class="status now">now</span> Extracting Frames From a Video</h2>
+  <p class="note" style="margin-top:0 0 14px;">A sibling tool, <code>frame-extractor</code>
+    (<code>extract-frames</code> on the command line, PyAV under the hood — no external
+    <code>ffmpeg</code> binary needed), already turned a video into frames; sprite-workbench
+    just never depended on it. Now it does, and it rides the same dialog above rather than a
+    new one: <code>GET /browse</code> lists video files it comes across alongside folders,
+    tagged with a film icon instead of a folder one. Picking a video reveals a small trim
+    form and swaps the dialog's primary action to "extract &amp; open" — one
+    <code>POST /extract</code>, then the resulting frame folder is added to the library and
+    opened exactly like a browsed one, through the same add-then-open call the folder path
+    already makes.</p>
+
+  <div class="dialog-mock">
+    <div class="head">open a folder or a video<span>&times;</span></div>
+    <div class="body">
+      <div class="path-field">C:\captures</div>
+      <div class="row">&uarr; up</div>
+      <div class="row">📁 walk-cycle</div>
+      <div class="row video">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>
+        capture.mp4
+      </div>
+      <div class="trim-form">
+        <p class="note" style="margin:0 0 8px;">extracting frames from this video into a
+          new "frames" folder next to it</p>
+        <div class="trim-fields">
+          <label>start (s)<input class="trim-input" placeholder="0"></label>
+          <label>end (s)<input class="trim-input" placeholder="end"></label>
+          <label>max frames<input class="trim-input" placeholder="all"></label>
+        </div>
+      </div>
+    </div>
+    <div class="foot"><span class="btn">cancel</span><span class="btn filled">extract &amp; open</span></div>
+  </div>
+  <p class="note">All three trim fields are optional — leave them blank and the whole video
+    decodes. There is no progress bar over HTTP yet: <code>POST /extract</code> simply
+    blocks until the decode finishes, the way the CLI itself would without a tty to print
+    to. Re-extracting means picking the video again from this dialog; nothing here edits an
+    already-extracted folder in place, and removing its library entry never deletes the
+    frames it wrote.</p>
+</section>
+
+</body>
+</html>
