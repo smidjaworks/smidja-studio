@@ -1,0 +1,42 @@
+"""Video extraction behind `POST /extract` -- stage zero, from the page."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from frame_extractor.extract import write_frames
+
+# Recognized as something `POST /extract` can decode, everywhere a folder is
+# browsed or an `input` is checked -- not an attempt at an exhaustive list of
+# every container ffmpeg/PyAV can open.
+VIDEO_SUFFIXES = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+
+
+def extract_frames(
+    video_str: str,
+    output_str: str | None,
+    *,
+    force: bool = False,
+    start: float | None = None,
+    end: float | None = None,
+    max_frames: int | None = None,
+) -> tuple[Path, dict]:
+    """Decode `video_str` into an output folder, defaulting to one beside it.
+
+    A destination that already holds files is refused unless `force` is set;
+    a decode failure of any shape comes back as a `ValueError` so the route
+    can answer it as a bad request rather than a crash.
+    """
+    video = Path(video_str)
+    if not video.is_file():
+        raise ValueError(f"no such file: {video_str}")
+    output = Path(output_str) if output_str else video.parent / "frames" / video.stem
+    if not force and output.is_dir() and any(output.iterdir()):
+        raise FileExistsError(f"{output} is not empty; pass force to overwrite")
+    try:
+        manifest = write_frames(
+            video, output, start=start, end=end, max_frames=max_frames
+        )
+    except Exception as exc:  # noqa: BLE001 - decode failures come from PyAV in many shapes
+        raise ValueError(str(exc)) from exc
+    return output, manifest
