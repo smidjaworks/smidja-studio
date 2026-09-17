@@ -1,11 +1,13 @@
 "use strict";
 
 // The page's chrome, from spec/new_partial_design.html: a title bar, a
-// strip of project tabs with the library beside it, and the horizontal
-// stepper that walks a project through the chain. Every piece here is
-// presentational -- app.js owns what is open and which step is current.
+// strip of project tabs with the library beside it, the horizontal stepper
+// that walks a project through the chain, and the heading row every stage
+// opens with. Every piece here is presentational -- app.js owns what is
+// open and which step is current.
 
 import { html } from "./html.js";
+import { folderName } from "./format.js";
 import { Switch } from "./components.js";
 import { IconLibrary, IconPlus, IconX } from "./icons.js";
 
@@ -16,6 +18,18 @@ export const STEPS = [
   { name: "pack", label: "pack" },
   { name: "animate", label: "animate" },
 ];
+export const STEP_NAMES = STEPS.map((step) => step.name);
+
+// Which steps have left something on disk, read off the chain: edit reads
+// the picked folder once picks are saved, pack reads the cutouts once
+// those are. Extract is done for any project that is open at all.
+export function doneSteps(state) {
+  const done = new Set(["extract"]);
+  if (!state) return done;
+  if (state.stages.edit.input !== state.input) done.add("pick");
+  if (state.stages.pack.input !== state.stages.edit.input) done.add("edit");
+  return done;
+}
 
 export function TitleBar({ subtitle, theme, onToggleTheme }) {
   return html`<header class="title-bar">
@@ -102,5 +116,18 @@ export function Stepper({ active, done, disabled, onStep, trailing }) {
     )}
     <span class="grow"></span>
     ${trailing && html`<span class="step-trailing" title=${trailing}>${trailing}</span>`}
+  </div>`;
+}
+
+// The heading row every stage opens with: what it does, a word of status,
+// the folder it reads (its last name, the whole path on hover), anything
+// else the stage puts beside those, and its actions pushed to the right.
+export function StageHead({ title, count, folder, actions, children }) {
+  return html`<div class="stage-head">
+    <span class="stage-title">${title}</span>
+    ${count != null && html`<span class="count">${count}</span>`}
+    ${folder && html`<span class="subtitle" title=${folder}>${folderName(folder)}</span>`}
+    ${children}
+    ${actions && html`<span class="grow"></span><div class="actions">${actions}</div>`}
   </div>`;
 }

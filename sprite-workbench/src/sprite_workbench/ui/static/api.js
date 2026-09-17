@@ -1,34 +1,106 @@
 "use strict";
 
-// The wire: every stage speaks JSON in and JSON (or an image) out.
+// The wire, in two layers. Underneath: how the page talks -- JSON in, JSON
+// or an image out, an Error carrying the server's message when it says no.
+// On top: what it can say -- every route the server answers, named by the
+// surface it belongs to, so no stage spells a path of its own.
+
+async function failure(response) {
+  const data = await response.json().catch(() => ({}));
+  return new Error(data.error || response.statusText);
+}
 
 export async function getJson(url) {
   const response = await fetch(url);
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || response.statusText);
-  return data;
+  if (!response.ok) throw await failure(response);
+  return response.json();
+}
+
+export async function getBlob(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw await failure(response);
+  return response.blob();
+}
+
+async function post(url, payload) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await failure(response);
+  return response;
 }
 
 export async function postJson(url, payload) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || response.statusText);
-  return data;
+  return (await post(url, payload)).json();
 }
 
+// An image answer as an object URL; the caller revokes it when done.
 export async function postImage(url, payload) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(data.error || response.statusText);
-  }
-  return URL.createObjectURL(await response.blob());
+  return URL.createObjectURL(await (await post(url, payload)).blob());
 }
+
+// "?a=1&b=x" from an object, leaving out what is null or undefined; the
+// empty string when nothing is left.
+function query(params) {
+  const pairs = Object.entries(params)
+    .filter(([, value]) => value != null)
+    .map(([name, value]) => [name, String(value)]);
+  return pairs.length ? "?" + new URLSearchParams(pairs) : "";
+}
+
+// ---- the routes ------------------------------------------------------------
+
+export const state = () => getJson("/state.json");
+export const browse = (path) => getJson("/browse" + query({ path }));
+export const extract = (body) => postJson("/extract", body);
+
+export const projects = {
+  list: () => getJson("/projects.json"),
+  open: (id) => postJson("/projects/open", { id }),
+  add: (path, outputRoot) => postJson("/projects/add", { path, output_root: outputRoot }),
+  remove: (id) => postJson("/projects/remove", { id }),
+  // Add a folder to the list and open it -- how a new project and a
+  // library entry both become the active one. Resolves to [state, id].
+  openPath: (path, outputRoot) =>
+    projects.add(path, outputRoot).then((entry) =>
+      projects.open(entry.id).then((data) => [data, entry.id])
+    ),
+};
+
+export const pick = {
+  frames: () => getJson("/pick/frames.json"),
+  group: (knobs) => postJson("/pick/group", knobs),
+  save: (indices) => postJson("/pick/save", { indices }),
+  thumbUrl: (index, w) => `/pick/thumb/${index}${query({ w })}`,
+  frameUrl: (index) => `/pick/frame/${index}`,
+};
+
+export const edit = {
+  frames: () => getJson("/edit/frames.json"),
+  source: (index) => getBlob(`/edit/source/${index}`),
+  keyed: (index, knobs) => getBlob(`/edit/frame/${index}${query(knobs)}`),
+  save: (frames) => postJson("/edit/save", { frames }),
+  sourceUrl: (index, w) => `/edit/source/${index}${query({ w })}`,
+};
+
+export const pack = {
+  layout: (body) => postJson("/pack/layout", body),
+  preview: (body) => postImage("/pack/preview", body),
+  save: (body) => postJson("/pack/save", body),
+};
+
+export const animate = {
+  plan: (body) => postJson("/animate/plan", body),
+  save: (body) => postJson("/animate/save", body),
+  thumbUrl: (index, w) => `/animate/thumb/${index}${query({ w })}`,
+  frameUrl: (index) => `/animate/frame/${index}`,
+};
+
+export const gallery = {
+  list: () => getJson("/gallery.json"),
+  remove: (id) => postJson("/gallery/remove", { id }),
+  thumbUrl: (id, w) => `/gallery/thumb/${id}${query({ w })}`,
+  frameUrl: (id) => `/gallery/frame/${id}`,
+};

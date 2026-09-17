@@ -2,18 +2,22 @@
 
 // The workbench page: projects as tabs across the top, the chain as a
 // horizontal stepper under them, one stage at a time below that, and the
-// library as a view of its own beside the tabs.
+// library as a view of its own beside the tabs. This module owns what is
+// open and which step is current; everything it draws is a component from
+// chrome.js, library.js or stages/.
 
 import { render } from "./vendor/preact.module.js";
 import { useEffect, useState } from "./vendor/hooks.module.js";
-import { folderName, html } from "./html.js";
-import { getJson, postJson } from "./api.js";
-import { useBanner } from "./components.js";
-import { ProjectTabs, STEPS, Stepper, TitleBar } from "./chrome.js";
+import { html } from "./html.js";
+import { folderName } from "./format.js";
+import * as api from "./api.js";
+import { BannerProvider, useBanner } from "./banner.js";
+import { useTheme } from "./hooks.js";
+import { ProjectTabs, STEP_NAMES, Stepper, TitleBar, doneSteps } from "./chrome.js";
 import { LibraryPage } from "./library.js";
 import { ExtractStage, SourceStage } from "./stages/extract.js";
 import { PickStage } from "./stages/pick.js";
-import { EditStage } from "./stages/edit.js";
+import { EditStage } from "./stages/edit/index.js";
 import { PackStage } from "./stages/pack.js";
 import { AnimateStage } from "./stages/animate.js";
 
@@ -23,42 +27,16 @@ const PAGES = {
   pack: PackStage,
   animate: AnimateStage,
 };
-const STEP_NAMES = STEPS.map((step) => step.name);
-const THEME_KEY = "sprite-workbench:theme";
 // A folder opened straight from the command line has no projects.json
 // entry; the registry knows it under this id.
 const CLI_ID = "cli";
 const DRAFT_ID = "draft";
 
-// index.html sets data-theme on <html> before the page paints, so the
-// initial read here just picks up what's already there.
-function useTheme() {
-  const [theme, setTheme] = useState(
-    () => (document.documentElement.dataset.theme === "light" ? "light" : "dark")
-  );
-  const toggle = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch (error) {
-      /* storage can be blocked; the switch still applies for this load */
-    }
-    setTheme(next);
-  };
-  return [theme, toggle];
-}
-
-// Which steps have left something on disk, read off the chain: edit reads
-// the picked folder once picks are saved, pack reads the cutouts once
-// those are. Extract is done for any project that is open at all.
-function doneSteps(state) {
-  const done = new Set(["extract"]);
-  if (!state) return done;
-  if (state.stages.edit.input !== state.input) done.add("pick");
-  if (state.stages.pack.input !== state.stages.edit.input) done.add("edit");
-  return done;
-}
+// What the URL asked for, read once: ?stage= picks the opening step,
+// ?view=library opens the library, ?view=new a "new project" tab.
+const ASKED = new URLSearchParams(location.search);
+const ASKED_VIEW = ASKED.get("view");
+const DEFAULT_STAGE = STEP_NAMES.includes(ASKED.get("stage")) ? ASKED.get("stage") : "pick";
 
 function App() {
   const [state, setState] = useState(null);
@@ -67,14 +45,13 @@ function App() {
   const [hasFolder, setHasFolder] = useState(null);
   const [entries, setEntries] = useState([]);
   const [theme, toggleTheme] = useTheme();
-  const [showBanner, banner] = useBanner();
-  const askedView = new URLSearchParams(location.search).get("view");
-  const [view, setView] = useState(() => (askedView === "library" ? "library" : "project"));
+  const showBanner = useBanner();
+  const [view, setView] = useState(() => (ASKED_VIEW === "library" ? "library" : "project"));
   // The "new project" tab: it exists once + is pressed (or ?view=new asked
   // for it), and it is the tab being looked at until a project tab is
   // clicked or it is closed.
-  const [hasDraft, setHasDraft] = useState(askedView === "new");
-  const [draftActive, setDraftActive] = useState(askedView === "new");
+  const [hasDraft, setHasDraft] = useState(ASKED_VIEW === "new");
+  const [draftActive, setDraftActive] = useState(ASKED_VIEW === "new");
   // Each project keeps its own place in the chain, like the mockup.
   const [stageByProject, setStageByProject] = useState({});
   // Bumped after a save, so the whole chain -- including which folder each
@@ -82,14 +59,15 @@ function App() {
   const [version, setVersion] = useState(0);
 
   const refreshProjects = () =>
-    getJson("/projects.json").then((data) => setEntries(data.entries)).catch(() => {});
+    api.projects.list().then((data) => setEntries(data.entries)).catch(() => {});
 
   useEffect(() => {
     refreshProjects();
   }, [version]);
 
   useEffect(() => {
-    getJson("/state.json")
+    api
+      .state()
       .then((data) => {
         setState(data);
         setHasFolder(true);
@@ -109,11 +87,7 @@ function App() {
   const listedActive = entries.find((entry) => entry.is_active)?.id ?? null;
   const activeId = listedActive ?? (hasFolder === true ? CLI_ID : null);
 
-  const defaultStage = (() => {
-    const asked = new URLSearchParams(location.search).get("stage");
-    return STEP_NAMES.includes(asked) ? asked : "pick";
-  })();
-  const stage = stageByProject[activeId] ?? defaultStage;
+  const stage = stageByProject[activeId] ?? DEFAULT_STAGE;
   const setStage = (id, name) =>
     setStageByProject((map) => ({ ...map, [id]: name }));
 
@@ -128,13 +102,15 @@ function App() {
   }
 
   function openEntry(id) {
-    postJson("/projects/open", { id })
-      .then((data) => landOn(data, id, stageByProject[id] ?? defaultStage))
-      .catch((error) => showBanner(error.message, true));
+    api.projects
+      .open(id)
+      .then((data) => landOn(data, id, stageByProject[id] ?? DEFAULT_STAGE))
+      .catch((error) => showBanner(error, true));
   }
 
   function removeEntry(id) {
-    postJson("/projects/remove", { id })
+    api.projects
+      .remove(id)
       .then(() => {
         if (id === activeId) {
           setState(null);
@@ -142,7 +118,7 @@ function App() {
         }
         refreshProjects();
       })
-      .catch((error) => showBanner(error.message, true));
+      .catch((error) => showBanner(error, true));
   }
 
   function selectTab(id) {
@@ -170,19 +146,16 @@ function App() {
     setView("project");
   }
 
+  // A library entry lands on the step that made it; one whose project is
+  // no longer listed is added back first.
   function openProjectFromGallery(entry) {
     const first = entry.kind === "sheet" ? "pack" : "animate";
     const open = entry.project_id
-      ? postJson("/projects/open", { id: entry.project_id }).then((data) => [data, entry.project_id])
-      : postJson("/projects/add", {
-          path: entry.project_path,
-          output_root: entry.project_output_root,
-        }).then((added) =>
-          postJson("/projects/open", { id: added.id }).then((data) => [data, added.id])
-        );
+      ? api.projects.open(entry.project_id).then((data) => [data, entry.project_id])
+      : api.projects.openPath(entry.project_path, entry.project_output_root);
     open
       .then(([data, id]) => landOn(data, id, first))
-      .catch((error) => showBanner(error.message, true));
+      .catch((error) => showBanner(error, true));
   }
 
   const tabs = entries.map((entry) => ({
@@ -270,8 +243,7 @@ function App() {
           </div>`
         : html`<div class="empty">loading…</div>`}
     </main>
-    ${banner}
   </div>`;
 }
 
-render(html`<${App} />`, document.getElementById("app"));
+render(html`<${BannerProvider}><${App} /><//>`, document.getElementById("app"));

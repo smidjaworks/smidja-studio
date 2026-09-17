@@ -7,9 +7,12 @@
 // what was chosen and the one action that opens it.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { folderName, html } from "../html.js";
-import { getJson, postJson } from "../api.js";
-import { NumberField, TextField, useBanner } from "../components.js";
+import { html } from "../html.js";
+import { folderName } from "../format.js";
+import * as api from "../api.js";
+import { useBanner } from "../banner.js";
+import { StageHead } from "../chrome.js";
+import { NumberField, TextField } from "../components.js";
 import { IconArrowUp, IconFilm, IconFolder } from "../icons.js";
 
 export function ExtractStage({ onExtracted }) {
@@ -22,17 +25,18 @@ export function ExtractStage({ onExtracted }) {
   const [end, setEnd] = useState("");
   const [maxFrames, setMaxFrames] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showBanner, banner] = useBanner();
+  const showBanner = useBanner();
 
   const browse = (target) => {
-    getJson("/browse" + (target ? "?path=" + encodeURIComponent(target) : ""))
+    api
+      .browse(target || undefined)
       .then((payload) => {
         setPath(payload.path || "");
         setParent(payload.parent);
         setEntries(payload.entries);
         setVideo(null);
       })
-      .catch((error) => showBanner(String(error), true));
+      .catch((error) => showBanner(error, true));
   };
 
   useEffect(() => browse(), []);
@@ -48,29 +52,28 @@ export function ExtractStage({ onExtracted }) {
   // Both actions end the same way: the folder is added to the projects
   // list, opened, and its chain state handed up with the new entry's id.
   const addAndOpen = (folder) =>
-    postJson("/projects/add", { path: folder }).then((entry) =>
-      postJson("/projects/open", { id: entry.id }).then((data) => onExtracted(data, entry.id))
-    );
+    api.projects.openPath(folder).then(([data, id]) => onExtracted(data, id));
 
   const openFolder = () => {
     setBusy(true);
     addAndOpen(path).catch((error) => {
-      showBanner(String(error), true);
+      showBanner(error, true);
       setBusy(false);
     });
   };
 
   const extractAndOpen = () => {
     setBusy(true);
-    postJson("/extract", {
-      video,
-      start: start === "" ? null : Number(start),
-      end: end === "" ? null : Number(end),
-      max_frames: maxFrames === "" ? null : Number(maxFrames),
-    })
+    api
+      .extract({
+        video,
+        start: start === "" ? null : Number(start),
+        end: end === "" ? null : Number(end),
+        max_frames: maxFrames === "" ? null : Number(maxFrames),
+      })
       .then((result) => addAndOpen(result.output))
       .catch((error) => {
-        showBanner(String(error), true);
+        showBanner(error, true);
         setBusy(false);
       });
   };
@@ -80,8 +83,7 @@ export function ExtractStage({ onExtracted }) {
   const visible = entries.filter((entry) => mode === "video" || entry.kind !== "video");
 
   return html`<div class="stage">
-    <div class="stage-head">
-      <span class="stage-title">extract</span>
+    <${StageHead} title="extract">
       <div class="view-switch">
         <button
           class=${"opt" + (mode === "video" ? " on" : "")}
@@ -96,7 +98,7 @@ export function ExtractStage({ onExtracted }) {
           open folder
         </button>
       </div>
-    </div>
+    <//>
     <div class="cards">
       <div
         class="card wide"
@@ -184,7 +186,6 @@ export function ExtractStage({ onExtracted }) {
             </button>
           </div>`}
     </div>
-    ${banner}
   </div>`;
 }
 
@@ -193,10 +194,7 @@ export function ExtractStage({ onExtracted }) {
 // project, which the "+" tab starts.
 export function SourceStage({ state, onNewProject }) {
   return html`<div class="stage">
-    <div class="stage-head">
-      <span class="stage-title">extract</span>
-      <span class="count">${state.stages.pick.count} frames on disk</span>
-    </div>
+    <${StageHead} title="extract" count=${`${state.stages.pick.count} frames on disk`} />
     <div class="cards">
       <div class="card solo">
         <div class="card-label">frames folder</div>

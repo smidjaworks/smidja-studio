@@ -59,7 +59,7 @@ src/sprite_workbench/
   projects.py     the persisted projects.json: load, save, add an entry
   gallery.py      the persisted gallery.json: load, save, record a save
   cli.py          argument parsing, progress, save reporting
-  ui/static/      the page: index.html, app.js, chrome.js, stages/, components, vendor/
+  ui/static/      the page: index.html, app.js, api.js, chrome.js, components.js, stages/, vendor/
 ```
 
 The sibling-library surface each stage is allowed to touch:
@@ -459,6 +459,20 @@ MIT-licensed JavaScript, no build step, no node, nothing fetched at run
 time. Native ES modules are served as-is; an import map in `index.html`
 is the only wiring. `.js` is served as `text/javascript`, the MIME type
 native modules require.
+
+The modules, one concern each: `app.js` owns what is open and which step
+is current; `api.js` names every route the server answers over the JSON
+transport, so no stage spells a path; `banner.js` holds the one snackbar,
+reached from anywhere through `useBanner()`; `hooks.js` the shared hooks
+(`useDebounced`, `useKnobs` — the store-then-refetch pattern pick, pack
+and animate share — and `useTheme`); `chrome.js` the title bar, tabs,
+stepper and the `StageHead` row every stage opens with; `components.js`
+the widgets; `format.js` path and number formatting; `library.js` the
+library page; and `stages/` one module per step, with edit split into a
+folder — `stages/edit/index.js` the workspace's state and pointer work,
+`pixels.js` the array arithmetic, `tools.js` the brushes and wand,
+`store.js` the per-folder frames and their undo history, and
+`toolbars.js`, `panel.js`, `filmstrip.js` its props-only parts.
 
 One page, laid out as `spec/new_partial_design.html` draws it
 (`ui/static/chrome.js` holds the pieces): a 44px title bar with the app

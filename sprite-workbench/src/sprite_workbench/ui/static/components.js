@@ -1,11 +1,15 @@
 "use strict";
 
-// The pieces every stage is built from: switches, sliders, selects, number
-// and text fields, the banner, and the lightbox. Material Design 3 shapes,
-// as preact components.
+// The pieces every stage is built from, as preact components. Two
+// vocabularies, both from the mockup: the inline "knob" row that pick, pack
+// and animate use (Switch, Slider, Select, NumberField, TextField), and the
+// compact "option" strip of the edit workspace (OptionSlider, Check,
+// ValueChip). The lightbox is here too.
 
-import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
+import { useEffect } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
+
+// ---- the knob row ----------------------------------------------------------
 
 export function Switch({ label, title, checked, onChange }) {
   return html`<label class="switch" title=${title}>
@@ -55,40 +59,29 @@ export function TextField({ label, title, value, placeholder, onInput }) {
   </label>`;
 }
 
-// One line of news at the bottom of the screen: what was written, or what
-// went wrong. Errors stay longer, because they ask for something.
-export function useBanner() {
-  const [banner, setBanner] = useState(null);
+// ---- the option strip ------------------------------------------------------
 
-  useEffect(() => {
-    if (!banner) return undefined;
-    const timer = setTimeout(
-      () => setBanner(null),
-      banner.error ? 10000 : 6000
-    );
-    return () => clearTimeout(timer);
-  }, [banner]);
-
-  const show = (text, error = false) => setBanner({ text, error });
-  const node = banner
-    ? html`<div class=${"snackbar" + (banner.error ? " error" : "")}>
-        ${banner.text}
-      </div>`
-    : null;
-  return [show, node];
+export function ValueChip({ children }) {
+  return html`<span class="value-chip">${children}</span>`;
 }
 
-// A call the page wants soon but not on every keystroke: retuning a layout,
-// re-timing an animation.
-export function useDebounced(callback, ms) {
-  const timer = useRef(null);
-  const latest = useRef(callback);
-  latest.current = callback;
-  return (...args) => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => latest.current(...args), ms);
-  };
+export function OptionSlider({ label, min, max, value, unit, onInput }) {
+  return html`<label class="option">
+    ${label}
+    <input type="range" min=${min} max=${max} value=${value} onInput=${onInput} />
+    <${ValueChip}>${value}${unit || ""}<//>
+  </label>`;
 }
+
+export function Check({ label, checked, onChange }) {
+  return html`<label class="option check">
+    <input type="checkbox" checked=${checked} onChange=${onChange} />
+    <span class="box">${checked ? "✓" : ""}</span>
+    ${label}
+  </label>`;
+}
+
+// ---- overlays --------------------------------------------------------------
 
 export function Lightbox({ src, caption, step, onToggle, onClose }) {
   useEffect(() => {

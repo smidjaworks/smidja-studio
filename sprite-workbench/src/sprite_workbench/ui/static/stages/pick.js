@@ -4,16 +4,12 @@
 // list of indices.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { folderName, html } from "../html.js";
-import { getJson, postJson } from "../api.js";
-import {
-  Lightbox,
-  Select,
-  Slider,
-  Switch,
-  useBanner,
-  useDebounced,
-} from "../components.js";
+import { html } from "../html.js";
+import * as api from "../api.js";
+import { useBanner } from "../banner.js";
+import { useKnobs } from "../hooks.js";
+import { StageHead } from "../chrome.js";
+import { Lightbox, Select, Slider, Switch } from "../components.js";
 
 const EMPTY_KNOBS = {
   unique: true,
@@ -38,17 +34,27 @@ function cellClass(frame, isSelected) {
 
 export function PickStage({ stage, onSaved }) {
   const [frames, setFrames] = useState([]);
-  const [knobs, setKnobs] = useState(EMPTY_KNOBS);
   const [selected, setSelected] = useState(() => new Set());
   const [zoom, setZoom] = useState(120);
   const [enlarged, setEnlarged] = useState(false);
   const [focus, setFocus] = useState(0);
   const lastClicked = useRef(null);
   const grid = useRef(null);
-  const [showBanner, banner] = useBanner();
+  const showBanner = useBanner();
+
+  // The knobs arrive with the frames and regroup them as they turn.
+  const { knobs, set: setKnob, setKnobs } = useKnobs(EMPTY_KNOBS, async (next) => {
+    try {
+      const data = await api.pick.group(next);
+      setFrames(data.frames);
+    } catch (error) {
+      showBanner(error, true);
+    }
+  });
 
   useEffect(() => {
-    getJson("/pick/frames.json")
+    api.pick
+      .frames()
       .then((data) => {
         setFrames(data.frames);
         setKnobs(data.knobs || EMPTY_KNOBS);
@@ -69,7 +75,7 @@ export function PickStage({ stage, onSaved }) {
           /* storage can be blocked; the picking matters more */
         }
       })
-      .catch((error) => showBanner(String(error), true));
+      .catch((error) => showBanner(error, true));
   }, []);
 
   useEffect(() => {
@@ -82,21 +88,6 @@ export function PickStage({ stage, onSaved }) {
       /* a selection that will not persist is a disappointment, not a stop */
     }
   }, [selected, stage.input]);
-
-  const regroup = useDebounced(async (next) => {
-    try {
-      const data = await postJson("/pick/group", next);
-      setFrames(data.frames);
-    } catch (error) {
-      showBanner(String(error), true);
-    }
-  }, 250);
-
-  const setKnob = (name, value) => {
-    const next = { ...knobs, [name]: value };
-    setKnobs(next);
-    regroup(next);
-  };
 
   const toggle = (i) =>
     setSelected((set) => {
@@ -154,13 +145,11 @@ export function PickStage({ stage, onSaved }) {
 
   const save = async () => {
     try {
-      const data = await postJson("/pick/save", {
-        indices: [...selected].sort((a, b) => a - b),
-      });
+      const data = await api.pick.save([...selected].sort((a, b) => a - b));
       showBanner(`written to ${data.output} (${data.written} frames)`);
       if (onSaved) onSaved();
     } catch (error) {
-      showBanner(String(error), true);
+      showBanner(error, true);
     }
   };
 
@@ -168,23 +157,20 @@ export function PickStage({ stage, onSaved }) {
   const focused = frames[focus];
 
   return html`<div class="stage">
-    <div class="stage-head">
-      <span class="stage-title">pick candidates</span>
-      <span class="count">${count} of ${frames.length} selected</span>
-      <span class="subtitle" title=${stage.input}>${folderName(stage.input)}</span>
-      <span class="grow"></span>
-      <div class="actions">
-        <button class="btn tonal" title="keep the frame each run would give up"
-                disabled=${!frames.length} onClick=${useSuggestions}>
+    <${StageHead}
+      title="pick candidates"
+      count=${`${count} of ${frames.length} selected`}
+      folder=${stage.input}
+      actions=${html`<button class="btn tonal" title="keep the frame each run would give up"
+            disabled=${!frames.length} onClick=${useSuggestions}>
           use suggestions
         </button>
         <button class="btn tonal" disabled=${!count}
                 onClick=${() => setSelected(new Set())}>clear</button>
         <button class="btn filled" disabled=${!count} onClick=${save}>
           save ${count || ""} ${count === 1 ? "pick" : "picks"}
-        </button>
-      </div>
-    </div>
+        </button>`}
+    />
     <div class="knobs">
       <${Switch} label="near-duplicates"
         title="end a run when the picture stops looking the same"
@@ -227,7 +213,7 @@ export function PickStage({ stage, onSaved }) {
                 setEnlarged(true);
               }}>
               <img loading="lazy" draggable="false" alt=${frame.name}
-                   src=${"/pick/thumb/" + i + "?w=" + Math.min(640, Math.round(zoom * 2))} />
+                   src=${api.pick.thumbUrl(i, Math.min(640, Math.round(zoom * 2)))} />
               <span class="badge">
                 #${frame.group} x${frame.group_size} ${fmt(frame.sharpness)}
               </span>
@@ -237,7 +223,7 @@ export function PickStage({ stage, onSaved }) {
         </div>`
       : html`<div class="empty">no frames found in this folder</div>`}
     ${enlarged && focused
-      ? html`<${Lightbox} src=${"/pick/frame/" + focus}
+      ? html`<${Lightbox} src=${api.pick.frameUrl(focus)}
           caption=${focused.name + " - run " + focused.group + " of " +
             focused.group_size + " - sharpness " + focused.sharpness +
             "  (arrows step, space picks, esc closes)"}
@@ -246,6 +232,5 @@ export function PickStage({ stage, onSaved }) {
           onToggle=${() => toggle(focus)}
           onClose=${() => setEnlarged(false)} />`
       : null}
-    ${banner}
   </div>`;
 }
