@@ -46,7 +46,7 @@ export function PackStage({ stage, onSaved }) {
   const [knobs, setKnobs] = useState(DEFAULTS);
   const [layout, setLayout] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [banner, showBanner] = useBanner();
+  const [showBanner, banner] = useBanner();
 
   const relayout = useDebounced(async (body) => {
     try {

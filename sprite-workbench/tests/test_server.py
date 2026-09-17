@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import subprocess
 import sys
@@ -9,10 +10,12 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import quote
 
 import pytest
+from PIL import Image
 
 from sprite_workbench.chain import Workbench
 from sprite_workbench.server import workbench_server
@@ -82,7 +85,7 @@ def test_the_page_and_its_modules_are_served(site):
         ("/app.js", "text/javascript"),
         ("/components.js", "text/javascript"),
         ("/stages/pick.js", "text/javascript"),
-        ("/stages/process.js", "text/javascript"),
+        ("/stages/edit.js", "text/javascript"),
         ("/stages/extract.js", "text/javascript"),
         ("/library.js", "text/javascript"),
         ("/chrome.js", "text/javascript"),
@@ -108,7 +111,7 @@ def test_the_chain_arrives_as_state(site):
     assert status == 200
     assert state["input"] == str(workbench.folder)
     assert state["stages"]["pick"]["count"] == RUNS * PER_RUN
-    assert state["stages"]["process"]["count"] == RUNS * PER_RUN
+    assert state["stages"]["edit"]["count"] == RUNS * PER_RUN
     assert state["stages"]["pack"]["count"] == RUNS * PER_RUN
     assert state["stages"]["animate"]["count"] == RUNS * PER_RUN
 
@@ -186,36 +189,77 @@ def test_saving_an_empty_selection_is_refused(site):
     assert "nothing is selected" in payload["error"]
 
 
-def test_the_process_endpoints_key_preview_and_save(site):
+def layer_png(size: tuple[int, int], pixels: dict) -> str:
+    """An RGBA PNG data URL of `size` with only the given pixels set."""
+    image = Image.new("RGBA", size, (0, 0, 0, 0))
+    for xy, rgba in pixels.items():
+        image.putpixel(xy, rgba)
+    buffer = BytesIO()
+    image.save(buffer, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
+def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
     base, workbench, root = site
 
-    status, _, body = get(base + "/process/frames.json")
+    status, _, body = get(base + "/edit/frames.json")
     assert status == 200
     assert json.loads(body)["count"] == RUNS * PER_RUN
 
-    with urllib.request.urlopen(
-        base + "/process/thumb/0?w=64&soft=4&despill=true", timeout=10
-    ) as response:
-        assert response.headers["Content-Type"] == "image/png"
-        assert response.headers["X-Key-Color"].startswith("#")
-        assert 0 <= float(response.headers["X-Cleared"]) <= 1
-        assert response.read()[:8] == b"\x89PNG\r\n\x1a\n"
+    status, content_type, body = get(base + "/edit/source/0?w=64")
+    assert status == 200
+    assert content_type == "image/png"
+    with Image.open(BytesIO(body)) as opened:
+        assert opened.width == 64
+        assert opened.mode == "RGBA"
 
-    status, _, body = get(base + "/process/frame/0?everywhere=true")
+    status, _, body = get(base + "/edit/frame/0?everywhere=true&soft=4&despill=true")
     assert status == 200
     assert body[:8] == b"\x89PNG\r\n\x1a\n"
 
     with pytest.raises(urllib.error.HTTPError) as exc:
-        get(base + "/process/thumb/0?tolerance=-1")
+        get(base + "/edit/frame/0?tolerance=-1")
     assert exc.value.code == 400
     assert "tolerance must be >= 0" in json.loads(exc.value.read())["error"]
 
-    status, payload = post(base + "/process/save", {"soft": 4})
+    # The refusals come before anything is written, so no 409 gets in the way.
+    cutouts = root / "cutouts" / workbench.folder.name
+    status, payload = post(base + "/edit/save", {"frames": {"0": {"paint": "nope"}}})
+    assert status == 400
+    assert "paint for frame 0 must be a PNG data URL" in payload["error"]
+    status, payload = post(
+        base + "/edit/save", {"frames": {"0": {"mask": layer_png((8, 8), {})}}}
+    )
+    assert status == 400
+    assert "mask for frame 0 is 8x8" in payload["error"]
+    status, payload = post(base + "/edit/save", {"frames": [1]})
+    assert status == 400
+    assert not cutouts.exists()
+
+    with Image.open(next(iter(sorted(workbench.folder.glob("*.png"))))) as opened:
+        size = opened.size
+    status, payload = post(
+        base + "/edit/save",
+        {
+            "frames": {
+                "0": {"key": {"soft": 4}},
+                "1": {
+                    "mask": layer_png(size, {(1, 1): (255, 255, 255, 255)}),
+                    "paint": layer_png(size, {(2, 2): (0, 0, 255, 255)}),
+                },
+            }
+        },
+    )
     assert status == 200
     assert payload["written"] == RUNS * PER_RUN
-    cutouts = root / "cutouts" / workbench.folder.name
+    assert payload["keyed"] == 1
+    assert payload["edited"] == 1
     assert payload["output"] == str(cutouts)
     assert len(list(cutouts.glob("frame_*.png"))) == RUNS * PER_RUN
+    with Image.open(cutouts / "frame_000001.png") as edited:
+        assert edited.getpixel((1, 1))[3] == 255
+        assert edited.getpixel((3, 3))[3] == 0
+        assert edited.getpixel((2, 2)) == (0, 0, 255, 255)
 
     _, _, body = get(base + "/state.json")
     state = json.loads(body)
@@ -223,9 +267,12 @@ def test_the_process_endpoints_key_preview_and_save(site):
     assert state["stages"]["animate"]["input"] == str(cutouts)
     assert state["stages"]["pack"]["count"] == RUNS * PER_RUN
 
-    status, payload = post(base + "/process/save", {})
+    status, payload = post(base + "/edit/save", {})
     assert status == 409
     assert "restart with --force" in payload["error"]
+
+    _, _, body = get(base + "/gallery.json")
+    assert json.loads(body)["entries"] == []
 
 
 def test_the_pack_endpoints_lay_out_and_compose(site):

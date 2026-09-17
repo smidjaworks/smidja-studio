@@ -1,0 +1,272 @@
+"""The edit stage: the key drawn per frame, the originals, and a save that
+bakes the page's mask and paint into the cutouts."""
+
+from __future__ import annotations
+
+import base64
+from io import BytesIO
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from sprite_workbench.edit import EditStage, edit_settings
+
+SIZE = 64
+FRAMES = 4
+
+
+def drawn(seed: int) -> Image.Image:
+    """A red square on flat white, with a white 4x4 "eye" walled inside it.
+
+    The eye is the reachability case: same colour as the background, but the
+    square's outline keeps the edge-connected key away from it.
+    """
+    image = Image.new("RGB", (SIZE, SIZE), (255, 255, 255))
+    x = 16 + seed
+    for px in range(x, x + 24):
+        for py in range(16, 40):
+            image.putpixel((px, py), (200, 30, 30))
+    for px in range(x + 8, x + 12):
+        for py in range(24, 28):
+            image.putpixel((px, py), (255, 255, 255))
+    return image
+
+
+@pytest.fixture()
+def frames(tmp_path: Path) -> Path:
+    folder = tmp_path / "picked"
+    folder.mkdir()
+    for index in range(FRAMES):
+        drawn(index).save(folder / f"frame_{index:06d}.png")
+    return folder
+
+
+@pytest.fixture()
+def stage(frames: Path, tmp_path: Path) -> EditStage:
+    return EditStage(frames, output=tmp_path / "out" / "cutouts" / "picked")
+
+
+def alpha_at(png: bytes, x: int, y: int) -> int:
+    with Image.open(BytesIO(png)) as opened:
+        return opened.convert("RGBA").getpixel((x, y))[3]
+
+
+def data_url(image: Image.Image) -> str:
+    buffer = BytesIO()
+    image.save(buffer, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
+def layer(pixels: dict[tuple[int, int], tuple[int, int, int, int]], size: int = SIZE) -> str:
+    """An RGBA PNG data URL with only the given pixels set."""
+    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    for xy, rgba in pixels.items():
+        image.putpixel(xy, rgba)
+    return data_url(image)
+
+
+def mask_of(opaque: set[tuple[int, int]], size: int = SIZE) -> str:
+    """A mask data URL: alpha 255 at the given pixels, 0 everywhere else."""
+    return layer({xy: (255, 255, 255, 255) for xy in opaque}, size)
+
+
+def pixel(path: Path, x: int, y: int) -> tuple[int, int, int, int]:
+    with Image.open(path) as opened:
+        return opened.convert("RGBA").getpixel((x, y))
+
+
+def test_the_folder_arrives_as_frames_in_order(stage):
+    payload = stage.payload()
+
+    assert stage.count == FRAMES
+    assert payload["count"] == FRAMES
+    assert [frame["name"] for frame in payload["frames"]] == [
+        f"frame_{index:06d}.png" for index in range(FRAMES)
+    ]
+
+
+def test_a_bad_knob_is_refused_rather_than_guessed_at():
+    with pytest.raises(ValueError, match="tolerance must be >= 0"):
+        edit_settings({"tolerance": -1})
+    with pytest.raises(ValueError, match="border must be >= 1"):
+        edit_settings({"border": 0})
+    with pytest.raises(ValueError, match="not a colour"):
+        edit_settings({"color": "sparkly"})
+    with pytest.raises(TypeError, match="soft must be a number"):
+        edit_settings({"soft": "x"})
+
+
+def test_the_defaults_sample_the_border_and_key_from_the_edge():
+    settings = edit_settings({})
+
+    assert settings.color is None
+    assert settings.tolerance == 12
+    assert settings.soft == 0
+    assert settings.despill is False
+    assert settings.edges is True
+    assert settings.border == 1
+
+
+def test_the_keyed_frame_has_the_background_gone_and_the_eye_kept(stage):
+    png = stage.frame_png(0, {})
+
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    assert alpha_at(png, 0, 0) == 0  # background, reachable from the edge
+    assert alpha_at(png, 18, 18) == 255  # the square
+    assert alpha_at(png, 26, 26) == 255  # the eye: same colour, walled in
+    cutout = stage.cutout(0, {})
+    assert cutout.color == (255, 255, 255)
+    assert 0 < cutout.cleared < 1
+
+
+def test_everywhere_takes_the_eye_too(stage):
+    png = stage.frame_png(0, {"everywhere": True})
+
+    assert alpha_at(png, 0, 0) == 0
+    assert alpha_at(png, 26, 26) == 0
+
+
+def test_a_named_colour_is_the_one_used(stage):
+    cutout = stage.cutout(0, {"color": "#c81e1e"})
+
+    assert cutout.color == (200, 30, 30)
+    # Red is nowhere near the border, so the edge-connected key takes nothing.
+    assert cutout.cleared == 0
+
+
+def test_the_source_is_the_original_shrunk_to_the_width_asked_for(stage):
+    full = stage.source_png(1)
+    small = stage.source_png(1, 48)
+
+    assert alpha_at(full, 0, 0) == 255  # nothing keyed: the white is still there
+    with Image.open(BytesIO(full)) as opened:
+        assert opened.size == (SIZE, SIZE)
+        assert opened.mode == "RGBA"
+    with Image.open(BytesIO(small)) as opened:
+        assert opened.size == (48, 48)
+        assert opened.mode == "RGBA"
+    assert stage.source_png(1, 48) is small  # cached
+
+
+def test_the_full_frame_keeps_its_size(stage):
+    png = stage.frame_png(2, {"soft": 4, "despill": True})
+
+    with Image.open(BytesIO(png)) as opened:
+        assert opened.size == (SIZE, SIZE)
+        assert opened.mode == "RGBA"
+
+
+def test_a_frame_that_is_not_there_is_an_index_error(stage):
+    with pytest.raises(IndexError):
+        stage.frame_png(FRAMES, {})
+    with pytest.raises(IndexError):
+        stage.source_png(FRAMES)
+
+
+def test_save_writes_every_frame_keyed_ones_as_remove_background_would(stage):
+    keyed = {"key": {"soft": 2}}
+    summary = stage.save({0: keyed, 1: keyed})
+
+    assert summary["images"] == FRAMES
+    assert summary["keyed"] == 2
+    assert summary["edited"] == 0
+    assert 0 < summary["cleared"] < 1
+    written = sorted(stage.output.glob("*.png"))
+    assert [path.name for path in written] == [
+        f"frame_{index:06d}.png" for index in range(FRAMES)
+    ]
+    assert [Path(c["file"]).name for c in summary["cutouts"]] == [p.name for p in written]
+    assert summary["cutouts"][0]["settings"]["soft"] == 2
+    assert summary["cutouts"][2]["settings"] is None
+    # A keyed frame is exactly the preview at full size, saved.
+    with Image.open(written[0]) as cutout:
+        assert cutout.mode == "RGBA"
+        assert cutout.size == (SIZE, SIZE)
+        assert cutout.tobytes() == Image.open(BytesIO(stage.frame_png(0, {"soft": 2}))).tobytes()
+    # An untouched frame is an RGBA copy of the original.
+    assert pixel(written[2], 0, 0) == (255, 255, 255, 255)
+    assert summary["cutouts"][2]["cleared"] == 0
+    # No manifest: remove-background writes none, so neither does the stage.
+    assert not (stage.output / "manifest.json").exists()
+
+    with pytest.raises(FileExistsError, match="restart with --force"):
+        stage.save({})
+
+
+def test_the_mask_replaces_the_alpha_and_the_paint_goes_over_it(stage):
+    summary = stage.save(
+        {
+            "1": {
+                "key": {},
+                "mask": mask_of({(18, 18), (0, 0)}),  # keep the square's corner, restore a background pixel
+                "paint": layer({(40, 40): (0, 0, 255, 255), (2, 2): (0, 255, 0, 128)}),
+            }
+        }
+    )
+
+    assert summary["keyed"] == 1
+    assert summary["edited"] == 1
+    assert summary["cutouts"][1]["edited"] is True
+    target = stage.output / "frame_000001.png"
+    assert pixel(target, 18, 18)[3] == 255  # kept by the mask
+    assert pixel(target, 0, 0) == (255, 255, 255, 255)  # keyed away, brought back by the mask
+    assert pixel(target, 30, 30)[3] == 0  # the mask says nothing about it, so it is gone
+    assert pixel(target, 40, 40) == (0, 0, 255, 255)  # painted, opaque
+    assert pixel(target, 2, 2)[3] == 128  # painted over a cleared pixel, at the brush's alpha
+    # The frame next door is untouched.
+    assert pixel(stage.output / "frame_000000.png", 0, 0) == (255, 255, 255, 255)
+
+
+def test_hand_work_without_a_key_sits_on_the_original(stage):
+    stage.save({2: {"mask": mask_of({(5, 5)})}})
+
+    target = stage.output / "frame_000002.png"
+    assert pixel(target, 5, 5) == (255, 255, 255, 255)
+    assert pixel(target, 6, 6)[3] == 0
+
+
+def test_a_layer_of_the_wrong_size_is_refused_before_anything_is_written(stage):
+    with pytest.raises(ValueError, match="mask for frame 0 is 32x32; the frame is 64x64"):
+        stage.save({0: {"mask": mask_of({(1, 1)}, size=32)}})
+    assert not stage.output.exists()
+
+
+def test_a_layer_that_is_not_a_png_data_url_is_refused(stage):
+    with pytest.raises(ValueError, match="paint for frame 0 must be a PNG data URL"):
+        stage.save({0: {"paint": "nope"}})
+    with pytest.raises(ValueError, match="must be a PNG data URL"):
+        stage.save({0: {"paint": "data:image/jpeg;base64,AAAA"}})
+    with pytest.raises(ValueError, match="mask for frame 1 is not valid base64"):
+        stage.save({1: {"mask": "data:image/png;base64,@@@"}})
+    junk = "data:image/png;base64," + base64.b64encode(b"junk").decode()
+    with pytest.raises(ValueError, match="mask for frame 1 is not a PNG"):
+        stage.save({1: {"mask": junk}})
+    broken = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\nxx").decode()
+    with pytest.raises(ValueError, match="could not be read"):
+        stage.save({1: {"mask": broken}})
+    assert not stage.output.exists()
+
+
+def test_edits_for_a_frame_that_is_not_there_are_refused(stage):
+    with pytest.raises(ValueError, match="no frame 99 to edit"):
+        stage.save({99: {"key": {}}})
+    with pytest.raises(ValueError, match="frame indices must be whole numbers"):
+        stage.save({"one": {"key": {}}})
+    with pytest.raises(ValueError, match="tolerance must be >= 0"):
+        stage.save({0: {"key": {"tolerance": -1}}})
+    assert not stage.output.exists()
+
+
+def test_forced_save_writes_over_the_earlier_cutouts(frames, tmp_path):
+    output = tmp_path / "cutouts"
+    EditStage(frames, output=output).save({0: {"key": {}}})
+    before = (output / "frame_000000.png").stat().st_mtime_ns
+
+    forced = EditStage(frames, output=output, force=True)
+    summary = forced.save({0: {"key": {"everywhere": True}}})
+
+    assert summary["images"] == FRAMES
+    with Image.open(output / "frame_000000.png") as cutout:
+        assert cutout.getpixel((26, 26))[3] == 0  # the eye went this time
+    assert (output / "frame_000000.png").stat().st_mtime_ns >= before

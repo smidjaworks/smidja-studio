@@ -22,7 +22,7 @@ export function ExtractStage({ onExtracted }) {
   const [end, setEnd] = useState("");
   const [maxFrames, setMaxFrames] = useState("");
   const [busy, setBusy] = useState(false);
-  const [banner, showBanner] = useBanner();
+  const [showBanner, banner] = useBanner();
 
   const browse = (target) => {
     getJson("/browse" + (target ? "?path=" + encodeURIComponent(target) : ""))

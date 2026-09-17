@@ -45,7 +45,7 @@ export function PickStage({ stage, onSaved }) {
   const [focus, setFocus] = useState(0);
   const lastClicked = useRef(null);
   const grid = useRef(null);
-  const [banner, showBanner] = useBanner();
+  const [showBanner, banner] = useBanner();
 
   useEffect(() => {
     getJson("/pick/frames.json")

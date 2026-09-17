@@ -56,7 +56,7 @@ how many frames it holds.
 
 ```
 pick      16 frames  examples\input
-process   16 frames  examples\input
+edit      16 frames  examples\input
 pack      16 frames  examples\input
 animate   16 frames  examples\input
 ```
@@ -75,26 +75,26 @@ saved 4 picks
 ```
 
 Saving re-aims the later stages at `examples\out\picked\input` on the spot,
-which is why the process, pack and animate steps that follow read four
+which is why the edit, pack and animate steps that follow read four
 frames, not sixteen.
 
-## 4. The process page
+## 4. The edit page
 
 The frames are drawn on flat white, so the colour is left empty and sampled
 off each frame's border. `--soft 40 --despill` is the documented setting for
-anti-aliased art — the same one the root README's end-to-end run uses. The
-runner asks for frame 0's thumbnail first, as the page does, and reads the
-key colour and the share cleared off its headers:
+anti-aliased art — the same one the root README's end-to-end run uses. On
+the page the key is applied per frame, or to a checked batch; the runner
+does the same over the wire, keying all four with no hand work on top:
 
 ```
-frame 0 keyed on #ffffff, 51% cleared
-saved 4 cutouts, 51% cleared overall
+saved 4 cutouts, 4 keyed, 51% cleared overall
 ```
 
-Save runs background-remover's own writer, so `remove-background
-examples/out/picked/input --soft 40 --despill -o examples/out/cutouts/input`
-would have written the same four RGBA PNGs — and, like the command, no
-manifest. Saving re-aims pack and animate at the cutouts.
+A keyed frame is written by the same library call `remove-background` makes
+and saved the same way, so `remove-background examples/out/picked/input
+--soft 40 --despill -o examples/out/cutouts/input` would have written the
+same four RGBA PNGs — and, like the command, no manifest. Saving re-aims
+pack and animate at the cutouts.
 
 ## 5. The pack page
 
@@ -106,7 +106,7 @@ Grid of two columns, 2px padding, transparent borders trimmed:
 
 Four 128x128 cells plus padding make 258x258. The cutouts are transparent
 where the white went, so trim pulls each frame in to its silhouette and about
-a fifth of the sheet is now empty cell — before the process stage, the opaque
+a fifth of the sheet is now empty cell — before the edit stage, the opaque
 picks had nothing to trim and filled 98%. Save writes the sheet and the atlas
 — `pack-sprites examples/out/cutouts/input -c 2 --padding 2 --trim` would
 have written the same pair.

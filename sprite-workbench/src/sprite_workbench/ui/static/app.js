@@ -13,13 +13,13 @@ import { ProjectTabs, STEPS, Stepper, TitleBar } from "./chrome.js";
 import { LibraryPage } from "./library.js";
 import { ExtractStage, SourceStage } from "./stages/extract.js";
 import { PickStage } from "./stages/pick.js";
-import { ProcessStage } from "./stages/process.js";
+import { EditStage } from "./stages/edit.js";
 import { PackStage } from "./stages/pack.js";
 import { AnimateStage } from "./stages/animate.js";
 
 const PAGES = {
   pick: PickStage,
-  process: ProcessStage,
+  edit: EditStage,
   pack: PackStage,
   animate: AnimateStage,
 };
@@ -49,14 +49,14 @@ function useTheme() {
   return [theme, toggle];
 }
 
-// Which steps have left something on disk, read off the chain: process
-// reads the picked folder once picks are saved, pack reads the cutouts
-// once those are. Extract is done for any project that is open at all.
+// Which steps have left something on disk, read off the chain: edit reads
+// the picked folder once picks are saved, pack reads the cutouts once
+// those are. Extract is done for any project that is open at all.
 function doneSteps(state) {
   const done = new Set(["extract"]);
   if (!state) return done;
-  if (state.stages.process.input !== state.input) done.add("pick");
-  if (state.stages.pack.input !== state.stages.process.input) done.add("process");
+  if (state.stages.edit.input !== state.input) done.add("pick");
+  if (state.stages.pack.input !== state.stages.edit.input) done.add("edit");
   return done;
 }
 
@@ -256,6 +256,10 @@ function App() {
                   key=${stage + ":" + current.input}
                   stage=${current}
                   onSaved=${() => setVersion((v) => v + 1)}
+                  onContinue=${() => {
+                    const next = STEP_NAMES[STEP_NAMES.indexOf(stage) + 1];
+                    if (next) setStage(activeId, next);
+                  }}
                 />`
               : html`<div class="empty">no frames found in ${state.input}</div>`}
           </div>`

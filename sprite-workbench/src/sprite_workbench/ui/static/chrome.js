@@ -12,7 +12,7 @@ import { IconLibrary, IconPlus, IconX } from "./icons.js";
 export const STEPS = [
   { name: "extract", label: "extract" },
   { name: "pick", label: "pick" },
-  { name: "process", label: "process" },
+  { name: "edit", label: "edit" },
   { name: "pack", label: "pack" },
   { name: "animate", label: "animate" },
 ];

@@ -46,18 +46,15 @@ curl -sf -X POST http://127.0.0.1:31290/pick/save \
   -H "Content-Type: application/json" -d '{"indices":[0,2,3,15]}'
 echo
 
-step "the process page: white sampled off the border, soft 40, despill"
-curl -sf "http://127.0.0.1:31290/process/thumb/0?w=64&soft=40&despill=true" \
-  -D - -o /dev/null |
-  python -c 'import sys
-headers = dict(line.strip().split(": ", 1) for line in sys.stdin.read().splitlines() if ": " in line)
-print("frame 0 keyed on %s, %d%% cleared" % (
-    headers["x-key-color"], round(float(headers["x-cleared"]) * 100)))'
-curl -sf -X POST http://127.0.0.1:31290/process/save \
-  -H "Content-Type: application/json" -d '{"soft":40,"despill":true}' |
+step "the edit page: white sampled off the border, soft 40, despill, on every frame"
+key='{"soft":40,"despill":true}'
+curl -sf -X POST http://127.0.0.1:31290/edit/save \
+  -H "Content-Type: application/json" \
+  -d "{\"frames\":{\"0\":{\"key\":$key},\"1\":{\"key\":$key},\"2\":{\"key\":$key},\"3\":{\"key\":$key}}}" |
   python -c 'import json,sys
 saved = json.load(sys.stdin)
-print("saved %d cutouts, %d%% cleared overall" % (saved["written"], round(saved["cleared"] * 100)))'
+print("saved %d cutouts, %d keyed, %d%% cleared overall" % (
+    saved["written"], saved["keyed"], round(saved["cleared"] * 100)))'
 
 step "the pack page: grid of two columns, 2px padding, trimmed"
 knobs='{"mode":"grid","columns":2,"padding":2,"trim":true}'

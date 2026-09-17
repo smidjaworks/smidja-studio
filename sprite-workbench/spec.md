@@ -10,9 +10,10 @@ this module is a consumer of them and nothing more.
 ## Purpose and role
 
 The chain in a browser. sprite-workbench opens a folder of frames and
-serves four pages — pick, process, pack, animate — where the knobs of
+serves four pages — pick, edit, pack, animate — where the knobs of
 `pick-frames`, `remove-background`, `pack-sprites` and `build-animation`
-can be turned with the result drawn on screen.
+can be turned with the result drawn on screen, and where a frame can be
+touched up by hand at its own pixels before it is packed.
 
 It is the one project in the repository that depends on the others: the
 sibling tools are mounted as editable uv path sources, stay standalone,
@@ -45,8 +46,9 @@ src/sprite_workbench/
   __init__.py     re-exports the public API
   chain.py        the Workbench: which folder each stage reads, where it writes
   pick.py         the pick stage
-  process.py      the process stage: background-remover's key, per frame
-  pack.py         the pack stage, plus the parsing animate and process reuse
+  edit.py         the edit stage: background-remover's key, per frame, and
+                  the page's mask and paint baked into the cutouts
+  pack.py         the pack stage, plus the parsing animate and edit reuse
   animate.py      the animate stage
   thumbs.py       the JPEG thumbnails pick's grid and animate's strip share
   server.py       binds, serves and stops: a uvicorn server behind the old
@@ -66,7 +68,7 @@ The sibling-library surface each stage is allowed to touch:
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | extract | `frame_extractor.extract.write_frames` — called from `services/extraction.py`/`cli.py`, no stage object of its own                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | pick    | `frame_picker.images.find_images`; `frame_picker.metrics` (`FrameStats`, `stats_for`); `frame_picker.pick` (`PICKS`, `Pick`, `group_frames`, `picks_from_runs`, `uniqueness_from_flags`, `write_selected`); `frame_picker.unique` (`DEFAULT_THRESHOLD`, `DEFAULT_SCENE_THRESHOLD`, `Uniqueness`)                                                                                                                                                                                                                                        |
-| process | `background_remover` (`Cutout`, `cut_out`, `parse_color`, `remove_background`, `sample_background`); `background_remover.mask.DEFAULT_TOLERANCE`; `frame_picker.images.find_images` for the frame order                                                                                                                                                                                                                                                                                                                                  |
+| edit    | `background_remover` (`Cutout`, `parse_color`, `remove_background`, `sample_background`); `background_remover.mask.DEFAULT_TOLERANCE`; `frame_picker.images.find_images` for the frame order                                                                                                                                                                                                                                                                                                                                             |
 | pack    | `sprite_packer` (`Source`, `build_atlas`, `compose`, `find_images`, `load`, `pack`, `write_sheet`); `sprite_packer.layout.DEFAULT_MAX_WIDTH`                                                                                                                                                                                                                                                                                                                                                                                              |
 | animate | `animation_builder` (`find_images`, `frame_durations`, `parse_durations`, `parse_hold`, `parse_repeat`, `quantize_gif`, `repeat_counts`, `target_size`, `write_animation`); `animation_builder.animate` (`DEFAULT_COLORS`, `DEFAULT_QUALITY`, `FORMATS`, `WEBP_MAX_SIDE`); `animation_builder.frames.RESAMPLES`                                                                                                                                                                                                                         |
 
@@ -81,25 +83,25 @@ force=False, on_progress=None)` builds the four stages and owns the
 hand-off between them.
 
 - `name` is the resolved input folder's name. Pick writes to
-  `<output_root>/picked/<name>/`; process writes to
+  `<output_root>/picked/<name>/`; edit writes to
   `<output_root>/cutouts/<name>/`.
 - At construction, if that picked folder already exists and is not empty,
-  the process, pack and animate stages read it instead of the raw input —
+  the edit, pack and animate stages read it instead of the raw input —
   a folder left by an earlier run counts, so the later pages open on
   frames already thinned rather than re-reading the originals. If the
   cutouts folder exists and is not empty too, pack and animate read that
-  instead, ahead of the picks it was cut from; process still reads the
+  instead, ahead of the picks it was cut from; edit still reads the
   picks.
-- `note_saved_picks()` rebuilds the process, pack and animate stages on
+- `note_saved_picks()` rebuilds the edit, pack and animate stages on
   the pick stage's output, which is what a pick save from the page
-  triggers; `note_saved_process()` rebuilds pack and animate on the
-  process stage's output, after a process save. The latest save wins,
+  triggers; `note_saved_edit()` rebuilds pack and animate on the
+  edit stage's output, after an edit save. The latest save wins,
   which is the chain's own order.
 - `sheet_output()` is `<output_root>/sheets/<pack folder name>.png`;
   `anim_output(fmt)` is `<output_root>/anims/<animate folder
   name><suffix>` where suffix is `.gif`, `.png` (apng) or `.webp`.
 - `state()` answers what the page sees: the input, the output root, and
-  per stage the folder it reads, where it writes (pick, process and
+  per stage the folder it reads, where it writes (pick, edit and
   pack), and how many frames it holds.
 
 The recursive and sort settings given to the Workbench apply to every
@@ -157,15 +159,16 @@ writes the manifest through frame-picker's `write_selected`:
 - a non-empty output folder is a `FileExistsError` unless the stage was
   built with force.
 
-## The process stage
+## The edit stage
 
-`ProcessStage(folder, *, output, recursive, sort, force)` finds its
+`EditStage(folder, *, output, recursive, sort, force)` finds its
 images once, in the chain's order. Nothing is keyed until a preview asks
-for it: each preview opens one frame, keys it at full size with
-background-remover's `remove_background`, and shrinks the result. The
-stage is thread-safe (an RLock around its cache).
+for it: each preview opens one frame and keys it at full size with
+background-remover's `remove_background`. The page then works on that
+keyed frame by hand, and the save takes the key's knobs and the hand work
+together. The stage is thread-safe (an RLock around its cache).
 
-Knobs, all previewable:
+Key knobs, all previewable:
 
 | knob         | default                        | rule                                            |
 | ------------ | ------------------------------ | ----------------------------------------------- |
@@ -180,24 +183,38 @@ The whole-number checking is `pack.py`'s, imported — one implementation.
 
 - `payload()` — the folder, the count, and one entry per frame (index,
   name).
-- `thumbnail(index, knobs, width)` — the keyed frame shrunk to `width`
-  (clamped 48–640, bilinear) as an **RGBA PNG**, since transparency is
-  the point of the picture, plus the stats — the key colour used as
-  `#rrggbb`, the share cleared (a fade counting as a fraction), pixels
-  removed, pixels softened. Cached by frame, settings and width in an
-  LRU of 512 entries, so retuning one knob recomputes only what changed.
-- `frame_png(index, knobs)` — the keyed frame at full size, for the
-  lightbox. Not cached.
-- `save(knobs)` — background-remover's `cut_out` over the folder into the
-  output, with the same colour/border/recursive/knob arguments the
-  command would pass, so the files are what `remove-background` writes:
-  RGBA PNGs, the same size as their frames, one per input, no manifest.
-  A non-empty output folder is a `FileExistsError` unless the stage was
-  built with force; the refusal is made here, in the workbench's words,
-  before the writer is called. The answer is a summary, not a manifest:
-  the image count, the share cleared overall (`Σ(removed+softened) /
-  Σ(total)`, as the command's own summary line computes it), the settings
-  in force, and per cutout the file, the key colour and the share cleared.
+- `source_png(index, width=None)` — the original frame as an **RGBA
+  PNG**, since transparency is the point of the picture, shrunk to
+  `width` (clamped 48–640, bilinear) when asked. Cached by frame and width
+  in an LRU of 512 entries: the originals never change under a session.
+- `cutout(index, knobs)` / `frame_png(index, knobs)` — the keyed frame at
+  full size, as a `Cutout` or as PNG. Not cached: it is the page's base for
+  hand work, asked for once per "remove background".
+- `decode_edits(frames)` — the page's per-frame edits, checked and
+  decoded, never writing. `frames` maps a frame index (an int, or the
+  string JSON keys arrive as) to `{"key": knobs | None, "mask": data URL |
+  None, "paint": data URL | None}`. A layer is a `data:image/png;base64,`
+  URL of at most 16 MiB whose PNG is exactly the frame's size; the mask's
+  alpha channel is the alpha the frame ends up with, the paint is RGBA
+  composited over it. Every complaint is a `ValueError` naming the frame
+  and the layer — not a PNG data URL, too large, not valid base64, not a
+  PNG, could not be read, `mask for frame 3 is 32x32; the frame is 64x64`,
+  `no frame 12 to edit` — including PIL's own failure to read a broken
+  PNG, which would otherwise surface as the disk's complaint.
+- `save(frames)` — every frame written into the output as
+  `<stem>.png`, the name `remove-background` gives it. A frame with a key
+  is keyed by the same library call the preview used, under its own knobs,
+  and saved with the same call the command makes, so a keyed frame with no
+  hand work is what the command writes. The mask then replaces its alpha
+  and the paint goes over it. A frame the page never touched is written as
+  an RGBA copy of the original, so the folder is whole for pack and
+  animate. A non-empty output folder is a `FileExistsError` unless the
+  stage was built with force; that refusal, and every layer refusal, is
+  raised before anything is written. No manifest: the command writes none.
+  The answer is a summary: the image count, how many were keyed, how many
+  edited by hand, the share cleared overall (the alpha gone, averaged over
+  the frames), and per cutout the file, whether it was keyed and edited,
+  the key's settings, and its own share cleared.
 
 ## The pack stage
 
@@ -338,9 +355,9 @@ GET:
 | `/pick/frames.json`      | the pick payload                                 |
 | `/pick/thumb/<i>?w=N`    | a JPEG thumbnail, cacheable (max-age 3600)       |
 | `/pick/frame/<i>`        | the full frame, cacheable                        |
-| `/process/frames.json`   | the process payload                              |
-| `/process/thumb/<i>?w=N&<knobs>` | the keyed frame as an RGBA PNG thumbnail, the knobs in the query (`color`, `tolerance`, `soft`, `despill`, `everywhere`, `border`), with `X-Key-Color` and `X-Cleared` headers saying what the key did; not cacheable, it depends on the knobs |
-| `/process/frame/<i>?<knobs>` | the keyed frame at full size, as PNG          |
+| `/edit/frames.json`      | the edit payload                                 |
+| `/edit/source/<i>?w=N`   | the original frame as an RGBA PNG, shrunk to `w` if given; cacheable (max-age 3600) |
+| `/edit/frame/<i>?<knobs>` | the keyed frame at full size as an RGBA PNG, the knobs in the query (`color`, `tolerance`, `soft`, `despill`, `everywhere`, `border`); not cacheable, it depends on the knobs |
 | `/animate/frame/<i>`     | the full frame, cacheable                        |
 | `/animate/thumb/<i>?w=N` | a JPEG thumbnail, cacheable (max-age 3600)       |
 | `/library.json`          | the persisted library's entries, tagged `is_open`/`is_active` |
@@ -352,7 +369,7 @@ POST, with a JSON object body (anything else is a 400):
 | ----------------- | ------------------------------------------------------------- |
 | `/pick/group`     | regroup under the six knobs (all required) → new payload       |
 | `/pick/save`      | `{"indices": [...]}`, non-empty → picks written, chain re-aimed |
-| `/process/save`   | the knobs → cutouts written, pack and animate re-aimed; `{"output", "written", "cleared"}` back |
+| `/edit/save`      | `{"frames": {index: {"key": knobs?, "mask": png?, "paint": png?}}}` → every frame written, keyed and hand-edited ones as asked, pack and animate re-aimed; `{"output", "written", "keyed", "edited", "cleared"}` back |
 | `/pack/layout`    | the atlas geometry for the knobs                               |
 | `/pack/preview`   | the composed sheet as a PNG body                               |
 | `/pack/save`      | sheet and atlas written                                        |
@@ -399,7 +416,7 @@ every successful save.
 | ------------------- | ---------- | ---------------------------------------------- |
 | `input`             | none       | a folder of frames, or a video to extract them from first, optional — omitted, the server starts with nothing open, ready for `/library/open` |
 | `-o, --output`      | `out/`     | folder the chain writes into; for a video `input`, where the extracted frames land instead (default `<video folder>/frames/<video name>/`) |
-| `--stage`           | `pick`     | opening page: `pick`, `process`, `pack` or `animate` |
+| `--stage`           | `pick`     | opening page: `pick`, `edit`, `pack` or `animate` |
 | `--port`            | `0`        | port to serve on; `0` takes a free one         |
 | `--no-browser`      | off        | do not open a browser                          |
 | `-r, --recursive`   | off        | also read subfolders                           |
@@ -421,15 +438,16 @@ same holds for a folder a video was just extracted into.
 Progress goes to stderr, only when it is a tty, as one line throttled to
 every 0.25s: `measured N frames, M runs`. Each save is then reported on
 stderr in the words its own tool would use — pick: `N of M frames` and
-where they landed; process: `N images, X% cleared overall` and where
-they landed; pack: `N sprites packed into WxH`, the shape (grid
+where they landed; edit: `N images, K keyed, M edited by hand, X% cleared
+overall` (the by-hand count only when there is one) and where they
+landed; pack: `N sprites packed into WxH`, the shape (grid
 with columns, rows and cell, or packed) and the occupancy; animate: the
 frame count, effective duration, format, size and loop count, and where
 the file and manifest landed. Advisory `note:` hints fire when a
 result looks wrong, naming the exact fix: a key that took under 0.1% of
-every frame says to check the colour or raise tolerance, one that took
-over 99% of every frame says to lower it (remove-background's own two
-thresholds); a grid sheet with at least four sprites under 60% occupancy
+every keyed frame says to check the colour or raise tolerance, one that
+took over 99% of every keyed frame says to lower it (remove-background's
+own two thresholds); a grid sheet with at least four sprites under 60% occupancy
 suggests the packed layout with trim on; a gif whose delays moved under
 hundredths-of-a-second rounding points at `build-animation <folder>
 --format webp`.
@@ -449,7 +467,7 @@ project tabs — one per persisted entry (`GET /projects.json`), a "+" that
 opens a "new project" tab on the extract step, and a "library" button
 apart at the right end that swaps the whole view; and, for the project
 being looked at, a horizontal stepper walking the chain — extract, pick,
-process, pack, animate — as numbered steps joined by hairlines. The
+edit, pack, animate — as numbered steps joined by hairlines. The
 current step is filled; a step that has left evidence on disk (frames
 extracted, picks saved, cutouts saved — read off `/state.json`, which
 says which folder each later stage reads) shows a check instead of its
@@ -485,15 +503,34 @@ button or label already has, needing no theme-specific styling of its own.
   selection is kept in sessionStorage, per folder, and restored when the
   indices still fit. Knob edits regroup on the server, debounced 250ms;
   a lightbox shows any frame at full size.
-- **process** — the key knobs with every frame's cutout drawn on a
-  checkerboard, each fetched as one thumbnail request whose headers
-  carry the key colour and the share cleared, shown as the frame's
-  badge (`#rrggbb · 63%`). Knob edits re-key every frame, debounced
-  250ms, a generation counter dropping answers to superseded requests
-  and releasing the pictures they replace. A stats line says how many
-  frames are keyed and the average share cleared; the two advisory
-  notes the command prints show here too. A lightbox shows any cutout at
-  full size.
+- **edit** — a workspace, laid out as the mockup's edit block: an
+  options bar that follows the tool, a tool rail, the frame on a
+  checkerboard at its own pixels, a properties panel, and a filmstrip.
+  The tools are the **hand** (pan; scroll zooms, Space holds it under any
+  tool), the **restore brush** (brings back the original pixels), the
+  **eraser** (Alt restores), the **colour brush** (paints an RGB colour)
+  and the **magic eraser** (click a colour region: tolerance, contiguous
+  or anywhere). Brush-like tools have size 1–200, hardness, opacity and
+  pen pressure. The panel's **background removal** is an explicit action:
+  mode `auto` (sampled from the border, with a sample depth) or `colour
+  key`, tolerance, edge feather (`soft`), despill, everywhere, then
+  `remove background`, which fetches the keyed frame from the server and
+  makes it the frame's base, so hand work sits on top of the key and the
+  key's own colour work comes from the library. `preview mask` shows the
+  mask as a flat tint. **Frames** counts keyed frames and selects a
+  batch: checked frames take every stroke and every key together (frames
+  of another size are skipped). **History** lists the frame's ops — open
+  frame, remove background, eraser stroke, restore brush, colour brush,
+  magic eraser, reset frame — with undo/redo, click-to-jump, and a cap of
+  40. Each touched frame is held for the session as its original, its
+  base, a mask (the alpha it ends up with), a paint layer and its ops;
+  strokes are arithmetic on those arrays, so hardness and opacity are
+  exact. The filmstrip marks keyed frames with a tick and draws a touched
+  frame's tile from the page's own composite. Keys: `h b e c w`, `[ ]`
+  size, `+ - 0`, `ctrl+z` / `ctrl+shift+z`, `←/→` frame. `save & continue
+  to pack →` sends every touched frame's key knobs plus its mask and paint
+  (each only if an op in force touched it) and reports what was written;
+  pressed again it moves on, since a re-save would only be refused.
 - **pack** — the layout knobs with the sheet recomposed for every
   setting and an occupancy bar under it.
 - **animate** — the timing knobs with the frames played at the effective
@@ -512,7 +549,10 @@ Errors and refused saves show as a banner, not a silent failure.
 - `plan`, `layout`, `preview`, `thumbnail`, `regroup` and the parsers
   never write. Only `save` does — one write path per stage, and it is the
   sibling tool's own writer.
-- Every save is byte-for-byte what the command line would have written;
+- Every save is byte-for-byte what the command line would have written —
+  except a cutout touched up by hand in the edit stage, which is the
+  command's output with the page's mask and paint applied, and a frame
+  the edit stage never keyed, which is an RGBA copy of the original;
   each manifest is its tool's format, with the workbench's knobs
   recorded under settings rather than disguised as the tool's own. A
   tool that writes no manifest gets none invented for it.
