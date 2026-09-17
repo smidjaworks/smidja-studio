@@ -7,16 +7,12 @@
 // set, the same knob --repeat spells on the command line.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
-import { folderName, html } from "../html.js";
-import { postJson } from "../api.js";
-import {
-  NumberField,
-  Select,
-  Switch,
-  TextField,
-  useBanner,
-  useDebounced,
-} from "../components.js";
+import { html } from "../html.js";
+import * as api from "../api.js";
+import { useBanner } from "../banner.js";
+import { useKnobs } from "../hooks.js";
+import { StageHead } from "../chrome.js";
+import { NumberField, Select, Switch, TextField } from "../components.js";
 
 const DEFAULTS = {
   format: "gif",
@@ -89,7 +85,7 @@ function SequenceStrip({ plan, position, repeats, onSeek, onCount }) {
         title=${"frame " + src + " - play " + countOf(src) + "x"}
         onClick=${() => onSeek(i)}>
         <img loading="lazy" draggable="false" alt=${"frame " + src}
-             src=${"/animate/thumb/" + src + "?w=96"} />
+             src=${api.animate.thumbUrl(src, 96)} />
         ${countOf(src) > 1
           ? html`<span class="times">×${countOf(src)}</span>`
           : null}
@@ -113,41 +109,35 @@ function SequenceStrip({ plan, position, repeats, onSeek, onCount }) {
 }
 
 export function AnimateStage({ stage, onSaved }) {
-  const [knobs, setKnobs] = useState(DEFAULTS);
   const [repeats, setRepeats] = useState({});
   const [plan, setPlan] = useState(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
-  const [showBanner, banner] = useBanner();
+  const showBanner = useBanner();
 
-  const replan = useDebounced(async (body) => {
-    try {
-      const next = await postJson("/animate/plan", body);
-      setPlan(next);
-      setPlaying(false);
-      setPosition(0);
-    } catch (error) {
-      setPlan(null);
-      showBanner(String(error), true);
-    }
-  }, 250);
-
-  useEffect(() => {
-    replan(payload(DEFAULTS));
-  }, []);
-
-  const set = (name, value) => {
-    const next = { ...knobs, [name]: value };
-    setKnobs(next);
-    replan(payload(next, repeats));
-  };
+  // The repeats are a knob of their own; a change to them re-plans with
+  // the knobs as they stand.
+  const { knobs, set, notify } = useKnobs(
+    DEFAULTS,
+    async (next, reps = repeats) => {
+      try {
+        setPlan(await api.animate.plan(payload(next, reps)));
+        setPlaying(false);
+        setPosition(0);
+      } catch (error) {
+        setPlan(null);
+        showBanner(error, true);
+      }
+    },
+    { initial: true }
+  );
 
   const setCount = (src, times) => {
     const next = { ...repeats };
     if (times > 1) next[src] = times;
     else delete next[src];
     setRepeats(next);
-    replan(payload(knobs, next));
+    notify(knobs, next);
   };
 
   // The player: step through the played order at the durations the file
@@ -176,35 +166,30 @@ export function AnimateStage({ stage, onSaved }) {
 
   const save = async () => {
     try {
-      const data = await postJson("/animate/save", payload(knobs, repeats));
+      const data = await api.animate.save(payload(knobs, repeats));
       const sidecar = data.output.replace(/\.[^.]+$/, ".json");
       showBanner(`written to ${data.output} and ${sidecar}`);
       if (onSaved) onSaved();
     } catch (error) {
-      showBanner(String(error), true);
+      showBanner(error, true);
     }
   };
 
   return html`<div class="stage">
-    <div class="stage-head">
-      <span class="stage-title">build animation</span>
-      <span class="count">
-        ${plan
-          ? `${plan.played} of ${plan.count} frames · ${plan.total_ms}ms · ${plan.size[0]}×${plan.size[1]}`
-          : `${stage.count} frames`}
-      </span>
-      <span class="subtitle" title=${stage.input}>${folderName(stage.input)}</span>
-      <span class="grow"></span>
-      <div class="actions">
-        <button class="btn tonal" disabled=${!plan || order.length < 2}
+    <${StageHead}
+      title="build animation"
+      count=${plan
+        ? `${plan.played} of ${plan.count} frames · ${plan.total_ms}ms · ${plan.size[0]}×${plan.size[1]}`
+        : `${stage.count} frames`}
+      folder=${stage.input}
+      actions=${html`<button class="btn tonal" disabled=${!plan || order.length < 2}
                 onClick=${() => setPlaying((p) => !p)}>
           ${playing ? "pause" : "play"}
         </button>
         <button class="btn filled" disabled=${!plan} onClick=${save}>
           save animation
-        </button>
-      </div>
-    </div>
+        </button>`}
+    />
     <div class="knobs">
       <${Select} label="format" title="gif, apng or webp" value=${knobs.format}
         options=${["gif", "apng", "webp"]}
@@ -271,7 +256,7 @@ export function AnimateStage({ stage, onSaved }) {
           ? html`<div class="player">
               <div class="checker frame">
                 ${order.length
-                  ? html`<img src=${"/animate/frame/" + order[Math.min(position, order.length - 1)]}
+                  ? html`<img src=${api.animate.frameUrl(order[Math.min(position, order.length - 1)])}
                         style=${playerStyle(plan, knobs.resample)} alt="frame" />`
                   : null}
               </div>
@@ -299,6 +284,5 @@ export function AnimateStage({ stage, onSaved }) {
             </div>`}
       </div>
     </div>
-    ${banner}
   </div>`;
 }

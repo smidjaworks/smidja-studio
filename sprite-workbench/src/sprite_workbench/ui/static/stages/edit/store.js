@@ -1,0 +1,227 @@
+"use strict";
+
+// Every frame the user touches, held per folder for the session, and the
+// history that got each one where it is. A stage switch remounts the
+// component, not this: the maps are module state on purpose.
+//
+// A frame record holds its original pixels, its base (the original, or the
+// keyed frame once "remove background" ran on it), a mask of what stays, a
+// paint layer, and the ops that got it there with a cursor into them. Ops
+// are recorded here and replayed here; the tools' arithmetic that produces
+// them lives in tools.js.
+
+import * as api from "../../api.js";
+import {
+  alphaOf,
+  imageDataOf,
+  isBlank,
+  maskUrl,
+  paintUrl,
+  sliceRect,
+  writeRect,
+} from "./pixels.js";
+import { STROKE_LABEL } from "./tools.js";
+
+const HISTORY_CAP = 40;
+
+const STORE = new Map();
+const LOADING = new Map();
+
+// The page's tool settings, kept across remounts like the frames are.
+export const SETTINGS = {
+  tool: "eraser",
+  size: 20,
+  hardness: 80,
+  opacity: 100,
+  pressure: true,
+  colour: "#ff3b30",
+  tolerance: 30,
+  contiguous: true,
+  bg: { mode: "auto", colour: "#ffffff", tolerance: 12, soft: 0, despill: false, everywhere: false, border: 1 },
+};
+
+export function storeFor(folder) {
+  let entry = STORE.get(folder);
+  if (!entry) {
+    entry = { frames: new Map(), saved: false };
+    STORE.set(folder, entry);
+  }
+  return entry;
+}
+
+// The background-removal settings as the server's key route spells them.
+export function bgKnobs(bg) {
+  return {
+    color: bg.mode === "colour" ? bg.colour : "",
+    tolerance: bg.tolerance,
+    soft: bg.soft,
+    despill: bg.despill,
+    everywhere: bg.everywhere,
+    border: bg.border,
+  };
+}
+
+// ---- loading ---------------------------------------------------------------
+
+export async function ensureLoaded(folder, index) {
+  const store = storeFor(folder);
+  const held = store.frames.get(index);
+  if (held) return held;
+  const key = folder + " " + index;
+  let pending = LOADING.get(key);
+  if (!pending) {
+    pending = api.edit
+      .source(index)
+      .then(imageDataOf)
+      .then((image) => {
+        const orig = new Uint8ClampedArray(image.data);
+        const frame = {
+          index,
+          width: image.width,
+          height: image.height,
+          orig,
+          base: orig.slice(),
+          mask: alphaOf(orig),
+          paint: new Uint8ClampedArray(orig.length),
+          key: null,
+          ops: [{ type: "open", label: "open frame" }],
+          cursor: 1,
+          version: 0,
+          thumb: null,
+        };
+        store.frames.set(index, frame);
+        return frame;
+      })
+      .finally(() => LOADING.delete(key));
+    LOADING.set(key, pending);
+  }
+  return pending;
+}
+
+// ---- history ---------------------------------------------------------------
+
+function pushOp(frame, op) {
+  frame.ops.length = frame.cursor;
+  frame.ops.push(op);
+  if (frame.ops.length > HISTORY_CAP + 1) frame.ops.splice(1, frame.ops.length - HISTORY_CAP - 1);
+  frame.cursor = frame.ops.length;
+}
+
+function applyOp(frame, op, side) {
+  const state = op[side];
+  if (op.type === "stroke") {
+    writeRect(frame[op.layer], frame.width, op.rect, state, op.layer === "paint" ? 4 : 1);
+  } else if (op.type === "wand") {
+    writeRect(frame.mask, frame.width, op.rect, state, 1);
+  } else if (op.type === "key" || op.type === "reset") {
+    frame.base = state.base.slice();
+    frame.mask = state.mask.slice();
+    if (state.paint) frame.paint = state.paint.slice();
+    frame.key = state.key;
+  }
+}
+
+// Move the cursor to `cursor` (1 = just opened), undoing or redoing on
+// the way.
+export function jumpTo(frame, cursor) {
+  cursor = Math.max(1, Math.min(frame.ops.length, cursor));
+  while (frame.cursor > cursor) applyOp(frame, frame.ops[--frame.cursor], "before");
+  while (frame.cursor < cursor) applyOp(frame, frame.ops[frame.cursor++], "after");
+}
+
+export function touched(frame) {
+  return !!frame && frame.cursor > 1;
+}
+
+export function canUndo(frame) {
+  return !!frame && frame.cursor > 1;
+}
+
+export function canRedo(frame) {
+  return !!frame && frame.cursor < frame.ops.length;
+}
+
+function snapshot(frame, withPaint) {
+  return {
+    base: frame.base.slice(),
+    mask: frame.mask.slice(),
+    paint: withPaint ? frame.paint.slice() : null,
+    key: frame.key,
+  };
+}
+
+// ---- recording what the tools did --------------------------------------
+
+// A finished brush stroke on `layer` over `rect`; `before` is the whole
+// layer as it was when the stroke began.
+export function recordStroke(frame, tool, layer, rect, before) {
+  const channels = layer === "paint" ? 4 : 1;
+  pushOp(frame, {
+    type: "stroke",
+    label: STROKE_LABEL[tool],
+    layer,
+    rect,
+    before: sliceRect(before, frame.width, rect, channels),
+    after: sliceRect(frame[layer], frame.width, rect, channels),
+  });
+}
+
+// A magic-eraser click over `rect`; `before` is the whole mask as it was.
+export function recordWand(frame, rect, before) {
+  pushOp(frame, {
+    type: "wand",
+    label: "magic eraser",
+    rect,
+    before: sliceRect(before, frame.width, rect, 1),
+    after: sliceRect(frame.mask, frame.width, rect, 1),
+  });
+}
+
+// The server's keyed version of the frame becomes its base.
+export function applyKey(frame, keyed, knobs) {
+  const before = snapshot(frame, false);
+  frame.base = new Uint8ClampedArray(keyed.data);
+  frame.mask = alphaOf(frame.base);
+  frame.key = knobs;
+  pushOp(frame, { type: "key", label: "remove background", before, after: snapshot(frame, false) });
+}
+
+// Back to the original pixels, as one undoable op.
+export function resetFrame(frame) {
+  const before = snapshot(frame, true);
+  frame.base = frame.orig.slice();
+  frame.mask = alphaOf(frame.orig);
+  frame.paint = new Uint8ClampedArray(frame.orig.length);
+  frame.key = null;
+  pushOp(frame, { type: "reset", label: "reset frame", before, after: snapshot(frame, true) });
+}
+
+// ---- what goes up on save -----------------------------------------------
+
+// The key's knobs, and each layer only if an op in force actually touched
+// it -- an untouched mask is the key's own alpha. Null when nothing did.
+function exportFrame(frame) {
+  const ops = frame.ops.slice(1, frame.cursor);
+  if (!ops.length) return null;
+  const maskTouched = ops.some(
+    (op) => op.type === "wand" || op.type === "reset" || (op.type === "stroke" && op.layer === "mask")
+  );
+  const paintTouched = ops.some(
+    (op) => op.type === "reset" || (op.type === "stroke" && op.layer === "paint")
+  );
+  const entry = { key: frame.key };
+  if (maskTouched) entry.mask = maskUrl(frame);
+  if (paintTouched && !isBlank(frame.paint)) entry.paint = paintUrl(frame);
+  if (!entry.key && !entry.mask && !entry.paint) return null;
+  return entry;
+}
+
+// Every touched frame in the store, by index, as the save route wants it.
+export function exportStore(store) {
+  const payload = {};
+  store.frames.forEach((frame, index) => {
+    const entry = exportFrame(frame);
+    if (entry) payload[index] = entry;
+  });
+  return payload;
+}

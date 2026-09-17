@@ -7,9 +7,12 @@
 // into the workflow.
 
 import { useEffect, useState } from "./vendor/hooks.module.js";
-import { folderName, html } from "./html.js";
-import { getJson, postJson } from "./api.js";
-import { Select, TextField, useBanner } from "./components.js";
+import { html } from "./html.js";
+import { folderName, formatBytes, formatDate } from "./format.js";
+import * as api from "./api.js";
+import { useBanner } from "./banner.js";
+import { StageHead } from "./chrome.js";
+import { Select, TextField } from "./components.js";
 import {
   IconArrowUpDown,
   IconExternalLink,
@@ -20,19 +23,6 @@ import {
 
 const SORTS = ["date saved", "name", "dimensions / count", "format / size"];
 const KINDS = ["all", "sheet", "gif", "apng", "webp"];
-
-function formatBytes(n) {
-  if (n < 1024) return n + " B";
-  if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " KB";
-  return (n / 1024 / 1024).toFixed(1) + " MB";
-}
-
-function formatDate(iso, full = false) {
-  const date = new Date(iso);
-  return full
-    ? date.toLocaleString()
-    : date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
 
 function sortEntries(entries, sortBy) {
   const sorted = [...entries];
@@ -74,7 +64,7 @@ function GalleryTile({ entry, onOpen }) {
       html`<img
         loading="lazy"
         alt=${entry.project_label}
-        src=${"/gallery/thumb/" + entry.id + "?w=200"}
+        src=${api.gallery.thumbUrl(entry.id, 200)}
       />`}
     </span>
     <span class="cap">
@@ -114,7 +104,7 @@ function GalleryPreview({ entry, onClose, onRemove, onOpenProject }) {
         </button>
       </div>
       <div class="preview-art">
-        <img src=${"/gallery/frame/" + entry.id} alt=${entry.project_label} />
+        <img src=${api.gallery.frameUrl(entry.id)} alt=${entry.project_label} />
       </div>
       <div class="dialog-body meta-table">
         <div class="meta-row"><span>format</span><span>${entry.kind}</span></div>
@@ -154,33 +144,32 @@ export function LibraryPage({ onOpenProject }) {
   const [kind, setKind] = useState("all");
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState(null);
-  const [showBanner, banner] = useBanner();
+  const showBanner = useBanner();
 
   const refresh = () =>
-    getJson("/gallery.json")
+    api.gallery
+      .list()
       .then((data) => setEntries(data.entries))
-      .catch((error) => showBanner(String(error), true));
+      .catch((error) => showBanner(error, true));
 
   useEffect(() => {
     refresh();
   }, []);
 
   const remove = (id) => {
-    postJson("/gallery/remove", { id })
+    api.gallery
+      .remove(id)
       .then(() => {
         setPreview(null);
         refresh();
       })
-      .catch((error) => showBanner(String(error), true));
+      .catch((error) => showBanner(error, true));
   };
 
   const visible = entries ? sortEntries(filterEntries(entries, kind, query), sortBy) : [];
 
   return html`<div class="stage">
-    <div class="stage-head">
-      <span class="stage-title">library</span>
-      <span class="count">finished sprite sheets and animations, ready to use</span>
-    </div>
+    <${StageHead} title="library" count="finished sprite sheets and animations, ready to use" />
     <div class="knobs">
       <${IconArrowUpDown} size=${13} />
       <${Select}
@@ -231,6 +220,5 @@ export function LibraryPage({ onOpenProject }) {
       onRemove=${() => remove(preview.id)}
       onOpenProject=${() => onOpenProject(preview)}
     />`}
-    ${banner}
   </div>`;
 }

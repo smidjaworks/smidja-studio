@@ -5,17 +5,13 @@
 // Save runs the real writer, so the sheet and atlas land exactly as the
 // command would have written them.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
-import { folderName, html } from "../html.js";
-import { postImage, postJson } from "../api.js";
-import {
-  NumberField,
-  Select,
-  Switch,
-  TextField,
-  useBanner,
-  useDebounced,
-} from "../components.js";
+import { useState } from "../vendor/hooks.module.js";
+import { html } from "../html.js";
+import * as api from "../api.js";
+import { useBanner } from "../banner.js";
+import { useKnobs } from "../hooks.js";
+import { StageHead } from "../chrome.js";
+import { NumberField, Select, Switch, TextField } from "../components.js";
 
 const DEFAULTS = {
   mode: "grid",
@@ -43,48 +39,41 @@ function payload(knobs) {
 }
 
 export function PackStage({ stage, onSaved }) {
-  const [knobs, setKnobs] = useState(DEFAULTS);
   const [layout, setLayout] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [showBanner, banner] = useBanner();
+  const showBanner = useBanner();
 
-  const relayout = useDebounced(async (body) => {
-    try {
-      const atlas = await postJson("/pack/layout", body);
-      setLayout(atlas);
-    } catch (error) {
-      setLayout(null);
-      showBanner(String(error), true);
-      return;
-    }
-    try {
-      const url = await postImage("/pack/preview", body);
-      setPreview((old) => {
-        if (old) URL.revokeObjectURL(old);
-        return url;
-      });
-    } catch (error) {
-      showBanner(String(error), true);
-    }
-  }, 250);
-
-  useEffect(() => {
-    relayout(payload(DEFAULTS));
-  }, []);
-
-  const set = (name, value) => {
-    const next = { ...knobs, [name]: value };
-    setKnobs(next);
-    relayout(payload(next));
-  };
+  const { knobs, set } = useKnobs(
+    DEFAULTS,
+    async (next) => {
+      const body = payload(next);
+      try {
+        setLayout(await api.pack.layout(body));
+      } catch (error) {
+        setLayout(null);
+        showBanner(error, true);
+        return;
+      }
+      try {
+        const url = await api.pack.preview(body);
+        setPreview((old) => {
+          if (old) URL.revokeObjectURL(old);
+          return url;
+        });
+      } catch (error) {
+        showBanner(error, true);
+      }
+    },
+    { initial: true }
+  );
 
   const save = async () => {
     try {
-      const data = await postJson("/pack/save", payload(knobs));
+      const data = await api.pack.save(payload(knobs));
       showBanner(`written to ${data.output} and ${data.atlas}`);
       if (onSaved) onSaved();
     } catch (error) {
-      showBanner(String(error), true);
+      showBanner(error, true);
     }
   };
 
@@ -93,12 +82,7 @@ export function PackStage({ stage, onSaved }) {
   const count = layout ? layout.source.count : stage.count;
 
   return html`<div class="stage">
-    <div class="stage-head">
-      <span class="stage-title">pack sheet</span>
-      <span class="count">${count} sprites</span>
-      <span class="subtitle" title=${stage.input}>${folderName(stage.input)}</span>
-      <span class="grow"></span>
-    </div>
+    <${StageHead} title="pack sheet" count=${`${count} sprites`} folder=${stage.input} />
     <div class="cards">
       <div class="card">
         <div class="card-label">atlas settings</div>
@@ -173,6 +157,5 @@ export function PackStage({ stage, onSaved }) {
         </div>
       </div>
     </div>
-    ${banner}
   </div>`;
 }
