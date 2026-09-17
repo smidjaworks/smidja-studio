@@ -5,8 +5,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 
+from frame_picker.images import find_images
+
 from .. import projects
-from ..chain import Workbench
+from ..chain import Progress, Workbench
 
 
 class Registry:
@@ -67,14 +69,23 @@ class Registry:
         if self.active_id == entry_id:
             self.active_id = None
 
-    def open(self, entry_id: str) -> Workbench:
+    def open(self, entry_id: str, *, on_progress: Progress | None = None) -> Workbench:
+        """Open the entry, building its workbench the first time.
+
+        ``on_progress`` hears ``(measured, total)`` as the frames are scanned
+        -- only on that first build; a folder already open is handed back as
+        it is, with nothing to report.
+        """
         entries = projects.load(self.projects_path)
         entry = next((e for e in entries if e["id"] == entry_id), None)
         if entry is None:
             raise KeyError(entry_id)
         if entry_id not in self._open:
+            folder = Path(entry["path"])
             self._open[entry_id] = Workbench(
-                Path(entry["path"]), output_root=Path(entry["output_root"])
+                folder,
+                output_root=Path(entry["output_root"]),
+                on_progress=_counting(folder, on_progress),
             )
         entry["last_opened"] = datetime.now(timezone.utc).isoformat()
         projects.save(entries, self.projects_path)
@@ -95,3 +106,17 @@ class Registry:
         if matched is None:
             return None, folder_name
         return matched["id"], matched["label"]
+
+
+def _counting(folder: Path, on_progress: Progress | None) -> Progress | None:
+    """The pick stage reports ``(measured, runs)``; the page wants
+    ``(measured, total)``. Listing the folder first gives the total -- a
+    directory read, cheap next to hashing every frame."""
+    if on_progress is None:
+        return None
+    total = len(find_images(folder))
+
+    def report(measured: int, _runs: int) -> None:
+        on_progress(measured, total)
+
+    return report

@@ -1,8 +1,9 @@
 # sprite-workbench — specification
 
 What sprite-workbench must do, and the rules it must keep, stated so the
-module could be built from this document alone. The README is the tour;
-this is the contract. The five sibling tools — frame-extractor,
+module could be built from this document alone. The README is the tour,
+`functional.md` says what the tool does for the person using it, and this
+is the contract. The five sibling tools — frame-extractor,
 frame-picker, background-remover, sprite-packer, animation-builder — are
 assumed to exist and to be importable; their libraries are the engine, and
 this module is a consumer of them and nothing more.
@@ -55,7 +56,7 @@ src/sprite_workbench/
                   workbench_server/serve_workbench front
   web/            the routes, one module per surface, on FastAPI
   services/       the work the routes call: registry, gallery, extraction,
-                  the thumbnail cache, the save flows
+                  the thumbnail cache, the save flows, the progress board
   projects.py     the persisted projects.json: load, save, add an entry
   gallery.py      the persisted gallery.json: load, save, record a save
   cli.py          argument parsing, progress, save reporting
@@ -463,7 +464,8 @@ native modules require.
 The modules, one concern each: `app.js` owns what is open and which step
 is current; `api.js` names every route the server answers over the JSON
 transport, so no stage spells a path; `banner.js` holds the one snackbar,
-reached from anywhere through `useBanner()`; `hooks.js` the shared hooks
+reached from anywhere through `useBanner()`; `progress.js` the one progress
+bar under the title bar, reached through `useProgress()`; `hooks.js` the shared hooks
 (`useDebounced`, `useKnobs` — the store-then-refetch pattern pick, pack
 and animate share — and `useTheme`); `chrome.js` the title bar, tabs,
 stepper and the `StageHead` row every stage opens with; `components.js`
@@ -557,6 +559,20 @@ button or label already has, needing no theme-specific styling of its own.
   `--repeat`.
 
 Errors and refused saves show as a banner, not a silent failure.
+
+The two requests that take a while — `POST /projects/open`, which measures
+every frame the first time a folder is opened, and `POST /extract` — show a
+thin progress bar under the title bar with a label. The page picks an id
+and sends it as `X-Progress-Id`; the route's progress callback writes
+`{label, done, total}` under that id into `services/progress.py`'s board,
+and `progress.js` polls `GET /progress/{id}` every 250ms until the request
+settles, whichever way. Opening reports `measured` of `total` frames (the
+folder is listed first for the total); extraction reports frames kept with
+no total, since a video's frame count is not known up front, so its bar
+slides rather than fills. An unknown id answers the empty shape, never an
+error, because a poll can land before the route registered or after it
+cleared. The routes stay synchronous; they answer on the threadpool, so the
+poll is answered alongside them.
 
 ## Invariants
 

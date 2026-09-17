@@ -1,18 +1,22 @@
 # sprite-workbench
 
-The chain in a browser. Opens a folder of frames and serves four pages —
-pick, edit, pack, animate — where the knobs of `pick-frames`,
-`remove-background`, `pack-sprites` and `build-animation` can be turned with
-the result drawn on screen, a frame can be touched up by hand at its own
-pixels, and every Save writes exactly what the command line would have: the
-same files, the same manifests.
+The chain in a browser. Opens a video or a folder of frames and walks it
+through five steps — extract, pick, edit, pack, animate — where the knobs
+of `extract-frames`, `pick-frames`, `remove-background`, `pack-sprites`
+and `build-animation` can be turned with the result drawn on screen, a
+frame can be touched up by hand at its own pixels, and every Save writes
+exactly what the command line would have: the same files, the same
+manifests. Projects sit side by side as tabs, and a library collects every
+sheet and animation saved from any of them. `functional.md` describes all
+of this from the user's side; this README is the tour.
 
 It is the one project in this repository that depends on the others. The
-four tools stay standalone; the workbench is a consumer of their libraries,
+five tools stay standalone; the workbench is a consumer of their libraries,
 mounted on them with uv path dependencies. What it adds is the looking: a
-folder measured once and regrouped while you watch, every frame's cutout
-redrawn as the key is tuned, a sheet recomposed for every layout setting, an
-animation played at its computed timings before anything is encoded.
+video turned into frames without leaving the browser, a folder measured
+once and regrouped while you watch, every frame's cutout redrawn as the key
+is tuned, a sheet recomposed for every layout setting, an animation played
+at its computed timings before anything is encoded.
 
 ## Setup
 
@@ -20,17 +24,33 @@ animation played at its computed timings before anything is encoded.
 uv sync
 ```
 
-which also builds the four sibling projects, since the workbench imports
+which also builds the five sibling projects, since the workbench imports
 them.
 
 ## Usage
 
 ```powershell
 uv run sprite-workbench frames/capture
+uv run sprite-workbench capture.mp4
+uv run sprite-workbench
 ```
 
-serves the workbench on `127.0.0.1` and opens it. The four pages:
+serves the workbench on `127.0.0.1` and opens it. A folder is opened as a
+project; a video is extracted first — into `frames/<video name>/` beside it
+— and the resulting folder opened; with no argument the page starts on the
+library, ready for a project to be added.
 
+The page is one project at a time, chosen by a strip of tabs under the
+title bar: one per project, a `+` that starts a new one, and a `library`
+button that swaps the whole view for the gallery. Across the top of a
+project runs a stepper — extract, pick, edit, pack, animate — where a step
+that has left something on disk shows a tick instead of its number.
+
+- **extract** — a folder browser. From a video: pick it, optionally a
+  start, an end and a frame cap, and `extract & open` writes the frames
+  and their manifest and opens them. From a folder: open it as it is, in
+  natural order. A project already open just shows where its frames came
+  from.
 - **pick** — every frame a thumbnail, the run it falls into as a `#group x
   size` badge, the frame each run would give up marked `auto`. Clicking
   picks; Save writes `picked/<name>/` plus its manifest, the same
@@ -58,11 +78,20 @@ without retyping a path. A `picked/<name>/` or `cutouts/<name>/` left by an
 earlier run counts too — the later pages open on it rather than re-reading
 frames already thinned or keyed.
 
+Every saved sheet and animation is recorded in the **library**: a gallery
+across projects, sortable by date, name, dimensions or file size, filtered
+by format and searched by name, with a card marked `missing` once its file
+has gone. Removing a card, like closing a project tab, only forgets the
+entry; nothing on disk is touched.
+
 Some variations:
 
 ```powershell
 # open straight onto the animation page
 uv run sprite-workbench frames/capture --stage animate
+
+# six seconds of a video, at most fifty frames, into a folder of your choosing
+uv run sprite-workbench capture.mp4 --start 12 --end 18 --max-frames 50 -o frames/capture
 
 # keep the workbench's writing in one place, on a pinned port, headless
 uv run sprite-workbench frames/capture -o out --port 31287 --no-browser
@@ -74,7 +103,8 @@ command line chain uses: `out/picked/capture/`, `out/cutouts/capture/`,
 `.webp`. Running the commands themselves would produce the same files.
 
 A save that would overwrite earlier output is refused until the workbench is
-restarted with `--force` — the same refusal every tool in the chain makes.
+restarted with `--force` — the same refusal every tool in the chain makes,
+and the one extraction makes for a non-empty frames folder.
 
 ## Examples
 
@@ -105,12 +135,20 @@ The library comes first and the page sits on top:
   instead.
 - `thumbs.py` shrinks frames into the JPEG thumbnails pick's grid and
   animate's sequence strip share.
+- Extraction has no stage of its own: it is one call to frame-extractor's
+  `write_frames`, from the command line or from the page's extract step,
+  and the folder it leaves is opened like any other.
+- `projects.py` and `gallery.py` keep the two files that outlive a session,
+  `projects.json` and `gallery.json` in the user's config folder: the
+  projects added from the page, and every sheet and animation saved. A
+  folder given on the command line is never written to either.
 - `server.py` only binds, serves and stops. The answering is `web/` — one
   module of routes per surface, on FastAPI and pydantic bodies — over
-  `services/`: the Registry, the gallery, video extraction, the thumbnail
-  cache and the save flows. uvicorn serves it on `127.0.0.1`, and nothing
-  leaves the machine: no external assets, and frames are served by their
-  position in the folder rather than by path.
+  `services/`: the registry of open projects, the gallery, video
+  extraction, the thumbnail cache, the save flows and the progress board a
+  long request reports to while the page polls it. uvicorn serves it on
+  `127.0.0.1`, and nothing leaves the machine: no external assets, and
+  frames are served by their position in the folder rather than by path.
 
 The page itself is [Preact](https://preactjs.com) with
 [htm](https://github.com/developit/htm), vendored under
@@ -120,20 +158,24 @@ modules are served as-is; an import map in `index.html` is the only wiring.
 
 ## Options
 
-| flag             | default |                                                       |
-| ---------------- | ------- | ----------------------------------------------------- |
-| `input`          | —       | the folder of frames                                  |
-| `-o, --output`   | `out/`  | folder the chain writes into                          |
-| `--stage`        | `pick`  | which page to open on: `pick`, `edit`, `pack` or `animate` |
-| `--port`         | `0`     | port to serve on; `0` takes a free one                |
-| `--no-browser`   | off     | do not open a browser                                 |
-| `-r, --recursive`| off     | also read subfolders                                  |
-| `--sort`         | `natural` | `natural`, `name`, `mtime` or `none`                |
-| `--force`        | off     | let the stages write over earlier output              |
+| flag              | default   |                                                                                                      |
+| ----------------- | --------- | ---------------------------------------------------------------------------------------------------- |
+| `input`           | —         | a folder of frames, or a video to extract them from first; omit to open straight into the library    |
+| `-o, --output`    | `out/`    | folder the chain writes into; for a video `input`, where the extracted frames land instead           |
+| `--stage`         | `pick`    | which page to open on: `pick`, `edit`, `pack` or `animate`                                           |
+| `--port`          | `0`       | port to serve on; `0` takes a free one                                                               |
+| `--no-browser`    | off       | do not open a browser                                                                                |
+| `-r, --recursive` | off       | also read subfolders                                                                                 |
+| `--sort`          | `natural` | `natural`, `name`, `mtime` or `none`                                                                 |
+| `--force`         | off       | let the stages write over earlier output, and a video `input` extract into a non-empty frames folder |
+| `--start`         | —         | video `input` only: skip to this time, in seconds                                                    |
+| `--end`           | —         | video `input` only: stop at this time, in seconds                                                    |
+| `--max-frames`    | —         | video `input` only: stop after extracting this many frames                                           |
 
 ## Output
 
 ```
+frames/capture/            frame_000018_t0.750s.png, ..., manifest.json   (a video input)
 out/
   picked/capture/          frame_000018_t0.750s.png, manifest.json
   cutouts/capture/         frame_000018_t0.750s.png, keyed to RGBA
@@ -144,9 +186,9 @@ out/
 ```
 
 Each file is written by the tool whose page asked for it, so every manifest
-is byte-for-byte what `pick-frames`, `pack-sprites` or `build-animation`
-would have written. A hand-picked manifest still calls itself
-`"mode": "manual"` and records the grouping under `suggestions`.
+is byte-for-byte what `extract-frames`, `pick-frames`, `pack-sprites` or
+`build-animation` would have written. A hand-picked manifest still calls
+itself `"mode": "manual"` and records the grouping under `suggestions`.
 `remove-background` keeps no manifest, so `cutouts/` has none either.
 
 ## As a library
@@ -160,10 +202,12 @@ serve_workbench(workbench)
 
 `Workbench` builds the four stages and answers `state()` with what each
 reads and writes; `note_saved_picks()` and `note_saved_edit()` re-aim the
-later stages, as the page's saves do. `workbench_server` hands back the
-server unstarted, for embedding or testing. The stages (`PickStage`,
-`EditStage`, `PackStage`, `AnimateStage`) are importable on their own,
-each with the same knobs the page sends:
+later stages, as the page's saves do. `serve_workbench()` with no
+workbench starts on the library, and both it and `workbench_server` —
+which hands back the server unstarted, for embedding or testing — take
+`projects_path` and `gallery_path` to keep the persisted files somewhere
+else. The stages (`PickStage`, `EditStage`, `PackStage`, `AnimateStage`)
+are importable on their own, each with the same knobs the page sends:
 
 ```python
 from sprite_workbench import AnimateStage
@@ -182,6 +226,7 @@ uv run pytest
 ```
 
 The suite draws its own frames in code — three shots of noise, mismatched
-sizes where a refusal is wanted — and checks each stage's arithmetic, then
-the server over real HTTP on a port the machine picks, then the command as a
-subprocess like the rest. No network, no fixtures, no browser required.
+sizes where a refusal is wanted, a tiny silent mp4 encoded on the fly for
+extraction — and checks each stage's arithmetic, then the server over real
+HTTP on a port the machine picks, then the command as a subprocess like the
+rest. No network, no fixtures, no browser required.

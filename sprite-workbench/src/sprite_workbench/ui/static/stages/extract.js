@@ -11,6 +11,7 @@ import { html } from "../html.js";
 import { folderName } from "../format.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
+import { useProgress } from "../progress.js";
 import { StageHead } from "../chrome.js";
 import { NumberField, TextField } from "../components.js";
 import { IconArrowUp, IconFilm, IconFolder } from "../icons.js";
@@ -26,6 +27,7 @@ export function ExtractStage({ onExtracted }) {
   const [maxFrames, setMaxFrames] = useState("");
   const [busy, setBusy] = useState(false);
   const showBanner = useBanner();
+  const track = useProgress();
 
   const browse = (target) => {
     api
@@ -50,9 +52,11 @@ export function ExtractStage({ onExtracted }) {
   };
 
   // Both actions end the same way: the folder is added to the projects
-  // list, opened, and its chain state handed up with the new entry's id.
+  // list, opened -- under the bar, since every frame is measured -- and its
+  // chain state handed up with the new entry's id.
   const addAndOpen = (folder) =>
-    api.projects.openPath(folder).then(([data, id]) => onExtracted(data, id));
+    track("measuring frames", (pid) => api.projects.openPath(folder, undefined, pid))
+      .then(([data, id]) => onExtracted(data, id));
 
   const openFolder = () => {
     setBusy(true);
@@ -64,13 +68,13 @@ export function ExtractStage({ onExtracted }) {
 
   const extractAndOpen = () => {
     setBusy(true);
-    api
-      .extract({
-        video,
-        start: start === "" ? null : Number(start),
-        end: end === "" ? null : Number(end),
-        max_frames: maxFrames === "" ? null : Number(maxFrames),
-      })
+    const body = {
+      video,
+      start: start === "" ? null : Number(start),
+      end: end === "" ? null : Number(end),
+      max_frames: maxFrames === "" ? null : Number(maxFrames),
+    };
+    track("decoding video", (pid) => api.extract(body, pid))
       .then((result) => addAndOpen(result.output))
       .catch((error) => {
         showBanner(error, true);

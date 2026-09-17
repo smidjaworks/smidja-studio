@@ -7,8 +7,9 @@ from pathlib import Path
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
+from ...services.progress import ProgressBoard
 from ...services.registry import Registry
-from ..deps import get_registry
+from ..deps import get_progress_board, get_registry, progress_id
 from ..wire import IdBody
 
 router = APIRouter()
@@ -45,5 +46,14 @@ def remove(body: IdBody, registry: Registry = Depends(get_registry)) -> dict:
 
 
 @router.post("/projects/open")
-def open_project(body: IdBody, registry: Registry = Depends(get_registry)) -> dict:
-    return registry.open(body.id).state()
+def open_project(
+    body: IdBody,
+    registry: Registry = Depends(get_registry),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    try:
+        report = board.reporter(watch, "measuring frames")
+        return registry.open(body.id, on_progress=report).state()
+    finally:
+        board.clear(watch)

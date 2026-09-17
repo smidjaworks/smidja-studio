@@ -27,6 +27,7 @@ from . import gallery, projects
 from .chain import Workbench
 from .services.extraction import VIDEO_SUFFIXES
 from .services.gallery_service import GalleryService
+from .services.progress import ProgressBoard
 from .services.registry import Registry
 from .services.saves import SaveFlow
 from .services.thumbs_cache import ThumbCache
@@ -107,6 +108,7 @@ def workbench_server(
         gallery_service=gallery_service,
         save_flow=SaveFlow(registry, gallery_service, on_save),
         thumb_cache=ThumbCache(),
+        progress_board=ProgressBoard(),
     )
     server = WorkbenchServer(app, port)
     app.state.server = server

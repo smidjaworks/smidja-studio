@@ -12,6 +12,7 @@ import { html } from "./html.js";
 import { folderName } from "./format.js";
 import * as api from "./api.js";
 import { BannerProvider, useBanner } from "./banner.js";
+import { ProgressProvider, useProgress } from "./progress.js";
 import { useTheme } from "./hooks.js";
 import { ProjectTabs, STEP_NAMES, Stepper, TitleBar, doneSteps } from "./chrome.js";
 import { LibraryPage } from "./library.js";
@@ -46,6 +47,7 @@ function App() {
   const [entries, setEntries] = useState([]);
   const [theme, toggleTheme] = useTheme();
   const showBanner = useBanner();
+  const track = useProgress();
   const [view, setView] = useState(() => (ASKED_VIEW === "library" ? "library" : "project"));
   // The "new project" tab: it exists once + is pressed (or ?view=new asked
   // for it), and it is the tab being looked at until a project tab is
@@ -101,9 +103,10 @@ function App() {
     refreshProjects();
   }
 
+  // Opening measures every frame the first time, so the bar watches it.
   function openEntry(id) {
-    api.projects
-      .open(id)
+    const label = entries.find((entry) => entry.id === id)?.label ?? "project";
+    track(`opening ${label}`, (pid) => api.projects.open(id, pid))
       .then((data) => landOn(data, id, stageByProject[id] ?? DEFAULT_STAGE))
       .catch((error) => showBanner(error, true));
   }
@@ -150,9 +153,11 @@ function App() {
   // no longer listed is added back first.
   function openProjectFromGallery(entry) {
     const first = entry.kind === "sheet" ? "pack" : "animate";
-    const open = entry.project_id
-      ? api.projects.open(entry.project_id).then((data) => [data, entry.project_id])
-      : api.projects.openPath(entry.project_path, entry.project_output_root);
+    const open = track(`opening ${entry.project_label}`, (pid) =>
+      entry.project_id
+        ? api.projects.open(entry.project_id, pid).then((data) => [data, entry.project_id])
+        : api.projects.openPath(entry.project_path, entry.project_output_root, pid)
+    );
     open
       .then(([data, id]) => landOn(data, id, first))
       .catch((error) => showBanner(error, true));
@@ -246,4 +251,7 @@ function App() {
   </div>`;
 }
 
-render(html`<${BannerProvider}><${App} /><//>`, document.getElementById("app"));
+render(
+  html`<${BannerProvider}><${ProgressProvider}><${App} /><//><//>`,
+  document.getElementById("app")
+);
