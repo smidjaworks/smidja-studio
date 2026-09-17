@@ -43,11 +43,13 @@ def get(url: str, timeout: float = 10) -> tuple[int, str, bytes]:
         )
 
 
-def post(url: str, payload: dict, timeout: float = 10) -> tuple[int, dict]:
+def post(
+    url: str, payload: dict, timeout: float = 10, headers: dict | None = None
+) -> tuple[int, dict]:
     request = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **(headers or {})},
         method="POST",
     )
     try:
@@ -706,3 +708,121 @@ def test_the_command_serves_saves_and_quits(frames, tmp_path):
     stderr = process.stderr.read()
     assert "written to" in stderr
     assert (output / "picked" / frames.name).is_dir()
+
+
+# ---- progress: what a watched request says while it runs ------------------
+
+EMPTY_PROGRESS = {"label": None, "done": 0, "total": None}
+
+
+def progress_of(base: str, watch: str) -> dict:
+    _, _, body = get(base + f"/progress/{watch}")
+    return json.loads(body)
+
+
+def test_an_unwatched_id_has_no_progress(empty_site):
+    base, _ = empty_site
+    assert progress_of(base, "nobody") == EMPTY_PROGRESS
+
+
+def test_a_watched_open_reports_measured_of_total_while_it_runs(
+    empty_site, frames, monkeypatch
+):
+    import sprite_workbench.services.registry as registry_module
+
+    base, _ = empty_site
+    _, entry = post(base + "/projects/add", {"path": str(frames)})
+
+    # Hold the scan open at a known count so the poll is not a race.
+    real = registry_module.Workbench
+    reported = threading.Event()
+    release = threading.Event()
+
+    def held(folder, **kwargs):
+        kwargs["on_progress"](3, 1)  # (measured, runs), as the pick stage says it
+        reported.set()
+        assert release.wait(10)
+        return real(folder, **kwargs)
+
+    monkeypatch.setattr(registry_module, "Workbench", held)
+
+    result: dict = {}
+
+    def open_it():
+        result["answer"] = post(
+            base + "/projects/open", {"id": entry["id"]}, headers={"X-Progress-Id": "w1"}
+        )
+
+    thread = threading.Thread(target=open_it)
+    thread.start()
+    assert reported.wait(10)
+    assert progress_of(base, "w1") == {
+        "label": "measuring frames",
+        "done": 3,
+        "total": RUNS * PER_RUN,
+    }
+    release.set()
+    thread.join(10)
+
+    status, state = result["answer"]
+    assert status == 200
+    assert state["input"] == str(frames)
+    # The entry lives only as long as its request.
+    assert progress_of(base, "w1") == EMPTY_PROGRESS
+
+
+def test_a_watched_extract_counts_frames_kept_with_no_total(
+    empty_site, video, tmp_path, monkeypatch
+):
+    import sprite_workbench.services.extraction as extraction_module
+
+    base, _ = empty_site
+    real = extraction_module.write_frames
+    reported = threading.Event()
+    release = threading.Event()
+
+    def held(path, output, **kwargs):
+        kwargs["on_progress"](5, 4)  # (decoded, kept), as frame-extractor says it
+        reported.set()
+        assert release.wait(10)
+        return real(path, output, **kwargs)
+
+    monkeypatch.setattr(extraction_module, "write_frames", held)
+
+    result: dict = {}
+
+    def extract_it():
+        result["answer"] = post(
+            base + "/extract",
+            {"video": str(video), "output": str(tmp_path / "watched")},
+            headers={"X-Progress-Id": "w2"},
+        )
+
+    thread = threading.Thread(target=extract_it)
+    thread.start()
+    assert reported.wait(10)
+    assert progress_of(base, "w2") == {"label": "decoding video", "done": 4, "total": None}
+    release.set()
+    thread.join(10)
+
+    status, extracted = result["answer"]
+    assert status == 200
+    assert extracted["frames_extracted"] == VIDEO_FRAMES
+    assert progress_of(base, "w2") == EMPTY_PROGRESS
+
+
+def test_the_registry_reports_only_the_first_open(frames, tmp_path):
+    from sprite_workbench.services.registry import Registry
+
+    registry = Registry(tmp_path / "projects.json")
+    entry = registry.add(frames)
+
+    heard: list[tuple[int, int]] = []
+    registry.open(entry["id"], on_progress=lambda done, total: heard.append((done, total)))
+    assert heard, "the first open measures every frame and says so"
+    assert heard[-1] == (RUNS * PER_RUN, RUNS * PER_RUN)
+    assert all(total == RUNS * PER_RUN for _, total in heard)
+
+    again: list[tuple[int, int]] = []
+    registry.open(entry["id"], on_progress=lambda done, total: again.append((done, total)))
+    assert again == [], "a folder already open is handed back with nothing to report"

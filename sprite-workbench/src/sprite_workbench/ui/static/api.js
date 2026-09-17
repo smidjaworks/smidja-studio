@@ -22,18 +22,24 @@ export async function getBlob(url) {
   return response.blob();
 }
 
-async function post(url, payload) {
+async function post(url, payload, headers = {}) {
   const response = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
     body: JSON.stringify(payload),
   });
   if (!response.ok) throw await failure(response);
   return response;
 }
 
-export async function postJson(url, payload) {
-  return (await post(url, payload)).json();
+export async function postJson(url, payload, headers) {
+  return (await post(url, payload, headers)).json();
+}
+
+// The header under which the server files a request's progress, for the
+// page to poll at /progress/{id} while the request runs (see progress.js).
+function watching(progressId) {
+  return progressId ? { "X-Progress-Id": progressId } : {};
 }
 
 // An image answer as an object URL; the caller revokes it when done.
@@ -54,18 +60,21 @@ function query(params) {
 
 export const state = () => getJson("/state.json");
 export const browse = (path) => getJson("/browse" + query({ path }));
-export const extract = (body) => postJson("/extract", body);
+export const extract = (body, progressId) =>
+  postJson("/extract", body, watching(progressId));
+export const progress = (id) => getJson("/progress/" + encodeURIComponent(id));
 
 export const projects = {
   list: () => getJson("/projects.json"),
-  open: (id) => postJson("/projects/open", { id }),
+  open: (id, progressId) => postJson("/projects/open", { id }, watching(progressId)),
   add: (path, outputRoot) => postJson("/projects/add", { path, output_root: outputRoot }),
   remove: (id) => postJson("/projects/remove", { id }),
   // Add a folder to the list and open it -- how a new project and a
-  // library entry both become the active one. Resolves to [state, id].
-  openPath: (path, outputRoot) =>
+  // library entry both become the active one. Resolves to [state, id]; the
+  // progress id watches the open, which is the half that takes a while.
+  openPath: (path, outputRoot, progressId) =>
     projects.add(path, outputRoot).then((entry) =>
-      projects.open(entry.id).then((data) => [data, entry.id])
+      projects.open(entry.id, progressId).then((data) => [data, entry.id])
     ),
 };
 

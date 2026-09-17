@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from frame_extractor.extract import write_frames
@@ -20,12 +21,14 @@ def extract_frames(
     start: float | None = None,
     end: float | None = None,
     max_frames: int | None = None,
+    on_progress: Callable[[int, int], None] | None = None,
 ) -> tuple[Path, dict]:
     """Decode `video_str` into an output folder, defaulting to one beside it.
 
     A destination that already holds files is refused unless `force` is set;
     a decode failure of any shape comes back as a `ValueError` so the route
-    can answer it as a bad request rather than a crash.
+    can answer it as a bad request rather than a crash. `on_progress` hears
+    `(decoded, kept)` as the video goes by, as frame-extractor reports it.
     """
     video = Path(video_str)
     if not video.is_file():
@@ -35,7 +38,12 @@ def extract_frames(
         raise FileExistsError(f"{output} is not empty; pass force to overwrite")
     try:
         manifest = write_frames(
-            video, output, start=start, end=end, max_frames=max_frames
+            video,
+            output,
+            start=start,
+            end=end,
+            max_frames=max_frames,
+            on_progress=on_progress,
         )
     except Exception as exc:  # noqa: BLE001 - decode failures come from PyAV in many shapes
         raise ValueError(str(exc)) from exc

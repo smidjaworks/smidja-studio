@@ -1323,3 +1323,41 @@ canvas.pixels {
   box-shadow: var(--shadow-snackbar);
 }
 .snackbar.error { background: var(--accent-danger); border-color: var(--accent-danger); color: #fff; }
+
+/* Progress bar under the title bar: opening a project, decoding a video. */
+.progress {
+  position: fixed;
+  top: 44px; /* the title bar's height */
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 30;
+  background: var(--bg-app);
+  overflow: hidden;
+}
+.progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent-brand);
+}
+.progress-fill.indeterminate {
+  width: 30%;
+  animation: progress-slide 1.2s ease-in-out infinite;
+}
+@keyframes progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(333%); }
+}
+.progress-label {
+  position: fixed;
+  top: 53px;
+  right: 16px;
+  z-index: 30;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel-raised);
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  font-size: 12px;
+  box-shadow: var(--shadow-snackbar);
+}

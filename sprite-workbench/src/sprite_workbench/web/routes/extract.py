@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
 from ...services import extraction
+from ...services.progress import ProgressBoard
+from ..deps import get_progress_board, progress_id
 
 router = APIRouter()
 
@@ -27,13 +29,25 @@ class ExtractBody(BaseModel):
 
 
 @router.post("/extract")
-def extract(body: ExtractBody) -> dict:
-    output, manifest = extraction.extract_frames(
-        body.video,
-        body.output,
-        force=body.force,
-        start=body.start,
-        end=body.end,
-        max_frames=body.max_frames,
-    )
+def extract(
+    body: ExtractBody,
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    # How many frames the video holds is not known up front -- a range
+    # decodes past its end, and containers lie -- so the count of frames
+    # kept is reported with no total.
+    report = board.reporter(watch, "decoding video")
+    try:
+        output, manifest = extraction.extract_frames(
+            body.video,
+            body.output,
+            force=body.force,
+            start=body.start,
+            end=body.end,
+            max_frames=body.max_frames,
+            on_progress=lambda _decoded, kept: report(kept, None),
+        )
+    finally:
+        board.clear(watch)
     return {"output": str(output), "frames_extracted": manifest["frames_extracted"]}

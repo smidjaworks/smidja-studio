@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import FastAPI, Request, Response
 
 from ..services.gallery_service import GalleryService
+from ..services.progress import ProgressBoard
 from ..services.registry import Registry
 from ..services.saves import SaveFlow
 from ..services.thumbs_cache import ThumbCache
@@ -17,6 +18,7 @@ from .routes import (
     gallery,
     pack,
     pick,
+    progress,
     projects,
     quit,
     state,
@@ -30,6 +32,7 @@ ROUTERS = (
     extract.router,
     gallery.router,
     state.router,
+    progress.router,
     pick.router,
     edit.router,
     pack.router,
@@ -54,6 +57,7 @@ def create_app(
     gallery_service: GalleryService,
     save_flow: SaveFlow,
     thumb_cache: ThumbCache,
+    progress_board: ProgressBoard,
 ) -> FastAPI:
     app = FastAPI(title="sprite-workbench", redirect_slashes=False)
     app.middleware("http")(_collapse_leading_slashes)
@@ -61,6 +65,7 @@ def create_app(
     app.state.gallery = gallery_service
     app.state.save_flow = save_flow
     app.state.thumb_cache = thumb_cache
+    app.state.progress = progress_board
     for router in ROUTERS:
         app.include_router(router)
     errors.install_handlers(app)
