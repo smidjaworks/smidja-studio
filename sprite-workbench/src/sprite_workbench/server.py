@@ -32,7 +32,7 @@ from .services.saves import SaveFlow
 from .services.thumbs_cache import ThumbCache
 from .web.app import create_app
 
-STAGES = ("pick", "process", "pack", "animate")
+STAGES = ("pick", "edit", "pack", "animate")
 
 # Save reporting: the stage, its manifest, and where it landed.
 OnSave = Callable[[str, dict, Path], None]

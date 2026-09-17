@@ -57,13 +57,12 @@ try {
         -ContentType "application/json" -Body '{"indices":[0,2,3,15]}'
     "saved $($saved.written) picks"
 
-    Step "the process page: white sampled off the border, soft 40, despill"
-    $thumb = Invoke-WebRequest "http://127.0.0.1:$port/process/thumb/0?w=64&soft=40&despill=true" -UseBasicParsing
-    "frame 0 keyed on {0}, {1}% cleared" -f $thumb.Headers["X-Key-Color"], `
-        [math]::Round([double]$thumb.Headers["X-Cleared"] * 100)
-    $saved = Invoke-RestMethod -Method Post "http://127.0.0.1:$port/process/save" `
-        -ContentType "application/json" -Body '{"soft":40,"despill":true}'
-    "saved {0} cutouts, {1}% cleared overall" -f $saved.written, [math]::Round($saved.cleared * 100)
+    Step "the edit page: white sampled off the border, soft 40, despill, on every frame"
+    $key = '{"soft":40,"despill":true}'
+    $body = '{"frames":{"0":{"key":' + $key + '},"1":{"key":' + $key + '},"2":{"key":' + $key + '},"3":{"key":' + $key + '}}}'
+    $saved = Invoke-RestMethod -Method Post "http://127.0.0.1:$port/edit/save" `
+        -ContentType "application/json" -Body $body
+    "saved {0} cutouts, {1} keyed, {2}% cleared overall" -f $saved.written, $saved.keyed, [math]::Round($saved.cleared * 100)
 
     Step "the pack page: grid of two columns, 2px padding, trimmed"
     $knobs = '{"mode":"grid","columns":2,"padding":2,"trim":true}'

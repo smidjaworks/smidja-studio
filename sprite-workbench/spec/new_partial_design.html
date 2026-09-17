@@ -16,7 +16,7 @@
   ::-webkit-scrollbar-thumb { background:#2c2f36; border-radius:5px; }
 </style>
 </helmet>
-<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#14161a;color:#e6e6e8;min-height:100vh;display:flex;flex-direction:column;">
+<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#14161a;color:#e6e6e8;height:100vh;display:flex;flex-direction:column;overflow:hidden;">
 
   <!-- title bar -->
   <div style="height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #24262c;background:#181a1f;">
@@ -80,6 +80,188 @@
       </div>
 
       <div style="height:1px;background:#24262c;margin:14px 0 0 0;"></div>
+
+      <!-- EDIT -->
+      <sc-if value="{{ isEdit }}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;display:flex;flex-direction:column;min-height:0;background:#111216;">
+
+          <!-- options bar (contextual to active tool) -->
+          <div style="flex:0 0 auto;height:40px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#181a1f;border-bottom:1px solid #24262c;overflow:hidden;white-space:nowrap;">
+            <div style="display:flex;align-items:center;gap:8px;flex:0 0 auto;">
+              <span style="width:22px;height:22px;border-radius:4px;background:#2a2015;color:#f0a875;display:flex;align-items:center;justify-content:center;font-size:12px;">{{ activeToolIcon }}</span>
+              <span style="font-size:12px;font-weight:600;color:#e6e6e8;text-transform:capitalize;">{{ activeToolLabel }}</span>
+            </div>
+            <div style="width:1px;height:20px;background:#2a2d34;flex:0 0 auto;"></div>
+            <sc-if value="{{ isBrushLike }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#8b8f98;flex:0 0 auto;white-space:nowrap;">
+                Size
+                <input type="range" min="1" max="200" value="{{ brushSize }}" onChange="{{ onBrushSizeChange }}" style="width:70px;accent-color:#e2793f;"></input>
+                <span style="background:#14161a;border:1px solid #2a2d34;border-radius:3px;padding:2px 6px;color:#e6e6e8;font-family:ui-monospace,monospace;min-width:34px;text-align:right;">{{ brushSize }}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#8b8f98;flex:0 0 auto;white-space:nowrap;">
+                Hardness
+                <input type="range" min="0" max="100" value="{{ hardness }}" onChange="{{ onHardnessChange }}" style="width:64px;accent-color:#e2793f;"></input>
+                <span style="background:#14161a;border:1px solid #2a2d34;border-radius:3px;padding:2px 6px;color:#e6e6e8;font-family:ui-monospace,monospace;min-width:34px;text-align:right;">{{ hardness }}%</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#8b8f98;flex:0 0 auto;white-space:nowrap;">
+                Opacity
+                <input type="range" min="1" max="100" value="{{ brushOpacity }}" onChange="{{ onBrushOpacityChange }}" style="width:64px;accent-color:#e2793f;"></input>
+                <span style="background:#14161a;border:1px solid #2a2d34;border-radius:3px;padding:2px 6px;color:#e6e6e8;font-family:ui-monospace,monospace;min-width:34px;text-align:right;">{{ brushOpacity }}%</span>
+              </div>
+              <div style="width:1px;height:20px;background:#2a2d34;flex:0 0 auto;"></div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#8b8f98;flex:0 0 auto;white-space:nowrap;">
+                <span style="width:14px;height:14px;border-radius:3px;border:1px solid #5c6068;background:{{ pressureBg }};display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;cursor:pointer;" onClick="{{ togglePressure }}">{{ pressureMark }}</span>
+                Pen pressure
+              </div>
+            </sc-if>
+            <sc-if value="{{ isHandTool }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size:11px;color:#8b8f98;">Drag to pan · scroll to zoom · hold Space with any tool</span>
+            </sc-if>
+            <sc-if value="{{ isWandTool }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#8b8f98;flex:0 0 auto;white-space:nowrap;">
+                Tolerance
+                <input type="range" min="0" max="100" value="{{ tolerance }}" onChange="{{ onToleranceChange }}" style="width:90px;accent-color:#e2793f;"></input>
+                <span style="background:#14161a;border:1px solid #2a2d34;border-radius:3px;padding:2px 6px;color:#e6e6e8;font-family:ui-monospace,monospace;min-width:34px;text-align:right;">{{ tolerance }}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#8b8f98;flex:0 0 auto;white-space:nowrap;">
+                <span style="width:14px;height:14px;border-radius:3px;border:1px solid #5c6068;background:{{ contiguousBg }};display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;cursor:pointer;" onClick="{{ toggleContiguous }}">{{ contiguousMark }}</span>
+                Contiguous
+              </div>
+              <span style="font-size:11px;color:#5c6068;">Click a region to erase it</span>
+            </sc-if>
+            <div style="flex:1;"></div>
+            <div style="display:flex;align-items:center;gap:4px;flex:0 0 auto;">
+              <button style="background:transparent;color:#8b8f98;border:1px solid #2a2d34;border-radius:4px;width:26px;height:26px;font-size:13px;cursor:pointer;" onClick="{{ noop }}" title="Undo">↺</button>
+              <button style="background:transparent;color:#8b8f98;border:1px solid #2a2d34;border-radius:4px;width:26px;height:26px;font-size:13px;cursor:pointer;" onClick="{{ noop }}" title="Redo">↻</button>
+            </div>
+          </div>
+
+          <div style="flex:1;display:flex;min-height:0;">
+
+            <!-- tool rail -->
+            <div style="width:44px;flex:0 0 auto;background:#181a1f;border-right:1px solid #24262c;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:2px;">
+              <sc-for list="{{ editTools }}" as="tool" hint-placeholder-count="5">
+                <sc-if value="{{ tool.isSeparator }}" hint-placeholder-val="{{ false }}">
+                  <div style="width:24px;height:1px;background:#2a2d34;margin:6px 0;"></div>
+                </sc-if>
+                <sc-if value="{{ tool.isTool }}" hint-placeholder-val="{{ true }}">
+                  <div style="position:relative;width:32px;height:32px;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:{{ tool.bg }};color:{{ tool.color }};font-size:15px;" onClick="{{ tool.onClick }}" title="{{ tool.label }}">
+                    {{ tool.icon }}
+                    <span style="position:absolute;right:2px;bottom:1px;font-size:8px;color:{{ tool.keyColor }};font-family:ui-monospace,monospace;">{{ tool.key }}</span>
+                  </div>
+                </sc-if>
+              </sc-for>
+            </div>
+
+            <!-- viewport -->
+            <div style="flex:1;position:relative;min-width:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background-image:linear-gradient(45deg,#1a1c21 25%,transparent 25%),linear-gradient(-45deg,#1a1c21 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1a1c21 75%),linear-gradient(-45deg,transparent 75%,#1a1c21 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0px;background-color:#111216;">
+              <div style="position:relative;width:{{ canvasPx }}px;height:{{ canvasPx }}px;background-image:linear-gradient(45deg,#2c2f36 25%,transparent 25%),linear-gradient(-45deg,#2c2f36 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#2c2f36 75%),linear-gradient(-45deg,transparent 75%,#2c2f36 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0px;background-color:#20232a;box-shadow:0 0 0 1px #2a2d34,0 12px 40px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;cursor:crosshair;">
+                <div style="width:68%;height:68%;border-radius:6px;background:{{ activeEditFrame.bg }};display:flex;align-items:center;justify-content:center;color:#5c6068;font-size:11px;">{{ activeEditFrame.label }}</div>
+                <sc-if value="{{ isBrushLike }}" hint-placeholder-val="{{ true }}">
+                  <div style="position:absolute;left:58%;top:36%;width:{{ cursorPx }}px;height:{{ cursorPx }}px;border-radius:50%;border:1px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.6);transform:translate(-50%,-50%);pointer-events:none;"></div>
+                </sc-if>
+              </div>
+              <!-- viewport HUD -->
+              <div style="position:absolute;left:12px;top:10px;display:flex;gap:6px;">
+                <span style="background:rgba(24,26,31,.9);border:1px solid #2a2d34;color:#c7cad1;font-size:10px;padding:3px 7px;border-radius:4px;font-family:ui-monospace,monospace;">frame {{ editFrameIndexLabel }}/{{ editFrames.length }}</span>
+                <span style="background:rgba(24,26,31,.9);border:1px solid #2a2d34;color:#c7cad1;font-size:10px;padding:3px 7px;border-radius:4px;font-family:ui-monospace,monospace;">128×128</span>
+                <sc-if value="{{ hasMultiSelection }}" hint-placeholder-val="{{ false }}">
+                  <span style="background:#2a2015;border:1px solid #e2793f;color:#f0a875;font-size:10px;padding:3px 7px;border-radius:4px;">batch · {{ selectedEditCount }} frames</span>
+                </sc-if>
+              </div>
+              <div style="position:absolute;right:12px;bottom:10px;display:flex;align-items:center;gap:4px;background:rgba(24,26,31,.9);border:1px solid #2a2d34;border-radius:4px;padding:2px;">
+                <button style="background:transparent;border:none;color:#c7cad1;width:22px;height:22px;cursor:pointer;font-size:13px;" onClick="{{ zoomOut }}">−</button>
+                <span style="font-size:10px;color:#e6e6e8;font-family:ui-monospace,monospace;min-width:38px;text-align:center;">{{ zoomLabel }}</span>
+                <button style="background:transparent;border:none;color:#c7cad1;width:22px;height:22px;cursor:pointer;font-size:13px;" onClick="{{ zoomIn }}">+</button>
+                <div style="width:1px;height:14px;background:#2a2d34;"></div>
+                <button style="background:transparent;border:none;color:#8b8f98;height:22px;padding:0 6px;cursor:pointer;font-size:10px;" onClick="{{ zoomFit }}">fit</button>
+              </div>
+              <div style="position:absolute;left:12px;bottom:10px;font-size:10px;color:#5c6068;">{{ toolHint }}</div>
+            </div>
+
+            <!-- properties panel -->
+            <div style="width:232px;flex:0 0 auto;background:#181a1f;border-left:1px solid #24262c;display:flex;flex-direction:column;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-gutter:stable;">
+
+              <div style="border-bottom:1px solid #24262c;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;font-size:11px;font-weight:600;color:#c7cad1;text-transform:uppercase;letter-spacing:.05em;">
+                  <span>Background removal</span><span style="color:#5c6068;">▾</span>
+                </div>
+                <div style="padding:0 12px 12px 12px;display:flex;flex-direction:column;gap:10px;">
+                  <div style="display:flex;flex-direction:column;gap:5px;">
+                    <div style="display:flex;justify-content:space-between;font-size:11px;color:#8b8f98;white-space:nowrap;"><span>Mode</span></div>
+                    <div style="display:flex;background:#14161a;border:1px solid #2a2d34;border-radius:4px;padding:2px;">
+                      <sc-for list="{{ bgModes }}" as="m" hint-placeholder-count="3">
+                        <div style="flex:1;text-align:center;font-size:10.5px;padding:4px 0;border-radius:3px;cursor:pointer;background:{{ m.bg }};color:{{ m.color }};" onClick="{{ m.onClick }}">{{ m.label }}</div>
+                      </sc-for>
+                    </div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:5px;">
+                    <div style="display:flex;justify-content:space-between;font-size:11px;color:#8b8f98;white-space:nowrap;"><span>Tolerance</span><span style="color:#e6e6e8;font-family:ui-monospace,monospace;">{{ tolerance }}</span></div>
+                    <input type="range" min="0" max="100" value="{{ tolerance }}" onChange="{{ onToleranceChange }}" style="width:100%;min-width:0;box-sizing:border-box;accent-color:#e2793f;"></input>
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:5px;">
+                    <div style="display:flex;justify-content:space-between;font-size:11px;color:#8b8f98;white-space:nowrap;"><span>Edge feather</span><span style="color:#e6e6e8;font-family:ui-monospace,monospace;">{{ edgeFeather }}px</span></div>
+                    <input type="range" min="0" max="8" value="{{ edgeFeather }}" onChange="{{ onEdgeFeatherChange }}" style="width:100%;min-width:0;box-sizing:border-box;accent-color:#e2793f;"></input>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#8b8f98;">
+                    <span style="width:14px;height:14px;border-radius:3px;border:1px solid #5c6068;background:{{ sampleCornersBg }};display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;cursor:pointer;" onClick="{{ toggleSampleCorners }}">{{ sampleCornersMark }}</span>
+                    Sample color from corners
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:6px;">
+                    <button style="background:#e2793f;color:#1a1200;border:none;border-radius:4px;padding:7px 8px;font-size:12px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2;" onClick="{{ noop }}"><span>Remove background</span><span style="font-size:10px;font-weight:500;opacity:.8;">{{ removeBgTarget }}</span></button>
+                    <button style="background:transparent;color:#8b8f98;border:1px solid #2a2d34;border-radius:4px;padding:6px;font-size:11px;cursor:pointer;" onClick="{{ noop }}">Preview mask</button>
+                  </div>
+                </div>
+              </div>
+
+              <div style="border-bottom:1px solid #24262c;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;font-size:11px;font-weight:600;color:#c7cad1;text-transform:uppercase;letter-spacing:.05em;">
+                  <span>Frames</span><span style="font-size:10px;color:#5c6068;font-weight:400;text-transform:none;letter-spacing:0;">{{ processedCount }}/{{ editFrames.length }} cleaned</span>
+                </div>
+                <div style="padding:0 12px 12px 12px;display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;gap:6px;">
+                    <button style="flex:1;background:#20232a;color:#c7cad1;border:1px solid #2a2d34;border-radius:4px;padding:5px;font-size:11px;cursor:pointer;" onClick="{{ selectAllEdit }}">Select all</button>
+                    <button style="flex:1;background:#20232a;color:#c7cad1;border:1px solid #2a2d34;border-radius:4px;padding:5px;font-size:11px;cursor:pointer;" onClick="{{ clearEditSelect }}">Clear</button>
+                  </div>
+                  <div style="font-size:10.5px;color:#5c6068;line-height:1.45;">{{ batchHint }}</div>
+                </div>
+              </div>
+
+              <div style="border-bottom:1px solid #24262c;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;font-size:11px;font-weight:600;color:#c7cad1;text-transform:uppercase;letter-spacing:.05em;">
+                  <span>History</span>
+                </div>
+                <div style="padding:0 12px 12px 12px;display:flex;flex-direction:column;gap:2px;">
+                  <sc-for list="{{ historyItems }}" as="h" hint-placeholder-count="4">
+                    <div style="display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:3px;font-size:11px;color:{{ h.color }};background:{{ h.bg }};">
+                      <span style="width:6px;height:6px;border-radius:50%;background:{{ h.dot }};flex:0 0 auto;"></span>{{ h.label }}
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+
+              <div style="flex:1;"></div>
+              <div style="padding:12px;display:flex;flex-direction:column;gap:6px;border-top:1px solid #24262c;">
+                <button style="background:transparent;color:#8b8f98;border:1px solid #2a2d34;border-radius:4px;padding:7px;font-size:11px;cursor:pointer;" onClick="{{ noop }}">Reset frame</button>
+                <button style="background:#e2793f;color:#1a1200;border:none;border-radius:4px;padding:8px;font-size:12px;font-weight:600;cursor:pointer;" onClick="{{ goPack }}">Continue to pack →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- filmstrip -->
+          <div style="flex:0 0 auto;height:92px;background:#181a1f;border-top:1px solid #24262c;display:flex;align-items:center;gap:8px;padding:0 12px;overflow-x:auto;">
+            <sc-for list="{{ editFrames }}" as="ef" hint-placeholder-count="12">
+              <div style="position:relative;flex:0 0 auto;width:64px;height:64px;border-radius:4px;overflow:hidden;cursor:pointer;outline:2px solid {{ ef.borderColor }};outline-offset:-2px;background:{{ ef.bg }};opacity:{{ ef.opacity }};" onClick="{{ ef.onSelect }}">
+                <sc-if value="{{ ef.processed }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute;top:3px;right:3px;width:13px;height:13px;border-radius:50%;background:#3aa76d;color:#fff;font-size:8px;display:flex;align-items:center;justify-content:center;">✓</div>
+                </sc-if>
+                <div style="position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:3px;background:{{ ef.checkboxBg }};border:1px solid {{ ef.checkboxBorder }};display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;" onClick="{{ ef.onToggleSelect }}">{{ ef.checkMark }}</div>
+                <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.55);color:#c7cad1;font-size:9px;padding:2px 4px;font-family:ui-monospace,monospace;">{{ ef.num }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
 
       <!-- EXTRACT -->
       <sc-if value="{{ isExtract }}" hint-placeholder-val="{{ false }}">
@@ -276,10 +458,48 @@ class Component extends DCLogic {
     picked: {},
     libraryTag: 'all',
     extractSource: 'video',
+    editTool: 'brush',
+    tolerance: 30,
+    brushSize: 20,
+    hardness: 80,
+    brushOpacity: 100,
+    applyAllFrames: false,
+    activeEditFrameId: 0,
+    processedEditFrames: { 0: true, 1: true, 2: true },
+    selectedEditFrames: {},
+    penPressure: true,
+    contiguous: true,
+    sampleCorners: true,
+    edgeFeather: 1,
+    bgMode: 'color',
+    zoom: 1,
   };
+
+  togglePressure = () => this.setState(s => ({ penPressure: !s.penPressure }));
+  toggleContiguous = () => this.setState(s => ({ contiguous: !s.contiguous }));
+  toggleSampleCorners = () => this.setState(s => ({ sampleCorners: !s.sampleCorners }));
+  onEdgeFeatherChange = (e) => this.setState({ edgeFeather: Number(e.target.value) });
+  setBgMode = (m) => this.setState({ bgMode: m });
+  zoomIn = () => this.setState(s => ({ zoom: Math.min(8, s.zoom * 1.5) }));
+  zoomOut = () => this.setState(s => ({ zoom: Math.max(0.25, s.zoom / 1.5) }));
+  zoomFit = () => this.setState({ zoom: 1 });
+  selectAllEdit = () => this.setState({ selectedEditFrames: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i, true])) });
+  clearEditSelect = () => this.setState({ selectedEditFrames: {} });
+  goPack = () => this.setStep('pack');
 
   setSourceVideo = () => this.setState({ extractSource: 'video' });
   setSourceFolder = () => this.setState({ extractSource: 'folder' });
+  setEditTool = (tool) => this.setState({ editTool: tool });
+  setEditFrame = (id) => this.setState({ activeEditFrameId: id });
+  toggleEditSelect = (id, e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    this.setState(s => ({ selectedEditFrames: { ...s.selectedEditFrames, [id]: !s.selectedEditFrames[id] } }));
+  };
+  toggleApplyAll = () => this.setState(s => ({ applyAllFrames: !s.applyAllFrames }));
+  onToleranceChange = (e) => this.setState({ tolerance: Number(e.target.value) });
+  onBrushSizeChange = (e) => this.setState({ brushSize: Number(e.target.value) });
+  onHardnessChange = (e) => this.setState({ hardness: Number(e.target.value) });
+  onBrushOpacityChange = (e) => this.setState({ brushOpacity: Number(e.target.value) });
 
   noop = () => {};
 
@@ -342,6 +562,7 @@ class Component extends DCLogic {
     const stepDefs = [
       { key: 'extract', label: 'extract' },
       { key: 'pick', label: 'pick' },
+      { key: 'edit', label: 'edit' },
       { key: 'pack', label: 'pack' },
       { key: 'animate', label: 'animate' },
     ];
@@ -402,6 +623,81 @@ class Component extends DCLogic {
     const isSourceVideo = this.state.extractSource === 'video';
     const isSourceFolder = this.state.extractSource === 'folder';
 
+    const { editTool, tolerance, brushSize, hardness, brushOpacity, applyAllFrames, activeEditFrameId, processedEditFrames, selectedEditFrames } = this.state;
+    const editFrameCount = 12;
+    const selectedEditCount = Object.values(selectedEditFrames).filter(Boolean).length;
+    const hasMultiSelection = selectedEditCount > 1;
+    const editFrames = Array.from({ length: editFrameCount }, (_, i) => {
+      const isSelected = !!selectedEditFrames[i];
+      return {
+        id: i,
+        bg: this.colorFor(i),
+        borderColor: i === activeEditFrameId ? '#e2793f' : 'transparent',
+        processed: !!processedEditFrames[i],
+        onSelect: () => this.setEditFrame(i),
+        checkboxBg: isSelected ? '#3a6ff0' : 'rgba(0,0,0,.4)',
+        checkboxBorder: isSelected ? '#3a6ff0' : '#5c6068',
+        checkMark: isSelected ? '✓' : '',
+        onToggleSelect: (e) => this.toggleEditSelect(i, e),
+        opacity: (selectedEditCount > 0 && !isSelected && i !== activeEditFrameId) ? 0.45 : 1,
+        num: String(i + 1).padStart(3, '0'),
+      };
+    });
+    const activeEditFrame = {
+      bg: this.colorFor(activeEditFrameId),
+      label: 'frame #' + activeEditFrameId,
+    };
+    const editToolDefs = [
+      { id: 'hand', label: 'Hand', icon: '✋', key: 'H' },
+      { sep: true },
+      { id: 'brush', label: 'Restore brush', icon: '🖌', key: 'B' },
+      { id: 'eraser', label: 'Eraser', icon: '◫', key: 'E' },
+      { id: 'wand', label: 'Magic eraser', icon: '✦', key: 'W' },
+    ];
+    const editTools = editToolDefs.map((t, i) => {
+      if (t.sep) return { isSeparator: true, isTool: false, id: 'sep' + i };
+      const active = t.id === editTool;
+      return {
+        id: t.id, isTool: true, isSeparator: false, label: t.label, icon: t.icon, key: t.key,
+        bg: active ? '#2a2015' : 'transparent',
+        color: active ? '#f0a875' : '#8b8f98',
+        keyColor: active ? '#e2793f' : '#3f434b',
+        onClick: () => this.setEditTool(t.id),
+      };
+    });
+    const activeToolDef = editToolDefs.find(t => t.id === editTool) || editToolDefs[2];
+    const toolHintMap = {
+      hand: 'Drag to pan the canvas',
+      brush: 'Paint to bring back erased pixels · [ ] resize',
+      eraser: 'Paint to erase · [ ] resize · Alt for restore',
+      wand: 'Click a color region to erase it',
+    };
+    const { penPressure, contiguous, sampleCorners, edgeFeather, bgMode, zoom } = this.state;
+    const isBrushLike = editTool === 'brush' || editTool === 'eraser';
+    const canvasPx = Math.round(300 * zoom);
+    const cursorPx = Math.max(4, Math.round(brushSize * (canvasPx / 128)));
+    const bgModes = [
+      { id: 'color', label: 'Color key' },
+      { id: 'auto', label: 'Auto' },
+      { id: 'chroma', label: 'Chroma' },
+    ].map(m => ({
+      label: m.label, onClick: () => this.setBgMode(m.id),
+      bg: m.id === bgMode ? '#2a2015' : 'transparent',
+      color: m.id === bgMode ? '#f0a875' : '#8b8f98',
+    }));
+    const batchTarget = selectedEditCount > 1 ? selectedEditCount + ' frames' : 'this frame';
+    const historyItems = [
+      { label: 'Open frame', state: 'past' },
+      { label: 'Remove background', state: 'past' },
+      { label: 'Eraser stroke', state: 'past' },
+      { label: 'Restore brush', state: 'current' },
+    ].map(h => ({
+      label: h.label,
+      color: h.state === 'current' ? '#e6e6e8' : '#8b8f98',
+      bg: h.state === 'current' ? '#20232a' : 'transparent',
+      dot: h.state === 'current' ? '#e2793f' : '#3f434b',
+    }));
+
     return {
       noop: this.noop,
       setSourceVideo: this.setSourceVideo,
@@ -421,11 +717,52 @@ class Component extends DCLogic {
       steps,
       isExtract: activeStep === 'extract',
       isPick: activeStep === 'pick',
+      isEdit: activeStep === 'edit',
       isPack: activeStep === 'pack',
       isAnimate: activeStep === 'animate',
       frames, selectedCount,
       packSwatches, animFrames,
       libraryTags, libraryItems,
+      editTools, editFrames, activeEditFrame,
+      editFrameIndexLabel: activeEditFrameId + 1,
+      processedCount: Object.values(processedEditFrames).filter(Boolean).length,
+      tolerance, brushSize, hardness, brushOpacity,
+      onToleranceChange: this.onToleranceChange,
+      onBrushSizeChange: this.onBrushSizeChange,
+      onHardnessChange: this.onHardnessChange,
+      onBrushOpacityChange: this.onBrushOpacityChange,
+      applyAllBg: applyAllFrames ? '#3a6ff0' : '#2a2d34',
+      applyAllKnobSide: applyAllFrames ? 'right' : 'left',
+      toggleApplyAll: this.toggleApplyAll,
+      toolHint: toolHintMap[editTool],
+      hasMultiSelection, selectedEditCount,
+      activeToolIcon: activeToolDef.icon,
+      activeToolLabel: activeToolDef.label,
+      isBrushLike,
+      isHandTool: editTool === 'hand',
+      isWandTool: editTool === 'wand',
+      pressureBg: penPressure ? '#3a6ff0' : 'transparent',
+      pressureMark: penPressure ? '✓' : '',
+      togglePressure: this.togglePressure,
+      contiguousBg: contiguous ? '#3a6ff0' : 'transparent',
+      contiguousMark: contiguous ? '✓' : '',
+      toggleContiguous: this.toggleContiguous,
+      sampleCornersBg: sampleCorners ? '#3a6ff0' : 'transparent',
+      sampleCornersMark: sampleCorners ? '✓' : '',
+      toggleSampleCorners: this.toggleSampleCorners,
+      edgeFeather, onEdgeFeatherChange: this.onEdgeFeatherChange,
+      bgModes,
+      removeBgTarget: 'applies to ' + batchTarget,
+      batchHint: selectedEditCount > 1
+        ? 'Strokes and background removal apply to all ' + selectedEditCount + ' checked frames. Uncheck to edit one at a time.'
+        : 'Check frames in the strip below to edit them together.',
+      selectAllEdit: this.selectAllEdit,
+      clearEditSelect: this.clearEditSelect,
+      historyItems,
+      canvasPx, cursorPx,
+      zoomLabel: Math.round(zoom * 100) + '%',
+      zoomIn: this.zoomIn, zoomOut: this.zoomOut, zoomFit: this.zoomFit,
+      goPack: this.goPack,
     };
   }
 }

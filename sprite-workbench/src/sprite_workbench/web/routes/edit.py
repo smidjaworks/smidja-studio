@@ -1,0 +1,94 @@
+"""The edit stage's endpoints: the folder's frames, the originals, keyed
+previews, and a save that carries the page's hand work.
+
+The keyed preview is a GET with the knobs in the query, so a picture is one
+request. The save is the one body with real shape -- per frame, the knobs
+its key was applied with and two PNG layers -- so it is declared here rather
+than passed through as knobs; the stage still checks every value.
+"""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Query, Response
+from pydantic import BaseModel
+
+from ...chain import Workbench
+from ...services.saves import SaveFlow
+from ..deps import get_save_flow, get_workbench
+
+router = APIRouter()
+
+
+def _knobs(
+    color: str = Query(default=""),
+    tolerance: int = Query(default=12),
+    soft: int = Query(default=0),
+    despill: bool = Query(default=False),
+    everywhere: bool = Query(default=False),
+    border: int = Query(default=1),
+) -> dict:
+    """The page's key knobs off the query string; the stage checks their values."""
+    return {
+        "color": color,
+        "tolerance": tolerance,
+        "soft": soft,
+        "despill": despill,
+        "everywhere": everywhere,
+        "border": border,
+    }
+
+
+class FrameEditsBody(BaseModel):
+    """One frame's edits: the key's knobs (or none) and two PNG data URLs."""
+
+    key: dict | None = None
+    mask: str | None = None
+    paint: str | None = None
+
+
+class EditSaveBody(BaseModel):
+    frames: dict[int, FrameEditsBody] | None = None
+
+    def edits(self) -> dict[int, dict]:
+        return {
+            index: {"key": body.key, "mask": body.mask, "paint": body.paint}
+            for index, body in (self.frames or {}).items()
+        }
+
+
+@router.get("/edit/frames.json")
+def frames(workbench: Workbench = Depends(get_workbench)) -> dict:
+    return workbench.edit.payload()
+
+
+@router.get("/edit/source/{index}")
+def source(
+    index: int,
+    w: int | None = Query(default=None),
+    workbench: Workbench = Depends(get_workbench),
+) -> Response:
+    # The originals never change under a running session, so the browser
+    # may as well keep them; the keyed frame below depends on the knobs.
+    return Response(
+        workbench.edit.source_png(index, w),
+        media_type="image/png",
+        headers={"Cache-Control": "max-age=3600"},
+    )
+
+
+@router.get("/edit/frame/{index}")
+def frame(
+    index: int,
+    knobs: dict = Depends(_knobs),
+    workbench: Workbench = Depends(get_workbench),
+) -> Response:
+    return Response(workbench.edit.frame_png(index, knobs), media_type="image/png")
+
+
+@router.post("/edit/save")
+def save(
+    body: EditSaveBody,
+    workbench: Workbench = Depends(get_workbench),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    return flow.edit(workbench, body.edits())

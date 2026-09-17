@@ -42,14 +42,16 @@ class SaveFlow:
             "output": str(workbench.pick.output),
         }
 
-    def process(self, workbench: Workbench, knobs: dict) -> dict:
-        summary = workbench.process.save(knobs)
+    def edit(self, workbench: Workbench, frames: dict | None) -> dict:
+        summary = workbench.edit.save(frames)
         # New cutouts mean new inputs for both endings.
-        workbench.note_saved_process()
-        self._report("process", summary, workbench.process.output)
+        workbench.note_saved_edit()
+        self._report("edit", summary, workbench.edit.output)
         return {
-            "output": str(workbench.process.output),
+            "output": str(workbench.edit.output),
             "written": summary["images"],
+            "keyed": summary["keyed"],
+            "edited": summary["edited"],
             "cleared": summary["cleared"],
         }
 

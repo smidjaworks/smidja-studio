@@ -154,7 +154,7 @@ export function LibraryPage({ onOpenProject }) {
   const [kind, setKind] = useState("all");
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState(null);
-  const [banner, showBanner] = useBanner();
+  const [showBanner, banner] = useBanner();
 
   const refresh = () =>
     getJson("/gallery.json")

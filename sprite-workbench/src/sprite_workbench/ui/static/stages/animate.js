@@ -118,7 +118,7 @@ export function AnimateStage({ stage, onSaved }) {
   const [plan, setPlan] = useState(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
-  const [banner, showBanner] = useBanner();
+  const [showBanner, banner] = useBanner();
 
   const replan = useDebounced(async (body) => {
     try {

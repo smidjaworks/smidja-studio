@@ -1,10 +1,11 @@
 # sprite-workbench
 
 The chain in a browser. Opens a folder of frames and serves four pages —
-pick, process, pack, animate — where the knobs of `pick-frames`,
+pick, edit, pack, animate — where the knobs of `pick-frames`,
 `remove-background`, `pack-sprites` and `build-animation` can be turned with
-the result drawn on screen, and every Save writes exactly what the command
-line would have: the same files, the same manifests.
+the result drawn on screen, a frame can be touched up by hand at its own
+pixels, and every Save writes exactly what the command line would have: the
+same files, the same manifests.
 
 It is the one project in this repository that depends on the others. The
 four tools stay standalone; the workbench is a consumer of their libraries,
@@ -34,11 +35,12 @@ serves the workbench on `127.0.0.1` and opens it. The four pages:
   size` badge, the frame each run would give up marked `auto`. Clicking
   picks; Save writes `picked/<name>/` plus its manifest, the same
   hand-picked files `pick-frames` reads.
-- **process** — the key of `remove-background` — colour (or sampled off each
-  frame's border), tolerance, soft edge, despill, everywhere, border — with
-  every frame's cutout drawn on a checkerboard and a badge saying which
-  colour went and how much of the frame it took. Save writes
-  `cutouts/<name>/`, the same RGBA PNGs the command writes.
+- **edit** — the key of `remove-background` — colour (or sampled off each
+  frame's border), tolerance, soft edge, despill, everywhere — applied to a
+  frame or a checked batch, then the frame at its own pixels under a
+  restore brush, an eraser, a colour brush and a magic eraser, with undo,
+  history and zoom. Save writes `cutouts/<name>/`: keyed frames as the
+  command writes them, hand work baked in, untouched frames copied.
 - **pack** — the layout knobs of `pack-sprites` — grid or shelf, columns,
   cell, padding, margin, trim, pot, square, background — with the sheet
   recomposed for every setting, an occupancy bar, and Save writing the sheet
@@ -50,7 +52,7 @@ serves the workbench on `127.0.0.1` and opens it. The four pages:
   `−`/`+` stepper setting how many times each frame plays; Save is the only
   thing that encodes.
 
-Saving picks re-aims the process, pack and animate pages at the new folder,
+Saving picks re-aims the edit, pack and animate pages at the new folder,
 and saving cutouts re-aims pack and animate again, so the chain moves forward
 without retyping a path. A `picked/<name>/` or `cutouts/<name>/` left by an
 earlier run counts too — the later pages open on it rather than re-reading
@@ -85,14 +87,15 @@ endpoints the pages use — and shows what each save printed and wrote.
 The library comes first and the page sits on top:
 
 - `chain.py` holds the `Workbench`: which folder each stage reads, where it
-  writes, and the re-aiming that follows a pick or process save.
+  writes, and the re-aiming that follows a pick or edit save.
 - `pick.py` holds the pick stage, driving frame-picker's grouping in
   pieces — measure once, regroup under the page's knobs, and turn the
   clicked frames into the manifest `write_selected` writes.
-- `process.py` holds the process stage: background-remover's
-  `remove_background` keyed per frame for the previews (cached by frame,
-  knobs and width), and its `cut_out` for the save, so the folder is
-  written by the command's own writer.
+- `edit.py` holds the edit stage: background-remover's
+  `remove_background` keyed per frame for the page's base, and a save
+  that keys each frame again under its own knobs, replaces its alpha with
+  the page's mask and composites the page's paint, writing the same file
+  the command would.
 - `pack.py` wraps sprite-packer's `pack`/`compose`/`write_sheet`; sources
   are loaded once per trim setting and cached, so turning a knob after that
   is pure geometry.
@@ -121,7 +124,7 @@ modules are served as-is; an import map in `index.html` is the only wiring.
 | ---------------- | ------- | ----------------------------------------------------- |
 | `input`          | —       | the folder of frames                                  |
 | `-o, --output`   | `out/`  | folder the chain writes into                          |
-| `--stage`        | `pick`  | which page to open on: `pick`, `process`, `pack` or `animate` |
+| `--stage`        | `pick`  | which page to open on: `pick`, `edit`, `pack` or `animate` |
 | `--port`         | `0`     | port to serve on; `0` takes a free one                |
 | `--no-browser`   | off     | do not open a browser                                 |
 | `-r, --recursive`| off     | also read subfolders                                  |
@@ -156,10 +159,10 @@ serve_workbench(workbench)
 ```
 
 `Workbench` builds the four stages and answers `state()` with what each
-reads and writes; `note_saved_picks()` and `note_saved_process()` re-aim the
+reads and writes; `note_saved_picks()` and `note_saved_edit()` re-aim the
 later stages, as the page's saves do. `workbench_server` hands back the
 server unstarted, for embedding or testing. The stages (`PickStage`,
-`ProcessStage`, `PackStage`, `AnimateStage`) are importable on their own,
+`EditStage`, `PackStage`, `AnimateStage`) are importable on their own,
 each with the same knobs the page sends:
 
 ```python

@@ -28,7 +28,7 @@ EVERYTHING_CLEARED = 0.99
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sprite-workbench",
-        description="Pick, process, pack and animate a folder of frames from the browser.",
+        description="Pick, edit, pack and animate a folder of frames from the browser.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""\
 stages
@@ -37,9 +37,11 @@ stages
     pick     every frame a thumbnail, the runs they fall into, click what
              stays. Save writes picked/<name>/ plus its manifest, the same
              hand-picked files pick-frames reads.
-    process  the key of remove-background -- colour, tolerance, soft edge,
-             despill -- with every frame's cutout drawn as the knobs turn.
-             Save writes cutouts/<name>/, the same files the command writes.
+    edit     the key of remove-background -- colour, tolerance, soft edge,
+             despill -- applied frame by frame or to a batch, then the
+             frame at its own pixels under an eraser, a restore brush, a
+             colour brush and a magic eraser. Save writes cutouts/<name>/:
+             keyed frames as the command writes them, hand work baked in.
     pack     the layout knobs of pack-sprites -- columns, padding, trim,
              grid or shelf -- with the sheet drawn for every setting.
     animate  the timing knobs of build-animation -- fps, holds, repeats,
@@ -90,7 +92,7 @@ examples
     )
     parser.add_argument(
         "--stage",
-        choices=("pick", "process", "pack", "animate"),
+        choices=("pick", "edit", "pack", "animate"),
         default="pick",
         help="which page to open on (default: pick)",
     )
@@ -267,14 +269,16 @@ def _report(stage: str, manifest: dict, output: Path) -> None:
         print(f"written to {output}", file=sys.stderr)
         return
 
-    if stage == "process":
+    if stage == "edit":
+        by_hand = f", {manifest['edited']} edited by hand" if manifest.get("edited") else ""
         print(
-            f"\r{manifest['images']} images, {manifest['cleared'] * 100:.0f}% "
-            "cleared overall",
+            f"\r{manifest['images']} images, {manifest['keyed']} keyed{by_hand}, "
+            f"{manifest['cleared'] * 100:.0f}% cleared overall",
             file=sys.stderr,
         )
         print(f"written to {output}", file=sys.stderr)
-        shares = [c["cleared"] for c in manifest["cutouts"]]
+        # The advice is about the key, so only keyed frames are consulted.
+        shares = [c["cleared"] for c in manifest["cutouts"] if c["keyed"]]
         if shares and max(shares) < NOTHING_CLEARED:
             print(
                 "\nnote: almost nothing matched. Check the colour, or raise "
