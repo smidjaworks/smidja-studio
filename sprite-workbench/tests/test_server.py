@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -65,7 +66,8 @@ def site(frames, tmp_path):
     server = workbench_server(
         workbench,
         projects_path=tmp_path / "config" / "projects.json",
-        gallery_path=tmp_path / "config" / "gallery.json",
+        gallery_path=tmp_path / "config" / "library.json",
+        settings_path=tmp_path / "config" / "settings.json",
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -424,6 +426,191 @@ def test_a_missing_gallery_file_shows_as_not_existing(site):
     assert exc.value.code == 404
 
 
+# ---- settings: the workbench's own knobs, and the library they name -----------
+
+
+def test_the_settings_arrive_with_their_defaults(site):
+    base, _, _ = site
+
+    _, _, body = get(base + "/settings.json")
+
+    assert json.loads(body) == {
+        "library_path": None,
+        "default_output_root": "out",
+        "open_browser": True,
+    }
+
+
+def test_changing_a_setting_persists_it_and_leaves_the_rest_alone(site):
+    base, _, _ = site
+
+    status, payload = post(base + "/settings", {"open_browser": False})
+    assert status == 200
+    assert payload["open_browser"] is False
+
+    _, _, body = get(base + "/settings.json")
+    settings = json.loads(body)
+    assert settings["open_browser"] is False
+    assert settings["default_output_root"] == "out"
+    assert settings["library_path"] is None
+
+
+def test_an_unknown_setting_is_a_400(site):
+    base, _, _ = site
+    status, payload = post(base + "/settings", {"favourite_colour": "blue"})
+    assert status == 400
+    assert "not permitted" in payload["error"]
+
+
+def test_a_library_path_that_is_a_file_is_a_400(site):
+    base, _, root = site
+    busy = root.parent / "busy.png"
+    busy.write_bytes(b"not a folder")
+
+    status, payload = post(base + "/settings", {"library_path": str(busy)})
+
+    assert status == 400
+    assert "not a directory" in payload["error"]
+
+
+def test_setting_a_library_moves_the_index_into_the_folder(site):
+    base, workbench, root = site
+    library = root.parent / "assets"
+    home_index = root.parent / "config" / "library.json"
+
+    status, _ = post(base + "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+    assert home_index.is_file()
+
+    status, payload = post(base + "/settings", {"library_path": str(library)})
+    assert status == 200
+    assert Path(payload["library_path"]) == library.resolve()
+
+    # The index left the config dir and now lives beside what it describes.
+    assert not home_index.exists()
+    assert (library / "library.json").is_file()
+
+    _, _, body = get(base + "/gallery.json")
+    entries = json.loads(body)["entries"]
+    assert len(entries) == 1
+    assert entries[0]["file"] == str(root / "sheets" / (workbench.folder.name + ".png"))
+    assert entries[0]["exists"] is True
+
+
+def test_pointing_at_a_library_that_already_holds_an_index_merges(site):
+    from sprite_workbench import gallery
+
+    base, workbench, root = site
+    library = root.parent / "travelled-in"
+    library.mkdir()
+    travelled = {
+        "id": "travelled1",
+        "kind": "sheet",
+        "file": "sheets/old-machine.png",
+        "manifest_file": "sheets/old-machine.json",
+        "width": 8,
+        "height": 8,
+        "count": 1,
+        "file_size": 1,
+        "created": "2026-01-01T00:00:00+00:00",
+        "project_path": "/elsewhere",
+        "project_output_root": "/elsewhere/out",
+        "project_label": "old-machine",
+        "project_id": None,
+    }
+    gallery.save([travelled], library / "library.json")
+
+    status, _ = post(base + "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+    status, _ = post(base + "/settings", {"library_path": str(library)})
+    assert status == 200
+
+    # Neither what the folder knew nor what this machine recorded is lost.
+    _, _, body = get(base + "/gallery.json")
+    entries = {e["id"]: e for e in json.loads(body)["entries"]}
+    assert "travelled1" in entries
+    # The relative entry resolves against the library it arrived with.
+    assert entries["travelled1"]["file"] == str(library / "sheets" / "old-machine.png")
+    assert any(e["file"].endswith(workbench.folder.name + ".png") for e in entries.values())
+
+
+# ---- the library: copies at save time ----------------------------------------
+
+
+def test_saving_with_a_library_set_copies_the_sheet_and_its_atlas_into_it(site):
+    base, workbench, root = site
+    library = root.parent / "assets"
+
+    status, _ = post(base + "/settings", {"library_path": str(library)})
+    assert status == 200
+    status, payload = post(base + "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+
+    copy = Path(payload["library_copy"])
+    name = f"{workbench.folder.name}-{workbench.folder.name}"
+    assert copy == library / "sheets" / (name + ".png")
+    assert copy.is_file()
+    assert copy.with_suffix(".json").is_file()  # the atlas travelled too
+
+    # The entry records the copy, durable in the library, as a relative path.
+    _, _, body = get(base + "/gallery.json")
+    entry = json.loads(body)["entries"][0]
+    assert entry["file"] == str(copy)
+    assert entry["exists"] is True
+
+    status, content_type, thumb = get(base + "/gallery/thumb/" + entry["id"] + "?w=64")
+    assert status == 200
+    assert content_type == "image/jpeg"
+
+
+def test_saving_an_animation_with_a_library_set_copies_into_anims(site):
+    base, workbench, root = site
+    library = root.parent / "assets"
+
+    post(base + "/settings", {"library_path": str(library)})
+    status, payload = post(base + "/animate/save", {"format": "gif", "fps": 10})
+    assert status == 200
+
+    copy = Path(payload["library_copy"])
+    assert copy == library / "anims" / f"{workbench.folder.name}-{workbench.folder.name}.gif"
+    assert copy.is_file()
+    assert copy.with_suffix(".json").is_file()
+
+
+def test_a_name_already_in_the_library_skips_the_copy_and_says_so(site):
+    base, workbench, root = site
+    library = root.parent / "assets"
+    name = f"{workbench.folder.name}-{workbench.folder.name}"
+    claimed = library / "sheets" / (name + ".png")
+    claimed.parent.mkdir(parents=True)
+    claimed.write_bytes(b"someone else's")
+
+    status, _ = post(base + "/settings", {"library_path": str(library)})
+    assert status == 200
+    # The save itself is not refused: the project's own output is written.
+    status, payload = post(base + "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+
+    assert payload["library_copy"] is None
+    assert "already in the library" in payload["note"]
+    assert claimed.read_bytes() == b"someone else's"
+
+    # The entry points at the project's own copy, as it always did.
+    _, _, body = get(base + "/gallery.json")
+    entry = json.loads(body)["entries"][0]
+    assert entry["file"] == payload["output"]
+
+
+def test_without_a_library_a_save_behaves_exactly_as_before(site):
+    base, _, _ = site
+
+    status, payload = post(base + "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+
+    assert payload["library_copy"] is None
+    assert payload["note"] is None
+
+
 def test_a_bad_animate_knob_is_a_400_not_a_crash(site):
     base, _, _ = site
     status, payload = post(base + "/animate/plan", {"format": "avi"})
@@ -435,7 +622,8 @@ def test_a_bad_animate_knob_is_a_400_not_a_crash(site):
 def empty_site(tmp_path):
     server = workbench_server(
         projects_path=tmp_path / "config" / "projects.json",
-        gallery_path=tmp_path / "config" / "gallery.json",
+        gallery_path=tmp_path / "config" / "library.json",
+        settings_path=tmp_path / "config" / "settings.json",
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -641,7 +829,12 @@ def test_adding_a_nonexistent_folder_is_refused(empty_site, tmp_path):
 
 def test_quitting_stops_the_server(frames, tmp_path):
     workbench = Workbench(frames, output_root=tmp_path / "out")
-    server = workbench_server(workbench)
+    server = workbench_server(
+        workbench,
+        projects_path=tmp_path / "config" / "projects.json",
+        gallery_path=tmp_path / "config" / "library.json",
+        settings_path=tmp_path / "config" / "settings.json",
+    )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{server.server_address[1]}"
@@ -672,6 +865,7 @@ def test_the_command_serves_saves_and_quits(frames, tmp_path):
             str(output),
         ],
         cwd=tmp_path,
+        env={**os.environ, "SPRITE_WORKBENCH_HOME": str(tmp_path / "wb-home")},
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,

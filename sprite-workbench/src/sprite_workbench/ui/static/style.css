@@ -1191,6 +1191,12 @@ canvas.pixels {
 .browse-bar { display: flex; gap: 8px; }
 .browse-bar .knob { flex: 1; }
 .browse-bar .select.text { width: 100%; }
+
+/* The library page's settings dialog borrows the folder browser; inside a
+   dialog it has to stop somewhere rather than push the buttons away. */
+.settings-dialog .browse-list { max-height: 180px; overflow-y: auto; }
+.settings-dialog .hint { margin: 0; }
+
 .browse-list {
   list-style: none;
   margin: 0;

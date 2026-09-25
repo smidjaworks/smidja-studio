@@ -84,6 +84,24 @@ by format and searched by name, with a card marked `missing` once its file
 has gone. Removing a card, like closing a project tab, only forgets the
 entry; nothing on disk is touched.
 
+The gear beside the library's search field opens the settings, which can
+give the library a folder of its own. When one is set, every pack and
+animate save is copied into it — `sheets/<project>-<name>.png`,
+`anims/<project>-<name>.<gif|png|webp>`, atlas and manifest beside — and
+the library's index moves in with them as `library.json`, so the folder
+and its index travel as one whole: move it, back it up, point another
+machine's workbench at it. Entries recorded inside hold their paths
+relative to the folder's root, so it can be relocated without a single
+entry going stale. A save whose name is already taken in the library is
+not refused — the project's own copy is written and a note says the
+library already has one.
+
+Everything the workbench persists lives in `~/.sprite-workbench/` —
+`projects.json`, `settings.json`, and the library index while no library
+folder is set. `SPRITE_WORKBENCH_HOME` moves it. A library folder inside a
+git-tracked project will show `library.json` and the copies in diffs; the
+index is written with sorted keys so it churns as little as it can.
+
 Some variations:
 
 ```powershell
@@ -138,17 +156,22 @@ The library comes first and the page sits on top:
 - Extraction has no stage of its own: it is one call to frame-extractor's
   `write_frames`, from the command line or from the page's extract step,
   and the folder it leaves is opened like any other.
-- `projects.py` and `gallery.py` keep the two files that outlive a session,
-  `projects.json` and `gallery.json` in the user's config folder: the
-  projects added from the page, and every sheet and animation saved. A
-  folder given on the command line is never written to either.
+- `projects.py`, `gallery.py` and `settings.py` keep the three files that
+  outlive a session, all in `~/.sprite-workbench/`: the projects added
+  from the page, the settings (where the library folder is, the default
+  output root, whether a browser opens), and the library index — which
+  lives as `library.json` inside the library folder when one is set,
+  beside the very files it describes. A folder given on the command line
+  is never written to any of them.
 - `server.py` only binds, serves and stops. The answering is `web/` — one
   module of routes per surface, on FastAPI and pydantic bodies — over
-  `services/`: the registry of open projects, the gallery, video
-  extraction, the thumbnail cache, the save flows and the progress board a
-  long request reports to while the page polls it. uvicorn serves it on
-  `127.0.0.1`, and nothing leaves the machine: no external assets, and
-  frames are served by their position in the folder rather than by path.
+  `services/`: the registry of open projects, the library and its
+  settings, the copy into the library that follows a pack or animate
+  save, video extraction, the thumbnail cache, the save flows and the
+  progress board a long request reports to while the page polls it.
+  uvicorn serves it on `127.0.0.1`, and nothing leaves the machine: no
+  external assets, and frames are served by their position in the folder
+  rather than by path.
 
 The page itself is [Preact](https://preactjs.com) with
 [htm](https://github.com/developit/htm), vendored under
@@ -158,19 +181,19 @@ modules are served as-is; an import map in `index.html` is the only wiring.
 
 ## Options
 
-| flag              | default   |                                                                                                      |
-| ----------------- | --------- | ---------------------------------------------------------------------------------------------------- |
-| `input`           | —         | a folder of frames, or a video to extract them from first; omit to open straight into the library    |
-| `-o, --output`    | `out/`    | folder the chain writes into; for a video `input`, where the extracted frames land instead           |
-| `--stage`         | `pick`    | which page to open on: `pick`, `edit`, `pack` or `animate`                                           |
-| `--port`          | `0`       | port to serve on; `0` takes a free one                                                               |
-| `--no-browser`    | off       | do not open a browser                                                                                |
-| `-r, --recursive` | off       | also read subfolders                                                                                 |
-| `--sort`          | `natural` | `natural`, `name`, `mtime` or `none`                                                                 |
-| `--force`         | off       | let the stages write over earlier output, and a video `input` extract into a non-empty frames folder |
-| `--start`         | —         | video `input` only: skip to this time, in seconds                                                    |
-| `--end`           | —         | video `input` only: stop at this time, in seconds                                                    |
-| `--max-frames`    | —         | video `input` only: stop after extracting this many frames                                           |
+| flag              | default              |                                                                                                      |
+| ----------------- | -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `input`           | —                    | a folder of frames, or a video to extract them from first; omit to open straight into the library    |
+| `-o, --output`    | the `default_output_root` setting, else `out/` | folder the chain writes into; for a video `input`, where the extracted frames land instead |
+| `--stage`         | `pick`               | which page to open on: `pick`, `edit`, `pack` or `animate`                                           |
+| `--port`          | `0`                  | port to serve on; `0` takes a free one                                                               |
+| `--no-browser`    | the `open_browser` setting, else off | do not open a browser                                                                     |
+| `-r, --recursive` | off                  | also read subfolders                                                                                 |
+| `--sort`          | `natural`            | `natural`, `name`, `mtime` or `none`                                                                 |
+| `--force`         | off                  | let the stages write over earlier output, and a video `input` extract into a non-empty frames folder |
+| `--start`         | —                    | video `input` only: skip to this time, in seconds                                                    |
+| `--end`           | —                    | video `input` only: stop at this time, in seconds                                                    |
+| `--max-frames`    | —                    | video `input` only: stop after extracting this many frames                                           |
 
 ## Output
 
@@ -183,6 +206,10 @@ out/
   sheets/capture.json      the atlas
   anims/capture.gif        the animation
   anims/capture.json       its manifest
+<library>/                 only when the settings give the library a folder
+  library.json             its index, beside what it describes
+  sheets/capture-capture.png   copies of every saved sheet, atlas beside
+  anims/capture-capture.gif    copies of every saved animation, manifest beside
 ```
 
 Each file is written by the tool whose page asked for it, so every manifest
@@ -205,9 +232,12 @@ reads and writes; `note_saved_picks()` and `note_saved_edit()` re-aim the
 later stages, as the page's saves do. `serve_workbench()` with no
 workbench starts on the library, and both it and `workbench_server` —
 which hands back the server unstarted, for embedding or testing — take
-`projects_path` and `gallery_path` to keep the persisted files somewhere
-else. The stages (`PickStage`, `EditStage`, `PackStage`, `AnimateStage`)
-are importable on their own, each with the same knobs the page sends:
+`projects_path`, `gallery_path` and `settings_path` to keep the persisted
+files somewhere else. (`gallery_path` is where the library index lives
+while no library folder is set; once one is, the index follows it into
+the folder.) The stages (`PickStage`, `EditStage`, `PackStage`,
+`AnimateStage`) are importable on their own, each with the same knobs the
+page sends:
 
 ```python
 from sprite_workbench import AnimateStage
