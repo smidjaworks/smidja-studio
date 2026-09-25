@@ -12,41 +12,41 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .settings import home, legacy_home
+
 
 def default_path() -> Path:
-    """Where projects.json lives for this user, on this platform."""
-    if sys.platform == "win32":
-        base = Path(os.environ.get("APPDATA", Path.home()))
-    elif sys.platform == "darwin":
-        base = Path.home() / "Library" / "Application Support"
-    else:
-        base = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
-    return base / "sprite-workbench" / "projects.json"
+    """Where projects.json lives: the workbench home, on every platform."""
+    return home() / "projects.json"
 
 
 def _migrate_legacy(path: Path) -> None:
-    """Rename a pre-rename `library.json` into place, the first time only.
+    """Carry an older projects file into place, the first time only.
 
-    Before this module existed as `projects.py`, the same data lived in
-    `library.json` beside it. A user upgrading should not lose their list of
-    projects just because the file that held it was renamed out from under
-    them -- but this only ever moves the user's own existing file, never
-    fabricates one.
+    Two moves ago this data lived in `library.json`; one move ago it lived
+    in the platform config dir. A user upgrading should not lose their list
+    of projects just because the file that held it was renamed or relocated
+    out from under them -- but this only ever moves the user's own existing
+    files, never fabricates one, and only into the file's one canonical
+    home: anything else loading a projects list (a test, a second location)
+    must not find the config dir's file spirited away.
     """
-    if path.exists():
+    if path != default_path() or path.exists():
         return
-    legacy = path.with_name("library.json")
-    if not legacy.is_file():
-        return
-    try:
-        os.replace(legacy, path)
-    except OSError:
-        pass
+    old = legacy_home() / path.name
+    older = old.with_name("library.json")
+    for candidate in (old, older):
+        if candidate.is_file():
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(candidate, path)
+            except OSError:
+                pass
+            return
 
 
 def load(path: Path) -> list[dict]:

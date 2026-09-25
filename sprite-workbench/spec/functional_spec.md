@@ -71,6 +71,23 @@ Entries can be removed from the gallery; that, too, leaves the file alone.
 Until you have saved a sheet or an animation the library says so and
 points you at pack and animate.
 
+**The settings**, behind the gear beside the library's search field, hold
+what no single project owns: the **library folder**, the **default output
+root**, and whether a browser tab opens when the command starts. The
+library folder is where finished work is collected: once one is set,
+every sheet and animation you save is copied into it — `sheets/` and
+`anims/`, under `<project>-<name>` so two projects' saves cannot crowd
+each other — and the library's own index lives there with them, as
+`library.json`. Point the setting at an empty folder to start collecting;
+point it at a library folder that travelled in from another machine and
+what it already knows is kept, merged with yours. Clear the field and the
+index moves back out; nothing is ever deleted either way. The folder and
+`library.json` move together, and entries inside it are recorded relative
+to it, so the whole library can be picked up and moved, or backed up, as
+one thing. When a save's name is already taken in the library the save is
+not refused — the project's own copy is written as usual and a note says
+the library already has one.
+
 **Empty states.** With no project open the page says `no folder open yet`
 and offers to open one. With a project open but no frames in the folder,
 it says that instead.
@@ -287,12 +304,21 @@ out/
   anims/<name>.json   its manifest
 ```
 
+When the settings give the library a folder, each finished sheet and
+animation is also copied into it — `sheets/<project>-<name>.png`,
+`anims/<project>-<name>.<ext>`, atlas or manifest beside — together with
+`library.json`, the index of what the library holds.
+
 Each of these is written by the same tool that would have written it from
 the command line, and is byte for byte what that tool writes. The only
 exceptions are cutouts you painted on, which are the tool's output with
 your strokes applied, and frames you never keyed, which are copied through
 with transparency added so the folder stays whole. A tool that writes no
 manifest gets none invented for it.
+
+What the workbench itself remembers — your projects, your settings, the
+library index while no library folder is set — lives in
+`~/.sprite-workbench/`.
 
 ## Rules you will run into
 

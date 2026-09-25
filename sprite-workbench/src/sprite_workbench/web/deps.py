@@ -9,6 +9,7 @@ from ..services.gallery_service import GalleryService
 from ..services.progress import ProgressBoard
 from ..services.registry import Registry
 from ..services.saves import SaveFlow
+from ..services.settings_service import SettingsService
 from ..services.thumbs_cache import ThumbCache
 
 
@@ -18,6 +19,10 @@ def get_registry(request: Request) -> Registry:
 
 def get_gallery(request: Request) -> GalleryService:
     return request.app.state.gallery
+
+
+def get_settings(request: Request) -> SettingsService:
+    return request.app.state.settings
 
 
 def get_save_flow(request: Request) -> SaveFlow:

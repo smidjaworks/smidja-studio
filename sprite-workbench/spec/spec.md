@@ -55,10 +55,14 @@ src/sprite_workbench/
   server.py       binds, serves and stops: a uvicorn server behind the old
                   workbench_server/serve_workbench front
   web/            the routes, one module per surface, on FastAPI
-  services/       the work the routes call: registry, gallery, extraction,
-                  the thumbnail cache, the save flows, the progress board
+  services/       the work the routes call: registry, gallery, settings,
+                  the copy into the library, extraction, the thumbnail
+                  cache, the save flows, the progress board
   projects.py     the persisted projects.json: load, save, add an entry
-  gallery.py      the persisted gallery.json: load, save, record a save
+  gallery.py      the persisted library index (library.json): load, save,
+                  record a save, resolve and merge its entries
+  settings.py     the workbench home and the persisted settings.json:
+                  load, save, and the defaults a setting stands in for
   cli.py          argument parsing, progress, save reporting
   ui/static/      the page: index.html, app.js, api.js, chrome.js, components.js, stages/, vendor/
 ```
@@ -338,7 +342,7 @@ the static folder — there is no route from a URL to an arbitrary file.
 
 The server holds a `Registry` of every folder opened this session
 (`dict[id, Workbench]`) plus which one is active; every stage route below
-answers for whichever folder is active, moved by `POST /library/open`.
+answers for whichever folder is active, moved by `POST /projects/open`.
 Building a `Workbench` does real work — it scans and hashes every frame —
 so a folder is only ever built the first time it's opened, then kept
 alive for the rest of the process; opening it again is instant. If
@@ -361,7 +365,11 @@ GET:
 | `/edit/frame/<i>?<knobs>` | the keyed frame at full size as an RGBA PNG, the knobs in the query (`color`, `tolerance`, `soft`, `despill`, `everywhere`, `border`); not cacheable, it depends on the knobs |
 | `/animate/frame/<i>`     | the full frame, cacheable                        |
 | `/animate/thumb/<i>?w=N` | a JPEG thumbnail, cacheable (max-age 3600)       |
-| `/library.json`          | the persisted library's entries, tagged `is_open`/`is_active` |
+| `/projects.json`         | the persisted projects' entries, tagged `is_open`/`is_active` |
+| `/gallery.json`          | the library's entries, each tagged `exists` by a fresh check on disk |
+| `/gallery/thumb/<id>?w=N` | a JPEG thumbnail of the entry's file, cacheable (max-age 3600) |
+| `/gallery/frame/<id>`    | the entry's file itself, cacheable               |
+| `/settings.json`         | the workbench's settings                          |
 | `/browse?path=<p>`       | `<p>`'s immediate subdirectories and video files, each tagged `kind: "dir"`/`"video"`; omit `path` for drive letters (Windows) or the home folder |
 
 POST, with a JSON object body (anything else is a 400):
@@ -373,39 +381,47 @@ POST, with a JSON object body (anything else is a 400):
 | `/edit/save`      | `{"frames": {index: {"key": knobs?, "mask": png?, "paint": png?}}}` → every frame written, keyed and hand-edited ones as asked, pack and animate re-aimed; `{"output", "written", "keyed", "edited", "cleared"}` back |
 | `/pack/layout`    | the atlas geometry for the knobs                               |
 | `/pack/preview`   | the composed sheet as a PNG body                               |
-| `/pack/save`      | sheet and atlas written                                        |
+| `/pack/save`      | sheet and atlas written, copied into the library if one is set; `{"output", "atlas", "sheet", "occupancy", "library_copy", "note"}` back |
 | `/animate/plan`   | the plan                                                       |
-| `/animate/save`   | the animation encoded and written                              |
-| `/library/add`    | `{"path", "output_root"?, "label"?}` → added to `library.json`, not yet scanned |
-| `/library/open`   | `{"id"}` → lazily builds and activates that folder's `Workbench`, returns its state |
-| `/library/remove` | `{"id"}` → dropped from `library.json`, and closed if it was open |
+| `/animate/save`   | the animation encoded and written, copied into the library if one is set; `{"output", "animation", "library_copy", "note"}` back |
+| `/projects/add`   | `{"path", "output_root"?, "label"?}` → added to `projects.json`, not yet scanned |
+| `/projects/open`  | `{"id"}` → lazily builds and activates that folder's `Workbench`, returns its state |
+| `/projects/remove`| `{"id"}` → dropped from `projects.json`, and closed if it was open |
+| `/gallery/remove` | `{"id"}` → forgotten by the library index; the file stays      |
+| `/settings`       | `{"library_path"?, "default_output_root"?, "open_browser"?}` → folded in, validated, saved; a changed `library_path` moves the library index into (or out of) the library folder, merging with any index already there |
 | `/extract`        | `{"video", "output"?, "start"?, "end"?, "max_frames"?, "force"?}` → frames and a manifest written to `output` (default `<video folder>/frames/<video name>/`), `{"output", "frames_extracted"}` back |
 | `/quit`           | shuts the server down, from a worker thread                    |
 
 Errors are JSON, `{"error": message}`: 400 for a malformed body, a knob
-the library refuses, or a library path that isn't a directory; 404 for
-an unknown route, an unknown library id, or a frame index that is not
-there; 409 for a refused overwrite or a stage route with no folder open;
-500 for the disk's own complaints. Frames do not change under a running
-session, so frame and thumbnail responses carry `Cache-Control:
-max-age=3600`. The request log is dropped — it would bury the few lines
-that matter.
+the library refuses, a projects path that isn't a directory, an unknown
+setting, or a `library_path` that exists as a file; 404 for
+an unknown route, an unknown projects or gallery id, or a frame index
+that is not there; 409 for a refused overwrite or a stage route with no
+folder open; 500 for the disk's own complaints. Frames do not change
+under a running session, so frame and thumbnail responses carry
+`Cache-Control: max-age=3600`. The request log is dropped — it would bury
+the few lines that matter.
 
 `workbench_server(workbench=None, *, port=0, on_save=None,
-library_path=None)` hands back the server bound but unstarted,
-`server_address[1]` holding the port it got, for embedding and testing.
-A `workbench` given here is opened directly (bootstrapped into the
-registry without touching `library.json`); omit it to start with nothing
-open. `library_path` defaults to a user-config-dir `library.json`
-(`library.default_path()` — `%APPDATA%/sprite-workbench/library.json` on
-Windows, the platform's usual config dir elsewhere). `serve_workbench(workbench=None,
-*, port=0, open_browser=True, start_stage="pick", on_save=None,
-library_path=None)` validates the start stage, prints the serving line
+projects_path=None, gallery_path=None, settings_path=None)` hands back
+the server bound but unstarted, `server_address[1]` holding the port it
+got, for embedding and testing. A `workbench` given here is opened
+directly (bootstrapped into the registry without touching
+`projects.json`); omit it to start with nothing open. All three paths
+default into the workbench home, `~/.sprite-workbench/` (moved by a
+`SPRITE_WORKBENCH_HOME` env var): `projects.json`, `settings.json`, and
+the library index — `library.json` in the home while no library folder is
+set, `<library>/library.json` beside the sheets and anims once one is.
+`serve_workbench(workbench=None, *, port=0, open_browser=True,
+start_stage="pick", on_save=None, projects_path=None, gallery_path=None,
+settings_path=None)` validates the start stage, prints the serving line
 on stderr (`serving N frames from <folder> at <url> (Ctrl+C to stop)`,
 or just the URL if nothing was opened directly), opens the browser
 unless asked not to, and serves until Ctrl+C or a POST `/quit`, closing
-the server either way. `on_save(stage, manifest, output)` fires after
-every successful save.
+the server either way. `on_save(stage, manifest, output, extra)` fires
+after every successful save; `extra` says what the library made of a
+pack or animate save (`library_copy` where the copy landed, `note` when
+it didn't happen).
 
 ## The command line
 
@@ -415,11 +431,11 @@ every successful save.
 
 | flag                | default    |                                                |
 | ------------------- | ---------- | ---------------------------------------------- |
-| `input`             | none       | a folder of frames, or a video to extract them from first, optional — omitted, the server starts with nothing open, ready for `/library/open` |
-| `-o, --output`      | `out/`     | folder the chain writes into; for a video `input`, where the extracted frames land instead (default `<video folder>/frames/<video name>/`) |
+| `input`             | none       | a folder of frames, or a video to extract them from first, optional — omitted, the server starts with nothing open, ready for `/projects/open` |
+| `-o, --output`      | the `default_output_root` setting, else `out/` | folder the chain writes into; for a video `input`, where the extracted frames land instead (default `<video folder>/frames/<video name>/`) |
 | `--stage`           | `pick`     | opening page: `pick`, `edit`, `pack` or `animate` |
 | `--port`            | `0`        | port to serve on; `0` takes a free one         |
-| `--no-browser`      | off        | do not open a browser                          |
+| `--no-browser`      | the `open_browser` setting, else a browser | do not open a browser               |
 | `-r, --recursive`   | off        | also read subfolders                           |
 | `--sort`            | `natural`  | `natural`, `name`, `mtime` or `none`           |
 | `--force`           | off        | let the stages write over earlier output — and a video `input`'s own non-empty extraction folder |
@@ -427,12 +443,16 @@ every successful save.
 | `--end`             | none       | video `input` only: stop at this time, in seconds |
 | `--max-frames`      | none       | video `input` only: stop after extracting this many frames |
 
+A flag beats the settings, and the settings beat the built-in: `-o`
+overrides `default_output_root`, `--no-browser` overrides `open_browser`,
+and both settings are read fresh from the file at startup.
+
 Exit 2 for an `input` given but not a directory or recognized video file,
 `--start`/`--end`/`--max-frames` given without a video `input`, or a port
 outside 0–65535; exit 1 when extraction or the workbench failed to build
 (any read/decode failure, reported as `error: {message}`) or the server
 failed with an `OSError`; exit 0 on a clean stop. A folder opened this way
-is never written to `library.json` — the command line's own trust in its
+is never written to `projects.json` — the command line's own trust in its
 argument doesn't extend to silently persisting it somewhere else, and the
 same holds for a folder a video was just extracted into.
 
@@ -588,9 +608,21 @@ poll is answered alongside them.
   tool that writes no manifest gets none invented for it.
 - A save that would overwrite earlier output is refused — 409 over
   HTTP, `FileExistsError` in the library — until the process is
-  restarted with `--force`.
+  restarted with `--force`. The one exception is the library copy: a name
+  already taken there skips the copy, records the project's own file, and
+  says so, because the project's output is already written by then.
 - Natural sort is the default everywhere; the shared flag spellings
   (`-o/--output`, `--force`, `--recursive`, `--sort`) match the chain.
+- The library index lives beside what it describes: `library.json` in the
+  workbench home until a library folder is set, then inside it. Moving it
+  never breaks an entry — paths recorded relative to a library are
+  written out absolute against the root being left — and never clobbers
+  one: an index already at the destination is merged by id.
+- Everything persisted sits in `~/.sprite-workbench/` (moved by
+  `SPRITE_WORKBENCH_HOME`), and a corrupt or missing settings, projects
+  or library file is never fatal — defaults, an empty list, life goes on.
+  A migration only ever moves the user's own existing file, and only into
+  its one canonical location.
 - Nothing leaves the machine: localhost only, no run-time fetches, no
   route from a URL to an arbitrary file.
 - Animate's preview is honest: played at the effective durations,
@@ -607,8 +639,17 @@ extraction — so there are no checked-in fixture files and no network.
   the key's reachability rule (a white eye inside a red square survives
   the default and goes with `everywhere`), atlas geometry, the timing
   plan including gif rounding and the boomerang's return leg.
+- The persisted files are checked on their own terms: defaults and
+  round-tripping, the platform-config-dir migrations, the index's moves
+  between the workbench home and a library folder (merge, never
+  clobber), entries recorded relative inside a library and read back
+  resolved, and the copy a pack or animate save makes — including the
+  name-already-taken skip and the no-library case, which must behave
+  exactly as before any of this existed.
 - The server is exercised over real HTTP on a port the machine picks,
   through the same endpoints the pages use.
 - The CLI is driven as a subprocess (`python -m sprite_workbench`),
   asserting on the exit code and stderr, as the rest of the repository
-  does. No browser is required.
+  does. No browser is required. The subprocess runs under a
+  `SPRITE_WORKBENCH_HOME` of its own, so a test can never read — let
+  alone migrate — the user's real settings.

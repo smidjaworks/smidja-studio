@@ -1,12 +1,16 @@
 """What every save does once its stage has written: re-aim, record, report.
 
-The stage's own `save` does the writing; this is everything after it --
-the steps the old routes inlined -- so a save behaves the same however it
-is reached.
+The stage's own `save` does the writing; this is everything after it -- the
+steps the old routes inlined -- so a save behaves the same however it is
+reached. For the two endings, pack and animate, that includes the library:
+when the settings point at one, the finished file and its manifest are
+copied into it and the library entry records the copy.
 """
 
 from __future__ import annotations
 
+import re
+import shutil
 from collections.abc import Callable
 from pathlib import Path
 
@@ -14,9 +18,15 @@ from .. import gallery
 from ..chain import Workbench
 from .gallery_service import GalleryService
 from .registry import Registry
+from .settings_service import SettingsService
 
-# Save reporting: the stage, its manifest, and where it landed.
-OnSave = Callable[[str, dict, Path], None]
+# Save reporting: the stage, its manifest, where it landed, and what the
+# library made of it -- `library_copy` the file the copy wrote (or None),
+# `note` a remark when the copy could not happen.
+OnSave = Callable[[str, dict, Path, dict], None]
+
+# Nothing a label can contain that a filename cannot, cross-platform.
+_UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
 
 
 class SaveFlow:
@@ -26,17 +36,19 @@ class SaveFlow:
         self,
         registry: Registry,
         gallery_service: GalleryService,
+        settings: SettingsService,
         on_save: OnSave | None,
     ) -> None:
         self._registry = registry
         self._gallery = gallery_service
+        self._settings = settings
         self._on_save = on_save
 
     def pick(self, workbench: Workbench, indices: list[int]) -> dict:
         manifest = workbench.pick.save(indices)
         # New picks mean new inputs for everything downstream.
         workbench.note_saved_picks()
-        self._report("pick", manifest, workbench.pick.output)
+        self._report("pick", manifest, workbench.pick.output, {})
         return {
             "written": manifest["frames_picked"],
             "output": str(workbench.pick.output),
@@ -46,7 +58,7 @@ class SaveFlow:
         summary = workbench.edit.save(frames)
         # New cutouts mean new inputs for both endings.
         workbench.note_saved_edit()
-        self._report("edit", summary, workbench.edit.output)
+        self._report("edit", summary, workbench.edit.output, {})
         return {
             "output": str(workbench.edit.output),
             "written": summary["images"],
@@ -58,38 +70,103 @@ class SaveFlow:
     def pack(self, workbench: Workbench, knobs: dict) -> dict:
         output = workbench.sheet_output()
         manifest = workbench.pack.save(knobs, output)
-        self._record(workbench, "pack", manifest, output)
-        self._report("pack", manifest, output)
+        extra = self._copy_to_library(workbench, "pack", output)
+        self._record(workbench, "pack", manifest, output, extra)
+        self._report("pack", manifest, output, extra)
         return {
             "output": str(output),
             "atlas": str(output.with_suffix(".json")),
             "sheet": manifest["sheet"],
             "occupancy": manifest["occupancy"],
+            "library_copy": extra["library_copy"],
+            "note": extra["note"],
         }
 
     def animate(self, workbench: Workbench, knobs: dict) -> dict:
         output = workbench.anim_output(workbench.animate.format_of(knobs))
         manifest = workbench.animate.save(knobs, output)
-        self._record(workbench, "animate", manifest, output)
-        self._report("animate", manifest, output)
-        return {"output": str(output), "animation": manifest["animation"]}
+        extra = self._copy_to_library(workbench, "animate", output)
+        self._record(workbench, "animate", manifest, output, extra)
+        self._report("animate", manifest, output, extra)
+        return {
+            "output": str(output),
+            "animation": manifest["animation"],
+            "library_copy": extra["library_copy"],
+            "note": extra["note"],
+        }
+
+    def _copy_to_library(
+        self, workbench: Workbench, stage: str, output: Path
+    ) -> dict:
+        """Copy the finished file and its manifest into the library, if any.
+
+        Returns what the caller should say about it: `library_copy` where
+        the copy landed, or a `note` when it did not happen -- no library
+        set, a file of that name already there, or the disk refusing. A
+        collision skips rather than refuses: the project's own output is
+        already written, and undoing it now would leave a half-told story.
+        """
+        extra = {"library_copy": None, "note": None}
+        root = self._settings.library_root()
+        if root is None:
+            return extra
+
+        subfolder = "sheets" if stage == "pack" else "anims"
+        _, label = self._registry.project_identity(workbench.folder.name)
+        name = f"{_UNSAFE_IN_NAMES.sub('_', label)}-{output.name}"
+        destination = root / subfolder / name
+        if destination.exists():
+            extra["note"] = (
+                f"{subfolder}/{name} is already in the library, "
+                "so this save stayed in the project folder"
+            )
+            return extra
+        try:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(output, destination)
+            sidecar = output.with_suffix(".json")
+            if sidecar.is_file():
+                shutil.copy2(sidecar, destination.with_suffix(".json"))
+        except OSError as exc:
+            extra["note"] = f"could not copy into the library: {exc}"
+            return extra
+        extra["library_copy"] = str(destination)
+        return extra
 
     def _record(
-        self, workbench: Workbench, stage: str, manifest: dict, output: Path
+        self,
+        workbench: Workbench,
+        stage: str,
+        manifest: dict,
+        output: Path,
+        extra: dict,
     ) -> None:
-        """Append a gallery entry for a finished pack or animate save."""
+        """Append a library entry for a finished pack or animate save.
+
+        The entry records the library copy when one was made -- the durable
+        location, which survives the project folder being deleted -- with
+        its paths relative to the library root, and the project's own file
+        otherwise.
+        """
         project_id, project_label = self._registry.project_identity(workbench.folder.name)
+        library_root = self._settings.library_root()
+        recorded = (
+            Path(extra["library_copy"])
+            if extra["library_copy"]
+            else output
+        )
         entry = gallery.make_entry(
             stage,
             manifest,
-            output,
+            recorded,
             project_path=workbench.folder,
             project_output_root=workbench.output_root,
             project_label=project_label,
             project_id=project_id,
+            library_root=library_root if extra["library_copy"] else None,
         )
         self._gallery.append(entry)
 
-    def _report(self, stage: str, manifest: dict, output: Path) -> None:
+    def _report(self, stage: str, manifest: dict, output: Path, extra: dict) -> None:
         if self._on_save is not None:
-            self._on_save(stage, manifest, output)
+            self._on_save(stage, manifest, output, extra)

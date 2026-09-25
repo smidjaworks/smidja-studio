@@ -9,6 +9,7 @@ from pathlib import Path
 
 from frame_extractor.extract import write_frames
 
+from . import settings
 from .chain import Workbench
 from .server import VIDEO_SUFFIXES, serve_workbench
 
@@ -104,7 +105,10 @@ examples
         help="port to serve on (default: a free one)",
     )
     parser.add_argument(
-        "--no-browser", action="store_true", help="do not open a browser"
+        "--no-browser",
+        action="store_true",
+        default=None,
+        help="do not open a browser (default: the open_browser setting, else yes)",
     )
     parser.add_argument(
         "-r", "--recursive", action="store_true", help="also read subfolders"
@@ -204,8 +208,12 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
+    # A flag beats the settings, and the settings beat the built-in: the
+    # command stays right even for a user whose workbench is configured
+    # differently, without retyping what they have already chosen.
+    saved = settings.load(settings.default_path())
     folder = args.input
-    output_root = args.output or Path("out")
+    output_root = args.output or Path(saved["default_output_root"])
     if is_video:
         extract_dir = args.output or (args.input.parent / "frames" / args.input.stem)
         if not args.force and extract_dir.is_dir() and any(extract_dir.iterdir()):
@@ -228,7 +236,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\rerror: {exc}", file=sys.stderr)
             return 1
         folder = extract_dir
-        output_root = Path("out")
+        output_root = args.output or Path(saved["default_output_root"])
 
     workbench = None
     if folder is not None:
@@ -245,11 +253,13 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\rerror: {exc}", file=sys.stderr)
             return 1
 
+    # An explicit --no-browser wins; without it the setting decides.
+    open_browser = not args.no_browser if args.no_browser is not None else saved["open_browser"]
     try:
         serve_workbench(
             workbench,
             port=args.port,
-            open_browser=not args.no_browser,
+            open_browser=open_browser,
             start_stage=args.stage,
             on_save=_report,
         )
@@ -259,7 +269,7 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def _report(stage: str, manifest: dict, output: Path) -> None:
+def _report(stage: str, manifest: dict, output: Path, extra: dict) -> None:
     """Say what each save wrote, in the words its own tool would use."""
     if stage == "pick":
         picked = manifest["frames_picked"]
@@ -311,6 +321,7 @@ def _report(stage: str, manifest: dict, output: Path) -> None:
             file=sys.stderr,
         )
         print(f"written to {output} and {output.with_suffix('.json')}", file=sys.stderr)
+        _report_library(extra)
         if (
             sheet["layout"] == "grid"
             and count >= LOW_OCCUPANCY_MIN_SPRITES
@@ -336,6 +347,7 @@ def _report(stage: str, manifest: dict, output: Path) -> None:
         f"written to {output} and {output.with_suffix('.json')}",
         file=sys.stderr,
     )
+    _report_library(extra)
     rounded = sum(1 for f in manifest["frames"] if f["duration_ms"] != f["effective_ms"])
     if rounded:
         asked = sum(f["duration_ms"] for f in manifest["frames"])
@@ -346,6 +358,14 @@ def _report(stage: str, manifest: dict, output: Path) -> None:
             f"        build-animation <folder> --format webp",
             file=sys.stderr,
         )
+
+
+def _report_library(extra: dict) -> None:
+    """Say what the library made of a pack or animate save, if anything."""
+    if extra.get("library_copy"):
+        print(f"copied to {extra['library_copy']}", file=sys.stderr)
+    elif extra.get("note"):
+        print(f"\nnote: {extra['note']}", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,9 @@
 // animate have actually saved -- fetched once from /gallery.json, then
 // sorted and filtered entirely client-side over that small list. Clicking
 // a tile previews it; "open project" is a separate, explicit step back
-// into the workflow.
+// into the workflow. The gear beside the search field opens the settings:
+// where the library folder is, where output lands, whether a browser tab
+// opens.
 
 import { useEffect, useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
@@ -12,10 +14,13 @@ import { folderName, formatBytes, formatDate } from "./format.js";
 import * as api from "./api.js";
 import { useBanner } from "./banner.js";
 import { StageHead } from "./chrome.js";
-import { Select, TextField } from "./components.js";
+import { Check, Select, TextField } from "./components.js";
 import {
   IconArrowUpDown,
+  IconArrowUp,
   IconExternalLink,
+  IconFolder,
+  IconGear,
   IconSearch,
   IconTrash,
   IconX,
@@ -138,12 +143,154 @@ function GalleryPreview({ entry, onClose, onRemove, onOpenProject }) {
   </div>`;
 }
 
+function SettingsDialog({ onClose, onSaved }) {
+  const [libraryPath, setLibraryPath] = useState(null);
+  const [outputRoot, setOutputRoot] = useState("");
+  const [openBrowser, setOpenBrowser] = useState(true);
+  const [folders, setFolders] = useState(null); // null: not browsing
+  const [parent, setParent] = useState(null);
+  const showBanner = useBanner();
+
+  useEffect(() => {
+    api.settings
+      .read()
+      .then((data) => {
+        setLibraryPath(data.library_path || "");
+        setOutputRoot(data.default_output_root);
+        setOpenBrowser(data.open_browser);
+      })
+      .catch((error) => showBanner(error, true));
+  }, []);
+
+  // The same folder tree the extract step browses, folded into the dialog:
+  // browse around, click a folder to aim the library at it.
+  const browse = (target) => {
+    api
+      .browse(target || undefined)
+      .then((payload) => {
+        setFolders(payload.entries.filter((entry) => entry.kind !== "video"));
+        setParent(payload.parent);
+        setLibraryPath(payload.path || "");
+      })
+      .catch((error) => showBanner(error, true));
+  };
+
+  const save = () => {
+    api.settings
+      .update({
+        library_path: libraryPath.trim() === "" ? null : libraryPath.trim(),
+        default_output_root: outputRoot,
+        open_browser: openBrowser,
+      })
+      .then(() => {
+        showBanner("settings saved");
+        onSaved();
+        onClose();
+      })
+      .catch((error) => showBanner(error, true));
+  };
+
+  return html`<div
+    class="dialog-scrim"
+    onClick=${(event) => {
+      if (event.target === event.currentTarget) onClose();
+    }}
+  >
+    <div class="dialog settings-dialog">
+      <div class="dialog-header">
+        <span>settings</span>
+        <button class="icon-btn" title="close" onClick=${onClose}>
+          <${IconX} size=${16} />
+        </button>
+      </div>
+      <div class="dialog-body">
+        ${folders === null
+          ? html`<div class="field">
+              <div class="card-label">library folder</div>
+              <div class="browse-bar">
+                <${TextField}
+                  label=""
+                  title="where finished sheets and animations are collected; empty for no library"
+                  value=${libraryPath ?? ""}
+                  placeholder="no library — saves stay in the project"
+                  onInput=${(event) => setLibraryPath(event.target.value)}
+                />
+                <button class="btn tonal" onClick=${() => browse(libraryPath || undefined)}>
+                  <${IconFolder} size=${14} /> browse
+                </button>
+              </div>
+              <p class="hint">
+                sheets and animations are copied here as
+                <code>sheets/</code> and <code>anims/</code> when they are
+                saved, and the library index travels with the folder
+              </p>
+            </div>`
+          : html`<div class="field">
+              <div class="card-label">library folder — walk into the one you want</div>
+              <div class="browse-bar">
+                <${TextField}
+                  label=""
+                  title="type or paste a path, then press Browse"
+                  value=${libraryPath}
+                  placeholder="paste a path…"
+                  onInput=${(event) => setLibraryPath(event.target.value)}
+                />
+                <button class="btn tonal" title="up one folder" disabled=${parent == null}
+                        onClick=${() => browse(parent)}>
+                  <${IconArrowUp} size=${14} /> up
+                </button>
+                <button class="btn text" onClick=${() => setFolders(null)}>done</button>
+              </div>
+              <ul class="browse-list">
+                ${folders.map(
+                  (entry) => html`<li key=${entry.path}>
+                    <button
+                      class=${entry.path === libraryPath ? "selected" : ""}
+                      title=${entry.path}
+                      onClick=${() => browse(entry.path)}
+                    >
+                      <${IconFolder} size=${14} />
+                      ${entry.name}
+                    </button>
+                  </li>`
+                )}
+              </ul>
+            </div>`}
+        <div class="field">
+          <div class="card-label">default output root</div>
+          <${TextField}
+            label=""
+            title="where a session's writing lands when -o is omitted"
+            value=${outputRoot}
+            placeholder="out"
+            onInput=${(event) => setOutputRoot(event.target.value)}
+          />
+        </div>
+        <div class="field">
+          <${Check}
+            label="open a browser tab when the command starts"
+            checked=${openBrowser}
+            onChange=${() => setOpenBrowser(!openBrowser)}
+          />
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button class="btn text" onClick=${onClose}>cancel</button>
+        <button class="btn filled" disabled=${libraryPath === null} onClick=${save}>
+          save
+        </button>
+      </div>
+    </div>
+  </div>`;
+}
+
 export function LibraryPage({ onOpenProject }) {
   const [entries, setEntries] = useState(null);
   const [sortBy, setSortBy] = useState(SORTS[0]);
   const [kind, setKind] = useState("all");
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState(null);
+  const [showSettings, setShowSettings] = useState(false);
   const showBanner = useBanner();
 
   const refresh = () =>
@@ -195,6 +342,13 @@ export function LibraryPage({ onOpenProject }) {
         placeholder="search…"
         onInput=${(event) => setQuery(event.currentTarget.value)}
       />
+      <button
+        class="icon-btn"
+        title="workbench settings"
+        onClick=${() => setShowSettings(true)}
+      >
+        <${IconGear} size=${15} />
+      </button>
     </div>
     ${entries === null
       ? html`<div class="empty">loading…</div>`
@@ -219,6 +373,11 @@ export function LibraryPage({ onOpenProject }) {
       onClose=${() => setPreview(null)}
       onRemove=${() => remove(preview.id)}
       onOpenProject=${() => onOpenProject(preview)}
+    />`}
+    ${showSettings &&
+    html`<${SettingsDialog}
+      onClose=${() => setShowSettings(false)}
+      onSaved=${refresh}
     />`}
   </div>`;
 }

@@ -113,3 +113,9 @@ export const gallery = {
   thumbUrl: (id, w) => `/gallery/thumb/${id}${query({ w })}`,
   frameUrl: (id) => `/gallery/frame/${id}`,
 };
+
+export const settings = {
+  read: () => getJson("/settings.json"),
+  // Only what the page sends is changed; library_path null unsets it.
+  update: (patch) => postJson("/settings", patch),
+};
