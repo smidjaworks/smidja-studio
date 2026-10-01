@@ -1,20 +1,30 @@
 # Working in this repo
 
-Six tools that turn a video into a sprite sheet, or into an animation. Five
-are command-line tools; the sixth, sprite-workbench, drives four of them
-from a browser. They are separate uv projects that happen to share a
-repository. There is no workspace, no root environment, and no shared
-package.
+Nine tools in two lanes. Six turn a video into a sprite sheet, or into an
+animation: five command-line tools, plus sprite-workbench, which drives all
+five from a browser. The other three start from an idea instead of footage:
+prompt-forge expands one sprite prompt into a batch of variation prompts
+with an LLM, comfy-batch renders them through a running ComfyUI, and
+asset-workbench drives both from a browser in its turn. All nine are
+separate uv projects that happen to share a repository. There is no
+workspace, no root environment, and no shared package.
 
 ```
 frame-extractor -> frame-picker -> background-remover -> cutouts/
                                                            |-> sprite-packer
                                                            `-> animation-builder
 
-sprite-workbench -> serves frame-picker, background-remover, sprite-packer
-                    and animation-builder as one set of pages, saving what
-                    the commands would
+prompt-forge -> comfy-batch -> renders/
+
+sprite-workbench -> serves frame-extractor, frame-picker, background-remover,
+                    sprite-packer and animation-builder as one set of pages,
+                    saving what the commands would
+
+asset-workbench  -> serves prompt-forge and comfy-batch the same way
 ```
+
+design/ is the design system the two browser tools share. spec/ holds the
+conventions CONTRIBUTING.md delegates to.
 
 `README.md` is the tour. `CONTRIBUTING.md` is the spec for how a tool is built
 and is the authority when this file is vaguer. Read the tool's own README before
@@ -69,10 +79,12 @@ Every tool has to stay importable as well as runnable.
 
 `images.py` is deliberately duplicated across tools rather than shared. Do not
 factor it out into a common package; the projects are meant to stand alone.
-sprite-workbench is the one exception on dependencies: it consumes
-frame-picker, background-remover, sprite-packer and animation-builder as
-libraries through uv path sources in its `pyproject.toml`. The tools it consumes know nothing
-about it, and no other cross-dependency is wanted.
+sprite-workbench and asset-workbench are the two exceptions on dependencies:
+sprite-workbench consumes frame-extractor, frame-picker, background-remover,
+sprite-packer and animation-builder as libraries, and asset-workbench
+consumes prompt-forge and comfy-batch, each through uv path sources in its
+`pyproject.toml`. The tools they consume know nothing about them, and no
+other cross-dependency is wanted.
 
 `[tool.uv] native-tls = true` is in every `pyproject.toml` with a comment
 explaining it. This machine sits behind a TLS-inspecting proxy. Do not remove it.
@@ -129,8 +141,9 @@ to `examples/README.md` between its usage section and whatever it explains next.
 
 ## Housekeeping
 
-Output folders — `frames/`, `picked/`, `cutouts/`, `anims/`, `sheets/`, `out/` —
-are ignored anywhere in the tree, since the chain is usually run from one place.
+Output folders — `frames/`, `picked/`, `cutouts/`, `anims/`, `sheets/`,
+`prompts/`, `renders/`, `out/` — are ignored anywhere in the tree, since the
+tools are usually run from one place.
 A new tool adds its own folder to both its `.gitignore` and the root one. Check
 `git status` is clean of generated files before committing.
 

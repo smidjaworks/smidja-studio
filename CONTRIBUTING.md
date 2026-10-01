@@ -1,6 +1,6 @@
 # Contributing
 
-The six tools are separate projects that happen to live in one repository.
+The nine tools are separate projects that happen to live in one repository.
 Work happens inside a tool's folder, not at the root.
 
 ## Setup
@@ -64,11 +64,12 @@ Copy the shape above. The details that are easy to miss:
   TLS-inspecting proxy, so uv has to trust the system certificate store rather
   than its own bundled roots. Every project carries it with a comment saying so.
 - The tool's `.gitignore` lists its own output folder. The root `.gitignore`
-  also catches `frames/`, `picked/`, `cutouts/`, `anims/`, `sheets/` and
-  `out/` anywhere in the tree, since the chain is usually run from one folder.
-- The chain tools stay standalone: no tool depends on a sibling. The one
-  exception is the workbench, which points at the libraries it drives with
-  `[tool.uv.sources]` path entries — a new tool does not get to do that
+  also catches `frames/`, `picked/`, `cutouts/`, `anims/`, `sheets/`,
+  `prompts/`, `renders/` and `out/` anywhere in the tree, since the tools
+  are usually run from one folder.
+- The chain tools stay standalone: no tool depends on a sibling. The two
+  exceptions are the workbenches, which point at the libraries they drive
+  with `[tool.uv.sources]` path entries — a new tool does not get to do that
   unless it, too, is a consumer rather than a stage.
 - `examples/` holds `README.md`, an `input/` of committed sample images, a
   `run.ps1` and a matching `run.sh` that run every command in that README, and a
