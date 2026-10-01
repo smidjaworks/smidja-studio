@@ -1,0 +1,174 @@
+"""Talk to a running ComfyUI over its HTTP + websocket API.
+
+The HTTP calls go through :mod:`urllib`; the websocket, used to wait for a job to
+finish, through ``websocket-client``. If the socket cannot be reached (a proxy in
+the way, a flaky connection), completion falls back to polling ``/history``, which
+is also what makes the client testable against a plain HTTP stub.
+
+For a localhost ComfyUI the corporate proxy is bypassed deliberately, so a
+TLS-inspecting proxy never sits between the tool and a local server.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from collections.abc import Callable
+
+# How long to wait for one generation before giving up, and how often to poll.
+DEFAULT_TIMEOUT_S = 300.0
+_POLL_INTERVAL_S = 0.5
+_LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+# (done_steps, total_steps) for one generation; total is None while unknown.
+ProgressFn = Callable[[int, int | None], None]
+
+
+class ComfyError(RuntimeError):
+    """A ComfyUI request was rejected or a generation failed."""
+
+
+class ComfyClient:
+    """A minimal client for one ComfyUI server."""
+
+    def __init__(
+        self,
+        host: str = "http://127.0.0.1:8188",
+        *,
+        client_id: str | None = None,
+        timeout: float = DEFAULT_TIMEOUT_S,
+    ) -> None:
+        self.host = host.rstrip("/")
+        self.client_id = client_id or uuid.uuid4().hex
+        self.timeout = timeout
+        self._opener = _build_opener(self.host)
+
+    # -- HTTP -------------------------------------------------------------
+
+    def _url(self, path: str, query: dict | None = None) -> str:
+        url = f"{self.host}{path}"
+        if query:
+            url += "?" + urllib.parse.urlencode(query)
+        return url
+
+    def _get(self, path: str, query: dict | None = None) -> bytes:
+        request = urllib.request.Request(self._url(path, query))
+        with self._opener.open(request, timeout=self.timeout) as response:
+            return response.read()
+
+    def queue(self, graph: dict) -> str:
+        """Submit a graph and return its prompt id."""
+        body = json.dumps({"prompt": graph, "client_id": self.client_id}).encode("utf-8")
+        request = urllib.request.Request(
+            self._url("/prompt"), data=body, headers={"Content-Type": "application/json"}
+        )
+        try:
+            with self._opener.open(request, timeout=self.timeout) as response:
+                payload = json.loads(response.read())
+        except urllib.error.HTTPError as exc:
+            # A validation failure comes back as 400 with node_errors; surface it.
+            detail = exc.read().decode("utf-8", "replace")
+            raise ComfyError(f"ComfyUI rejected the workflow: {detail}") from None
+        except urllib.error.URLError as exc:
+            raise ComfyError(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
+        if payload.get("node_errors"):
+            raise ComfyError(f"ComfyUI reported node errors: {payload['node_errors']}")
+        return payload["prompt_id"]
+
+    def history(self, prompt_id: str) -> dict:
+        """The history entry for a prompt id, or ``{}`` if it isn't there yet."""
+        data = json.loads(self._get(f"/history/{prompt_id}"))
+        return data.get(prompt_id, {})
+
+    def fetch_image(self, filename: str, subfolder: str, type: str) -> bytes:
+        """Download one output image."""
+        return self._get(
+            "/view", {"filename": filename, "subfolder": subfolder, "type": type}
+        )
+
+    def object_info(self) -> dict:
+        """Node class introspection, for validation and widget names."""
+        return json.loads(self._get("/object_info"))
+
+    # -- waiting ----------------------------------------------------------
+
+    def await_prompt(self, prompt_id: str, on_progress: ProgressFn | None = None) -> dict:
+        """Block until ``prompt_id`` finishes, then return its history entry."""
+        try:
+            self._await_ws(prompt_id, on_progress)
+        except Exception:  # noqa: BLE001 - any ws trouble means fall back to polling
+            self._await_poll(prompt_id)
+        return self.history(prompt_id)
+
+    def _await_ws(self, prompt_id: str, on_progress: ProgressFn | None) -> None:
+        from websocket import create_connection  # imported here so tests need no ws
+
+        scheme = "wss" if self.host.startswith("https") else "ws"
+        base = self.host.split("://", 1)[1]
+        ws = create_connection(
+            f"{scheme}://{base}/ws?clientId={self.client_id}", timeout=self.timeout
+        )
+        deadline = time.monotonic() + self.timeout
+        try:
+            while time.monotonic() < deadline:
+                message = ws.recv()
+                if isinstance(message, bytes):
+                    continue  # binary preview frame
+                event = json.loads(message)
+                kind, data = event.get("type"), event.get("data", {})
+                if kind == "progress" and on_progress is not None:
+                    on_progress(data.get("value", 0), data.get("max"))
+                elif kind == "execution_error" and data.get("prompt_id") == prompt_id:
+                    raise ComfyError(f"generation failed: {data.get('exception_message')}")
+                elif (
+                    kind == "executing"
+                    and data.get("node") is None
+                    and data.get("prompt_id") == prompt_id
+                ):
+                    return
+            raise TimeoutError(f"timed out waiting for {prompt_id}")
+        finally:
+            ws.close()
+
+    def _await_poll(self, prompt_id: str) -> None:
+        deadline = time.monotonic() + self.timeout
+        while time.monotonic() < deadline:
+            entry = self.history(prompt_id)
+            if entry.get("outputs"):
+                return
+            status = entry.get("status", {})
+            if status.get("status_str") == "error":
+                raise ComfyError(f"generation failed for {prompt_id}")
+            time.sleep(_POLL_INTERVAL_S)
+        raise TimeoutError(f"timed out waiting for {prompt_id}")
+
+
+def _build_opener(host: str) -> urllib.request.OpenerDirector:
+    """An opener that bypasses the proxy for a local host."""
+    hostname = urllib.parse.urlparse(host).hostname or ""
+    if hostname in _LOCAL_HOSTS:
+        # Empty ProxyHandler => no proxy, so a TLS-inspecting proxy can't intercept
+        # traffic to a local ComfyUI.
+        return urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    # A remote host keeps the environment's proxy settings and system trust store.
+    return urllib.request.build_opener()
+
+
+def collect_outputs(history_entry: dict) -> list[dict]:
+    """The images named in a history entry, as ``{node_id, filename, subfolder, type}``."""
+    images: list[dict] = []
+    for node_id, output in history_entry.get("outputs", {}).items():
+        for image in output.get("images", []):
+            images.append(
+                {
+                    "node_id": node_id,
+                    "filename": image.get("filename", ""),
+                    "subfolder": image.get("subfolder", ""),
+                    "type": image.get("type", "output"),
+                }
+            )
+    return images

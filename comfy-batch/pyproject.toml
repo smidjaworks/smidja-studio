@@ -1,0 +1,29 @@
+[project]
+name = "comfy-batch"
+version = "0.1.0"
+description = "Run a batch of prompts through ComfyUI and collect the rendered images"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "websocket-client>=1.7.0",
+]
+
+[project.scripts]
+batch-comfy = "comfy_batch.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true
