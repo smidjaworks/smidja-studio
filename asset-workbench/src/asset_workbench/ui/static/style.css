@@ -125,6 +125,12 @@ main { flex: 1; min-height: 0; display: flex; position: relative; }
 .btn.tonal:hover:not(:disabled) { border-color: var(--border-input); color: var(--text-primary); }
 .btn.text { background: none; color: var(--text-secondary); border: 1px solid transparent; font-weight: 500; }
 .btn.text:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-panel-raised); }
+/* Open-in-ComfyUI: a calm tonal button that warms to the ComfyUI blue on hover. */
+.btn.comfy {
+  background: var(--bg-panel-raised); color: var(--text-body);
+  border: 1px solid var(--border-strong); font-weight: 500;
+}
+.btn.comfy:hover:not(:disabled) { border-color: #172dd7; color: var(--text-primary); background: rgba(23, 45, 215, .12); }
 .btn.small { padding: 6px 10px; font-size: 11px; }
 .btn:disabled { opacity: .4; cursor: default; }
 

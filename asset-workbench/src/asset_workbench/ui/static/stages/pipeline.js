@@ -12,6 +12,7 @@ import {
   IconArrowRight,
   IconArrowUp,
   IconCheck,
+  IconComfy,
   IconFilm,
   IconFolder,
   IconImage,
@@ -26,7 +27,7 @@ function PipelineIcon({ type, size = 16 }) {
   return html`<${Icon} size=${size} />`;
 }
 
-export function PipelineStage({ selected, onSelect, onContinue }) {
+export function PipelineStage({ selected, onSelect, onContinue, comfyHost }) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useState([]);
   const [importing, setImporting] = useState(false);
@@ -65,12 +66,37 @@ export function PipelineStage({ selected, onSelect, onContinue }) {
       })
       .catch((error) => showBanner(error, true));
 
+  // ComfyUI can't be told to preload a particular workflow from outside, so the
+  // best we can do is open it (the same frontend ComfyUI Desktop serves) and put
+  // the chosen preset's path on the clipboard, ready for its Workflow > Open.
+  const openInComfy = async () => {
+    if (!comfyHost) return;
+    window.open(comfyHost, "_blank", "noopener");
+    const path = workflows.find((w) => w.name === selected)?.path;
+    if (!path) {
+      showBanner("opened ComfyUI");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(path);
+      showBanner("opened ComfyUI — preset path copied; load it with Workflow ▸ Open or by dragging the file in");
+    } catch {
+      showBanner(`opened ComfyUI — load this preset: ${path}`);
+    }
+  };
+
   return html`
     <div class="stage">
       <div class="stage-head">
         <span class="stage-title">choose a pipeline</span>
         <span class="grow"></span>
         <div class="actions">
+          <button class="btn comfy" disabled=${!comfyHost} onClick=${openInComfy}
+            title=${comfyHost
+              ? "open ComfyUI and copy the selected preset's path"
+              : "set the ComfyUI host in settings first"}>
+            <${IconComfy} size=${15} /> open in ComfyUI
+          </button>
           <button class="btn tonal" onClick=${importing ? () => setImporting(false) : startImport}>
             <${IconPlus} size=${14} /> ${importing ? "cancel import" : "import preset"}
           </button>
