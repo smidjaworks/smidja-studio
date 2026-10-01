@@ -22,6 +22,7 @@
   --accent-brand: #e2793f;
   --accent-brand-text: #1a1200;
   --accent-info: #3a6ff0;
+  --accent-info-bg: #1b2740;
   --accent-danger: #e2534d;
   --accent-ok: #7fd18a;
   --accent-ok-bg: #2a3a2f;
@@ -53,6 +54,7 @@
   --accent-brand: #e2793f;
   --accent-brand-text: #ffffff;
   --accent-info: #2f7de0;
+  --accent-info-bg: #e5eefb;
   --accent-danger: #d0433c;
   --accent-ok: #2f8a44;
   --accent-ok-bg: #e3f3e6;
@@ -81,7 +83,9 @@ a { color: var(--accent-info); }
 /* The shell: a full-height column -- fixed bars on top, one scrolling area
    beneath -- so the app fills the window instead of a centered strip. */
 .shell { height: 100vh; display: flex; flex-direction: column; }
-main { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+/* Below the bars: the scrolling stage, with the activity rail beside it. */
+main { flex: 1; min-height: 0; display: flex; position: relative; }
+.work-main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .project, .stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .empty { padding: 32px; text-align: center; color: var(--text-secondary); font-size: 13.5px; }
 .empty-state {
@@ -350,3 +354,70 @@ label.field > span { display: block; color: var(--text-secondary); font-size: 12
   background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 2px 8px;
 }
 @keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+
+/* The activity rail: a timeline of the project's recent events, to the right of
+   the stage. A sibling column, not an overlay, so it shares the stage's height;
+   it collapses to a thin strip of glyphs. One accent only: info for the rows
+   it can jump to, the shared green tick for a kept mark. */
+.rail {
+  flex: none; width: 280px; display: flex; flex-direction: column;
+  border-left: 1px solid var(--border-subtle); background: var(--bg-bar);
+  transition: width .18s ease;
+}
+.rail-head {
+  flex: none; display: flex; align-items: center; gap: 8px; height: 44px;
+  padding: 0 8px 0 16px; border-bottom: 1px solid var(--border-subtle);
+}
+.rail-title {
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--text-secondary); white-space: nowrap;
+}
+.rail-chev svg { transition: transform .18s ease; }
+.rail.collapsed .rail-chev svg { transform: scaleX(-1); }
+.rail-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.rail-empty { flex: 1; padding: 24px 16px; color: var(--text-tertiary); font-size: 12px; }
+.hi {
+  display: grid; grid-template-columns: 22px 1fr auto; align-items: start; gap: 10px;
+  width: 100%; text-align: left; padding: 9px 10px; border: none; background: none; cursor: pointer;
+  border-radius: var(--radius-sm); border-left: 2px solid transparent; color: var(--text-body); font: inherit;
+  transition: background .15s;
+}
+.hi:hover:not(:disabled) { background: var(--bg-panel-raised); }
+.hi:disabled { cursor: default; }
+.hi:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.hi-ic { color: var(--text-tertiary); margin-top: 1px; display: inline-flex; }
+.hi-ic.ok { color: var(--accent-ok); }
+.hi-body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hi-label { font-size: 12.5px; color: var(--text-primary); }
+.hi-meta { font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hi-time { font-size: 10.5px; color: var(--text-faint); white-space: nowrap; margin-top: 2px;
+  font-family: var(--font-mono); }
+.rail-foot {
+  flex: none; display: flex; align-items: center; gap: 6px; padding: 10px 14px;
+  border-top: 1px solid var(--border-subtle); color: var(--text-tertiary); font-size: 11px;
+}
+
+/* Collapsed: a thin strip of just the verb glyphs. */
+.rail.collapsed { width: 52px; }
+.rail.collapsed .rail-title,
+.rail.collapsed .hi-body,
+.rail.collapsed .hi-time,
+.rail.collapsed .rail-empty,
+.rail.collapsed .rail-foot span { display: none; }
+.rail.collapsed .rail-head { padding: 0; justify-content: center; }
+.rail.collapsed .hi { grid-template-columns: 1fr; justify-items: center; padding: 10px 0; border-left: none; }
+.rail.collapsed .rail-foot { justify-content: center; padding: 10px 0; }
+
+/* Narrow: the rail slides in over the stage instead of squeezing it. */
+@media (max-width: 760px) {
+  .rail { position: absolute; top: 0; right: 0; bottom: 0; width: min(280px, 85%);
+    box-shadow: var(--shadow-snackbar); z-index: 20; }
+  .rail.collapsed { width: min(280px, 85%); transform: translateX(100%); box-shadow: none; border-left: none; }
+  .rail.collapsed .rail-title, .rail.collapsed .hi-body, .rail.collapsed .hi-time,
+  .rail.collapsed .rail-empty, .rail.collapsed .rail-foot span { display: revert; }
+  .rail.collapsed .rail-head { padding: 0 8px 0 16px; justify-content: flex-start; }
+  .rail.collapsed .hi { grid-template-columns: 22px 1fr auto; justify-items: start; padding: 9px 10px;
+    border-left: 2px solid transparent; }
+  .rail.collapsed .rail-foot { justify-content: flex-start; padding: 10px 14px; }
+}

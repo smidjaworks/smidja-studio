@@ -83,10 +83,16 @@ from the page.
 
 ## Output
 
-Under each project folder: `prompts.json` (the saved batch) and `renders/` (the
-rendered images plus `comfy-batch`'s `manifest.json`). Kept images are copied into
-the library folder and indexed in `~/.asset-workbench/library.json`. Projects and
-settings live in `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
+Under each project folder: `prompts.json` (the saved batch), `renders/` (the
+rendered images plus `comfy-batch`'s `manifest.json`), and `events.json` (the
+activity log behind the rail — prompts saved, batches rendered, images kept).
+Kept images are copied into the library folder and indexed in
+`~/.asset-workbench/library.json`. Projects and settings live in
+`~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
+
+A collapsible **activity rail** on the right lists those recent events newest
+first; each row jumps back to the stage that produced it. Toggle it from the
+clock in the title bar; the choice is remembered.
 
 ## As a library
 

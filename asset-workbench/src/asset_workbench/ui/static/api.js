@@ -43,6 +43,7 @@ function query(params) {
 // ---- the routes ------------------------------------------------------------
 
 export const state = () => getJson("/state.json");
+export const events = () => getJson("/events.json");
 export const progress = (id) => getJson("/progress/" + encodeURIComponent(id));
 // pick is "folder" (dirs only) or "workflow" (dirs + .json presets).
 export const browse = (path, pick) => getJson("/browse" + query({ path, pick }));
