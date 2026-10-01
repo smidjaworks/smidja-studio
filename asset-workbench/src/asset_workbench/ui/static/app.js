@@ -11,8 +11,9 @@ import { useTheme } from "./hooks.js";
 import { BannerProvider, useBanner } from "./banner.js";
 import { ProgressProvider } from "./progress.js";
 import { Switch } from "./components.js";
-import { IconCheck, IconGear, IconPlus, IconX } from "./icons.js";
+import { IconCheck, IconClock, IconGear, IconPlus, IconX } from "./icons.js";
 import * as api from "./api.js";
+import { ActivityRail } from "./activity.js";
 import { OpenStage, SourceStage } from "./stages/open.js";
 import { PipelineStage } from "./stages/pipeline.js";
 import { PromptsStage } from "./stages/prompts.js";
@@ -66,6 +67,13 @@ function App() {
   const [hasFolder, setHasFolder] = useState(null);
   const [settings, setSettings] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [histCollapsed, setHistCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("asset-workbench:activity") === "collapsed";
+    } catch (error) {
+      return false;
+    }
+  });
   const [hasDraft, setHasDraft] = useState(false);
   const [draftActive, setDraftActive] = useState(false);
   const [stageById, setStageById] = useState({});
@@ -76,6 +84,16 @@ function App() {
   const refreshProjects = () =>
     api.projects.list().then((d) => setEntries(d.entries)).catch(() => {});
   const bump = () => setVersion((v) => v + 1);
+  const toggleHist = () =>
+    setHistCollapsed((collapsed) => {
+      const next = !collapsed;
+      try {
+        localStorage.setItem("asset-workbench:activity", next ? "collapsed" : "open");
+      } catch (error) {
+        /* storage can be blocked; the rail still toggles for this session */
+      }
+      return next;
+    });
 
   useEffect(() => { api.settings.read().then(setSettings).catch(() => {}); }, []);
   useEffect(() => { refreshProjects(); }, [version]);
@@ -186,6 +204,11 @@ function App() {
         ${showProject && studio &&
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
         <span class="grow"></span>
+        ${showProject &&
+        html`<button class=${"icon-btn" + (histCollapsed ? "" : " on")} title="recent activity"
+          aria-label="toggle recent activity" onClick=${toggleHist}>
+          <${IconClock} size=${16} />
+        </button>`}
         <button class="icon-btn" title="settings" onClick=${() => setShowSettings(true)}>
           <${IconGear} size=${16} />
         </button>
@@ -218,6 +241,7 @@ function App() {
       </div>
 
       <main>
+        <div class="work-main">
         ${showDraft
           ? html`<div class="project">
               <${Stepper} active="open" done=${new Set()}
@@ -247,6 +271,10 @@ function App() {
               <button class="btn filled" onClick=${addProject}>open project</button>
             </div>`
           : html`<div class="empty">loading…</div>`}
+        </div>
+        ${showProject &&
+        html`<${ActivityRail} version=${version} collapsed=${histCollapsed}
+          onToggle=${toggleHist} onJump=${(stageName) => setStage(activeId, stageName)} />`}
       </main>
     </div>
   `;

@@ -76,4 +76,7 @@ def edit(body: EditBody, studio: Studio = Depends(get_studio)) -> dict:
 @router.post("/prompts/save")
 def save(studio: Studio = Depends(get_studio)) -> dict:
     output = studio.prompts.save()
+    studio.events.record(
+        "prompts", count=studio.prompts.count, target=studio.prompts.request.get("target_model")
+    )
     return {"output": str(output), "count": studio.prompts.count}

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .events import EventLog
 from .generate_stage import GenerateStage
 from .prompts_stage import PromptsStage
 from .review_stage import ReviewStage
@@ -24,6 +25,7 @@ class Studio:
         self.prompts = PromptsStage(self.folder)
         self.generate = GenerateStage(self.folder)
         self.review = ReviewStage()
+        self.events = EventLog(self.folder)
 
     def state(self) -> dict:
         """The whole studio as the page sees it."""

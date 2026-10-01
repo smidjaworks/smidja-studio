@@ -46,7 +46,10 @@ def keep_all(body: KeepAllBody, studio: Studio = Depends(get_studio)) -> dict:
 def save(
     studio: Studio = Depends(get_studio), flow: SaveFlow = Depends(get_save_flow)
 ) -> dict:
-    return flow.keep(studio)
+    result = flow.keep(studio)
+    if result["saved"]:
+        studio.events.record("kept", count=result["saved"])
+    return result
 
 
 # -- the library (kept images across sessions) -------------------------------

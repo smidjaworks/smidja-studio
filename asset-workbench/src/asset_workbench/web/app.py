@@ -15,6 +15,7 @@ from ..services.thumbs_cache import ThumbCache
 from . import errors
 from .routes import (
     browse,
+    events,
     gallery,
     generate,
     progress,
@@ -36,6 +37,7 @@ ROUTERS = (
     prompts.router,
     generate.router,
     gallery.router,
+    events.router,
     quit.router,
     static.router,
 )

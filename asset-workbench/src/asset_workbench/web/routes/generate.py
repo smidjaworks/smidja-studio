@@ -81,7 +81,8 @@ def queue(
     client = comfy.client()
     try:
         report = board.reporter(watch, "rendering")
-        return studio.generate.queue(
+        before = studio.generate.count
+        result = studio.generate.queue(
             client,
             workflow_path=workflow_path,
             prompts=prompts,
@@ -93,6 +94,10 @@ def queue(
             node_map_overrides=body.node_map,
             on_progress=lambda done, total: report(done, total),
         )
+        studio.events.record(
+            "rendered", count=result["count"] - before, seed=body.seed, workflow=body.workflow
+        )
+        return result
     finally:
         board.clear(watch)
 

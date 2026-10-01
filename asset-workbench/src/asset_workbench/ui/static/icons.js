@@ -79,6 +79,20 @@ export function IconArrowUp({ size = 18 }) {
   <//>`;
 }
 
+export function IconClock({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 6v6l4 2" />
+  <//>`;
+}
+
+export function IconPencil({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  <//>`;
+}
+
 // The three pipeline kinds a ComfyUI preset can be, told apart at a glance.
 export function IconImage({ size = 18 }) {
   return html`<${Icon} size=${size}>
