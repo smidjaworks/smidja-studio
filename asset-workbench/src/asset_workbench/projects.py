@@ -31,7 +31,9 @@ def make_entry(
         "id": uuid.uuid4().hex[:8],
         "path": str(folder),
         "output_root": str(output_root) if output_root else str(folder / "out"),
-        "label": label or folder.name,
+        # A drive root or trailing-slash path has no final segment, so
+        # ``folder.name`` is empty; fall back to the path so a tab is never blank.
+        "label": label or folder.name or str(folder),
         "last_opened": None,
     }
 

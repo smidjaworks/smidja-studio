@@ -168,7 +168,9 @@ function App() {
 
   function addProject() { setHasDraft(true); setDraftActive(true); }
 
-  const tabs = entries.map((e) => ({ id: e.id, label: e.label, path: e.path }));
+  // A drive-root project has no folder name, so fall back to its path like the
+  // CLI tab does -- the label should never render blank.
+  const tabs = entries.map((e) => ({ id: e.id, label: e.label || folderName(e.path), path: e.path }));
   if (hasFolder === true && listedActive === null && studio) {
     tabs.unshift({ id: CLI_ID, label: folderName(studio.folder), path: studio.folder });
   }
@@ -225,7 +227,7 @@ function App() {
         <div class="tabs">
           ${tabs.map(
             (t) => html`<span class=${"tab" + (t.id === activeTab ? " on" : "")}
-              key=${t.id} onClick=${() => selectTab(t.id)}>
+              key=${t.id} title=${t.path || t.label} onClick=${() => selectTab(t.id)}>
               <span class="dot"></span>
               <span class="label">${t.label}</span>
               <button class="close" title="close"

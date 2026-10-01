@@ -37,6 +37,9 @@ class Registry:
     def entries(self) -> list[dict]:
         entries = projects.load(self.projects_path)
         for entry in entries:
+            # Older entries (and drive roots) were stored with an empty label;
+            # backfill from the path so the tab never renders blank.
+            entry["label"] = entry.get("label") or Path(entry["path"]).name or entry["path"]
             entry["is_open"] = entry["id"] in self._open
             entry["is_active"] = entry["id"] == self.active_id
         return entries
