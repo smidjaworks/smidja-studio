@@ -21,15 +21,7 @@ PROGRESS_INTERVAL_S = 0.25
 LOW_OCCUPANCY = 0.6
 LOW_OCCUPANCY_MIN_SPRITES = 4
 
-_CELL = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
-
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="pack-sprites",
-        description="Pack a folder of images into a sprite sheet and an atlas.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""\
+_EPILOG = """\
 layout
   grid (default)  uniform cells, filled left to right, top to bottom. The cell
                   is the largest source image unless --cell says otherwise, and
@@ -49,8 +41,29 @@ examples
   pack-sprites frames/run -c 8 --padding 2
   pack-sprites frames/run --dry-run --trim
   pack-sprites icons --layout packed --trim --pot -o out/icons.png
-""",
+"""
+
+
+class UsageError(ValueError):
+    """A misuse the command refuses before it runs: `error: {message}`, exit 2."""
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pack-sprites",
+        description="Pack a folder of images into a sprite sheet and an atlas.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_EPILOG,
     )
+    _add_input_arguments(parser)
+    _add_layout_arguments(parser)
+    _add_reading_arguments(parser)
+    _add_atlas_arguments(parser)
+    _add_shared_flags(parser)
+    return parser
+
+
+def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("input", type=Path, help="folder of images to pack")
     parser.add_argument(
         "-o",
@@ -58,6 +71,9 @@ examples
         type=Path,
         help="output sheet (default: sheets/<folder name>.png)",
     )
+
+
+def _add_layout_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--layout",
         dest="mode",
@@ -104,6 +120,9 @@ examples
         default="none",
         help="fill colour: none (default), #rrggbb[aa], a colour name, or r,g,b[,a]",
     )
+
+
+def _add_reading_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--sort",
         choices=SORTS,
@@ -113,6 +132,9 @@ examples
     parser.add_argument(
         "--recursive", action="store_true", help="also pack images in subfolders"
     )
+
+
+def _add_atlas_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--atlas", type=Path, help="atlas path (default: the sheet path, as .json)"
     )
@@ -122,6 +144,9 @@ examples
         action="store_false",
         help="write the sheet only",
     )
+
+
+def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -133,7 +158,9 @@ examples
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="suppress progress output"
     )
-    return parser
+
+
+_CELL = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
 
 
 def parse_cell(value: str) -> tuple[int, int]:
@@ -190,27 +217,14 @@ def _make_progress(quiet: bool):
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    if not args.input.is_dir():
-        print(f"error: no such folder: {args.input}", file=sys.stderr)
-        return 2
-    for name in ("padding", "margin"):
-        if getattr(args, name) < 0:
-            print(f"error: --{name} must be >= 0", file=sys.stderr)
-            return 2
-
     try:
+        _validate(args)
         cell = parse_cell(args.cell) if args.cell else None
         background = parse_color(args.background)
-    except ValueError as exc:
+        output = args.output or Path("sheets") / f"{args.input.resolve().name}.png"
+        _refuse_existing(output, dry_run=args.dry_run, force=args.force)
+    except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
-        return 2
-
-    output = args.output or Path("sheets") / f"{args.input.resolve().name}.png"
-    if not args.dry_run and not args.force and output.exists():
-        print(
-            f"error: {output} already exists; pass --force to overwrite it",
-            file=sys.stderr,
-        )
         return 2
 
     try:
@@ -251,6 +265,23 @@ def main(argv: list[str] | None = None) -> int:
             dry_run=args.dry_run,
         )
     return 0
+
+
+def _validate(args: argparse.Namespace) -> None:
+    _require_directory(args.input, "folder")
+    for name in ("padding", "margin"):
+        if getattr(args, name) < 0:
+            raise UsageError(f"--{name} must be >= 0")
+
+
+def _require_directory(path: Path, what: str = "directory") -> None:
+    if not path.is_dir():
+        raise UsageError(f"no such {what}: {path}")
+
+
+def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
+    if not dry_run and not force and output.exists():
+        raise UsageError(f"{output} already exists; pass --force to overwrite it")
 
 
 def _summarize(

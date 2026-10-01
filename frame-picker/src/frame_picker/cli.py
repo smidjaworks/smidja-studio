@@ -18,13 +18,7 @@ PROGRESS_INTERVAL_S = 0.25
 # anything and the threshold is probably too low to be worth the wait.
 BUSY_RATIO = 0.9
 
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="pick-frames",
-        description="Thin a folder of frames down to the ones worth keeping.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""\
+_EPILOG = """\
 examples
   pick-frames frames/capture --unique
   pick-frames frames/capture --unique --pick sharpest
@@ -62,8 +56,27 @@ picking by hand
   thumbnails, the runs they fall into, the frame each run would give up --
   and Save writes whatever was clicked with the same manifest the pipeline
   would.
-""",
+"""
+
+
+class UsageError(ValueError):
+    """A misuse the command refuses before it runs: `error: {message}`, exit 2."""
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pick-frames",
+        description="Thin a folder of frames down to the ones worth keeping.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_EPILOG,
     )
+    _add_input_arguments(parser)
+    _add_pipeline_arguments(parser)
+    _add_shared_flags(parser)
+    return parser
+
+
+def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("input", type=Path, help="folder of frames")
     parser.add_argument(
         "-o",
@@ -80,6 +93,10 @@ picking by hand
         default="natural",
         help="frame order (default: natural)",
     )
+
+
+def _add_pipeline_arguments(parser: argparse.ArgumentParser) -> None:
+    """The stages of the pipeline, in the order frames pass through them."""
     parser.add_argument(
         "--every", type=int, metavar="N", help="consider only every Nth frame"
     )
@@ -131,6 +148,9 @@ picking by hand
         dest="max_frames",
         help="keep at most this many, spread evenly",
     )
+
+
+def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -144,7 +164,6 @@ picking by hand
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="suppress progress output"
     )
-    return parser
 
 
 def _make_progress(quiet: bool):
@@ -168,47 +187,12 @@ def _make_progress(quiet: bool):
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    # A bare -t or --scene-threshold reads as "group this hard", so turn the
-    # stage it belongs to on rather than quietly ignoring the number.
-    unique = args.unique or args.threshold is not None
-    scenes = args.scenes or args.scene_threshold is not None
-    threshold = DEFAULT_THRESHOLD if args.threshold is None else args.threshold
-    scene_threshold = (
-        DEFAULT_SCENE_THRESHOLD
-        if args.scene_threshold is None
-        else args.scene_threshold
-    )
-
-    if not args.input.is_dir():
-        print(f"error: no such directory: {args.input}", file=sys.stderr)
-        return 2
-    if not 0 <= threshold <= HASH_BITS:
-        print(f"error: --threshold must be between 0 and {HASH_BITS}", file=sys.stderr)
-        return 2
-    if not 0.0 <= scene_threshold <= 1.0:
-        print("error: --scene-threshold must be between 0 and 1", file=sys.stderr)
-        return 2
-    if args.every is not None and args.every < 1:
-        print("error: --every must be 1 or more", file=sys.stderr)
-        return 2
-    if args.max_frames is not None and args.max_frames < 1:
-        print("error: --max must be 1 or more", file=sys.stderr)
-        return 2
-    if args.min_sharpness is not None and args.min_sharpness < 0:
-        print("error: --min-sharpness must not be negative", file=sys.stderr)
-        return 2
-
-    output = args.output or Path("picked") / args.input.resolve().name
-    if (
-        not args.dry_run
-        and not args.force
-        and output.is_dir()
-        and any(output.iterdir())
-    ):
-        print(
-            f"error: {output} is not empty; pass --force to write into it anyway",
-            file=sys.stderr,
-        )
+    try:
+        unique, scenes, threshold, scene_threshold = _prepare(args)
+        output = args.output or Path("picked") / args.input.resolve().name
+        _refuse_dirty_dir(output, dry_run=args.dry_run, force=args.force)
+    except ValueError as exc:  # UsageError is one
+        print(f"error: {exc}", file=sys.stderr)
         return 2
 
     try:
@@ -239,6 +223,46 @@ def main(argv: list[str] | None = None) -> int:
         knob = "-t" if unique else "--scene-threshold" if scenes else None
         _summarize(manifest, output, dry_run=args.dry_run, knob=knob)
     return 0
+
+
+def _prepare(args: argparse.Namespace) -> tuple[bool, bool, int, float]:
+    """Resolve the grouping stages the flags imply, and refuse bad values."""
+    # A bare -t or --scene-threshold reads as "group this hard", so turn the
+    # stage it belongs to on rather than quietly ignoring the number.
+    unique = args.unique or args.threshold is not None
+    scenes = args.scenes or args.scene_threshold is not None
+    threshold = DEFAULT_THRESHOLD if args.threshold is None else args.threshold
+    scene_threshold = (
+        DEFAULT_SCENE_THRESHOLD
+        if args.scene_threshold is None
+        else args.scene_threshold
+    )
+
+    _require_directory(args.input)
+    if not 0 <= threshold <= HASH_BITS:
+        raise UsageError(f"--threshold must be between 0 and {HASH_BITS}")
+    if not 0.0 <= scene_threshold <= 1.0:
+        raise UsageError("--scene-threshold must be between 0 and 1")
+    if args.every is not None and args.every < 1:
+        raise UsageError("--every must be 1 or more")
+    if args.max_frames is not None and args.max_frames < 1:
+        raise UsageError("--max must be 1 or more")
+    if args.min_sharpness is not None and args.min_sharpness < 0:
+        raise UsageError("--min-sharpness must not be negative")
+
+    return unique, scenes, threshold, scene_threshold
+
+
+def _require_directory(path: Path, what: str = "directory") -> None:
+    if not path.is_dir():
+        raise UsageError(f"no such {what}: {path}")
+
+
+def _refuse_dirty_dir(output: Path, *, dry_run: bool, force: bool) -> None:
+    if not dry_run and not force and output.is_dir() and any(output.iterdir()):
+        raise UsageError(
+            f"{output} is not empty; pass --force to write into it anyway"
+        )
 
 
 def _summarize(

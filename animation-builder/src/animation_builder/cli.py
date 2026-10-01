@@ -28,15 +28,7 @@ PROGRESS_INTERVAL_S = 0.25
 BRIEF_MS = 400
 BRIEF_FRAMES = 6
 
-_SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
-
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="build-animation",
-        description="Build a GIF, APNG or animated WebP from a folder of frames.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""\
+_EPILOG = """\
 timing
   Every frame lasts 1000/--fps milliseconds unless told otherwise. --duration
   sets the same span in milliseconds instead, and --durations spells the whole
@@ -65,9 +57,34 @@ examples
   build-animation frames/run --fps 8 --hold last=400
   build-animation picked/run --durations 60x4,300,60x2 --format webp
   build-animation cutouts --boomerang --scale 2 -o out/run.png
-""",
+"""
+
+
+class UsageError(ValueError):
+    """A misuse the command refuses before it runs: `error: {message}`, exit 2."""
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="build-animation",
+        description="Build a GIF, APNG or animated WebP from a folder of frames.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_EPILOG,
     )
+    _add_input_arguments(parser)
+    _add_output_arguments(parser)
+    _add_timing_arguments(parser)
+    _add_size_arguments(parser)
+    _add_encoding_arguments(parser)
+    _add_shared_flags(parser)
+    return parser
+
+
+def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("input", type=Path, help="folder of frames to animate")
+
+
+def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-o",
         "--output",
@@ -80,6 +97,9 @@ examples
         choices=FORMATS,
         help="gif, apng or webp (default: from the output suffix)",
     )
+
+
+def _add_timing_arguments(parser: argparse.ArgumentParser) -> None:
     # All three answer the same question, so argparse refuses the combination
     # rather than the tool quietly picking a winner.
     rate = parser.add_mutually_exclusive_group()
@@ -125,6 +145,9 @@ examples
         action="store_true",
         help="append the return leg for a ping-pong loop",
     )
+
+
+def _add_size_arguments(parser: argparse.ArgumentParser) -> None:
     size = parser.add_mutually_exclusive_group()
     size.add_argument("--scale", type=float, help="resize by a factor, e.g. 0.5")
     size.add_argument("--resize", help="resize to an exact size, as WxH")
@@ -134,6 +157,9 @@ examples
         default="nearest",
         help="resampling filter, nearest keeps pixel art crisp (default: nearest)",
     )
+
+
+def _add_encoding_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--background",
         default="none",
@@ -163,6 +189,9 @@ examples
         default=DEFAULT_QUALITY,
         help=f"webp quality when --lossy, 0 to 100 (default: {DEFAULT_QUALITY})",
     )
+
+
+def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--sort",
         choices=SORTS,
@@ -183,7 +212,9 @@ examples
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="suppress progress output"
     )
-    return parser
+
+
+_SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
 
 
 def parse_size(value: str) -> tuple[int, int]:
@@ -240,38 +271,17 @@ def _make_progress(quiet: bool):
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    if not args.input.is_dir():
-        print(f"error: no such folder: {args.input}", file=sys.stderr)
-        return 2
-    if args.loop < 0:
-        print("error: --loop must be >= 0", file=sys.stderr)
-        return 2
-    if not 2 <= args.colors <= 256:
-        print("error: --colors must be between 2 and 256", file=sys.stderr)
-        return 2
-    if not 0 <= args.quality <= 100:
-        print("error: --quality must be between 0 and 100", file=sys.stderr)
-        return 2
-
     try:
+        _validate(args)
         background = parse_color(args.background)
         resize = parse_size(args.resize) if args.resize else None
         durations = parse_durations(args.durations) if args.durations else None
         holds = [parse_hold(text) for text in args.holds]
         repeats = [parse_repeat(text) for text in args.repeats]
-    except ValueError as exc:
+        output = _resolve_output(args)
+        _refuse_existing(output, dry_run=args.dry_run, force=args.force)
+    except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
-        return 2
-
-    output = args.output
-    if output is None:
-        suffix = DEFAULT_SUFFIX[args.fmt or "gif"]
-        output = Path("anims") / f"{args.input.resolve().name}{suffix}"
-    if not args.dry_run and not args.force and output.exists():
-        print(
-            f"error: {output} already exists; pass --force to overwrite it",
-            file=sys.stderr,
-        )
         return 2
 
     try:
@@ -310,6 +320,33 @@ def main(argv: list[str] | None = None) -> int:
     if not args.quiet:
         _summarize(manifest, output, dry_run=args.dry_run)
     return 0
+
+
+def _validate(args: argparse.Namespace) -> None:
+    _require_directory(args.input, "folder")
+    if args.loop < 0:
+        raise UsageError("--loop must be >= 0")
+    if not 2 <= args.colors <= 256:
+        raise UsageError("--colors must be between 2 and 256")
+    if not 0 <= args.quality <= 100:
+        raise UsageError("--quality must be between 0 and 100")
+
+
+def _require_directory(path: Path, what: str = "directory") -> None:
+    if not path.is_dir():
+        raise UsageError(f"no such {what}: {path}")
+
+
+def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
+    if not dry_run and not force and output.exists():
+        raise UsageError(f"{output} already exists; pass --force to overwrite it")
+
+
+def _resolve_output(args: argparse.Namespace) -> Path:
+    if args.output is not None:
+        return args.output
+    suffix = DEFAULT_SUFFIX[args.fmt or "gif"]
+    return Path("anims") / f"{args.input.resolve().name}{suffix}"
 
 
 def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
