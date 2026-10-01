@@ -2,7 +2,7 @@
 
 What sprite-workbench must do, and the rules it must keep, stated so the
 module could be built from this document alone. The README is the tour,
-`functional.md` says what the tool does for the person using it, and this
+`functional_spec.md` says what the tool does for the person using it, and this
 is the contract. The five sibling tools — frame-extractor,
 frame-picker, background-remover, sprite-packer, animation-builder — are
 assumed to exist and to be importable; their libraries are the engine, and
