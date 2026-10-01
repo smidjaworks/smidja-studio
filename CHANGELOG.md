@@ -9,17 +9,45 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- A **process** stage in `sprite-workbench`, between pick and pack: the key
+- `spec/cli-conventions.md`: the shape every `cli.py` keeps — the parser
+  split, the `UsageError` idiom, the five moves of `main` — written down as
+  a spec, with the seven grown CLIs split along it.
+- `asset-workbench`, the ninth tool: the generation lane in a browser. Three
+  pages — prompts, generate, gallery — write the batch with prompt-forge,
+  render it through comfy-batch and keep the good ones, every save writing
+  exactly what the commands would.
+- `prompt-forge`, the eighth tool: expand one anchor sprite prompt into a
+  batch of model-tuned variation prompts with any OpenAI-compatible LLM,
+  written to `prompts/<slug>.json`.
+- `comfy-batch`, the seventh tool: render a batch of prompts through a
+  running ComfyUI and collect the images, with a `manifest.json` tying each
+  file to its prompt and seed.
+- `design/`, the design system the two browser tools share: principles, the
+  token table and a component catalogue, with light and dark reference
+  pages. `spec/preact-conventions.md` writes down the no-build Preact/htm
+  shape both UIs follow.
+- An **edit** stage in `sprite-workbench`, between pick and pack: the key
   of `remove-background` — colour or sampled border, tolerance, soft edge,
   despill, everywhere, border — with every frame's cutout drawn on a
   checkerboard as the knobs turn, and a badge per frame saying which colour
-  went and how much of the frame it took. Save runs background-remover's own
-  `cut_out` into `cutouts/<name>/` and re-aims pack and animate at it; a
-  `cutouts/` folder left by an earlier run counts the way `picked/` does.
-  background-remover joins the workbench's path dependencies.
-- The workbench's sidebar is now a nav list of collapsible groups —
-  workflow (the stage rows), projects, library — in place of divided
-  sections, each group's fold remembered across loads.
+  went and how much of the frame it took. A frame can also be touched up at
+  its own pixels — hand, brushes, an eraser, a magic wand — with an undo
+  history per frame and strokes applying to the checked batch at once. Save
+  runs background-remover's own `cut_out`, hand edits included, into
+  `cutouts/<name>/` and re-aims pack and animate at it; a `cutouts/` folder
+  left by an earlier run counts the way `picked/` does. background-remover
+  joins the workbench's path dependencies.
+- The workbench's page is arranged around project tabs and a horizontal
+  stepper: a tab per project under the title bar, a `+` that starts a new
+  one and a `library` button that swaps the view for the gallery, and a
+  stepper across the top of a project naming the stages, ticking every step
+  that has left something on disk.
+- An **extract** stage at the head of the workbench: pick a video in the
+  page — optionally a start, an end and a frame cap — and it decodes through
+  frame-extractor's own `write_frames` into `frames/<video name>/` beside
+  it, with a progress bar while it runs, then opens the folder as a
+  project. `sprite-workbench capture.mp4` does the same from the command
+  line. frame-extractor joins the workbench's path dependencies.
 - `--repeat` in `animation-builder`: play a frame more than once, with the
   same target grammar `--hold` uses (`3=2`, `4-7=2`, `first=2`, `last=3`) and
   the count meaning total plays. Each copy carries the frame's own duration;

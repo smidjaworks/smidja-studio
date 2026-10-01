@@ -10,8 +10,9 @@ manifests. Projects sit side by side as tabs, and a library collects every
 sheet and animation saved from any of them. `functional.md` describes all
 of this from the user's side; this README is the tour.
 
-It is the one project in this repository that depends on the others. The
-five tools stay standalone; the workbench is a consumer of their libraries,
+It is one of the two projects in this repository that depend on the
+others, asset-workbench being the second. The five tools stay standalone;
+the workbench is a consumer of their libraries,
 mounted on them with uv path dependencies. What it adds is the looking: a
 video turned into frames without leaving the browser, a folder measured
 once and regrouped while you watch, every frame's cutout redrawn as the key
