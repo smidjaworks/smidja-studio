@@ -256,6 +256,7 @@ function App() {
                 ? html`<${SourceStage} state=${studio} onNewProject=${addProject} />`
                 : stage === "pipeline"
                 ? html`<${PipelineStage} selected=${activePipeline} onSelect=${setPipeline}
+                    comfyHost=${settings?.comfy_host}
                     onContinue=${() => setStage(activeId, "prompts")} />`
                 : stage === "prompts"
                 ? html`<${PromptsStage} onChanged=${bump}
