@@ -1,0 +1,118 @@
+# asset-workbench
+
+Generate game assets in the browser. Write a batch of variation prompts with an
+LLM, render them all through ComfyUI, and keep the ones worth keeping — three
+stages on one localhost page, the same work the `prompt-forge` and `comfy-batch`
+command-line tools do, driven by eye.
+
+It is the generation counterpart of `sprite-workbench`: where that one turns a
+video into a sprite sheet, this one turns an idea into a folder of rendered
+assets. Like it, it is a FastAPI app bound to `127.0.0.1` with a vendored
+Preact/htm front end and no build step, and it is the one project here (besides
+`sprite-workbench`) that consumes sibling tools as libraries.
+
+## Setup
+
+```powershell
+cd asset-workbench
+uv sync
+```
+
+You provide the two backends it drives:
+
+- an **OpenAI-compatible LLM** for the prompts (a local `ollama serve`, LM Studio,
+  vLLM, or a cloud endpoint), and
+- a running **ComfyUI** for the rendering.
+
+Both are configured from the page's settings (or by hand in
+`~/.asset-workbench/settings.json`): the ComfyUI host, the LLM base URL / model /
+key, a folder of ComfyUI "Save (API Format)" workflow templates, and the library
+folder that kept images are copied into.
+
+## Usage
+
+```powershell
+# open the workbench with nothing loaded; add a project folder from the page
+uv run asset-workbench
+
+# open straight onto a workspace folder
+uv run asset-workbench my-sprites
+
+# a particular stage, a fixed port, no browser
+uv run asset-workbench my-sprites --stage generate --port 31288 --no-browser
+```
+
+A **project** is a workspace folder: its `prompts.json` and its `renders/` live
+under it, and kept images are copied out to the library.
+
+See [examples/README.md](examples/README.md) for what runs without a browser and
+how the full flow goes.
+
+## The three stages
+
+1. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
+   target model (`qwen` or `h3`), and the LLM writes that many variation prompts.
+   Edit the text, cull the weak ones, and save `prompts.json`.
+2. **Generate** — choose one of your workflow templates and the render knobs
+   (size, seed strategy, images per prompt), and every prompt is queued through
+   ComfyUI, the images arriving as they finish. The workbench finds the prompt,
+   seed, and size nodes in the workflow on its own.
+3. **Gallery** — keep or discard each render, then save the keepers into the
+   library folder with an index that survives the project.
+
+A thin progress bar tracks the two long steps: the one LLM call (an
+indeterminate bar) and the render batch (a real count of finished images).
+
+## Settings
+
+| Setting               | Meaning                                                       |
+|-----------------------|---------------------------------------------------------------|
+| `comfy_host`          | ComfyUI address (default `http://127.0.0.1:8188`)             |
+| `llm_base_url`        | OpenAI-compatible endpoint (default Ollama's)                 |
+| `llm_model`           | the model the endpoint serves                                 |
+| `llm_api_key`         | key for a cloud endpoint; stored, never shown back            |
+| `target_model`        | default formatting rules: `qwen` or `h3`                      |
+| `workflow_dir`        | folder of API-format workflow templates                       |
+| `library_path`        | folder kept images are copied into                            |
+| `default_output_root` | where a project's output lands when unset                     |
+| `open_browser`        | whether a launched workbench opens a tab                      |
+
+The LLM key is kept in `settings.json` only, never returned by the API, so a
+screen-share or a copied response cannot leak it. Prefer setting it, and the rest,
+from the page.
+
+## Output
+
+Under each project folder: `prompts.json` (the saved batch) and `renders/` (the
+rendered images plus `comfy-batch`'s `manifest.json`). Kept images are copied into
+the library folder and indexed in `~/.asset-workbench/library.json`. Projects and
+settings live in `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
+
+## As a library
+
+The stages are plain Python, driven by whatever client you hand them:
+
+```python
+from asset_workbench import Studio
+from prompt_forge import Client
+
+studio = Studio("my-sprites")
+studio.prompts.generate(Client(model="qwen2.5:14b", base_url="http://127.0.0.1:11434/v1"),
+                        anchor="a 2D pixel art sprite of a deer", idea=None, count=8,
+                        target_model="qwen", axes=[], model="qwen2.5:14b",
+                        base_url="http://127.0.0.1:11434/v1", temperature=0.9)
+```
+
+`serve_studio(...)` and `studio_server(...)` start the web app; the latter takes
+`llm_factory` and `comfy_factory` for injecting fake clients, which is how the
+tests run the whole stack with no backend.
+
+## Tests
+
+```powershell
+uv run pytest
+```
+
+Offline: the suite brings the real app up on a picked port but injects a fake LLM
+completer and a fake ComfyUI client, so the three stages, the save flow, and the
+library are exercised end to end with no network, no model, and no ComfyUI.

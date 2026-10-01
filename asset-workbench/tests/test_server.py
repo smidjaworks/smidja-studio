@@ -1,0 +1,66 @@
+from conftest import get_bytes, get_json, post_json
+
+
+def test_settings_are_served_redacted(workbench):
+    data = get_json(workbench.base, "/settings.json")
+    assert data["llm_model"] == "stub-model"
+    assert data["llm_api_key"] == ""  # never echoed
+    assert "llm_api_key_set" in data
+
+
+def test_state_reports_the_open_project(workbench):
+    data = get_json(workbench.base, "/state.json")
+    assert set(data["stages"]) == {"prompts", "generate", "gallery"}
+
+
+def test_the_prompts_stage_generates_and_saves(workbench):
+    status, data = post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    assert status == 200, data
+    assert data["count"] == 8
+
+    status, saved = post_json(workbench.base, "/prompts/save", {})
+    assert status == 200
+    assert (workbench.project / "prompts.json").is_file()
+
+
+def test_the_generate_stage_lists_workflows_and_renders(workbench):
+    listed = get_json(workbench.base, "/generate/workflows")
+    assert listed["workflows"][0]["name"] == "flux.json"
+
+    # Prompts must exist before rendering.
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    status, data = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    assert status == 200, data
+    assert data["count"] == 8
+
+    image_id = data["images"][0]["id"]
+    body, content_type = get_bytes(workbench.base, f"/generate/thumb/{image_id}")
+    assert content_type == "image/jpeg"
+    assert body[:2] == b"\xff\xd8"
+
+
+def test_keeping_images_saves_them_to_the_library(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    ids = [image["id"] for image in rendered["images"][:3]]
+
+    post_json(workbench.base, "/gallery/keep-all", {"ids": ids})
+    status, summary = post_json(workbench.base, "/gallery/save", {})
+    assert status == 200, summary
+    assert summary["saved"] == 3
+
+    library = get_json(workbench.base, "/library.json")
+    assert len(library["entries"]) == 3
+    assert workbench.library.is_dir()  # the library folder was created by the save
+
+
+def test_rendering_without_prompts_is_a_clear_error(workbench):
+    status, data = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    assert status == 400
+    assert "no prompts" in data["error"]
+
+
+def test_an_unknown_route_answers_with_an_error_shape(workbench):
+    status, data = post_json(workbench.base, "/nope", {})
+    assert status == 404
+    assert "error" in data

@@ -1,0 +1,86 @@
+"""The gallery/review stage: keep or discard images, save the kept ones, and
+the library those saves land in."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import Response
+from pydantic import BaseModel
+
+from ...services.gallery_service import GalleryService
+from ...services.saves import SaveFlow
+from ...services.thumbs_cache import ThumbCache
+from ...studio import Studio
+from ..deps import get_gallery, get_save_flow, get_studio, get_thumb_cache
+from ..imaging import image_response, thumb_response
+from ..wire import IdBody
+
+router = APIRouter()
+
+
+class KeepBody(BaseModel):
+    id: str
+    keep: bool = True
+
+
+class KeepAllBody(BaseModel):
+    ids: list[str]
+
+
+# -- review (this session's generated images) --------------------------------
+
+
+@router.post("/gallery/keep")
+def keep(body: KeepBody, studio: Studio = Depends(get_studio)) -> dict:
+    studio.review.keep(body.id, body.keep)
+    return {"kept": studio.review.count}
+
+
+@router.post("/gallery/keep-all")
+def keep_all(body: KeepAllBody, studio: Studio = Depends(get_studio)) -> dict:
+    studio.review.keep_all(body.ids)
+    return {"kept": studio.review.count}
+
+
+@router.post("/gallery/save")
+def save(
+    studio: Studio = Depends(get_studio), flow: SaveFlow = Depends(get_save_flow)
+) -> dict:
+    return flow.keep(studio)
+
+
+# -- the library (kept images across sessions) -------------------------------
+
+
+@router.get("/library.json")
+def library(gallery: GalleryService = Depends(get_gallery)) -> dict:
+    return {"entries": gallery.annotated_entries()}
+
+
+@router.post("/library/remove")
+def remove(body: IdBody, gallery: GalleryService = Depends(get_gallery)) -> dict:
+    gallery.remove(body.id)
+    return {"ok": True}
+
+
+@router.get("/library/thumb/{entry_id}")
+def library_thumb(
+    entry_id: str,
+    w: int = Query(default=320),
+    gallery: GalleryService = Depends(get_gallery),
+    cache: ThumbCache = Depends(get_thumb_cache),
+) -> Response:
+    entry = gallery.entry(entry_id)
+    if entry is None:
+        raise KeyError(entry_id)
+    return thumb_response(entry["file"], entry_id, w, cache)
+
+
+@router.get("/library/image/{entry_id}")
+def library_image(
+    entry_id: str, gallery: GalleryService = Depends(get_gallery)
+) -> Response:
+    entry = gallery.entry(entry_id)
+    if entry is None:
+        raise KeyError(entry_id)
+    return image_response(entry["file"], entry_id)

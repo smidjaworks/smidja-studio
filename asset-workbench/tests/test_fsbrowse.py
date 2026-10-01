@@ -1,0 +1,34 @@
+import pytest
+
+from asset_workbench.services import fsbrowse
+
+
+def test_browse_lists_only_subdirectories_by_default(tmp_path):
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "note.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "flow.json").write_text("{}", encoding="utf-8")
+
+    result = fsbrowse.browse(str(tmp_path))
+
+    kinds = {e["name"]: e["kind"] for e in result["entries"]}
+    assert kinds == {"sub": "dir"}
+    assert result["path"] == str(tmp_path.resolve())
+    assert result["parent"] == str(tmp_path.resolve().parent)
+
+
+def test_browse_includes_files_matching_the_suffix_filter(tmp_path):
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "flow.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "note.txt").write_text("x", encoding="utf-8")
+
+    result = fsbrowse.browse(str(tmp_path), files=(".json",))
+
+    names = {e["name"]: e["kind"] for e in result["entries"]}
+    assert names == {"sub": "dir", "flow.json": "file"}
+    # Folders sort before files.
+    assert result["entries"][0]["name"] == "sub"
+
+
+def test_browse_of_a_missing_directory_is_a_file_not_found(tmp_path):
+    with pytest.raises(FileNotFoundError, match="no such directory"):
+        fsbrowse.browse(str(tmp_path / "ghost"))

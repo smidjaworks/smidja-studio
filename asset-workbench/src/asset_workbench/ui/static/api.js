@@ -1,0 +1,93 @@
+"use strict";
+
+// The wire: how the page talks (JSON in, JSON out, an Error carrying the
+// server's message on a no), and every route the server answers, named by the
+// surface it belongs to so no stage spells a path of its own.
+
+async function failure(response) {
+  const data = await response.json().catch(() => ({}));
+  return new Error(data.error || response.statusText);
+}
+
+export async function getJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw await failure(response);
+  return response.json();
+}
+
+async function post(url, payload, headers = {}) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...headers },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await failure(response);
+  return response;
+}
+
+export async function postJson(url, payload, headers) {
+  return (await post(url, payload, headers)).json();
+}
+
+function watching(progressId) {
+  return progressId ? { "X-Progress-Id": progressId } : {};
+}
+
+function query(params) {
+  const pairs = Object.entries(params)
+    .filter(([, value]) => value != null)
+    .map(([name, value]) => [name, String(value)]);
+  return pairs.length ? "?" + new URLSearchParams(pairs) : "";
+}
+
+// ---- the routes ------------------------------------------------------------
+
+export const state = () => getJson("/state.json");
+export const progress = (id) => getJson("/progress/" + encodeURIComponent(id));
+// pick is "folder" (dirs only) or "workflow" (dirs + .json presets).
+export const browse = (path, pick) => getJson("/browse" + query({ path, pick }));
+
+export const projects = {
+  list: () => getJson("/projects.json"),
+  open: (id) => postJson("/projects/open", { id }),
+  add: (path, outputRoot) => postJson("/projects/add", { path, output_root: outputRoot }),
+  remove: (id) => postJson("/projects/remove", { id }),
+  openPath: (path, outputRoot) =>
+    projects.add(path, outputRoot).then((entry) =>
+      projects.open(entry.id).then((data) => [data, entry.id])
+    ),
+};
+
+export const prompts = {
+  read: () => getJson("/prompts.json"),
+  generate: (body, progressId) => postJson("/prompts/generate", body, watching(progressId)),
+  edit: (rows) => postJson("/prompts/edit", { prompts: rows }),
+  save: () => postJson("/prompts/save", {}),
+};
+
+export const generate = {
+  workflows: () => getJson("/generate/workflows"),
+  importWorkflow: (path) => postJson("/generate/import", { path }),
+  images: () => getJson("/generate/images.json"),
+  queue: (body, progressId) => postJson("/generate/queue", body, watching(progressId)),
+  thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,
+  imageUrl: (id) => `/generate/image/${id}`,
+};
+
+export const gallery = {
+  keep: (id, keep) => postJson("/gallery/keep", { id, keep }),
+  keepAll: (ids) => postJson("/gallery/keep-all", { ids }),
+  save: () => postJson("/gallery/save", {}),
+};
+
+export const library = {
+  list: () => getJson("/library.json"),
+  remove: (id) => postJson("/library/remove", { id }),
+  thumbUrl: (id, w) => `/library/thumb/${id}${query({ w })}`,
+  imageUrl: (id) => `/library/image/${id}`,
+};
+
+export const settings = {
+  read: () => getJson("/settings.json"),
+  update: (patch) => postJson("/settings", patch),
+};

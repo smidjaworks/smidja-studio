@@ -1,0 +1,59 @@
+"""What the routes are given: the services, and the open studio."""
+
+from __future__ import annotations
+
+from fastapi import HTTPException, Request
+
+from ..services.comfy_service import ComfyService
+from ..services.gallery_service import GalleryService
+from ..services.llm_service import LlmService
+from ..services.progress import ProgressBoard
+from ..services.registry import Registry
+from ..services.saves import SaveFlow
+from ..services.settings_service import SettingsService
+from ..services.thumbs_cache import ThumbCache
+from ..studio import Studio
+
+
+def get_registry(request: Request) -> Registry:
+    return request.app.state.registry
+
+
+def get_gallery(request: Request) -> GalleryService:
+    return request.app.state.gallery
+
+
+def get_settings(request: Request) -> SettingsService:
+    return request.app.state.settings
+
+
+def get_save_flow(request: Request) -> SaveFlow:
+    return request.app.state.save_flow
+
+
+def get_thumb_cache(request: Request) -> ThumbCache:
+    return request.app.state.thumb_cache
+
+
+def get_progress_board(request: Request) -> ProgressBoard:
+    return request.app.state.progress
+
+
+def get_llm(request: Request) -> LlmService:
+    return request.app.state.llm
+
+
+def get_comfy(request: Request) -> ComfyService:
+    return request.app.state.comfy
+
+
+def progress_id(request: Request) -> str | None:
+    """The id the page wants this request's progress filed under, if any."""
+    return request.headers.get("x-progress-id")
+
+
+def get_studio(request: Request) -> Studio:
+    studio = request.app.state.registry.active()
+    if studio is None:
+        raise HTTPException(status_code=409, detail="no project open")
+    return studio

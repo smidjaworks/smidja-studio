@@ -1,0 +1,78 @@
+"""The settings behind the routes: reads, validated updates.
+
+One settings.json on disk, answered fresh on every call -- the disk, not
+memory, is the truth, so a file edited by hand is honoured without a restart.
+Secrets (the LLM key) are never echoed anywhere but the settings file itself.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from prompt_forge.system import TARGET_MODELS
+
+from .. import settings
+
+
+class SettingsService:
+    """The workbench's settings, read fresh and written atomically."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    def get(self) -> dict:
+        return settings.load(self.path)
+
+    def library_root(self) -> Path | None:
+        library = self.get()["library_path"]
+        return Path(library) if library else None
+
+    def workflow_dir(self) -> Path | None:
+        directory = self.get()["workflow_dir"]
+        return Path(directory) if directory else None
+
+    def update(self, patch: dict) -> dict:
+        """Fold ``patch`` into the settings and write the result."""
+        current = self.get()
+        updated = dict(current)
+        for key, value in patch.items():
+            if key not in settings.DEFAULTS:
+                raise ValueError(f"unknown setting: {key}")
+            updated[key] = _validated(key, value)
+        settings.save(updated, self.path)
+        return updated
+
+
+def _dir_setting(value, name: str) -> str | None:
+    if value is None or value == "":
+        return None
+    path = Path(value)
+    if path.exists() and not path.is_dir():
+        raise ValueError(f"{name} is not a directory: {value}")
+    return str(path.resolve())
+
+
+def _validated(key: str, value) -> object:
+    if key in ("library_path", "workflow_dir"):
+        return _dir_setting(value, key)
+    if key in ("comfy_host", "llm_base_url"):
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"{key} must be a non-empty URL")
+        return value.strip()
+    if key in ("llm_model", "llm_api_key"):
+        if not isinstance(value, str):
+            raise ValueError(f"{key} must be a string")
+        return value
+    if key == "target_model":
+        if value not in TARGET_MODELS:
+            raise ValueError(f"target_model must be one of {', '.join(sorted(TARGET_MODELS))}")
+        return value
+    if key == "default_output_root":
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("default_output_root must be a non-empty folder name")
+        return value
+    if key == "open_browser":
+        if not isinstance(value, bool):
+            raise ValueError("open_browser must be true or false")
+        return value
+    raise ValueError(f"unknown setting: {key}")
