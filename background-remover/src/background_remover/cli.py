@@ -16,13 +16,7 @@ from .mask import DEFAULT_TOLERANCE
 NOTHING_CLEARED = 0.001
 EVERYTHING_CLEARED = 0.99
 
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="remove-background",
-        description="Erase a flat background colour from an image.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""\
+_EPILOG = """\
 how it decides
   A pixel is background when it matches the colour *and* can be reached from
   the edge of the image without crossing anything that does not. So keying
@@ -45,8 +39,27 @@ examples
   remove-background hero.png "#00ff00" --soft 40 --despill
   remove-background sprites/ white -t 24 -o out/
   remove-background hero.png magenta --everywhere --dry-run
-""",
+"""
+
+
+class UsageError(ValueError):
+    """A misuse the command refuses before it runs: `error: {message}`, exit 2."""
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="remove-background",
+        description="Erase a flat background colour from an image.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_EPILOG,
     )
+    _add_input_arguments(parser)
+    _add_key_arguments(parser)
+    _add_shared_flags(parser)
+    return parser
+
+
+def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("input", type=Path, help="image, or folder of images")
     parser.add_argument(
         "color",
@@ -59,6 +72,9 @@ examples
         type=Path,
         help="output file or folder (default: cutouts/<name>.png)",
     )
+
+
+def _add_key_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-t",
         "--tolerance",
@@ -93,6 +109,9 @@ examples
         default=1,
         help="how many pixels deep to sample the background from (default: 1)",
     )
+
+
+def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--recursive", action="store_true", help="also process images in subfolders"
     )
@@ -107,26 +126,15 @@ examples
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="suppress per-image output"
     )
-    return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    if not args.input.exists():
-        print(f"error: no such file or folder: {args.input}", file=sys.stderr)
-        return 2
-    for name in ("tolerance", "soft"):
-        if getattr(args, name) < 0:
-            print(f"error: --{name} must be >= 0", file=sys.stderr)
-            return 2
-    if args.border < 1:
-        print("error: --border must be >= 1", file=sys.stderr)
-        return 2
-
     try:
+        _validate(args)
         color = parse_color(args.color) if args.color else None
-    except ValueError as exc:
+    except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
@@ -155,6 +163,17 @@ def main(argv: list[str] | None = None) -> int:
     if not args.quiet:
         _summarize(cutouts, batch=batch, dry_run=args.dry_run)
     return 0
+
+
+def _validate(args: argparse.Namespace) -> None:
+    # The input is a file or a folder, so the check names both.
+    if not args.input.exists():
+        raise UsageError(f"no such file or folder: {args.input}")
+    for name in ("tolerance", "soft"):
+        if getattr(args, name) < 0:
+            raise UsageError(f"--{name} must be >= 0")
+    if args.border < 1:
+        raise UsageError("--border must be >= 1")
 
 
 def _describe(cutout: Cutout) -> str:

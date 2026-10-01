@@ -15,8 +15,8 @@ from .server import VIDEO_SUFFIXES, serve_workbench
 
 PROGRESS_INTERVAL_S = 0.25
 
-# A grid of mismatched sizes pads every frame out to the largest one, which
-# can leave most of the sheet empty. Say so, as pack-sprites does.
+# A grid of mismatched sizes pads every frame out to the largest one, which can
+# leave most of the sheet empty. Say so, as pack-sprites does.
 LOW_OCCUPANCY = 0.6
 LOW_OCCUPANCY_MIN_SPRITES = 4
 
@@ -25,13 +25,7 @@ LOW_OCCUPANCY_MIN_SPRITES = 4
 NOTHING_CLEARED = 0.001
 EVERYTHING_CLEARED = 0.99
 
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="sprite-workbench",
-        description="Pick, edit, pack and animate a folder of frames from the browser.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""\
+_EPILOG = """\
 stages
   One page per stage, and the stages hand off to each other:
 
@@ -70,8 +64,28 @@ examples
   sprite-workbench frames/capture -o out --port 31287 --no-browser
   sprite-workbench capture.mp4
   sprite-workbench capture.mp4 --start 12 --end 18 --max-frames 50
-""",
+"""
+
+
+class UsageError(ValueError):
+    """A misuse the command refuses before it runs: `error: {message}`, exit 2."""
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="sprite-workbench",
+        description="Pick, edit, pack and animate a folder of frames from the browser.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_EPILOG,
     )
+    _add_input_arguments(parser)
+    _add_serving_arguments(parser)
+    _add_chain_arguments(parser)
+    _add_video_arguments(parser)
+    return parser
+
+
+def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "input",
         type=Path,
@@ -91,6 +105,9 @@ examples
             "(default: <video folder>/frames/<video name>/)"
         ),
     )
+
+
+def _add_serving_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--stage",
         choices=("pick", "edit", "pack", "animate"),
@@ -110,6 +127,9 @@ examples
         default=None,
         help="do not open a browser (default: the open_browser setting, else yes)",
     )
+
+
+def _add_chain_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-r", "--recursive", action="store_true", help="also read subfolders"
     )
@@ -125,6 +145,9 @@ examples
         action="store_true",
         help="let the stages write over earlier output (a video input's own, non-empty extraction folder too)",
     )
+
+
+def _add_video_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--start",
         type=float,
@@ -143,7 +166,6 @@ examples
         metavar="N",
         help="video input only: stop after extracting this many frames",
     )
-    return parser
 
 
 def _make_progress():
@@ -185,58 +207,29 @@ def _make_extract_progress():
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    is_video = (
-        args.input is not None
-        and args.input.suffix.lower() in VIDEO_SUFFIXES
-        and args.input.is_file()
-    )
-    if args.input is not None and not is_video and not args.input.is_dir():
-        if args.input.suffix.lower() in VIDEO_SUFFIXES:
-            print(f"error: no such file: {args.input}", file=sys.stderr)
-        else:
-            print(f"error: no such directory: {args.input}", file=sys.stderr)
-        return 2
-    if not 0 <= args.port <= 65535:
-        print("error: --port must be between 0 and 65535", file=sys.stderr)
-        return 2
-    if not is_video and (
-        args.start is not None or args.end is not None or args.max_frames is not None
-    ):
-        print(
-            "error: --start/--end/--max-frames require a video input",
-            file=sys.stderr,
-        )
+    is_video = _is_video(args.input)
+    try:
+        _validate(args, is_video)
+    except ValueError as exc:  # UsageError is one
+        print(f"error: {exc}", file=sys.stderr)
         return 2
 
     # A flag beats the settings, and the settings beat the built-in: the
     # command stays right even for a user whose workbench is configured
     # differently, without retyping what they have already chosen.
     saved = settings.load(settings.default_path())
-    folder = args.input
     output_root = args.output or Path(saved["default_output_root"])
+
+    folder = args.input
     if is_video:
-        extract_dir = args.output or (args.input.parent / "frames" / args.input.stem)
-        if not args.force and extract_dir.is_dir() and any(extract_dir.iterdir()):
-            print(
-                f"error: {extract_dir} is not empty; pass --force to write "
-                "into it anyway",
-                file=sys.stderr,
-            )
-            return 2
         try:
-            write_frames(
-                args.input,
-                extract_dir,
-                start=args.start,
-                end=args.end,
-                max_frames=args.max_frames,
-                on_progress=_make_extract_progress(),
-            )
+            folder = _extract_video(args)
+        except ValueError as exc:  # the non-empty folder it refuses to write into
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         except Exception as exc:  # noqa: BLE001 - surface any decode failure plainly
             print(f"\rerror: {exc}", file=sys.stderr)
             return 1
-        folder = extract_dir
-        output_root = args.output or Path(saved["default_output_root"])
 
     workbench = None
     if folder is not None:
@@ -269,73 +262,123 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _is_video(path: Path | None) -> bool:
+    return (
+        path is not None
+        and path.suffix.lower() in VIDEO_SUFFIXES
+        and path.is_file()
+    )
+
+
+def _validate(args: argparse.Namespace, is_video: bool) -> None:
+    # The one path check here is three-shaped -- a video suffix that is not a
+    # file, a folder that is not there, no input at all -- so it stays inline
+    # rather than taking the _require_directory shape the chain tools use.
+    if args.input is not None and not is_video and not args.input.is_dir():
+        if args.input.suffix.lower() in VIDEO_SUFFIXES:
+            raise UsageError(f"no such file: {args.input}")
+        raise UsageError(f"no such directory: {args.input}")
+    if not 0 <= args.port <= 65535:
+        raise UsageError("--port must be between 0 and 65535")
+    if not is_video and (
+        args.start is not None or args.end is not None or args.max_frames is not None
+    ):
+        raise UsageError("--start/--end/--max-frames require a video input")
+
+
+def _refuse_dirty_dir(output: Path, *, force: bool) -> None:
+    if not force and output.is_dir() and any(output.iterdir()):
+        raise UsageError(
+            f"{output} is not empty; pass --force to write into it anyway"
+        )
+
+
+def _extract_video(args: argparse.Namespace) -> Path:
+    """Stage zero: pull the video's frames out and hand back the folder."""
+    extract_dir = args.output or (args.input.parent / "frames" / args.input.stem)
+    _refuse_dirty_dir(extract_dir, force=args.force)
+    write_frames(
+        args.input,
+        extract_dir,
+        start=args.start,
+        end=args.end,
+        max_frames=args.max_frames,
+        on_progress=_make_extract_progress(),
+    )
+    return extract_dir
+
+
 def _report(stage: str, manifest: dict, output: Path, extra: dict) -> None:
     """Say what each save wrote, in the words its own tool would use."""
-    if stage == "pick":
-        picked = manifest["frames_picked"]
-        found = manifest["source"]["frames_found"]
-        of_total = f" of {found}" if found else ""
-        print(f"\r{picked}{of_total} frames", file=sys.stderr)
-        print(f"written to {output}", file=sys.stderr)
-        return
+    _REPORTERS[stage](manifest, output, extra)
 
-    if stage == "edit":
-        by_hand = f", {manifest['edited']} edited by hand" if manifest.get("edited") else ""
+
+def _report_pick(manifest: dict, output: Path, extra: dict) -> None:
+    picked = manifest["frames_picked"]
+    found = manifest["source"]["frames_found"]
+    of_total = f" of {found}" if found else ""
+    print(f"\r{picked}{of_total} frames", file=sys.stderr)
+    print(f"written to {output}", file=sys.stderr)
+
+
+def _report_edit(manifest: dict, output: Path, extra: dict) -> None:
+    by_hand = f", {manifest['edited']} edited by hand" if manifest.get("edited") else ""
+    print(
+        f"\r{manifest['images']} images, {manifest['keyed']} keyed{by_hand}, "
+        f"{manifest['cleared'] * 100:.0f}% cleared overall",
+        file=sys.stderr,
+    )
+    print(f"written to {output}", file=sys.stderr)
+    # The advice is about the key, so only keyed frames are consulted.
+    shares = [c["cleared"] for c in manifest["cutouts"] if c["keyed"]]
+    if shares and max(shares) < NOTHING_CLEARED:
         print(
-            f"\r{manifest['images']} images, {manifest['keyed']} keyed{by_hand}, "
-            f"{manifest['cleared'] * 100:.0f}% cleared overall",
+            "\nnote: almost nothing matched. Check the colour, or raise "
+            "tolerance if\n      the background is not perfectly flat.",
             file=sys.stderr,
         )
-        print(f"written to {output}", file=sys.stderr)
-        # The advice is about the key, so only keyed frames are consulted.
-        shares = [c["cleared"] for c in manifest["cutouts"] if c["keyed"]]
-        if shares and max(shares) < NOTHING_CLEARED:
-            print(
-                "\nnote: almost nothing matched. Check the colour, or raise "
-                "tolerance if\n      the background is not perfectly flat.",
-                file=sys.stderr,
-            )
-        elif shares and min(shares) > EVERYTHING_CLEARED:
-            print(
-                "\nnote: almost everything matched, so the subject went with the\n"
-                "      background. Lower tolerance.",
-                file=sys.stderr,
-            )
-        return
-
-    if stage == "pack":
-        sheet = manifest["sheet"]
-        count = manifest["source"]["count"]
-        used = f"{manifest['occupancy'] * 100:.0f}% used"
-        if sheet["layout"] == "grid":
-            cell = sheet["cell"]
-            shape = (
-                f"grid, {sheet['columns']}x{sheet['rows']} of "
-                f"{cell['width']}x{cell['height']} cells"
-            )
-        else:
-            shape = "packed"
+    elif shares and min(shares) > EVERYTHING_CLEARED:
         print(
-            f"\r{count} sprites packed into {sheet['width']}x{sheet['height']} "
-            f"({shape}, {used})",
+            "\nnote: almost everything matched, so the subject went with the\n"
+            "      background. Lower tolerance.",
             file=sys.stderr,
         )
-        print(f"written to {output} and {output.with_suffix('.json')}", file=sys.stderr)
-        _report_library(extra)
-        if (
-            sheet["layout"] == "grid"
-            and count >= LOW_OCCUPANCY_MIN_SPRITES
-            and manifest["occupancy"] < LOW_OCCUPANCY
-        ):
-            print(
-                "\nnote: most of this sheet is empty. A grid is sized by its cells, "
-                "and\n      every frame claims a whole one whether it fills it or "
-                "not. Packing by size\n      instead would use the space: try the "
-                "packed layout, with trim on.",
-                file=sys.stderr,
-            )
-        return
 
+
+def _report_pack(manifest: dict, output: Path, extra: dict) -> None:
+    sheet = manifest["sheet"]
+    count = manifest["source"]["count"]
+    used = f"{manifest['occupancy'] * 100:.0f}% used"
+    if sheet["layout"] == "grid":
+        cell = sheet["cell"]
+        shape = (
+            f"grid, {sheet['columns']}x{sheet['rows']} of "
+            f"{cell['width']}x{cell['height']} cells"
+        )
+    else:
+        shape = "packed"
+    print(
+        f"\r{count} sprites packed into {sheet['width']}x{sheet['height']} "
+        f"({shape}, {used})",
+        file=sys.stderr,
+    )
+    print(f"written to {output} and {output.with_suffix('.json')}", file=sys.stderr)
+    _report_library(extra)
+    if (
+        sheet["layout"] == "grid"
+        and count >= LOW_OCCUPANCY_MIN_SPRITES
+        and manifest["occupancy"] < LOW_OCCUPANCY
+    ):
+        print(
+            "\nnote: most of this sheet is empty. A grid is sized by its cells, "
+            "and\n      every frame claims a whole one whether it fills it or "
+            "not. Packing by size\n      instead would use the space: try the "
+            "packed layout, with trim on.",
+            file=sys.stderr,
+        )
+
+
+def _report_animate(manifest: dict, output: Path, extra: dict) -> None:
     animation = manifest["animation"]
     repeat = "loops forever" if animation["loop"] == 0 else f"loops {animation['loop']}x"
     print(
@@ -358,6 +401,14 @@ def _report(stage: str, manifest: dict, output: Path, extra: dict) -> None:
             f"        build-animation <folder> --format webp",
             file=sys.stderr,
         )
+
+
+_REPORTERS = {
+    "pick": _report_pick,
+    "edit": _report_edit,
+    "pack": _report_pack,
+    "animate": _report_animate,
+}
 
 
 def _report_library(extra: dict) -> None:

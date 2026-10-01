@@ -13,13 +13,7 @@ from .variations import generate_variations, write_prompts
 
 _SLUG = re.compile(r"[^a-z0-9]+")
 
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="forge-prompts",
-        description="Expand one sprite prompt into a batch of variation prompts with an LLM.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""\
+_EPILOG = """\
 the model
   forge-prompts talks to any OpenAI-compatible chat endpoint. Point --base-url at
   a local server (Ollama's http://127.0.0.1:11434/v1 is the default, LM Studio and
@@ -45,8 +39,28 @@ examples
   forge-prompts "@idea.txt" -n 12 --model qwen2.5:14b
   forge-prompts "a knight" --idea "a knight" --target-model h3 --dry-run
   forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json
-""",
+"""
+
+
+class UsageError(ValueError):
+    """A misuse the command refuses before it runs: `error: {message}`, exit 2."""
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="forge-prompts",
+        description="Expand one sprite prompt into a batch of variation prompts with an LLM.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_EPILOG,
     )
+    _add_input_arguments(parser)
+    _add_variation_arguments(parser)
+    _add_model_arguments(parser)
+    _add_shared_flags(parser)
+    return parser
+
+
+def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "anchor",
         nargs="?",
@@ -56,6 +70,9 @@ examples
         "--idea",
         help="a rough idea to build an anchor from first (or @path)",
     )
+
+
+def _add_variation_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-n",
         "--count",
@@ -77,6 +94,9 @@ examples
         default="qwen",
         help="which model's formatting rules to follow (default: qwen)",
     )
+
+
+def _add_model_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--model", default="", help="the model name the endpoint serves")
     parser.add_argument(
         "--base-url",
@@ -93,6 +113,9 @@ examples
         default=DEFAULT_TEMPERATURE,
         help=f"sampling temperature (default: {DEFAULT_TEMPERATURE})",
     )
+
+
+def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-o",
         "--output",
@@ -110,7 +133,6 @@ examples
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="suppress the summary"
     )
-    return parser
 
 
 def _read_arg(value: str | None) -> str | None:
@@ -137,28 +159,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    if not anchor and not idea:
-        print("error: give an anchor prompt or --idea", file=sys.stderr)
-        return 2
-    if args.count < 1:
-        print("error: --count must be at least 1", file=sys.stderr)
-        return 2
-    if args.temperature < 0:
-        print("error: --temperature must be >= 0", file=sys.stderr)
-        return 2
-    if not args.dry_run and not args.model:
-        print(
-            "error: --model is required (or pass --dry-run to preview the request)",
-            file=sys.stderr,
-        )
-        return 2
-
-    output = args.output or Path("prompts") / f"{_slug(anchor or idea or '')}.json"
-    if not args.dry_run and not args.force and output.exists():
-        print(
-            f"error: {output} already exists; pass --force to overwrite it",
-            file=sys.stderr,
-        )
+    try:
+        _validate(args, anchor, idea)
+        output = args.output or Path("prompts") / f"{_slug(anchor or idea or '')}.json"
+        _refuse_existing(output, dry_run=args.dry_run, force=args.force)
+    except ValueError as exc:  # UsageError is one
+        print(f"error: {exc}", file=sys.stderr)
         return 2
 
     client = None
@@ -193,6 +199,24 @@ def main(argv: list[str] | None = None) -> int:
     if not args.quiet:
         _summarize(manifest, output, dry_run=args.dry_run)
     return 0
+
+
+def _validate(args: argparse.Namespace, anchor: str | None, idea: str | None) -> None:
+    if not anchor and not idea:
+        raise UsageError("give an anchor prompt or --idea")
+    if args.count < 1:
+        raise UsageError("--count must be at least 1")
+    if args.temperature < 0:
+        raise UsageError("--temperature must be >= 0")
+    if not args.dry_run and not args.model:
+        raise UsageError(
+            "--model is required (or pass --dry-run to preview the request)"
+        )
+
+
+def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
+    if not dry_run and not force and output.exists():
+        raise UsageError(f"{output} already exists; pass --force to overwrite it")
 
 
 def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:

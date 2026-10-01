@@ -12,7 +12,7 @@ from pathlib import Path
 from .batch import run_batch
 from .client import ComfyClient
 from .seeds import SCOPES, STRATEGIES
-from .workflow import auto_map, load_workflow
+from .workflow import NodeMap, auto_map, load_workflow
 
 PROGRESS_INTERVAL_S = 0.25
 DEFAULT_HOST = "http://127.0.0.1:8188"
@@ -20,13 +20,7 @@ DEFAULT_HOST = "http://127.0.0.1:8188"
 _SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
 _NODE_MAP_KEYS = ("positive", "negative", "seed", "latent", "sampler")
 
-
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="batch-comfy",
-        description="Render a batch of prompts through ComfyUI and collect the images.",
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""\
+_EPILOG = """\
 the workflow
   --workflow takes a graph exported from ComfyUI with Save (API Format) -- the
   flat node map, not the plain Save. batch-comfy finds the sampler, the positive
@@ -51,8 +45,27 @@ examples
   batch-comfy prompts/deer.json --workflow sdxl.json --size 768x768 --images-per-prompt 4
   batch-comfy --workflow flux.json --prompt "a red potion" --prompt "a blue potion"
   batch-comfy prompts/deer.json --workflow flux.json --dry-run
-""",
+"""
+
+
+class UsageError(ValueError):
+    """A misuse the command refuses before it runs: `error: {message}`, exit 2."""
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="batch-comfy",
+        description="Render a batch of prompts through ComfyUI and collect the images.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_EPILOG,
     )
+    _add_input_arguments(parser)
+    _add_batch_arguments(parser)
+    _add_shared_flags(parser)
+    return parser
+
+
+def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "prompts_file",
         nargs="?",
@@ -73,6 +86,9 @@ examples
         metavar="TEXT",
         help="a prompt to render (repeatable); an alternative to a prompts file",
     )
+
+
+def _add_batch_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--host", default=DEFAULT_HOST, help=f"ComfyUI address (default: {DEFAULT_HOST})"
     )
@@ -100,6 +116,9 @@ examples
         "--node-map",
         help="pin nodes, e.g. positive=6,seed=3,latent=5",
     )
+
+
+def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "-o",
         "--output",
@@ -118,7 +137,6 @@ examples
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="suppress progress output"
     )
-    return parser
 
 
 def parse_size(value: str) -> tuple[int, int]:
@@ -183,36 +201,12 @@ def _make_progress(quiet: bool):
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
-    if not args.workflow.is_file():
-        print(f"error: no such workflow file: {args.workflow}", file=sys.stderr)
-        return 2
-    if args.images_per_prompt < 1:
-        print("error: --images-per-prompt must be at least 1", file=sys.stderr)
-        return 2
-
     try:
-        graph = load_workflow(args.workflow)
-        overrides = parse_node_map(args.node_map) if args.node_map else None
-        node_map = auto_map(graph, overrides)
-        size = parse_size(args.size) if args.size else None
-        if args.prompts_file is not None:
-            if not args.prompts_file.is_file():
-                raise ValueError(f"no such prompts file: {args.prompts_file}")
-            prompts = load_prompts(args.prompts_file)
-        elif args.inline_prompts:
-            prompts = list(args.inline_prompts)
-        else:
-            raise ValueError("give a prompts file or one or more --prompt")
-    except ValueError as exc:
+        graph, node_map, overrides, size, prompts = _prepare(args)
+        manifest_path = args.output / "manifest.json"
+        _refuse_existing(manifest_path, dry_run=args.dry_run, force=args.force)
+    except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
-        return 2
-
-    manifest_path = args.output / "manifest.json"
-    if not args.dry_run and not args.force and manifest_path.exists():
-        print(
-            f"error: {manifest_path} already exists; pass --force to overwrite it",
-            file=sys.stderr,
-        )
         return 2
 
     client = None if args.dry_run else ComfyClient(args.host)
@@ -242,6 +236,35 @@ def main(argv: list[str] | None = None) -> int:
     if not args.quiet:
         _summarize(manifest, args.output, prompts=prompts, dry_run=args.dry_run)
     return 0
+
+
+def _prepare(
+    args: argparse.Namespace,
+) -> tuple[dict, NodeMap, dict[str, str] | None, tuple[int, int] | None, list[str]]:
+    """Load the workflow and the prompts, and refuse what cannot run."""
+    if not args.workflow.is_file():
+        raise UsageError(f"no such workflow file: {args.workflow}")
+    if args.images_per_prompt < 1:
+        raise UsageError("--images-per-prompt must be at least 1")
+
+    graph = load_workflow(args.workflow)
+    overrides = parse_node_map(args.node_map) if args.node_map else None
+    node_map = auto_map(graph, overrides)
+    size = parse_size(args.size) if args.size else None
+    if args.prompts_file is not None:
+        if not args.prompts_file.is_file():
+            raise ValueError(f"no such prompts file: {args.prompts_file}")
+        prompts = load_prompts(args.prompts_file)
+    elif args.inline_prompts:
+        prompts = list(args.inline_prompts)
+    else:
+        raise ValueError("give a prompts file or one or more --prompt")
+    return graph, node_map, overrides, size, prompts
+
+
+def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
+    if not dry_run and not force and output.exists():
+        raise UsageError(f"{output} already exists; pass --force to overwrite it")
 
 
 def _summarize(manifest: dict, output: Path, *, prompts: list[str], dry_run: bool) -> None:
