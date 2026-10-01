@@ -114,6 +114,33 @@ leaving the folder you are working in, so the whole chain happens in one place.
 Every stage takes `--dry-run`, which reports what it would do and writes
 nothing — worth using first, since a minute of 60 fps footage is 3600 PNGs.
 
+## Generating assets
+
+The chain above starts from footage you already have. A second, parallel lane
+starts from an idea and *generates* the assets: an LLM writes a batch of variation
+prompts, and ComfyUI renders them.
+
+```
+idea
+    |  prompt-forge      one anchor -> N model-tuned variation prompts (LLM)
+    v
+prompts.json
+    |  comfy-batch       render every prompt through ComfyUI
+    v
+renders/  images + manifest.json
+```
+
+| folder                                         | command          |                                                              |
+| ---------------------------------------------- | ---------------- | ------------------------------------------------------------ |
+| [`prompt-forge`](prompt-forge/README.md)       | `forge-prompts`  | expand one sprite prompt into a batch of variation prompts with an LLM |
+| [`comfy-batch`](comfy-batch/README.md)         | `batch-comfy`    | render a batch of prompts through ComfyUI and collect the images |
+| [`asset-workbench`](asset-workbench/README.md) | `asset-workbench`| write prompts, render them, and keep the best — the two above in a browser |
+
+`asset-workbench` is to this lane what `sprite-workbench` is to the chain: the
+same work with the results on screen. A `prompts.json` or `renders/` folder is
+handed between the two command-line tools by file, and both lanes meet where a
+generated image can be fed into `background-remover` and on to a sheet.
+
 ## Layout
 
 Each tool is an independent [uv](https://docs.astral.sh/uv/) project with its own
@@ -128,12 +155,16 @@ frame-extractor/        av, pillow
 frame-picker/           numpy, pillow
 sprite-packer/          pillow
 sprite-workbench/       frame-picker, background-remover, sprite-packer, animation-builder (path deps)
+prompt-forge/           openai
+comfy-batch/            websocket-client
+asset-workbench/        fastapi, uvicorn, pydantic, pillow, prompt-forge, comfy-batch (path deps)
 samples/                a clip to try the chain on
 ```
 
 Nothing is installed globally. `uv run` builds the environment on first use.
-The five chain tools stay standalone; `sprite-workbench` is the one project
-allowed to depend on the others, and only on those four.
+The chain and generation tools stay standalone; `sprite-workbench` and
+`asset-workbench` are the two projects allowed to depend on siblings, each only
+on the tools it drives.
 
 ## Requirements
 
