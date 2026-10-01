@@ -1,0 +1,228 @@
+"""Command line entry point."""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+from .client import DEFAULT_BASE_URL, DEFAULT_TEMPERATURE, Client
+from .system import TARGET_MODELS
+from .variations import generate_variations, write_prompts
+
+_SLUG = re.compile(r"[^a-z0-9]+")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="forge-prompts",
+        description="Expand one sprite prompt into a batch of variation prompts with an LLM.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""\
+the model
+  forge-prompts talks to any OpenAI-compatible chat endpoint. Point --base-url at
+  a local server (Ollama's http://127.0.0.1:11434/v1 is the default, LM Studio and
+  vLLM expose the same shape) or at a cloud service, and name the --model. A cloud
+  key comes from --api-key or the OPENAI_API_KEY environment variable; local
+  servers ignore it.
+
+target models
+  --target-model chooses which formatting rules every prompt follows:
+    qwen  (default)  1-3 sentence prompts for the local Qwen image family
+    h3               structured video+audio documents for MiniMax H3
+
+input
+  Give an anchor prompt to vary, or --idea for a rough idea to build an anchor
+  from first. Either one accepts @path to read the text from a file.
+
+dry run
+  --dry-run assembles the request and reports what it would send -- the model,
+  the message sizes, a preview -- without calling the model or writing anything.
+
+examples
+  forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background"
+  forge-prompts "@idea.txt" -n 12 --model qwen2.5:14b
+  forge-prompts "a knight" --idea "a knight" --target-model h3 --dry-run
+  forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json
+""",
+    )
+    parser.add_argument(
+        "anchor",
+        nargs="?",
+        help="anchor prompt to vary (or @path to read it from a file)",
+    )
+    parser.add_argument(
+        "--idea",
+        help="a rough idea to build an anchor from first (or @path)",
+    )
+    parser.add_argument(
+        "-n",
+        "--count",
+        type=int,
+        default=8,
+        help="how many variation prompts to produce (default: 8)",
+    )
+    parser.add_argument(
+        "--axis",
+        dest="axes",
+        action="append",
+        default=[],
+        metavar="AXIS",
+        help="prioritise a variation axis (repeatable), e.g. --axis element",
+    )
+    parser.add_argument(
+        "--target-model",
+        choices=sorted(TARGET_MODELS),
+        default="qwen",
+        help="which model's formatting rules to follow (default: qwen)",
+    )
+    parser.add_argument("--model", default="", help="the model name the endpoint serves")
+    parser.add_argument(
+        "--base-url",
+        default=DEFAULT_BASE_URL,
+        help=f"OpenAI-compatible endpoint (default: {DEFAULT_BASE_URL})",
+    )
+    parser.add_argument(
+        "--api-key",
+        help="API key (default: the OPENAI_API_KEY env var, else none for local)",
+    )
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        default=DEFAULT_TEMPERATURE,
+        help=f"sampling temperature (default: {DEFAULT_TEMPERATURE})",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help="output file (default: prompts/<slug>.json)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="report the request it would send without calling the model or writing",
+    )
+    parser.add_argument(
+        "--force", action="store_true", help="overwrite an existing output file"
+    )
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="suppress the summary"
+    )
+    return parser
+
+
+def _read_arg(value: str | None) -> str | None:
+    """Resolve an argument that may be ``@path``; raise on a bad path."""
+    if value is None:
+        return None
+    if value.startswith("@"):
+        return Path(value[1:]).read_text(encoding="utf-8").strip()
+    return value
+
+
+def _slug(text: str) -> str:
+    words = _SLUG.sub("-", text.lower()).strip("-").split("-")
+    return "-".join(w for w in words if w)[:40] or "prompts"
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    try:
+        anchor = _read_arg(args.anchor)
+        idea = _read_arg(args.idea)
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    if not anchor and not idea:
+        print("error: give an anchor prompt or --idea", file=sys.stderr)
+        return 2
+    if args.count < 1:
+        print("error: --count must be at least 1", file=sys.stderr)
+        return 2
+    if args.temperature < 0:
+        print("error: --temperature must be >= 0", file=sys.stderr)
+        return 2
+    if not args.dry_run and not args.model:
+        print(
+            "error: --model is required (or pass --dry-run to preview the request)",
+            file=sys.stderr,
+        )
+        return 2
+
+    output = args.output or Path("prompts") / f"{_slug(anchor or idea or '')}.json"
+    if not args.dry_run and not args.force and output.exists():
+        print(
+            f"error: {output} already exists; pass --force to overwrite it",
+            file=sys.stderr,
+        )
+        return 2
+
+    client = None
+    if not args.dry_run:
+        client = Client(
+            model=args.model,
+            base_url=args.base_url,
+            api_key=args.api_key,
+            temperature=args.temperature,
+        )
+
+    try:
+        manifest = generate_variations(
+            anchor=anchor,
+            idea=idea,
+            count=args.count,
+            target_model=args.target_model,
+            axes=tuple(args.axes),
+            model=args.model,
+            base_url=args.base_url,
+            temperature=args.temperature,
+            client=client,
+            dry_run=args.dry_run,
+        )
+    except Exception as exc:  # noqa: BLE001 - surface any model or parse failure plainly
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+    if not args.dry_run:
+        write_prompts(manifest, output)
+
+    if not args.quiet:
+        _summarize(manifest, output, dry_run=args.dry_run)
+    return 0
+
+
+def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
+    settings = manifest["settings"]
+    target = settings["target_model"]
+
+    if dry_run:
+        planned = manifest["planned_request"]
+        model = planned["model"] or "(unset)"
+        print(
+            f"would ask {model} at {planned['base_url']} for "
+            f"{settings['count']} {target} variation prompts "
+            f"({planned['system_chars']} chars of system prompt)",
+            file=sys.stderr,
+        )
+        print("dry run: nothing written", file=sys.stderr)
+        return
+
+    count = manifest["count"]
+    print(f"{count} {target} variation prompts", file=sys.stderr)
+    print(f"written to {output}", file=sys.stderr)
+
+    asked = settings["count"]
+    if count < asked:
+        print(
+            f"\nnote: asked for {asked} but the model returned {count}. Try again, "
+            f"raise --temperature, or\n      ask a stronger --model for the full set.",
+            file=sys.stderr,
+        )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs the commands in examples/README.md, writing to examples/out/.
+# The dry-run commands need no model. The commented live command needs a local
+# model serving an OpenAI-compatible endpoint (e.g. `ollama serve`).
+# From the project folder:  bash examples/run.sh
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+step() {
+    printf '\n\033[36m--- %s\033[0m\n' "$1"
+}
+
+step "1  what would it send? (no model needed)"
+uv run forge-prompts "@examples/input/anchor.txt" --dry-run
+
+step "2  a different target model and count (still a dry run)"
+uv run forge-prompts "@examples/input/anchor.txt" -n 12 --target-model h3 --dry-run
+
+# step "3  the real thing (needs a local model)"
+# uv run forge-prompts "@examples/input/anchor.txt" --model qwen2.5:14b -o examples/out/deer.json --force

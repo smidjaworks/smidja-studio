@@ -1,0 +1,133 @@
+# prompt-forge
+
+Expand one game-asset prompt into a batch of distinct, model-tuned variation
+prompts, using any OpenAI-compatible LLM. Give it an anchor — "a 2D pixel art
+sprite of a deer, side view, flat white background" — and it returns eight
+variations (a fawn, an elder stag, a winter coat, a moss deer, a spirit form, and
+so on), each a complete prompt ready to paste into a generator.
+
+It is the runnable counterpart of the repo's `sprite-prompt-variations` skill: the
+same axis catalogue and method, but driven by a local or cloud model so it fits in
+a pipeline. The batch it writes (`prompts.json`) is exactly what `comfy-batch`
+reads to render each variation, and what `asset-workbench` drives from the browser.
+
+## Setup
+
+```powershell
+cd prompt-forge
+uv sync
+```
+
+The model is whatever OpenAI-compatible endpoint you point it at. For a local
+[Ollama](https://ollama.com) that is nothing more than `ollama serve` and a pulled
+model; LM Studio and vLLM expose the same API shape. A cloud endpoint works too —
+pass `--base-url` and `--api-key` (or set `OPENAI_API_KEY`).
+
+## Usage
+
+```powershell
+# preview the request without calling the model or writing anything
+uv run forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background" --dry-run
+
+# the real thing, against a local Ollama model
+uv run forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background" --model qwen2.5:14b
+
+# a rough idea instead of a finished prompt, read from a file, twelve of them
+uv run forge-prompts --idea "@idea.txt" -n 12 --model qwen2.5:14b
+
+# prioritise particular axes, and choose the output file
+uv run forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json --model qwen2.5:14b
+```
+
+The anchor (or `--idea`) accepts `@path` to read the text from a file, which keeps
+a long prompt out of the shell.
+
+See [examples/README.md](examples/README.md) for a full worked run and its output.
+
+## How it decides
+
+- **It splits the anchor** into *locked* parts (artifact type, framing, background,
+  lighting, the style clause) copied verbatim into every variation, and the
+  *variable* subject, which is what each variation rewrites — so the set reads as
+  one game's assets.
+- **It spreads across axes.** A batch of eight touches at least five different axes
+  from the catalogue (size, anatomy, season, biome, element, material, rarity,
+  gear, undead, …), preferring changes that alter the silhouette over colour swaps,
+  and ordering them from grounded to fantastical.
+- **It formats to the target model.** `--target-model qwen` (the default) produces
+  1–3 sentence prompts under the Qwen image family's rules — right clause order,
+  no negation, tag-spam stripped. `--target-model h3` produces the structured
+  video+audio documents MiniMax H3 expects. Both contracts are embedded, so the
+  tool needs no access to the repo's skills at runtime. (Those skills remain the
+  source of truth; the embedded copies can be re-synced if they drift.)
+
+## Options
+
+| Option              | Meaning                                                             |
+|---------------------|---------------------------------------------------------------------|
+| `anchor`            | anchor prompt to vary (or `@path` to read it from a file)           |
+| `--idea`            | a rough idea to build an anchor from first (or `@path`)             |
+| `-n`, `--count`     | how many variation prompts to produce (default: 8)                  |
+| `--axis`            | prioritise a variation axis; repeatable                             |
+| `--target-model`    | formatting rules to follow: `qwen` (default) or `h3`               |
+| `--model`           | the model name the endpoint serves (required unless `--dry-run`)    |
+| `--base-url`        | OpenAI-compatible endpoint (default: `http://127.0.0.1:11434/v1`)   |
+| `--api-key`         | API key (default: the `OPENAI_API_KEY` env var, else none)          |
+| `--temperature`     | sampling temperature (default: 0.9)                                 |
+| `-o`, `--output`    | output file (default: `prompts/<slug>.json`)                        |
+| `--dry-run`         | report the request without calling the model or writing             |
+| `--force`           | overwrite an existing output file                                   |
+| `-q`, `--quiet`     | suppress the summary                                                 |
+
+Exit codes: `2` for a bad argument, a missing input file, or refusing to
+overwrite; `1` when the model call or parse failed; `0` on success.
+
+## Output
+
+One file, `prompts.json` (the manifest), recording the source anchor, the
+settings, and one entry per prompt:
+
+```json
+{
+  "source": { "anchor": "a 2D pixel art sprite of a deer...", "idea": null },
+  "settings": {
+    "model": "qwen2.5:14b", "base_url": "http://127.0.0.1:11434/v1",
+    "temperature": 0.9, "count": 8, "axes": [], "target_model": "qwen"
+  },
+  "generated_at": "2026-09-30T00:00:00+00:00",
+  "count": 8,
+  "prompts": [
+    { "index": 0, "label": "Fawn — young, small",
+      "prompt": "A 2D pixel art game sprite of a small spotted fawn ...",
+      "axes": ["size and age"] }
+  ]
+}
+```
+
+A `--dry-run` returns the same shape with an empty `prompts` list and a
+`planned_request` block (the model, the message sizes, a preview of the user turn)
+instead — enough to see what would be sent, nothing written.
+
+## As a library
+
+```python
+from prompt_forge import Client, generate_variations, write_prompts
+
+client = Client(model="qwen2.5:14b", base_url="http://127.0.0.1:11434/v1")
+manifest = generate_variations(anchor="a 2D pixel art sprite of a deer", client=client)
+write_prompts(manifest, "prompts/deer.json")
+```
+
+Any object with a `complete(messages) -> str` method can stand in for `Client`,
+which is how the tests run without a model. `generate_variations(..., dry_run=True)`
+builds the request and manifest without calling anything.
+
+## Tests
+
+```powershell
+uv run pytest
+```
+
+The suite is offline: a stub OpenAI-compatible server (stdlib `http.server`) stands
+in for the model, and a fake client covers the library, so no real backend or
+network is needed.

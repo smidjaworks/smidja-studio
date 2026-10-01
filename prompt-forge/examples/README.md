@@ -1,0 +1,65 @@
+# prompt-forge examples
+
+`input/anchor.txt` is one finished Qwen sprite prompt — a deer with branching
+antlers, side view, flat white background — the anchor the examples fan out from.
+
+The examples below are **dry runs**, so they need no model: they show what
+prompt-forge would send. To generate real variations, uncomment the last command
+in `run.ps1` / `run.sh` and point `--model` at a local endpoint (e.g. `ollama
+serve` with a pulled model); its output would land in `examples/out/`, which is
+not tracked.
+
+Run them:
+
+```powershell
+pwsh examples/run.ps1
+```
+
+or, from bash:
+
+```bash
+bash examples/run.sh
+```
+
+## 1. What would it send?
+
+```powershell
+uv run forge-prompts "@examples/input/anchor.txt" --dry-run
+```
+
+```
+would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10366 chars of system prompt)
+dry run: nothing written
+```
+
+A dry run assembles the whole request — the embedded method, the axis catalogue,
+and the Qwen output contract add up to that system prompt — without calling a
+model or writing a file. `(unset)` is the model name, which a dry run does not
+require; a real run needs `--model`.
+
+## 2. A different target model and count
+
+```powershell
+uv run forge-prompts "@examples/input/anchor.txt" -n 12 --target-model h3 --dry-run
+```
+
+```
+would ask (unset) at http://127.0.0.1:11434/v1 for 12 h3 variation prompts (10335 chars of system prompt)
+dry run: nothing written
+```
+
+`--target-model h3` swaps the Qwen contract for MiniMax H3's structured
+video+audio format, so every variation would come back as an H3 document rather
+than a one-line image prompt. The count flows through to the request.
+
+## 3. The real thing
+
+Uncomment step 3 in the runner and point it at a model you have running:
+
+```powershell
+uv run forge-prompts "@examples/input/anchor.txt" --model qwen2.5:14b -o examples/out/deer.json --force
+```
+
+That writes `examples/out/deer.json` — eight finished variation prompts (a fawn, a
+doe, an elder stag, a winter coat, a moss deer, a war mount, a spirit deer, a
+skeletal deer, near to far) — the same `prompts.json` that `comfy-batch` renders.
