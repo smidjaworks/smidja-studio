@@ -87,6 +87,16 @@ function GalleryTile({ entry, onOpen }) {
 }
 
 function GalleryPreview({ entry, onClose, onRemove, onOpenProject }) {
+  const [busy, setBusy] = useState(false);
+
+  // Opening measures every frame the first time, so lock the button and
+  // relabel it while it runs. On success the library unmounts, so busy is
+  // only cleared when the open fails and the dialog stays put.
+  const open = () => {
+    setBusy(true);
+    Promise.resolve(onOpenProject()).catch(() => setBusy(false));
+  };
+
   useEffect(() => {
     const onKey = (event) => {
       if (event.key === "Escape") onClose();
@@ -135,8 +145,8 @@ function GalleryPreview({ entry, onClose, onRemove, onOpenProject }) {
           <${IconTrash} size=${13} /> remove
         </button>
         <span class="grow"></span>
-        <button class="btn filled" onClick=${onOpenProject}>
-          open project <${IconExternalLink} size=${13} />
+        <button class="btn filled" disabled=${busy} onClick=${open}>
+          ${busy ? "opening…" : html`open project <${IconExternalLink} size=${13} />`}
         </button>
       </div>
     </div>

@@ -158,9 +158,12 @@ function App() {
         ? api.projects.open(entry.project_id, pid).then((data) => [data, entry.project_id])
         : api.projects.openPath(entry.project_path, entry.project_output_root, pid)
     );
-    open
+    return open
       .then(([data, id]) => landOn(data, id, first))
-      .catch((error) => showBanner(error, true));
+      .catch((error) => {
+        showBanner(error, true);
+        throw error;
+      });
   }
 
   const tabs = entries.map((entry) => ({
