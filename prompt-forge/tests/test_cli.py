@@ -1,0 +1,86 @@
+import json
+import subprocess
+import sys
+
+
+def run_cli(*args):
+    return subprocess.run(
+        [sys.executable, "-m", "prompt_forge", *[str(a) for a in args]],
+        capture_output=True,
+        text=True,
+        check=False,  # the exit code is what several of these tests assert on
+    )
+
+
+def test_cli_runs_end_to_end_against_a_stub_model(chat_server, tmp_path):
+    base_url = chat_server()
+    out = tmp_path / "prompts.json"
+
+    result = run_cli(
+        "a 2D pixel art sprite of a deer",
+        "-o", out,
+        "--model", "stub",
+        "--base-url", base_url,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "8 qwen variation prompts" in result.stderr
+    manifest = json.loads(out.read_text(encoding="utf-8"))
+    assert manifest["count"] == 8
+    assert manifest["settings"]["target_model"] == "qwen"
+
+
+def test_cli_dry_run_writes_nothing(tmp_path):
+    out = tmp_path / "prompts.json"
+    result = run_cli("a deer", "-o", out, "--dry-run")
+
+    assert result.returncode == 0, result.stderr
+    assert "dry run: nothing written" in result.stderr
+    assert not out.exists()
+
+
+def test_cli_refuses_to_overwrite_without_force(chat_server, tmp_path):
+    out = tmp_path / "prompts.json"
+    out.write_text("mine", encoding="utf-8")
+
+    refused = run_cli("a deer", "-o", out, "--model", "stub")
+    assert refused.returncode == 2
+    assert "--force" in refused.stderr
+
+    forced = run_cli(
+        "a deer", "-o", out, "--model", "stub", "--base-url", chat_server(), "--force"
+    )
+    assert forced.returncode == 0, forced.stderr
+
+
+def test_cli_needs_an_anchor_or_an_idea():
+    result = run_cli("--dry-run")
+
+    assert result.returncode == 2
+    assert "error:" in result.stderr
+
+
+def test_cli_needs_a_model_for_a_real_run():
+    result = run_cli("a deer")
+
+    assert result.returncode == 2
+    assert "--model" in result.stderr
+
+
+def test_cli_rejects_bad_values(tmp_path):
+    for bad in (["--count", "0"], ["--temperature", "-1"]):
+        result = run_cli("a deer", "--dry-run", *bad)
+        assert result.returncode == 2, bad
+        assert "error:" in result.stderr
+
+
+def test_cli_notes_when_the_model_returns_fewer_than_asked(chat_server, tmp_path):
+    short = '{"variations": [{"prompt": "a deer"}, {"prompt": "a fawn"}]}'
+    out = tmp_path / "prompts.json"
+
+    result = run_cli(
+        "a deer", "-o", out, "-n", 8, "--model", "stub", "--base-url", chat_server(short)
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "asked for 8" in result.stderr

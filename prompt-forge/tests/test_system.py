@@ -1,0 +1,47 @@
+import pytest
+
+from prompt_forge.system import build_messages, system_prompt
+
+
+def test_the_qwen_system_prompt_carries_the_axes_and_the_json_contract():
+    prompt = system_prompt("qwen", count=8)
+
+    assert "Variation axes" in prompt
+    assert "Size and age" in prompt
+    assert "Sentences, not tags" in prompt  # a Qwen formatting rule
+    assert '"variations"' in prompt
+    assert "exactly 8 items" in prompt
+
+
+def test_the_h3_system_prompt_swaps_in_the_h3_contract():
+    prompt = system_prompt("h3", count=4)
+
+    assert "integrated_multimodal_description" in prompt
+    assert "exactly 4 items" in prompt
+    assert "Sentences, not tags" not in prompt  # the Qwen rule is gone
+
+
+def test_an_unknown_target_model_is_refused():
+    with pytest.raises(ValueError, match="target_model"):
+        system_prompt("dalle")
+
+
+def test_build_messages_puts_the_anchor_and_count_in_the_user_turn():
+    messages = build_messages(anchor="a deer with antlers", count=6)
+
+    assert [m["role"] for m in messages] == ["system", "user"]
+    assert "a deer with antlers" in messages[1]["content"]
+    assert "6 variation prompts" in messages[1]["content"]
+
+
+def test_build_messages_carries_a_rough_idea_and_axis_hints():
+    messages = build_messages(idea="some kind of forest guardian", axes=("element", "spirit and myth"))
+
+    user = messages[1]["content"]
+    assert "forest guardian" in user
+    assert "element, spirit and myth" in user
+
+
+def test_build_messages_needs_an_anchor_or_an_idea():
+    with pytest.raises(ValueError, match="anchor"):
+        build_messages()
