@@ -1,0 +1,79 @@
+"""The prompts stage: write a batch of variation prompts, edit it, save it."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, model_validator
+
+from ...services.llm_service import LlmService
+from ...services.progress import ProgressBoard
+from ...studio import Studio
+from ..deps import get_llm, get_progress_board, get_studio, progress_id
+
+router = APIRouter()
+
+
+class GenerateBody(BaseModel):
+    anchor: str | None = None
+    idea: str | None = None
+    count: int = 8
+    target_model: str | None = None
+    axes: list[str] = []
+    temperature: float = 0.9
+
+    @model_validator(mode="after")
+    def _needs_a_subject(self) -> "GenerateBody":
+        if not self.anchor and not self.idea:
+            raise ValueError("give an anchor prompt or an idea")
+        if self.count < 1:
+            raise ValueError("count must be at least 1")
+        return self
+
+
+class EditBody(BaseModel):
+    prompts: list[dict]
+
+
+@router.get("/prompts.json")
+def prompts(
+    studio: Studio = Depends(get_studio), llm: LlmService = Depends(get_llm)
+) -> dict:
+    return {**studio.prompts.payload(), "defaults": llm.defaults()}
+
+
+@router.post("/prompts/generate")
+def generate(
+    body: GenerateBody,
+    studio: Studio = Depends(get_studio),
+    llm: LlmService = Depends(get_llm),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    defaults = llm.defaults()
+    completer = llm.completer()
+    try:
+        board.reporter(watch, "writing prompts")
+        return studio.prompts.generate(
+            completer,
+            anchor=body.anchor,
+            idea=body.idea,
+            count=body.count,
+            target_model=body.target_model or defaults["target_model"],
+            axes=body.axes,
+            model=defaults["model"],
+            base_url=defaults["base_url"],
+            temperature=body.temperature,
+        )
+    finally:
+        board.clear(watch)
+
+
+@router.post("/prompts/edit")
+def edit(body: EditBody, studio: Studio = Depends(get_studio)) -> dict:
+    return studio.prompts.set_prompts(body.prompts)
+
+
+@router.post("/prompts/save")
+def save(studio: Studio = Depends(get_studio)) -> dict:
+    output = studio.prompts.save()
+    return {"output": str(output), "count": studio.prompts.count}

@@ -1,0 +1,79 @@
+"""What saving the kept images does: copy them out, record them, report.
+
+The kept images already sit in the project's ``renders/`` folder. Saving copies
+each into the library folder (when one is set) under a project-labelled name and
+records a library entry; with no library folder the render itself is what the
+entry points at. A name collision skips with a note rather than refusing -- the
+render is already on disk, so nothing is lost.
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+from collections.abc import Callable
+from pathlib import Path
+
+from .. import gallery
+from ..studio import Studio
+from .gallery_service import GalleryService
+from .registry import Registry
+from .settings_service import SettingsService
+
+# The stage, how many were kept, and where they landed.
+OnSave = Callable[[str, int, Path | None], None]
+
+_UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
+
+
+class SaveFlow:
+    """The steps after the review stage picks what to keep."""
+
+    def __init__(
+        self,
+        registry: Registry,
+        gallery_service: GalleryService,
+        settings: SettingsService,
+        on_save: OnSave | None = None,
+    ) -> None:
+        self._registry = registry
+        self._gallery = gallery_service
+        self._settings = settings
+        self._on_save = on_save
+
+    def keep(self, studio: Studio) -> dict:
+        """Copy the kept images to the library and record them."""
+        kept = studio.review.kept_images(studio.generate.images)
+        if not kept:
+            raise ValueError("nothing is kept")
+
+        root = self._settings.library_root()
+        _, label = self._registry.project_identity(studio.folder.name)
+        safe_label = _UNSAFE_IN_NAMES.sub("_", label)
+
+        entries: list[dict] = []
+        notes: list[str] = []
+        saved = 0
+        for image in kept:
+            source = Path(image["file"])
+            recorded = source
+            if root is not None:
+                destination = root / f"{safe_label}-{source.name}"
+                if destination.exists():
+                    notes.append(f"{destination.name} is already in the library")
+                    continue
+                try:
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(source, destination)
+                except OSError as exc:
+                    notes.append(f"could not copy {source.name}: {exc}")
+                    continue
+                recorded = destination
+            entries.append(gallery.make_entry(image, recorded, project_label=label))
+            saved += 1
+
+        if entries:
+            self._gallery.append(entries)
+        if self._on_save is not None:
+            self._on_save("keep", saved, root)
+        return {"saved": saved, "library": str(root) if root else None, "notes": notes}

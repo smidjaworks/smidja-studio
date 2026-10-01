@@ -1,0 +1,352 @@
+/* asset-workbench UI: the shared workbench design system (see ../../../../design/).
+   Tokens and component shapes are lifted from sprite-workbench's live style.css
+   so the two front-ends look identical. Theme is chosen by index.html, which
+   sets document.documentElement.dataset.theme before first paint and persists it
+   to localStorage; hooks.js toggles it. Dark is the base; light is an override. */
+
+:root {
+  --bg-app: #14161a;
+  --bg-bar: #181a1f;
+  --bg-panel: #1b1e24;
+  --bg-panel-raised: #20232a;
+  --bg-panel-hover: #26282d;
+  --bg-input: #1b1e24;
+  --border-subtle: #24262c;
+  --border-strong: #2a2d34;
+  --border-input: #33363e;
+  --text-primary: #e6e6e8;
+  --text-body: #c7cad1;
+  --text-secondary: #8b8f98;
+  --text-tertiary: #5c6068;
+  --text-faint: #3f434b;
+  --accent-brand: #e2793f;
+  --accent-brand-text: #1a1200;
+  --accent-info: #3a6ff0;
+  --accent-danger: #e2534d;
+  --accent-ok: #7fd18a;
+  --accent-ok-bg: #2a3a2f;
+  --scrim: rgba(0, 0, 0, .7);
+  --shadow-panel: none;
+  --shadow-snackbar: 0 8px 20px rgba(0, 0, 0, .25);
+  --shadow-thumb: none;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --font-ui: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-mono: "SF Mono", "Roboto Mono", monospace;
+}
+
+:root[data-theme="light"] {
+  --bg-app: #f4f4f2;
+  --bg-bar: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-panel-raised: #eceeec;
+  --bg-panel-hover: #e3e5e2;
+  --bg-input: #ffffff;
+  --border-subtle: #e0e1de;
+  --border-strong: #d4d5d2;
+  --border-input: #c4c6c2;
+  --text-primary: #1c1d1f;
+  --text-body: #33353a;
+  --text-secondary: #6a6d70;
+  --text-tertiary: #9a9c9c;
+  --text-faint: #c0c2c0;
+  --accent-brand: #e2793f;
+  --accent-brand-text: #ffffff;
+  --accent-info: #2f7de0;
+  --accent-danger: #d0433c;
+  --accent-ok: #2f8a44;
+  --accent-ok-bg: #e3f3e6;
+  --scrim: rgba(0, 0, 0, .55);
+  --shadow-panel: 0 1px 2px rgba(0, 0, 0, .03);
+  --shadow-snackbar: 0 10px 24px rgba(0, 0, 0, .12);
+  --shadow-thumb: 0 1px 2px rgba(0, 0, 0, .2);
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font: 13px/1.5 var(--font-ui);
+}
+h1, h2, h3 { font-weight: 600; margin: 0 0 10px; }
+a { color: var(--accent-info); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 5px; }
+
+.grow { flex: 1; }
+.muted { color: var(--text-secondary); }
+.hint { color: var(--text-tertiary); font-size: 12px; }
+
+/* The shell: a full-height column -- fixed bars on top, one scrolling area
+   beneath -- so the app fills the window instead of a centered strip. */
+.shell { height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.project, .stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.empty { padding: 32px; text-align: center; color: var(--text-secondary); font-size: 13.5px; }
+.empty-state {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; color: var(--text-tertiary); font-size: 14px;
+}
+
+/* Title bar: app mark, name, actions. A full-bleed band at the top. */
+.title-bar {
+  flex: none; display: flex; align-items: center; gap: 10px; height: 44px;
+  padding: 0 16px;
+  background: var(--bg-bar); border-bottom: 1px solid var(--border-subtle);
+}
+.app-mark {
+  width: 20px; height: 20px; border-radius: 5px;
+  background: linear-gradient(135deg, #e2793f, #c85a2a); flex: none;
+}
+.title { font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap; }
+.subtitle {
+  font-size: 12px; color: var(--text-tertiary); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Buttons: filled for the one action that matters, tonal and text for the rest. */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 16px; border: none; border-radius: var(--radius-sm);
+  font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: filter .15s, background .15s, border-color .15s, color .15s;
+}
+.btn.filled { background: var(--accent-brand); color: var(--accent-brand-text); padding: 8px 18px; }
+.btn.filled:hover:not(:disabled) { filter: brightness(1.08); }
+.btn.tonal {
+  background: var(--bg-panel-raised); color: var(--text-body);
+  border: 1px solid var(--border-strong); font-weight: 500;
+}
+.btn.tonal:hover:not(:disabled) { border-color: var(--border-input); color: var(--text-primary); }
+.btn.text { background: none; color: var(--text-secondary); border: 1px solid transparent; font-weight: 500; }
+.btn.text:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-panel-raised); }
+.btn.small { padding: 6px 10px; font-size: 11px; }
+.btn:disabled { opacity: .4; cursor: default; }
+
+.icon-btn {
+  background: none; border: none; color: var(--text-secondary);
+  cursor: pointer; padding: 4px; border-radius: var(--radius-sm); display: inline-flex;
+}
+.icon-btn:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
+
+/* Switches for on/off settings (and the theme). */
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; position: relative; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch .track {
+  width: 30px; height: 17px; border-radius: 999px; background: var(--border-strong);
+  position: relative; transition: background .15s; flex: none;
+}
+.switch .thumb {
+  position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--text-secondary); box-shadow: var(--shadow-thumb); transition: left .15s, background .15s;
+}
+.switch input:checked + .track { background: var(--accent-info); }
+.switch input:checked + .track .thumb { left: 15px; background: #fff; }
+.switch input:focus-visible + .track { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.switch-label { font-size: 12px; color: var(--text-secondary); }
+
+/* Knobs: label plus control, inline. */
+.knob { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+.knob .value { font-family: var(--font-mono); font-size: 12px; color: var(--text-body); min-width: 2ch; text-align: center; }
+input[type="range"] { accent-color: var(--accent-info); width: auto; }
+
+/* Form controls. */
+input, select, textarea {
+  font: inherit; font-size: 12.5px; color: var(--text-primary); background: var(--bg-input);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 7px 10px; width: 100%;
+}
+input:hover, select:hover, textarea:hover { border-color: var(--border-input); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+textarea { resize: vertical; min-height: 64px; }
+input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
+.select.number { width: 6em; font-family: var(--font-mono); }
+.select.text { width: 12em; }
+
+label.field { display: block; margin: 10px 0; }
+label.field > span { display: block; color: var(--text-secondary); font-size: 12px; margin-bottom: 5px; }
+
+/* Knobs stacked in a grid: label above control, two or three to a row. */
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+.fields .knob { flex-direction: column; align-items: stretch; gap: 6px; font-size: 11px; }
+.fields .knob .select { width: 100%; }
+.fields .switch { flex-direction: row-reverse; justify-content: flex-end; align-self: end; padding-bottom: 8px; }
+.fields .switch-label { font-size: 11px; }
+
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+/* The content band under a stage head: full-bleed, inset to match the head. */
+.stage-body { padding: 18px 24px 24px; }
+
+/* The heading row a stage opens with: a full-bleed band, its actions pushed
+   to the right. A `.section` head divides a second region (the prompt list,
+   the render results, the library) within the same stage column. */
+.stage-head {
+  flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
+  padding: 16px 24px 12px;
+}
+.stage-head.section { border-top: 1px solid var(--border-subtle); margin-top: 4px; }
+.stage-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+.actions { display: flex; align-items: center; gap: 10px; }
+.count { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+
+/* Project tabs: one per known folder, the current one on a panel with a brand
+   underline; a "+" starts a new project. A full-bleed band below the title. */
+.tabs-bar {
+  flex: none; display: flex; align-items: stretch;
+  border-bottom: 1px solid var(--border-subtle); background: var(--bg-app);
+}
+.tabs { display: flex; align-items: stretch; min-width: 0; overflow-x: auto; }
+.tab {
+  display: flex; align-items: center; gap: 8px; padding: 10px 10px 8px 14px;
+  border-right: 1px solid var(--border-subtle); border-bottom: 2px solid transparent;
+  background: none; color: var(--text-secondary); cursor: pointer;
+  font: inherit; font-size: 12px; white-space: nowrap; transition: background .15s, color .15s;
+}
+.tab:hover { color: var(--text-primary); }
+.tab.on { background: var(--bg-panel); border-bottom-color: var(--accent-brand); color: var(--text-primary); }
+.tab .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-brand); flex: none; opacity: 0; }
+.tab.on .dot { opacity: 1; }
+.tab .label { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
+.tab .close { display: inline-flex; padding: 2px; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; }
+.tab .close:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
+.tab-add {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+  border: none; background: none; color: var(--text-tertiary); cursor: pointer;
+  font: inherit; font-size: 12px; white-space: nowrap;
+}
+.tab-add:hover { color: var(--text-primary); }
+
+/* The stepper: the chain as steps joined by hairlines, a full-bleed band. The
+   current step sits on a panel with a filled brand dot; a done step's dot is a
+   check on green. */
+.stepper { flex: none; display: flex; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border-subtle); }
+.step-slot { display: flex; align-items: center; }
+.step {
+  display: flex; align-items: center; gap: 8px; padding: 8px 14px; border: none;
+  border-radius: var(--radius-sm); background: none; color: var(--text-secondary);
+  font: inherit; font-weight: 600; cursor: pointer; transition: background .15s, color .15s;
+}
+.step:hover:not(:disabled) { color: var(--text-primary); }
+.step.on { background: var(--bg-panel); color: var(--text-primary); }
+.step:disabled { opacity: .4; cursor: default; }
+.step-dot {
+  width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700; background: var(--bg-panel-raised); color: var(--text-tertiary); flex: none;
+}
+.step.done .step-dot { background: var(--accent-ok-bg); color: var(--accent-ok); }
+.step.on .step-dot { background: var(--accent-brand); color: var(--accent-brand-text); }
+.step-link { width: 28px; height: 1px; background: var(--border-strong); margin: 0 4px; }
+
+/* Prompt rows: one editable variation prompt each. */
+.prompt-row { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 10px; margin: 8px 0; background: var(--bg-panel-raised); }
+.prompt-row .label { font-weight: 600; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; color: var(--text-primary); }
+.prompt-row .axes { color: var(--text-secondary); font-size: 12px; font-family: var(--font-mono); }
+
+/* Image tiles: renders and the standing library, on a checkerboard so
+   transparency shows. The kept ones carry a green outline. */
+.gallery-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.gallery-tile {
+  display: block; width: 100%; padding: 0; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md); background: var(--bg-panel); overflow: hidden;
+  cursor: pointer; text-align: left; font: inherit; color: inherit; transition: border-color .15s;
+}
+.gallery-tile:hover { border-color: var(--border-input); }
+/* A non-clickable tile: a render preview or a library entry, not a keep toggle. */
+.gallery-tile.static { cursor: default; }
+.gallery-tile.static:hover { border-color: var(--border-strong); }
+.gallery-tile.kept { border-color: var(--accent-ok); outline: 2px solid var(--accent-ok); outline-offset: -2px; }
+.gallery-tile .thumb {
+  position: relative; display: flex; align-items: center; justify-content: center; height: 150px;
+  background: repeating-conic-gradient(var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%) 0 0 / 16px 16px;
+}
+.gallery-tile .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.gallery-tile .kind-badge {
+  position: absolute; top: 8px; left: 8px; z-index: 1; padding: 2px 6px; border-radius: 3px;
+  background: rgba(0, 0, 0, .45); color: #e6e6e8; font-size: 10px;
+}
+.gallery-tile .cap { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 12px; }
+.gallery-tile .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gallery-tile .kept-mark { color: var(--accent-ok); display: inline-flex; align-items: center; gap: 4px; }
+
+/* Dialog (the settings drawer): a scrim behind a centered card. */
+.dialog-scrim { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; background: var(--scrim); }
+.dialog {
+  width: min(480px, 90vw); max-height: 80vh; display: flex; flex-direction: column;
+  background: var(--bg-panel); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar);
+}
+.dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); font-weight: 600; }
+.dialog-body { padding: 12px 14px; overflow-y: auto; }
+.dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border-subtle); }
+
+/* Snackbar for save results and errors. */
+.snackbar {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30;
+  max-width: 80vw; padding: 10px 16px; border-radius: var(--radius-sm);
+  background: var(--bg-panel-raised); border: 1px solid var(--border-strong);
+  color: var(--text-primary); font-size: 13px; box-shadow: var(--shadow-snackbar);
+}
+.snackbar.error { background: var(--accent-danger); border-color: var(--accent-danger); color: #fff; }
+
+/* Cards: side-by-side panels the open step lays its browser and choice on. */
+.cards { display: flex; flex-wrap: wrap; gap: 24px; padding: 18px 24px 24px; }
+.card {
+  flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 12px; padding: 16px;
+  background: var(--bg-panel); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-panel);
+}
+.card.wide { flex: 2; min-width: 320px; }
+.card.solo { flex: none; width: min(100%, 520px); }
+.card-label { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+.path {
+  padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-input); color: var(--text-body); font-size: 13px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.path.placeholder { color: var(--text-tertiary); }
+
+/* The folder / preset browser: a path field, an up button, and a listing. */
+.browse-bar { display: flex; gap: 8px; align-items: center; }
+.browse-bar .knob { flex: 1; }
+.browse-bar .select.text { width: 100%; }
+.browse-list {
+  list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.browse-list button {
+  width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 8px;
+  background: none; border: none; color: var(--text-body); text-align: left;
+  font: inherit; font-size: 12.5px; cursor: pointer; border-radius: var(--radius-sm);
+}
+.browse-list button:hover { background: var(--bg-panel-raised); color: var(--text-primary); }
+.browse-list button.selected { background: var(--bg-panel-raised); color: var(--accent-brand); }
+
+/* The pipeline picker: presets as selectable rows, each wearing its type icon. */
+.preset-list { display: flex; flex-direction: column; gap: 6px; }
+.preset {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px;
+  background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  color: var(--text-body); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.preset:hover { border-color: var(--border-input); color: var(--text-primary); }
+.preset.on { border-color: var(--accent-brand); color: var(--text-primary); }
+/* A read-only preset readout (the generate stage's chosen pipeline), not a choice. */
+.preset.static { cursor: default; }
+.preset.static:hover { border-color: var(--accent-brand); color: var(--text-primary); }
+.preset .p-icon { display: inline-flex; color: var(--text-secondary); flex: none; }
+.preset.on .p-icon { color: var(--accent-brand); }
+.preset .p-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preset .p-type { font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .04em; }
+.preset .p-check { color: var(--accent-brand); display: inline-flex; flex: none; }
+
+/* Progress bar for the things that take a while: opening a project, rendering. */
+.progress { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: var(--bg-panel-raised); z-index: 30; }
+.progress-fill { display: block; height: 100%; background: var(--accent-brand); transition: width .2s ease; }
+.progress-fill.indeterminate { width: 30%; animation: slide 1.1s infinite ease-in-out; }
+.progress-label {
+  position: fixed; left: 16px; bottom: 10px; z-index: 30; font-size: 12px; color: var(--text-secondary);
+  background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 2px 8px;
+}
+@keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }

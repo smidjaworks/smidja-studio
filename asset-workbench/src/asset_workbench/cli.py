@@ -1,0 +1,115 @@
+"""Command line entry point."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from . import settings
+from .server import serve_studio
+from .studio import Studio
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="asset-workbench",
+        description="Generate game assets in the browser: prompt, render, keep.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""\
+stages
+  One page per stage, and the stages hand off to each other:
+
+    prompts   an anchor prompt and a count -> a batch of variation prompts,
+              written by an LLM. Edit and cull them, then save prompts.json.
+    generate  choose a workflow and the render knobs, and queue every prompt
+              through ComfyUI, the images streaming in as they finish.
+    gallery   keep or discard each render, then save the keepers into the
+              library folder.
+
+settings
+  The ComfyUI host, the LLM endpoint and model, the workflow folder and the
+  library folder all live in settings, set from the page or by hand in
+  ~/.asset-workbench/settings.json.
+
+input
+  Given a folder, the workbench opens it as a project (prompts.json and
+  renders/ live under it). Omit it to start with nothing open and add a
+  project from the page.
+
+examples
+  asset-workbench
+  asset-workbench my-sprites
+  asset-workbench my-sprites --stage generate --port 31288 --no-browser
+""",
+    )
+    parser.add_argument(
+        "input",
+        type=Path,
+        nargs="?",
+        help="a workspace folder to open as a project (omit to start empty)",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        help="where renders and prompts land (default: <folder>/out)",
+    )
+    parser.add_argument(
+        "--stage",
+        choices=("open", "pipeline", "prompts", "generate", "gallery"),
+        default="pipeline",
+        help="which page to open on (default: pipeline, the chain's first choice)",
+    )
+    parser.add_argument(
+        "--port", type=int, metavar="N", default=0, help="port to serve on (default: a free one)"
+    )
+    parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        default=None,
+        help="do not open a browser (default: the open_browser setting, else yes)",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    if args.input is not None and not args.input.is_dir():
+        print(f"error: no such directory: {args.input}", file=sys.stderr)
+        return 2
+    if not 0 <= args.port <= 65535:
+        print("error: --port must be between 0 and 65535", file=sys.stderr)
+        return 2
+
+    saved = settings.load(settings.default_path())
+    studio = None
+    if args.input is not None:
+        output_root = args.output or (args.input / saved["default_output_root"])
+        studio = Studio(args.input, output_root=output_root)
+
+    open_browser = (
+        not args.no_browser if args.no_browser is not None else saved["open_browser"]
+    )
+    try:
+        serve_studio(
+            studio,
+            port=args.port,
+            open_browser=open_browser,
+            start_stage=args.stage,
+            on_save=_report,
+        )
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _report(stage: str, saved: int, library: Path | None) -> None:
+    where = f" into {library}" if library else ""
+    print(f"\rkept {saved} image{'s' if saved != 1 else ''}{where}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
