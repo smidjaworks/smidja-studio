@@ -1,0 +1,33 @@
+{
+  "source": { "anchor": "a 2D pixel art sprite of a deer", "idea": null },
+  "settings": {
+    "model": "qwen2.5:14b",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "temperature": 0.9,
+    "count": 3,
+    "axes": [],
+    "target_model": "qwen"
+  },
+  "generated_at": "2026-09-30T00:00:00+00:00",
+  "count": 3,
+  "prompts": [
+    {
+      "index": 0,
+      "label": "Fawn — young, small",
+      "prompt": "A 2D pixel art game sprite of a small spotted fawn with oversized ears and short thin legs, full body in side view facing right, centered on a flat white background. Even flat lighting. Crisp 16-bit era pixel art with a limited earthy palette and a dark one-pixel outline.",
+      "axes": ["size and age"]
+    },
+    {
+      "index": 1,
+      "label": "Elder stag — massive, many-pointed",
+      "prompt": "A 2D pixel art game sprite of a massive elder stag with a huge many-pointed rack and a grey muzzle, full body in side view facing right, centered on a flat white background. Even flat lighting. Crisp 16-bit era pixel art with a limited earthy palette and a dark one-pixel outline.",
+      "axes": ["size and age", "anatomy"]
+    },
+    {
+      "index": 2,
+      "label": "Spirit deer — translucent, glowing",
+      "prompt": "A 2D pixel art game sprite of a translucent pale-cyan spirit deer whose legs fade to mist, with faint glowing motes along its back and antlers, full body in side view facing right, centered on a flat white background. Even flat lighting. Crisp 16-bit era pixel art with a limited earthy palette and a dark one-pixel outline.",
+      "axes": ["spirit and myth"]
+    }
+  ]
+}

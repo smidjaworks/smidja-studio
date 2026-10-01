@@ -1,0 +1,282 @@
+"""Command line entry point."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+from .batch import run_batch
+from .client import ComfyClient
+from .seeds import SCOPES, STRATEGIES
+from .workflow import auto_map, load_workflow
+
+PROGRESS_INTERVAL_S = 0.25
+DEFAULT_HOST = "http://127.0.0.1:8188"
+
+_SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
+_NODE_MAP_KEYS = ("positive", "negative", "seed", "latent", "sampler")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="batch-comfy",
+        description="Render a batch of prompts through ComfyUI and collect the images.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""\
+the workflow
+  --workflow takes a graph exported from ComfyUI with Save (API Format) -- the
+  flat node map, not the plain Save. batch-comfy finds the sampler, the positive
+  prompt node, the seed, and the latent-size node on its own. When a workflow is
+  unusual (several samplers, an external seed node), pin nodes by hand:
+    --node-map positive=6,seed=3,latent=5
+
+the prompts
+  Pass a prompts file (a prompt-forge prompts.json, or a JSON list of strings), or
+  repeat --prompt. Each prompt is rendered --images-per-prompt times.
+
+seeds
+  --seed-strategy is fixed, increment (default), or random; --seed-scope is image
+  (a new seed per image, default), prompt (one per prompt), or batch (one for all).
+
+dry run
+  --dry-run resolves the auto-map and the per-prompt seeds and reports what it
+  would queue, without contacting ComfyUI or writing anything.
+
+examples
+  batch-comfy prompts/deer.json --workflow flux.json
+  batch-comfy prompts/deer.json --workflow sdxl.json --size 768x768 --images-per-prompt 4
+  batch-comfy --workflow flux.json --prompt "a red potion" --prompt "a blue potion"
+  batch-comfy prompts/deer.json --workflow flux.json --dry-run
+""",
+    )
+    parser.add_argument(
+        "prompts_file",
+        nargs="?",
+        type=Path,
+        help="a prompts.json (from forge-prompts) or a JSON list of prompt strings",
+    )
+    parser.add_argument(
+        "--workflow",
+        required=True,
+        type=Path,
+        help="a ComfyUI API-format workflow JSON",
+    )
+    parser.add_argument(
+        "--prompt",
+        dest="inline_prompts",
+        action="append",
+        default=[],
+        metavar="TEXT",
+        help="a prompt to render (repeatable); an alternative to a prompts file",
+    )
+    parser.add_argument(
+        "--host", default=DEFAULT_HOST, help=f"ComfyUI address (default: {DEFAULT_HOST})"
+    )
+    parser.add_argument("--size", help="latent size as WxH, e.g. 768x768")
+    parser.add_argument("--seed", type=int, default=0, help="base seed (default: 0)")
+    parser.add_argument(
+        "--seed-strategy",
+        choices=STRATEGIES,
+        default="increment",
+        help="how seeds are chosen (default: increment)",
+    )
+    parser.add_argument(
+        "--seed-scope",
+        choices=SCOPES,
+        default="image",
+        help="how often the seed changes (default: image)",
+    )
+    parser.add_argument(
+        "--images-per-prompt",
+        type=int,
+        default=1,
+        help="how many images to render per prompt (default: 1)",
+    )
+    parser.add_argument(
+        "--node-map",
+        help="pin nodes, e.g. positive=6,seed=3,latent=5",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=Path("renders"),
+        help="folder for the images and manifest (default: renders/)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="report what it would queue without contacting ComfyUI or writing",
+    )
+    parser.add_argument(
+        "--force", action="store_true", help="overwrite an existing render folder"
+    )
+    parser.add_argument(
+        "-q", "--quiet", action="store_true", help="suppress progress output"
+    )
+    return parser
+
+
+def parse_size(value: str) -> tuple[int, int]:
+    match = _SIZE.match(value.strip())
+    if not match:
+        raise ValueError(f"size must look like 768x768, not {value!r}")
+    width, height = int(match.group(1)), int(match.group(2))
+    if width < 1 or height < 1:
+        raise ValueError("size must be at least 1x1")
+    return width, height
+
+
+def parse_node_map(value: str) -> dict[str, str]:
+    overrides: dict[str, str] = {}
+    for pair in value.split(","):
+        pair = pair.strip()
+        if not pair:
+            continue
+        if "=" not in pair:
+            raise ValueError(f"--node-map wants key=id pairs, not {pair!r}")
+        key, node_id = (part.strip() for part in pair.split("=", 1))
+        if key not in _NODE_MAP_KEYS:
+            raise ValueError(f"--node-map key must be one of {', '.join(_NODE_MAP_KEYS)}")
+        overrides[key] = node_id
+    return overrides
+
+
+def load_prompts(path: Path) -> list[str]:
+    """Read prompts from a prompt-forge manifest or a plain JSON list."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(data, dict):
+        data = data.get("prompts", [])
+    if not isinstance(data, list):
+        raise ValueError("prompts file must be a list or a prompts.json manifest")
+    prompts: list[str] = []
+    for item in data:
+        if isinstance(item, str):
+            prompts.append(item)
+        elif isinstance(item, dict) and isinstance(item.get("prompt"), str):
+            prompts.append(item["prompt"])
+    if not prompts:
+        raise ValueError("no prompts found in the file")
+    return prompts
+
+
+def _make_progress(quiet: bool):
+    if quiet or not sys.stderr.isatty():
+        return None
+    last = 0.0
+
+    def report(done: int, total: int) -> None:
+        nonlocal last
+        now = time.monotonic()
+        if now - last < PROGRESS_INTERVAL_S and done < total:
+            return
+        last = now
+        print(f"\r  rendered {done}/{total}", end="", file=sys.stderr)
+
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+
+    if not args.workflow.is_file():
+        print(f"error: no such workflow file: {args.workflow}", file=sys.stderr)
+        return 2
+    if args.images_per_prompt < 1:
+        print("error: --images-per-prompt must be at least 1", file=sys.stderr)
+        return 2
+
+    try:
+        graph = load_workflow(args.workflow)
+        overrides = parse_node_map(args.node_map) if args.node_map else None
+        node_map = auto_map(graph, overrides)
+        size = parse_size(args.size) if args.size else None
+        if args.prompts_file is not None:
+            if not args.prompts_file.is_file():
+                raise ValueError(f"no such prompts file: {args.prompts_file}")
+            prompts = load_prompts(args.prompts_file)
+        elif args.inline_prompts:
+            prompts = list(args.inline_prompts)
+        else:
+            raise ValueError("give a prompts file or one or more --prompt")
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    manifest_path = args.output / "manifest.json"
+    if not args.dry_run and not args.force and manifest_path.exists():
+        print(
+            f"error: {manifest_path} already exists; pass --force to overwrite it",
+            file=sys.stderr,
+        )
+        return 2
+
+    client = None if args.dry_run else ComfyClient(args.host)
+
+    try:
+        manifest = run_batch(
+            graph=graph,
+            prompts=prompts,
+            node_map=node_map,
+            node_map_overrides=overrides,
+            client=client,
+            base_seed=args.seed,
+            seed_strategy=args.seed_strategy,
+            seed_scope=args.seed_scope,
+            images_per_prompt=args.images_per_prompt,
+            size=size,
+            output_dir=args.output,
+            workflow_name=args.workflow.name,
+            prompts_file=str(args.prompts_file) if args.prompts_file else None,
+            dry_run=args.dry_run,
+            on_progress=_make_progress(args.quiet),
+        )
+    except Exception as exc:  # noqa: BLE001 - surface any ComfyUI failure plainly
+        print(f"\rerror: {exc}", file=sys.stderr)
+        return 1
+
+    if not args.quiet:
+        _summarize(manifest, args.output, prompts=prompts, dry_run=args.dry_run)
+    return 0
+
+
+def _summarize(manifest: dict, output: Path, *, prompts: list[str], dry_run: bool) -> None:
+    node_map = manifest["auto_map"]
+    settings = manifest["settings"]
+    per = settings["images_per_prompt"]
+
+    mapped = (
+        f"mapped positive={node_map['positive']}, seed={node_map['seed_node']}."
+        f"{node_map['seed_widget']}"
+    )
+    if node_map["latent"] is None:
+        mapped += ", no latent size (img2img)"
+    print(f"\r{mapped}", file=sys.stderr)
+
+    if dry_run:
+        queued = len(prompts) * per
+        print(
+            f"would queue {queued} generations "
+            f"({len(prompts)} prompts x {per})",
+            file=sys.stderr,
+        )
+        print("dry run: nothing written", file=sys.stderr)
+        return
+
+    count = manifest["count"]
+    print(f"{count} images from {len(prompts)} prompts", file=sys.stderr)
+    print(f"written to {output}", file=sys.stderr)
+    if count == 0:
+        print(
+            "\nnote: no images came back. Check the workflow ends in a SaveImage node,\n"
+            "      or pin it with --node-map.",
+            file=sys.stderr,
+        )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

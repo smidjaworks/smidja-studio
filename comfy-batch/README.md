@@ -1,0 +1,149 @@
+# comfy-batch
+
+Render a batch of prompts through a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI)
+and collect the images, with a manifest tying each file back to its prompt and
+seed. Hand it a workflow you exported from ComfyUI and a list of prompts — a
+`prompts.json` from [`prompt-forge`](../prompt-forge), or your own — and it queues
+each one, waits for it, and saves the results.
+
+It finds where to inject the prompt on its own: given an API-format graph it traces
+the sampler's *positive* wire to the right text encoder, locates the seed widget,
+and finds the latent-size node, so you do not hand-edit JSON. Unusual graphs can
+pin any node by hand.
+
+## Setup
+
+```powershell
+cd comfy-batch
+uv sync
+```
+
+You also need ComfyUI running (`python main.py` in its own checkout, by default on
+`http://127.0.0.1:8188`) with the models your workflow references. comfy-batch
+talks to it over its HTTP + websocket API; for a localhost server the corporate
+proxy is bypassed automatically.
+
+## Usage
+
+Export your workflow from ComfyUI with **Save (API Format)** (not the plain Save —
+that writes a UI graph comfy-batch can't read). Then:
+
+```powershell
+# render every prompt in a prompts.json through one workflow
+uv run batch-comfy prompts/deer.json --workflow flux.json
+
+# four images per prompt at a set size
+uv run batch-comfy prompts/deer.json --workflow sdxl.json --size 768x768 --images-per-prompt 4
+
+# a couple of prompts inline, no file
+uv run batch-comfy --workflow flux.json --prompt "a red potion" --prompt "a blue potion"
+
+# see the plan without touching ComfyUI
+uv run batch-comfy prompts/deer.json --workflow flux.json --dry-run
+```
+
+See [examples/README.md](examples/README.md) for a worked run and its output.
+
+## How it maps a workflow
+
+An API-format workflow is a flat map of node id to `{class_type, inputs}`, where an
+input is a literal or a link `[source_id, index]`. comfy-batch:
+
+- **finds the sampler** — a `KSampler` and friends; when there are several, the one
+  whose output reaches a `SaveImage`.
+- **finds the positive prompt node** by following the sampler's `positive` link back
+  through any conditioning nodes to the encoder that owns the `text` widget. This is
+  wiring, not string-matching, so it tells positive from negative even though both
+  are `CLIPTextEncode`.
+- **finds the seed** on the sampler (`seed`, or `noise_seed`), following a link out
+  to an external seed node if there is one.
+- **finds the latent size** by tracing `latent_image` back to an `EmptyLatentImage`.
+  An img2img graph (the latent comes from a `VAEEncode`) has no size to set, and the
+  manifest says so.
+
+When a graph is exotic, pin nodes yourself and your choice wins:
+
+```powershell
+uv run batch-comfy prompts/deer.json --workflow custom.json --node-map positive=6,seed=3,latent=5
+```
+
+## Seeds
+
+`--seed` sets the base. `--seed-strategy` is `fixed`, `increment` (default), or
+`random`. `--seed-scope` decides how often it changes: `image` (a fresh seed per
+image, the default), `prompt` (one per prompt, so its images vary only by any batch
+node), or `batch` (one seed for the whole run). A `random` run is reproducible from
+its base seed, which the manifest records.
+
+## Options
+
+| Option                 | Meaning                                                          |
+|------------------------|------------------------------------------------------------------|
+| `prompts_file`         | a `prompts.json`, or a JSON list of prompt strings               |
+| `--workflow`           | a ComfyUI API-format workflow JSON (required)                    |
+| `--prompt`             | a prompt to render; repeatable, instead of a file                |
+| `--host`               | ComfyUI address (default: `http://127.0.0.1:8188`)               |
+| `--size`               | latent size as `WxH`                                             |
+| `--seed`               | base seed (default: 0)                                           |
+| `--seed-strategy`      | `fixed`, `increment` (default), or `random`                      |
+| `--seed-scope`         | `image` (default), `prompt`, or `batch`                          |
+| `--images-per-prompt`  | images to render per prompt (default: 1)                         |
+| `--node-map`           | pin nodes, e.g. `positive=6,seed=3,latent=5`                     |
+| `-o`, `--output`       | folder for the images and manifest (default: `renders/`)         |
+| `--dry-run`            | report what it would queue without contacting ComfyUI or writing |
+| `--force`              | overwrite an existing render folder                              |
+| `-q`, `--quiet`        | suppress progress output                                         |
+
+Exit codes: `2` for a bad argument, a missing/wrong-format file, an unmappable
+workflow, or refusing to overwrite; `1` when ComfyUI failed; `0` on success.
+
+## Output
+
+A folder of images plus `manifest.json`, recording the workflow and settings, the
+detected node map, and one entry per image (prompt, seed, size, the ComfyUI prompt
+id and filename, and where it was saved):
+
+```json
+{
+  "source": { "workflow": "flux.json", "prompts_file": "prompts/deer.json", "prompt_count": 8 },
+  "settings": { "host": "http://127.0.0.1:8188", "seed_strategy": "increment",
+                "seed_scope": "image", "base_seed": 0, "images_per_prompt": 1,
+                "size": null, "node_map_overrides": {} },
+  "auto_map": { "sampler": "3", "positive": "6", "negative": "7",
+                "seed_node": "3", "seed_widget": "seed", "latent": "5" },
+  "count": 8,
+  "images": [
+    { "index": 0, "prompt_index": 0, "prompt": "A 2D pixel art sprite of a fawn ...",
+      "seed": 0, "width": null, "height": null, "prompt_id": "…",
+      "node_id": "9", "filename": "ComfyUI_00001_.png", "subfolder": "", "type": "output",
+      "saved_as": "renders/prompt-000_0.png", "queued_at": "…", "completed_at": "…" }
+  ]
+}
+```
+
+A `--dry-run` returns the same shape with the auto-map and each planned generation
+(`would_queue: true`, prompt, seed, size), and writes nothing.
+
+## As a library
+
+```python
+from comfy_batch import ComfyClient, auto_map, load_workflow, run_batch
+
+graph = load_workflow("flux.json")
+client = ComfyClient("http://127.0.0.1:8188")
+manifest = run_batch(graph=graph, prompts=["a red fox", "a blue fox"], client=client)
+```
+
+Any object with `queue`, `await_prompt`, and `fetch_image` can stand in for
+`ComfyClient`, which is how the tests run without a server. `run_batch(...,
+dry_run=True)` plans the batch without one.
+
+## Tests
+
+```powershell
+uv run pytest
+```
+
+Offline: a stdlib HTTP stub stands in for ComfyUI (the websocket wait falls back to
+polling it), a fake client covers the batch orchestration, and the workflow graphs
+are built in code — no real ComfyUI or network is needed.

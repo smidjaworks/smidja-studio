@@ -1,0 +1,90 @@
+import json
+import subprocess
+import sys
+
+from test_workflow import txt2img
+
+
+def run_cli(*args):
+    return subprocess.run(
+        [sys.executable, "-m", "comfy_batch", *[str(a) for a in args]],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def write_inputs(tmp_path):
+    workflow = tmp_path / "workflow.json"
+    workflow.write_text(json.dumps(txt2img()), encoding="utf-8")
+    prompts = tmp_path / "prompts.json"
+    prompts.write_text(
+        json.dumps({"prompts": [{"prompt": "a red fox"}, {"prompt": "a blue fox"}]}),
+        encoding="utf-8",
+    )
+    return workflow, prompts
+
+
+def test_cli_runs_a_batch_against_a_stub_comfyui(comfy_server, tmp_path):
+    workflow, prompts = write_inputs(tmp_path)
+    out = tmp_path / "renders"
+
+    result = run_cli(
+        prompts, "--workflow", workflow, "--host", comfy_server(), "-o", out, "-q"
+    )
+
+    assert result.returncode == 0, result.stderr
+    manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["count"] == 2
+    assert sorted(p.name for p in out.glob("*.png")) == ["prompt-000_0.png", "prompt-001_0.png"]
+
+
+def test_cli_dry_run_writes_nothing(tmp_path):
+    workflow, prompts = write_inputs(tmp_path)
+    out = tmp_path / "renders"
+
+    result = run_cli(prompts, "--workflow", workflow, "-o", out, "--dry-run")
+
+    assert result.returncode == 0, result.stderr
+    assert "dry run: nothing written" in result.stderr
+    assert "would queue 2 generations" in result.stderr
+    assert not out.exists()
+
+
+def test_cli_refuses_to_overwrite_without_force(comfy_server, tmp_path):
+    workflow, prompts = write_inputs(tmp_path)
+    out = tmp_path / "renders"
+    out.mkdir()
+    (out / "manifest.json").write_text("{}", encoding="utf-8")
+
+    refused = run_cli(prompts, "--workflow", workflow, "-o", out)
+    assert refused.returncode == 2
+    assert "--force" in refused.stderr
+
+    forced = run_cli(
+        prompts, "--workflow", workflow, "--host", comfy_server(), "-o", out, "--force", "-q"
+    )
+    assert forced.returncode == 0, forced.stderr
+
+
+def test_cli_reports_a_missing_workflow(tmp_path):
+    result = run_cli(tmp_path / "p.json", "--workflow", tmp_path / "nope.json", "--dry-run")
+    assert result.returncode == 2
+    assert "no such workflow" in result.stderr
+
+
+def test_cli_needs_prompts(tmp_path):
+    workflow = tmp_path / "workflow.json"
+    workflow.write_text(json.dumps(txt2img()), encoding="utf-8")
+
+    result = run_cli("--workflow", workflow, "--dry-run")
+    assert result.returncode == 2
+    assert "prompt" in result.stderr
+
+
+def test_cli_rejects_bad_values(tmp_path):
+    workflow, prompts = write_inputs(tmp_path)
+    for bad in (["--size", "64"], ["--node-map", "wat"]):
+        result = run_cli(prompts, "--workflow", workflow, "--dry-run", *bad)
+        assert result.returncode == 2, bad
+        assert "error:" in result.stderr
