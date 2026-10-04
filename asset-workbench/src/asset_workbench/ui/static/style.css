@@ -24,6 +24,7 @@
   --accent-info: #3a6ff0;
   --accent-info-bg: #1b2740;
   --accent-danger: #e2534d;
+  --accent-danger-bg: #3a2322;
   --accent-ok: #7fd18a;
   --accent-ok-bg: #2a3a2f;
   --scrim: rgba(0, 0, 0, .7);
@@ -56,6 +57,7 @@
   --accent-info: #2f7de0;
   --accent-info-bg: #e5eefb;
   --accent-danger: #d0433c;
+  --accent-danger-bg: #fbe8e7;
   --accent-ok: #2f8a44;
   --accent-ok-bg: #e3f3e6;
   --scrim: rgba(0, 0, 0, .55);
@@ -175,6 +177,9 @@ input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
 
 label.field { display: block; margin: 10px 0; }
 label.field > span { display: block; color: var(--text-secondary); font-size: 12px; margin-bottom: 5px; }
+/* A small heading that separates settings into functional groups (ComfyUI / LLM / library). */
+.field-group-label { margin: 16px 0 2px; color: var(--text-tertiary); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.field-group-label:first-child { margin-top: 2px; }
 
 /* Knobs stacked in a grid: label above control, two or three to a row. */
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; align-items: end; }
@@ -248,10 +253,52 @@ label.field > span { display: block; color: var(--text-secondary); font-size: 12
 .step.on .step-dot { background: var(--accent-brand); color: var(--accent-brand-text); }
 .step-link { width: 28px; height: 1px; background: var(--border-strong); margin: 0 4px; }
 
-/* Prompt rows: one editable variation prompt each. */
-.prompt-row { border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 10px; margin: 8px 0; background: var(--bg-panel-raised); }
-.prompt-row .label { font-weight: 600; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; color: var(--text-primary); }
-.prompt-row .axes { color: var(--text-secondary); font-size: 12px; font-family: var(--font-mono); }
+/* The generated-prompts list: one structural panel, hairline-separated rows
+   (not cards). Collapsed by default so a batch reads as a list; a row expands
+   in place to edit, and a kept/culled toggle makes the saved set obvious. */
+.pcount { font-size: 12px; font-family: var(--font-mono); color: var(--text-secondary);
+  background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 2px 9px; }
+.pcount.keep { color: var(--accent-ok); background: var(--accent-ok-bg); border-color: transparent; }
+
+.plist { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-panel); }
+.prow { display: grid; grid-template-columns: 34px 1fr auto; align-items: start; gap: 12px;
+  padding: 13px 14px 13px 12px; border-bottom: 1px solid var(--border-subtle);
+  border-left: 2px solid var(--accent-ok); }
+.prow:last-child { border-bottom: none; }
+.pidx { font-family: var(--font-mono); font-size: 12px; color: var(--text-tertiary); padding-top: 2px; text-align: right; }
+.pbody { min-width: 0; }
+.phead { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+.plabel { font-weight: 600; font-size: 13px; color: var(--text-primary); }
+.ptext { color: var(--text-body); font-size: 12.75px; cursor: text;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.paxes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.chip { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary);
+  background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: 5px; padding: 2px 7px; letter-spacing: .02em; }
+.rowacts { display: flex; align-items: center; gap: 2px; }
+.keep { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; cursor: pointer;
+  font: inherit; font-size: 11.5px; font-weight: 600; border-radius: 20px; padding: 4px 10px 4px 8px;
+  background: var(--accent-ok-bg); color: var(--accent-ok); }
+.keep:hover { filter: brightness(1.08); }
+.keep.off { background: none; color: var(--text-tertiary); border-color: var(--border-strong); }
+
+/* Expand-to-edit. */
+.peditor { display: none; margin-top: 8px; }
+.prow.editing .ptext { display: none; }
+.prow.editing .peditor { display: block; }
+.prow.editing { border-left-color: var(--accent-info); background: var(--accent-info-bg); }
+.peditor-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--text-tertiary); font-size: 11.5px; }
+.peditor-foot .mono { font-family: var(--font-mono); }
+
+/* Culled: kept in the list, dimmed and struck, left out of the saved set. */
+.prow.culled { border-left-color: transparent; opacity: .5; }
+.prow.culled .plabel, .prow.culled .ptext { text-decoration: line-through; color: var(--text-tertiary); }
+
+@media (max-width: 620px) {
+  .prow { grid-template-columns: 26px 1fr; grid-template-areas: "idx body" ". acts"; }
+  .pidx { grid-area: idx; } .pbody { grid-area: body; }
+  .rowacts { grid-area: acts; justify-content: flex-end; margin-top: 4px; }
+  .keep span { display: none; } .keep { padding: 5px; }
+}
 
 /* Image tiles: renders and the standing library, on a checkerboard so
    transparency shows. The kept ones carry a green outline. */
@@ -289,6 +336,24 @@ label.field > span { display: block; color: var(--text-secondary); font-size: 12
 .dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); font-weight: 600; }
 .dialog-body { padding: 12px 14px; overflow-y: auto; }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border-subtle); }
+
+/* The LLM connection test: a tonal button with a result line below it, the
+   line recolored per outcome through the accent + its -bg companion token. */
+.test { margin-top: 12px; padding: 10px 12px; background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 9px; }
+.test-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.test-row .btn.small { gap: 6px; }
+.test-hint { color: var(--text-tertiary); font-size: 11px; }
+.test-result { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 12px; line-height: 1.45; border: 1px solid var(--border-subtle); color: var(--text-body); }
+.test-result .ico { flex: none; margin-top: 1px; }
+.test-result .test-meta { color: var(--text-tertiary); font-family: var(--font-mono); font-size: 11px; }
+.test-result .test-err { word-break: break-word; }
+.test-result.ok { background: var(--accent-ok-bg); border-color: var(--accent-ok); }
+.test-result.ok .ico { color: var(--accent-ok); }
+.test-result.err { background: var(--accent-danger-bg); border-color: var(--accent-danger); }
+.test-result.err .ico { color: var(--accent-danger); }
+.test-result.run { background: var(--accent-info-bg); border-color: var(--accent-info); }
+.test-spinner { flex: none; width: 14px; height: 14px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--accent-info-bg); border-top-color: var(--accent-info); animation: test-spin .7s linear infinite; }
+@keyframes test-spin { to { transform: rotate(360deg); } }
 
 /* Snackbar for save results and errors. */
 .snackbar {

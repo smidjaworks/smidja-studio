@@ -11,7 +11,7 @@ import { useTheme } from "./hooks.js";
 import { BannerProvider, useBanner } from "./banner.js";
 import { ProgressProvider } from "./progress.js";
 import { Switch } from "./components.js";
-import { IconCheck, IconClock, IconGear, IconPlus, IconX } from "./icons.js";
+import { IconActivity, IconAlert, IconCheck, IconClock, IconGear, IconPlus, IconX } from "./icons.js";
 import * as api from "./api.js";
 import { ActivityRail } from "./activity.js";
 import { OpenStage, SourceStage } from "./stages/open.js";
@@ -285,24 +285,67 @@ function App() {
 
 // ---- settings dialog -------------------------------------------------------
 
-const FIELDS = [
+// Settings grouped by what they drive: the renderer (ComfyUI), the prompt
+// writer (LLM), and where kept images land (library). ComfyUI comes first so
+// the two backends read as separate blocks. FIELDS is the flat list save() walks.
+const COMFY_FIELDS = [
   ["comfy_host", "ComfyUI host", "text"],
+  ["workflow_dir", "Workflow folder", "text"],
+];
+const LLM_FIELDS = [
   ["llm_base_url", "LLM base URL", "text"],
   ["llm_model", "LLM model", "text"],
   ["llm_api_key", "LLM API key (write-only)", "password"],
   ["target_model", "Target model (qwen / h3)", "text"],
-  ["workflow_dir", "Workflow folder", "text"],
-  ["library_path", "Library folder", "text"],
 ];
+const LIBRARY_FIELDS = [["library_path", "Library folder", "text"]];
+const FIELDS = [...COMFY_FIELDS, ...LLM_FIELDS, ...LIBRARY_FIELDS];
 
 function Settings({ settings, onSaved, onClose }) {
   const showBanner = useBanner();
   const [form, setForm] = useState(() => ({ ...(settings || {}) }));
+  // The connection test is its own little state machine next to the form, so a
+  // result stays on screen until the user edits and re-tests.
+  const [test, setTest] = useState({ status: "idle" });
   useEffect(() => { setForm({ ...(settings || {}) }); }, [settings]);
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+
+  const field = ([key, label, type]) => html`<label class="field" key=${key}>
+    <span>${label}${key === "llm_api_key" && settings?.keys_set?.[provider] ? " (set)" : ""}</span>
+    <input type=${type} value=${key === "llm_api_key" ? "" : form[key] ?? ""}
+      onInput=${(e) => set(key, e.target.value)} />
+  </label>`;
+
+  const provider = form.llm_provider ?? "local";
+  const providers = settings?.providers ?? [];
+  // Picking a known provider fills in its endpoint and a default model (both
+  // still editable); "custom" leaves whatever is there for the user to set.
+  const pickProvider = (id) => setForm((f) => {
+    const preset = providers.find((p) => p.id === id);
+    const next = { ...f, llm_provider: id };
+    if (preset && id !== "custom") {
+      next.llm_base_url = preset.base_url;
+      next.llm_model = preset.default_model;
+    }
+    return next;
+  });
+
+  // Test the values in the form, not just the saved ones, so a key or endpoint
+  // can be checked before it's committed. A typed key goes along; a blank one
+  // lets the server fall back to the keyring, same as a save.
+  const runTest = () => {
+    setTest({ status: "testing" });
+    const body = { llm_provider: provider, llm_base_url: form.llm_base_url ?? "", llm_model: form.llm_model ?? "" };
+    if (form.llm_api_key) body.llm_api_key = form.llm_api_key;
+    api.settings
+      .test(body)
+      .then((r) => setTest(r.ok ? { status: "ok", model: r.model, ms: r.ms } : { status: "err", error: r.error }))
+      .catch((e) => setTest({ status: "err", error: String(e) }));
+  };
+
   const save = () => {
-    const patch = {};
+    const patch = { llm_provider: provider };
     for (const [key] of FIELDS) {
       const value = form[key] ?? "";
       // Never resend the redacted key unless the user typed a new one.
@@ -322,14 +365,42 @@ function Settings({ settings, onSaved, onClose }) {
         <button class="icon-btn" title="close" onClick=${onClose}><${IconX} size=${15} /></button>
       </div>
       <div class="dialog-body">
-        ${FIELDS.map(
-          ([key, label, type]) => html`<label class="field" key=${key}>
-            <span>${label}${key === "llm_api_key" && settings?.llm_api_key_set ? " (set)" : ""}</span>
-            <input type=${type} value=${key === "llm_api_key" ? "" : form[key] ?? ""}
-              onInput=${(e) => set(key, e.target.value)} />
-          </label>`
-        )}
-        <p class="hint">The LLM endpoint and ComfyUI host must be reachable for the prompts and generate stages. The key is stored but never shown back.</p>
+        <div class="field-group-label">ComfyUI</div>
+        ${COMFY_FIELDS.map(field)}
+
+        <div class="field-group-label">LLM</div>
+        <label class="field" key="llm_provider">
+          <span>LLM provider</span>
+          <select value=${provider} onChange=${(e) => pickProvider(e.target.value)}>
+            ${providers.map((p) => html`<option value=${p.id}>${p.label}</option>`)}
+          </select>
+        </label>
+        ${LLM_FIELDS.map(field)}
+
+        <div class="test">
+          <div class="test-row">
+            <button class="btn tonal small" disabled=${test.status === "testing"} onClick=${runTest}>
+              <${IconActivity} size=${14} /> ${test.status === "testing" ? "testing…" : "test connection"}
+            </button>
+            ${test.status === "idle"
+              ? html`<span class="test-hint">sends one tiny completion to this endpoint</span>`
+              : ""}
+          </div>
+          ${test.status !== "idle" &&
+          html`<div class=${"test-result " + (test.status === "ok" ? "ok" : test.status === "err" ? "err" : "run")}>
+            ${test.status === "testing"
+              ? html`<span class="test-spinner"></span><span>testing ${form.llm_model || "the model"}…</span>`
+              : test.status === "ok"
+              ? html`<span class="ico"><${IconCheck} size=${15} /></span>
+                  <span>connected<span class="test-meta"> · replied in ${test.ms} ms · ${test.model}</span></span>`
+              : html`<span class="ico"><${IconAlert} size=${15} /></span><span class="test-err">${test.error}</span>`}
+          </div>`}
+        </div>
+
+        <div class="field-group-label">Library</div>
+        ${LIBRARY_FIELDS.map(field)}
+
+        <p class="hint">The LLM endpoint and ComfyUI host must be reachable for the prompts and generate stages. The key is kept in your OS keyring, one per provider, and never shown back.</p>
       </div>
       <div class="dialog-footer">
         <button class="btn text" onClick=${onClose}>close</button>
