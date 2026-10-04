@@ -56,10 +56,29 @@ dry run: nothing written
 own incrementing seed, and `--size 768x768` would be patched into the
 `EmptyLatentImage`. Still a dry run, so nothing is queued.
 
-## 3. The real thing
+## 3. Override the render knobs
 
-Uncomment step 3 in the runner, with a ComfyUI running that has the workflow's
-checkpoint:
+```powershell
+uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflow.json --steps 30 --cfg 6.5 --sampler euler --negative "blurry, extra limbs" --dry-run
+```
+
+```
+mapped positive=6, seed=3.seed
+overrode 3.cfg, 3.sampler_name, 3.steps, 7.text
+would queue 3 generations (3 prompts x 1)
+dry run: nothing written
+```
+
+`--steps`, `--cfg` and `--sampler` are patched onto the `KSampler` (node `3`) and
+`--negative` onto the negative prompt node (`7`), over whatever the workflow saved,
+for the whole batch. The `overrode` line names each `node.widget` that was set. A
+knob the mapped sampler has no widget for — say `--denoise` on a `KSamplerAdvanced`
+— is reported under a `note:` and left unchanged, never silently dropped.
+
+## 4. The real thing
+
+Uncomment the last step in the runner, with a ComfyUI running that has the
+workflow's checkpoint:
 
 ```powershell
 uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflow.json -o examples/out --force

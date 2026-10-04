@@ -7,7 +7,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import { useProgress } from "../progress.js";
 import { useBanner } from "../banner.js";
-import { NumberField, Select, TextField } from "../components.js";
+import { NumberField, Select, Switch, TextField } from "../components.js";
 import { IconArrowRight, IconFilm, IconImage, IconMusic } from "../icons.js";
 import * as api from "../api.js";
 
@@ -24,6 +24,14 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [perPrompt, setPerPrompt] = useState(1);
   const [images, setImages] = useState([]);
   const [busy, setBusy] = useState(false);
+  // The "edit optional parameters" panel: the fields come from the loaded
+  // workflow (and ComfyUI's node info), so they are specific to the pipeline.
+  const [advanced, setAdvanced] = useState(false);
+  const [fields, setFields] = useState([]);
+  const [values, setValues] = useState({});
+  const [paramsLive, setParamsLive] = useState(true);
+  const [loadingParams, setLoadingParams] = useState(false);
+  const [skipped, setSkipped] = useState([]);
 
   useEffect(() => {
     api.generate
@@ -32,6 +40,43 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       .catch(() => {});
     api.generate.images().then((d) => setImages(d.images)).catch(() => {});
   }, [pipeline]);
+
+  // Read the workflow's overridable fields when the panel is open, and re-read
+  // them if the pipeline changes while it stays open.
+  useEffect(() => {
+    if (!advanced || !pipeline) { setFields([]); setValues({}); return; }
+    let alive = true;
+    setLoadingParams(true);
+    api.generate
+      .params(pipeline)
+      .then((d) => {
+        if (!alive) return;
+        setFields(d.fields);
+        setParamsLive(d.live);
+        const init = {};
+        for (const f of d.fields) init[`${f.node}::${f.widget}`] = f.value;
+        setValues(init);
+      })
+      .catch((e) => alive && showBanner(e, true))
+      .finally(() => alive && setLoadingParams(false));
+    return () => { alive = false; };
+  }, [pipeline, advanced]);
+
+  const setVal = (key, v) => setValues((prev) => ({ ...prev, [key]: v }));
+
+  const buildOverrides = () => {
+    const overrides = {};
+    for (const f of fields) {
+      let raw = values[`${f.node}::${f.widget}`];
+      if (raw === "" || raw == null) continue;
+      let v = raw;
+      if (f.kind === "int") { v = parseInt(raw, 10); if (Number.isNaN(v)) continue; }
+      else if (f.kind === "float") { v = parseFloat(raw); if (Number.isNaN(v)) continue; }
+      else if (f.kind === "bool") { v = raw === true || raw === "true"; }
+      (overrides[f.node] || (overrides[f.node] = {}))[f.widget] = v;
+    }
+    return overrides;
+  };
 
   const queue = () => {
     setBusy(true);
@@ -43,10 +88,39 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       seed_scope: scope,
       images_per_prompt: Number(perPrompt),
     };
+    if (advanced && fields.length) {
+      const overrides = buildOverrides();
+      if (Object.keys(overrides).length) body.overrides = overrides;
+    }
     track("rendering", (id) => api.generate.queue(body, id))
-      .then((data) => { setImages(data.images); onChanged && onChanged(); })
+      .then((data) => {
+        setImages(data.images);
+        setSkipped(data.skipped || []);
+        onChanged && onChanged();
+      })
       .catch((e) => showBanner(e, true))
       .finally(() => setBusy(false));
+  };
+
+  const paramField = (f) => {
+    const key = `${f.node}::${f.widget}`;
+    const val = values[key] ?? "";
+    if (f.kind === "text")
+      return html`<label class="knob param-wide" key=${key}>${f.label}
+        <textarea value=${val} onInput=${(e) => setVal(key, e.currentTarget.value)}></textarea>
+      </label>`;
+    if (f.kind === "enum")
+      return html`<${Select} key=${key} label=${f.label} value=${val} options=${f.options}
+        onChange=${(e) => setVal(key, e.currentTarget.value)} />`;
+    if (f.kind === "bool")
+      return html`<${Select} key=${key} label=${f.label} value=${String(val)}
+        options=${["true", "false"]} onChange=${(e) => setVal(key, e.currentTarget.value)} />`;
+    if (f.kind === "int" || f.kind === "float")
+      return html`<${NumberField} key=${key} label=${f.label} value=${val}
+        step=${f.kind === "float" ? "0.1" : "1"}
+        onInput=${(e) => setVal(key, e.currentTarget.value)} />`;
+    return html`<${TextField} key=${key} label=${f.label} value=${val}
+      onInput=${(e) => setVal(key, e.currentTarget.value)} />`;
   };
 
   const PipelineIcon = PIPELINE_ICON[preset?.type] || IconImage;
@@ -85,6 +159,31 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
                 onChange=${(e) => setStrategy(e.currentTarget.value)} />
               <${Select} label="seed scope" value=${scope} options=${["image", "prompt", "batch"]}
                 onChange=${(e) => setScope(e.currentTarget.value)} />
+            </div>
+
+            <div class="adv-params">
+              <${Switch} label="edit optional parameters"
+                title="override the workflow's saved steps, cfg, sampler and negative prompt"
+                checked=${advanced}
+                onChange=${(e) => setAdvanced(e.currentTarget.checked)} />
+              <p class="hint">
+                ${advanced
+                  ? "these come from the loaded workflow; leave them to render with its saved values"
+                  : "off: each prompt renders with the workflow's saved values"}
+              </p>
+              ${advanced &&
+              (loadingParams
+                ? html`<p class="hint">reading the workflow…</p>`
+                : fields.length === 0
+                ? html`<p class="hint">this workflow exposes no overridable parameters</p>`
+                : html`
+                  ${!paramsLive &&
+                  html`<p class="hint">ComfyUI offline — showing saved values; sampler and scheduler are free text</p>`}
+                  <div class="fields">${fields.map(paramField)}</div>
+                  ${skipped.length > 0 &&
+                  html`<p class="note">note: left ${skipped.join(", ")} unchanged — the
+                    mapped node has no such widget. Pin it in the pipeline step.</p>`}
+                `)}
             </div>
           `}
       </div>

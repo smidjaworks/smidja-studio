@@ -38,6 +38,9 @@ uv run batch-comfy prompts/deer.json --workflow sdxl.json --size 768x768 --image
 # a couple of prompts inline, no file
 uv run batch-comfy --workflow flux.json --prompt "a red potion" --prompt "a blue potion"
 
+# override the workflow's saved steps, cfg, sampler and negative prompt
+uv run batch-comfy prompts/deer.json --workflow sdxl.json --steps 30 --cfg 6.5 --sampler euler
+
 # see the plan without touching ComfyUI
 uv run batch-comfy prompts/deer.json --workflow flux.json --dry-run
 ```
@@ -75,6 +78,21 @@ image, the default), `prompt` (one per prompt, so its images vary only by any ba
 node), or `batch` (one seed for the whole run). A `random` run is reproducible from
 its base seed, which the manifest records.
 
+## Render knobs
+
+A workflow renders with whatever values it was saved with. To override them for a
+whole batch without editing the JSON:
+
+- `--steps`, `--cfg`, `--sampler`, `--scheduler`, `--denoise` patch the matching
+  widgets on the mapped sampler node.
+- `--negative` patches the negative prompt node's text.
+
+Each is left alone when not given. A knob the mapped sampler has no widget for —
+`--denoise` on a `KSamplerAdvanced`, say, or `--negative` on a graph with no
+negative node — is reported in a `note:` and left unchanged, never silently
+dropped; the manifest records both what was applied and what was skipped. When the
+wrong node is being mapped, pin it with `--node-map` and the override follows.
+
 ## Options
 
 | Option                 | Meaning                                                          |
@@ -89,6 +107,12 @@ its base seed, which the manifest records.
 | `--seed-scope`         | `image` (default), `prompt`, or `batch`                          |
 | `--images-per-prompt`  | images to render per prompt (default: 1)                         |
 | `--node-map`           | pin nodes, e.g. `positive=6,seed=3,latent=5`                     |
+| `--steps`              | override sampler steps                                           |
+| `--cfg`                | override the cfg scale                                           |
+| `--sampler`            | override the sampler (`sampler_name`)                            |
+| `--scheduler`          | override the scheduler                                          |
+| `--denoise`            | override the denoise strength                                   |
+| `--negative`           | override the negative prompt text                               |
 | `-o`, `--output`       | folder for the images and manifest (default: `renders/`)         |
 | `--dry-run`            | report what it would queue without contacting ComfyUI or writing |
 | `--force`              | overwrite an existing render folder                              |
@@ -108,7 +132,8 @@ id and filename, and where it was saved):
   "source": { "workflow": "flux.json", "prompts_file": "prompts/deer.json", "prompt_count": 8 },
   "settings": { "host": "http://127.0.0.1:8188", "seed_strategy": "increment",
                 "seed_scope": "image", "base_seed": 0, "images_per_prompt": 1,
-                "size": null, "node_map_overrides": {} },
+                "size": null, "node_map_overrides": {},
+                "overrides": { "3": { "steps": 30 } }, "overrides_skipped": [] },
   "auto_map": { "sampler": "3", "positive": "6", "negative": "7",
                 "seed_node": "3", "seed_widget": "seed", "latent": "5" },
   "count": 8,

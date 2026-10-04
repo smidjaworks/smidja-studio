@@ -17,7 +17,7 @@ from pathlib import Path
 from .client import ComfyClient, collect_outputs
 from .images import output_name, save_image
 from .seeds import seed_sequence
-from .workflow import NodeMap, auto_map, inject
+from .workflow import NodeMap, auto_map, inject, resolve_overrides
 
 # (completed_generations, total_generations) over the whole batch.
 ProgressFn = Callable[[int, int], None]
@@ -29,6 +29,7 @@ def run_batch(
     prompts: list[str],
     node_map: NodeMap | None = None,
     node_map_overrides: dict[str, str] | None = None,
+    overrides: dict | None = None,
     client: ComfyClient | None = None,
     base_seed: int = 0,
     seed_strategy: str = "increment",
@@ -41,10 +42,17 @@ def run_batch(
     dry_run: bool = False,
     on_progress: ProgressFn | None = None,
 ) -> dict:
-    """Queue every prompt through ComfyUI and return the manifest."""
+    """Queue every prompt through ComfyUI and return the manifest.
+
+    ``overrides`` is an optional ``{node_id: {widget: value}}`` map of render
+    knobs (steps, cfg, a negative prompt, ...) to patch over the workflow's saved
+    values for this whole batch. Any widget that isn't a literal on its node is
+    reported under ``settings.overrides_skipped`` rather than applied.
+    """
     if not prompts:
         raise ValueError("no prompts to run")
     node_map = node_map or auto_map(graph, node_map_overrides)
+    extra, overrides_skipped = resolve_overrides(graph, overrides or {})
     width, height = size or (None, None)
     rng = random.Random(base_seed)
     seeds = seed_sequence(
@@ -68,7 +76,8 @@ def run_batch(
         for i in range(images_per_prompt):
             seed = seeds[p_index][i]
             patched = inject(
-                graph, node_map, prompt=prompt, seed=seed, width=width, height=height
+                graph, node_map, prompt=prompt, seed=seed,
+                width=width, height=height, extra=extra,
             )
 
             if dry_run:
@@ -128,6 +137,8 @@ def run_batch(
             "images_per_prompt": images_per_prompt,
             "size": list(size) if size else None,
             "node_map_overrides": node_map_overrides or {},
+            "overrides": extra,
+            "overrides_skipped": overrides_skipped,
         },
         source={
             "workflow": workflow_name,

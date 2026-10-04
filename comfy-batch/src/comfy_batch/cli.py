@@ -36,6 +36,11 @@ seeds
   --seed-strategy is fixed, increment (default), or random; --seed-scope is image
   (a new seed per image, default), prompt (one per prompt), or batch (one for all).
 
+render knobs
+  --steps, --cfg, --sampler, --scheduler, --denoise and --negative patch over the
+  workflow's saved values for the whole batch. A knob the mapped sampler has no
+  widget for is reported and left unchanged, not dropped.
+
 dry run
   --dry-run resolves the auto-map and the per-prompt seeds and reports what it
   would queue, without contacting ComfyUI or writing anything.
@@ -44,6 +49,7 @@ examples
   batch-comfy prompts/deer.json --workflow flux.json
   batch-comfy prompts/deer.json --workflow sdxl.json --size 768x768 --images-per-prompt 4
   batch-comfy --workflow flux.json --prompt "a red potion" --prompt "a blue potion"
+  batch-comfy prompts/deer.json --workflow sdxl.json --steps 30 --cfg 6.5 --sampler euler
   batch-comfy prompts/deer.json --workflow flux.json --dry-run
 """
 
@@ -116,6 +122,15 @@ def _add_batch_arguments(parser: argparse.ArgumentParser) -> None:
         "--node-map",
         help="pin nodes, e.g. positive=6,seed=3,latent=5",
     )
+    # Optional render knobs patched over the workflow's saved values. Each is
+    # left alone when not given; one that the workflow has no widget for is
+    # reported as skipped, not silently dropped.
+    parser.add_argument("--negative", help="override the negative prompt text")
+    parser.add_argument("--steps", type=int, help="override sampler steps")
+    parser.add_argument("--cfg", type=float, help="override the cfg scale")
+    parser.add_argument("--sampler", help="override the sampler (sampler_name)")
+    parser.add_argument("--scheduler", help="override the scheduler")
+    parser.add_argument("--denoise", type=float, help="override the denoise strength")
 
 
 def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
@@ -202,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     try:
-        graph, node_map, overrides, size, prompts = _prepare(args)
+        graph, node_map, node_overrides, size, prompts, values, unmapped = _prepare(args)
         manifest_path = args.output / "manifest.json"
         _refuse_existing(manifest_path, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError is one
@@ -216,7 +231,8 @@ def main(argv: list[str] | None = None) -> int:
             graph=graph,
             prompts=prompts,
             node_map=node_map,
-            node_map_overrides=overrides,
+            node_map_overrides=node_overrides,
+            overrides=values,
             client=client,
             base_seed=args.seed,
             seed_strategy=args.seed_strategy,
@@ -234,13 +250,49 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if not args.quiet:
-        _summarize(manifest, args.output, prompts=prompts, dry_run=args.dry_run)
+        _summarize(
+            manifest, args.output, prompts=prompts, dry_run=args.dry_run, unmapped=unmapped
+        )
     return 0
+
+
+# Each render-knob flag maps to a widget on the sampler node, except --negative,
+# which targets the negative prompt node.
+_SAMPLER_FLAGS = {
+    "steps": "steps",
+    "cfg": "cfg",
+    "sampler": "sampler_name",
+    "scheduler": "scheduler",
+    "denoise": "denoise",
+}
+
+
+def _value_overrides(
+    args: argparse.Namespace, node_map: NodeMap
+) -> tuple[dict, list[str]]:
+    """Turn the render-knob flags into a ``{node: {widget: value}}`` override map.
+
+    Returns the map plus the names of flags with no node to target (only
+    ``negative``, when the workflow has no negative prompt node), so the caller
+    can report them. Whether a sampler widget actually exists is checked later.
+    """
+    overrides: dict[str, dict] = {}
+    unmapped: list[str] = []
+    for flag, widget in _SAMPLER_FLAGS.items():
+        value = getattr(args, flag)
+        if value is not None:
+            overrides.setdefault(node_map.sampler, {})[widget] = value
+    if args.negative is not None:
+        if node_map.negative is None:
+            unmapped.append("negative")
+        else:
+            overrides.setdefault(node_map.negative, {})["text"] = args.negative
+    return overrides, unmapped
 
 
 def _prepare(
     args: argparse.Namespace,
-) -> tuple[dict, NodeMap, dict[str, str] | None, tuple[int, int] | None, list[str]]:
+) -> tuple[dict, NodeMap, dict[str, str] | None, tuple[int, int] | None, list[str], dict, list[str]]:
     """Load the workflow and the prompts, and refuse what cannot run."""
     if not args.workflow.is_file():
         raise UsageError(f"no such workflow file: {args.workflow}")
@@ -248,9 +300,10 @@ def _prepare(
         raise UsageError("--images-per-prompt must be at least 1")
 
     graph = load_workflow(args.workflow)
-    overrides = parse_node_map(args.node_map) if args.node_map else None
-    node_map = auto_map(graph, overrides)
+    node_overrides = parse_node_map(args.node_map) if args.node_map else None
+    node_map = auto_map(graph, node_overrides)
     size = parse_size(args.size) if args.size else None
+    values, unmapped = _value_overrides(args, node_map)
     if args.prompts_file is not None:
         if not args.prompts_file.is_file():
             raise ValueError(f"no such prompts file: {args.prompts_file}")
@@ -259,7 +312,7 @@ def _prepare(
         prompts = list(args.inline_prompts)
     else:
         raise ValueError("give a prompts file or one or more --prompt")
-    return graph, node_map, overrides, size, prompts
+    return graph, node_map, node_overrides, size, prompts, values, unmapped
 
 
 def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
@@ -267,7 +320,14 @@ def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
         raise UsageError(f"{output} already exists; pass --force to overwrite it")
 
 
-def _summarize(manifest: dict, output: Path, *, prompts: list[str], dry_run: bool) -> None:
+def _summarize(
+    manifest: dict,
+    output: Path,
+    *,
+    prompts: list[str],
+    dry_run: bool,
+    unmapped: list[str] | None = None,
+) -> None:
     node_map = manifest["auto_map"]
     settings = manifest["settings"]
     per = settings["images_per_prompt"]
@@ -279,6 +339,21 @@ def _summarize(manifest: dict, output: Path, *, prompts: list[str], dry_run: boo
     if node_map["latent"] is None:
         mapped += ", no latent size (img2img)"
     print(f"\r{mapped}", file=sys.stderr)
+
+    applied = sorted(
+        f"{node}.{widget}"
+        for node, widgets in settings.get("overrides", {}).items()
+        for widget in widgets
+    )
+    if applied:
+        print(f"overrode {', '.join(applied)}", file=sys.stderr)
+    skipped = list(settings.get("overrides_skipped", [])) + list(unmapped or [])
+    if skipped:
+        print(
+            f"note: left {', '.join(skipped)} unchanged -- no such widget on the\n"
+            "      mapped node. Pin the right node with --node-map.",
+            file=sys.stderr,
+        )
 
     if dry_run:
         queued = len(prompts) * per

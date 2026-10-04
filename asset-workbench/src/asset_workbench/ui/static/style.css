@@ -188,6 +188,16 @@ label.field > span { display: block; color: var(--text-secondary); font-size: 12
 .fields .switch { flex-direction: row-reverse; justify-content: flex-end; align-self: end; padding-bottom: 8px; }
 .fields .switch-label { font-size: 11px; }
 
+/* The "edit optional parameters" panel under the render knobs: its switch, and
+   the workflow-specific fields it reveals. A full-width field (the negative
+   prompt) spans the grid. */
+.adv-params { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+.adv-params .fields { margin-top: 4px; }
+.adv-params .param-wide { grid-column: 1 / -1; }
+.adv-params .note { margin: 4px 0 0; padding: 8px 10px; font-size: 12px; line-height: 1.45;
+  color: var(--text-body); background: var(--accent-info-bg); border: 1px solid var(--accent-info);
+  border-radius: var(--radius-sm); }
+
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 
 /* The content band under a stage head: full-bleed, inset to match the head. */

@@ -26,6 +26,9 @@ class QueueBody(BaseModel):
     seed_scope: str = "image"
     images_per_prompt: int = 1
     node_map: dict[str, str] | None = None
+    # Render-knob overrides as {node_id: {widget: value}}, from the "edit
+    # optional parameters" panel; left off when the panel is closed.
+    overrides: dict[str, dict] | None = None
 
 
 def _parse_size(value: str | None) -> tuple[int, int] | None:
@@ -55,6 +58,28 @@ def import_workflow(
 ) -> dict:
     entry = comfy.import_workflow(Path(body.path))
     return {"imported": entry, "workflows": comfy.workflows()}
+
+
+@router.get("/generate/params")
+def params(
+    workflow: str,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+) -> dict:
+    """The overridable render fields of a workflow, prefilled from its graph.
+
+    ComfyUI is asked for its node info so enum fields (sampler, scheduler) carry
+    the install's real choices; if it can't be reached the fields fall back to
+    free text and ``live`` is false, so the panel still opens offline.
+    """
+    workflow_path = comfy.resolve_workflow(workflow)
+    object_info = None
+    try:
+        object_info = comfy.client().object_info()
+    except Exception:  # noqa: BLE001 - ComfyUI being down must not block the panel
+        object_info = None
+    return {"fields": studio.generate.params(workflow_path, object_info),
+            "live": object_info is not None}
 
 
 @router.get("/generate/images.json")
@@ -92,6 +117,7 @@ def queue(
             seed_scope=body.seed_scope,
             images_per_prompt=body.images_per_prompt,
             node_map_overrides=body.node_map,
+            overrides=body.overrides,
             on_progress=lambda done, total: report(done, total),
         )
         studio.events.record(

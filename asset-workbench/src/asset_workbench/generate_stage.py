@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 from pathlib import Path
 
-from comfy_batch import auto_map, load_workflow, run_batch
+from comfy_batch import auto_map, load_workflow, param_fields, run_batch
 
 
 class GenerateStage:
@@ -20,6 +20,7 @@ class GenerateStage:
         self.folder = Path(folder)
         self.renders_dir = self.folder / "renders"
         self.images: list[dict] = []
+        self._skipped: list[str] = []
 
     @property
     def count(self) -> int:
@@ -28,6 +29,16 @@ class GenerateStage:
     def preview_map(self, workflow_path: Path) -> dict:
         """The node map auto-detected for a workflow, for the page to show."""
         return auto_map(load_workflow(workflow_path)).as_dict()
+
+    def params(self, workflow_path: Path, object_info: dict | None = None) -> list[dict]:
+        """The workflow's overridable render fields, for the page to prefill.
+
+        ``object_info`` is ComfyUI's node introspection when a server was
+        reachable, so enum fields (sampler, scheduler) carry the install's real
+        choices; without it they fall back to free text.
+        """
+        graph = load_workflow(workflow_path)
+        return param_fields(graph, auto_map(graph), object_info)
 
     def queue(
         self,
@@ -41,6 +52,7 @@ class GenerateStage:
         seed_scope: str,
         images_per_prompt: int,
         node_map_overrides: dict[str, str] | None,
+        overrides: dict | None = None,
         on_progress=None,
     ) -> dict:
         """Render every prompt and hold the images."""
@@ -49,6 +61,7 @@ class GenerateStage:
             graph=graph,
             prompts=prompts,
             node_map_overrides=node_map_overrides,
+            overrides=overrides,
             client=client,
             base_seed=seed,
             seed_strategy=seed_strategy,
@@ -59,6 +72,7 @@ class GenerateStage:
             workflow_name=Path(workflow_path).name,
             on_progress=on_progress,
         )
+        self._skipped = manifest["settings"].get("overrides_skipped", [])
         for image in manifest["images"]:
             self.images.append(
                 {
@@ -69,7 +83,7 @@ class GenerateStage:
                     "file": image.get("saved_as", ""),
                 }
             )
-        return self.payload()
+        return {**self.payload(), "skipped": self._skipped}
 
     def image(self, image_id: str) -> dict:
         for image in self.images:

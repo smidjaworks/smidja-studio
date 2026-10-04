@@ -17,5 +17,8 @@ uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflo
 step "2  four images each, at a set size (still a dry run)"
 uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflow.json --size 768x768 --images-per-prompt 4 --dry-run
 
-# step "3  the real thing (needs a running ComfyUI)"
+step "3  override the render knobs (still a dry run)"
+uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflow.json --steps 30 --cfg 6.5 --sampler euler --negative "blurry, extra limbs" --dry-run
+
+# step "4  the real thing (needs a running ComfyUI)"
 # uv run batch-comfy examples/input/prompts.json --workflow examples/input/workflow.json -o examples/out --force

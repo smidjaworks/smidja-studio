@@ -2,7 +2,14 @@ import json
 
 import pytest
 
-from comfy_batch.workflow import NodeMap, auto_map, inject, load_workflow
+from comfy_batch.workflow import (
+    NodeMap,
+    auto_map,
+    inject,
+    load_workflow,
+    param_fields,
+    resolve_overrides,
+)
 
 
 def txt2img() -> dict:
@@ -115,6 +122,93 @@ def test_inject_patches_a_copy_and_leaves_the_original_alone():
     # the source graph is untouched
     assert graph["6"]["inputs"]["text"] == "a placeholder"
     assert graph["3"]["inputs"]["seed"] == 123
+
+
+def test_param_fields_offers_the_sampler_knobs_and_the_negative_prompt():
+    graph = txt2img()
+    fields = param_fields(graph, auto_map(graph))
+
+    by_widget = {f["widget"]: f for f in fields}
+    # the sampler's literal widgets, typed from their values, on node 3
+    assert by_widget["steps"] == {
+        "node": "3", "widget": "steps", "label": "steps",
+        "kind": "int", "options": None, "value": 20,
+    }
+    assert by_widget["cfg"]["kind"] == "float"
+    assert by_widget["denoise"]["kind"] == "float"
+    assert by_widget["sampler_name"]["kind"] == "string"  # free text without object_info
+    # the negative prompt is last, as free text from node 7
+    assert fields[-1] == {
+        "node": "7", "widget": "text", "label": "negative",
+        "kind": "text", "options": None, "value": "worst quality",
+    }
+
+
+def test_param_fields_leaves_out_the_seed_and_the_wired_inputs():
+    graph = txt2img()
+    widgets = {f["widget"] for f in param_fields(graph, auto_map(graph))}
+
+    assert "seed" not in widgets  # the batch's seed strategy drives it
+    # model, positive, negative, latent_image are links, not literals
+    assert widgets.isdisjoint({"model", "positive", "negative", "latent_image"})
+
+
+def test_param_fields_types_enums_from_object_info():
+    graph = txt2img()
+    object_info = {
+        "KSampler": {
+            "input": {
+                "required": {
+                    "seed": ["INT", {}],
+                    "steps": ["INT", {}],
+                    "cfg": ["FLOAT", {}],
+                    "sampler_name": [["euler", "dpmpp_2m"], {}],
+                    "scheduler": [["normal", "karras"], {}],
+                    "denoise": ["FLOAT", {}],
+                }
+            }
+        }
+    }
+    fields = param_fields(graph, auto_map(graph), object_info)
+
+    sampler = next(f for f in fields if f["widget"] == "sampler_name")
+    assert sampler["kind"] == "enum"
+    assert sampler["options"] == ["euler", "dpmpp_2m"]
+    # object_info's order is kept (steps before cfg before sampler_name ...)
+    sampler_widgets = [f["widget"] for f in fields if f["node"] == "3"]
+    assert sampler_widgets == ["steps", "cfg", "sampler_name", "scheduler", "denoise"]
+
+
+def test_param_fields_omits_the_negative_when_the_workflow_has_none():
+    graph = txt2img()
+    node_map = NodeMap(
+        sampler="3", positive="6", negative=None,
+        seed_node="3", seed_widget="seed", latent="5",
+    )
+    assert all(f["label"] != "negative" for f in param_fields(graph, node_map))
+
+
+def test_resolve_overrides_keeps_present_widgets_and_reports_the_rest():
+    graph = txt2img()
+    patch, skipped = resolve_overrides(
+        graph, {"3": {"steps": 30, "model": "x.safetensors", "nope": 1}}
+    )
+
+    assert patch == {"3": {"steps": 30}}  # model is a link, nope is absent
+    assert sorted(skipped) == ["3.model", "3.nope"]
+
+
+def test_inject_applies_the_extra_patch_over_the_saved_values():
+    graph = txt2img()
+    node_map = auto_map(graph)
+
+    patched = inject(
+        graph, node_map, prompt="a fox", seed=1, extra={"3": {"steps": 40, "cfg": 5.5}}
+    )
+
+    assert patched["3"]["inputs"]["steps"] == 40
+    assert patched["3"]["inputs"]["cfg"] == 5.5
+    assert graph["3"]["inputs"]["steps"] == 20  # the source graph is untouched
 
 
 def test_load_workflow_rejects_a_ui_format_export(tmp_path):

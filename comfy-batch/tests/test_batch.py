@@ -69,6 +69,44 @@ def test_the_manifest_records_the_map_settings_and_seeds(tmp_path):
     assert on_disk == manifest
 
 
+def test_overrides_patch_every_queued_graph_and_the_manifest_records_them(tmp_path):
+    client = FakeComfyClient()
+    manifest = run_batch(
+        graph=txt2img(),
+        prompts=["a fox", "a hound"],
+        overrides={"3": {"steps": 40, "cfg": 5.5}, "7": {"text": "blurry, extra limbs"}},
+        client=client,
+        output_dir=tmp_path / "renders",
+    )
+
+    # both overrides reached every queued graph
+    for queued in client.queued:
+        assert queued["3"]["inputs"]["steps"] == 40
+        assert queued["3"]["inputs"]["cfg"] == 5.5
+        assert queued["7"]["inputs"]["text"] == "blurry, extra limbs"
+    assert manifest["settings"]["overrides"] == {
+        "3": {"steps": 40, "cfg": 5.5},
+        "7": {"text": "blurry, extra limbs"},
+    }
+    assert manifest["settings"]["overrides_skipped"] == []
+
+
+def test_an_override_with_no_such_widget_is_skipped_not_applied(tmp_path):
+    client = FakeComfyClient()
+    manifest = run_batch(
+        graph=txt2img(),
+        prompts=["a fox"],
+        overrides={"3": {"steps": 30, "guidance": 3.5}},  # KSampler has no guidance
+        client=client,
+        output_dir=tmp_path / "renders",
+    )
+
+    assert client.queued[0]["3"]["inputs"]["steps"] == 30
+    assert "guidance" not in client.queued[0]["3"]["inputs"]
+    assert manifest["settings"]["overrides"] == {"3": {"steps": 30}}
+    assert manifest["settings"]["overrides_skipped"] == ["3.guidance"]
+
+
 def test_a_dry_run_plans_without_a_client_or_any_writes(tmp_path):
     out = tmp_path / "renders"
     manifest = run_batch(

@@ -82,6 +82,34 @@ def test_cli_needs_prompts(tmp_path):
     assert "prompt" in result.stderr
 
 
+def test_cli_overrides_render_knobs_and_reports_them(tmp_path):
+    workflow, prompts = write_inputs(tmp_path)
+
+    result = run_cli(
+        prompts, "--workflow", workflow, "--dry-run",
+        "--steps", "35", "--cfg", "6.0", "--negative", "blurry, low quality",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "overrode" in result.stderr
+    assert "3.steps" in result.stderr and "7.text" in result.stderr
+
+
+def test_cli_notes_a_knob_the_workflow_cannot_take(tmp_path):
+    graph = txt2img()
+    del graph["3"]["inputs"]["denoise"]  # a KSampler without a denoise widget
+    workflow = tmp_path / "workflow.json"
+    workflow.write_text(json.dumps(graph), encoding="utf-8")
+    prompts = tmp_path / "prompts.json"
+    prompts.write_text(json.dumps(["a fox"]), encoding="utf-8")
+
+    result = run_cli(prompts, "--workflow", workflow, "--dry-run", "--denoise", "0.5")
+
+    assert result.returncode == 0, result.stderr
+    assert "note: left" in result.stderr
+    assert "3.denoise" in result.stderr
+
+
 def test_cli_rejects_bad_values(tmp_path):
     workflow, prompts = write_inputs(tmp_path)
     for bad in (["--size", "64"], ["--node-map", "wat"]):

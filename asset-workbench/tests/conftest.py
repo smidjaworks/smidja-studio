@@ -68,6 +68,22 @@ class FakeComfyClient:
     def fetch_image(self, filename, subfolder, type):
         return PNG_1x1
 
+    def object_info(self):
+        return {
+            "KSampler": {
+                "input": {
+                    "required": {
+                        "seed": ["INT", {}],
+                        "steps": ["INT", {}],
+                        "cfg": ["FLOAT", {}],
+                        "sampler_name": [["euler", "dpmpp_2m"], {}],
+                        "scheduler": [["normal", "karras"], {}],
+                        "denoise": ["FLOAT", {}],
+                    }
+                }
+            }
+        }
+
 
 # ---- HTTP helpers ----------------------------------------------------------
 
