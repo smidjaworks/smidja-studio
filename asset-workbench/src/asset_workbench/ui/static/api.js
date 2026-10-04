@@ -91,4 +91,5 @@ export const library = {
 export const settings = {
   read: () => getJson("/settings.json"),
   update: (patch) => postJson("/settings", patch),
+  test: (body) => postJson("/settings/test", body),
 };

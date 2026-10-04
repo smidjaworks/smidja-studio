@@ -8,7 +8,7 @@ import { html } from "../html.js";
 import { useProgress } from "../progress.js";
 import { useBanner } from "../banner.js";
 import { NumberField, Select, TextField } from "../components.js";
-import { IconTrash } from "../icons.js";
+import { IconCheck, IconCopy, IconPencil, IconTrash } from "../icons.js";
 import * as api from "../api.js";
 
 export function PromptsStage({ onChanged, onContinue }) {
@@ -49,10 +49,21 @@ export function PromptsStage({ onChanged, onContinue }) {
   const editRow = (index, prompt) =>
     setRows((rs) => rs.map((r, i) => (i === index ? { ...r, prompt } : r)));
   const removeRow = (index) => setRows((rs) => rs.filter((_, i) => i !== index));
+  // Culling and expand-to-edit are client-only; they ride on the row objects
+  // and are stripped before a batch is sent back to the server.
+  const toggle = (index, key) =>
+    setRows((rs) => rs.map((r, i) => (i === index ? { ...r, [key]: !r[key] } : r)));
+  const copyRow = (prompt) => {
+    if (navigator.clipboard) navigator.clipboard.writeText(prompt).then(
+      () => showBanner("prompt copied"), () => {});
+  };
 
+  // Only the kept prompts are committed; a culled one stays in the list until
+  // then, so a review is reversible right up to apply/save.
+  const kept = () => rows.filter((r) => !r.culled);
   const apply = () =>
     api.prompts
-      .edit(rows.map(({ label, prompt, axes }) => ({ label, prompt, axes })))
+      .edit(kept().map(({ label, prompt, axes }) => ({ label, prompt, axes })))
       .then((data) => { setRows(data.prompts); onChanged && onChanged(); })
       .catch((e) => showBanner(e, true));
 
@@ -89,7 +100,10 @@ export function PromptsStage({ onChanged, onContinue }) {
 
       ${rows.length > 0 &&
       html`<div class="stage-head section">
-          <span class="stage-title">${rows.length} prompts</span>
+          <span class="stage-title">prompts</span>
+          <span class="pcount">${rows.length}</span>
+          ${kept().length < rows.length &&
+          html`<span class="pcount keep">${kept().length} keep</span>`}
           <span class="grow"></span>
           <div class="actions">
             <button class="btn tonal" onClick=${apply}>apply edits</button>
@@ -97,16 +111,41 @@ export function PromptsStage({ onChanged, onContinue }) {
           </div>
         </div>
         <div class="stage-body">
-          ${rows.map(
-            (row, i) => html`<div class="prompt-row" key=${row.index}>
-              <div class="label">${row.label}
-                <span class="grow"></span>
-                <button class="btn text small" onClick=${() => removeRow(i)}>
-                  <${IconTrash} size=${13} /> remove</button></div>
-              <textarea value=${row.prompt} onInput=${(e) => editRow(i, e.target.value)}></textarea>
-              ${row.axes?.length ? html`<div class="axes">${row.axes.join(" · ")}</div>` : ""}
-            </div>`
-          )}
+          <div class="plist">
+            ${rows.map(
+              (row, i) => html`<div
+                class=${"prow" + (row.editing ? " editing" : "") + (row.culled ? " culled" : "")}
+                key=${row.index}>
+                <div class="pidx">${String(i + 1).padStart(2, "0")}</div>
+                <div class="pbody">
+                  <div class="phead"><span class="plabel">${row.label}</span></div>
+                  <div class="ptext" onClick=${() => !row.culled && toggle(i, "editing")}>${row.prompt}</div>
+                  <div class="peditor">
+                    <textarea value=${row.prompt} onInput=${(e) => editRow(i, e.target.value)}></textarea>
+                    <div class="peditor-foot">
+                      <span class="mono">${row.prompt.length} chars</span>
+                      <span class="grow"></span>
+                      <button class="btn tonal small" onClick=${() => toggle(i, "editing")}>done</button>
+                    </div>
+                  </div>
+                  ${row.axes?.length
+                    ? html`<div class="paxes">${row.axes.map((a) => html`<span class="chip">${a}</span>`)}</div>`
+                    : ""}
+                </div>
+                <div class="rowacts">
+                  <button class="icon-btn" title="edit" onClick=${() => toggle(i, "editing")}>
+                    <${IconPencil} size=${15} /></button>
+                  <button class="icon-btn" title="copy" onClick=${() => copyRow(row.prompt)}>
+                    <${IconCopy} size=${15} /></button>
+                  <button class=${"keep" + (row.culled ? " off" : "")} title="keep / cull"
+                    onClick=${() => toggle(i, "culled")}>
+                    <${IconCheck} size=${13} /><span>${row.culled ? "culled" : "keep"}</span></button>
+                  <button class="icon-btn" title="remove" onClick=${() => removeRow(i)}>
+                    <${IconTrash} size=${15} /></button>
+                </div>
+              </div>`
+            )}
+          </div>
         </div>`}
     </div>
   `;
