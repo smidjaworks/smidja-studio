@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from asset_workbench import settings
+from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
 from asset_workbench.studio import Studio
 
@@ -120,11 +121,13 @@ def workbench(tmp_path, monkeypatch):
         settings.default_path(),
     )
 
+    key_store = InMemoryKeyStore()
     server = studio_server(
         Studio(project),
         port=0,
         llm_factory=lambda s: FakeCompleter(),
         comfy_factory=lambda s: FakeComfyClient(),
+        key_store=key_store,
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -138,7 +141,10 @@ def workbench(tmp_path, monkeypatch):
         except Exception:
             time.sleep(0.02)
 
-    yield SimpleNamespace(base=base, project=project, home=home, library=library, workflow="flux.json")
+    yield SimpleNamespace(
+        base=base, project=project, home=home, library=library,
+        workflow="flux.json", key_store=key_store,
+    )
 
     server.request_stop()
     thread.join(timeout=5)

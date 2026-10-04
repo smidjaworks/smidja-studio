@@ -11,7 +11,7 @@ from pathlib import Path
 
 from prompt_forge.system import TARGET_MODELS
 
-from .. import settings
+from .. import providers, settings
 
 
 class SettingsService:
@@ -59,7 +59,12 @@ def _validated(key: str, value) -> object:
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{key} must be a non-empty URL")
         return value.strip()
-    if key in ("llm_model", "llm_api_key"):
+    if key == "llm_provider":
+        if not providers.is_known(value):
+            known = ", ".join(providers.PROVIDERS)
+            raise ValueError(f"llm_provider must be one of {known}")
+        return value
+    if key == "llm_model":
         if not isinstance(value, str):
             raise ValueError(f"{key} must be a string")
         return value

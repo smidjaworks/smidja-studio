@@ -12,15 +12,16 @@ import json
 import os
 from pathlib import Path
 
-# Only what a feature needs: where ComfyUI is, how to reach the LLM, which
-# model's formatting rules to prompt for, the folder of workflow templates,
-# the library folder that collects kept images, where output lands, and
-# whether a launched workbench opens a browser tab.
+# Only what a feature needs: where ComfyUI is, which LLM provider and endpoint
+# to reach and which model it serves, which model's formatting rules to prompt
+# for, the folder of workflow templates, the library folder that collects kept
+# images, where output lands, and whether a launched workbench opens a browser
+# tab. The LLM key is not here -- it lives in the OS keyring (see keystore.py).
 DEFAULTS = {
     "comfy_host": "http://127.0.0.1:8188",
+    "llm_provider": "local",
     "llm_base_url": "http://127.0.0.1:11434/v1",
     "llm_model": "",
-    "llm_api_key": "",
     "target_model": "qwen",
     "workflow_dir": None,
     "library_path": None,
@@ -66,3 +67,26 @@ def save(settings: dict, path: Path) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(settings, indent=2, sort_keys=True), encoding="utf-8")
     os.replace(tmp, path)
+
+
+def migrate_legacy_key(path: Path, key_store) -> None:
+    """Move a plaintext ``llm_api_key`` from an old settings file into the keyring.
+
+    Before the keyring, the key sat in ``settings.json`` in the clear. ``load``
+    now drops that key (it is no longer a known setting), so read the raw file
+    once: if a non-empty key is there, hand it to the current provider's keyring
+    entry and rewrite the file without it. Idempotent -- a migrated file has no
+    key left to find.
+    """
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if not isinstance(raw, dict):
+        return
+    legacy = raw.get("llm_api_key")
+    if not isinstance(legacy, str) or not legacy:
+        return
+    settings = load(path)  # known keys only -- the legacy key is already gone here
+    key_store.set(settings["llm_provider"], legacy)
+    save(settings, path)

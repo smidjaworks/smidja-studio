@@ -22,6 +22,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from . import gallery, projects, settings
+from .keystore import KeyringStore, KeyStore
 from .services.comfy_service import ComfyService
 from .services.gallery_service import GalleryService
 from .services.llm_service import LlmService
@@ -86,14 +87,21 @@ def studio_server(
     settings_path: Path | None = None,
     llm_factory=None,
     comfy_factory=None,
+    key_store: KeyStore | None = None,
 ) -> StudioServer:
     """The workbench server, bound and ready but not yet serving.
 
     A ``studio`` given here is opened directly, bypassing the persisted list;
     omit it to start with nothing open. ``llm_factory`` / ``comfy_factory`` let
-    a caller (the tests) inject fake clients in place of the real ones.
+    a caller (the tests) inject fake clients in place of the real ones, and
+    ``key_store`` an in-memory stand-in for the OS keyring.
     """
-    settings_service = SettingsService(settings_path or settings.default_path())
+    resolved_settings_path = settings_path or settings.default_path()
+    key_store = key_store or KeyringStore()
+    # Carry an old plaintext key off disk and into the keyring before anything
+    # reads the settings file for real.
+    settings.migrate_legacy_key(resolved_settings_path, key_store)
+    settings_service = SettingsService(resolved_settings_path)
     registry = Registry(projects_path or projects.default_path())
     if studio is not None:
         registry.bootstrap(studio)
@@ -105,8 +113,9 @@ def studio_server(
         settings_service=settings_service,
         thumb_cache=ThumbCache(),
         progress_board=ProgressBoard(),
-        llm_service=LlmService(settings_service, llm_factory),
+        llm_service=LlmService(settings_service, key_store, llm_factory),
         comfy_service=ComfyService(settings_service, comfy_factory),
+        key_store=key_store,
     )
     server = StudioServer(app, port)
     app.state.server = server
