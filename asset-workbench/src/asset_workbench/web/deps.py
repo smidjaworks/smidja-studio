@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import HTTPException, Request
 
+from ..keystore import KeyStore
 from ..services.comfy_service import ComfyService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
@@ -41,6 +42,10 @@ def get_progress_board(request: Request) -> ProgressBoard:
 
 def get_llm(request: Request) -> LlmService:
     return request.app.state.llm
+
+
+def get_keystore(request: Request) -> KeyStore:
+    return request.app.state.key_store
 
 
 def get_comfy(request: Request) -> ComfyService:

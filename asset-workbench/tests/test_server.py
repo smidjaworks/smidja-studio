@@ -4,8 +4,42 @@ from conftest import get_bytes, get_json, post_json
 def test_settings_are_served_redacted(workbench):
     data = get_json(workbench.base, "/settings.json")
     assert data["llm_model"] == "stub-model"
-    assert data["llm_api_key"] == ""  # never echoed
-    assert "llm_api_key_set" in data
+    assert "llm_api_key" not in data  # the key is never echoed, in any form
+    assert data["keys_set"]["local"] is False  # nothing stored yet
+    assert any(p["id"] == "openai" for p in data["providers"])
+
+
+def test_a_key_is_stored_per_provider_and_never_hits_disk(workbench):
+    status, data = post_json(
+        workbench.base,
+        "/settings",
+        {"llm_provider": "openai", "llm_base_url": "https://api.openai.com/v1",
+         "llm_api_key": "sk-secret"},
+    )
+    assert status == 200, data
+    assert data["keys_set"]["openai"] is True
+    assert data["keys_set"]["local"] is False
+    assert "llm_api_key" not in data
+
+    # The key is in the keyring, not the settings file.
+    assert workbench.key_store.get("openai") == "sk-secret"
+    on_disk = (workbench.home / "settings.json").read_text(encoding="utf-8")
+    assert "sk-secret" not in on_disk
+
+
+def test_an_unknown_provider_is_refused(workbench):
+    status, data = post_json(workbench.base, "/settings", {"llm_provider": "dalle"})
+    assert status == 400
+    assert "llm_provider" in data["error"]
+
+
+def test_the_llm_connection_test_reaches_the_backend(workbench):
+    # The fake completer answers, so a test against the saved settings succeeds.
+    status, data = post_json(workbench.base, "/settings/test", {})
+    assert status == 200, data
+    assert data["ok"] is True
+    assert data["model"] == "stub-model"
+    assert "ms" in data
 
 
 def test_state_reports_the_open_project(workbench):

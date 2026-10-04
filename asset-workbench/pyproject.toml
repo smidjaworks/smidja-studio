@@ -14,6 +14,8 @@ dependencies = [
     "uvicorn>=0.30.0",
     "pydantic>=2.7.0",
     "pillow>=11.0.0",
+    # The LLM key lives in the OS credential store, not settings.json.
+    "keyring>=25.0.0",
     "prompt-forge>=0.1.0",
     "comfy-batch>=0.1.0",
 ]

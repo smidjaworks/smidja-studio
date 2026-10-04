@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI, Request, Response
 
+from ..keystore import KeyStore
 from ..services.comfy_service import ComfyService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
@@ -61,6 +62,7 @@ def create_app(
     progress_board: ProgressBoard,
     llm_service: LlmService,
     comfy_service: ComfyService,
+    key_store: KeyStore,
 ) -> FastAPI:
     app = FastAPI(title="asset-workbench", redirect_slashes=False)
     app.middleware("http")(_collapse_leading_slashes)
@@ -72,6 +74,7 @@ def create_app(
     app.state.progress = progress_board
     app.state.llm = llm_service
     app.state.comfy = comfy_service
+    app.state.key_store = key_store
     for router in ROUTERS:
         app.include_router(router)
     errors.install_handlers(app)

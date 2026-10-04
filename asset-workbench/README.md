@@ -25,9 +25,12 @@ You provide the two backends it drives:
 - a running **ComfyUI** for the rendering.
 
 Both are configured from the page's settings (or by hand in
-`~/.asset-workbench/settings.json`): the ComfyUI host, the LLM base URL / model /
-key, a folder of ComfyUI "Save (API Format)" workflow templates, and the library
-folder that kept images are copied into.
+`~/.asset-workbench/settings.json`): the ComfyUI host, the LLM provider / base
+URL / model, a folder of ComfyUI "Save (API Format)" workflow templates, and the
+library folder that kept images are copied into. Pick a provider (OpenAI,
+DeepSeek, GLM, Together AI, a local server, or custom) and its endpoint and a
+default model fill in; the key you add goes to your OS keyring, one per provider,
+never to the settings file.
 
 ## Usage
 
@@ -70,18 +73,23 @@ indeterminate bar) and the render batch (a real count of finished images).
 | Setting               | Meaning                                                       |
 |-----------------------|---------------------------------------------------------------|
 | `comfy_host`          | ComfyUI address (default `http://127.0.0.1:8188`)             |
-| `llm_base_url`        | OpenAI-compatible endpoint (default Ollama's)                 |
+| `llm_provider`        | which preset the picker is on: `local`, `openai`, `deepseek`, `glm`, `togetherai`, `custom` |
+| `llm_base_url`        | OpenAI-compatible endpoint (filled from the provider, editable) |
 | `llm_model`           | the model the endpoint serves                                 |
-| `llm_api_key`         | key for a cloud endpoint; stored, never shown back            |
 | `target_model`        | default formatting rules: `qwen` or `h3`                      |
 | `workflow_dir`        | folder of API-format workflow templates                       |
 | `library_path`        | folder kept images are copied into                            |
 | `default_output_root` | where a project's output lands when unset                     |
 | `open_browser`        | whether a launched workbench opens a tab                      |
 
-The LLM key is kept in `settings.json` only, never returned by the API, so a
-screen-share or a copied response cannot leak it. Prefer setting it, and the rest,
-from the page.
+The LLM key is **not** a setting: it lives in the operating system's credential
+store (Windows Credential Manager, macOS Keychain, the Secret Service on Linux)
+under the `asset-workbench` service, one entry per provider, so `settings.json`
+carries no secret and a screen-share or a copied response cannot leak one. The
+API never returns a key; the page is told only which providers have one set. Set
+it from the page. An older install with a plaintext `llm_api_key` still in
+`settings.json` is migrated into the keyring on the next start and the plaintext
+is removed.
 
 ## Output
 
