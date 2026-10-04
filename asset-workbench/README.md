@@ -59,7 +59,11 @@ how the full flow goes.
 2. **Generate** — choose one of your workflow templates and the render knobs
    (size, seed strategy, images per prompt), and every prompt is queued through
    ComfyUI, the images arriving as they finish. The workbench finds the prompt,
-   seed, and size nodes in the workflow on its own. An **open in ComfyUI** button
+   seed, and size nodes in the workflow on its own. **Edit optional parameters**
+   reveals the loaded workflow's own knobs — steps, cfg, sampler, scheduler and
+   the negative prompt — read from its graph and from ComfyUI (so the sampler and
+   scheduler lists are your install's), to override for the batch; a knob the
+   workflow can't take is reported rather than dropped. An **open in ComfyUI** button
    opens the ComfyUI host in a tab and copies the chosen preset's path, ready for
    ComfyUI's `Workflow ▸ Open` (ComfyUI can't be told to preload one from outside).
 3. **Gallery** — keep or discard each render, then save the keepers into the

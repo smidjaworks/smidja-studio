@@ -4,7 +4,14 @@ from .batch import run_batch, write_manifest
 from .client import ComfyClient
 from .images import output_name, save_image
 from .seeds import seed_sequence
-from .workflow import NodeMap, auto_map, inject, load_workflow
+from .workflow import (
+    NodeMap,
+    auto_map,
+    inject,
+    load_workflow,
+    param_fields,
+    resolve_overrides,
+)
 
 __all__ = [
     "ComfyClient",
@@ -13,6 +20,8 @@ __all__ = [
     "inject",
     "load_workflow",
     "output_name",
+    "param_fields",
+    "resolve_overrides",
     "run_batch",
     "save_image",
     "seed_sequence",

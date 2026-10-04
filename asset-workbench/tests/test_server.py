@@ -88,6 +88,32 @@ def test_keeping_images_saves_them_to_the_library(workbench):
     assert workbench.library.is_dir()  # the library folder was created by the save
 
 
+def test_the_params_endpoint_describes_the_loaded_workflow(workbench):
+    data = get_json(workbench.base, "/generate/params?workflow=flux.json")
+
+    assert data["live"] is True  # the fake ComfyUI answered /object_info
+    by_widget = {f["widget"]: f for f in data["fields"]}
+    assert "seed" not in by_widget  # the seed strategy drives it, not this panel
+    assert by_widget["steps"]["value"] == 20 and by_widget["steps"]["kind"] == "int"
+    assert by_widget["sampler_name"]["kind"] == "enum"
+    assert by_widget["sampler_name"]["options"] == ["euler", "dpmpp_2m"]
+    # the negative prompt is offered as free text, from node 7
+    negative = data["fields"][-1]
+    assert negative["label"] == "negative" and negative["value"] == "bad"
+
+
+def test_rendering_applies_overrides_and_reports_the_ones_it_cannot(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+
+    # steps exists on the KSampler; guidance does not.
+    body = {"workflow": "flux.json", "overrides": {"3": {"steps": 40, "guidance": 3.5}}}
+    status, data = post_json(workbench.base, "/generate/queue", body)
+
+    assert status == 200, data
+    assert data["count"] == 8
+    assert data["skipped"] == ["3.guidance"]
+
+
 def test_rendering_without_prompts_is_a_clear_error(workbench):
     status, data = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     assert status == 400

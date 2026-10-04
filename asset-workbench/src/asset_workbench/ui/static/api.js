@@ -69,6 +69,7 @@ export const prompts = {
 export const generate = {
   workflows: () => getJson("/generate/workflows"),
   importWorkflow: (path) => postJson("/generate/import", { path }),
+  params: (workflow) => getJson(`/generate/params${query({ workflow })}`),
   images: () => getJson("/generate/images.json"),
   queue: (body, progressId) => postJson("/generate/queue", body, watching(progressId)),
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,

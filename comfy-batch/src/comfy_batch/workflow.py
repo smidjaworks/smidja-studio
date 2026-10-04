@@ -47,6 +47,13 @@ class NodeMap:
         }
 
 
+# The seed widget is set from the batch's seed strategy, not offered as a plain
+# override; everything else literal on the sampler node is fair game.
+_SEED_WIDGETS = frozenset({"seed", "noise_seed"})
+# How ComfyUI's object_info spells an input's type, mapped to a field kind.
+_KIND_BY_TYPE = {"INT": "int", "FLOAT": "float", "BOOLEAN": "bool", "STRING": "string"}
+
+
 def load_workflow(path: str | Path) -> dict:
     """Load and lightly validate an API-format workflow graph."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -217,6 +224,102 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
     )
 
 
+def _scalar_kind(value) -> str:
+    """The field kind for a literal whose type object_info did not pin down."""
+    # bool first: in Python bool is an int, and a checkbox is not a number field.
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, int):
+        return "int"
+    if isinstance(value, float):
+        return "float"
+    return "string"
+
+
+def _sampler_field(name: str, value, spec) -> dict | None:
+    """Describe one sampler input, typed from its object_info spec when given.
+
+    ``spec`` is object_info's ``[type, config]`` entry for this input, or ``None``
+    when ComfyUI wasn't reachable. A list ``type`` is an enum (its options); a
+    string names a scalar type. Without a spec the kind is read off the value.
+    """
+    options = None
+    if isinstance(spec, (list, tuple)) and spec:
+        type_decl = spec[0]
+        if isinstance(type_decl, (list, tuple)):  # an enum: the options list
+            kind, options = "enum", list(type_decl)
+        else:
+            kind = _KIND_BY_TYPE.get(type_decl, _scalar_kind(value))
+    else:
+        kind = _scalar_kind(value)
+    return {"node": None, "widget": name, "label": name, "kind": kind,
+            "options": options, "value": value}
+
+
+def param_fields(
+    graph: dict, node_map: NodeMap, object_info: dict | None = None
+) -> list[dict]:
+    """The overridable fields of a workflow: the sampler's knobs and the negative.
+
+    Each field is ``{node, widget, label, kind, options, value}``, where ``kind``
+    is one of int/float/bool/string/enum/text and ``options`` lists an enum's
+    choices (from ComfyUI's ``object_info`` when it was passed, else ``None`` and
+    the field is free text). Only literal inputs are offered -- a wired input has
+    no value to set -- and the seed widget is left out, since the batch's seed
+    strategy already drives it. The negative prompt comes last, as free text.
+    """
+    sampler = graph.get(node_map.sampler, {})
+    inputs = sampler.get("inputs", {})
+    spec = _input_spec(object_info, sampler.get("class_type"))
+
+    # object_info's order reads best (steps, cfg, sampler_name, ...); fall back to
+    # the graph's own order when there is no spec.
+    names = list(spec) if spec else list(inputs)
+    fields: list[dict] = []
+    for name in names:
+        if name not in inputs or name in _SEED_WIDGETS or _is_link(inputs[name]):
+            continue
+        field = _sampler_field(name, inputs[name], spec.get(name) if spec else None)
+        field["node"] = node_map.sampler
+        fields.append(field)
+
+    if node_map.negative is not None:
+        text = graph.get(node_map.negative, {}).get("inputs", {}).get("text")
+        if isinstance(text, str):
+            fields.append({"node": node_map.negative, "widget": "text",
+                           "label": "negative", "kind": "text",
+                           "options": None, "value": text})
+    return fields
+
+
+def _input_spec(object_info: dict | None, class_type) -> dict | None:
+    """The merged required+optional input map for a node class, or ``None``."""
+    if not object_info or class_type not in object_info:
+        return None
+    info = object_info[class_type].get("input", {})
+    return {**info.get("required", {}), **info.get("optional", {})}
+
+
+def resolve_overrides(graph: dict, overrides: dict) -> tuple[dict, list[str]]:
+    """Split requested overrides into a patch and the ones with nowhere to go.
+
+    ``overrides`` maps a node id to ``{widget: value}``. Returns ``(patch,
+    skipped)`` where ``patch`` is the same shape, carrying only the widgets that
+    exist as literals on their node, and ``skipped`` names the rest as
+    ``"<node>.<widget>"`` so the caller can report them rather than drop them.
+    """
+    patch: dict[str, dict] = {}
+    skipped: list[str] = []
+    for node_id, widgets in overrides.items():
+        inputs = graph.get(node_id, {}).get("inputs", {})
+        for widget, value in widgets.items():
+            if widget not in inputs or _is_link(inputs[widget]):
+                skipped.append(f"{node_id}.{widget}")
+                continue
+            patch.setdefault(node_id, {})[widget] = value
+    return patch, skipped
+
+
 def inject(
     graph: dict,
     node_map: NodeMap,
@@ -225,12 +328,19 @@ def inject(
     seed: int,
     width: int | None = None,
     height: int | None = None,
+    extra: dict | None = None,
 ) -> dict:
-    """Return a copy of ``graph`` with the prompt, seed, and size patched in."""
+    """Return a copy of ``graph`` with the prompt, seed, size, and ``extra`` in.
+
+    ``extra`` is a ``{node_id: {widget: value}}`` patch from
+    :func:`resolve_render_params`, applied last.
+    """
     patched = copy.deepcopy(graph)
     patched[node_map.positive]["inputs"]["text"] = prompt
     patched[node_map.seed_node]["inputs"][node_map.seed_widget] = seed
     if node_map.latent and width and height:
         patched[node_map.latent]["inputs"]["width"] = width
         patched[node_map.latent]["inputs"]["height"] = height
+    for node_id, widgets in (extra or {}).items():
+        patched[node_id]["inputs"].update(widgets)
     return patched
