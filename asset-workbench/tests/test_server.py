@@ -1,5 +1,7 @@
+import http.client
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -175,3 +177,32 @@ def test_a_corrupt_render_is_refused_by_the_thumbnail_route_not_a_server_error(w
 
     assert caught.value.code == 400
     assert "not a readable image" in json.loads(caught.value.read())["error"]
+
+
+def test_a_workflow_name_that_climbs_out_of_the_folder_is_refused(workbench):
+    for name in ("../flux.json", "..%2fflux.json", "sub/../../flux.json"):
+        with pytest.raises(urllib.error.HTTPError) as caught:
+            urllib.request.urlopen(workbench.base + f"/generate/params?workflow={name}")
+        assert caught.value.code == 400
+        assert "no such workflow" in json.loads(caught.value.read())["error"]
+
+
+def test_the_static_route_cannot_be_walked_out_of(tmp_path, workbench):
+    parts = urllib.parse.urlsplit(workbench.base)
+    for path in ("/../../pyproject.toml", "/%2e%2e/%2e%2e/pyproject.toml", "/ui/../../cli.py"):
+        conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=5)
+        conn.request("GET", path)
+        status = conn.getresponse().status
+        conn.close()
+        assert status == 404, path
+
+
+def test_the_thumbnail_width_is_clamped_rather_than_trusted(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    image_id = rendered["images"][0]["id"]
+
+    for width in (1, 999999, -5):
+        body, content_type = get_bytes(workbench.base, f"/generate/thumb/{image_id}?w={width}")
+        assert content_type == "image/jpeg"
+        assert body[:2] == b"\xff\xd8"
