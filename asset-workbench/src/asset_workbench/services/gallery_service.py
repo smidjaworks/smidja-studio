@@ -6,6 +6,7 @@ Whether a file still exists is checked per read, never stored.
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 from .. import gallery
@@ -16,6 +17,7 @@ class GalleryService:
 
     def __init__(self, index_path: Path) -> None:
         self._index_path = index_path
+        self._lock = threading.Lock()  # appends and removals read, edit, then write
 
     def annotated_entries(self) -> list[dict]:
         """The entries, each told whether its file is still on disk."""
@@ -33,10 +35,12 @@ class GalleryService:
         return None
 
     def append(self, entries: list[dict]) -> None:
-        current = gallery.load(self._index_path)
-        current.extend(entries)
-        gallery.save(current, self._index_path)
+        with self._lock:
+            current = gallery.load(self._index_path)
+            current.extend(entries)
+            gallery.save(current, self._index_path)
 
     def remove(self, entry_id: str) -> None:
-        remaining = [e for e in gallery.load(self._index_path) if e["id"] != entry_id]
-        gallery.save(remaining, self._index_path)
+        with self._lock:
+            remaining = [e for e in gallery.load(self._index_path) if e["id"] != entry_id]
+            gallery.save(remaining, self._index_path)

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
 
+from ...generate_stage import Busy
 from ...services.comfy_service import ComfyService
 from ...services.progress import ProgressBoard
 from ...services.thumbs_cache import ThumbCache
@@ -102,6 +103,9 @@ def queue(
     size = _parse_size(body.size)
     if body.images_per_prompt < 1:
         raise ValueError("images_per_prompt must be at least 1")
+
+    if studio.generate.running:  # before the job below, which would clobber the live one
+        raise Busy("a render is already running for this project; wait for it or stop it")
 
     client = comfy.client()
     per = body.images_per_prompt

@@ -7,6 +7,7 @@ The LLM key is not a setting: it lives in the OS keyring (see keystore.py).
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -20,6 +21,7 @@ class SettingsService:
 
     def __init__(self, path: Path) -> None:
         self.path = path
+        self._lock = threading.Lock()  # an update reads, folds, then writes
 
     def get(self) -> dict:
         return settings.load(self.path)
@@ -34,14 +36,14 @@ class SettingsService:
 
     def update(self, patch: dict) -> dict:
         """Fold ``patch`` into the settings and write the result."""
-        current = self.get()
-        updated = dict(current)
-        for key, value in patch.items():
-            if key not in settings.DEFAULTS:
-                raise ValueError(f"unknown setting: {key}")
-            updated[key] = _validated(key, value)
-        settings.save(updated, self.path)
-        return updated
+        with self._lock:
+            updated = dict(self.get())
+            for key, value in patch.items():
+                if key not in settings.DEFAULTS:
+                    raise ValueError(f"unknown setting: {key}")
+                updated[key] = _validated(key, value)
+            settings.save(updated, self.path)
+            return updated
 
     def restore(self, previous: dict) -> None:
         """Put back what ``get`` returned before an update, unvalidated.
@@ -49,7 +51,8 @@ class SettingsService:
         For undoing a save whose other half failed; ``previous`` was already on
         disk, so it needs no second look.
         """
-        settings.save(previous, self.path)
+        with self._lock:
+            settings.save(previous, self.path)
 
 
 def _dir_setting(value, name: str) -> str | None:

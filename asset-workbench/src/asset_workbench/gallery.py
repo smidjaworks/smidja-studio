@@ -8,10 +8,11 @@ is checked per read, never stored -- the disk, not the list, is the truth.
 from __future__ import annotations
 
 import json
-import os
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+
+from .jsonstore import write_atomic
 
 
 def default_path() -> Path:
@@ -42,7 +43,4 @@ def load(path: Path) -> list[dict]:
 
 
 def save(entries: list[dict], path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(entries, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    write_atomic(path, json.dumps(entries, indent=2))

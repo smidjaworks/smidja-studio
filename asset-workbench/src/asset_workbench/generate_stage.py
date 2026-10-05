@@ -7,10 +7,15 @@ the gallery can show and cull them. Each image gets an id the page addresses.
 
 from __future__ import annotations
 
+import threading
 import uuid
 from pathlib import Path
 
 from comfy_batch import auto_map, load_workflow, param_fields, run_batch
+
+
+class Busy(RuntimeError):
+    """A render is already running for this project."""
 
 
 class GenerateStage:
@@ -21,10 +26,22 @@ class GenerateStage:
         self.renders_dir = self.folder / "renders"
         self.images: list[dict] = []
         self._skipped: list[str] = []
+        self._lock = threading.Lock()  # the render thread appends while requests read
+        self._rendering = threading.Lock()  # held for the length of one queue()
 
     @property
     def count(self) -> int:
-        return len(self.images)
+        with self._lock:
+            return len(self.images)
+
+    @property
+    def running(self) -> bool:
+        return self._rendering.locked()
+
+    def snapshot(self) -> list[dict]:
+        """The images held so far, as a list safe to iterate while a render runs."""
+        with self._lock:
+            return list(self.images)
 
     def preview_map(self, workflow_path: Path) -> dict:
         """The node map auto-detected for a workflow, for the page to show."""
@@ -64,6 +81,21 @@ class GenerateStage:
         leaves the finished ones in place. A generation that fails is reported
         under ``failed`` and the rest carry on.
         """
+        if not self._rendering.acquire(blocking=False):
+            raise Busy("a render is already running for this project; wait for it or stop it")
+        try:
+            return self._queue(
+                client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
+                images_per_prompt, node_map_overrides, overrides, on_progress, on_event,
+                should_stop,
+            )
+        finally:
+            self._rendering.release()
+
+    def _queue(
+        self, client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
+        images_per_prompt, node_map_overrides, overrides, on_progress, on_event, should_stop,
+    ) -> dict:
         graph = load_workflow(workflow_path)
 
         def hold(event: dict) -> None:
@@ -107,14 +139,16 @@ class GenerateStage:
             "seed": image.get("seed"),
             "file": image.get("saved_as", ""),
         }
-        self.images.append(entry)
+        with self._lock:
+            self.images.append(entry)
         return entry["id"]
 
     def image(self, image_id: str) -> dict:
-        for image in self.images:
+        for image in self.snapshot():
             if image["id"] == image_id:
                 return image
         raise KeyError(image_id)
 
     def payload(self) -> dict:
-        return {"count": self.count, "images": self.images}
+        images = self.snapshot()
+        return {"count": len(images), "images": images}

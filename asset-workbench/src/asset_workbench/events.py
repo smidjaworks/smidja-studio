@@ -11,9 +11,11 @@ recent timeline rather than an ever-growing archive.
 from __future__ import annotations
 
 import json
-import os
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
+
+from .jsonstore import write_atomic
 
 # A project's timeline is recent history, not an archive; keep the file bounded.
 MAX_EVENTS = 200
@@ -37,10 +39,7 @@ def load(path: Path) -> list[dict]:
 
 
 def save(events: list[dict], path: Path) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(events, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    write_atomic(path, json.dumps(events, indent=2))
 
 
 class EventLog:
@@ -49,15 +48,17 @@ class EventLog:
     def __init__(self, folder: Path) -> None:
         self.folder = Path(folder)
         self.path = self.folder / "events.json"
+        self._lock = threading.Lock()
 
     def record(self, kind: str, **detail: object) -> dict:
         """Append one event, trimming the file back to the most recent cap."""
         event = make_event(kind, **detail)
-        events = load(self.path)
-        events.append(event)
-        if len(events) > MAX_EVENTS:
-            events = events[-MAX_EVENTS:]
-        save(events, self.path)
+        with self._lock:
+            events = load(self.path)
+            events.append(event)
+            if len(events) > MAX_EVENTS:
+                events = events[-MAX_EVENTS:]
+            save(events, self.path)
         return event
 
     def recent(self, limit: int = 50) -> list[dict]:
