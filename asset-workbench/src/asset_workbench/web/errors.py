@@ -64,8 +64,7 @@ def install_handlers(app: FastAPI) -> None:
         return JSONResponse({"error": str(exc)}, status_code=404)
 
     @app.exception_handler(ValueError)
-    @app.exception_handler(TypeError)
-    async def _bad_knob(request: Request, exc: ValueError | TypeError):
+    async def _bad_knob(request: Request, exc: ValueError):
         return JSONResponse({"error": str(exc)}, status_code=400)
 
     @app.exception_handler(ComfyError)
@@ -81,3 +80,8 @@ def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(KeyError)
     async def _no_such(request: Request, exc: KeyError):
         return JSONResponse({"error": "no such item"}, status_code=404)
+
+    @app.exception_handler(Exception)
+    async def _bug(request: Request, exc: Exception):
+        # Anything unexpected is our bug; keep the page's {"error"} shape for it.
+        return JSONResponse({"error": f"internal error: {type(exc).__name__}: {exc}"}, status_code=500)

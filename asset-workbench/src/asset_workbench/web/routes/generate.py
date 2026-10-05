@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from comfy_batch.client import ComfyError
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -77,7 +78,7 @@ def params(
     object_info = None
     try:
         object_info = comfy.client().object_info()
-    except Exception:  # noqa: BLE001 - ComfyUI being down must not block the panel
+    except (ComfyError, OSError, ValueError):  # ComfyUI being down must not block the panel
         object_info = None
     return {"fields": studio.generate.params(workflow_path, object_info),
             "live": object_info is not None}

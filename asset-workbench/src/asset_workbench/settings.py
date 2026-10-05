@@ -56,10 +56,17 @@ def load(path: Path) -> dict:
     if not isinstance(data, dict):
         return dict(DEFAULTS)
     settings = dict(DEFAULTS)
-    for key in DEFAULTS:
-        if key in data:
+    for key, default in DEFAULTS.items():
+        if key in data and _fits(data[key], default):
             settings[key] = data[key]
     return settings
+
+
+def _fits(value, default) -> bool:
+    """Whether a hand-edited value has the type its default has ("no" is not a bool)."""
+    if default is None:  # the folder settings: unset, or a path string
+        return value is None or isinstance(value, str)
+    return isinstance(value, type(default))
 
 
 def save(settings: dict, path: Path) -> None:

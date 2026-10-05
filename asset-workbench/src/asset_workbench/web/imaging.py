@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
+from PIL import UnidentifiedImageError
 
 from ..services.thumbs_cache import ThumbCache
 from ..thumbs import thumbnail_of_file
@@ -16,10 +17,16 @@ def thumb_response(path: str, entry_id: str, width: int, cache: ThumbCache) -> R
     file = Path(path)
     if not file.is_file():
         raise KeyError(entry_id)  # reaches the page as a 404
-    key = (entry_id, file.stat().st_mtime_ns, width)
+    try:
+        key = (entry_id, file.stat().st_mtime_ns, width)
+    except OSError:  # gone between the is_file check and here
+        raise KeyError(entry_id) from None
     body = cache.get(key)
     if body is None:
-        body = thumbnail_of_file(file, width)
+        try:
+            body = thumbnail_of_file(file, width)
+        except UnidentifiedImageError:
+            raise ValueError(f"not a readable image: {file.name}") from None
         cache.put(key, body)
     return Response(body, media_type="image/jpeg", headers={"Cache-Control": IMAGE_CACHE})
 
@@ -29,6 +36,4 @@ def image_response(path: str, entry_id: str) -> Response:
     if not file.is_file():
         raise KeyError(entry_id)
     content_type = CONTENT_TYPES.get(file.suffix.lower(), "application/octet-stream")
-    return Response(
-        file.read_bytes(), media_type=content_type, headers={"Cache-Control": IMAGE_CACHE}
-    )
+    return FileResponse(file, media_type=content_type, headers={"Cache-Control": IMAGE_CACHE})
