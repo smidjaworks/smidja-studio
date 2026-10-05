@@ -16,11 +16,11 @@ Preact with htm, vendored, run as native ES modules. There is **no build step,
 no node, and nothing fetched at run time** — the page serves itself to a browser
 on the local machine and loads only its own files.
 
-| file                     | what                  | version  |
-| ------------------------ | --------------------- | -------- |
-| `vendor/preact.module.js`| the component runtime | 10.23.2  |
-| `vendor/hooks.module.js` | `useState` and friends| 10.23.2  |
-| `vendor/htm.module.js`   | the `html` templates  | 3.1.1    |
+| file                      | what                   | version |
+| ------------------------- | ---------------------- | ------- |
+| `vendor/preact.module.js` | the component runtime  | 10.23.2 |
+| `vendor/hooks.module.js`  | `useState` and friends | 10.23.2 |
+| `vendor/htm.module.js`    | the `html` templates   | 3.1.1   |
 
 The three vendored files are the only dependencies. `hooks.module.js` imports
 the bare specifier `preact`, and `index.html`'s import map is the only wiring
@@ -39,19 +39,19 @@ Each `.js` file is one concern, opens with `"use strict"`, and carries a prose
 comment block saying what the module is for and why — not what each line does.
 The shared modules and their jobs:
 
-| module          | owns                                                                 |
-| --------------- | ------------------------------------------------------------------- |
-| `app.js`        | what is open and which step is current; mounts everything else       |
+| module          | owns                                                                  |
+| --------------- | --------------------------------------------------------------------- |
+| `app.js`        | what is open and which step is current; mounts everything else        |
 | `html.js`       | `htm.bind(h)`, exported as `html` — bound once, shared everywhere     |
-| `api.js`        | the wire: every route the server answers, named by surface           |
+| `api.js`        | the wire: every route the server answers, named by surface            |
 | `hooks.js`      | shared hooks (`useDebounced`, `useKnobs`, `useTheme`)                 |
-| `banner.js`     | the one snackbar, via a context provider and `useBanner()`           |
-| `progress.js`   | the one progress bar, via a context provider and `useProgress()`     |
+| `banner.js`     | the one snackbar, via a context provider and `useBanner()`            |
+| `progress.js`   | the one progress bar, via a context provider and `useProgress()`      |
 | `chrome.js`     | the title bar, tabs, stepper and `StageHead` — all presentational     |
-| `components.js` | the shared widgets (the knob row, the option strip, the lightbox)    |
-| `format.js`     | small pure formatters (path tail, byte count, date)                  |
+| `components.js` | the shared widgets (the knob row, the option strip, the lightbox)     |
+| `format.js`     | small pure formatters (path tail, byte count, date)                   |
 | `icons.js`      | inline Lucide SVGs, each drawn in `currentColor`                      |
-| `library.js`    | the library page                                                     |
+| `library.js`    | the library page                                                      |
 | `stages/*.js`   | one module per step; a step that grows past one file becomes a folder |
 
 Import order in every module: the vendor runtime/hooks first, then `html.js`,

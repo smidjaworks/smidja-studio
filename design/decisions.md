@@ -1,0 +1,145 @@
+# Design decisions
+
+A log of why the workbench UI looks and behaves the way it does where the answer
+is not obvious from the class list. [`README.md`](README.md) is the system,
+[`components.md`](components.md) the catalogue; this file is the reasoning, newest
+first, so a later change can see what it is overturning.
+
+Scope: these decisions were made in asset-workbench. Where sprite-workbench is
+affected it is said so.
+
+## 2026-10-05 · Consistency pass
+
+An audit of every stage in both themes, against the CSS. What was inconsistent,
+what was done, and what was left alone on purpose.
+
+**Fixed**
+
+| what                              | was                                                           | now                                                                            | why                                                                                                                                                                |
+| --------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Focus ring on the custom controls | a soft glow (`box-shadow`)                                    | the app's solid 2px `--accent-info` outline, 1px offset                        | Plain inputs, switches and rail items already use that ring. Two focus languages on one page reads as a bug. Error focus uses `--accent-danger` in the same shape. |
+| Field caption size                | 11px in a `.fields` row, 12px above a stacked `.field`        | 12px both                                                                      | The prompts stage showed both in one form.                                                                                                                         |
+| Type sizes                        | 10, 10.5, 11, 11.5, 12, 12.5, 12.75, 13, 13.5, 14, 15, 16, 17 | 10.5, 11, 12, 12.5, 13, 14, 16 (see [Typography](README.md#typography))        | Half-pixel sizes were drift, not decisions.                                                                                                                        |
+| Pill radius                       | `20px` on `.keep` and `.pcount`, `999px` elsewhere            | `999px` for every pill                                                         | Same shape, one value.                                                                                                                                             |
+| Gallery tile caption              | an unkept tile read "keep" in green                           | tertiary grey until kept, then green "✓ kept"                                  | Green means done everywhere else (the stepper tick, the prompts' kept pill). A green word on an unkept tile read as already kept, under a header saying "0 kept".  |
+| Settings: target model            | a free-text box asking for "qwen / h3"                        | the same `Select` the prompts stage uses, from one shared `TARGET_MODELS` list | The only setting with a fixed set of values was the only one typed by hand.                                                                                        |
+| Settings: label case              | "Workflow folder", "Library folder"                           | "workflow folder", "library folder"                                            | The rest of the UI is lowercase prose. Names that are proper nouns or acronyms keep their case: "ComfyUI host", "LLM provider".                                    |
+
+**Not done**
+
+- The two `reference-*.html` pages do not draw the asset-workbench-only controls
+  (`.dd-box`, steppers, lists) or the job panels and strip. README says new
+  classes belong on both; this is the outstanding debt, and the catalogue in
+  [`components.md`](components.md) is the stand-in until they are drawn.
+
+**Left alone, deliberately**
+
+- **White text on the brand orange in light theme.** `--accent-brand-text` is
+  `#FFFFFF` over `#E2793F`, about 3:1. It is sprite-workbench's token and the brand
+  colour is fixed across both themes, so a fix belongs in the shared token table,
+  not in one workbench. Raise it there if it is ever changed.
+- **Hard-coded colours that are constants, not theme values:** the ComfyUI blue on
+  `.btn.comfy` (their brand, so the button reads as theirs), the white on the
+  danger snackbar and the switch thumb, the fixed light text on the gallery's
+  kind badge (it sits on an arbitrary image), and the logo gradient.
+- **`.hi` and its siblings** (the activity rail's history item) keep their short,
+  generic name because sprite-workbench uses the same one. New component classes
+  take a prefix instead; see [Class names](README.md#class-names).
+- **Gallery "keep" versus the prompts "✓ keep" pill.** They are different things
+  (an action on a tile, a toggle on a row) and keep their own shapes. Only the
+  colour meaning was wrong, and that is fixed.
+
+## 2026-10-05 · Custom select, combo box and number input
+
+Designed in Claude Design first (a specimen of every state in both themes, and a
+working playground), then built into `components.js`. The decision to build them
+rather than keep the native elements:
+
+- The native `<select>` list can't be themed the same on every OS (it stays light
+  in dark mode), can't show a description beside an option, and the native number
+  spinner is a few pixels tall.
+- There is no native control for "pick a suggestion or type your own"
+  (`<datalist>` differs in every browser). The model name, the render size and the
+  sampler list are exactly that.
+
+Behaviour decisions:
+
+- **Same props and the same event shape** as the elements they replace
+  (`onChange` / `onInput` get `e.currentTarget.value`), so a stage reads the value
+  exactly as before and sprite-workbench could adopt them without touching callers.
+- **A combo's text is its value.** There is no separate "committed" state, so a
+  name that is not on the list is accepted as typed and tagged `custom`. That
+  matches how the old text box behaved.
+- **Number clamping happens on blur, not while typing**, so a half-typed `1` on the
+  way to `150` is not rewritten under the cursor. Out-of-range text shows its limit
+  meanwhile, in an absolutely positioned line so the row does not jump.
+- **− and + are dimmed at a limit, not hidden**, so the box does not change width.
+- **A seed is typed, not stepped** (`stepper={false}`): stepping a 10-digit number
+  by one is never what anyone wants.
+- **Typing in a select jumps to a match**, like the native one.
+- **One highlighted row.** The pointer moves the same highlight the keyboard uses
+  (`.dd-hi`), and the list has no `:hover` rule. The first version used the class
+  `.hi` for the keyboard row, which collided with the activity rail's `.hi`: it
+  inherited the rail's grid layout and hover colour, so a hovered row broke and two
+  rows lit up. The fix was the rename plus the single-highlight rule.
+- **The list is as wide as its widest option** (up to 380px) rather than the
+  box, so "increment — seed + 1 per image" is not truncated in a narrow column.
+
+Not built: hold-to-repeat on the steppers, a mobile bottom-sheet list, and model
+suggestions per provider (the provider registry only carries one default model).
+
+## 2026-10-05 · Live progress for the two long steps
+
+Designed in Claude Design first (the prompts stage writing and failing, the
+generate stage rendering with a failure, and the compact strip), then built.
+
+The problem: one thin bar fixed to the bottom of the window, fed by `done / total`.
+Writing prompts was a single blocking call (always an indeterminate bar), and
+rendering moved one notch per finished image, so on a slow model it sat still.
+
+- **Show the work, not a number.** Writing prompts streams the reply, so each
+  prompt appears the moment it is complete, under a phase line (connecting,
+  waiting for the model, writing, parsing) and a timer. Rendering shows every
+  image as a tile from queued, through the running node and sampler step
+  (`step 14 / 30`), to the thumbnail, one row per prompt.
+- **Colour carries one meaning per job state.** Brand orange is the thing running,
+  `--accent-ok` is done, `--accent-danger` is failed, `--accent-info` is the
+  current phase, grey is waiting. The same mapping is used in the segment bars, the
+  tiles, the prompt chips and the strip.
+- **A failure keeps what finished.** One failed image no longer discards the rest;
+  it shows its error on its own tile and the others stay. The one exception is a
+  failure before anything has succeeded, which stops the run with that error: it is
+  nearly always the setup (ComfyUI down, a workflow it rejects) and would repeat on
+  every tile.
+- **A stopped or cut-off prompt run keeps the prompts that arrived** and says so in
+  a banner with "start over" and "keep these N".
+- **The stage that started a job shows it in full; elsewhere a strip does.** The
+  strip along the bottom is not the primary display any more. A job that ended with
+  a problem stays on the strip until it is dismissed or its stage is opened, so a
+  failure cannot vanish while you are looking at another page.
+- **Stop means stop after the current item**, not abort mid-generation, and
+  everything already produced is kept.
+- **Motion respects `prefers-reduced-motion`:** spinner, pulse, caret, shimmer and
+  the striped step bar all stop.
+- **No ETA on the strip**, only on the render panel, where it is an average of the
+  images finished so far and says "about".
+
+Not built from the mockup: "write the remaining N" after a cut-off run (it needs a
+continuation prompt), and Retry on a failed tile (it needs a single-image render
+endpoint). Failures are listed as text.
+
+## 2026-10-05 · Connection-test errors
+
+The settings dialog's connection test reports a headline and a hint per failure
+kind (host unreachable, timeout, rejected key, unknown model, rate limit, other
+server error), instead of the SDK's raw text. The headline says what was tried and
+what happened; the hint, on a dimmer second line, says what to check. A missing key
+is caught before any network call, and the test gives up after 20 seconds with no
+retries. Mockup: [`mockups/settings-connection-test.html`](mockups/settings-connection-test.html).
+
+## Where the mockups live
+
+The progress and form-control designs were drawn as Claude Design canvases (private
+artifacts, so the links are not recorded here). They were proposals; the shipped
+UI in `asset-workbench/src/asset_workbench/ui/static/` is the truth where the two
+differ, and the differences are listed above under "Not built" and "Fixed".

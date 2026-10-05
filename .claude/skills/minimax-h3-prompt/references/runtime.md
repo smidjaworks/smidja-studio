@@ -11,26 +11,26 @@ reproducible request scripts, as of 2026-09.
 MiniMax H3 (Hailuo 3.0) is an open-weight omni-modal generator: text, images, video and audio in
 as one context, **video with native stereo audio** out.
 
-| | |
-|---|---|
-| Duration | 4–15 seconds |
-| Frame rate | 24 fps |
-| Resolution | 768px short edge by default; 2K only via H3-Regenerate-2K |
-| Audio | 32 kHz stereo, generated jointly with the video |
-| Aspect ratios | 21:9, 16:9, 4:3, 1:1, 3:4, 9:16 and others |
+|                    |                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Duration           | 4–15 seconds                                                                                                 |
+| Frame rate         | 24 fps                                                                                                       |
+| Resolution         | 768px short edge by default; 2K only via H3-Regenerate-2K                                                    |
+| Audio              | 32 kHz stereo, generated jointly with the video                                                              |
+| Aspect ratios      | 21:9, 16:9, 4:3, 1:1, 3:4, 9:16 and others                                                                   |
 | Dialogue languages | 11 stable: Arabic, Chinese, English, French, German, Italian, Japanese, Korean, Portuguese, Russian, Spanish |
-| Prompt length | ~7000 characters |
+| Prompt length      | ~7000 characters                                                                                             |
 
 The transformer is 33B dense params, ~13B of which sit in AdaLN branches that can be precomputed
 and cached, so inference-only deployment does not need to load them.
 
 ## The three modules — and which ones you actually have
 
-| Module | Open? | Role |
-|---|---|---|
-| **H3-Context-IR** | **No** — hosted API only | Turns free-form multimodal input into the structured prompt H3-Base reads |
-| **H3-Base** | Yes | Generates 768p video + audio from that structured prompt |
-| **H3-Regenerate-2K** | **No** — hosted API only | Re-generates the 768p result at 2K in-context |
+| Module               | Open?                    | Role                                                                      |
+| -------------------- | ------------------------ | ------------------------------------------------------------------------- |
+| **H3-Context-IR**    | **No** — hosted API only | Turns free-form multimodal input into the structured prompt H3-Base reads |
+| **H3-Base**          | Yes                      | Generates 768p video + audio from that structured prompt                  |
+| **H3-Regenerate-2K** | **No** — hosted API only | Re-generates the 768p result at 2K in-context                             |
 
 This is the whole reason this skill exists. `H3-Context-IR` is the piece that writes
 `integrated_multimodal_description` / `overall_soundscape` / `non_diegetic_music` for you, and
@@ -44,10 +44,10 @@ Locally you therefore get 768p, not 2K. There is no open super-resolution path.
 
 Two task-specific checkpoints, different weights, not interchangeable:
 
-| Checkpoint | Tasks | Inputs |
-|---|---|---|
-| `MiniMax-H3 Base FL2VA` | `t2va`, `fl2va` (which covers I2VA and L2VA) | text; optional first frame, last frame, or both |
-| `MiniMax-H3 Base Ref2VA` | `ref2va` | text plus reference images, videos, audio |
+| Checkpoint               | Tasks                                        | Inputs                                          |
+| ------------------------ | -------------------------------------------- | ----------------------------------------------- |
+| `MiniMax-H3 Base FL2VA`  | `t2va`, `fl2va` (which covers I2VA and L2VA) | text; optional first frame, last frame, or both |
+| `MiniMax-H3 Base Ref2VA` | `ref2va`                                     | text plus reference images, videos, audio       |
 
 Both are BF16 and CFG-distilled. The HF repo carries the original checkpoints (`FL2VA/`,
 `Ref2VA/`) and a diffusers layout side by side.

@@ -50,12 +50,12 @@ Non-negotiable. Violating this is the main way to fail this skill.
 
 The mode is decided by **what the user is putting in**, and it changes what you write.
 
-| User supplies | Deliverable |
-|---|---|
-| An idea only — mood, scene, use | Write both: fresh lyrics and a full caption |
-| Their own lyrics | Keep the words **verbatim**; repair or insert section tags only; write the caption fresh |
-| Lyrics plus a style hint | Keep the words **verbatim**; repair tags; build the caption around the hint |
-| An instrumental track | Tags-only lyric skeleton; caption declares instrumental and names the lead instrument |
+| User supplies                   | Deliverable                                                                              |
+| ------------------------------- | ---------------------------------------------------------------------------------------- |
+| An idea only — mood, scene, use | Write both: fresh lyrics and a full caption                                              |
+| Their own lyrics                | Keep the words **verbatim**; repair or insert section tags only; write the caption fresh |
+| Lyrics plus a style hint        | Keep the words **verbatim**; repair tags; build the caption around the hint              |
+| An instrumental track           | Tags-only lyric skeleton; caption declares instrumental and names the lead instrument    |
 
 Supplied lyrics are never rewritten, translated, or "improved" — the tags are the only
 thing you touch. Words inside the lyric lines belong to the user.
@@ -65,11 +65,11 @@ thing you touch. Words inside the lyric lines belong to the user.
 Duration is an **upper bound**: the model ends naturally when the lyrics run out, so the
 lyric set *is* the duration control. Default to **~60 s** when the user says nothing.
 
-| Target | Lyric set |
-|---|---|
-| ~30 s | one `[verse]`, one `[chorus]` |
-| ~60 s | `[intro]`, `[verse]`, `[chorus]`, `[verse]`, `[chorus]`, `[outro]` |
-| 2–3 min | add a `[pre-chorus]`, a `[bridge]`, and a varied final chorus |
+| Target  | Lyric set                                                                                                  |
+| ------- | ---------------------------------------------------------------------------------------------------------- |
+| ~30 s   | one `[verse]`, one `[chorus]`                                                                              |
+| ~60 s   | `[intro]`, `[verse]`, `[chorus]`, `[verse]`, `[chorus]`, `[outro]`                                         |
+| 2–3 min | add a `[pre-chorus]`, a `[bridge]`, and a varied final chorus                                              |
 | 4–5 min | a full song: repeated sections with variation, a `[solo]` or `[instrumental]` break, a developed `[outro]` |
 
 A five-minute song needs a full song's worth of sections and words. Do not promise five

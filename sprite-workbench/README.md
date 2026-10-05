@@ -182,19 +182,19 @@ modules are served as-is; an import map in `index.html` is the only wiring.
 
 ## Options
 
-| flag              | default              |                                                                                                      |
-| ----------------- | -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `input`           | —                    | a folder of frames, or a video to extract them from first; omit to open straight into the library    |
-| `-o, --output`    | the `default_output_root` setting, else `out/` | folder the chain writes into; for a video `input`, where the extracted frames land instead |
-| `--stage`         | `pick`               | which page to open on: `pick`, `edit`, `pack` or `animate`                                           |
-| `--port`          | `0`                  | port to serve on; `0` takes a free one                                                               |
-| `--no-browser`    | the `open_browser` setting, else off | do not open a browser                                                                     |
-| `-r, --recursive` | off                  | also read subfolders                                                                                 |
-| `--sort`          | `natural`            | `natural`, `name`, `mtime` or `none`                                                                 |
-| `--force`         | off                  | let the stages write over earlier output, and a video `input` extract into a non-empty frames folder |
-| `--start`         | —                    | video `input` only: skip to this time, in seconds                                                    |
-| `--end`           | —                    | video `input` only: stop at this time, in seconds                                                    |
-| `--max-frames`    | —                    | video `input` only: stop after extracting this many frames                                           |
+| flag              | default                                        |                                                                                                      |
+| ----------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `input`           | —                                              | a folder of frames, or a video to extract them from first; omit to open straight into the library    |
+| `-o, --output`    | the `default_output_root` setting, else `out/` | folder the chain writes into; for a video `input`, where the extracted frames land instead           |
+| `--stage`         | `pick`                                         | which page to open on: `pick`, `edit`, `pack` or `animate`                                           |
+| `--port`          | `0`                                            | port to serve on; `0` takes a free one                                                               |
+| `--no-browser`    | the `open_browser` setting, else off           | do not open a browser                                                                                |
+| `-r, --recursive` | off                                            | also read subfolders                                                                                 |
+| `--sort`          | `natural`                                      | `natural`, `name`, `mtime` or `none`                                                                 |
+| `--force`         | off                                            | let the stages write over earlier output, and a video `input` extract into a non-empty frames folder |
+| `--start`         | —                                              | video `input` only: skip to this time, in seconds                                                    |
+| `--end`           | —                                              | video `input` only: stop at this time, in seconds                                                    |
+| `--max-frames`    | —                                              | video `input` only: stop after extracting this many frames                                           |
 
 ## Output
 

@@ -231,13 +231,13 @@ is paid back by keeping the copies the same *shape* — the same name, the same
 signature, the same why-comments — so a reader moving between tools finds
 `_make_progress` where they left it. The copied set:
 
-| helper               | shape                                                            |
-| -------------------- | ---------------------------------------------------------------- |
-| `_make_progress`     | throttled one-line reporter, `None` when quiet or not a tty       |
-| `parse_color`        | `none`/`#rrggbb[aa]`/name/`r,g,b[,a]` to RGBA, `None` for none    |
-| `parse_size`/`_cell` | `WxH` to a `(width, height)` tuple, 1x1 the floor                 |
-| `_require_directory` | the `no such {what}: {path}` refusal                              |
-| `_refuse_existing` / `_refuse_dirty_dir` | the two overwrite refusals        |
+| helper                                   | shape                                                          |
+| ---------------------------------------- | -------------------------------------------------------------- |
+| `_make_progress`                         | throttled one-line reporter, `None` when quiet or not a tty    |
+| `parse_color`                            | `none`/`#rrggbb[aa]`/name/`r,g,b[,a]` to RGBA, `None` for none |
+| `parse_size`/`_cell`                     | `WxH` to a `(width, height)` tuple, 1x1 the floor              |
+| `_require_directory`                     | the `no such {what}: {path}` refusal                           |
+| `_refuse_existing` / `_refuse_dirty_dir` | the two overwrite refusals                                     |
 
 A fix to one copy is a fix to all of them, applied tool by tool.
 

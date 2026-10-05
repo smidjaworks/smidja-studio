@@ -63,21 +63,21 @@ See [examples/README.md](examples/README.md) for a full worked run and its outpu
 
 ## Options
 
-| Option              | Meaning                                                             |
-|---------------------|---------------------------------------------------------------------|
-| `anchor`            | anchor prompt to vary (or `@path` to read it from a file)           |
-| `--idea`            | a rough idea to build an anchor from first (or `@path`)             |
-| `-n`, `--count`     | how many variation prompts to produce (default: 8)                  |
-| `--axis`            | prioritise a variation axis; repeatable                             |
-| `--target-model`    | formatting rules to follow: `qwen` (default) or `h3`               |
-| `--model`           | the model name the endpoint serves (required unless `--dry-run`)    |
-| `--base-url`        | OpenAI-compatible endpoint (default: `http://127.0.0.1:11434/v1`)   |
-| `--api-key`         | API key (default: the `OPENAI_API_KEY` env var, else none)          |
-| `--temperature`     | sampling temperature (default: 0.9)                                 |
-| `-o`, `--output`    | output file (default: `prompts/<slug>.json`)                        |
-| `--dry-run`         | report the request without calling the model or writing             |
-| `--force`           | overwrite an existing output file                                   |
-| `-q`, `--quiet`     | suppress the summary                                                 |
+| Option           | Meaning                                                           |
+| ---------------- | ----------------------------------------------------------------- |
+| `anchor`         | anchor prompt to vary (or `@path` to read it from a file)         |
+| `--idea`         | a rough idea to build an anchor from first (or `@path`)           |
+| `-n`, `--count`  | how many variation prompts to produce (default: 8)                |
+| `--axis`         | prioritise a variation axis; repeatable                           |
+| `--target-model` | formatting rules to follow: `qwen` (default) or `h3`              |
+| `--model`        | the model name the endpoint serves (required unless `--dry-run`)  |
+| `--base-url`     | OpenAI-compatible endpoint (default: `http://127.0.0.1:11434/v1`) |
+| `--api-key`      | API key (default: the `OPENAI_API_KEY` env var, else none)        |
+| `--temperature`  | sampling temperature (default: 0.9)                               |
+| `-o`, `--output` | output file (default: `prompts/<slug>.json`)                      |
+| `--dry-run`      | report the request without calling the model or writing           |
+| `--force`        | overwrite an existing output file                                 |
+| `-q`, `--quiet`  | suppress the summary                                              |
 
 Exit codes: `2` for a bad argument, a missing input file, or refusing to
 overwrite; `1` when the model call or parse failed; `0` on success.

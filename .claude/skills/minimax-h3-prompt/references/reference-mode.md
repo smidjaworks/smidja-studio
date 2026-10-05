@@ -12,14 +12,14 @@ Shot syntax, camera vocabulary, speaker IDs, `<d>` dialogue and the two audio fi
 
 ## Structure — six sections, this order
 
-| Section | Purpose |
-|---|---|
-| `subject_definitions` | defines referenced content and its labels |
-| `summary` | task type, target video, main reference relationships |
-| `retention_analysis` | how each reference is preserved, transferred, or reused |
+| Section                | Purpose                                                    |
+| ---------------------- | ---------------------------------------------------------- |
+| `subject_definitions`  | defines referenced content and its labels                  |
+| `summary`              | task type, target video, main reference relationships      |
+| `retention_analysis`   | how each reference is preserved, transferred, or reused    |
 | `detailed_description` | visuals, actions, shots, sound, dialogue in playback order |
-| `overall_soundscape` | ambience and physical sounds |
-| `non_diegetic_music` | audience-only score |
+| `overall_soundscape`   | ambience and physical sounds                               |
+| `non_diegetic_music`   | audience-only score                                        |
 
 Nothing precedes `subject_definitions:`. There is no alignment instruction in this mode —
 frame anchoring is expressed through the labels instead.
@@ -31,12 +31,12 @@ Note the main body field is called **`detailed_description`**, not
 
 Four label types. Once a label is assigned, its meaning is fixed across all six sections.
 
-| Label | Meaning |
-|---|---|
-| `<Subject N>` | visible content abstracted from references, reusable or modifiable in the target |
-| `<Picture N>` | a reference image acting as a concrete target frame or shot-planning anchor |
-| `<Video N>` | a reference video providing an edit source, continuation point, or whole-video temporal structure |
-| `<Audio N>` | an audio signal that is copied or referenced |
+| Label         | Meaning                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| `<Subject N>` | visible content abstracted from references, reusable or modifiable in the target                  |
+| `<Picture N>` | a reference image acting as a concrete target frame or shot-planning anchor                       |
+| `<Video N>`   | a reference video providing an edit source, continuation point, or whole-video temporal structure |
+| `<Audio N>`   | an audio signal that is copied or referenced                                                      |
 
 One line per item. State what the label denotes, its reference role, and the features to follow.
 
@@ -93,14 +93,14 @@ One short paragraph, opening with a bracketed task-type prefix:
 [video editing + reference generation + audio reuse] ...
 ```
 
-| Task type | When |
-|---|---|
-| `keyframe completion` | an image serves as a concrete frame anchor (first, key, last, edited keyframe) |
+| Task type              | When                                                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `keyframe completion`  | an image serves as a concrete frame anchor (first, key, last, edited keyframe)                                                         |
 | `reference generation` | an image/video/audio guides a character, scene, style, action, camera or storyboard without being a concrete frame or an edited source |
-| `video editing` | an existing source video is directly modified |
-| `video continuation` | new content continues, extends, resumes or transitions from an existing source video |
-| `audio reuse` | the same audio signal is reused, in whole or part |
-| `audio reference` | only music style, timbre, dialogue/lyric content, SFX texture, beat or continuity is referenced |
+| `video editing`        | an existing source video is directly modified                                                                                          |
+| `video continuation`   | new content continues, extends, resumes or transitions from an existing source video                                                   |
+| `audio reuse`          | the same audio signal is reused, in whole or part                                                                                      |
+| `audio reference`      | only music style, timbre, dialogue/lyric content, SFX texture, beat or continuity is referenced                                        |
 
 Combine multiple with ` + `, never repeating a type:
 `[video continuation + keyframe completion]`, `[video editing + audio reuse]`.
@@ -126,21 +126,21 @@ literal values.
 
 Visual — `<Subject N>`, `<Picture N>`, `<Video N>`:
 
-| Marker | Meaning |
-|---|---|
-| `fully_preserved` | the defined role is fully preserved |
-| `partially_preserved` | still used, but some defined characteristics change or are only partly retained |
-| `attribute_transfer` | referenced characteristics are transferred onto a different identifiable subject |
-| `weak_reference` | only broad similarity of style, category, composition or atmosphere |
+| Marker                | Meaning                                                                          |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `fully_preserved`     | the defined role is fully preserved                                              |
+| `partially_preserved` | still used, but some defined characteristics change or are only partly retained  |
+| `attribute_transfer`  | referenced characteristics are transferred onto a different identifiable subject |
+| `weak_reference`      | only broad similarity of style, category, composition or atmosphere              |
 
 Audio — `<Audio N>`:
 
-| Marker | Meaning |
-|---|---|
-| `fully_copy` | the complete source audio becomes the target's complete final track |
+| Marker           | Meaning                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `fully_copy`     | the complete source audio becomes the target's complete final track                                         |
 | `partially_copy` | only part of the timeline or selected layers are copied, or sounds are added/removed/replaced after copying |
-| `reference` | not copied; only timbre, rhythm, music style, dialogue content or texture is referenced |
-| `weak_reference` | only broad category or atmosphere similarity |
+| `reference`      | not copied; only timbre, rhythm, music style, dialogue content or texture is referenced                     |
+| `weak_reference` | only broad category or atmosphere similarity                                                                |
 
 ```text
 <Subject 1> (appears in [Shot 1], [Shot 3]): fully_preserved - ...
@@ -160,12 +160,12 @@ plot events added to the target are not losses of reference fidelity.
 
 Same shot-by-shot format as base mode, with three differences:
 
-| | Base mode | Full-reference |
-|---|---|---|
-| Body field | `integrated_multimodal_description` | `detailed_description` |
-| Style opening | after `[Shot 1]` | **one or two sentences before `[Shot 1]`** |
-| Reference info | no labels | labels inserted at first appearance and wherever their role applies |
-| Audio | describes the target's own sound | cites `<Audio N>` and states copy-vs-reference |
+|                | Base mode                           | Full-reference                                                      |
+| -------------- | ----------------------------------- | ------------------------------------------------------------------- |
+| Body field     | `integrated_multimodal_description` | `detailed_description`                                              |
+| Style opening  | after `[Shot 1]`                    | **one or two sentences before `[Shot 1]`**                          |
+| Reference info | no labels                           | labels inserted at first appearance and wherever their role applies |
+| Audio          | describes the target's own sound    | cites `<Audio N>` and states copy-vs-reference                      |
 
 ```text
 The target video is in a cinematic, literary music-video style with soft lighting and a slightly desaturated color palette.

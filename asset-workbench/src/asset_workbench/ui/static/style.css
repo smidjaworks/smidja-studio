@@ -89,7 +89,7 @@ a { color: var(--accent-info); }
 main { flex: 1; min-height: 0; display: flex; position: relative; }
 .work-main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .project, .stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.empty { padding: 32px; text-align: center; color: var(--text-secondary); font-size: 13.5px; }
+.empty { padding: 32px; text-align: center; color: var(--text-secondary); font-size: 13px; }
 .empty-state {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 14px; color: var(--text-tertiary); font-size: 14px;
@@ -183,7 +183,7 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 
 /* Knobs stacked in a grid: label above control, two or three to a row. */
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; align-items: end; }
-.fields .knob { flex-direction: column; align-items: stretch; gap: 6px; font-size: 11px; }
+.fields .knob { flex-direction: column; align-items: stretch; gap: 6px; font-size: 12px; }
 .fields .knob .select { width: 100%; }
 .fields .switch { flex-direction: row-reverse; justify-content: flex-end; align-self: end; padding-bottom: 8px; }
 .fields .switch-label { font-size: 11px; }
@@ -267,7 +267,7 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
    (not cards). Collapsed by default so a batch reads as a list; a row expands
    in place to edit, and a kept/culled toggle makes the saved set obvious. */
 .pcount { font-size: 12px; font-family: var(--font-mono); color: var(--text-secondary);
-  background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 2px 9px; }
+  background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 2px 9px; }
 .pcount.keep { color: var(--accent-ok); background: var(--accent-ok-bg); border-color: transparent; }
 
 .plist { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-panel); }
@@ -279,14 +279,14 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .pbody { min-width: 0; }
 .phead { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
 .plabel { font-weight: 600; font-size: 13px; color: var(--text-primary); }
-.ptext { color: var(--text-body); font-size: 12.75px; cursor: text;
+.ptext { color: var(--text-body); font-size: 13px; cursor: text;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .paxes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .chip { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary);
   background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: 5px; padding: 2px 7px; letter-spacing: .02em; }
 .rowacts { display: flex; align-items: center; gap: 2px; }
 .keep { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; cursor: pointer;
-  font: inherit; font-size: 11.5px; font-weight: 600; border-radius: 20px; padding: 4px 10px 4px 8px;
+  font: inherit; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 4px 10px 4px 8px;
   background: var(--accent-ok-bg); color: var(--accent-ok); }
 .keep:hover { filter: brightness(1.08); }
 .keep.off { background: none; color: var(--text-tertiary); border-color: var(--border-strong); }
@@ -296,7 +296,7 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .prow.editing .ptext { display: none; }
 .prow.editing .peditor { display: block; }
 .prow.editing { border-left-color: var(--accent-info); background: var(--accent-info-bg); }
-.peditor-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--text-tertiary); font-size: 11.5px; }
+.peditor-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--text-tertiary); font-size: 11px; }
 .peditor-foot .mono { font-family: var(--font-mono); }
 
 /* Culled: kept in the list, dimmed and struck, left out of the saved set. */
@@ -323,6 +323,7 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .gallery-tile.static { cursor: default; }
 .gallery-tile.static:hover { border-color: var(--border-strong); }
 .gallery-tile.kept { border-color: var(--accent-ok); outline: 2px solid var(--accent-ok); outline-offset: -2px; }
+.gallery-tile.kept .kept-mark { color: var(--accent-ok); }
 .gallery-tile .thumb {
   position: relative; display: flex; align-items: center; justify-content: center; height: 150px;
   background: repeating-conic-gradient(var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%) 0 0 / 16px 16px;
@@ -330,11 +331,11 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .gallery-tile .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
 .gallery-tile .kind-badge {
   position: absolute; top: 8px; left: 8px; z-index: 1; padding: 2px 6px; border-radius: 3px;
-  background: rgba(0, 0, 0, .45); color: #e6e6e8; font-size: 10px;
+  background: rgba(0, 0, 0, .45); color: #e6e6e8; font-size: 10.5px;
 }
 .gallery-tile .cap { padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 12px; }
 .gallery-tile .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gallery-tile .kept-mark { color: var(--accent-ok); display: inline-flex; align-items: center; gap: 4px; }
+.gallery-tile .kept-mark { color: var(--text-tertiary); display: inline-flex; align-items: center; gap: 4px; }
 
 /* Dialog (the settings drawer): a scrim behind a centered card. */
 .dialog-scrim { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; background: var(--scrim); }
@@ -458,7 +459,7 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 }
 .job.err { background: var(--accent-danger-bg); border-color: var(--accent-danger); }
 .job-head { display: flex; align-items: center; gap: 12px; }
-.job-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.job-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .job-error { color: var(--text-primary); line-height: 1.5; overflow-wrap: anywhere; }
 .job-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .job-fails { margin: 0; padding-left: 18px; color: var(--text-body); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -489,7 +490,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .job-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .job-stat { background: var(--bg-panel-raised); border-radius: var(--radius-sm); padding: 8px 14px; display: flex; flex-direction: column; gap: 2px; }
 .job-stat span { font-size: 12px; color: var(--text-secondary); }
-.job-stat b { font-size: 17px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.job-stat b { font-size: 16px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 
 /* Prompts arriving: the finished rows are ordinary .prow; the one being written
    has a brand border and a caret, and the rest are skeletons. */
@@ -637,10 +638,10 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .dd-box.combo, .dd-box.num { cursor: text; }
 .dd-box:hover:not(:disabled) { border-color: var(--border-input); }
 .dd-box.open, .dd-box:focus-visible, .dd-box:focus-within {
-  outline: none; border-color: var(--accent-info); box-shadow: 0 0 0 2px var(--accent-info-bg);
+  outline: 2px solid var(--accent-info); outline-offset: 1px; border-color: var(--border-input);
 }
 .dd-box:disabled { opacity: .4; cursor: default; }
-.dd-box.err, .dd-box.err:focus-within { border-color: var(--accent-danger); box-shadow: 0 0 0 2px var(--accent-danger-bg); }
+.dd-box.err, .dd-box.err:focus-within { border-color: var(--accent-danger); outline-color: var(--accent-danger); }
 .dd-value { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dd-chev {
   width: 30px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0;
@@ -657,7 +658,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .dd-box input.num-input { text-align: center; font-family: var(--font-mono); }
 .dd-box input.num-input.left { text-align: left; }
 .dd-tag {
-  align-self: center; margin-right: 8px; font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary);
+  align-self: center; margin-right: 8px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary);
   background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 0 8px;
 }
 .num-btn {

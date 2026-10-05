@@ -27,6 +27,13 @@ export function Switch({ label, title, checked, onChange }) {
 // called with { currentTarget: { value }, target: { value } } -- so a stage
 // reads e.currentTarget.value exactly as before.
 
+// The two prompt formats prompt-forge can write; the prompts stage and the settings
+// dialog offer the same choice.
+export const TARGET_MODELS = [
+  ["qwen", "qwen", "short image prompts"],
+  ["h3", "h3", "video + audio documents"],
+];
+
 const changed = (value) => ({ currentTarget: { value }, target: { value } });
 
 // An option is "a", ["a", "Label", "description"], or { value, label, desc }.
