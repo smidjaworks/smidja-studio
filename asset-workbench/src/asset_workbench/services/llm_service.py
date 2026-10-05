@@ -135,9 +135,24 @@ class LlmService:
                 current[key] = value
         provider = current.get("llm_provider") or ""
         typed = overrides.get("llm_api_key")
-        current["llm_api_key"] = typed or self._key_store.get(provider) or ""
+        stored = self._key_store.get(provider) or ""
+        # A stored key goes only to a URL the user already trusted with it: the
+        # saved one or the provider's own. Otherwise a form value pointing at
+        # some other host would carry the key off the machine.
+        withheld = bool(
+            stored
+            and not typed
+            and not self._trusts(provider, current.get("llm_base_url") or "")
+        )
+        current["llm_api_key"] = typed or ("" if withheld else stored)
         if not current.get("llm_model"):
             return {"ok": False, "error": "no LLM model set; choose one above"}
+        if withheld:
+            return {
+                "ok": False,
+                "error": "The stored key is not sent to a base URL that hasn't been saved",
+                "hint": "Save the settings first, or type the key above to test this URL.",
+            }
         if providers.PROVIDERS.get(provider, {}).get("needs_key") and not current["llm_api_key"]:
             label = providers.PROVIDERS[provider]["label"]
             return {
@@ -166,6 +181,13 @@ class LlmService:
                 result["hint"] = hint
             return result
         return {"ok": True, "model": current["llm_model"], "ms": _elapsed_ms(started)}
+
+    def _trusts(self, provider: str, base_url: str) -> bool:
+        saved = self._settings.get()
+        known = {providers.PROVIDERS.get(provider, {}).get("base_url")}
+        if saved["llm_provider"] == provider:
+            known.add(saved["llm_base_url"])
+        return base_url.rstrip("/") in {u.rstrip("/") for u in known if u}
 
     def defaults(self) -> dict:
         """The model/target/url the prompts stage should default its form to."""

@@ -8,6 +8,7 @@ The LLM key is not a setting: it lives in the OS keyring (see keystore.py).
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from prompt_forge.system import TARGET_MODELS
 
@@ -66,6 +67,9 @@ def _validated(key: str, value) -> object:
     if key in ("comfy_host", "llm_base_url"):
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{key} must be a non-empty URL")
+        parts = urlsplit(value.strip())
+        if parts.scheme not in ("http", "https") or not parts.netloc:
+            raise ValueError(f"{key} must be an http:// or https:// URL")
         return value.strip()
     if key == "llm_provider":
         if not providers.is_known(value):

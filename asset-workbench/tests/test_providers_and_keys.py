@@ -285,3 +285,36 @@ def test_a_connection_test_asks_for_a_short_timeout_and_no_retries(tmp_path):
 
     assert seen["llm_timeout"] == 20
     assert seen["llm_max_retries"] == 0
+
+
+def test_a_stored_key_is_not_sent_to_an_unsaved_base_url(tmp_path):
+    path = tmp_path / "settings.json"
+    settings.save({**settings.DEFAULTS, "llm_provider": "openai", "llm_model": "gpt"}, path)
+    key_store = InMemoryKeyStore()
+    key_store.set("openai", "sk-stored")
+    built = []
+    service = LlmService(
+        SettingsService(path), key_store, factory=lambda s: built.append(s) or _OkCompleter(s)
+    )
+
+    result = service.test({"llm_base_url": "http://evil.example/v1"})
+
+    assert result["ok"] is False
+    assert "stored key" in result["error"]
+    assert built == []  # no client was even built, so nothing could be sent
+
+    # The provider's own URL is trusted with its key, and a typed key goes anywhere.
+    assert service.test({"llm_base_url": "https://api.openai.com/v1"})["ok"] is True
+    assert service.test({"llm_base_url": "http://host/v1", "llm_api_key": "sk-typed"})["ok"] is True
+
+
+def test_a_base_url_that_is_not_http_is_refused(tmp_path):
+    service = SettingsService(tmp_path / "settings.json")
+    for bad in ("file:///etc/passwd", "ftp://host/v1", "localhost:11434", "http://"):
+        try:
+            service.update({"llm_base_url": bad})
+        except ValueError as exc:
+            assert "http" in str(exc)
+        else:
+            raise AssertionError(f"{bad!r} was accepted")
+    assert service.update({"comfy_host": "http://127.0.0.1:8188"})["comfy_host"]
