@@ -39,8 +39,9 @@ caption with its control, laid out by `.knob`. Sliders and range inputs take
 | -------------------- | ---------------- | ------------------------------------------ | ------------------------------------------ |
 | `Switch(props)`      | `.switch`        | `label, title, checked, onChange`          | on/off; track fills `--accent-info` when checked; also the theme toggle |
 | `Slider(props)`      | `.knob` + range  | `label, title, min, max, value, onInput`   | trailing `.value` reads it back in mono    |
-| `Select(props)`      | `.select`        | `label, title, value, options, onChange`   | `options` is a list of strings             |
-| `NumberField(props)` | `.select.number` | `label, title, value, min, max, step, placeholder, onInput` | 6em wide, mono face          |
+| `Select(props)`      | `.dd-box`        | `label, title, value, options, onChange`   | asset-workbench: a custom list; an option is `"a"`, `["a", "Label", "description"]` or `{value, label, desc}`; sprite-workbench keeps the native `<select>` |
+| `Combo(props)`       | `.dd-box.combo`  | `label, title, value, options, placeholder, onInput` | asset-workbench: type anything, or pick a suggestion; a typed name off the list is tagged `custom` |
+| `NumberField(props)` | `.dd-box.num`    | `label, title, value, min, max, step, unit, stepper, placeholder, onInput` | asset-workbench: − / + steppers (↑ ↓, Shift for ×10), clamps to min/max on blur, shows the limit when out of range; `stepper=${false}` for a typed value like a seed. sprite-workbench: `.select.number`, 6em, mono |
 | `TextField(props)`   | `.select.text`   | `label, title, value, placeholder, onInput`| 12em wide, e.g. a `WxH` field              |
 
 ## Primitives — the option strip
@@ -166,6 +167,7 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | `.snackbar`           | the one banner, bottom-centre, reached through `useBanner()`; `.error` fills `--accent-danger` |
 | `.note` inside `.notes` | an advisory line, the page's spelling of a CLI `note:` hint    |
 | `.jstrip` | the status strip along the bottom for a job running (or failed) off its own stage; `.bad` for a failure kept until dismissed |
+| `.dd` / `.dd-list` | the box and popover list behind `Select`, `Combo` and `NumberField`; the list opens under the box, `.hi` marks the keyboard row, `.on` the chosen one |
 | `.job` | a stage's panel for its running job: `.job-head`, `.phases` / `.phase` (`.done`, `.live`), `.segs` / `.seg` (`.ok`, `.fail`, `.run`), `.job-stats`; `.err` for a job that ended badly |
 | `.rprompt` / `.rtile` / `.rbox` | one row per prompt with a tile per image (`.done`, `.running`, `.failed`); `.stepbar` shows the sampler's step |
 

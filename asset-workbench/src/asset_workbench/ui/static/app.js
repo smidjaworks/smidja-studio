@@ -10,7 +10,7 @@ import { html } from "./html.js";
 import { useTheme } from "./hooks.js";
 import { BannerProvider, useBanner } from "./banner.js";
 import { ProgressProvider, useViewer } from "./progress.js";
-import { Switch } from "./components.js";
+import { SelectBox, Switch } from "./components.js";
 import { IconActivity, IconAlert, IconCheck, IconClock, IconGear, IconPlus, IconX } from "./icons.js";
 import * as api from "./api.js";
 import { ActivityRail } from "./activity.js";
@@ -386,12 +386,12 @@ function Settings({ settings, onSaved, onClose }) {
         ${COMFY_FIELDS.map(field)}
 
         <div class="field-group-label">LLM</div>
-        <label class="field" key="llm_provider">
+        <div class="field" key="llm_provider">
           <span>LLM provider</span>
-          <select value=${provider} onChange=${(e) => pickProvider(e.target.value)}>
-            ${providers.map((p) => html`<option value=${p.id}>${p.label}</option>`)}
-          </select>
-        </label>
+          <${SelectBox} label="LLM provider" value=${provider}
+            options=${providers.map((p) => [p.id, p.label, p.needs_key ? "needs a key" : ""])}
+            onChange=${(e) => pickProvider(e.currentTarget.value)} />
+        </div>
         ${LLM_FIELDS.map(field)}
         ${keyStored && html`<div class="test-row">
           <button class="btn text small" onClick=${clearKey}>remove stored ${provider} key</button>
