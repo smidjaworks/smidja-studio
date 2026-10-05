@@ -206,3 +206,21 @@ def test_the_thumbnail_width_is_clamped_rather_than_trusted(workbench):
         body, content_type = get_bytes(workbench.base, f"/generate/thumb/{image_id}?w={width}")
         assert content_type == "image/jpeg"
         assert body[:2] == b"\xff\xd8"
+
+
+def test_every_module_the_page_imports_is_served(workbench):
+    import re
+    from pathlib import Path
+
+    static = Path(__file__).resolve().parents[1] / "src" / "asset_workbench" / "ui" / "static"
+    pending, seen = ["app.js"], set()
+    while pending:
+        name = pending.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        body, _ = get_bytes(workbench.base, "/" + name)  # a missing module would 404
+        for target in re.findall(r'from "\./([^"]+\.js)"', body.decode("utf-8")):
+            pending.append(target)
+    assert {"settings.js", "api.js", "stages/open.js"} <= seen
+    assert all((static / name).is_file() for name in seen)
