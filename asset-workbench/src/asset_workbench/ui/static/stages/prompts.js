@@ -5,7 +5,8 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
-import { useProgress } from "../progress.js";
+import { useJob, useProgress } from "../progress.js";
+import { PromptsJob, PromptsOutcome } from "../jobpanel.js";
 import { useBanner } from "../banner.js";
 import { NumberField, Select, TextField } from "../components.js";
 import { IconCheck, IconCopy, IconPencil, IconTrash } from "../icons.js";
@@ -13,6 +14,7 @@ import * as api from "../api.js";
 
 export function PromptsStage({ onChanged, onContinue }) {
   const track = useProgress();
+  const { job, cancel } = useJob("prompts");
   const showBanner = useBanner();
   const [anchor, setAnchor] = useState("");
   const [count, setCount] = useState(8);
@@ -20,6 +22,9 @@ export function PromptsStage({ onChanged, onContinue }) {
   const [axes, setAxes] = useState("");
   const [rows, setRows] = useState([]);
   const [busy, setBusy] = useState(false);
+  // Set when a run was stopped or cut off part-way; the rows that arrived are kept.
+  const [incomplete, setIncomplete] = useState(null);
+  const writing = busy || !!job;
 
   useEffect(() => {
     api.prompts
@@ -40,8 +45,17 @@ export function PromptsStage({ onChanged, onContinue }) {
       target_model: target,
       axes: axes.split(",").map((a) => a.trim()).filter(Boolean),
     };
-    track("writing prompts", (id) => api.prompts.generate(body, id))
-      .then((data) => { setRows(data.prompts); onChanged && onChanged(); })
+    setIncomplete(null);
+    track("writing prompts", (id) => api.prompts.generate(body, id), {
+      stage: "prompts",
+      outcome: (data) =>
+        data && data.incomplete ? `Wrote ${data.count} of ${body.count} prompts` : null,
+    })
+      .then((data) => {
+        setRows(data.prompts);
+        setIncomplete(data.incomplete ? { ...data.incomplete, wanted: body.count } : null);
+        onChanged && onChanged();
+      })
       .catch((e) => showBanner(e, true))
       .finally(() => setBusy(false));
   };
@@ -79,8 +93,8 @@ export function PromptsStage({ onChanged, onContinue }) {
         <span class="stage-title">write variation prompts</span>
         <span class="grow"></span>
         <div class="actions">
-          <button class="btn filled" disabled=${busy || !anchor.trim()} onClick=${generate}>
-            ${busy ? "writing…" : "generate"}</button>
+          <button class="btn filled" disabled=${writing || !anchor.trim()} onClick=${generate}>
+            ${writing ? "writing…" : "generate"}</button>
         </div>
       </div>
       <div class="stage-body">
@@ -98,7 +112,18 @@ export function PromptsStage({ onChanged, onContinue }) {
         </div>
       </div>
 
-      ${rows.length > 0 &&
+      ${job &&
+      html`<div class="stage-body">
+        <${PromptsJob} job=${job} count=${Number(count)} onStop=${cancel} />
+      </div>`}
+
+      ${!job && incomplete &&
+      html`<div class="stage-body">
+        <${PromptsOutcome} incomplete=${incomplete} received=${rows.length} wanted=${incomplete.wanted}
+          onKeep=${() => setIncomplete(null)} onRetry=${generate} />
+      </div>`}
+
+      ${!job && rows.length > 0 &&
       html`<div class="stage-head section">
           <span class="stage-title">prompts</span>
           <span class="pcount">${rows.length}</span>

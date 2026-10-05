@@ -5,7 +5,8 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
-import { useProgress } from "../progress.js";
+import { useJob, useProgress } from "../progress.js";
+import { RenderJob } from "../jobpanel.js";
 import { useBanner } from "../banner.js";
 import { NumberField, Select, Switch, TextField } from "../components.js";
 import { IconArrowRight, IconFilm, IconImage, IconMusic } from "../icons.js";
@@ -15,6 +16,7 @@ const PIPELINE_ICON = { image: IconImage, video: IconFilm, music: IconMusic };
 
 export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const track = useProgress();
+  const { job, cancel } = useJob("generate");
   const showBanner = useBanner();
   const [preset, setPreset] = useState(null);
   const [size, setSize] = useState("");
@@ -32,6 +34,20 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [paramsLive, setParamsLive] = useState(true);
   const [loadingParams, setLoadingParams] = useState(false);
   const [skipped, setSkipped] = useState([]);
+  // The prompts being rendered, for the per-prompt rows. The server skips blank
+  // ones, so the index a job item carries counts only the others.
+  const [prompts, setPrompts] = useState([]);
+  // What the last run couldn't do: images that failed, or a stop part-way.
+  const [failed, setFailed] = useState([]);
+  const [stopped, setStopped] = useState(false);
+  const rendering = busy || !!job;
+
+  useEffect(() => {
+    api.prompts
+      .read()
+      .then((d) => setPrompts(d.prompts.filter((p) => p.prompt.trim())))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     api.generate
@@ -80,6 +96,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
 
   const queue = () => {
     setBusy(true);
+    const before = images.length;
     const body = {
       workflow: pipeline,
       size: size.trim() || null,
@@ -92,10 +109,20 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       const overrides = buildOverrides();
       if (Object.keys(overrides).length) body.overrides = overrides;
     }
-    track("rendering", (id) => api.generate.queue(body, id))
+    setFailed([]);
+    setStopped(false);
+    track("rendering", (id) => api.generate.queue(body, id), {
+      stage: "generate",
+      outcome: (data) =>
+        data && data.failed && data.failed.length
+          ? `Rendered ${data.images.length - before} of ${data.images.length - before + data.failed.length}: ${data.failed.length} failed`
+          : null,
+    })
       .then((data) => {
         setImages(data.images);
         setSkipped(data.skipped || []);
+        setFailed(data.failed || []);
+        setStopped(!!data.stopped);
         onChanged && onChanged();
       })
       .catch((e) => showBanner(e, true))
@@ -131,8 +158,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         <span class="stage-title">render the prompts</span>
         <span class="grow"></span>
         <div class="actions">
-          <button class="btn filled" disabled=${busy || !pipeline} onClick=${queue}>
-            ${busy ? "rendering…" : "render all prompts"}</button>
+          <button class="btn filled" disabled=${rendering || !pipeline} onClick=${queue}>
+            ${rendering ? "rendering…" : "render all prompts"}</button>
         </div>
       </div>
       <div class="stage-body">
@@ -188,7 +215,24 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
           `}
       </div>
 
-      ${images.length > 0 &&
+      ${job &&
+      html`<div class="stage-body">
+        <${RenderJob} job=${job} prompts=${prompts} onStop=${cancel} />
+      </div>`}
+
+      ${!job && (failed.length > 0 || stopped) &&
+      html`<div class="stage-body">
+        <div class=${"job" + (failed.length ? " err" : "")}>
+          <div class="job-head"><span class="job-title">${stopped
+            ? "Stopped before every image was rendered"
+            : `${failed.length} ${failed.length === 1 ? "image" : "images"} failed`}</span></div>
+          ${failed.length > 0 && html`<ul class="job-fails">${failed.map(
+            (f) => html`<li key=${f.index}>${`prompt ${f.prompt_index + 1}, image ${f.image_index + 1}: ${f.error}`}</li>`)}</ul>`}
+          <p class="hint">The images that finished are kept below.</p>
+        </div>
+      </div>`}
+
+      ${!job && images.length > 0 &&
       html`<div class="stage-head section">
           <span class="stage-title">${images.length} images</span>
           <span class="grow"></span>

@@ -69,8 +69,14 @@ how the full flow goes.
 3. **Gallery** — keep or discard each render, then save the keepers into the
    library folder with an index that survives the project.
 
-A thin progress bar tracks the two long steps: the one LLM call (an
-indeterminate bar) and the render batch (a real count of finished images).
+The two long steps show what is happening, not just a bar. Writing prompts
+streams the model's reply, so each prompt appears the moment it is complete, under
+a phase line (connecting, waiting for the model, writing, parsing) and a timer.
+Rendering lists every prompt with a tile per image: queued, running with the
+sampler's step count, then the thumbnail, or the error if that image failed. The
+finished images are kept when one fails, and **stop** ends either step early while
+keeping what it made. Away from the stage, a strip along the bottom keeps the job
+in view, and one that ended with a failure stays there until dismissed.
 
 ## Settings
 

@@ -51,3 +51,44 @@ def test_an_empty_reply_is_an_error():
 def test_a_reply_with_no_prompts_is_an_error():
     with pytest.raises(ValueError, match="could not find"):
         parse_variations("I could not think of any variations, sorry.")
+
+
+def test_a_reply_still_arriving_yields_the_variations_finished_so_far():
+    from prompt_forge.parse import parse_partial
+
+    text = (
+        '{"variations": [{"label": "Fawn", "prompt": "a small fawn", "axes": ["size"]}, '
+        '{"label": "Elder", "prompt": "a massive eld'
+    )
+
+    done, writing = parse_partial(text)
+
+    assert [v.label for v in done] == ["Fawn"]
+    assert writing == {"label": "Elder", "prompt": "a massive eld"}
+
+
+def test_a_partial_reply_between_objects_has_nothing_being_written():
+    from prompt_forge.parse import parse_partial
+
+    done, writing = parse_partial('{"variations": [{"label": "A", "prompt": "p"}, ')
+
+    assert len(done) == 1
+    assert writing is None
+
+
+def test_braces_and_quotes_inside_a_prompt_do_not_end_the_object_early():
+    from prompt_forge.parse import parse_partial
+
+    text = '{"variations": [{"label": "A", "prompt": "a \\"quoted\\" } brace"}, {"label": "B"'
+
+    done, writing = parse_partial(text)
+
+    assert [v.prompt for v in done] == ['a "quoted" } brace']
+    assert writing["label"] == "B"
+
+
+def test_text_that_is_not_json_yields_nothing_until_it_is_complete():
+    from prompt_forge.parse import parse_partial
+
+    assert parse_partial("Fawn\n```\na small fawn\n```") == ([], None)
+    assert parse_partial("") == ([], None)

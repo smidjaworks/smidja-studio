@@ -27,6 +27,38 @@ def test_a_key_is_stored_per_provider_and_never_hits_disk(workbench):
     assert "sk-secret" not in on_disk
 
 
+def test_a_failed_key_write_leaves_the_other_settings_untouched(workbench, monkeypatch):
+    def refuse(provider, key):
+        raise ValueError("could not store the key in the OS keyring: no backend")
+
+    monkeypatch.setattr(workbench.key_store, "set", refuse)
+    before = get_json(workbench.base, "/settings.json")["llm_model"]
+
+    status, data = post_json(
+        workbench.base, "/settings", {"llm_model": "changed", "llm_api_key": "sk-secret"}
+    )
+
+    assert status == 400
+    assert "keyring" in data["error"]
+    assert get_json(workbench.base, "/settings.json")["llm_model"] == before
+
+
+def test_a_stored_key_can_be_cleared(workbench):
+    post_json(workbench.base, "/settings", {"llm_provider": "openai", "llm_api_key": "sk-secret"})
+
+    status, data = post_json(workbench.base, "/settings/clear-key", {"provider": "openai"})
+
+    assert status == 200, data
+    assert data["keys_set"]["openai"] is False
+    assert workbench.key_store.get("openai") is None
+
+
+def test_clearing_the_key_of_an_unknown_provider_is_refused(workbench):
+    status, data = post_json(workbench.base, "/settings/clear-key", {"provider": "dalle"})
+    assert status == 400
+    assert "provider" in data["error"]
+
+
 def test_an_unknown_provider_is_refused(workbench):
     status, data = post_json(workbench.base, "/settings", {"llm_provider": "dalle"})
     assert status == 400

@@ -53,6 +53,12 @@ class TestBody(BaseModel):
     llm_api_key: str | None = None
 
 
+class ClearKeyBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    provider: str
+
+
 def _payload(settings: dict, keystore: KeyStore) -> dict:
     """The settings as the page sees them: no key, plus providers and who has one."""
     shown = dict(settings)
@@ -79,10 +85,29 @@ def change(
     # The key is a secret, not a setting: pull it out before anything is written
     # to disk, and store it against whichever provider the save lands on.
     key = patch.pop("llm_api_key", None)
+    previous = settings.get()
     updated = settings.update(patch)
     if key:  # a blank/omitted key leaves the stored one alone
-        keystore.set(updated["llm_provider"], key)
+        try:
+            keystore.set(updated["llm_provider"], key)
+        except Exception:
+            # Don't leave the other settings half-applied behind an error.
+            settings.restore(previous)
+            raise
     return _payload(updated, keystore)
+
+
+@router.post("/settings/clear-key")
+def clear_key(
+    body: ClearKeyBody,
+    settings: SettingsService = Depends(get_settings),
+    keystore: KeyStore = Depends(get_keystore),
+) -> dict:
+    """Forget one provider's stored key; a blank field can only keep or replace."""
+    if not providers.is_known(body.provider):
+        raise ValueError(f"provider must be one of {', '.join(providers.PROVIDERS)}")
+    keystore.delete(body.provider)
+    return _payload(settings.get(), keystore)
 
 
 @router.post("/settings/test")

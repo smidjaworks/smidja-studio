@@ -59,8 +59,15 @@ class PromptsStage:
         model: str,
         base_url: str,
         temperature: float,
+        on_partial=None,
+        on_phase=None,
+        should_stop=None,
     ) -> dict:
-        """Ask the model for a batch and hold it."""
+        """Ask the model for a batch and hold it.
+
+        The callbacks pass straight to prompt-forge. A run that was stopped or cut
+        off keeps the prompts that arrived and says so under ``incomplete``.
+        """
         manifest = generate_variations(
             anchor=anchor,
             idea=idea,
@@ -71,9 +78,14 @@ class PromptsStage:
             base_url=base_url,
             temperature=temperature,
             client=completer,
+            on_partial=on_partial,
+            on_phase=on_phase,
+            should_stop=should_stop,
         )
         self.prompts = [self._clean(i, p) for i, p in enumerate(manifest["prompts"])]
         self.request = manifest["settings"]
+        if manifest.get("incomplete"):
+            return {**self.payload(), "incomplete": manifest["incomplete"]}
         return self.payload()
 
     def set_prompts(self, prompts: list[dict]) -> dict:

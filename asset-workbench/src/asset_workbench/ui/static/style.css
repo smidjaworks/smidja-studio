@@ -357,6 +357,7 @@ label.field > span { display: block; color: var(--text-secondary); font-size: 12
 .test-result .ico { flex: none; margin-top: 1px; }
 .test-result .test-meta { color: var(--text-tertiary); font-family: var(--font-mono); font-size: 11px; }
 .test-result .test-err { word-break: break-word; }
+.test-result .test-hint-line { display: block; margin-top: 2px; color: var(--text-secondary); }
 .test-result.ok { background: var(--accent-ok-bg); border-color: var(--accent-ok); }
 .test-result.ok .ico { color: var(--accent-ok); }
 .test-result.err { background: var(--accent-danger-bg); border-color: var(--accent-danger); }
@@ -426,15 +427,134 @@ label.field > span { display: block; color: var(--text-secondary); font-size: 12
 .preset .p-type { font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .04em; }
 .preset .p-check { color: var(--accent-brand); display: inline-flex; flex: none; }
 
-/* Progress bar for the things that take a while: opening a project, rendering. */
-.progress { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: var(--bg-panel-raised); z-index: 30; }
-.progress-fill { display: block; height: 100%; background: var(--accent-brand); transition: width .2s ease; }
-.progress-fill.indeterminate { width: 30%; animation: slide 1.1s infinite ease-in-out; }
-.progress-label {
-  position: fixed; left: 16px; bottom: 10px; z-index: 30; font-size: 12px; color: var(--text-secondary);
-  background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 2px 8px;
+/* What the long jobs are doing. The stage that started one shows it in full
+   (.job and what sits under it); everywhere else a strip along the bottom says it
+   is still going, and keeps a job that ended badly until it is looked at. */
+.jstrip {
+  position: fixed; left: 16px; right: 16px; bottom: 12px; z-index: 30; overflow: hidden;
+  background: var(--bg-bar); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-snackbar);
 }
+.jstrip.bad { border-color: var(--accent-danger); }
+.jstrip-bar { height: 4px; background: var(--bg-panel-raised); }
+.jstrip-fill { display: block; height: 100%; background: var(--accent-brand); transition: width .2s ease; }
+.jstrip.bad .jstrip-fill { background: var(--accent-danger); }
+.jstrip-fill.indeterminate { width: 30%; animation: slide 1.1s infinite ease-in-out; }
+.jstrip-row { display: flex; align-items: center; gap: 12px; padding: 6px 14px; min-height: 40px; font-size: 13px; }
+.jstrip-title { color: var(--text-primary); }
+.jstrip-detail { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.jdot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-brand); flex: none; }
+.jstrip.bad .jdot { background: var(--accent-danger); }
 @keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+@keyframes jpulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes jspin { to { transform: rotate(360deg); } }
+@keyframes jcaret { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes jshimmer { 0% { background-position: -300px 0; } 100% { background-position: 300px 0; } }
+@keyframes jstripe { to { background-position: 28px 0; } }
+
+.job {
+  background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px;
+}
+.job.err { background: var(--accent-danger-bg); border-color: var(--accent-danger); }
+.job-head { display: flex; align-items: center; gap: 12px; }
+.job-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.job-error { color: var(--text-primary); line-height: 1.5; overflow-wrap: anywhere; }
+.job-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.job-fails { margin: 0; padding-left: 18px; color: var(--text-body); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.job-line { display: flex; align-items: center; gap: 14px; }
+.job-line .segs { flex: 1; }
+.job-count { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.jspin { color: var(--accent-brand); animation: jspin .8s linear infinite; flex: none; }
+
+.phases { display: flex; gap: 8px; flex-wrap: wrap; }
+.phase {
+  display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 3px 12px;
+  font-size: 12.5px; border: 1px solid var(--border-strong); color: var(--text-secondary);
+}
+.phase .pdot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); }
+.phase.done { background: var(--accent-ok-bg); border-color: var(--accent-ok-bg); color: var(--accent-ok); }
+.phase.done .pdot { background: var(--accent-ok); }
+.phase.live { background: var(--accent-info-bg); border-color: var(--accent-info-bg); color: var(--text-primary); }
+.phase.live .pdot { background: var(--accent-info); animation: jpulse 1.2s ease-in-out infinite; }
+
+.segs { display: grid; gap: 3px; }
+.seg { display: block; height: 10px; border-radius: 3px; background: var(--border-strong); }
+.seg.ok { background: var(--accent-ok); }
+.seg.fail { background: var(--accent-danger); }
+.seg.run { background: var(--accent-brand); animation: jpulse 1.2s ease-in-out infinite; }
+i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; animation: none; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); }
+
+.job-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.job-stat { background: var(--bg-panel-raised); border-radius: var(--radius-sm); padding: 8px 14px; display: flex; flex-direction: column; gap: 2px; }
+.job-stat span { font-size: 12px; color: var(--text-secondary); }
+.job-stat b { font-size: 17px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+/* Prompts arriving: the finished rows are ordinary .prow; the one being written
+   has a brand border and a caret, and the rest are skeletons. */
+.jlist .prow.writing { border-left-color: var(--accent-brand); }
+.jlist .prow.waiting { opacity: .7; }
+.writing-tag { margin-left: 10px; font-size: 12px; color: var(--accent-brand); animation: jpulse 1.2s ease-in-out infinite; }
+.caret { display: inline-block; width: 2px; height: 14px; margin-left: 2px; vertical-align: -2px; background: var(--accent-brand); animation: jcaret 1s steps(1) infinite; }
+.skel {
+  display: block; height: 12px; width: 78%; margin: 6px 0; border-radius: 4px;
+  background: linear-gradient(90deg, var(--bg-panel-raised) 0, var(--border-strong) 50%, var(--bg-panel-raised) 100%);
+  background-size: 600px 100%; animation: jshimmer 1.6s linear infinite;
+}
+.skel.short { width: 180px; }
+
+/* Rendering: one row per prompt, with a tile for each of its images. */
+.rlist { display: flex; flex-direction: column; gap: 10px; }
+.rprompt {
+  display: grid; grid-template-columns: 200px minmax(0, 1fr) auto; gap: 16px; align-items: start;
+  padding: 14px 16px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+}
+.rprompt.live { border-color: var(--accent-brand); }
+.rhead { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rhead .plabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rhead .pidx { margin-right: 6px; }
+.rchip {
+  align-self: flex-start; font-size: 12px; border-radius: 999px; padding: 1px 10px;
+  background: var(--bg-panel-raised); color: var(--text-secondary);
+}
+.rchip.ok { background: var(--accent-ok-bg); color: var(--accent-ok); }
+.rchip.run { background: var(--accent-info-bg); color: var(--text-primary); }
+.rchip.fail { background: var(--accent-danger-bg); color: var(--accent-danger); }
+.rtext { color: var(--text-secondary); font-size: 12.5px; line-height: 1.4; max-height: 70px; overflow: hidden; }
+.rtiles { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.rtile { width: 130px; display: flex; flex-direction: column; gap: 6px; }
+.rbox {
+  width: 130px; height: 130px; border-radius: var(--radius-sm); overflow: hidden; display: flex;
+  align-items: center; justify-content: center; background: var(--bg-panel-raised); border: 1px dashed var(--border-input);
+  position: relative;
+}
+.rbox img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.rbox.done { border: 1px solid var(--border-strong); background: var(--bg-panel-raised); }
+.rbox.running { border: 1px solid var(--accent-info); background: var(--accent-info-bg); }
+.rbox.failed { border: 1px solid var(--accent-danger); background: var(--accent-danger-bg); align-items: flex-start; }
+.rbox.skip { opacity: .5; }
+.rbox-note { font-size: 12px; color: var(--text-tertiary); }
+.rrun { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 8px; }
+.rnode { font-size: 11px; color: var(--text-secondary); }
+.rstep { font-size: 12px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.stepbar { height: 6px; border-radius: 3px; background: var(--border-strong); overflow: hidden; }
+.stepbar .stripe {
+  display: block; height: 100%; background-color: var(--accent-brand); transition: width .15s ease;
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .18) 0 8px, transparent 8px 16px);
+  background-size: 28px 100%; animation: jstripe .8s linear infinite;
+}
+.rfail { display: flex; flex-direction: column; gap: 4px; padding: 8px; font-size: 11px; line-height: 1.35; color: var(--text-body); overflow: hidden; }
+.rfail b { color: var(--accent-danger); font-size: 12px; }
+.rcap { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; min-height: 16px; }
+@media (max-width: 900px) {
+  .rprompt { grid-template-columns: minmax(0, 1fr); }
+  .rtiles { justify-content: flex-start; }
+  .job-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jspin, .seg.run, .phase.live .pdot, .writing-tag, .caret, .skel, .stepbar .stripe { animation: none; }
+}
 
 /* The activity rail: a timeline of the project's recent events, to the right of
    the stage. A sibling column, not an overlay, so it shares the stage's height;

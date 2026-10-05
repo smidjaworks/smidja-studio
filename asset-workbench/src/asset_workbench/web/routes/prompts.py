@@ -51,8 +51,23 @@ def generate(
 ) -> dict:
     defaults = llm.defaults()
     completer = llm.completer()
+    job = board.job(watch, "writing prompts", total=body.count)
+
+    def on_partial(done, writing) -> None:
+        # The finished prompts, then the one still being written, so the page can
+        # show the rows filling in rather than all of them at the end.
+        items = [
+            {"index": v.index, "label": v.label, "prompt": v.prompt,
+             "axes": list(v.axes), "status": "done"}
+            for v in done
+        ]
+        if writing is not None:
+            items.append({"index": len(done), "label": writing["label"],
+                          "prompt": writing["prompt"], "axes": [], "status": "writing"})
+        job.set_items(items)
+        job.counts(len(done), body.count)
+
     try:
-        board.reporter(watch, "writing prompts")
         return studio.prompts.generate(
             completer,
             anchor=body.anchor,
@@ -63,9 +78,12 @@ def generate(
             model=defaults["model"],
             base_url=defaults["base_url"],
             temperature=body.temperature,
+            on_partial=on_partial,
+            on_phase=job.phase,
+            should_stop=job.should_stop,
         )
     finally:
-        board.clear(watch)
+        job.done()
 
 
 @router.post("/prompts/edit")

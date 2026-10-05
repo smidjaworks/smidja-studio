@@ -54,9 +54,25 @@ class GenerateStage:
         node_map_overrides: dict[str, str] | None,
         overrides: dict | None = None,
         on_progress=None,
+        on_event=None,
+        should_stop=None,
     ) -> dict:
-        """Render every prompt and hold the images."""
+        """Render every prompt and hold the images.
+
+        Each image is held, and given its id, the moment it is saved -- so the page
+        can show it while the rest are still rendering, and a failure part-way
+        leaves the finished ones in place. A generation that fails is reported
+        under ``failed`` and the rest carry on.
+        """
         graph = load_workflow(workflow_path)
+
+        def hold(event: dict) -> None:
+            if event["event"] == "done":
+                ids = [self._hold(image) for image in event["images"]]
+                event = {**event, "image_ids": ids}
+            if on_event is not None:
+                on_event(event)
+
         manifest = run_batch(
             graph=graph,
             prompts=prompts,
@@ -71,19 +87,28 @@ class GenerateStage:
             output_dir=self.renders_dir,
             workflow_name=Path(workflow_path).name,
             on_progress=on_progress,
+            on_event=hold,
+            continue_on_error=True,
+            should_stop=should_stop,
         )
         self._skipped = manifest["settings"].get("overrides_skipped", [])
-        for image in manifest["images"]:
-            self.images.append(
-                {
-                    "id": uuid.uuid4().hex[:8],
-                    "prompt_index": image.get("prompt_index"),
-                    "prompt": image.get("prompt", ""),
-                    "seed": image.get("seed"),
-                    "file": image.get("saved_as", ""),
-                }
-            )
-        return {**self.payload(), "skipped": self._skipped}
+        return {
+            **self.payload(),
+            "skipped": self._skipped,
+            "failed": manifest.get("failures", []),
+            "stopped": bool(manifest.get("stopped")),
+        }
+
+    def _hold(self, image: dict) -> str:
+        entry = {
+            "id": uuid.uuid4().hex[:8],
+            "prompt_index": image.get("prompt_index"),
+            "prompt": image.get("prompt", ""),
+            "seed": image.get("seed"),
+            "file": image.get("saved_as", ""),
+        }
+        self.images.append(entry)
+        return entry["id"]
 
     def image(self, image_id: str) -> dict:
         for image in self.images:

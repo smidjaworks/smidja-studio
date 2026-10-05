@@ -43,6 +43,102 @@ def parse_variations(text: str, *, expected: int | None = None) -> list[Variatio
     return variations
 
 
+_ITEMS_KEY = re.compile(r'"(?:variations|prompts)"\s*:\s*\[')
+_PARTIAL_FIELD = re.compile(r'"(label|prompt)"\s*:\s*"((?:[^"\\]|\\.)*)')
+
+
+def parse_partial(text: str) -> tuple[list[Variation], dict | None]:
+    """The variations finished so far in a JSON reply that is still arriving.
+
+    Returns the complete ones, plus ``{"label", "prompt"}`` for the one being
+    written (whatever of each has arrived), or None between objects. A streamed
+    reply is cut off mid-string, so :func:`parse_variations` can't read it; this
+    walks the array and parses each object as soon as its brace closes. Replies
+    that aren't JSON (the fenced-block fallback) yield nothing until the end.
+    """
+    match = _ITEMS_KEY.search(text)
+    if match:
+        pos = match.end()
+    elif text.lstrip().startswith("["):
+        pos = text.index("[") + 1
+    else:
+        return [], None
+
+    variations: list[Variation] = []
+    while pos < len(text):
+        char = text[pos]
+        if char == "]":
+            break
+        if char != "{":
+            pos += 1
+            continue
+        end = _object_end(text, pos)
+        if end is None:
+            return variations, _partial_fields(text[pos:])
+        try:
+            item = json.loads(text[pos : end + 1])
+        except ValueError:
+            item = None
+        if isinstance(item, dict):
+            variation = _variation(len(variations), item)
+            if variation is not None:
+                variations.append(variation)
+        pos = end + 1
+    return variations, None
+
+
+def _object_end(text: str, start: int) -> int | None:
+    """Index of the ``}`` closing the object that opens at ``start``, if it has arrived."""
+    depth = 0
+    in_string = False
+    escape = False
+    for pos in range(start, len(text)):
+        char = text[pos]
+        if in_string:
+            if escape:
+                escape = False
+            elif char == "\\":
+                escape = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return pos
+    return None
+
+
+def _partial_fields(fragment: str) -> dict:
+    found = {}
+    for key, value in _PARTIAL_FIELD.findall(fragment):
+        try:
+            # json.loads would reject the unterminated string, so close it first.
+            found[key] = json.loads(f'"{value}"')
+        except ValueError:
+            found[key] = value  # cut inside an escape; show it raw until it completes
+    return {"label": found.get("label", ""), "prompt": found.get("prompt", "")}
+
+
+def _variation(index: int, item: dict) -> Variation | None:
+    prompt = (item.get("prompt") or item.get("text") or "").strip()
+    if not prompt:
+        return None
+    label = (item.get("label") or item.get("name") or f"Variation {index + 1}").strip()
+    axes = item.get("axes") or []
+    if isinstance(axes, str):
+        axes = [axes]
+    return Variation(
+        index=index,
+        label=label,
+        prompt=prompt,
+        axes=tuple(str(a).strip() for a in axes if str(a).strip()),
+    )
+
+
 def _from_json(text: str) -> list[Variation] | None:
     """Pull variations out of a JSON object or array, or None if it isn't JSON."""
     payload = _first_json_value(text)

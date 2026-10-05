@@ -2,7 +2,7 @@
 
 One settings.json on disk, answered fresh on every call -- the disk, not
 memory, is the truth, so a file edited by hand is honoured without a restart.
-Secrets (the LLM key) are never echoed anywhere but the settings file itself.
+The LLM key is not a setting: it lives in the OS keyring (see keystore.py).
 """
 
 from __future__ import annotations
@@ -41,6 +41,14 @@ class SettingsService:
             updated[key] = _validated(key, value)
         settings.save(updated, self.path)
         return updated
+
+    def restore(self, previous: dict) -> None:
+        """Put back what ``get`` returned before an update, unvalidated.
+
+        For undoing a save whose other half failed; ``previous`` was already on
+        disk, so it needs no second look.
+        """
+        settings.save(previous, self.path)
 
 
 def _dir_setting(value, name: str) -> str | None:
