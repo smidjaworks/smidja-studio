@@ -121,3 +121,103 @@ def test_a_dry_run_plans_without_a_client_or_any_writes(tmp_path):
     assert all(img["would_queue"] for img in manifest["images"])
     assert "prompt_id" not in manifest["images"][0]
     assert not out.exists()
+
+
+class ScriptedClient(FakeComfyClient):
+    """Reports steps and a node, and fails the generations it is told to."""
+
+    def __init__(self, fail: set[int] = frozenset()) -> None:
+        super().__init__()
+        self.fail = set(fail)
+
+    def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+        if on_node:
+            on_node("3")
+        if on_progress:
+            on_progress(1, 2)
+            on_progress(2, 2)
+        if len(self.queued) in self.fail:
+            raise RuntimeError("CUDA out of memory")
+        return super().await_prompt(prompt_id)
+
+
+def _kinds(events):
+    return [e["event"] for e in events]
+
+
+def test_events_follow_each_generation_from_queued_to_done(tmp_path):
+    events: list[dict] = []
+
+    run_batch(
+        graph=txt2img(), prompts=["a fox"], client=ScriptedClient(),
+        output_dir=tmp_path / "renders", on_event=events.append,
+    )
+
+    assert _kinds(events) == ["queued", "node", "step", "step", "done"]
+    node = events[1]
+    assert node["node"] == "3" and node["class_type"] == "KSampler"
+    assert (events[2]["step"], events[2]["steps"]) == (1, 2)
+    done = events[-1]
+    assert done["images"][0]["saved_as"].endswith("prompt-000_0.png")
+    assert done["index"] == 0 and done["prompt_index"] == 0 and done["image_index"] == 0
+
+
+def test_a_client_without_the_callbacks_still_runs_when_nobody_listens(tmp_path):
+    manifest = run_batch(
+        graph=txt2img(), prompts=["a fox"], client=FakeComfyClient(), output_dir=tmp_path / "r"
+    )
+
+    assert manifest["count"] == 1
+
+
+def test_a_failed_generation_is_recorded_and_the_batch_carries_on(tmp_path):
+    events: list[dict] = []
+
+    manifest = run_batch(
+        graph=txt2img(), prompts=["a", "b", "c"], client=ScriptedClient(fail={2}),
+        output_dir=tmp_path / "renders", on_event=events.append, continue_on_error=True,
+    )
+
+    assert manifest["count"] == 2
+    assert [f["prompt_index"] for f in manifest["failures"]] == [1]
+    assert "CUDA out of memory" in manifest["failures"][0]["error"]
+    assert _kinds(events).count("failed") == 1
+    assert [p.name for p in sorted((tmp_path / "renders").glob("*.png"))] == [
+        "prompt-000_0.png", "prompt-002_0.png"
+    ]
+
+
+def test_a_failure_before_anything_succeeded_is_raised_even_when_continuing(tmp_path):
+    import pytest
+
+    with pytest.raises(RuntimeError, match="out of memory"):
+        run_batch(
+            graph=txt2img(), prompts=["a", "b"], client=ScriptedClient(fail={1}),
+            output_dir=tmp_path / "renders", continue_on_error=True,
+        )
+
+
+def test_a_failure_is_raised_by_default(tmp_path):
+    import pytest
+
+    with pytest.raises(RuntimeError):
+        run_batch(
+            graph=txt2img(), prompts=["a", "b"], client=ScriptedClient(fail={2}),
+            output_dir=tmp_path / "renders",
+        )
+
+
+def test_stopping_ends_the_batch_between_generations_and_keeps_what_was_made(tmp_path):
+    asked = {"n": 0}
+
+    def stop_before_the_second():
+        asked["n"] += 1
+        return asked["n"] > 1
+
+    manifest = run_batch(
+        graph=txt2img(), prompts=["a", "b", "c"], client=ScriptedClient(),
+        output_dir=tmp_path / "renders", should_stop=stop_before_the_second,
+    )
+
+    assert manifest["count"] == 1
+    assert manifest["stopped"] is True

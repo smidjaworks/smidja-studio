@@ -31,26 +31,41 @@ class KeyStore(Protocol):
 
 
 class KeyringStore:
-    """The real store, backed by the operating system's credential vault."""
+    """The real store, backed by the operating system's credential vault.
+
+    Where no backend is usable (a headless box, a stripped container) a read
+    answers "no key" so the settings page still loads, and a write raises a
+    ``ValueError`` the server turns into a readable 400 instead of a bare 500.
+    """
 
     def get(self, provider: str) -> str | None:
         import keyring
+        from keyring.errors import KeyringError
 
-        return keyring.get_password(SERVICE, _username(provider))
+        try:
+            return keyring.get_password(SERVICE, _username(provider))
+        except KeyringError:
+            return None
 
     def set(self, provider: str, key: str) -> None:
         import keyring
+        from keyring.errors import KeyringError
 
-        keyring.set_password(SERVICE, _username(provider), key)
+        try:
+            keyring.set_password(SERVICE, _username(provider), key)
+        except KeyringError as exc:
+            raise ValueError(f"could not store the key in the OS keyring: {exc}") from exc
 
     def delete(self, provider: str) -> None:
         import keyring
-        from keyring.errors import PasswordDeleteError
+        from keyring.errors import KeyringError, PasswordDeleteError
 
         try:
             keyring.delete_password(SERVICE, _username(provider))
         except PasswordDeleteError:
             pass  # already absent is success enough
+        except KeyringError as exc:
+            raise ValueError(f"could not remove the key from the OS keyring: {exc}") from exc
 
 
 class InMemoryKeyStore:

@@ -13,12 +13,19 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 
+from .. import providers
 from ..keystore import KeyStore
 from .settings_service import SettingsService
 
 
 def _elapsed_ms(started: float) -> int:
     return round((time.perf_counter() - started) * 1000)
+
+
+# A reachability check should answer in seconds, not wait out the SDK's
+# ten-minute timeout and two retries against a host that isn't there.
+TEST_TIMEOUT_S = 20
+TEST_MAX_RETRIES = 0
 
 
 def _default_factory(settings: dict):
@@ -28,7 +35,66 @@ def _default_factory(settings: dict):
         model=settings["llm_model"],
         base_url=settings["llm_base_url"],
         api_key=settings["llm_api_key"] or None,
+        timeout=settings.get("llm_timeout"),
+        max_retries=settings.get("llm_max_retries"),
     )
+
+
+def _cause(exc: BaseException) -> str:
+    """The most specific message down an exception's cause chain."""
+    inner = exc
+    while inner.__cause__ is not None:
+        inner = inner.__cause__
+    text = str(inner).strip()
+    return text if inner is not exc and text else ""
+
+
+def describe_failure(
+    exc: Exception, *, provider: str, base_url: str, model: str, timeout: float
+) -> tuple[str, str]:
+    """Turn what the SDK raised into ``(headline, hint)`` a person can act on.
+
+    The SDK's own text is terse ("Connection error.") or raw JSON, so classify
+    by exception type and say what was tried and what to check. Anything not
+    recognised falls back to its type and message rather than being hidden.
+    """
+    label = providers.PROVIDERS.get(provider, {}).get("label") or provider or "the provider"
+    try:
+        import openai
+    except ImportError:  # the SDK is a hard dependency, but never mask the real error
+        return f"{type(exc).__name__}: {exc}", ""
+
+    if isinstance(exc, openai.APITimeoutError):
+        return (
+            f"No reply from {base_url} within {timeout:g}s",
+            "The server may still be loading the model, or the URL is wrong.",
+        )
+    if isinstance(exc, openai.APIConnectionError):
+        cause = _cause(exc)
+        return (
+            f"Couldn't reach {base_url}" + (f" ({cause})" if cause else ""),
+            "Is the server running? Check the host and port; OpenAI-style "
+            "endpoints usually end in /v1.",
+        )
+    if isinstance(exc, (openai.AuthenticationError, openai.PermissionDeniedError)):
+        return (
+            f"{label} rejected the API key (HTTP {exc.status_code})",
+            "Check the key is current and belongs to this provider, then type it again.",
+        )
+    if isinstance(exc, openai.NotFoundError):
+        return (
+            f"Model '{model}' or the endpoint wasn't found at {base_url} (HTTP 404)",
+            "Check the model name against what the server offers, and that the base URL ends in /v1.",
+        )
+    if isinstance(exc, openai.RateLimitError):
+        return (
+            f"{label} is rate limiting this key or it is out of quota (HTTP 429)",
+            "Wait a moment, or check the plan and billing for the account.",
+        )
+    if isinstance(exc, openai.APIStatusError):
+        detail = (exc.message or "").strip()
+        return f"HTTP {exc.status_code}: {detail or 'the server refused the request'}", ""
+    return f"{type(exc).__name__}: {exc}", ""
 
 
 class LlmService:
@@ -72,13 +138,33 @@ class LlmService:
         current["llm_api_key"] = typed or self._key_store.get(provider) or ""
         if not current.get("llm_model"):
             return {"ok": False, "error": "no LLM model set; choose one above"}
+        if providers.PROVIDERS.get(provider, {}).get("needs_key") and not current["llm_api_key"]:
+            label = providers.PROVIDERS[provider]["label"]
+            return {
+                "ok": False,
+                "error": f"{label} needs an API key, and none is typed or stored",
+                "hint": "Enter the key above, then test again.",
+            }
+        # Answer fast: a dead host should fail in seconds, not minutes.
+        current["llm_timeout"] = TEST_TIMEOUT_S
+        current["llm_max_retries"] = TEST_MAX_RETRIES
 
         started = time.perf_counter()
         try:
             completer = self._factory(current)
             completer.complete([{"role": "user", "content": "ping"}])
         except Exception as exc:  # noqa: BLE001 -- any failure is the test's result
-            return {"ok": False, "error": str(exc), "ms": _elapsed_ms(started)}
+            error, hint = describe_failure(
+                exc,
+                provider=provider,
+                base_url=current.get("llm_base_url") or "",
+                model=current["llm_model"],
+                timeout=TEST_TIMEOUT_S,
+            )
+            result = {"ok": False, "error": error, "ms": _elapsed_ms(started)}
+            if hint:
+                result["hint"] = hint
+            return result
         return {"ok": True, "model": current["llm_model"], "ms": _elapsed_ms(started)}
 
     def defaults(self) -> dict:

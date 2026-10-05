@@ -26,6 +26,8 @@ _LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 # (done_steps, total_steps) for one generation; total is None while unknown.
 ProgressFn = Callable[[int, int | None], None]
+# The id of the node ComfyUI has just started running.
+NodeFn = Callable[[str], None]
 
 
 class ComfyError(RuntimeError):
@@ -96,15 +98,27 @@ class ComfyClient:
 
     # -- waiting ----------------------------------------------------------
 
-    def await_prompt(self, prompt_id: str, on_progress: ProgressFn | None = None) -> dict:
-        """Block until ``prompt_id`` finishes, then return its history entry."""
+    def await_prompt(
+        self,
+        prompt_id: str,
+        on_progress: ProgressFn | None = None,
+        on_node: NodeFn | None = None,
+    ) -> dict:
+        """Block until ``prompt_id`` finishes, then return its history entry.
+
+        ``on_progress`` hears the sampler's step count and ``on_node`` the node
+        that is running; both come from the websocket, so the polling fallback
+        reports neither.
+        """
         try:
-            self._await_ws(prompt_id, on_progress)
+            self._await_ws(prompt_id, on_progress, on_node)
         except Exception:  # noqa: BLE001 - any ws trouble means fall back to polling
             self._await_poll(prompt_id)
         return self.history(prompt_id)
 
-    def _await_ws(self, prompt_id: str, on_progress: ProgressFn | None) -> None:
+    def _await_ws(
+        self, prompt_id: str, on_progress: ProgressFn | None, on_node: NodeFn | None = None
+    ) -> None:
         from websocket import create_connection  # imported here so tests need no ws
 
         scheme = "wss" if self.host.startswith("https") else "ws"
@@ -114,14 +128,27 @@ class ComfyClient:
         )
         deadline = time.monotonic() + self.timeout
         try:
+            # The socket opens after the prompt is queued, so a quick or cached
+            # job can finish first and its "done" message never reaches us.
+            if self.history(prompt_id).get("outputs"):
+                return
             while time.monotonic() < deadline:
                 message = ws.recv()
                 if isinstance(message, bytes):
                     continue  # binary preview frame
                 event = json.loads(message)
                 kind, data = event.get("type"), event.get("data", {})
-                if kind == "progress" and on_progress is not None:
+                # Progress for other clients' jobs shares this socket's feed.
+                mine = data.get("prompt_id") in (None, prompt_id)
+                if kind == "progress" and on_progress is not None and mine:
                     on_progress(data.get("value", 0), data.get("max"))
+                elif (
+                    kind == "executing"
+                    and on_node is not None
+                    and data.get("node") is not None
+                    and mine
+                ):
+                    on_node(str(data["node"]))
                 elif kind == "execution_error" and data.get("prompt_id") == prompt_id:
                     raise ComfyError(f"generation failed: {data.get('exception_message')}")
                 elif (

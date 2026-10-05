@@ -75,3 +75,88 @@ def test_write_prompts_creates_the_file_and_parent(tmp_path):
 
     assert written == out
     assert json.loads(out.read_text(encoding="utf-8")) == manifest
+
+
+class StreamingClient:
+    """Yields the canned reply in small pieces, like a model writing it out."""
+
+    def __init__(self, reply: str, *, fail_after: int | None = None, piece: int = 12) -> None:
+        self.reply = reply
+        self.fail_after = fail_after
+        self.piece = piece
+
+    def stream(self, messages):
+        pieces = [self.reply[i : i + self.piece] for i in range(0, len(self.reply), self.piece)]
+
+        def deltas():
+            for n, text in enumerate(pieces):
+                if self.fail_after is not None and n >= self.fail_after:
+                    raise ConnectionError("the connection was closed")
+                yield text
+
+        return deltas()
+
+
+def test_a_streaming_client_reports_each_prompt_as_it_completes():
+    seen: list[int] = []
+    phases: list[str] = []
+
+    manifest = generate_variations(
+        anchor="a deer",
+        count=2,
+        client=StreamingClient(REPLY),
+        on_partial=lambda done, writing: seen.append(len(done)),
+        on_phase=phases.append,
+    )
+
+    assert manifest["count"] == 2
+    assert "incomplete" not in manifest
+    assert seen == sorted(seen) and seen[-1] == 2
+    assert 1 in seen  # the first prompt was reported before the second finished
+    assert phases == ["connecting", "waiting", "writing", "parsing"]
+
+
+def test_a_completer_that_cannot_stream_still_honours_the_callbacks():
+    phases: list[str] = []
+
+    manifest = generate_variations(
+        anchor="a deer", count=2, client=FakeClient(REPLY), on_phase=phases.append
+    )
+
+    assert manifest["count"] == 2
+    assert phases == ["waiting", "parsing"]
+
+
+def test_stopping_keeps_the_prompts_already_written():
+    calls = {"n": 0}
+
+    def stop_after_the_first_prompt():
+        calls["n"] += 1
+        return calls["n"] >= 8
+
+    manifest = generate_variations(
+        anchor="a deer",
+        count=2,
+        client=StreamingClient(REPLY),
+        should_stop=stop_after_the_first_prompt,
+    )
+
+    assert manifest["incomplete"] == {"reason": "stopped", "error": None}
+    assert [p["label"] for p in manifest["prompts"]] == ["Fawn"]
+
+
+def test_a_dropped_connection_keeps_what_arrived_and_says_why():
+    manifest = generate_variations(
+        anchor="a deer", count=2, client=StreamingClient(REPLY, fail_after=8), on_phase=lambda p: None
+    )
+
+    assert manifest["incomplete"]["reason"] == "error"
+    assert "connection was closed" in manifest["incomplete"]["error"]
+    assert [p["label"] for p in manifest["prompts"]] == ["Fawn"]
+
+
+def test_a_dropped_connection_before_any_prompt_is_an_error():
+    with pytest.raises(ConnectionError):
+        generate_variations(
+            anchor="a deer", count=2, client=StreamingClient(REPLY, fail_after=1), on_phase=lambda p: None
+        )

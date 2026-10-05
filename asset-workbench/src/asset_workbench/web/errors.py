@@ -14,6 +14,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from comfy_batch.client import ComfyError
+
 
 def _validation_message(errors: Sequence[dict]) -> str:
     first = errors[0]
@@ -59,6 +61,12 @@ def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(TypeError)
     async def _bad_knob(request: Request, exc: ValueError | TypeError):
         return JSONResponse({"error": str(exc)}, status_code=400)
+
+    @app.exception_handler(ComfyError)
+    async def _comfy_failed(request: Request, exc: ComfyError):
+        # ComfyUI being down or rejecting the workflow is not this server's bug;
+        # without this the page would only ever see "Internal Server Error".
+        return JSONResponse({"error": str(exc)}, status_code=502)
 
     @app.exception_handler(OSError)
     async def _disk_error(request: Request, exc: OSError):

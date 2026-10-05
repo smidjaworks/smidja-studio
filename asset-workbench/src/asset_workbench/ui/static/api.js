@@ -45,6 +45,7 @@ function query(params) {
 export const state = () => getJson("/state.json");
 export const events = () => getJson("/events.json");
 export const progress = (id) => getJson("/progress/" + encodeURIComponent(id));
+export const cancelJob = (id) => postJson("/progress/" + encodeURIComponent(id) + "/cancel", {});
 // pick is "folder" (dirs only) or "workflow" (dirs + .json presets).
 export const browse = (path, pick) => getJson("/browse" + query({ path, pick }));
 
@@ -93,4 +94,5 @@ export const settings = {
   read: () => getJson("/settings.json"),
   update: (patch) => postJson("/settings", patch),
   test: (body) => postJson("/settings/test", body),
+  clearKey: (provider) => postJson("/settings/clear-key", { provider }),
 };

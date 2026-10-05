@@ -9,7 +9,7 @@ import { useEffect, useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
 import { useTheme } from "./hooks.js";
 import { BannerProvider, useBanner } from "./banner.js";
-import { ProgressProvider } from "./progress.js";
+import { ProgressProvider, useViewer } from "./progress.js";
 import { Switch } from "./components.js";
 import { IconActivity, IconAlert, IconCheck, IconClock, IconGear, IconPlus, IconX } from "./icons.js";
 import * as api from "./api.js";
@@ -107,6 +107,8 @@ function App() {
   const activeId = listedActive ?? (hasFolder === true ? CLI_ID : null);
   const stage = stageById[activeId] ?? DEFAULT_STAGE;
   const setStage = (id, name) => setStageById((m) => ({ ...m, [id]: name }));
+  // The status strip's "view" takes you back to the stage that owns the job.
+  useViewer((name) => setStage(activeId, name));
   const activePipeline = activeId ? pipelineById[activeId] ?? null : null;
 
   // Remember each project's chosen preset for the session, keyed by its folder.
@@ -313,7 +315,7 @@ function Settings({ settings, onSaved, onClose }) {
 
   const field = ([key, label, type]) => html`<label class="field" key=${key}>
     <span>${label}${key === "llm_api_key" && settings?.keys_set?.[provider] ? " (set)" : ""}</span>
-    <input type=${type} value=${key === "llm_api_key" ? "" : form[key] ?? ""}
+    <input type=${type} value=${form[key] ?? ""}
       onInput=${(e) => set(key, e.target.value)} />
   </label>`;
 
@@ -321,15 +323,30 @@ function Settings({ settings, onSaved, onClose }) {
   const providers = settings?.providers ?? [];
   // Picking a known provider fills in its endpoint and a default model (both
   // still editable); "custom" leaves whatever is there for the user to set.
-  const pickProvider = (id) => setForm((f) => {
-    const preset = providers.find((p) => p.id === id);
-    const next = { ...f, llm_provider: id };
-    if (preset && id !== "custom") {
-      next.llm_base_url = preset.base_url;
-      next.llm_model = preset.default_model;
-    }
-    return next;
-  });
+  const pickProvider = (id) => {
+    setTest({ status: "idle" });
+    setForm((f) => {
+      const preset = providers.find((p) => p.id === id);
+      // A typed key belongs to the provider it was typed for; carrying it over
+      // would store (or test) one vendor's key against another's endpoint.
+      const next = { ...f, llm_provider: id, llm_api_key: "" };
+      if (preset && id !== "custom") {
+        next.llm_base_url = preset.base_url;
+        // Keep the user's model when the preset has no opinion of its own.
+        if (preset.default_model) next.llm_model = preset.default_model;
+      }
+      return next;
+    });
+  };
+
+  const clearKey = () =>
+    api.settings
+      .clearKey(provider)
+      .then((saved) => { showBanner("key removed"); onSaved(saved); })
+      .catch((e) => showBanner(e, true));
+
+  const keyStored = !!settings?.keys_set?.[provider];
+  const needsKey = providers.find((p) => p.id === provider)?.needs_key;
 
   // Test the values in the form, not just the saved ones, so a key or endpoint
   // can be checked before it's committed. A typed key goes along; a blank one
@@ -340,7 +357,7 @@ function Settings({ settings, onSaved, onClose }) {
     if (form.llm_api_key) body.llm_api_key = form.llm_api_key;
     api.settings
       .test(body)
-      .then((r) => setTest(r.ok ? { status: "ok", model: r.model, ms: r.ms } : { status: "err", error: r.error }))
+      .then((r) => setTest(r.ok ? { status: "ok", model: r.model, ms: r.ms } : { status: "err", error: r.error, hint: r.hint }))
       .catch((e) => setTest({ status: "err", error: String(e) }));
   };
 
@@ -376,6 +393,11 @@ function Settings({ settings, onSaved, onClose }) {
           </select>
         </label>
         ${LLM_FIELDS.map(field)}
+        ${keyStored && html`<div class="test-row">
+          <button class="btn text small" onClick=${clearKey}>remove stored ${provider} key</button>
+        </div>`}
+        ${needsKey && !keyStored && !form.llm_api_key &&
+        html`<p class="hint">${provider} needs an API key; enter one above.</p>`}
 
         <div class="test">
           <div class="test-row">
@@ -393,7 +415,8 @@ function Settings({ settings, onSaved, onClose }) {
               : test.status === "ok"
               ? html`<span class="ico"><${IconCheck} size=${15} /></span>
                   <span>connected<span class="test-meta"> · replied in ${test.ms} ms · ${test.model}</span></span>`
-              : html`<span class="ico"><${IconAlert} size=${15} /></span><span class="test-err">${test.error}</span>`}
+              : html`<span class="ico"><${IconAlert} size=${15} /></span>
+                  <span class="test-err">${test.error}${test.hint && html`<span class="test-hint-line">${test.hint}</span>`}</span>`}
           </div>`}
         </div>
 

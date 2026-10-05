@@ -9,11 +9,12 @@ dry run reads and assembles everything and simply never calls the model.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Protocol
 
-from .parse import Variation, parse_variations
+from .parse import Variation, parse_partial, parse_variations
 from .system import build_messages
 
 # Preview of the user message stored in a dry-run's planned_request, so the file
@@ -39,12 +40,22 @@ def generate_variations(
     temperature: float = 0.9,
     client: Completer | None = None,
     dry_run: bool = False,
+    on_partial: Callable[[list[Variation], dict | None], None] | None = None,
+    on_phase: Callable[[str], None] | None = None,
+    should_stop: Callable[[], bool] | None = None,
 ) -> dict:
     """Generate a batch of variation prompts and return the manifest.
 
     With ``dry_run`` the messages are still assembled and the manifest still
     described, but the model is not called and nothing is generated -- the returned
     manifest carries an empty ``prompts`` list and a ``planned_request`` block.
+
+    The three callbacks are for a caller that wants to watch. They make the call
+    stream when the client can (a client with only ``complete`` still works):
+    ``on_phase`` hears connecting, waiting, writing and parsing;
+    ``on_partial(done, writing)`` hears each time the reply grows, with the
+    variations finished so far and the fields of the one being written;
+    ``should_stop`` is asked after every chunk, and a True keeps what has arrived.
     """
     axes = tuple(axes)
     messages = build_messages(
@@ -74,9 +85,64 @@ def generate_variations(
     if client is None:
         raise ValueError("a client is required unless dry_run is set")
 
-    reply = client.complete(messages)
-    variations = parse_variations(reply, expected=count)
-    return _manifest(source, settings, variations)
+    if on_partial is None and on_phase is None and should_stop is None:
+        reply = client.complete(messages)
+        return _manifest(source, settings, parse_variations(reply, expected=count))
+
+    if not hasattr(client, "stream"):
+        # A completer that can't stream still honours the callbacks, just in one step.
+        if on_phase:
+            on_phase("waiting")
+        reply = client.complete(messages)
+        if on_phase:
+            on_phase("parsing")
+        return _manifest(source, settings, parse_variations(reply, expected=count))
+
+    return _stream(
+        client, messages, source, settings, count, on_partial, on_phase, should_stop
+    )
+
+
+def _stream(client, messages, source, settings, count, on_partial, on_phase, should_stop):
+    """Read the reply as it arrives, reporting each prompt the moment it completes.
+
+    A reply cut short -- the user stopped, or the connection dropped -- keeps
+    the prompts already written and says so under ``incomplete``; only when
+    nothing usable arrived does the failure propagate.
+    """
+    phase = on_phase or (lambda name: None)
+    phase("connecting")
+    text = ""
+    incomplete: dict | None = None
+    try:
+        deltas = client.stream(messages)
+        phase("waiting")
+        for delta in deltas:
+            if not text:
+                phase("writing")
+            text += delta
+            if on_partial is not None:
+                done, tail = parse_partial(text)
+                on_partial(done, tail)
+            if should_stop is not None and should_stop():
+                incomplete = {"reason": "stopped", "error": None}
+                break
+    except Exception as exc:  # noqa: BLE001 -- any mid-reply failure keeps what arrived
+        if not parse_partial(text)[0]:
+            raise
+        incomplete = {"reason": "error", "error": str(exc)}
+
+    phase("parsing")
+    if incomplete is None:
+        variations = parse_variations(text, expected=count)
+    else:
+        variations = parse_partial(text)[0]
+        if not variations:
+            raise ValueError("stopped before the model wrote any prompt")
+    manifest = _manifest(source, settings, variations)
+    if incomplete is not None:
+        manifest["incomplete"] = incomplete
+    return manifest
 
 
 def _manifest(

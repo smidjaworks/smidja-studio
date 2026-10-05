@@ -123,3 +123,165 @@ def test_the_completer_is_built_with_the_active_providers_key(tmp_path):
 
     assert seen["llm_api_key"] == "sk-live"
     assert seen["llm_model"] == "gpt-4o-mini"
+
+
+def _raise_no_backend(*_args):
+    from keyring.errors import NoKeyringError
+
+    raise NoKeyringError("no backend")
+
+
+def test_a_missing_keyring_backend_reads_as_no_key(monkeypatch):
+    import keyring
+
+    from asset_workbench.keystore import KeyringStore
+
+    monkeypatch.setattr(keyring, "get_password", _raise_no_backend)
+
+    assert KeyringStore().get("openai") is None
+
+
+def test_a_missing_keyring_backend_makes_a_write_a_readable_error(monkeypatch):
+    import keyring
+
+    import pytest
+
+    from asset_workbench.keystore import KeyringStore
+
+    monkeypatch.setattr(keyring, "set_password", _raise_no_backend)
+
+    with pytest.raises(ValueError, match="OS keyring"):
+        KeyringStore().set("openai", "sk-x")
+
+
+def _httpx():
+    """The HTTP library the installed OpenAI SDK builds its errors from."""
+    try:
+        import httpx2 as httpx
+    except ImportError:
+        import httpx
+    return httpx
+
+
+def _failing_service(tmp_path, exc, *, provider="local", key=None, base_url=None):
+    """A service whose completer raises ``exc``, to see how the test words it."""
+    path = tmp_path / "settings.json"
+    saved = {**settings.DEFAULTS, "llm_provider": provider, "llm_model": "m1"}
+    if base_url:
+        saved["llm_base_url"] = base_url
+    settings.save(saved, path)
+    key_store = InMemoryKeyStore()
+    if key:
+        key_store.set(provider, key)
+
+    class _Raises:
+        def __init__(self, _settings):
+            pass
+
+        def complete(self, _messages):
+            raise exc
+
+    return LlmService(SettingsService(path), key_store, factory=_Raises)
+
+
+def _status_error(cls, status, message="boom"):
+    httpx = _httpx()
+    request = httpx.Request("POST", "http://host/v1/chat/completions")
+    response = httpx.Response(status, request=request, json={"error": {"message": message}})
+    return cls(message, response=response, body={"error": {"message": message}})
+
+
+def test_an_unreachable_host_names_the_url_and_the_underlying_cause(tmp_path):
+    import openai
+
+    httpx = _httpx()
+
+    request = httpx.Request("POST", "http://nowhere:1/v1/chat/completions")
+    exc = openai.APIConnectionError(request=request)
+    exc.__cause__ = httpx.ConnectError("connection refused")
+    service = _failing_service(tmp_path, exc, base_url="http://nowhere:1/v1")
+
+    result = service.test()
+
+    assert result["ok"] is False
+    assert "http://nowhere:1/v1" in result["error"]
+    assert "connection refused" in result["error"]
+    assert "server running" in result["hint"]
+
+
+def test_a_timeout_says_how_long_it_waited(tmp_path):
+    import openai
+
+    httpx = _httpx()
+
+    exc = openai.APITimeoutError(request=httpx.Request("POST", "http://host/v1"))
+    result = _failing_service(tmp_path, exc).test()
+
+    assert "within 20s" in result["error"]
+
+
+def test_a_rejected_key_blames_the_key_not_the_connection(tmp_path):
+    import openai
+
+    exc = _status_error(openai.AuthenticationError, 401)
+    result = _failing_service(tmp_path, exc, provider="openai", key="sk-bad").test()
+
+    assert "OpenAI rejected the API key" in result["error"]
+    assert "401" in result["error"]
+    assert "key" in result["hint"]
+
+
+def test_an_unknown_model_points_at_the_model_name_and_the_v1_path(tmp_path):
+    import openai
+
+    exc = _status_error(openai.NotFoundError, 404)
+    result = _failing_service(tmp_path, exc).test()
+
+    assert "'m1'" in result["error"]
+    assert "/v1" in result["hint"]
+
+
+def test_any_other_server_error_shows_the_servers_own_message(tmp_path):
+    import openai
+
+    exc = _status_error(openai.InternalServerError, 500, "model crashed")
+    result = _failing_service(tmp_path, exc).test()
+
+    assert result["error"] == "HTTP 500: model crashed"
+    assert "hint" not in result
+
+
+def test_an_unrecognised_failure_is_shown_with_its_type_not_hidden(tmp_path):
+    result = _failing_service(tmp_path, RuntimeError("weird")).test()
+
+    assert result["error"] == "RuntimeError: weird"
+
+
+def test_a_keyed_provider_with_no_key_is_refused_before_any_request(tmp_path):
+    called = []
+    path = tmp_path / "settings.json"
+    settings.save({**settings.DEFAULTS, "llm_provider": "openai", "llm_model": "gpt"}, path)
+    service = LlmService(
+        SettingsService(path), InMemoryKeyStore(), factory=lambda s: called.append(s)
+    )
+
+    result = service.test()
+
+    assert result["ok"] is False
+    assert "needs an API key" in result["error"]
+    assert called == []
+
+
+def test_a_connection_test_asks_for_a_short_timeout_and_no_retries(tmp_path):
+    path = tmp_path / "settings.json"
+    settings.save({**settings.DEFAULTS, "llm_model": "stub"}, path)
+    seen = {}
+    service = LlmService(
+        SettingsService(path), InMemoryKeyStore(),
+        factory=lambda s: seen.update(s) or _OkCompleter(s),
+    )
+
+    service.test()
+
+    assert seen["llm_timeout"] == 20
+    assert seen["llm_max_retries"] == 0

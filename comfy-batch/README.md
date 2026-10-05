@@ -163,6 +163,15 @@ Any object with `queue`, `await_prompt`, and `fetch_image` can stand in for
 `ComfyClient`, which is how the tests run without a server. `run_batch(...,
 dry_run=True)` plans the batch without one.
 
+To watch a batch, pass `on_event`: it hears each generation queue, start a node
+(`class_type` of the node ComfyUI is running), advance a sampler step, finish
+(with the files it saved) or fail, each tagged with its prompt and image index.
+`continue_on_error=True` records a failed generation under `failures` and carries
+on instead of losing the images after it (a failure before anything has succeeded
+is still raised, since that is nearly always the setup). `should_stop` is asked
+before each generation and a True ends the batch early with `stopped` set. The
+CLI uses none of these and behaves as before.
+
 ## Tests
 
 ```powershell

@@ -165,7 +165,9 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | `.dialog-scrim` / `.dialog` | a centred card over a scrim, with `.dialog-header`, `.dialog-body`, `.dialog-footer` — the gallery preview and settings use it |
 | `.snackbar`           | the one banner, bottom-centre, reached through `useBanner()`; `.error` fills `--accent-danger` |
 | `.note` inside `.notes` | an advisory line, the page's spelling of a CLI `note:` hint    |
-| `.progress` / `.progress-fill` | the thin bar under the title bar; `.indeterminate` slides for an unknown total; `.progress-label` names the task |
+| `.jstrip` | the status strip along the bottom for a job running (or failed) off its own stage; `.bad` for a failure kept until dismissed |
+| `.job` | a stage's panel for its running job: `.job-head`, `.phases` / `.phase` (`.done`, `.live`), `.segs` / `.seg` (`.ok`, `.fail`, `.run`), `.job-stats`; `.err` for a job that ended badly |
+| `.rprompt` / `.rtile` / `.rbox` | one row per prompt with a tile per image (`.done`, `.running`, `.failed`); `.stepbar` shows the sampler's step |
 
 ## States
 

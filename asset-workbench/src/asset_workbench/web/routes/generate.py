@@ -104,8 +104,36 @@ def queue(
         raise ValueError("images_per_prompt must be at least 1")
 
     client = comfy.client()
+    per = body.images_per_prompt
+    job = board.job(watch, "rendering", total=len(prompts) * per)
+    job.phase("rendering")
+    # One item per generation, all queued up front so the page can lay out every
+    # prompt's tiles before the first image exists.
+    job.set_items(
+        [
+            {"index": p * per + i, "prompt_index": p, "image_index": i, "status": "queued",
+             "step": None, "steps": None, "node": None, "image_id": None, "error": None}
+            for p in range(len(prompts))
+            for i in range(per)
+        ]
+    )
+
+    def on_event(event: dict) -> None:
+        at = event["index"]
+        kind = event["event"]
+        if kind == "queued":
+            job.update_item(at, status="running", seed=event.get("seed"))
+        elif kind == "node":
+            job.update_item(at, node=event.get("class_type") or event["node"], step=None, steps=None)
+        elif kind == "step":
+            job.update_item(at, step=event["step"], steps=event["steps"])
+        elif kind == "done":
+            ids = event.get("image_ids") or [None]
+            job.update_item(at, status="done", image_id=ids[0], step=None, steps=None)
+        elif kind == "failed":
+            job.update_item(at, status="failed", error=event["error"], step=None, steps=None)
+
     try:
-        report = board.reporter(watch, "rendering")
         before = studio.generate.count
         result = studio.generate.queue(
             client,
@@ -118,14 +146,16 @@ def queue(
             images_per_prompt=body.images_per_prompt,
             node_map_overrides=body.node_map,
             overrides=body.overrides,
-            on_progress=lambda done, total: report(done, total),
+            on_progress=lambda done, total: job.counts(done, total),
+            on_event=on_event,
+            should_stop=job.should_stop,
         )
         studio.events.record(
             "rendered", count=result["count"] - before, seed=body.seed, workflow=body.workflow
         )
         return result
     finally:
-        board.clear(watch)
+        job.done()
 
 
 @router.get("/generate/thumb/{image_id}")

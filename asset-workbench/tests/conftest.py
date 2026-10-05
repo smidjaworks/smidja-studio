@@ -11,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from comfy_batch.client import ComfyError
 
 from asset_workbench import settings
 from asset_workbench.keystore import InMemoryKeyStore
@@ -54,13 +55,53 @@ class FakeCompleter:
         return CANNED_VARIATIONS
 
 
+class StreamingCompleter(FakeCompleter):
+    """Writes the canned reply out in pieces; ``on_chunk`` runs after each."""
+
+    def __init__(self, on_chunk=None, fail_after=None, piece=40):
+        self.on_chunk = on_chunk
+        self.fail_after = fail_after
+        self.piece = piece
+
+    def stream(self, messages):
+        text = CANNED_VARIATIONS
+        pieces = [text[i : i + self.piece] for i in range(0, len(text), self.piece)]
+
+        def deltas():
+            for n, chunk in enumerate(pieces):
+                if self.fail_after is not None and n >= self.fail_after:
+                    raise ConnectionError("the connection was closed")
+                yield chunk
+                if self.on_chunk:
+                    self.on_chunk(n)
+
+        return deltas()
+
+
 class FakeComfyClient:
+    """Renders one image per queue; ``fail`` lists the queues (1-based) that error,
+    and ``on_wait`` runs mid-generation so a test can look at the board then."""
+
     host = "http://fake:8188"
 
-    def queue(self, graph):
-        return "job-1"
+    def __init__(self, fail=(), on_wait=None):
+        self.fail = set(fail)
+        self.on_wait = on_wait
+        self.queued = 0
 
-    def await_prompt(self, prompt_id, on_progress=None):
+    def queue(self, graph):
+        self.queued += 1
+        return f"job-{self.queued}"
+
+    def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+        if on_node:
+            on_node("3")
+        if on_progress:
+            on_progress(7, 20)
+        if self.on_wait:
+            self.on_wait(self.queued)
+        if self.queued in self.fail:
+            raise ComfyError("generation failed: CUDA out of memory")
         return {
             "outputs": {"9": {"images": [{"filename": "ComfyUI_1.png", "subfolder": "", "type": "output"}]}}
         }
@@ -138,11 +179,14 @@ def workbench(tmp_path, monkeypatch):
     )
 
     key_store = InMemoryKeyStore()
+    # A test swaps ``fakes.llm`` / ``fakes.comfy`` to script a slow, streaming or
+    # failing backend for one request.
+    fakes = SimpleNamespace(llm=FakeCompleter, comfy=FakeComfyClient)
     server = studio_server(
         Studio(project),
         port=0,
-        llm_factory=lambda s: FakeCompleter(),
-        comfy_factory=lambda s: FakeComfyClient(),
+        llm_factory=lambda s: fakes.llm(),
+        comfy_factory=lambda s: fakes.comfy(),
         key_store=key_store,
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -159,7 +203,7 @@ def workbench(tmp_path, monkeypatch):
 
     yield SimpleNamespace(
         base=base, project=project, home=home, library=library,
-        workflow="flux.json", key_store=key_store,
+        workflow="flux.json", key_store=key_store, fakes=fakes,
     )
 
     server.request_stop()
