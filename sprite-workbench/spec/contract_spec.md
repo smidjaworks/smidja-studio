@@ -69,13 +69,13 @@ src/sprite_workbench/
 
 The sibling-library surface each stage is allowed to touch:
 
-| stage   | imports                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| extract | `frame_extractor.extract.write_frames` — called from `services/extraction.py`/`cli.py`, no stage object of its own                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| pick    | `frame_picker.images.find_images`; `frame_picker.metrics` (`FrameStats`, `stats_for`); `frame_picker.pick` (`PICKS`, `Pick`, `group_frames`, `picks_from_runs`, `uniqueness_from_flags`, `write_selected`); `frame_picker.unique` (`DEFAULT_THRESHOLD`, `DEFAULT_SCENE_THRESHOLD`, `Uniqueness`)                                                                                                                                                                                                                                        |
-| edit    | `background_remover` (`Cutout`, `parse_color`, `remove_background`, `sample_background`); `background_remover.mask.DEFAULT_TOLERANCE`; `frame_picker.images.find_images` for the frame order                                                                                                                                                                                                                                                                                                                                             |
-| pack    | `sprite_packer` (`Source`, `build_atlas`, `compose`, `find_images`, `load`, `pack`, `write_sheet`); `sprite_packer.layout.DEFAULT_MAX_WIDTH`                                                                                                                                                                                                                                                                                                                                                                                              |
-| animate | `animation_builder` (`find_images`, `frame_durations`, `parse_durations`, `parse_hold`, `parse_repeat`, `quantize_gif`, `repeat_counts`, `target_size`, `write_animation`); `animation_builder.animate` (`DEFAULT_COLORS`, `DEFAULT_QUALITY`, `FORMATS`, `WEBP_MAX_SIDE`); `animation_builder.frames.RESAMPLES`                                                                                                                                                                                                                         |
+| stage   | imports                                                                                                                                                                                                                                                                                                         |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| extract | `frame_extractor.extract.write_frames` — called from `services/extraction.py`/`cli.py`, no stage object of its own                                                                                                                                                                                              |
+| pick    | `frame_picker.images.find_images`; `frame_picker.metrics` (`FrameStats`, `stats_for`); `frame_picker.pick` (`PICKS`, `Pick`, `group_frames`, `picks_from_runs`, `uniqueness_from_flags`, `write_selected`); `frame_picker.unique` (`DEFAULT_THRESHOLD`, `DEFAULT_SCENE_THRESHOLD`, `Uniqueness`)                |
+| edit    | `background_remover` (`Cutout`, `parse_color`, `remove_background`, `sample_background`); `background_remover.mask.DEFAULT_TOLERANCE`; `frame_picker.images.find_images` for the frame order                                                                                                                    |
+| pack    | `sprite_packer` (`Source`, `build_atlas`, `compose`, `find_images`, `load`, `pack`, `write_sheet`); `sprite_packer.layout.DEFAULT_MAX_WIDTH`                                                                                                                                                                    |
+| animate | `animation_builder` (`find_images`, `frame_durations`, `parse_durations`, `parse_hold`, `parse_repeat`, `quantize_gif`, `repeat_counts`, `target_size`, `write_animation`); `animation_builder.animate` (`DEFAULT_COLORS`, `DEFAULT_QUALITY`, `FORMATS`, `WEBP_MAX_SIDE`); `animation_builder.frames.RESAMPLES` |
 
 The library comes first and the page sits on top: `cli.py` parses
 arguments and reports, holding no logic of its own, and the module stays
@@ -125,14 +125,14 @@ state), since the server serves each request on its own thread.
 
 Knobs, all regroupable:
 
-| knob             | default                      |                                            |
-| ---------------- | ---------------------------- | ------------------------------------------ |
-| `unique`         | `True`                       | group near-duplicates at all               |
-| `threshold`      | frame-picker's default       | how different neighbours must be           |
-| `compare`        | `"last"`                     | what a frame is compared against           |
-| `scenes`         | `False`                      | cut on hard scene changes too              |
-| `scene_threshold`| frame-picker's default       | how hard a cut must be                     |
-| `pick`           | `"first"`                    | which frame of a run is suggested          |
+| knob              | default                |                                   |
+| ----------------- | ---------------------- | --------------------------------- |
+| `unique`          | `True`                 | group near-duplicates at all      |
+| `threshold`       | frame-picker's default | how different neighbours must be  |
+| `compare`         | `"last"`               | what a frame is compared against  |
+| `scenes`          | `False`                | cut on hard scene changes too     |
+| `scene_threshold` | frame-picker's default | how hard a cut must be            |
+| `pick`            | `"first"`              | which frame of a run is suggested |
 
 `payload()` is the folder as the page sees it: the folder, the count, the
 knobs in force, and one entry per frame — index, name, sharpness rounded
@@ -175,14 +175,14 @@ together. The stage is thread-safe (an RLock around its cache).
 
 Key knobs, all previewable:
 
-| knob         | default                        | rule                                            |
-| ------------ | ------------------------------ | ----------------------------------------------- |
-| `color`      | empty                          | empty samples each frame's own border (`sample_background`); otherwise background-remover's colour grammar: hex, name, or `r,g,b` |
-| `tolerance`  | background-remover's default   | whole number ≥ 0                                |
-| `soft`       | `0`                            | whole number ≥ 0                                |
-| `despill`    | off                            | take the key colour out of faded edge pixels    |
-| `everywhere` | off                            | `edges = not everywhere`: take every matching pixel, not only those reachable from the border |
-| `border`     | `1`                            | whole number ≥ 1, how deep to sample from       |
+| knob         | default                      | rule                                                                                                                              |
+| ------------ | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `color`      | empty                        | empty samples each frame's own border (`sample_background`); otherwise background-remover's colour grammar: hex, name, or `r,g,b` |
+| `tolerance`  | background-remover's default | whole number ≥ 0                                                                                                                  |
+| `soft`       | `0`                          | whole number ≥ 0                                                                                                                  |
+| `despill`    | off                          | take the key colour out of faded edge pixels                                                                                      |
+| `everywhere` | off                          | `edges = not everywhere`: take every matching pixel, not only those reachable from the border                                     |
+| `border`     | `1`                          | whole number ≥ 1, how deep to sample from                                                                                         |
 
 The whole-number checking is `pack.py`'s, imported — one implementation.
 
@@ -240,19 +240,19 @@ packer.
 
 Knobs:
 
-| knob          | default                  | rule                                        |
-| ------------- | ------------------------ | ------------------------------------------- |
-| `mode`        | `"grid"`                 | `grid` or `packed`                          |
-| `columns`     | none                     | whole number ≥ 1, if given                  |
-| `rows`        | none                     | whole number ≥ 1, if given                  |
-| `cell`        | none                     | `WxH`, each at least 1                      |
-| `padding`     | `0`                      | whole number ≥ 0                            |
-| `margin`      | `0`                      | whole number ≥ 0                            |
-| `max_width`   | sprite-packer's default  | whole number ≥ 1                            |
-| `pot`         | off                      | power-of-two sheet                          |
-| `square`      | off                      | square sheet                                |
-| `trim`        | off                      | trim transparent borders (reloads sources)  |
-| `background`  | `none`                   | see the colour grammar below                |
+| knob         | default                 | rule                                       |
+| ------------ | ----------------------- | ------------------------------------------ |
+| `mode`       | `"grid"`                | `grid` or `packed`                         |
+| `columns`    | none                    | whole number ≥ 1, if given                 |
+| `rows`       | none                    | whole number ≥ 1, if given                 |
+| `cell`       | none                    | `WxH`, each at least 1                     |
+| `padding`    | `0`                     | whole number ≥ 0                           |
+| `margin`     | `0`                     | whole number ≥ 0                           |
+| `max_width`  | sprite-packer's default | whole number ≥ 1                           |
+| `pot`        | off                     | power-of-two sheet                         |
+| `square`     | off                     | square sheet                               |
+| `trim`       | off                     | trim transparent borders (reloads sources) |
+| `background` | `none`                  | see the colour grammar below               |
 
 The colour grammar, shared with the animate stage: `none`,
 `transparent` or empty means see-through; otherwise a hex code, a colour
@@ -353,44 +353,44 @@ for the page that sits on top of this.
 
 GET:
 
-| route                    | answers                                          |
-| ------------------------ | ------------------------------------------------ |
-| `/`, static assets       | the page and its files, correct content types    |
-| `/state.json`            | `workbench.state()` for the active folder        |
-| `/pick/frames.json`      | the pick payload                                 |
-| `/pick/thumb/<i>?w=N`    | a JPEG thumbnail, cacheable (max-age 3600)       |
-| `/pick/frame/<i>`        | the full frame, cacheable                        |
-| `/edit/frames.json`      | the edit payload                                 |
-| `/edit/source/<i>?w=N`   | the original frame as an RGBA PNG, shrunk to `w` if given; cacheable (max-age 3600) |
+| route                     | answers                                                                                                                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`, static assets        | the page and its files, correct content types                                                                                                                                 |
+| `/state.json`             | `workbench.state()` for the active folder                                                                                                                                     |
+| `/pick/frames.json`       | the pick payload                                                                                                                                                              |
+| `/pick/thumb/<i>?w=N`     | a JPEG thumbnail, cacheable (max-age 3600)                                                                                                                                    |
+| `/pick/frame/<i>`         | the full frame, cacheable                                                                                                                                                     |
+| `/edit/frames.json`       | the edit payload                                                                                                                                                              |
+| `/edit/source/<i>?w=N`    | the original frame as an RGBA PNG, shrunk to `w` if given; cacheable (max-age 3600)                                                                                           |
 | `/edit/frame/<i>?<knobs>` | the keyed frame at full size as an RGBA PNG, the knobs in the query (`color`, `tolerance`, `soft`, `despill`, `everywhere`, `border`); not cacheable, it depends on the knobs |
-| `/animate/frame/<i>`     | the full frame, cacheable                        |
-| `/animate/thumb/<i>?w=N` | a JPEG thumbnail, cacheable (max-age 3600)       |
-| `/projects.json`         | the persisted projects' entries, tagged `is_open`/`is_active` |
-| `/gallery.json`          | the library's entries, each tagged `exists` by a fresh check on disk |
-| `/gallery/thumb/<id>?w=N` | a JPEG thumbnail of the entry's file, cacheable (max-age 3600) |
-| `/gallery/frame/<id>`    | the entry's file itself, cacheable               |
-| `/settings.json`         | the workbench's settings                          |
-| `/browse?path=<p>`       | `<p>`'s immediate subdirectories and video files, each tagged `kind: "dir"`/`"video"`; omit `path` for drive letters (Windows) or the home folder |
+| `/animate/frame/<i>`      | the full frame, cacheable                                                                                                                                                     |
+| `/animate/thumb/<i>?w=N`  | a JPEG thumbnail, cacheable (max-age 3600)                                                                                                                                    |
+| `/projects.json`          | the persisted projects' entries, tagged `is_open`/`is_active`                                                                                                                 |
+| `/gallery.json`           | the library's entries, each tagged `exists` by a fresh check on disk                                                                                                          |
+| `/gallery/thumb/<id>?w=N` | a JPEG thumbnail of the entry's file, cacheable (max-age 3600)                                                                                                                |
+| `/gallery/frame/<id>`     | the entry's file itself, cacheable                                                                                                                                            |
+| `/settings.json`          | the workbench's settings                                                                                                                                                      |
+| `/browse?path=<p>`        | `<p>`'s immediate subdirectories and video files, each tagged `kind: "dir"`/`"video"`; omit `path` for drive letters (Windows) or the home folder                             |
 
 POST, with a JSON object body (anything else is a 400):
 
-| route             | does                                                          |
-| ----------------- | ------------------------------------------------------------- |
-| `/pick/group`     | regroup under the six knobs (all required) → new payload       |
-| `/pick/save`      | `{"indices": [...]}`, non-empty → picks written, chain re-aimed |
-| `/edit/save`      | `{"frames": {index: {"key": knobs?, "mask": png?, "paint": png?}}}` → every frame written, keyed and hand-edited ones as asked, pack and animate re-aimed; `{"output", "written", "keyed", "edited", "cleared"}` back |
-| `/pack/layout`    | the atlas geometry for the knobs                               |
-| `/pack/preview`   | the composed sheet as a PNG body                               |
-| `/pack/save`      | sheet and atlas written, copied into the library if one is set; `{"output", "atlas", "sheet", "occupancy", "library_copy", "note"}` back |
-| `/animate/plan`   | the plan                                                       |
-| `/animate/save`   | the animation encoded and written, copied into the library if one is set; `{"output", "animation", "library_copy", "note"}` back |
-| `/projects/add`   | `{"path", "output_root"?, "label"?}` → added to `projects.json`, not yet scanned |
-| `/projects/open`  | `{"id"}` → lazily builds and activates that folder's `Workbench`, returns its state |
-| `/projects/remove`| `{"id"}` → dropped from `projects.json`, and closed if it was open |
-| `/gallery/remove` | `{"id"}` → forgotten by the library index; the file stays      |
-| `/settings`       | `{"library_path"?, "default_output_root"?, "open_browser"?}` → folded in, validated, saved; a changed `library_path` moves the library index into (or out of) the library folder, merging with any index already there |
-| `/extract`        | `{"video", "output"?, "start"?, "end"?, "max_frames"?, "force"?}` → frames and a manifest written to `output` (default `<video folder>/frames/<video name>/`), `{"output", "frames_extracted"}` back |
-| `/quit`           | shuts the server down, from a worker thread                    |
+| route              | does                                                                                                                                                                                                                   |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/pick/group`      | regroup under the six knobs (all required) → new payload                                                                                                                                                               |
+| `/pick/save`       | `{"indices": [...]}`, non-empty → picks written, chain re-aimed                                                                                                                                                        |
+| `/edit/save`       | `{"frames": {index: {"key": knobs?, "mask": png?, "paint": png?}}}` → every frame written, keyed and hand-edited ones as asked, pack and animate re-aimed; `{"output", "written", "keyed", "edited", "cleared"}` back  |
+| `/pack/layout`     | the atlas geometry for the knobs                                                                                                                                                                                       |
+| `/pack/preview`    | the composed sheet as a PNG body                                                                                                                                                                                       |
+| `/pack/save`       | sheet and atlas written, copied into the library if one is set; `{"output", "atlas", "sheet", "occupancy", "library_copy", "note"}` back                                                                               |
+| `/animate/plan`    | the plan                                                                                                                                                                                                               |
+| `/animate/save`    | the animation encoded and written, copied into the library if one is set; `{"output", "animation", "library_copy", "note"}` back                                                                                       |
+| `/projects/add`    | `{"path", "output_root"?, "label"?}` → added to `projects.json`, not yet scanned                                                                                                                                       |
+| `/projects/open`   | `{"id"}` → lazily builds and activates that folder's `Workbench`, returns its state                                                                                                                                    |
+| `/projects/remove` | `{"id"}` → dropped from `projects.json`, and closed if it was open                                                                                                                                                     |
+| `/gallery/remove`  | `{"id"}` → forgotten by the library index; the file stays                                                                                                                                                              |
+| `/settings`        | `{"library_path"?, "default_output_root"?, "open_browser"?}` → folded in, validated, saved; a changed `library_path` moves the library index into (or out of) the library folder, merging with any index already there |
+| `/extract`         | `{"video", "output"?, "start"?, "end"?, "max_frames"?, "force"?}` → frames and a manifest written to `output` (default `<video folder>/frames/<video name>/`), `{"output", "frames_extracted"}` back                   |
+| `/quit`            | shuts the server down, from a worker thread                                                                                                                                                                            |
 
 Errors are JSON, `{"error": message}`: 400 for a malformed body, a knob
 the library refuses, a projects path that isn't a directory, an unknown
@@ -429,19 +429,19 @@ it didn't happen).
 `RawDescriptionHelpFormatter` and a lowercase-prose epilog ending in
 `examples`, per the repo's conventions.
 
-| flag                | default    |                                                |
-| ------------------- | ---------- | ---------------------------------------------- |
-| `input`             | none       | a folder of frames, or a video to extract them from first, optional — omitted, the server starts with nothing open, ready for `/projects/open` |
-| `-o, --output`      | the `default_output_root` setting, else `out/` | folder the chain writes into; for a video `input`, where the extracted frames land instead (default `<video folder>/frames/<video name>/`) |
-| `--stage`           | `pick`     | opening page: `pick`, `edit`, `pack` or `animate` |
-| `--port`            | `0`        | port to serve on; `0` takes a free one         |
-| `--no-browser`      | the `open_browser` setting, else a browser | do not open a browser               |
-| `-r, --recursive`   | off        | also read subfolders                           |
-| `--sort`            | `natural`  | `natural`, `name`, `mtime` or `none`           |
-| `--force`           | off        | let the stages write over earlier output — and a video `input`'s own non-empty extraction folder |
-| `--start`           | none       | video `input` only: skip to this time, in seconds |
-| `--end`             | none       | video `input` only: stop at this time, in seconds |
-| `--max-frames`      | none       | video `input` only: stop after extracting this many frames |
+| flag              | default                                        |                                                                                                                                                |
+| ----------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `input`           | none                                           | a folder of frames, or a video to extract them from first, optional — omitted, the server starts with nothing open, ready for `/projects/open` |
+| `-o, --output`    | the `default_output_root` setting, else `out/` | folder the chain writes into; for a video `input`, where the extracted frames land instead (default `<video folder>/frames/<video name>/`)     |
+| `--stage`         | `pick`                                         | opening page: `pick`, `edit`, `pack` or `animate`                                                                                              |
+| `--port`          | `0`                                            | port to serve on; `0` takes a free one                                                                                                         |
+| `--no-browser`    | the `open_browser` setting, else a browser     | do not open a browser                                                                                                                          |
+| `-r, --recursive` | off                                            | also read subfolders                                                                                                                           |
+| `--sort`          | `natural`                                      | `natural`, `name`, `mtime` or `none`                                                                                                           |
+| `--force`         | off                                            | let the stages write over earlier output — and a video `input`'s own non-empty extraction folder                                               |
+| `--start`         | none                                           | video `input` only: skip to this time, in seconds                                                                                              |
+| `--end`           | none                                           | video `input` only: stop at this time, in seconds                                                                                              |
+| `--max-frames`    | none                                           | video `input` only: stop after extracting this many frames                                                                                     |
 
 A flag beats the settings, and the settings beat the built-in: `-o`
 overrides `default_output_root`, `--no-browser` overrides `open_browser`,

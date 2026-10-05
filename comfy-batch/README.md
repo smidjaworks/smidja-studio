@@ -95,28 +95,28 @@ wrong node is being mapped, pin it with `--node-map` and the override follows.
 
 ## Options
 
-| Option                 | Meaning                                                          |
-|------------------------|------------------------------------------------------------------|
-| `prompts_file`         | a `prompts.json`, or a JSON list of prompt strings               |
-| `--workflow`           | a ComfyUI API-format workflow JSON (required)                    |
-| `--prompt`             | a prompt to render; repeatable, instead of a file                |
-| `--host`               | ComfyUI address (default: `http://127.0.0.1:8188`)               |
-| `--size`               | latent size as `WxH`                                             |
-| `--seed`               | base seed (default: 0)                                           |
-| `--seed-strategy`      | `fixed`, `increment` (default), or `random`                      |
-| `--seed-scope`         | `image` (default), `prompt`, or `batch`                          |
-| `--images-per-prompt`  | images to render per prompt (default: 1)                         |
-| `--node-map`           | pin nodes, e.g. `positive=6,seed=3,latent=5`                     |
-| `--steps`              | override sampler steps                                           |
-| `--cfg`                | override the cfg scale                                           |
-| `--sampler`            | override the sampler (`sampler_name`)                            |
-| `--scheduler`          | override the scheduler                                          |
-| `--denoise`            | override the denoise strength                                   |
-| `--negative`           | override the negative prompt text                               |
-| `-o`, `--output`       | folder for the images and manifest (default: `renders/`)         |
-| `--dry-run`            | report what it would queue without contacting ComfyUI or writing |
-| `--force`              | overwrite an existing render folder                              |
-| `-q`, `--quiet`        | suppress progress output                                         |
+| Option                | Meaning                                                          |
+| --------------------- | ---------------------------------------------------------------- |
+| `prompts_file`        | a `prompts.json`, or a JSON list of prompt strings               |
+| `--workflow`          | a ComfyUI API-format workflow JSON (required)                    |
+| `--prompt`            | a prompt to render; repeatable, instead of a file                |
+| `--host`              | ComfyUI address (default: `http://127.0.0.1:8188`)               |
+| `--size`              | latent size as `WxH`                                             |
+| `--seed`              | base seed (default: 0)                                           |
+| `--seed-strategy`     | `fixed`, `increment` (default), or `random`                      |
+| `--seed-scope`        | `image` (default), `prompt`, or `batch`                          |
+| `--images-per-prompt` | images to render per prompt (default: 1)                         |
+| `--node-map`          | pin nodes, e.g. `positive=6,seed=3,latent=5`                     |
+| `--steps`             | override sampler steps                                           |
+| `--cfg`               | override the cfg scale                                           |
+| `--sampler`           | override the sampler (`sampler_name`)                            |
+| `--scheduler`         | override the scheduler                                           |
+| `--denoise`           | override the denoise strength                                    |
+| `--negative`          | override the negative prompt text                                |
+| `-o`, `--output`      | folder for the images and manifest (default: `renders/`)         |
+| `--dry-run`           | report what it would queue without contacting ComfyUI or writing |
+| `--force`             | overwrite an existing render folder                              |
+| `-q`, `--quiet`       | suppress progress output                                         |
 
 Exit codes: `2` for a bad argument, a missing/wrong-format file, an unmappable
 workflow, or refusing to overwrite; `1` when ComfyUI failed; `0` on success.

@@ -6,17 +6,17 @@ contract acts on them.
 
 ## The tag set
 
-| Tag | Role |
-|---|---|
-| `[intro]` | opening, usually instrumental |
-| `[verse]` | story sections, lower energy |
-| `[pre-chorus]` | the build into the chorus |
-| `[chorus]` | the hook, highest energy |
-| `[post-chorus]` | instrumental or vocal tail after a chorus |
-| `[bridge]` | contrast section before the finale |
-| `[instrumental]` | a section with no words |
-| `[solo]` | an instrumental feature for one instrument |
-| `[outro]` | the ending |
+| Tag              | Role                                       |
+| ---------------- | ------------------------------------------ |
+| `[intro]`        | opening, usually instrumental              |
+| `[verse]`        | story sections, lower energy               |
+| `[pre-chorus]`   | the build into the chorus                  |
+| `[chorus]`       | the hook, highest energy                   |
+| `[post-chorus]`  | instrumental or vocal tail after a chorus  |
+| `[bridge]`       | contrast section before the finale         |
+| `[instrumental]` | a section with no words                    |
+| `[solo]`         | an instrumental feature for one instrument |
+| `[outro]`        | the ending                                 |
 
 Numbering and freeform labels are tolerated and appear throughout MiniMax's official
 demos: `[Verse 1]`, `[Chorus 2]`, `[Final Chorus]`, `[Hook]`, `[Guitar Break]`,
@@ -38,11 +38,11 @@ parenthesized `(Verse 1)`. Use them when they add intent. The one non-negotiable
 
 ## Duration sizing
 
-| Target | Lyric set |
-|---|---|
-| ~30 s | one `[verse]`, one `[chorus]` |
-| ~60 s | `[intro]`, `[verse]`, `[chorus]`, `[verse]`, `[chorus]`, `[outro]` |
-| 2–3 min | add a `[pre-chorus]`, a `[bridge]`, and a varied final chorus |
+| Target  | Lyric set                                                                                     |
+| ------- | --------------------------------------------------------------------------------------------- |
+| ~30 s   | one `[verse]`, one `[chorus]`                                                                 |
+| ~60 s   | `[intro]`, `[verse]`, `[chorus]`, `[verse]`, `[chorus]`, `[outro]`                            |
+| 2–3 min | add a `[pre-chorus]`, a `[bridge]`, and a varied final chorus                                 |
 | 4–5 min | repeated sections with variation, a `[solo]` or `[instrumental]` break, a developed `[outro]` |
 
 Repeat-with-variation beats copy-paste: an official demo writes its final chorus as

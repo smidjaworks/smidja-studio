@@ -12,6 +12,8 @@ workbench against these two files, not against a screenshot.
 
 - [`components.md`](components.md) — every component and element by name, its
   class, props and states, and where it is used.
+- [`decisions.md`](decisions.md) — why it is the way it is: the reasoning behind
+  the non-obvious choices, what was changed in each pass, and what was left alone.
 - [`reference-dark.html`](reference-dark.html) / [`reference-light.html`](reference-light.html)
   — the system drawn on screen, each real class beside its scaffolding.
 
@@ -82,16 +84,27 @@ stage-only tokens (`--rail-*`, `--checker-*`) that sit outside this shared set.
 ## Typography
 
 One sans-serif system face throughout. There is no display face — hierarchy
-comes from size (11–14px) and weight (400 / 500 / 600 / 700), not from scale
+comes from size (10.5–16px) and weight (400 / 500 / 600 / 700), not from scale
 jumps. Anything numeric — frame counts, fps, thresholds, dimensions — shifts to
 `--font-mono` so columns of figures line up.
 
-| role                    | size   | weight | notes                          |
-| ----------------------- | ------ | ------ | ------------------------------ |
-| section header          | 13px   | 600    | e.g. "Pick Frames"             |
-| field label             | 12px   | 500    | e.g. "threshold", lowercase    |
-| body / value            | 13px   | 400    | e.g. "24 of 96 selected"       |
-| mono / numeric readout  | 12px   | 400    | fps, thresholds, `880×1184`    |
+| role                   | size   | weight | notes                                                                                |
+| ---------------------- | ------ | ------ | ------------------------------------------------------------------------------------ |
+| section header         | 13px   | 600    | e.g. "Pick Frames"                                                                   |
+| field label            | 12px   | 500    | e.g. "threshold", lowercase                                                          |
+| body / value           | 13px   | 400    | e.g. "24 of 96 selected"                                                             |
+| mono / numeric readout | 12px   | 400    | fps, thresholds, `880×1184`                                                          |
+| stage title            | 16px   | 600    | `.stage-title`, e.g. "render the prompts"                                            |
+| panel title            | 14px   | 600    | `.job-title` (a dialog header is 13px, weight 600)                                   |
+| control text           | 12.5px | 400    | inside an input, select or list row                                                  |
+| caption                | 11px   | 400    | `.field-group-label` (uppercase), `.test-hint`, `.num-unit`, `.dd-err`, `.btn.small` |
+| hint                   | 12px   | 400    | `.hint`, `.job-stat` labels, a field's caption                                       |
+| micro (mono)           | 10.5px | 400    | `.chip`, `.dd-desc`, `.dd-tag`, a timestamp                                          |
+
+The whole scale is **10.5 · 11 · 12 · 12.5 · 13 · 14 · 16**. A size outside it is
+drift: use the nearest step rather than adding a half-pixel one. A field's
+caption is 12px everywhere, whether it sits above a stacked `.field` or in a
+`.fields` row.
 
 Body sets `font-size: 13px` and `line-height: 1.5`. Labels are lowercase prose,
 matching the CLI's own epilog voice.
@@ -101,8 +114,19 @@ matching the CLI's own epilog voice.
 A tight 4px base unit: `4 · 8 · 12 · 16 · 24 · 32`. Toolbar padding sits around
 10–14px, section gaps around 18–20px, inline knob gaps around 8–16px. Corners
 stay small — `--radius-sm` (6px) on controls, `--radius-md` (8px) on panels.
-No large rounded cards, no pill-shaped buttons (the switch track and the
-occupancy bar are the only fully-rounded shapes, at `999px`).
+No large rounded cards and no pill-shaped buttons. The radii in use are a short
+list:
+
+| radius  | used for                                                                                                            |
+| ------- | ------------------------------------------------------------------------------------------------------------------- |
+| `8px`   | panels, dialogs, popover lists (`--radius-md`)                                                                      |
+| `6px`   | buttons, inputs, tiles (`--radius-sm`)                                                                              |
+| `4–5px` | a row *inside* a panel (a list option) or a label chip (`.chip`); an inner radius is the outer one minus the border |
+| `3px`   | thin bars and segments (`.seg`, `.stepbar`, the occupancy bar)                                                      |
+| `999px` | status pills and tags (`.keep`, `.pcount`, `.dd-tag`, `.rchip`, phase chips) and the switch track                   |
+
+A pill is a *status* shape, never an action: if it can be clicked to do
+something, it is a `.btn`.
 
 ## Components
 
@@ -111,44 +135,96 @@ a new class only when nothing here fits.
 
 ### Controls
 
-| class                     | what it is                                                        |
-| ------------------------- | ---------------------------------------------------------------- |
-| `.btn.filled`             | the one primary action per stage — brand accent, `--accent-brand-text` |
-| `.btn.tonal`              | secondary action — raised surface with a strong border          |
-| `.btn.text`               | tertiary action — transparent, secondary text                    |
-| `.btn.tab` / `.btn.tab.on`| stage tabs — a 2px brand underline marks the active one          |
-| `.btn:disabled`           | `opacity: 0.4`                                                    |
-| `.switch`                 | boolean knob — track goes `--accent-info` when checked            |
-| `.knob`                   | a label paired inline with its control, `.value` reads it back    |
-| `.select` / `.number` / `.text` | dropdowns and typed fields; numeric variants use the mono face |
-| `input[type="range"]`     | `accent-color: var(--accent-info)`                               |
+| class                           | what it is                                                                                                                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.btn.filled`                   | the one primary action per stage — brand accent, `--accent-brand-text`                                                                                                              |
+| `.btn.tonal`                    | secondary action — raised surface with a strong border                                                                                                                              |
+| `.btn.text`                     | tertiary action — transparent, secondary text                                                                                                                                       |
+| `.btn.tab` / `.btn.tab.on`      | stage tabs — a 2px brand underline marks the active one                                                                                                                             |
+| `.btn:disabled`                 | `opacity: 0.4`                                                                                                                                                                      |
+| `.switch`                       | boolean knob — track goes `--accent-info` when checked                                                                                                                              |
+| `.knob`                         | a label paired inline with its control, `.value` reads it back                                                                                                                      |
+| `.select` / `.number` / `.text` | native dropdowns and typed fields; numeric variants use the mono face (sprite-workbench)                                                                                            |
+| `.dd-box` (+ `.combo`, `.num`)  | asset-workbench's themed select, combo box and number input; the same box, with a chevron or steppers. See [components](components.md#select-combo-and-numberfield-asset-workbench) |
+| `input[type="range"]`           | `accent-color: var(--accent-info)`                                                                                                                                                  |
 
 ### Chrome
 
-| class                | what it is                                                            |
-| -------------------- | -------------------------------------------------------------------- |
-| `.app-bar` + `.row`  | the title bar: app mark, name, `.subtitle` path, `.grow`, tabs        |
-| `.row.knobs`         | a stage's second toolbar line, divided from the first by a hairline   |
-| `.title` / `.subtitle` / `.count` | stage name, truncated path, and a bordered count chip   |
-| `.tabs`              | the inline tab group                                                  |
+| class                             | what it is                                                          |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `.app-bar` + `.row`               | the title bar: app mark, name, `.subtitle` path, `.grow`, tabs      |
+| `.row.knobs`                      | a stage's second toolbar line, divided from the first by a hairline |
+| `.title` / `.subtitle` / `.count` | stage name, truncated path, and a bordered count chip               |
+| `.tabs`                           | the inline tab group                                                |
 
 ### Content surfaces
 
-| class                        | stage    | what it is                                          |
-| ---------------------------- | -------- | -------------------------------------------------- |
-| `.grid` + `.cell`            | pick     | the thumbnail grid; `.cell.selected` gets a blue border + tick, `.cell.suggested .mark` shows the auto badge, `.badge` carries the run + sharpness |
-| `.strip` + `.tile`           | animate  | the sequence strip; `.tile.now` is playing, `.times` shows `×N`, `.step` are the −/+ repeat buttons |
-| `.checker` + `.stats` + `.occupancy` | pack | the sheet preview on a checkerboard, with a stats line and an occupancy bar filled in brand |
-| `.player` + `.controls`      | animate  | the playback frame and its prev/next row            |
+| class                                | stage   | what it is                                                                                                                                         |
+| ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.grid` + `.cell`                    | pick    | the thumbnail grid; `.cell.selected` gets a blue border + tick, `.cell.suggested .mark` shows the auto badge, `.badge` carries the run + sharpness |
+| `.strip` + `.tile`                   | animate | the sequence strip; `.tile.now` is playing, `.times` shows `×N`, `.step` are the −/+ repeat buttons                                                |
+| `.checker` + `.stats` + `.occupancy` | pack    | the sheet preview on a checkerboard, with a stats line and an occupancy bar filled in brand                                                        |
+| `.player` + `.controls`              | animate | the playback frame and its prev/next row                                                                                                           |
 
 ### Feedback
 
-| class                  | what it is                                                    |
-| ---------------------- | ------------------------------------------------------------ |
-| `.snackbar` / `.error` | the one banner, reached through `useBanner()`; the error variant fills with `--accent-danger` |
-| `.note`                | an advisory line inside `.notes`, the page's spelling of a CLI `note:` hint |
-| `.lightbox` / `.cap`   | a full-viewport frame view over a click-to-close scrim        |
-| `.empty` / `.hint`     | an empty-state message and a keyboard-shortcut hint line      |
+| class                  | what it is                                                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `.snackbar` / `.error` | the one banner, reached through `useBanner()`; the error variant fills with `--accent-danger`                                          |
+| `.note`                | an advisory line inside `.notes`, the page's spelling of a CLI `note:` hint                                                            |
+| `.lightbox` / `.cap`   | a full-viewport frame view over a click-to-close scrim                                                                                 |
+| `.empty` / `.hint`     | an empty-state message and a keyboard-shortcut hint line                                                                               |
+| `.job` / `.jstrip`     | a running job's panel on its own stage, and the strip that keeps it in view elsewhere. See [Status and progress](#status-and-progress) |
+
+## Interaction
+
+- **One focus ring.** A focused control gets a solid 2px `--accent-info` outline at
+  a 1px offset (`-2px` inside a list row). The custom controls use the same ring,
+  with `--accent-danger` for an error. Do not invent a second focus style.
+- **Hover steps a border or a surface up one token**: a control's border goes
+  `--border-strong` → `--border-input`, a raised surface goes
+  `--bg-panel-raised` → `--bg-panel-hover`.
+- **A list has one highlighted row.** In a popover list the pointer moves the same
+  highlight the keyboard uses, so only one row is ever lit; there is no separate
+  `:hover` rule on the rows.
+- **Motion is small and stops on request.** Spinners, pulses, the caret, the
+  shimmer and the striped step bar are all under `@media (prefers-reduced-motion:
+  reduce)`, which turns them off. Nothing animates layout.
+- **Errors don't move layout.** A field's error line is positioned under it, out of
+  the flow, so the row's other fields stay put.
+
+## Status and progress
+
+A long job (writing prompts, rendering) is shown by the stage that started it, and
+by a strip elsewhere. State colours mean one thing each, everywhere they appear
+(segment bars, tiles, chips, the strip):
+
+| state         | colour                                      | where                                                |
+| ------------- | ------------------------------------------- | ---------------------------------------------------- |
+| running       | `--accent-brand`                            | the live segment, the step bar, the strip's fill     |
+| done          | `--accent-ok`                               | a finished segment, a rendered chip, a kept mark     |
+| failed        | `--accent-danger`                           | a failed tile, the error panel, a strip that stays   |
+| current phase | `--accent-info`                             | the phase chip being worked on, a running tile frame |
+| waiting       | grey (`--border-strong`, `--text-tertiary`) | queued segments and tiles                            |
+
+Green is always *done*, never an available action: a control that offers to do
+something is not green until it has been done.
+
+## Class names
+
+Component classes are namespaced by what they belong to: `dd-` for the select /
+combo / number controls, `job` / `seg` / `rprompt` / `rtile` for progress,
+`jstrip` for the strip. The older shared classes (`.hi`, `.keep`, `.chip`, `.cap`,
+`.step`, `.tab`) have short generic names and are styled globally, so a new
+component must not reuse one for something else. The select list once did, with
+`.hi`, and inherited the activity rail's layout.
+
+## Copy
+
+Labels, titles and hints are lowercase prose, in keeping with the CLIs. Proper
+nouns and acronyms keep their case (`ComfyUI host`, `LLM provider`). Buttons say
+the verb ("render all prompts", "stop after this image"); an error says what was
+tried and what happened, then what to check.
 
 ## Using it in a workbench
 
@@ -161,3 +237,7 @@ a new class only when nothing here fits.
   pages so this system stays the whole truth.
 - Keep the accent discipline: brand for the primary action only, info for
   selected/playing only.
+- Before adding a class, check it is not already defined (`grep` the stylesheet);
+  prefix it with the component it belongs to.
+- When a design choice is not obvious from the rules above, record why in
+  [`decisions.md`](decisions.md).

@@ -40,13 +40,13 @@ Non-negotiable. Violating this is the main way to fail this skill.
 Formatting rules for a model belong to that model's prompt skill, not to this one. Before
 writing anything, decide the target model and read its skill:
 
-| Signal                                                                  | Target model         | Skill to read                                  |
-|-------------------------------------------------------------------------|----------------------|------------------------------------------------|
-| User names Qwen, or the prompt is 1–3 plain sentences for an image      | Qwen image           | `../qwen-image-prompt/SKILL.md`                |
-| User names MiniMax, H3, or Hailuo, or the prompt has H3's named fields  | MiniMax H3 (video)   | `../minimax-h3-prompt/SKILL.md`                |
-| User names another model and a matching `*-prompt` skill exists         | That model           | that skill's `SKILL.md`                        |
-| Rough idea, no model named, no pasted prompt                            | Qwen image (default) | `../qwen-image-prompt/SKILL.md`                |
-| User names a model with no sibling skill                                | That model           | none; mirror the pasted prompt's own structure |
+| Signal                                                                 | Target model         | Skill to read                                  |
+| ---------------------------------------------------------------------- | -------------------- | ---------------------------------------------- |
+| User names Qwen, or the prompt is 1–3 plain sentences for an image     | Qwen image           | `../qwen-image-prompt/SKILL.md`                |
+| User names MiniMax, H3, or Hailuo, or the prompt has H3's named fields | MiniMax H3 (video)   | `../minimax-h3-prompt/SKILL.md`                |
+| User names another model and a matching `*-prompt` skill exists        | That model           | that skill's `SKILL.md`                        |
+| Rough idea, no model named, no pasted prompt                           | Qwen image (default) | `../qwen-image-prompt/SKILL.md`                |
+| User names a model with no sibling skill                               | That model           | none; mirror the pasted prompt's own structure |
 
 List `.claude/skills/` if unsure what exists. When a sibling skill applies:
 

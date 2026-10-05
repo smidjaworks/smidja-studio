@@ -20,6 +20,8 @@ def build_parser() -> argparse.ArgumentParser:
 stages
   One page per stage, and the stages hand off to each other:
 
+    open      browse to a workspace folder and open it as a project.
+    pipeline  import ComfyUI workflows as presets and pick the one to render with.
     prompts   an anchor prompt and a count -> a batch of variation prompts,
               written by an LLM. Edit and cull them, then save prompts.json.
     generate  choose a workflow and the render knobs, and queue every prompt

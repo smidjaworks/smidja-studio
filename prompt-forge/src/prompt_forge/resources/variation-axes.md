@@ -6,7 +6,7 @@ uses one or two axes. A batch of eight uses at least five.
 ## Creatures and characters
 
 | Axis               | What changes                        | Examples                                                          |
-|--------------------|-------------------------------------|-------------------------------------------------------------------|
+| ------------------ | ----------------------------------- | ----------------------------------------------------------------- |
 | Size and age       | scale, proportions, maturity        | fawn, yearling, massive elder, runt, titan                        |
 | Anatomy            | features added, removed, or resized | antlerless doe, huge branching rack, one broken antler, six legs  |
 | Build              | body type                           | slender, heavy-necked, lanky, stocky                              |
@@ -25,7 +25,7 @@ uses one or two axes. A batch of eight uses at least five.
 ## Items and props
 
 | Axis      | Examples                                           |
-|-----------|----------------------------------------------------|
+| --------- | -------------------------------------------------- |
 | Condition | pristine, worn, rusted, broken, repaired with rope |
 | Tier      | wooden, iron, steel, gold, enchanted               |
 | Element   | flaming, frozen, electrified, poisoned             |
@@ -39,7 +39,7 @@ At sprite resolution only the outline and one or two colour masses read. Rank ca
 much they change the outline:
 
 | Outline change | Examples                                            |
-|----------------|-----------------------------------------------------|
+| -------------- | --------------------------------------------------- |
 | Strong         | size, antlers or horns, wings, mount or rider, pose |
 | Medium         | mane, tail, armour, props held or carried           |
 | Weak           | colour, pattern, small markings, eye colour         |

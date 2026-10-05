@@ -37,12 +37,12 @@ Non-negotiable.
 
 Look before choosing. Don't ask.
 
-| input                                                        | starts at           |
-| ------------------------------------------------------------ | ------------------- |
-| a video file (`.mp4`, `.mov`, `.webm`, …)                    | `extract-frames`    |
-| folder of many consecutive opaque frames, often `frames/…`   | `pick-frames`       |
-| a handful of opaque images on a flat background, `picked/…`  | `remove-background` |
-| images with real transparency, often `cutouts/…`             | the goal decides    |
+| input                                                       | starts at           |
+| ----------------------------------------------------------- | ------------------- |
+| a video file (`.mp4`, `.mov`, `.webm`, …)                   | `extract-frames`    |
+| folder of many consecutive opaque frames, often `frames/…`  | `pick-frames`       |
+| a handful of opaque images on a flat background, `picked/…` | `remove-background` |
+| images with real transparency, often `cutouts/…`            | the goal decides    |
 
 The folder name is a hint, not proof. When it doesn't settle the question, check the pixels:
 open one image with Read, and test alpha with

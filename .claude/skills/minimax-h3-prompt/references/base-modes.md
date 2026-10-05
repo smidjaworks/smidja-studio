@@ -8,12 +8,12 @@ These modes run on the **`fl2va`** checkpoint.
 
 ## The four modes
 
-| Mode | Input | What the body describes |
-|---|---|---|
-| **T2VA** | text only | the complete audiovisual timeline, built from nothing |
-| **I2VA** | first frame | the image, then forward development from it |
-| **FL2VA** | first + last frame | the continuous path connecting them |
-| **L2VA** | last frame only | a plausible earlier state converging onto the image |
+| Mode      | Input              | What the body describes                               |
+| --------- | ------------------ | ----------------------------------------------------- |
+| **T2VA**  | text only          | the complete audiovisual timeline, built from nothing |
+| **I2VA**  | first frame        | the image, then forward development from it           |
+| **FL2VA** | first + last frame | the continuous path connecting them                   |
+| **L2VA**  | last frame only    | a plausible earlier state converging onto the image   |
 
 ## Part one — the alignment instruction
 
@@ -102,22 +102,22 @@ distance or a slight angle changes, use camera motion instead of a cut.
 
 Add amplitude and speed only when meaningful; medium amplitude and normal speed are omitted.
 
-| Dimension | Expression | Meaning |
-|---|---|---|
-| Type | `Zoom In / Zoom Out` | focal length changes, body stationary |
-| Type | `Push In / Pull Out` | camera moves forward / backward |
-| Type | `Pan Left / Pan Right` | body in place, lens pivots horizontally |
-| Type | `Truck Left / Truck Right` | camera translates horizontally |
-| Type | `Tilt Up / Tilt Down` | body in place, lens pivots vertically |
-| Type | `Pedestal Up / Pedestal Down` | whole camera moves up / down |
-| Type | `Arc Shot` | camera arcs around the subject |
-| Type | `Tracking Shot` | camera follows a moving subject |
-| Type | `Static Shot` | position and lens both still |
-| Type | `Shake Slightly / Shake Strongly` | slight / strong camera shake |
-| Type | `POV` | the subject's point of view |
-| Type | `Roll Clockwise / Roll Counterclockwise` | camera rolls around the lens axis |
-| Amplitude | `with small amplitude` / `with large amplitude` | range of compositional change |
-| Speed | `at slow speed` / `at fast speed` | pacing of that change |
+| Dimension | Expression                                      | Meaning                                 |
+| --------- | ----------------------------------------------- | --------------------------------------- |
+| Type      | `Zoom In / Zoom Out`                            | focal length changes, body stationary   |
+| Type      | `Push In / Pull Out`                            | camera moves forward / backward         |
+| Type      | `Pan Left / Pan Right`                          | body in place, lens pivots horizontally |
+| Type      | `Truck Left / Truck Right`                      | camera translates horizontally          |
+| Type      | `Tilt Up / Tilt Down`                           | body in place, lens pivots vertically   |
+| Type      | `Pedestal Up / Pedestal Down`                   | whole camera moves up / down            |
+| Type      | `Arc Shot`                                      | camera arcs around the subject          |
+| Type      | `Tracking Shot`                                 | camera follows a moving subject         |
+| Type      | `Static Shot`                                   | position and lens both still            |
+| Type      | `Shake Slightly / Shake Strongly`               | slight / strong camera shake            |
+| Type      | `POV`                                           | the subject's point of view             |
+| Type      | `Roll Clockwise / Roll Counterclockwise`        | camera rolls around the lens axis       |
+| Amplitude | `with small amplitude` / `with large amplitude` | range of compositional change           |
+| Speed     | `at slow speed` / `at fast speed`               | pacing of that change                   |
 
 Write them as actions in the sentence, not labels appended to it:
 

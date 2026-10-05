@@ -5,12 +5,12 @@ game-art additions. Pick the smallest set that changes the image — stacking sy
 
 ## Shot size
 
-| Term | Use for |
-|---|---|
-| `extreme close-up` | facial detail, material texture, a single mechanism |
-| `close-up` | one subject filling the frame |
-| `medium shot` | subject balanced against its setting |
-| `long shot` / `wide shot` | environment dominant, subject for scale |
+| Term                      | Use for                                             |
+| ------------------------- | --------------------------------------------------- |
+| `extreme close-up`        | facial detail, material texture, a single mechanism |
+| `close-up`                | one subject filling the frame                       |
+| `medium shot`             | subject balanced against its setting                |
+| `long shot` / `wide shot` | environment dominant, subject for scale             |
 
 ## Perspective and angle
 
@@ -21,12 +21,12 @@ game-art additions. Pick the smallest set that changes the image — stacking sy
 
 ## Lens
 
-| Term | Effect |
-|---|---|
-| `macro lens` | tiny detail, shallow depth |
-| `ultra-wide angle lens` | expansive space, edge distortion |
-| `telephoto lens` | compressed depth, isolated subject |
-| `fisheye lens` | deliberate barrel distortion |
+| Term                    | Effect                             |
+| ----------------------- | ---------------------------------- |
+| `macro lens`            | tiny detail, shallow depth         |
+| `ultra-wide angle lens` | expansive space, edge distortion   |
+| `telephoto lens`        | compressed depth, isolated subject |
+| `fisheye lens`          | deliberate barrel distortion       |
 
 Skip lens terms entirely for flat asset work — they fight orthographic framing.
 

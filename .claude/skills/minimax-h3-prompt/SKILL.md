@@ -44,13 +44,13 @@ Non-negotiable. Violating this is the main way to fail this skill.
 The mode is decided by **what the user is putting in**, and it changes the field list. Get this
 wrong and the rest of the prompt is wrong.
 
-| User supplies | Mode | Structure |
-|---|---|---|
-| Text only | **T2VA** | 3 fields, no alignment line |
-| One image = the opening frame | **I2VA** | alignment line + 3 fields |
-| Two images = opening and closing frames | **FL2VA** | alignment line + 3 fields |
-| One image = the closing frame only | **L2VA** | alignment line + 3 fields |
-| Any mix of reference images / videos / audio, or editing an existing clip | **Ref2VA** | **6 different fields** |
+| User supplies                                                             | Mode       | Structure                   |
+| ------------------------------------------------------------------------- | ---------- | --------------------------- |
+| Text only                                                                 | **T2VA**   | 3 fields, no alignment line |
+| One image = the opening frame                                             | **I2VA**   | alignment line + 3 fields   |
+| Two images = opening and closing frames                                   | **FL2VA**  | alignment line + 3 fields   |
+| One image = the closing frame only                                        | **L2VA**   | alignment line + 3 fields   |
+| Any mix of reference images / videos / audio, or editing an existing clip | **Ref2VA** | **6 different fields**      |
 
 T2VA / I2VA / FL2VA / L2VA are the "base" modes and share one skeleton — read
 `references/base-modes.md` for the full spec and four worked examples.

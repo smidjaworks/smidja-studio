@@ -10,7 +10,7 @@ import { html } from "./html.js";
 import { useTheme } from "./hooks.js";
 import { BannerProvider, useBanner } from "./banner.js";
 import { ProgressProvider, useViewer } from "./progress.js";
-import { SelectBox, Switch } from "./components.js";
+import { SelectBox, Switch, TARGET_MODELS } from "./components.js";
 import { IconActivity, IconAlert, IconCheck, IconClock, IconGear, IconPlus, IconX } from "./icons.js";
 import * as api from "./api.js";
 import { ActivityRail } from "./activity.js";
@@ -292,16 +292,17 @@ function App() {
 // the two backends read as separate blocks. FIELDS is the flat list save() walks.
 const COMFY_FIELDS = [
   ["comfy_host", "ComfyUI host", "text"],
-  ["workflow_dir", "Workflow folder", "text"],
+  ["workflow_dir", "workflow folder", "text"],
 ];
 const LLM_FIELDS = [
   ["llm_base_url", "LLM base URL", "text"],
   ["llm_model", "LLM model", "text"],
   ["llm_api_key", "LLM API key (write-only)", "password"],
-  ["target_model", "Target model (qwen / h3)", "text"],
 ];
-const LIBRARY_FIELDS = [["library_path", "Library folder", "text"]];
-const FIELDS = [...COMFY_FIELDS, ...LLM_FIELDS, ...LIBRARY_FIELDS];
+// The one setting with a fixed set of values, so it is a select, not a text box.
+const TARGET_FIELD = ["target_model", "target model", "select"];
+const LIBRARY_FIELDS = [["library_path", "library folder", "text"]];
+const FIELDS = [...COMFY_FIELDS, ...LLM_FIELDS, TARGET_FIELD, ...LIBRARY_FIELDS];
 
 function Settings({ settings, onSaved, onClose }) {
   const showBanner = useBanner();
@@ -393,6 +394,11 @@ function Settings({ settings, onSaved, onClose }) {
             onChange=${(e) => pickProvider(e.currentTarget.value)} />
         </div>
         ${LLM_FIELDS.map(field)}
+        <div class="field" key="target_model">
+          <span>${TARGET_FIELD[1]}</span>
+          <${SelectBox} label=${TARGET_FIELD[1]} value=${form.target_model ?? "qwen"} options=${TARGET_MODELS}
+            onChange=${(e) => set("target_model", e.currentTarget.value)} />
+        </div>
         ${keyStored && html`<div class="test-row">
           <button class="btn text small" onClick=${clearKey}>remove stored ${provider} key</button>
         </div>`}

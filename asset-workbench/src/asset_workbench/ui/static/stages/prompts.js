@@ -8,7 +8,7 @@ import { html } from "../html.js";
 import { useJob, useProgress } from "../progress.js";
 import { PromptsJob, PromptsOutcome } from "../jobpanel.js";
 import { useBanner } from "../banner.js";
-import { NumberField, Select, TextField } from "../components.js";
+import { NumberField, Select, TARGET_MODELS, TextField } from "../components.js";
 import { IconCheck, IconCopy, IconPencil, IconTrash } from "../icons.js";
 import * as api from "../api.js";
 
@@ -105,7 +105,7 @@ export function PromptsStage({ onChanged, onContinue }) {
           <${NumberField} label="count" min="1" value=${count}
             onInput=${(e) => setCount(e.currentTarget.value)} />
           <${Select} label="target model" value=${target}
-            options=${[["qwen", "qwen", "short image prompts"], ["h3", "h3", "video + audio documents"]]}
+            options=${TARGET_MODELS}
             onChange=${(e) => setTarget(e.currentTarget.value)} />
           <${TextField} label="axes (optional, comma-separated)" value=${axes}
             placeholder="element, rarity tier"

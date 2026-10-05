@@ -32,13 +32,13 @@ the command would.
 
 ## The tools
 
-| folder                                               | command             |                                                                      |
-| ---------------------------------------------------- | ------------------- | -------------------------------------------------------------------- |
-| [`frame-extractor`](frame-extractor/README.md)       | `extract-frames`    | extract the frames of an mp4 as PNGs                                 |
-| [`frame-picker`](frame-picker/README.md)             | `pick-frames`       | thin a folder of frames down to the ones worth keeping, by pipeline or by hand |
-| [`background-remover`](background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges  |
-| [`sprite-packer`](sprite-packer/README.md)           | `pack-sprites`      | pack a folder of images into a sprite sheet plus an atlas            |
-| [`animation-builder`](animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp         |
+| folder                                               | command             |                                                                                                                       |
+| ---------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [`frame-extractor`](frame-extractor/README.md)       | `extract-frames`    | extract the frames of an mp4 as PNGs                                                                                  |
+| [`frame-picker`](frame-picker/README.md)             | `pick-frames`       | thin a folder of frames down to the ones worth keeping, by pipeline or by hand                                        |
+| [`background-remover`](background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges                                                   |
+| [`sprite-packer`](sprite-packer/README.md)           | `pack-sprites`      | pack a folder of images into a sprite sheet plus an atlas                                                             |
+| [`animation-builder`](animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp                                                          |
 | [`sprite-workbench`](sprite-workbench/README.md)     | `sprite-workbench`  | extract, pick, key, pack and animate the chain in a browser, with the cutouts, the sheet and the animation drawn live |
 
 Each README covers its own tool in full: every flag, what the output looks like,
@@ -130,11 +130,11 @@ prompts.json
 renders/  images + manifest.json
 ```
 
-| folder                                         | command          |                                                              |
-| ---------------------------------------------- | ---------------- | ------------------------------------------------------------ |
-| [`prompt-forge`](prompt-forge/README.md)       | `forge-prompts`  | expand one sprite prompt into a batch of variation prompts with an LLM |
-| [`comfy-batch`](comfy-batch/README.md)         | `batch-comfy`    | render a batch of prompts through ComfyUI and collect the images |
-| [`asset-workbench`](asset-workbench/README.md) | `asset-workbench`| write prompts, render them, and keep the best — the two above in a browser |
+| folder                                         | command           |                                                                            |
+| ---------------------------------------------- | ----------------- | -------------------------------------------------------------------------- |
+| [`prompt-forge`](prompt-forge/README.md)       | `forge-prompts`   | expand one sprite prompt into a batch of variation prompts with an LLM     |
+| [`comfy-batch`](comfy-batch/README.md)         | `batch-comfy`     | render a batch of prompts through ComfyUI and collect the images           |
+| [`asset-workbench`](asset-workbench/README.md) | `asset-workbench` | write prompts, render them, and keep the best — the two above in a browser |
 
 `asset-workbench` is to this lane what `sprite-workbench` is to the chain: the
 same work with the results on screen. A `prompts.json` or `renders/` folder is

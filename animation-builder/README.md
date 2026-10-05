@@ -113,11 +113,11 @@ format can actually store.
 
 ## Formats
 
-|        | alpha         | delays                 | chosen by        |
-| ------ | ------------- | ---------------------- | ---------------- |
-| `gif`  | on or off     | hundredths of a second | `.gif`           |
-| `apng` | full          | exact milliseconds     | `.png` or `.apng` |
-| `webp` | full          | exact milliseconds     | `.webp`          |
+|        | alpha     | delays                 | chosen by         |
+| ------ | --------- | ---------------------- | ----------------- |
+| `gif`  | on or off | hundredths of a second | `.gif`            |
+| `apng` | full      | exact milliseconds     | `.png` or `.apng` |
+| `webp` | full      | exact milliseconds     | `.webp`           |
 
 The suffix on `-o` decides. `--format` fills in when there is no suffix to read,
 and contradicting one is an error rather than an override: a `.gif` asked to
@@ -153,32 +153,32 @@ is what you want, `--hold first=` and `--hold last=` ask for it directly.
 
 ## Options
 
-| flag            | default             |                                                       |
-| --------------- | ------------------- | ----------------------------------------------------- |
-| `input`         | —                   | folder of frames                                      |
-| `-o, --output`  | `anims/<folder>.gif` | output animation                                     |
-| `--format`      | from the suffix     | `gif`, `apng` or `webp`                               |
-| `--fps`         | `12`                | frames per second                                     |
-| `-d, --duration` | —                  | milliseconds per frame                                |
-| `--durations`   | —                   | milliseconds per frame, as `100x3,500,100x2`          |
-| `--hold`        | —                   | `3=200`, `4-7=200`, `first=200`, `last=200`; repeats  |
-| `--repeat`      | —                   | `3=2`, `4-7=2`, `first=2`, `last=3`; repeats          |
-| `--loop`        | `0`                 | times to repeat, 0 for forever                        |
-| `--reverse`     | off                 | play the frames backwards                             |
-| `--boomerang`   | off                 | append the return leg                                 |
-| `--scale`       | —                   | resize by a factor                                    |
-| `--resize`      | —                   | resize to an exact `WxH`                              |
-| `--resample`    | `nearest`           | `nearest`, `bilinear`, `bicubic`, `lanczos`           |
-| `--background`  | transparent         | `none`, `#rrggbb[aa]`, a colour name, or `r,g,b[,a]`  |
-| `--colors`      | `256`               | gif palette size, 2 to 256                            |
-| `--no-dither`   | off                 | gif: flat bands instead of dithering                  |
-| `--lossy`       | off                 | webp: compress lossily                                |
-| `--quality`     | `80`                | webp quality when `--lossy`                           |
-| `--sort`        | `natural`           | `natural`, `name`, `mtime`, `none`                    |
-| `--recursive`   | off                 | include subfolders                                    |
-| `--dry-run`     | off                 | report the animation, write nothing                   |
-| `--force`       | off                 | overwrite an existing animation                       |
-| `-q, --quiet`   | off                 | no progress or summary output                         |
+| flag             | default              |                                                      |
+| ---------------- | -------------------- | ---------------------------------------------------- |
+| `input`          | —                    | folder of frames                                     |
+| `-o, --output`   | `anims/<folder>.gif` | output animation                                     |
+| `--format`       | from the suffix      | `gif`, `apng` or `webp`                              |
+| `--fps`          | `12`                 | frames per second                                    |
+| `-d, --duration` | —                    | milliseconds per frame                               |
+| `--durations`    | —                    | milliseconds per frame, as `100x3,500,100x2`         |
+| `--hold`         | —                    | `3=200`, `4-7=200`, `first=200`, `last=200`; repeats |
+| `--repeat`       | —                    | `3=2`, `4-7=2`, `first=2`, `last=3`; repeats         |
+| `--loop`         | `0`                  | times to repeat, 0 for forever                       |
+| `--reverse`      | off                  | play the frames backwards                            |
+| `--boomerang`    | off                  | append the return leg                                |
+| `--scale`        | —                    | resize by a factor                                   |
+| `--resize`       | —                    | resize to an exact `WxH`                             |
+| `--resample`     | `nearest`            | `nearest`, `bilinear`, `bicubic`, `lanczos`          |
+| `--background`   | transparent          | `none`, `#rrggbb[aa]`, a colour name, or `r,g,b[,a]` |
+| `--colors`       | `256`                | gif palette size, 2 to 256                           |
+| `--no-dither`    | off                  | gif: flat bands instead of dithering                 |
+| `--lossy`        | off                  | webp: compress lossily                               |
+| `--quality`      | `80`                 | webp quality when `--lossy`                          |
+| `--sort`         | `natural`            | `natural`, `name`, `mtime`, `none`                   |
+| `--recursive`    | off                  | include subfolders                                   |
+| `--dry-run`      | off                  | report the animation, write nothing                  |
+| `--force`        | off                  | overwrite an existing animation                      |
+| `-q, --quiet`    | off                  | no progress or summary output                        |
 
 ## Output
 

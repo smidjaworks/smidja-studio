@@ -131,11 +131,11 @@ No other text.
 
 ## Quick reference
 
-| Asset | Non-negotiable moves |
-|---|---|
-| Icon | artifact type first, one subject, flat background, evenly lit, consistent outline weight |
-| Character sheet | explicit view count + left-to-right order, named pose, identical scale and eye line |
-| Environment | shot size, three named depth planes, time of day |
-| Tileable texture | "seamless tileable", orthographic, uniform frame, no vignette |
-| Sprite sheet | grid dimensions as digits, uniform scale and framing, gutters described |
-| Key art | every string quoted, relational placement, font by class, `no other text` |
+| Asset            | Non-negotiable moves                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| Icon             | artifact type first, one subject, flat background, evenly lit, consistent outline weight |
+| Character sheet  | explicit view count + left-to-right order, named pose, identical scale and eye line      |
+| Environment      | shot size, three named depth planes, time of day                                         |
+| Tileable texture | "seamless tileable", orthographic, uniform frame, no vignette                            |
+| Sprite sheet     | grid dimensions as digits, uniform scale and framing, gutters described                  |
+| Key art          | every string quoted, relational placement, font by class, `no other text`                |

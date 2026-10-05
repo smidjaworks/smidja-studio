@@ -6,10 +6,10 @@ verbatim from MiniMax's caption library and blog demos.
 
 ## The two forms
 
-| Form | Length | Use when |
-|---|---|---|
-| Full — three headings | ~250–450 words | The user wants control, or the ask is rich: genre fusion, a story arc, specific instrumentation |
-| Compact — one paragraph | ~40–80 words | Small or casual asks; singles, jingles, short game loops |
+| Form                    | Length         | Use when                                                                                        |
+| ----------------------- | -------------- | ----------------------------------------------------------------------------------------------- |
+| Full — three headings   | ~250–450 words | The user wants control, or the ask is rich: genre fusion, a story arc, specific instrumentation |
+| Compact — one paragraph | ~40–80 words   | Small or casual asks; singles, jingles, short game loops                                        |
 
 Both forms cover the same ground in the same order: attributes → arc → scene → mix →
 vocals → arrangement. The compact form collapses the headings into flowing prose.
@@ -87,26 +87,26 @@ word map for naming styles the way the library does — **not** the model's limi
 style you can describe is fair game, and `emotional, epic, dark, modern, cinematic` are
 modifiers, not genres.
 
-| Family | Scope |
-|---|---|
-| general-pop-ballad | Pop, contemporary pop, pop ballad, general emotional songs |
-| dance-pop-disco-funk | Dance-pop, nu-disco, funk-pop, disco revival, groove pop |
-| club-edm-house-trance | EDM, house, trance, hardstyle, dubstep, techno, festival |
-| electronic-synth-ambient-pop | Synth-pop, electropop, dream pop, ambient pop, darkwave, retrowave |
-| modern-rnb-neo-soul | Contemporary/alt R&B, neo-soul, trap soul |
-| hip-hop-rap | Hip-hop, rap, trap, drill, lo-fi hip-hop, melodic rap |
-| soul-blues-gospel | Soul, blues, blues rock, gospel, worship |
-| jazz-swing-big-band | Vocal jazz, jazz ballad, big band, swing, bossa nova, lounge |
-| traditional-vocal-stage | Crooner, doo-wop, a cappella, musical theater, cabaret |
-| pop-alternative-rock | Pop rock, alternative, indie rock, arena rock, J-rock, punk |
-| metal-heavy-rock | Metalcore, power/symphonic metal, nu-metal, hard rock |
-| contemporary-folk-acoustic | Indie folk, folk pop, singer-songwriter, modern acoustic pop |
-| roots-traditional-global | Traditional folk, Celtic, Chinese traditional, reggae, global fusion |
-| country-americana | Country, Americana, bluegrass, country rock, rockabilly |
-| cinematic-pop-ballad | Cinematic pop, orchestral pop songs, soundtrack-style vocal ballad |
-| cinematic-orchestral-epic | Film score, trailer, epic choir, symphonic soundtrack |
-| east-asian-modern | Mando/C/Canto/J-pop with electronic, R&B, dance or rock production |
-| east-asian-ballad-heritage | East Asian ballads, guofeng pop, acoustic/orchestral East Asian pop |
+| Family                       | Scope                                                                |
+| ---------------------------- | -------------------------------------------------------------------- |
+| general-pop-ballad           | Pop, contemporary pop, pop ballad, general emotional songs           |
+| dance-pop-disco-funk         | Dance-pop, nu-disco, funk-pop, disco revival, groove pop             |
+| club-edm-house-trance        | EDM, house, trance, hardstyle, dubstep, techno, festival             |
+| electronic-synth-ambient-pop | Synth-pop, electropop, dream pop, ambient pop, darkwave, retrowave   |
+| modern-rnb-neo-soul          | Contemporary/alt R&B, neo-soul, trap soul                            |
+| hip-hop-rap                  | Hip-hop, rap, trap, drill, lo-fi hip-hop, melodic rap                |
+| soul-blues-gospel            | Soul, blues, blues rock, gospel, worship                             |
+| jazz-swing-big-band          | Vocal jazz, jazz ballad, big band, swing, bossa nova, lounge         |
+| traditional-vocal-stage      | Crooner, doo-wop, a cappella, musical theater, cabaret               |
+| pop-alternative-rock         | Pop rock, alternative, indie rock, arena rock, J-rock, punk          |
+| metal-heavy-rock             | Metalcore, power/symphonic metal, nu-metal, hard rock                |
+| contemporary-folk-acoustic   | Indie folk, folk pop, singer-songwriter, modern acoustic pop         |
+| roots-traditional-global     | Traditional folk, Celtic, Chinese traditional, reggae, global fusion |
+| country-americana            | Country, Americana, bluegrass, country rock, rockabilly              |
+| cinematic-pop-ballad         | Cinematic pop, orchestral pop songs, soundtrack-style vocal ballad   |
+| cinematic-orchestral-epic    | Film score, trailer, epic choir, symphonic soundtrack                |
+| east-asian-modern            | Mando/C/Canto/J-pop with electronic, R&B, dance or rock production   |
+| east-asian-ballad-heritage   | East Asian ballads, guofeng pop, acoustic/orchestral East Asian pop  |
 
 ## Fusion
 

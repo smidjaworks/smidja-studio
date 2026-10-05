@@ -1,7 +1,7 @@
 # asset-workbench
 
 Generate game assets in the browser. Write a batch of variation prompts with an
-LLM, render them all through ComfyUI, and keep the ones worth keeping — three
+LLM, render them all through ComfyUI, and keep the ones worth keeping — five
 stages on one localhost page, the same work the `prompt-forge` and `comfy-batch`
 command-line tools do, driven by eye.
 
@@ -24,13 +24,14 @@ You provide the two backends it drives:
   vLLM, or a cloud endpoint), and
 - a running **ComfyUI** for the rendering.
 
-Both are configured from the page's settings (or by hand in
+Both are configured from the page's settings dialog (or by hand in
 `~/.asset-workbench/settings.json`): the ComfyUI host, the LLM provider / base
 URL / model, a folder of ComfyUI "Save (API Format)" workflow templates, and the
 library folder that kept images are copied into. Pick a provider (OpenAI,
 DeepSeek, GLM, Together AI, a local server, or custom) and its endpoint and a
 default model fill in; the key you add goes to your OS keyring, one per provider,
-never to the settings file.
+never to the settings file. **Test connection** sends one tiny completion to the
+endpoint with the form's live values, before you save, and says why when it fails.
 
 ## Usage
 
@@ -45,28 +46,39 @@ uv run asset-workbench my-sprites
 uv run asset-workbench my-sprites --stage generate --port 31288 --no-browser
 ```
 
+`--stage` is one of `open`, `pipeline`, `prompts`, `generate` or `gallery`
+(default `pipeline`), `-o/--output` moves where a project's output lands (default
+`<folder>/out`, or the `default_output_root` setting), and `--port` defaults to a
+free one.
+
 A **project** is a workspace folder: its `prompts.json` and its `renders/` live
-under it, and kept images are copied out to the library.
+under it, and kept images are copied out to the library. Several projects can be
+open at once, each as a tab along the top with its own stage and state.
 
 See [examples/README.md](examples/README.md) for what runs without a browser and
 how the full flow goes.
 
-## The three stages
+## The five stages
 
-1. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
+1. **Open** — browse to a workspace folder and open it as a project.
+2. **Pipeline** — import ComfyUI "Save (API Format)" workflows as presets and
+   pick the one the project renders with. Each preset wears an icon for its kind
+   (image, video or music), inferred from the workflow's own output nodes. An
+   **open in ComfyUI** button opens the ComfyUI host in a tab and copies the chosen
+   preset's path, ready for ComfyUI's `Workflow ▸ Open` (ComfyUI can't be told to
+   preload one from outside).
+3. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
    target model (`qwen` or `h3`), and the LLM writes that many variation prompts.
    Edit the text, cull the weak ones, and save `prompts.json`.
-2. **Generate** — choose one of your workflow templates and the render knobs
+4. **Generate** — take the pipeline's workflow and set the render knobs
    (size, seed strategy, images per prompt), and every prompt is queued through
    ComfyUI, the images arriving as they finish. The workbench finds the prompt,
    seed, and size nodes in the workflow on its own. **Edit optional parameters**
    reveals the loaded workflow's own knobs — steps, cfg, sampler, scheduler and
    the negative prompt — read from its graph and from ComfyUI (so the sampler and
    scheduler lists are your install's), to override for the batch; a knob the
-   workflow can't take is reported rather than dropped. An **open in ComfyUI** button
-   opens the ComfyUI host in a tab and copies the chosen preset's path, ready for
-   ComfyUI's `Workflow ▸ Open` (ComfyUI can't be told to preload one from outside).
-3. **Gallery** — keep or discard each render, then save the keepers into the
+   workflow can't take is reported rather than dropped.
+5. **Gallery** — keep or discard each render, then save the keepers into the
    library folder with an index that survives the project.
 
 The two long steps show what is happening, not just a bar. Writing prompts
@@ -80,24 +92,24 @@ in view, and one that ended with a failure stays there until dismissed.
 
 ## Settings
 
-| Setting               | Meaning                                                       |
-|-----------------------|---------------------------------------------------------------|
-| `comfy_host`          | ComfyUI address (default `http://127.0.0.1:8188`)             |
+| Setting               | Meaning                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------- |
+| `comfy_host`          | ComfyUI address (default `http://127.0.0.1:8188`)                                           |
 | `llm_provider`        | which preset the picker is on: `local`, `openai`, `deepseek`, `glm`, `togetherai`, `custom` |
-| `llm_base_url`        | OpenAI-compatible endpoint (filled from the provider, editable) |
-| `llm_model`           | the model the endpoint serves                                 |
-| `target_model`        | default formatting rules: `qwen` or `h3`                      |
-| `workflow_dir`        | folder of API-format workflow templates                       |
-| `library_path`        | folder kept images are copied into                            |
-| `default_output_root` | where a project's output lands when unset                     |
-| `open_browser`        | whether a launched workbench opens a tab                      |
+| `llm_base_url`        | OpenAI-compatible endpoint (filled from the provider, editable)                             |
+| `llm_model`           | the model the endpoint serves                                                               |
+| `target_model`        | default formatting rules: `qwen` or `h3`                                                    |
+| `workflow_dir`        | folder of API-format workflow templates                                                     |
+| `library_path`        | folder kept images are copied into                                                          |
+| `default_output_root` | where a project's output lands when unset                                                   |
+| `open_browser`        | whether a launched workbench opens a tab                                                    |
 
 The LLM key is **not** a setting: it lives in the operating system's credential
 store (Windows Credential Manager, macOS Keychain, the Secret Service on Linux)
 under the `asset-workbench` service, one entry per provider, so `settings.json`
 carries no secret and a screen-share or a copied response cannot leak one. The
 API never returns a key; the page is told only which providers have one set. Set
-it from the page. An older install with a plaintext `llm_api_key` still in
+or clear it from the page. An older install with a plaintext `llm_api_key` still in
 `settings.json` is migrated into the keyring on the next start and the plaintext
 is removed.
 

@@ -28,18 +28,19 @@ uv run asset-workbench --help
 ```
 
 Prints the usage: the optional workspace folder, `--stage`, `--port`, and
-`--no-browser`, plus a description of the three stages and where settings live.
+`--no-browser`, plus a description of the stages and where settings live.
 
 ## 2. The full flow
 
 1. Start it: `uv run asset-workbench my-sprites` (a browser opens).
-2. In **settings**, set the LLM endpoint and model, the ComfyUI host, and point
+2. **Open** the folder, or pass it on the command line.
+3. In **settings**, set the LLM endpoint and model, the ComfyUI host, and point
    the workflow folder at `examples/input`.
-3. **Prompts**: type an anchor like *"a 2D pixel art sprite of a deer, side view,
+4. **Pipeline**: import or pick `workflow.json`.
+5. **Prompts**: type an anchor like *"a 2D pixel art sprite of a deer, side view,
    flat white background"*, choose a count, and generate. Edit and save.
-4. **Generate**: pick `workflow.json`, set a size and seed strategy, and render
-   all the prompts.
-5. **Gallery**: keep the good ones and save them into your library folder.
+6. **Generate**: set a size and seed strategy, and render all the prompts.
+7. **Gallery**: keep the good ones and save them into your library folder.
 
 Every step is the same work `forge-prompts` and `batch-comfy` do on the command
 line, so a prompts.json or a renders/ folder made here is readable by those tools
