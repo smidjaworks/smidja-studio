@@ -162,3 +162,11 @@ export function IconComfy({ size = 18 }) {
     />
   </svg>`;
 }
+
+export function IconChevronDown({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="m6 9 6 6 6-6" /><//>`;
+}
+
+export function IconMinus({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="M5 12h14" /><//>`;
+}

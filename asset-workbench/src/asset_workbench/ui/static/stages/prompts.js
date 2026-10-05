@@ -104,7 +104,8 @@ export function PromptsStage({ onChanged, onContinue }) {
         <div class="fields">
           <${NumberField} label="count" min="1" value=${count}
             onInput=${(e) => setCount(e.currentTarget.value)} />
-          <${Select} label="target model" value=${target} options=${["qwen", "h3"]}
+          <${Select} label="target model" value=${target}
+            options=${[["qwen", "qwen", "short image prompts"], ["h3", "h3", "video + audio documents"]]}
             onChange=${(e) => setTarget(e.currentTarget.value)} />
           <${TextField} label="axes (optional, comma-separated)" value=${axes}
             placeholder="element, rarity tier"

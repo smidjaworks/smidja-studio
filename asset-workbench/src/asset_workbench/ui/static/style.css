@@ -175,8 +175,8 @@ input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
 .select.number { width: 6em; font-family: var(--font-mono); }
 .select.text { width: 12em; }
 
-label.field { display: block; margin: 10px 0; }
-label.field > span { display: block; color: var(--text-secondary); font-size: 12px; margin-bottom: 5px; }
+label.field, div.field { display: block; margin: 10px 0; }
+label.field > span, div.field > span { display: block; color: var(--text-secondary); font-size: 12px; margin-bottom: 5px; }
 /* A small heading that separates settings into functional groups (ComfyUI / LLM / library). */
 .field-group-label { margin: 16px 0 2px; color: var(--text-tertiary); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
 .field-group-label:first-child { margin-top: 2px; }
@@ -622,3 +622,70 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
     border-left: 2px solid transparent; }
   .rail.collapsed .rail-foot { justify-content: flex-start; padding: 10px 14px; }
 }
+
+/* Select, combo box and number input (components.js). They wear the same box as
+   the plain inputs above -- the chevron, steppers and list are the only new parts.
+   The list is an absolutely positioned popover under the box. */
+.dd { position: relative; min-width: 9em; }
+.fields .dd { width: 100%; }
+.knob-label { white-space: nowrap; }
+.dd-box {
+  display: flex; align-items: stretch; width: 100%; height: 34px; padding: 0; text-align: left; cursor: pointer;
+  font: inherit; font-size: 12.5px; color: var(--text-primary); background: var(--bg-input);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.dd-box.combo, .dd-box.num { cursor: text; }
+.dd-box:hover:not(:disabled) { border-color: var(--border-input); }
+.dd-box.open, .dd-box:focus-visible, .dd-box:focus-within {
+  outline: none; border-color: var(--accent-info); box-shadow: 0 0 0 2px var(--accent-info-bg);
+}
+.dd-box:disabled { opacity: .4; cursor: default; }
+.dd-box.err, .dd-box.err:focus-within { border-color: var(--accent-danger); box-shadow: 0 0 0 2px var(--accent-danger-bg); }
+.dd-value { flex: 1; min-width: 0; display: flex; align-items: center; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-chev {
+  width: 30px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0;
+  border: 0; background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+.dd-chev svg { transition: transform .12s; }
+.dd-chev.up svg { transform: rotate(180deg); }
+.dd-chev.split { border-left: 1px solid var(--border-subtle); }
+.dd-chev.split:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
+.dd-box input.dd-input, .dd-box input.num-input {
+  flex: 1; min-width: 0; width: auto; padding: 0 10px; border: 0; border-radius: 0; background: transparent;
+  box-shadow: none; outline: none; color: var(--text-primary); font: inherit; font-size: 12.5px;
+}
+.dd-box input.num-input { text-align: center; font-family: var(--font-mono); }
+.dd-box input.num-input.left { text-align: left; }
+.dd-tag {
+  align-self: center; margin-right: 8px; font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary);
+  background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 0 8px;
+}
+.num-btn {
+  width: 32px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0;
+  border: 0; background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+.num-btn:first-child { border-right: 1px solid var(--border-subtle); border-radius: 5px 0 0 5px; }
+.num-btn:last-child { border-left: 1px solid var(--border-subtle); border-radius: 0 5px 5px 0; }
+.num-btn:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-panel-hover); }
+.num-btn:disabled { opacity: .35; cursor: default; }
+.num-unit { align-self: center; margin-right: 8px; font-size: 11px; color: var(--text-tertiary); white-space: nowrap; }
+/* Out of the flow, so an error doesn't push the row's other fields around. */
+.dd-err { position: absolute; left: 0; top: calc(100% + 3px); font-size: 11px; color: var(--accent-danger); white-space: nowrap; }
+
+.dd-list {
+  position: absolute; left: 0; top: calc(100% + 4px); z-index: 40; max-height: 240px; overflow: auto;
+  width: max-content; min-width: 100%; max-width: min(380px, 90vw);
+  padding: 4px; background: var(--bg-panel-raised); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar);
+}
+.dd-opt {
+  display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px; border-radius: 4px;
+  font-size: 12.5px; color: var(--text-body); cursor: pointer;
+}
+/* One lit row: the pointer moves the highlight (components.js), so there is no :hover rule. */
+.dd-opt.dd-hi { background: var(--bg-panel-hover); color: var(--text-primary); }
+.dd-opt.on { color: var(--text-primary); }
+.dd-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-label b { color: var(--accent-brand); font-weight: 600; }
+.dd-desc { margin-left: auto; padding-left: 12px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
+.dd-check { display: inline-flex; color: var(--accent-brand); flex: none; }

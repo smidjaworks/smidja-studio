@@ -8,11 +8,24 @@ import { html } from "../html.js";
 import { useJob, useProgress } from "../progress.js";
 import { RenderJob } from "../jobpanel.js";
 import { useBanner } from "../banner.js";
-import { NumberField, Select, Switch, TextField } from "../components.js";
+import { Combo, NumberField, Select, Switch, TextField } from "../components.js";
 import { IconArrowRight, IconFilm, IconImage, IconMusic } from "../icons.js";
 import * as api from "../api.js";
 
 const PIPELINE_ICON = { image: IconImage, video: IconFilm, music: IconMusic };
+
+// Suggestions only: the size box accepts any WxH.
+const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
+const STRATEGIES = [
+  ["increment", "increment", "seed + 1 per image"],
+  ["fixed", "fixed", "same seed every image"],
+  ["random", "random", "new seed each time"],
+];
+const SCOPES = [
+  ["image", "image", "a seed per image"],
+  ["prompt", "prompt", "one seed per prompt"],
+  ["batch", "batch", "one seed for all"],
+];
 
 export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const track = useProgress();
@@ -175,16 +188,15 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
             </div>
             <p class="hint">change the pipeline in the pipeline step</p>
             <div class="fields">
-              <${TextField} label="size (optional, WxH)" value=${size} placeholder="768x768"
-                onInput=${(e) => setSize(e.currentTarget.value)} />
-              <${NumberField} label="images per prompt" min="1" value=${perPrompt}
+              <${Combo} label="size (optional, WxH)" value=${size} placeholder="768x768"
+                options=${SIZES} onInput=${(e) => setSize(e.currentTarget.value)} />
+              <${NumberField} label="images per prompt" min="1" max="64" unit="images" value=${perPrompt}
                 onInput=${(e) => setPerPrompt(e.currentTarget.value)} />
-              <${NumberField} label="base seed" value=${seed}
+              <${NumberField} label="base seed" min="0" stepper=${false} value=${seed}
                 onInput=${(e) => setSeed(e.currentTarget.value)} />
-              <${Select} label="seed strategy" value=${strategy}
-                options=${["increment", "fixed", "random"]}
+              <${Select} label="seed strategy" value=${strategy} options=${STRATEGIES}
                 onChange=${(e) => setStrategy(e.currentTarget.value)} />
-              <${Select} label="seed scope" value=${scope} options=${["image", "prompt", "batch"]}
+              <${Select} label="seed scope" value=${scope} options=${SCOPES}
                 onChange=${(e) => setScope(e.currentTarget.value)} />
             </div>
 
