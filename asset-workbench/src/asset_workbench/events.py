@@ -10,12 +10,11 @@ recent timeline rather than an ever-growing archive.
 
 from __future__ import annotations
 
-import json
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .jsonstore import write_atomic
+from .jsonstore import read_list, write_list
 
 # A project's timeline is recent history, not an archive; keep the file bounded.
 MAX_EVENTS = 200
@@ -31,15 +30,11 @@ def make_event(kind: str, **detail: object) -> dict:
 
 
 def load(path: Path) -> list[dict]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    return data if isinstance(data, list) else []
+    return read_list(path)
 
 
 def save(events: list[dict], path: Path) -> None:
-    write_atomic(path, json.dumps(events, indent=2))
+    write_list(path, events)
 
 
 class EventLog:

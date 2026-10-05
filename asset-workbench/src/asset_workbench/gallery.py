@@ -7,12 +7,11 @@ is checked per read, never stored -- the disk, not the list, is the truth.
 
 from __future__ import annotations
 
-import json
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .jsonstore import write_atomic
+from .jsonstore import read_list, write_list
 
 
 def default_path() -> Path:
@@ -35,12 +34,7 @@ def make_entry(image: dict, file: Path, *, project_label: str) -> dict:
 
 
 def load(path: Path) -> list[dict]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    if not isinstance(data, list):
-        return []
+    data = read_list(path)
     # Skip hand-edited entries without an id or file, which no reader can use.
     return [
         e for e in data
@@ -49,4 +43,4 @@ def load(path: Path) -> list[dict]:
 
 
 def save(entries: list[dict], path: Path) -> None:
-    write_atomic(path, json.dumps(entries, indent=2))
+    write_list(path, entries)

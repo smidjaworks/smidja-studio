@@ -67,9 +67,6 @@ class StudioServer:
     def serve_forever(self) -> None:
         asyncio.run(self._uvicorn.serve(sockets=[self._socket]))
 
-    def shutdown(self) -> None:
-        self._uvicorn.should_exit = True
-
     def request_stop(self) -> None:
         self._uvicorn.should_exit = True
 

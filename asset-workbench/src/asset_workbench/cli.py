@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from . import settings
-from .server import serve_studio
+from .server import START_STAGES, serve_studio
 from .studio import Studio
 
 
@@ -53,7 +53,7 @@ examples
     )
     parser.add_argument(
         "--stage",
-        choices=("open", "pipeline", "prompts", "generate", "gallery"),
+        choices=START_STAGES,
         default="pipeline",
         help="which page to open on (default: pipeline, the chain's first choice)",
     )
