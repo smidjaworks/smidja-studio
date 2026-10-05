@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 from .. import projects
@@ -18,6 +19,7 @@ class Registry:
     def __init__(self, projects_path: Path) -> None:
         self.projects_path = projects_path
         self._open: dict[str, Studio] = {}
+        self._lock = threading.RLock()  # add/remove/open edit projects.json in place
         self.active_id: str | None = None
 
     def bootstrap(self, studio: Studio, id: str = "cli") -> None:
@@ -52,31 +54,34 @@ class Registry:
     ) -> dict:
         if not folder.is_dir():
             raise ValueError(f"no such directory: {folder}")
-        entries = projects.load(self.projects_path)
-        entry = projects.make_entry(folder, label=label)
-        entries.append(entry)
-        projects.save(entries, self.projects_path)
-        return entry
+        with self._lock:
+            entries = projects.load(self.projects_path)
+            entry = projects.make_entry(folder, label=label)
+            entries.append(entry)
+            projects.save(entries, self.projects_path)
+            return entry
 
     def remove(self, entry_id: str) -> None:
-        entries = [e for e in projects.load(self.projects_path) if e["id"] != entry_id]
-        projects.save(entries, self.projects_path)
-        self._open.pop(entry_id, None)
-        if self.active_id == entry_id:
-            self.active_id = None
+        with self._lock:
+            entries = [e for e in projects.load(self.projects_path) if e["id"] != entry_id]
+            projects.save(entries, self.projects_path)
+            self._open.pop(entry_id, None)
+            if self.active_id == entry_id:
+                self.active_id = None
 
     def open(self, entry_id: str) -> Studio:
         """Open the entry, building its studio the first time."""
-        entries = projects.load(self.projects_path)
-        entry = next((e for e in entries if e["id"] == entry_id), None)
-        if entry is None:
-            raise KeyError(entry_id)
-        if entry_id not in self._open:
-            self._open[entry_id] = Studio(Path(entry["path"]))
-        projects.touch(entry)
-        projects.save(entries, self.projects_path)
-        self.active_id = entry_id
-        return self._open[entry_id]
+        with self._lock:
+            entries = projects.load(self.projects_path)
+            entry = next((e for e in entries if e["id"] == entry_id), None)
+            if entry is None:
+                raise KeyError(entry_id)
+            if entry_id not in self._open:
+                self._open[entry_id] = Studio(Path(entry["path"]))
+            projects.touch(entry)
+            projects.save(entries, self.projects_path)
+            self.active_id = entry_id
+            return self._open[entry_id]
 
     def project_identity(self, folder_name: str) -> tuple[str | None, str]:
         """The active entry's id/label, or a fallback for an unlisted folder."""

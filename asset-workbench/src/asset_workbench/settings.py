@@ -12,6 +12,8 @@ import json
 import os
 from pathlib import Path
 
+from .jsonstore import write_atomic
+
 # Only what a feature needs: where ComfyUI is, which LLM provider and endpoint
 # to reach and which model it serves, which model's formatting rules to prompt
 # for, the folder of workflow templates, the library folder that collects kept
@@ -62,10 +64,7 @@ def load(path: Path) -> dict:
 
 def save(settings: dict, path: Path) -> None:
     """Write the settings atomically, keys sorted, so the file diffs cleanly."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(settings, indent=2, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, path)
+    write_atomic(path, json.dumps(settings, indent=2, sort_keys=True))
 
 
 def migrate_legacy_key(path: Path, key_store) -> None:

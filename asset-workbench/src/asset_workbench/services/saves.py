@@ -43,7 +43,7 @@ class SaveFlow:
 
     def keep(self, studio: Studio) -> dict:
         """Copy the kept images to the library and record them."""
-        kept = studio.review.kept_images(studio.generate.images)
+        kept = studio.review.kept_images(studio.generate.snapshot())
         if not kept:
             raise ValueError("nothing is kept")
 
