@@ -67,3 +67,25 @@ def test_a_bootstrapped_studio_is_active_without_being_listed(tmp_path):
     registry.bootstrap(Studio(folder))
     assert registry.active().folder == folder
     assert registry.entries() == []  # the CLI folder never touches projects.json
+
+
+def test_adding_the_same_folder_twice_reuses_its_entry(tmp_path):
+    (tmp_path / "work").mkdir()
+    registry = Registry(tmp_path / "projects.json")
+
+    first = registry.add(tmp_path / "work")
+    second = registry.add(tmp_path / "work" / ".." / "work")
+
+    assert second["id"] == first["id"]
+    assert len(registry.entries()) == 1
+
+
+def test_a_stored_entry_without_an_id_or_path_is_skipped_not_fatal(tmp_path):
+    path = tmp_path / "projects.json"
+    good = {"id": "ok", "path": str(tmp_path), "label": "fine"}
+    path.write_text(json.dumps([{"label": "no id"}, "junk", {"id": "x"}, good]), encoding="utf-8")
+    registry = Registry(path)
+
+    assert [e["id"] for e in registry.entries()] == ["ok"]
+    with pytest.raises(KeyError):
+        registry.open("x")

@@ -56,6 +56,11 @@ class Registry:
             raise ValueError(f"no such directory: {folder}")
         with self._lock:
             entries = projects.load(self.projects_path)
+            resolved = str(folder.resolve())
+            for existing in entries:
+                # Reopening a folder reuses its tab instead of piling up copies.
+                if str(Path(existing["path"]).resolve()) == resolved:
+                    return existing
             entry = projects.make_entry(folder, label=label)
             entries.append(entry)
             projects.save(entries, self.projects_path)

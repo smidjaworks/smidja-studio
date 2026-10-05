@@ -39,7 +39,13 @@ def load(path: Path) -> list[dict]:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return data if isinstance(data, list) else []
+    if not isinstance(data, list):
+        return []
+    # Skip hand-edited entries without an id or file, which no reader can use.
+    return [
+        e for e in data
+        if isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("file"), str)
+    ]
 
 
 def save(entries: list[dict], path: Path) -> None:
