@@ -1,3 +1,9 @@
+import json
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+import pytest
 from conftest import get_bytes, get_json, post_json
 
 
@@ -156,3 +162,16 @@ def test_an_unknown_route_answers_with_an_error_shape(workbench):
     status, data = post_json(workbench.base, "/nope", {})
     assert status == 404
     assert "error" in data
+
+
+def test_a_corrupt_render_is_refused_by_the_thumbnail_route_not_a_server_error(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    image = rendered["images"][0]
+    Path(image["file"]).write_bytes(b"not an image")
+
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        urllib.request.urlopen(workbench.base + f"/generate/thumb/{image['id']}")
+
+    assert caught.value.code == 400
+    assert "not a readable image" in json.loads(caught.value.read())["error"]

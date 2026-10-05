@@ -34,3 +34,14 @@ def test_a_library_path_that_is_a_file_is_refused(tmp_path):
     a_file.write_text("x", encoding="utf-8")
     with pytest.raises(ValueError, match="not a directory"):
         service.update({"library_path": str(a_file)})
+
+
+def test_a_hand_edited_value_of_the_wrong_type_falls_back_to_its_default(tmp_path):
+    path = tmp_path / "settings.json"
+    path.write_text('{"open_browser": "no", "comfy_host": 5, "library_path": 7}', encoding="utf-8")
+
+    loaded = settings.load(path)
+
+    assert loaded["open_browser"] is True
+    assert loaded["comfy_host"] == settings.DEFAULTS["comfy_host"]
+    assert loaded["library_path"] is None
