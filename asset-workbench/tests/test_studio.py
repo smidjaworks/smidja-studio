@@ -10,6 +10,6 @@ def test_state_reports_the_three_stages(tmp_path):
     assert state["folder"].endswith("work")
 
 
-def test_output_root_defaults_under_the_folder(tmp_path):
+def test_renders_land_under_the_folder(tmp_path):
     studio = Studio(tmp_path / "work")
-    assert studio.output_root == tmp_path / "work" / "out"
+    assert studio.state()["renders_dir"] == str(tmp_path / "work" / "renders")

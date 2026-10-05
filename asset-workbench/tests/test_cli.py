@@ -28,3 +28,12 @@ def test_cli_help_lists_the_stages():
     assert result.returncode == 0
     assert "prompts" in result.stdout
     assert "generate" in result.stdout
+
+
+def test_the_removed_output_flag_is_refused_as_usage(tmp_path):
+    result = subprocess.run(
+        [sys.executable, "-m", "asset_workbench", str(tmp_path), "-o", "elsewhere"],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 2
+    assert "unrecognized arguments" in result.stderr

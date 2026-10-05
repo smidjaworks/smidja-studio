@@ -84,10 +84,6 @@ def _validated(key: str, value) -> object:
         if value not in TARGET_MODELS:
             raise ValueError(f"target_model must be one of {', '.join(sorted(TARGET_MODELS))}")
         return value
-    if key == "default_output_root":
-        if not isinstance(value, str) or not value.strip():
-            raise ValueError("default_output_root must be a non-empty folder name")
-        return value
     if key == "open_browser":
         if not isinstance(value, bool):
             raise ValueError("open_browser must be true or false")

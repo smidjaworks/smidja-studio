@@ -33,7 +33,6 @@ class SettingsBody(BaseModel):
     target_model: str | None = None
     workflow_dir: str | None = None
     library_path: str | None = None
-    default_output_root: str | None = None
     open_browser: bool | None = None
 
 

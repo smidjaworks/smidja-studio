@@ -15,7 +15,7 @@ from pathlib import Path
 # Only what a feature needs: where ComfyUI is, which LLM provider and endpoint
 # to reach and which model it serves, which model's formatting rules to prompt
 # for, the folder of workflow templates, the library folder that collects kept
-# images, where output lands, and whether a launched workbench opens a browser
+# images, and whether a launched workbench opens a browser
 # tab. The LLM key is not here -- it lives in the OS keyring (see keystore.py).
 DEFAULTS = {
     "comfy_host": "http://127.0.0.1:8188",
@@ -25,7 +25,6 @@ DEFAULTS = {
     "target_model": "qwen",
     "workflow_dir": None,
     "library_path": None,
-    "default_output_root": "out",
     "open_browser": True,
 }
 

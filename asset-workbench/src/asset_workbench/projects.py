@@ -23,14 +23,12 @@ def default_path() -> Path:
 def make_entry(
     folder: Path,
     *,
-    output_root: Path | None = None,
     label: str | None = None,
 ) -> dict:
     folder = folder.resolve()
     return {
         "id": uuid.uuid4().hex[:8],
         "path": str(folder),
-        "output_root": str(output_root) if output_root else str(folder / "out"),
         # A drive root or trailing-slash path has no final segment, so
         # ``folder.name`` is empty; fall back to the path so a tab is never blank.
         "label": label or folder.name or str(folder),

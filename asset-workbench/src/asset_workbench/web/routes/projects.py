@@ -16,7 +16,6 @@ router = APIRouter()
 
 class AddBody(BaseModel):
     path: str
-    output_root: str | None = None
     label: str | None = None
 
     @field_validator("path")
@@ -34,8 +33,7 @@ def list_projects(registry: Registry = Depends(get_registry)) -> dict:
 
 @router.post("/projects/add")
 def add(body: AddBody, registry: Registry = Depends(get_registry)) -> dict:
-    output_root = Path(body.output_root) if body.output_root else None
-    return registry.add(Path(body.path), output_root=output_root, label=body.label)
+    return registry.add(Path(body.path), label=body.label)
 
 
 @router.post("/projects/remove")

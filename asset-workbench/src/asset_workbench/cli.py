@@ -52,12 +52,6 @@ examples
         help="a workspace folder to open as a project (omit to start empty)",
     )
     parser.add_argument(
-        "-o",
-        "--output",
-        type=Path,
-        help="where renders and prompts land (default: <folder>/out)",
-    )
-    parser.add_argument(
         "--stage",
         choices=("open", "pipeline", "prompts", "generate", "gallery"),
         default="pipeline",
@@ -88,8 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     saved = settings.load(settings.default_path())
     studio = None
     if args.input is not None:
-        output_root = args.output or (args.input / saved["default_output_root"])
-        studio = Studio(args.input, output_root=output_root)
+        studio = Studio(args.input)
 
     open_browser = (
         not args.no_browser if args.no_browser is not None else saved["open_browser"]

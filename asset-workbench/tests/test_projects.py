@@ -48,7 +48,7 @@ def test_a_folder_with_no_name_segment_still_gets_a_label():
 def test_entries_backfill_an_empty_stored_label(tmp_path):
     path = tmp_path / "projects.json"
     path.write_text(
-        json.dumps([{"id": "x", "path": "C:\\", "output_root": "C:\\out", "label": ""}]),
+        json.dumps([{"id": "x", "path": "C:\\", "label": ""}]),
         encoding="utf-8",
     )
     registry = Registry(path)
