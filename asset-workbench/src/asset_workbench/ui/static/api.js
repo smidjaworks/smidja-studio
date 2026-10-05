@@ -52,10 +52,10 @@ export const browse = (path, pick) => getJson("/browse" + query({ path, pick }))
 export const projects = {
   list: () => getJson("/projects.json"),
   open: (id) => postJson("/projects/open", { id }),
-  add: (path, outputRoot) => postJson("/projects/add", { path, output_root: outputRoot }),
+  add: (path) => postJson("/projects/add", { path }),
   remove: (id) => postJson("/projects/remove", { id }),
-  openPath: (path, outputRoot) =>
-    projects.add(path, outputRoot).then((entry) =>
+  openPath: (path) =>
+    projects.add(path).then((entry) =>
       projects.open(entry.id).then((data) => [data, entry.id])
     ),
 };

@@ -96,7 +96,7 @@ export function SourceStage({ state, onNewProject }) {
       <div class="card solo">
         <div class="card-label">workspace folder</div>
         <div class="path" title=${state.folder}>${state.folder}</div>
-        <p class="hint">this project's renders land under ${state.output_root}</p>
+        <p class="hint">this project's renders land under ${state.renders_dir}</p>
         <button class="btn tonal" onClick=${onNewProject}>open another project</button>
       </div>
     </div>

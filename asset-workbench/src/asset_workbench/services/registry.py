@@ -48,13 +48,12 @@ class Registry:
         self,
         folder: Path,
         *,
-        output_root: Path | None = None,
         label: str | None = None,
     ) -> dict:
         if not folder.is_dir():
             raise ValueError(f"no such directory: {folder}")
         entries = projects.load(self.projects_path)
-        entry = projects.make_entry(folder, output_root=output_root, label=label)
+        entry = projects.make_entry(folder, label=label)
         entries.append(entry)
         projects.save(entries, self.projects_path)
         return entry
@@ -73,9 +72,7 @@ class Registry:
         if entry is None:
             raise KeyError(entry_id)
         if entry_id not in self._open:
-            self._open[entry_id] = Studio(
-                Path(entry["path"]), output_root=Path(entry["output_root"])
-            )
+            self._open[entry_id] = Studio(Path(entry["path"]))
         projects.touch(entry)
         projects.save(entries, self.projects_path)
         self.active_id = entry_id

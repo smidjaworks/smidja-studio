@@ -19,9 +19,8 @@ from .review_stage import ReviewStage
 class Studio:
     """One workspace folder, and its prompts / generate / review stages."""
 
-    def __init__(self, folder: str | Path, *, output_root: str | Path | None = None) -> None:
+    def __init__(self, folder: str | Path) -> None:
         self.folder = Path(folder)
-        self.output_root = Path(output_root) if output_root else self.folder / "out"
         self.prompts = PromptsStage(self.folder)
         self.generate = GenerateStage(self.folder)
         self.review = ReviewStage()
@@ -31,7 +30,7 @@ class Studio:
         """The whole studio as the page sees it."""
         return {
             "folder": str(self.folder),
-            "output_root": str(self.output_root),
+            "renders_dir": str(self.generate.renders_dir),
             "stages": {
                 "prompts": {"count": self.prompts.count},
                 "generate": {"count": self.generate.count},

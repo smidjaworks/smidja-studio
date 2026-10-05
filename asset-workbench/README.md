@@ -47,9 +47,7 @@ uv run asset-workbench my-sprites --stage generate --port 31288 --no-browser
 ```
 
 `--stage` is one of `open`, `pipeline`, `prompts`, `generate` or `gallery`
-(default `pipeline`), `-o/--output` moves where a project's output lands (default
-`<folder>/out`, or the `default_output_root` setting), and `--port` defaults to a
-free one.
+(default `pipeline`), and `--port` defaults to a free one.
 
 A **project** is a workspace folder: its `prompts.json` and its `renders/` live
 under it, and kept images are copied out to the library. Several projects can be
@@ -101,7 +99,6 @@ in view, and one that ended with a failure stays there until dismissed.
 | `target_model`        | default formatting rules: `qwen` or `h3`                                                    |
 | `workflow_dir`        | folder of API-format workflow templates                                                     |
 | `library_path`        | folder kept images are copied into                                                          |
-| `default_output_root` | where a project's output lands when unset                                                   |
 | `open_browser`        | whether a launched workbench opens a tab                                                    |
 
 The LLM key is **not** a setting: it lives in the operating system's credential
