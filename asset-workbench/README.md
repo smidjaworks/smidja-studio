@@ -88,6 +88,9 @@ finished images are kept when one fails, and **stop** ends either step early whi
 keeping what it made. Away from the stage, a strip along the bottom keeps the job
 in view, and one that ended with a failure stays there until dismissed.
 
+Only the last three leave anything on disk (`prompts.json`, `renders/`, and the
+library index); open and pipeline just choose what the later stages work on.
+
 ## Settings
 
 | Setting               | Meaning                                                                                     |
@@ -108,7 +111,19 @@ carries no secret and a screen-share or a copied response cannot leak one. The
 API never returns a key; the page is told only which providers have one set. Set
 or clear it from the page. An older install with a plaintext `llm_api_key` still in
 `settings.json` is migrated into the keyring on the next start and the plaintext
-is removed.
+is removed. A stored key is only ever sent to the URL it was saved with or the
+provider's own: testing a different, unsaved base URL needs the key typed in the
+form, so a mistyped or hostile URL cannot carry a stored key off the machine.
+
+## Local only
+
+The server binds to `127.0.0.1`, and it also refuses what binding alone does not
+stop. A request whose `Host` is not `127.0.0.1`, `localhost` or `[::1]` gets a
+403 (that is DNS rebinding: a web page reaching the server under its own name),
+and so does any write whose `Origin` is a different site. `comfy_host` and
+`llm_base_url` must be `http://` or `https://` URLs. One render runs per project
+at a time; a second queue request answers 409 until the first finishes or is
+stopped.
 
 ## Output
 
@@ -138,9 +153,11 @@ studio.prompts.generate(Client(model="qwen2.5:14b", base_url="http://127.0.0.1:1
                         base_url="http://127.0.0.1:11434/v1", temperature=0.9)
 ```
 
-`serve_studio(...)` and `studio_server(...)` start the web app; the latter takes
-`llm_factory` and `comfy_factory` for injecting fake clients, which is how the
-tests run the whole stack with no backend.
+`serve_studio(...)` and `studio_server(...)` start the web app. The latter also
+takes `projects_path`, `gallery_path` and `settings_path` to keep its state out
+of `~/.asset-workbench/`, `key_store` for an in-memory stand-in for the keyring,
+and `llm_factory` and `comfy_factory` for injecting fake clients, which is how
+the tests run the whole stack with no backend.
 
 ## Tests
 
