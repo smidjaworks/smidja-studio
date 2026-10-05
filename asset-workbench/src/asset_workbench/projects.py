@@ -42,7 +42,15 @@ def load(path: Path) -> list[dict]:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return []
-    return data if isinstance(data, list) else []
+    if not isinstance(data, list):
+        return []
+    # A hand-edited entry missing its id or path cannot be opened or listed;
+    # skip it here rather than let every reader trip over it as a KeyError.
+    return [e for e in data if isinstance(e, dict) and _text(e, "id") and _text(e, "path")]
+
+
+def _text(entry: dict, key: str) -> bool:
+    return isinstance(entry.get(key), str) and bool(entry[key])
 
 
 def save(entries: list[dict], path: Path) -> None:

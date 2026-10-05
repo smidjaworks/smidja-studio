@@ -27,3 +27,14 @@ def test_a_removed_entry_is_gone_and_a_missing_file_is_flagged(tmp_path):
 
     service.remove(entry["id"])
     assert service.annotated_entries() == []
+
+
+def test_a_library_entry_without_an_id_or_file_is_skipped_not_fatal(tmp_path):
+    index = tmp_path / "library.json"
+    index.write_text(
+        '[{"id": "a"}, "junk", {"file": "x"}, {"id": "ok", "file": "x.png"}]', encoding="utf-8"
+    )
+    service = GalleryService(index)
+
+    assert [e["id"] for e in service.annotated_entries()] == ["ok"]
+    assert service.entry("a") is None
