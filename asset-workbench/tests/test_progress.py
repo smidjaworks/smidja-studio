@@ -219,3 +219,13 @@ def test_stopping_a_render_keeps_what_was_made(workbench):
     assert status == 200
     assert data["stopped"] is True
     assert data["count"] == 2  # the second finished; the third never started
+
+
+def test_a_cleared_or_unknown_job_is_never_reported_as_cancelled():
+    board = ProgressBoard()
+    job = board.job("a", "rendering")
+    board.cancel("a")
+    job.done()  # the render finished and cleared its entry
+
+    assert board.is_cancelled("a") is False
+    assert board.is_cancelled("never-opened") is False

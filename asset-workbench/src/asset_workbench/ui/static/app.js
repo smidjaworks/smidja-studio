@@ -44,10 +44,11 @@ function folderName(path) {
 // step that has left evidence ticked, the rest numbers. `disabled` names steps
 // that cannot be visited yet (a draft can only be on "open").
 function Stepper({ active, done, disabled, onStep }) {
-  return html`<nav class="stepper">
+  return html`<nav class="stepper" aria-label="stages">
     ${STEPS.map(
       (s, i) => html`<div class="step-slot" key=${s.id}>
         <button class=${"step" + (s.id === active ? " on" : "") + (done.has(s.id) ? " done" : "")}
+          aria-current=${s.id === active ? "step" : undefined}
           disabled=${disabled.has(s.id)} onClick=${() => onStep(s.id)}>
           <span class="step-dot">
             ${done.has(s.id) && s.id !== active ? html`<${IconCheck} size=${12} />` : i + 1}

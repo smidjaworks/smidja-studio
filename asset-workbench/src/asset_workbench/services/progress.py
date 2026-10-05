@@ -61,7 +61,7 @@ class Job:
         """True once the person has asked this job to stop."""
         if self._board is None or self._id is None:
             return False
-        return self._board.get(self._id)["cancelled"]
+        return self._board.is_cancelled(self._id)
 
     def done(self) -> None:
         if self._board is not None:
@@ -106,6 +106,12 @@ class ProgressBoard:
                 return False
             entry["cancelled"] = True
             return True
+
+    def is_cancelled(self, id: str) -> bool:
+        """Whether ``id`` was asked to stop; cheap, since a render checks it per step."""
+        with self._lock:
+            entry = self._entries.get(id)
+            return bool(entry and entry["cancelled"])
 
     def get(self, id: str) -> dict:
         """The entry for ``id``, or the empty shape when there is none."""

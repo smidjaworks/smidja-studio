@@ -17,6 +17,7 @@ import { html } from "./html.js";
 import * as api from "./api.js";
 
 const POLL_MS = 250;
+const STALL_AFTER = 8; // consecutive failed polls, about two seconds
 
 // Without a provider, tracking is just running.
 const ProgressContext = createContext((label, run) => run(undefined));
@@ -50,19 +51,26 @@ export function ProgressProvider({ children }) {
       phase: null, done: 0, total: null, items: [], elapsed_ms: 0, problem: null,
     });
 
+    let misses = 0;
+    const flag = (stalled) =>
+      setJob((current) => (current && current.id === id && current.stalled !== stalled
+        ? { ...current, stalled } : current));
     const timer = setInterval(() => {
       api
         .progress(id)
         .then((data) => {
+          misses = 0;
           if (shown.current !== id || !data.label) return;
           setJob((current) =>
             current && current.id === id
               ? { ...current, phase: data.phase, done: data.done, total: data.total,
-                  items: data.items, elapsed_ms: data.elapsed_ms }
+                  items: data.items, elapsed_ms: data.elapsed_ms, stalled: false }
               : current
           );
         })
-        .catch(() => {});
+        // One dropped poll is noise; a run of them means the server is gone and
+        // the bar is frozen, which the title should say rather than imply progress.
+        .catch(() => { if (++misses >= STALL_AFTER) flag(true); });
     }, POLL_MS);
 
     const settle = (result) => {
