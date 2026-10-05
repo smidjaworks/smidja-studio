@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, Request, Response
+from fastapi.responses import JSONResponse
 
 from ..keystore import KeyStore
 from ..services.comfy_service import ComfyService
@@ -52,6 +53,31 @@ async def _collapse_leading_slashes(request: Request, call_next) -> Response:
     return await call_next(request)
 
 
+LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]"})
+
+
+def _hostname(netloc: str) -> str:
+    # "host:port" -> "host"; bracketed IPv6 keeps its brackets.
+    if netloc.startswith("["):
+        return netloc.partition("]")[0] + "]"
+    return netloc.partition(":")[0].lower()
+
+
+async def _local_only(request: Request, call_next) -> Response:
+    # The server binds to loopback, but a hostile page can still reach it
+    # through DNS rebinding (its own hostname resolving to 127.0.0.1) or a
+    # cross-site POST. Refuse any Host that is not loopback, and any state
+    # change whose Origin is not the page this server served.
+    host = request.headers.get("host", "")
+    if _hostname(host) not in LOCAL_HOSTS:
+        return JSONResponse({"error": "refused: not a local host"}, status_code=403)
+    origin = request.headers.get("origin")
+    if origin is not None and request.method not in ("GET", "HEAD", "OPTIONS"):
+        if origin.partition("//")[2] != host:
+            return JSONResponse({"error": "refused: cross-origin request"}, status_code=403)
+    return await call_next(request)
+
+
 def create_app(
     *,
     registry: Registry,
@@ -66,6 +92,7 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(title="asset-workbench", redirect_slashes=False)
     app.middleware("http")(_collapse_leading_slashes)
+    app.middleware("http")(_local_only)  # added last, so it runs first
     app.state.registry = registry
     app.state.gallery = gallery_service
     app.state.save_flow = save_flow
