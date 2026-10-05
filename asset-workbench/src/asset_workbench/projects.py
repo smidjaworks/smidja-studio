@@ -7,12 +7,11 @@ only remembers where they are, not their contents.
 
 from __future__ import annotations
 
-import json
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .jsonstore import write_atomic
+from .jsonstore import read_list, write_list
 
 
 def default_path() -> Path:
@@ -38,12 +37,7 @@ def make_entry(
 
 
 def load(path: Path) -> list[dict]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    if not isinstance(data, list):
-        return []
+    data = read_list(path)
     # A hand-edited entry missing its id or path cannot be opened or listed;
     # skip it here rather than let every reader trip over it as a KeyError.
     return [e for e in data if isinstance(e, dict) and _text(e, "id") and _text(e, "path")]
@@ -54,7 +48,7 @@ def _text(entry: dict, key: str) -> bool:
 
 
 def save(entries: list[dict], path: Path) -> None:
-    write_atomic(path, json.dumps(entries, indent=2))
+    write_list(path, entries)
 
 
 def touch(entry: dict) -> dict:

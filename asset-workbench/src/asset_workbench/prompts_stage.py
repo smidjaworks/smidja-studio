@@ -12,6 +12,8 @@ from pathlib import Path
 
 from prompt_forge import generate_variations
 
+from .jsonstore import write_atomic
+
 
 class PromptsStage:
     """One project's prompts: generated, edited, saved."""
@@ -109,7 +111,6 @@ class PromptsStage:
             "count": self.count,
             "prompts": self.prompts,
         }
-        self.folder.mkdir(parents=True, exist_ok=True)
         output = self.folder / "prompts.json"
-        output.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        write_atomic(output, json.dumps(manifest, indent=2))
         return output

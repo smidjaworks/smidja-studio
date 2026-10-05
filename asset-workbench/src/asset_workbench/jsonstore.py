@@ -1,4 +1,4 @@
-"""Atomic file writes shared by every persisted file the workbench owns.
+"""Reading and atomically writing the list files the workbench owns.
 
 The temp name is unique per write, so two writers racing on one file cannot
 trample each other's half-written temp; whichever ``os.replace`` lands last wins
@@ -7,6 +7,7 @@ whole. Lost updates between a read and a write are the caller's lock to prevent.
 
 from __future__ import annotations
 
+import json
 import os
 import time
 import uuid
@@ -35,3 +36,16 @@ def write_atomic(path: Path, text: str) -> None:
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
+
+
+def read_list(path: Path) -> list:
+    """The JSON list at ``path``; empty if it is missing, unreadable or not a list."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return data if isinstance(data, list) else []
+
+
+def write_list(path: Path, items: list) -> None:
+    write_atomic(path, json.dumps(items, indent=2))

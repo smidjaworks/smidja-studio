@@ -37,3 +37,10 @@ def test_the_removed_output_flag_is_refused_as_usage(tmp_path):
     )
     assert result.returncode == 2
     assert "unrecognized arguments" in result.stderr
+
+
+def test_an_unknown_stage_is_refused_as_usage(tmp_path):
+    result = run_cli(tmp_path, "--stage", "nowhere")
+
+    assert result.returncode == 2
+    assert "invalid choice" in result.stderr
