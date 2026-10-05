@@ -9,6 +9,10 @@ import { html } from "./html.js";
 import { clock } from "./progress.js";
 import * as api from "./api.js";
 
+// Shown when the server has stopped answering the progress poll, so a frozen bar
+// is not mistaken for a slow render.
+const LOST = "Lost contact with the workbench…";
+
 // ---- shared ----------------------------------------------------------------
 
 function Segments({ states, label, now, max }) {
@@ -44,7 +48,7 @@ export function PromptsJob({ job, count, onStop }) {
   return html`<div class="job">
     <div class="job-head">
       <${Spinner} />
-      <span class="job-title">${job.cancelling ? "Stopping…" : "Writing prompts"}</span>
+      <span class="job-title">${job.stalled ? LOST : job.cancelling ? "Stopping…" : "Writing prompts"}</span>
       <span class="grow"></span>
       <span class="mono">${clock(job.elapsed_ms)}</span>
       <button class="btn tonal" disabled=${job.cancelling} onClick=${onStop}>stop</button>
@@ -142,7 +146,7 @@ export function RenderJob({ job, prompts, onStop }) {
   return html`<div class="job">
     <div class="job-head">
       <${Spinner} />
-      <span class="job-title">${job.cancelling ? "Stopping after this image…" : `Rendering ${items.length || job.total || ""} images`}</span>
+      <span class="job-title">${job.stalled ? LOST : job.cancelling ? "Stopping after this image…" : `Rendering ${items.length || job.total || ""} images`}</span>
       <span class="grow"></span>
       <button class="btn tonal" disabled=${job.cancelling} onClick=${onStop}>stop after this image</button>
     </div>
