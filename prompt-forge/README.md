@@ -69,6 +69,7 @@ See [examples/README.md](examples/README.md) for a full worked run and its outpu
 | `--idea`         | a rough idea to build an anchor from first (or `@path`)           |
 | `-n`, `--count`  | how many variation prompts to produce (default: 8)                |
 | `--axis`         | prioritise a variation axis; repeatable                           |
+| `--rules`        | rules for the writer: length, style, things to leave out (or `@path`) |
 | `--target-model` | formatting rules to follow: `qwen` (default) or `h3`              |
 | `--model`        | the model name the endpoint serves (required unless `--dry-run`)  |
 | `--base-url`     | OpenAI-compatible endpoint (default: `http://127.0.0.1:11434/v1`) |
@@ -92,7 +93,7 @@ settings, and one entry per prompt:
   "source": { "anchor": "a 2D pixel art sprite of a deer...", "idea": null },
   "settings": {
     "model": "qwen2.5:14b", "base_url": "http://127.0.0.1:11434/v1",
-    "temperature": 0.9, "count": 8, "axes": [], "target_model": "qwen"
+    "temperature": 0.9, "count": 8, "axes": [], "target_model": "qwen", "rules": null
   },
   "generated_at": "2026-09-30T00:00:00+00:00",
   "count": 8,
@@ -121,6 +122,8 @@ write_prompts(manifest, "prompts/deer.json")
 `Client` also takes `timeout` (seconds) and `max_retries`; left out, the OpenAI
 SDK's own defaults apply (a long timeout, two retries), which is right for a
 real generation and too patient for a quick reachability check.
+
+`generate_variations` takes `rules=` too, the same free text as `--rules`.
 
 To watch a run, pass `on_partial`, `on_phase` or `should_stop` to `generate_variations`.
 `Client.stream(messages)` yields the reply as it arrives, so `on_partial(done, writing)`

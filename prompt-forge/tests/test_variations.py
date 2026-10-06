@@ -45,6 +45,22 @@ def test_a_real_run_calls_the_client_and_records_the_prompts():
     assert "a deer with antlers" in client.seen[1]["content"]
 
 
+def test_the_rules_reach_the_model_and_are_recorded_in_the_settings():
+    client = FakeClient(REPLY)
+    manifest = generate_variations(
+        anchor="a deer", count=2, rules="  no wings  ", model="stub", client=client
+    )
+
+    assert "no wings" in client.seen[1]["content"]
+    assert manifest["settings"]["rules"] == "no wings"
+
+
+def test_a_dry_run_reports_the_rules_it_would_send():
+    manifest = generate_variations(anchor="a deer", rules="no wings", dry_run=True)
+
+    assert manifest["planned_request"]["rules"] == "no wings"
+
+
 def test_a_dry_run_describes_the_request_and_calls_no_client():
     manifest = generate_variations(
         anchor="a deer",

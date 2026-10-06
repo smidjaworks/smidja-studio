@@ -19,6 +19,7 @@ class GenerateBody(BaseModel):
     count: int = 8
     target_model: str | None = None
     axes: list[str] = []
+    rules: str | None = None
     temperature: float = 0.9
 
     @model_validator(mode="after")
@@ -75,6 +76,7 @@ def generate(
             count=body.count,
             target_model=body.target_model or defaults["target_model"],
             axes=body.axes,
+            rules=body.rules,
             model=defaults["model"],
             base_url=defaults["base_url"],
             temperature=body.temperature,

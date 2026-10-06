@@ -52,9 +52,29 @@ dry run: nothing written
 video+audio format, so every variation would come back as an H3 document rather
 than a one-line image prompt. The count flows through to the request.
 
-## 3. The real thing
+## 3. Steer the writer with rules
 
-Uncomment step 3 in the runner and point it at a model you have running:
+```powershell
+uv run forge-prompts "@examples/input/anchor.txt" --rules "no wings, under 40 words" --dry-run
+```
+
+```
+would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10366 chars of system prompt)
+rules: no wings, under 40 words
+dry run: nothing written
+```
+
+`--rules` is plain words for the writer: how long a prompt may run, what style to
+keep, what to leave out. It goes in the user message, below the anchor, where it
+overrides the built-in defaults. A thing a rule excludes is left out of the prompt
+rather than written as a negation, since "no wings" tends to put wings in the
+picture. The summary echoes the rules so a run says what steered it, and they are
+recorded under `settings.rules` in the written file. Like the anchor, `--rules`
+accepts `@path`.
+
+## 4. The real thing
+
+Uncomment step 4 in the runner and point it at a model you have running:
 
 ```powershell
 uv run forge-prompts "@examples/input/anchor.txt" --model qwen2.5:14b -o examples/out/deer.json --force

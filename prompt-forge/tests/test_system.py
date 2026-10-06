@@ -42,6 +42,20 @@ def test_build_messages_carries_a_rough_idea_and_axis_hints():
     assert "element, spirit and myth" in user
 
 
+def test_build_messages_puts_the_rules_in_the_user_turn_and_says_not_to_negate():
+    messages = build_messages(anchor="a deer", rules="no wings, under 40 words")
+
+    user = messages[1]["content"]
+    assert "no wings, under 40 words" in user
+    assert "never write it as a negation" in user
+
+
+def test_build_messages_leaves_the_rules_section_out_when_the_rules_are_blank():
+    for blank in (None, "", "   "):
+        user = build_messages(anchor="a deer", rules=blank)[1]["content"]
+        assert "Rules from the user" not in user
+
+
 def test_build_messages_needs_an_anchor_or_an_idea():
     with pytest.raises(ValueError, match="anchor"):
         build_messages()

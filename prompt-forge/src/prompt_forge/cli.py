@@ -30,6 +30,11 @@ input
   Give an anchor prompt to vary, or --idea for a rough idea to build an anchor
   from first. Either one accepts @path to read the text from a file.
 
+rules
+  --rules steers the writer in plain words: how long a prompt may run, what style to
+  keep, what to leave out. A thing it excludes is left out of the prompt, not
+  written as a negation. Accepts @path.
+
 dry run
   --dry-run assembles the request and reports what it would send -- the model,
   the message sizes, a preview -- without calling the model or writing anything.
@@ -38,6 +43,7 @@ examples
   forge-prompts "a 2D pixel art sprite of a deer, side view, flat white background"
   forge-prompts "@idea.txt" -n 12 --model qwen2.5:14b
   forge-prompts "a knight" --idea "a knight" --target-model h3 --dry-run
+  forge-prompts "a 2D pixel art sprite of a deer" --rules "no wings, under 40 words"
   forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json
 """
 
@@ -87,6 +93,11 @@ def _add_variation_arguments(parser: argparse.ArgumentParser) -> None:
         default=[],
         metavar="AXIS",
         help="prioritise a variation axis (repeatable), e.g. --axis element",
+    )
+    parser.add_argument(
+        "--rules",
+        help="extra rules for the writer: length, style, things to leave out "
+        "(or @path)",
     )
     parser.add_argument(
         "--target-model",
@@ -155,6 +166,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         anchor = _read_arg(args.anchor)
         idea = _read_arg(args.idea)
+        rules = _read_arg(args.rules)
     except OSError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -183,6 +195,7 @@ def main(argv: list[str] | None = None) -> int:
             count=args.count,
             target_model=args.target_model,
             axes=tuple(args.axes),
+            rules=rules,
             model=args.model,
             base_url=args.base_url,
             temperature=args.temperature,
@@ -232,6 +245,8 @@ def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
             f"({planned['system_chars']} chars of system prompt)",
             file=sys.stderr,
         )
+        if settings.get("rules"):
+            print(f"rules: {settings['rules']}", file=sys.stderr)
         print("dry run: nothing written", file=sys.stderr)
         return
 

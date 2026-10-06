@@ -34,7 +34,14 @@ class PromptsStage:
             return
         if isinstance(data, dict) and isinstance(data.get("prompts"), list):
             self.prompts = [self._clean(index, p) for index, p in enumerate(data["prompts"])]
-            self.request = data.get("settings", {})
+            # The anchor lives under ``source`` in the file; the page wants it
+            # beside the settings it was generated with.
+            source = data.get("source") if isinstance(data.get("source"), dict) else {}
+            self.request = {
+                **data.get("settings", {}),
+                "anchor": source.get("anchor"),
+                "idea": source.get("idea"),
+            }
 
     @staticmethod
     def _clean(index: int, item: dict) -> dict:
@@ -58,6 +65,7 @@ class PromptsStage:
         count: int,
         target_model: str,
         axes: list[str],
+        rules: str | None = None,
         model: str,
         base_url: str,
         temperature: float,
@@ -76,6 +84,7 @@ class PromptsStage:
             count=count,
             target_model=target_model,
             axes=tuple(axes),
+            rules=rules,
             model=model,
             base_url=base_url,
             temperature=temperature,
@@ -85,7 +94,7 @@ class PromptsStage:
             should_stop=should_stop,
         )
         self.prompts = [self._clean(i, p) for i, p in enumerate(manifest["prompts"])]
-        self.request = manifest["settings"]
+        self.request = {**manifest["settings"], "anchor": anchor, "idea": idea}
         if manifest.get("incomplete"):
             return {**self.payload(), "incomplete": manifest["incomplete"]}
         return self.payload()
@@ -107,7 +116,7 @@ class PromptsStage:
                 "anchor": self.request.get("anchor"),
                 "idea": self.request.get("idea"),
             },
-            "settings": self.request,
+            "settings": {k: v for k, v in self.request.items() if k not in ("anchor", "idea")},
             "count": self.count,
             "prompts": self.prompts,
         }
