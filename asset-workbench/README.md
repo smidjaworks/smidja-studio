@@ -135,7 +135,10 @@ Kept images are copied into the library folder and indexed in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
 A collapsible **activity rail** on the right lists those recent events newest
-first; each row jumps back to the stage that produced it. Toggle it from the
+first; each row jumps back to the stage that produced it, except a render row,
+which opens that batch's images (the event records their ids). The images are
+held in memory only, so after a restart an old render row says they are gone.
+Toggle it from the
 clock in the title bar; the choice is remembered.
 
 ## As a library

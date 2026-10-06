@@ -97,10 +97,12 @@ class GenerateStage:
         images_per_prompt, node_map_overrides, overrides, on_progress, on_event, should_stop,
     ) -> dict:
         graph = load_workflow(workflow_path)
+        run_ids: list[str] = []
 
         def hold(event: dict) -> None:
             if event["event"] == "done":
                 ids = [self._hold(image) for image in event["images"]]
+                run_ids.extend(ids)
                 event = {**event, "image_ids": ids}
             if on_event is not None:
                 on_event(event)
@@ -129,6 +131,8 @@ class GenerateStage:
             "skipped": self._skipped,
             "failed": manifest.get("failures", []),
             "stopped": bool(manifest.get("stopped")),
+            # Just this run's images, so the activity log can point back at them.
+            "run_image_ids": run_ids,
         }
 
     def _hold(self, image: dict) -> str:

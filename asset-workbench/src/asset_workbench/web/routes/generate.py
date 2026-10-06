@@ -156,7 +156,11 @@ def queue(
             should_stop=job.should_stop,
         )
         studio.events.record(
-            "rendered", count=result["count"] - before, seed=body.seed, workflow=body.workflow
+            "rendered",
+            count=result["count"] - before,
+            seed=body.seed,
+            workflow=body.workflow,
+            image_ids=result["run_image_ids"],
         )
         return result
     finally:

@@ -8,6 +8,7 @@
 import { useEffect, useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
 import * as api from "./api.js";
+import { BatchView } from "./batchview.js";
 import { IconArrowRight, IconCheck, IconClock, IconImage, IconPencil } from "./icons.js";
 
 // A relative "how long ago", kept short the way the stepper keeps its labels.
@@ -54,6 +55,14 @@ function shapeOf(event) {
 
 export function ActivityRail({ version, collapsed, onToggle, onJump }) {
   const [events, setEvents] = useState([]);
+  const [open, setOpen] = useState(null);
+
+  // A render row that recorded its images opens them; every other row (and
+  // renders logged before ids were kept) jumps back to the stage as before.
+  const activate = (event, shape) => {
+    if (event.kind === "rendered" && Array.isArray(event.image_ids)) setOpen(event);
+    else if (shape.stage) onJump(shape.stage);
+  };
 
   useEffect(() => {
     api.events().then((data) => setEvents(data.events)).catch(() => {});
@@ -75,7 +84,7 @@ export function ActivityRail({ version, collapsed, onToggle, onJump }) {
             const shape = shapeOf(event);
             const Icon = shape.icon;
             return html`<button class="hi" key=${i} title=${shape.stage ? "jump to " + shape.stage : ""}
-              disabled=${!shape.stage} onClick=${() => shape.stage && onJump(shape.stage)}>
+              disabled=${!shape.stage} onClick=${() => activate(event, shape)}>
               <span class=${"hi-ic" + (shape.tint ? " " + shape.tint : "")}><${Icon} size=${15} /></span>
               <span class="hi-body">
                 <span class="hi-label">${shape.label}</span>
@@ -89,5 +98,6 @@ export function ActivityRail({ version, collapsed, onToggle, onJump }) {
       <${IconClock} size=${13} />
       <span>this session · kept items live in the library</span>
     </div>
+    ${open && html`<${BatchView} event=${open} onClose=${() => setOpen(null)} />`}
   </aside>`;
 }
