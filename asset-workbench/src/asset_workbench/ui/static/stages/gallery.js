@@ -6,7 +6,8 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import { useBanner } from "../banner.js";
-import { IconCheck, IconTrash } from "../icons.js";
+import { IconCheck, IconExpand, IconTrash } from "../icons.js";
+import { Lightbox } from "../lightbox.js";
 import * as api from "../api.js";
 
 export function GalleryStage({ onChanged }) {
@@ -14,6 +15,7 @@ export function GalleryStage({ onChanged }) {
   const [images, setImages] = useState([]);
   const [kept, setKept] = useState(() => new Set());
   const [library, setLibrary] = useState([]);
+  const [open, setOpen] = useState(null); // {from: "renders" | "library", at: index}
 
   const loadLibrary = () =>
     api.library.list().then((d) => setLibrary(d.entries)).catch(() => {});
@@ -82,6 +84,9 @@ export function GalleryStage({ onChanged }) {
                     <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
                   </div>
                   <div class="cap"><span class="name">seed ${img.seed}</span>
+                    <button class="btn text small" aria-label="enlarge and show details"
+                      onClick=${(e) => { e.stopPropagation(); setOpen({ from: "renders", at: images.indexOf(img) }); }}>
+                      <${IconExpand} size=${13} /> details</button>
                     <span class="kept-mark">
                       ${kept.has(img.id) ? html`<${IconCheck} size=${13} /> kept` : "keep"}</span></div>
                 </div>`
@@ -102,12 +107,22 @@ export function GalleryStage({ onChanged }) {
                   <img loading="lazy" src=${api.library.thumbUrl(entry.id, 320)} alt=${entry.prompt} />
                 </div>
                 <div class="cap"><span class="name">${entry.project || ""}</span>
+                  <button class="btn text small" aria-label="enlarge and show details"
+                    onClick=${() => setOpen({ from: "library", at: library.indexOf(entry) })}>
+                    <${IconExpand} size=${13} /> details</button>
                   <button class="btn text small" onClick=${() => remove(entry.id)}>
                     <${IconTrash} size=${13} /> remove</button></div>
               </div>`
             )}
           </div>
         </div>`}
+      ${open && html`<${Lightbox}
+        items=${open.from === "renders"
+          ? images.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }))
+          : library.map((e) => ({ ...e, src: api.library.imageUrl(e.id) }))}
+        index=${open.at} onIndex=${(at) => setOpen({ ...open, at })} onClose=${() => setOpen(null)}
+        onKeep=${open.from === "renders" ? (img) => toggle(img.id) : undefined}
+        kept=${open.from === "renders" && images[open.at] && kept.has(images[open.at].id)} />`}
     </div>
   `;
 }

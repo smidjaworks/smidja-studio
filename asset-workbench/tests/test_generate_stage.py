@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from conftest import WORKFLOW, FakeComfyClient
 
@@ -30,6 +31,99 @@ def test_queue_renders_each_prompt_and_holds_the_images(tmp_path):
     for image in stage.images:
         assert image["file"]  # a saved path
     assert stage.images[0]["prompt"] == "a red fox"
+
+
+def _queue(stage, tmp_path, **kwargs):
+    return stage.queue(
+        FakeComfyClient(),
+        workflow_path=_workflow_file(tmp_path),
+        prompts=["a red fox"],
+        size=None,
+        seed=0,
+        seed_strategy="increment",
+        seed_scope="image",
+        images_per_prompt=1,
+        node_map_overrides=None,
+        **kwargs,
+    )
+
+
+def test_held_images_carry_the_workflows_own_values_when_nothing_is_overridden(tmp_path):
+    stage = GenerateStage(tmp_path / "project")
+    _queue(stage, tmp_path)
+
+    params = stage.images[0]["params"]
+    assert params["workflow"] == "flux.json"
+    assert params["steps"] == 20
+    assert params["cfg"] == 7.0
+    assert params["sampler"] == "euler"
+    assert params["scheduler"] == "normal"
+    assert params["denoise"] == 1.0
+    assert params["negative"] == "bad"
+
+
+def test_held_images_carry_the_overrides_the_batch_was_rendered_with(tmp_path):
+    stage = GenerateStage(tmp_path / "project")
+    _queue(stage, tmp_path, overrides={"3": {"steps": 33, "sampler_name": "dpmpp_2m"}, "7": {"text": "blurry"}})
+
+    params = stage.images[0]["params"]
+    assert params["steps"] == 33
+    assert params["sampler"] == "dpmpp_2m"
+    assert params["negative"] == "blurry"
+    assert params["cfg"] == 7.0  # untouched knobs keep the workflow's value
+
+
+def test_held_images_are_written_to_an_index_with_project_relative_paths(tmp_path):
+    stage = GenerateStage(tmp_path / "project")
+    _queue(stage, tmp_path)
+
+    indexed = json.loads((tmp_path / "project" / "renders" / "images.json").read_text(encoding="utf-8"))
+    assert len(indexed) == 1
+    assert indexed[0]["id"] == stage.images[0]["id"]
+    assert indexed[0]["params"]["steps"] == 20
+    assert indexed[0]["file"].startswith("renders/run-")  # relative, so the folder can move
+
+
+def test_a_new_stage_on_the_same_folder_restores_the_images_with_their_ids_and_params(tmp_path):
+    first = GenerateStage(tmp_path / "project")
+    _queue(first, tmp_path, overrides={"3": {"steps": 33}})
+
+    again = GenerateStage(tmp_path / "project")
+
+    assert [i["id"] for i in again.images] == [i["id"] for i in first.images]
+    assert again.images[0]["params"]["steps"] == 33
+    assert again.images[0]["file"] == first.images[0]["file"]  # absolute again, for the routes
+
+
+def test_each_run_renders_into_its_own_folder_so_the_last_run_is_not_overwritten(tmp_path):
+    stage = GenerateStage(tmp_path / "project")
+    _queue(stage, tmp_path)
+    _queue(stage, tmp_path)
+
+    first, second = (Path(i["file"]) for i in stage.images)
+    assert first.parent != second.parent
+    assert first.is_file() and second.is_file()
+
+
+def test_an_indexed_image_whose_file_is_gone_is_skipped_on_load_but_stays_in_the_index(tmp_path):
+    first = GenerateStage(tmp_path / "project")
+    _queue(first, tmp_path)
+    Path(first.images[0]["file"]).unlink()
+
+    again = GenerateStage(tmp_path / "project")
+
+    assert again.images == []
+    assert len(json.loads(again.index_path.read_text(encoding="utf-8"))) == 1
+
+
+def test_the_index_keeps_only_the_newest_images(tmp_path, monkeypatch):
+    monkeypatch.setattr("asset_workbench.generate_stage.MAX_IMAGES", 2)
+    stage = GenerateStage(tmp_path / "project")
+    for _ in range(3):
+        _queue(stage, tmp_path)
+
+    assert len(stage.images) == 2
+    assert len(json.loads(stage.index_path.read_text(encoding="utf-8"))) == 2
 
 
 def test_preview_map_reports_the_detected_nodes(tmp_path):

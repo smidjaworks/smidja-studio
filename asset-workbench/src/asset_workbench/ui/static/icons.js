@@ -170,3 +170,10 @@ export function IconChevronDown({ size = 18 }) {
 export function IconMinus({ size = 18 }) {
   return html`<${Icon} size=${size}><path d="M5 12h14" /><//>`;
 }
+
+// Lucide "maximize-2".
+export function IconExpand({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M15 3h6v6" /><path d="m21 3-7 7" /><path d="m3 21 7-7" /><path d="M9 21H3v-6" />
+  <//>`;
+}

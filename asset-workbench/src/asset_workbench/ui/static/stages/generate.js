@@ -7,6 +7,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import { useJob, useProgress } from "../progress.js";
 import { RenderJob } from "../jobpanel.js";
+import { Lightbox } from "../lightbox.js";
 import { useBanner } from "../banner.js";
 import { Combo, NumberField, Select, Switch, TextField } from "../components.js";
 import { IconArrowRight, IconFilm, IconImage, IconMusic } from "../icons.js";
@@ -38,6 +39,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [scope, setScope] = useState("image");
   const [perPrompt, setPerPrompt] = useState(1);
   const [images, setImages] = useState([]);
+  const [openAt, setOpenAt] = useState(null);
   const [busy, setBusy] = useState(false);
   // The "edit optional parameters" panel: the fields come from the loaded
   // workflow (and ComfyUI's node info), so they are specific to the pipeline.
@@ -253,7 +255,10 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         <div class="stage-body">
           <div class="gallery-grid">
             ${images.map(
-              (img) => html`<div class="gallery-tile static" key=${img.id}>
+              (img, i) => html`<div class="gallery-tile static lbx-open" key=${img.id}
+                role="button" tabindex="0" aria-label=${"enlarge image " + (i + 1)}
+                onClick=${() => setOpenAt(i)}
+                onKeyDown=${(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpenAt(i))}>
                 <div class="thumb">
                   <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
                 </div>
@@ -262,6 +267,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
             )}
           </div>
         </div>`}
+      ${openAt != null && html`<${Lightbox}
+        items=${images.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }))}
+        index=${openAt} onIndex=${setOpenAt} onClose=${() => setOpenAt(null)} />`}
     </div>
   `;
 }
