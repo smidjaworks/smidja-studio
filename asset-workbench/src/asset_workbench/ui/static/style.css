@@ -559,13 +559,14 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 
 /* The activity rail: a timeline of the project's recent events, to the right of
    the stage. A sibling column, not an overlay, so it shares the stage's height;
-   it collapses to a thin strip of glyphs. One accent only: info for the rows
-   it can jump to, the shared green tick for a kept mark. */
+   it collapses to a thin strip of glyphs. One accent only: info for the live job
+   and the rows it can jump to, the shared green tick for a kept mark. */
 .rail {
-  flex: none; width: 280px; display: flex; flex-direction: column;
+  flex: none; width: 340px; display: flex; flex-direction: column;
   border-left: 1px solid var(--border-subtle); background: var(--bg-bar);
   transition: width .18s ease;
 }
+.rail .mono { font-family: var(--font-mono); }
 .rail-head {
   flex: none; display: flex; align-items: center; gap: 8px; height: 44px;
   padding: 0 8px 0 16px; border-bottom: 1px solid var(--border-subtle);
@@ -574,54 +575,151 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
   color: var(--text-secondary); white-space: nowrap;
 }
+.rail-count { font-size: 10.5px; padding: 0 6px; border-radius: 8px; background: var(--bg-panel-raised); color: var(--text-secondary); }
 .rail-chev svg { transition: transform .18s ease; }
 .rail.collapsed .rail-chev svg { transform: scaleX(-1); }
-.rail-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
-.rail-empty { flex: 1; padding: 24px 16px; color: var(--text-tertiary); font-size: 12px; }
-.hi {
-  display: grid; grid-template-columns: 22px 1fr auto; align-items: start; gap: 10px;
-  width: 100%; text-align: left; padding: 9px 10px; border: none; background: none; cursor: pointer;
-  border-radius: var(--radius-sm); border-left: 2px solid transparent; color: var(--text-body); font: inherit;
-  transition: background .15s;
+.rail-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 0 8px; }
+.rail-empty {
+  flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  gap: 10px; padding: 24px; color: var(--text-tertiary); font-size: 12px; line-height: 1.5;
 }
-.hi:hover:not(:disabled) { background: var(--bg-panel-raised); }
-.hi:disabled { cursor: default; }
-.hi:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
-.hi-ic { color: var(--text-tertiary); margin-top: 1px; display: inline-flex; }
-.hi-ic.ok { color: var(--accent-ok); }
-.hi-body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.hi-label { font-size: 12.5px; color: var(--text-primary); }
-.hi-meta { font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hi-time { font-size: 10.5px; color: var(--text-faint); white-space: nowrap; margin-top: 2px;
-  font-family: var(--font-mono); }
+.rail-empty-title { font-size: 12.5px; color: var(--text-body); }
 .rail-foot {
   flex: none; display: flex; align-items: center; gap: 6px; padding: 10px 14px;
   border-top: 1px solid var(--border-subtle); color: var(--text-tertiary); font-size: 11px;
 }
 
-/* Collapsed: a thin strip of just the verb glyphs. */
-.rail.collapsed { width: 52px; }
+/* The counters are the filter. */
+.rl-filter {
+  flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  padding: 10px 12px; border-bottom: 1px solid var(--border-subtle);
+}
+.rl-count {
+  display: flex; flex-direction: column; align-items: center; padding: 5px 0; cursor: pointer;
+  border: 1px solid var(--border-subtle); background: var(--bg-panel); border-radius: var(--radius-sm);
+  font: inherit; color: var(--text-secondary); font-size: 10.5px;
+}
+.rl-count .mono { font-size: 14px; color: var(--text-body); line-height: 1.3; }
+.rl-count .mono.ok { color: var(--accent-ok); }
+.rl-count:hover { background: var(--bg-panel-raised); }
+.rl-count.on { border-color: var(--accent-info); background: var(--accent-info-bg); }
+.rl-count:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+
+/* A job running now, pinned above the history. */
+.rl-live {
+  flex: none; margin: 12px 12px 4px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+  background: var(--accent-info-bg); border: 1px solid var(--accent-info); border-radius: var(--radius-md);
+}
+.rl-live-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.rl-live-title { color: var(--text-primary); }
+.rl-live-time { font-size: 10.5px; color: var(--text-secondary); }
+.rl-stop {
+  width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  border: 1px solid var(--accent-info); background: none; border-radius: var(--radius-sm); color: var(--text-primary);
+}
+.rl-stop:disabled { opacity: .45; cursor: default; }
+.rl-stop:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.rl-bar { height: 4px; border-radius: 2px; background: var(--bg-panel-raised); overflow: hidden; }
+.rl-bar span { display: block; height: 100%; background: var(--accent-info); transition: width .2s ease; }
+.rl-bar span.indeterminate { width: 30%; animation: slide 1.1s infinite ease-in-out; }
+.rl-live-item { font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* History: a day heading, then rows hung off a vertical line. */
+.rl-day { display: flex; align-items: center; gap: 8px; padding: 10px 16px 8px;
+  font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--text-tertiary); }
+.rl-rule { flex: 1; height: 1px; background: var(--border-subtle); }
+.rl { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 0 14px 12px; }
+.rl::before { content: ""; position: absolute; left: 25px; top: 26px; bottom: -2px; width: 1px; background: var(--border-strong); }
+.rl.last::before { display: none; }
+.rl-node {
+  position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%; display: inline-flex;
+  align-items: center; justify-content: center; color: var(--text-secondary);
+  background: var(--bg-panel-raised); border: 1px solid var(--border-strong);
+}
+.rl-node.ok { color: var(--accent-ok); background: var(--accent-ok-bg); border-color: var(--accent-ok-bg); }
+.rl-card {
+  min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 10px;
+  background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  transition: background .15s, border-color .15s;
+}
+.rl-card:hover, .rl-card:focus-within { background: var(--bg-panel-raised); border-color: var(--border-input); }
+.rl-top { display: flex; align-items: center; gap: 6px; }
+.rl-main {
+  flex: 1; min-width: 0; text-align: left; padding: 0; border: none; background: none; cursor: pointer;
+  font: inherit; color: var(--text-primary); border-radius: 4px;
+}
+.rl-main:disabled { cursor: default; }
+.rl-main:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.rl-label { font-size: 12.5px; }
+.rl-time { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
+.rl-chev {
+  width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  border: none; background: none; border-radius: var(--radius-sm); color: var(--text-secondary);
+}
+.rl-chev svg { transition: transform .15s; }
+.rl-chev.open svg { transform: rotate(180deg); }
+.rl-chev:hover { background: var(--bg-panel-hover); }
+.rl-chev:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.rl-thumbs { display: flex; gap: 5px; }
+.rl-thumb { width: 34px; height: 34px; border-radius: 5px; object-fit: cover; background: var(--bg-panel-raised); flex: none; }
+.rl-thumb.more {
+  display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px;
+  color: var(--text-secondary); border: 1px solid var(--border-strong);
+}
+.rl-quote {
+  font-size: 11px; line-height: 1.45; color: var(--text-secondary);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.rl-kv { display: grid; grid-template-columns: 70px minmax(0, 1fr); row-gap: 3px; font-size: 11px; }
+.rl-kv span:nth-child(odd) { color: var(--text-tertiary); }
+.rl-kv span:nth-child(even) { color: var(--text-body); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; }
+.rl-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rl-chip {
+  font-size: 10.5px; padding: 1px 7px; border-radius: 9px; white-space: nowrap; max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; color: var(--text-secondary);
+  background: var(--bg-panel-raised); border: 1px solid var(--border-strong);
+}
+.rl-open {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: none; cursor: pointer;
+  font: inherit; font-size: 11.5px; color: var(--accent-info); border-radius: 4px;
+}
+.rl-open:hover { text-decoration: underline; }
+.rl-open:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+
+/* Collapsed: a thin strip of just the verb glyphs, the live job as a pulsing dot. */
+.rail-list.strip { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0; }
+.rl-glyph {
+  position: relative; width: 30px; height: 30px; border-radius: 50%; border: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-secondary); background: var(--bg-panel-raised);
+}
+.rl-glyph:hover:not(:disabled) { background: var(--bg-panel-hover); }
+.rl-glyph:disabled { cursor: default; }
+.rl-glyph.ok { color: var(--accent-ok); background: var(--accent-ok-bg); }
+.rl-glyph.live { background: var(--accent-info-bg); }
+.rl-glyph:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.rl-glyph .jdot { background: var(--accent-info); animation: jpulse 1.2s infinite; }
+.rl-badge {
+  position: absolute; right: -4px; top: -4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-info); color: #fff; font-size: 9.5px;
+}
+.rail.collapsed { width: 56px; }
 .rail.collapsed .rail-title,
-.rail.collapsed .hi-body,
-.rail.collapsed .hi-time,
-.rail.collapsed .rail-empty,
-.rail.collapsed .rail-foot span { display: none; }
+.rail.collapsed .rail-count { display: none; }
 .rail.collapsed .rail-head { padding: 0; justify-content: center; }
-.rail.collapsed .hi { grid-template-columns: 1fr; justify-items: center; padding: 10px 0; border-left: none; }
-.rail.collapsed .rail-foot { justify-content: center; padding: 10px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rl-glyph .jdot, .rl-bar span.indeterminate { animation: none; }
+}
 
 /* Narrow: the rail slides in over the stage instead of squeezing it. */
 @media (max-width: 760px) {
-  .rail { position: absolute; top: 0; right: 0; bottom: 0; width: min(280px, 85%);
+  .rail { position: absolute; top: 0; right: 0; bottom: 0; width: min(340px, 90%);
     box-shadow: var(--shadow-snackbar); z-index: 20; }
-  .rail.collapsed { width: min(280px, 85%); transform: translateX(100%); box-shadow: none; border-left: none; }
-  .rail.collapsed .rail-title, .rail.collapsed .hi-body, .rail.collapsed .hi-time,
-  .rail.collapsed .rail-empty, .rail.collapsed .rail-foot span { display: revert; }
+  .rail.collapsed { width: min(340px, 90%); transform: translateX(100%); box-shadow: none; border-left: none; }
+  .rail.collapsed .rail-title, .rail.collapsed .rail-count { display: revert; }
   .rail.collapsed .rail-head { padding: 0 8px 0 16px; justify-content: flex-start; }
-  .rail.collapsed .hi { grid-template-columns: 22px 1fr auto; justify-items: start; padding: 9px 10px;
-    border-left: 2px solid transparent; }
-  .rail.collapsed .rail-foot { justify-content: flex-start; padding: 10px 14px; }
 }
 
 /* Select, combo box and number input (components.js). They wear the same box as

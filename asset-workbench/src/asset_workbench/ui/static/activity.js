@@ -2,14 +2,21 @@
 
 // The activity rail: a timeline of what this project has done -- prompts
 // saved, batches rendered, images kept -- read from the server's per-project
-// events.json. Each row is a verb, not a thumbnail, and clicking one jumps
-// back to the stage that produced it. The rail collapses to a glyph strip.
+// events.json, grouped by day. A job that is running now is pinned above the
+// history, the counters double as the filter, a render row shows thumbnails
+// and expands to its parameters, and a click jumps back to the stage that
+// produced it. The rail collapses to a strip of glyphs.
 
-import { useEffect, useState } from "./vendor/hooks.module.js";
+import { useEffect, useMemo, useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
 import * as api from "./api.js";
 import { BatchView } from "./batchview.js";
-import { IconArrowRight, IconCheck, IconClock, IconImage, IconPencil } from "./icons.js";
+import { clock, useLiveJob } from "./progress.js";
+import {
+  IconArrowRight, IconCheck, IconChevronDown, IconClock, IconImage, IconPencil,
+} from "./icons.js";
+
+const THUMBS = 4;
 
 // A relative "how long ago", kept short the way the stepper keeps its labels.
 function ago(iso) {
@@ -24,38 +31,142 @@ function ago(iso) {
   return `${Math.round(hours / 24)}d`;
 }
 
-// Each event kind decides its glyph, its one-line label, its mono detail, and
-// the stage a click returns to. The green tick is the shared "kept" mark.
+// Which day an event belongs to, for the group headings.
+function dayOf(iso) {
+  const then = new Date(iso);
+  if (Number.isNaN(then.getTime())) return "earlier";
+  const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((midnight(new Date()) - midnight(then)) / 86400000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  return then.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function clockTime(iso) {
+  const then = new Date(iso);
+  return Number.isNaN(then.getTime())
+    ? ""
+    : then.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+// Each event kind decides its glyph, its one-line label, its chips, and the stage
+// a click returns to. The green tick is the shared "kept" mark.
 const SHAPES = {
   prompts: (e) => ({
     icon: IconPencil,
     label: `wrote ${e.count} prompt${e.count === 1 ? "" : "s"}`,
-    meta: e.target || "",
+    chips: [e.target].filter(Boolean),
+    quote: e.snippet || "",
     stage: "prompts",
+    open: "open prompts",
   }),
   rendered: (e) => ({
     icon: IconImage,
     label: `rendered ${e.count}`,
-    meta: e.seed != null ? `seed ${e.seed}` : "",
+    chips: [e.seed != null ? `seed ${e.seed}` : null, e.workflow].filter(Boolean),
     stage: "generate",
+    open: Array.isArray(e.image_ids) ? "open images" : "",
   }),
   kept: (e) => ({
     icon: IconCheck,
     tint: "ok",
     label: `kept ${e.count} · saved`,
-    meta: "to library",
+    chips: ["to library"],
     stage: "gallery",
+    open: "open gallery",
   }),
 };
 
 function shapeOf(event) {
   const build = SHAPES[event.kind];
-  return build ? build(event) : { icon: IconClock, label: event.kind, meta: "", stage: null };
+  return build ? build(event) : { icon: IconClock, label: event.kind, chips: [], stage: null };
+}
+
+const FILTERS = [
+  { id: "all", label: "all" },
+  { id: "prompts", label: "prompts" },
+  { id: "rendered", label: "renders" },
+  { id: "kept", label: "kept" },
+];
+
+function LiveCard({ job, cancel }) {
+  const known = job.total != null && job.total > 0;
+  const percent = known ? Math.min(100, Math.round((100 * job.done) / job.total)) : 0;
+  const current = job.items.find((i) => i.status === "running" || i.status === "writing");
+  return html`<div class="rl-live" role="status">
+    <div class="rl-live-row">
+      <span class="jdot"></span>
+      <span class="rl-live-title">
+        ${job.label}${known && html` <span class="mono">${Math.min(job.done + 1, job.total)}</span> of <span class="mono">${job.total}</span>`}
+      </span>
+      <span class="grow"></span>
+      <span class="mono rl-live-time">${clock(job.elapsed_ms)}</span>
+      <button class="rl-stop" title="stop" aria-label=${"stop " + job.label}
+        disabled=${job.cancelling} onClick=${cancel}>
+        <svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor"><rect width="10" height="10" rx="1.5" /></svg>
+      </button>
+    </div>
+    <div class="rl-bar" role="progressbar" aria-label=${job.label} aria-valuemin="0" aria-valuemax="100"
+        aria-valuenow=${known ? percent : null}>
+      <span class=${known ? "" : "indeterminate"} style=${known ? `width: ${percent}%` : null}></span>
+    </div>
+    ${current && (current.label || current.prompt) &&
+      html`<div class="rl-live-item mono">${current.label || current.prompt}</div>`}
+  </div>`;
+}
+
+function Thumbs({ ids }) {
+  const [broken, setBroken] = useState(false);
+  if (broken || !ids || ids.length === 0) return null;
+  const more = ids.length - THUMBS;
+  return html`<div class="rl-thumbs">
+    ${ids.slice(0, THUMBS).map((id) => html`<img key=${id} class="rl-thumb" loading="lazy" alt=""
+      src=${api.generate.thumbUrl(id, 96)} onError=${() => setBroken(true)} />`)}
+    ${more > 0 && html`<span class="rl-thumb more mono">+${more}</span>`}
+  </div>`;
+}
+
+function Row({ event, last, expanded, onToggle, onActivate }) {
+  const shape = shapeOf(event);
+  const Icon = shape.icon;
+  const expandable = event.kind === "rendered";
+  return html`<div class=${"rl" + (last ? " last" : "")}>
+    <span class=${"rl-node" + (shape.tint ? " " + shape.tint : "")}><${Icon} size=${13} /></span>
+    <div class=${"rl-card" + (expanded ? " open" : "")}>
+      <div class="rl-top">
+        <button class="rl-main" disabled=${!shape.stage}
+          title=${shape.stage ? "jump to " + shape.stage : ""} onClick=${() => onActivate(event, shape)}>
+          <span class="rl-label">${shape.label}</span>
+        </button>
+        <span class="rl-time mono" title=${event.at}>${ago(event.at)}</span>
+        ${expandable && html`<button class=${"rl-chev" + (expanded ? " open" : "")}
+          aria-expanded=${expanded} aria-label=${expanded ? "hide details" : "show details"}
+          onClick=${onToggle}><${IconChevronDown} size=${13} /></button>`}
+      </div>
+      ${event.kind === "rendered" && html`<${Thumbs} ids=${event.image_ids} />`}
+      ${shape.quote && html`<div class="rl-quote mono">${shape.quote}</div>`}
+      ${expanded && html`<div class="rl-kv">
+        <span>workflow</span><span>${event.workflow || "—"}</span>
+        <span>seed</span><span>${event.seed != null ? event.seed : "—"}</span>
+        <span>images</span><span>${event.count}</span>
+        <span>finished</span><span>${clockTime(event.at)}</span>
+      </div>`}
+      ${(shape.chips.length > 0 || shape.open) && html`<div class="rl-foot">
+        ${shape.chips.map((chip) => html`<span class="rl-chip mono" key=${chip}>${chip}</span>`)}
+        <span class="grow"></span>
+        ${shape.open && html`<button class="rl-open" onClick=${() => onActivate(event, shape)}>
+          ${shape.open} <${IconArrowRight} size=${11} /></button>`}
+      </div>`}
+    </div>
+  </div>`;
 }
 
 export function ActivityRail({ version, collapsed, onToggle, onJump }) {
   const [events, setEvents] = useState([]);
   const [open, setOpen] = useState(null);
+  const [filter, setFilter] = useState("all");
+  const [expanded, setExpanded] = useState(null);
+  const { job: live, cancel } = useLiveJob();
 
   // A render row that recorded its images opens them; every other row (and
   // renders logged before ids were kept) jumps back to the stage as before.
@@ -68,36 +179,77 @@ export function ActivityRail({ version, collapsed, onToggle, onJump }) {
     api.events().then((data) => setEvents(data.events)).catch(() => {});
   }, [version]);
 
+  const counts = useMemo(() => {
+    const tally = { all: events.length, prompts: 0, rendered: 0, kept: 0 };
+    for (const event of events) if (event.kind in tally) tally[event.kind] += 1;
+    return tally;
+  }, [events]);
+
+  // Events arrive newest first, so a group heading is just where the day changes.
+  const shown = events.filter((event) => filter === "all" || event.kind === filter);
+  const groups = [];
+  for (const event of shown) {
+    const day = dayOf(event.at);
+    if (!groups.length || groups[groups.length - 1].day !== day) groups.push({ day, events: [] });
+    groups[groups.length - 1].events.push(event);
+  }
+
   return html`<aside class=${"rail" + (collapsed ? " collapsed" : "")} aria-label="recent activity">
     <div class="rail-head">
       <span class="rail-title">activity</span>
+      ${events.length > 0 && html`<span class="rail-count mono">${events.length}</span>`}
       <span class="grow"></span>
       <button class="icon-btn rail-chev" title=${collapsed ? "expand activity" : "collapse activity"}
         aria-label=${collapsed ? "expand activity" : "collapse activity"} onClick=${onToggle}>
         <${IconArrowRight} size=${15} />
       </button>
     </div>
-    ${events.length === 0
-      ? html`<div class="rail-empty">nothing yet — your renders and saves show here</div>`
-      : html`<div class="rail-list">
+    ${collapsed
+      ? html`<div class="rail-list strip">
+          ${live && html`<button class="rl-glyph live" title=${live.label} aria-label=${live.label} onClick=${onToggle}>
+            <span class="jdot"></span>${live.total ? html`<span class="rl-badge mono">${live.done}</span>` : null}
+          </button>`}
           ${events.map((event, i) => {
             const shape = shapeOf(event);
             const Icon = shape.icon;
-            return html`<button class="hi" key=${i} title=${shape.stage ? "jump to " + shape.stage : ""}
-              disabled=${!shape.stage} onClick=${() => activate(event, shape)}>
-              <span class=${"hi-ic" + (shape.tint ? " " + shape.tint : "")}><${Icon} size=${15} /></span>
-              <span class="hi-body">
-                <span class="hi-label">${shape.label}</span>
-                ${shape.meta && html`<span class="hi-meta">${shape.meta}</span>`}
-              </span>
-              <span class="hi-time">${ago(event.at)}</span>
-            </button>`;
+            return html`<button class=${"rl-glyph" + (shape.tint ? " " + shape.tint : "")} key=${i}
+              title=${shape.label} aria-label=${shape.label} disabled=${!shape.stage}
+              onClick=${() => activate(event, shape)}><${Icon} size=${14} /></button>`;
           })}
+        </div>`
+      : html`
+        ${events.length > 0 && html`<div class="rl-filter" role="group" aria-label="filter activity">
+          ${FILTERS.map((f) => html`<button key=${f.id} class=${"rl-count" + (filter === f.id ? " on" : "")}
+            aria-pressed=${filter === f.id} onClick=${() => setFilter(f.id)}>
+            <span class=${"mono" + (f.id === "kept" ? " ok" : "")}>${counts[f.id]}</span>
+            <span>${f.label}</span>
+          </button>`)}
         </div>`}
-    <div class="rail-foot">
-      <${IconClock} size=${13} />
-      <span>this session · kept items live in the library</span>
-    </div>
+        ${live && html`<${LiveCard} job=${live} cancel=${cancel} />`}
+        ${events.length === 0
+          ? html`<div class="rail-empty">
+              <div class="rail-empty-title">nothing yet</div>
+              <div>write prompts, render a batch or keep an image and each step lands here, newest first</div>
+              <button class="rl-open" onClick=${() => onJump("prompts")}>start with prompts <${IconArrowRight} size=${11} /></button>
+            </div>`
+          : html`<div class="rail-list">
+              ${shown.length === 0 && html`<div class="rail-empty">no ${FILTERS.find((f) => f.id === filter).label} yet</div>`}
+              ${groups.map((group) => html`<section key=${group.day}>
+                <div class="rl-day"><span>${group.day}</span><span class="rl-rule"></span></div>
+                ${group.events.map((event, i) => {
+                  const key = event.at + event.kind + i;
+                  return html`<${Row} key=${key} event=${event}
+                    last=${i === group.events.length - 1}
+                    expanded=${expanded === key}
+                    onToggle=${() => setExpanded(expanded === key ? null : key)}
+                    onActivate=${activate} />`;
+                })}
+              </section>`)}
+            </div>`}
+        <div class="rail-foot">
+          <${IconClock} size=${13} />
+          <span>this session · kept items live in the library</span>
+        </div>`}
     ${open && html`<${BatchView} event=${open} onClose=${() => setOpen(null)} />`}
   </aside>`;
 }

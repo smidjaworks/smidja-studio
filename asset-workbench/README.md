@@ -155,11 +155,16 @@ Kept images are copied into the library folder and indexed in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
 A collapsible **activity rail** on the right lists those recent events newest
-first; each row jumps back to the stage that produced it, except a render row,
-which opens that batch's images (the event records their ids). The images are
-held in memory only, so after a restart an old render row says they are gone.
-Toggle it from the
-clock in the title bar; the choice is remembered.
+first, grouped by day. The counters at the top (all, prompts, renders, kept) are
+also the filter. A render or prompt-writing job that is running is pinned above
+the history with its progress and a stop button, and on the collapsed strip it
+shows as a pulsing dot. Render rows show thumbnails of their images and a
+chevron that expands the workflow, seed and count; a prompts row quotes the
+first prompt written. Each row jumps back to the stage that produced it, except
+a render row, which opens that batch's images (the event records their ids).
+The images are held in memory only, so after a restart an old render row says
+they are gone. Toggle the rail from the clock in the title bar; the choice is
+remembered.
 
 ## As a library
 

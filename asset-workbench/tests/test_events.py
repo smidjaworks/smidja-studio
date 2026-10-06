@@ -62,3 +62,12 @@ def test_saving_prompts_rendering_and_keeping_each_record_an_event(workbench):
     assert render["count"] == 8
     assert render["image_ids"] == [image["id"] for image in rendered["images"]]
     assert prompts["count"] == 8
+
+
+def test_the_prompts_event_carries_the_first_prompt_for_the_activity_rail(workbench):
+    _, generated = post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    post_json(workbench.base, "/prompts/save", {})
+
+    event = get_json(workbench.base, "/events.json")["events"][0]
+
+    assert event["snippet"] == generated["prompts"][0]["prompt"][:160]
