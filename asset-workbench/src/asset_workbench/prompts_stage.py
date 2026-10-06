@@ -12,7 +12,7 @@ from pathlib import Path
 
 from prompt_forge import generate_variations
 
-from .jsonstore import write_atomic
+from workbench_core.jsonstore import write_atomic
 
 
 class PromptsStage:

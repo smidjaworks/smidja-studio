@@ -18,6 +18,7 @@ dependencies = [
     "pydantic>=2.7.0",
     "sprite-packer>=0.1.0",
     "uvicorn>=0.30.0",
+    "workbench-core>=0.1.0",
 ]
 
 [project.scripts]
@@ -39,10 +40,11 @@ native-tls = true
 
 # One of the two projects allowed to depend on the others; asset-workbench
 # is the other. The chain tools stay standalone; this is a consumer of their
-# libraries, pointed at the siblings in this repository.
+# libraries and of workbench-core, pointed at the siblings in this repository.
 [tool.uv.sources]
 animation-builder = { path = "../animation-builder", editable = true }
 background-remover = { path = "../background-remover", editable = true }
 frame-extractor = { path = "../frame-extractor", editable = true }
 frame-picker = { path = "../frame-picker", editable = true }
 sprite-packer = { path = "../sprite-packer", editable = true }
+workbench-core = { path = "../workbench-core", editable = true }

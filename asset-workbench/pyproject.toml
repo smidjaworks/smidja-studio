@@ -18,6 +18,7 @@ dependencies = [
     "keyring>=25.0.0",
     "prompt-forge>=0.1.0",
     "comfy-batch>=0.1.0",
+    "workbench-core>=0.1.0",
 ]
 
 [project.scripts]
@@ -38,6 +39,7 @@ build-backend = "hatchling.build"
 native-tls = true
 
 [tool.uv.sources]
-# The consumer, pointed at its two sibling tools' local checkouts.
+# The consumer, pointed at its sibling tools' and the shared core's local checkouts.
 comfy-batch = { path = "../comfy-batch", editable = true }
 prompt-forge = { path = "../prompt-forge", editable = true }
+workbench-core = { path = "../workbench-core", editable = true }

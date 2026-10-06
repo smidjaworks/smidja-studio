@@ -11,15 +11,10 @@ serves and stops, through uvicorn.
 
 from __future__ import annotations
 
-import asyncio
-import socket
-import sys
-import webbrowser
 from collections.abc import Callable
 from pathlib import Path
 
-import uvicorn
-from fastapi import FastAPI
+from workbench_core import LocalServer, serve
 
 from . import gallery, projects, settings
 from .keystore import KeyringStore, KeyStore
@@ -42,38 +37,6 @@ START_STAGES = ("open", "pipeline", "prompts", "generate", "gallery")
 OnSave = Callable[[str, int, "Path | None"], None]
 
 
-class StudioServer:
-    """uvicorn bound to its port the moment it is built, served on request."""
-
-    def __init__(self, app: FastAPI, port: int) -> None:
-        self._uvicorn = uvicorn.Server(
-            uvicorn.Config(
-                app,
-                host="127.0.0.1",
-                port=port,
-                log_level="critical",
-                access_log=False,
-                timeout_graceful_shutdown=1,
-            )
-        )
-        self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self._socket.bind(("127.0.0.1", port))
-        self._socket.listen(128)
-
-    @property
-    def server_address(self) -> tuple[str, int]:
-        return self._socket.getsockname()
-
-    def serve_forever(self) -> None:
-        asyncio.run(self._uvicorn.serve(sockets=[self._socket]))
-
-    def request_stop(self) -> None:
-        self._uvicorn.should_exit = True
-
-    def server_close(self) -> None:
-        self._socket.close()
-
-
 def studio_server(
     studio: Studio | None = None,
     *,
@@ -85,7 +48,7 @@ def studio_server(
     llm_factory=None,
     comfy_factory=None,
     key_store: KeyStore | None = None,
-) -> StudioServer:
+) -> LocalServer:
     """The workbench server, bound and ready but not yet serving.
 
     A ``studio`` given here is opened directly, bypassing the persisted list;
@@ -114,7 +77,7 @@ def studio_server(
         comfy_service=ComfyService(settings_service, comfy_factory),
         key_store=key_store,
     )
-    server = StudioServer(app, port)
+    server = LocalServer(app, port)
     app.state.server = server
     return server
 
@@ -143,12 +106,4 @@ def serve_studio(
     )
     url = f"http://127.0.0.1:{server.server_address[1]}/?stage={start_stage}"
     where = f" on {studio.folder}" if studio is not None else ""
-    print(f"\rserving{where} at {url} (Ctrl+C to stop)", file=sys.stderr, flush=True)
-    if open_browser:
-        webbrowser.open(url)
-    try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        server.server_close()
+    serve(server, f"serving{where} at {url}", url, open_browser=open_browser)

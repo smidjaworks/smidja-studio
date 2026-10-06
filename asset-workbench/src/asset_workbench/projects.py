@@ -11,7 +11,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .jsonstore import read_list, write_list
+from workbench_core.jsonstore import read_list, write_list
 
 
 def default_path() -> Path:

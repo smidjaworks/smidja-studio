@@ -1,4 +1,4 @@
-"""Reading and atomically writing the list files the workbench owns.
+"""Reading and atomically writing the list files a workbench owns.
 
 The temp name is unique per write, so two writers racing on one file cannot
 trample each other's half-written temp; whichever ``os.replace`` lands last wins
