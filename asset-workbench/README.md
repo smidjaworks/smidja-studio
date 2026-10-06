@@ -67,7 +67,11 @@ how the full flow goes.
    preload one from outside).
 3. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
    target model (`qwen` or `h3`), and the LLM writes that many variation prompts.
-   Edit the text, cull the weak ones, and save `prompts.json`.
+   **Rules for the writer** is optional free text under the anchor — length,
+   style, things to leave out — applied to every variation; anything it excludes
+   is left out of the prompt rather than written as a negation. Edit the text,
+   cull the weak ones, and save `prompts.json`; the anchor and rules come back
+   when the project is reopened.
 4. **Generate** — take the pipeline's workflow and set the render knobs
    (size, seed strategy, images per prompt), and every prompt is queued through
    ComfyUI, the images arriving as they finish. The workbench finds the prompt,
@@ -87,6 +91,15 @@ sampler's step count, then the thumbnail, or the error if that image failed. The
 finished images are kept when one fails, and **stop** ends either step early while
 keeping what it made. Away from the stage, a strip along the bottom keeps the job
 in view, and one that ended with a failure stays there until dismissed.
+
+Click a finished image (in the render rows or the Generate grid, or **details** on
+a gallery or library tile) to open it at full size beside what it was rendered
+with: prompt, negative prompt, seed, size, workflow, steps, cfg, sampler,
+scheduler, denoise and render time. Left and right step through the set, Escape
+closes. The values are the workflow's own with the batch's overrides laid over
+them, and anything the render did not record reads "not recorded". Library
+images keep only a prompt and seed, so the rest shows that way. The index
+keeps the newest 500 images, and one whose file has been deleted is skipped.
 
 Only the last three leave anything on disk (`prompts.json`, `renders/`, and the
 library index); open and pipeline just choose what the later stages work on.
@@ -127,8 +140,10 @@ stopped.
 
 ## Output
 
-Under each project folder: `prompts.json` (the saved batch), `renders/` (the
-rendered images plus `comfy-batch`'s `manifest.json`), and `events.json` (the
+Under each project folder: `prompts.json` (the saved batch), `renders/` (one
+`run-<time>/` folder per render, each with its images and `comfy-batch`'s
+`manifest.json`, plus `images.json`, the index that lets a reopened project show
+its images and their parameters again), and `events.json` (the
 activity log behind the rail — prompts saved, batches rendered, images kept).
 Kept images are copied into the library folder and indexed in
 `~/.asset-workbench/library.json`. Projects and settings live in

@@ -58,7 +58,11 @@ class SaveFlow:
             source = Path(image["file"])
             recorded = source
             if root is not None:
-                destination = root / f"{safe_label}-{source.name}"
+                # Every run reuses names like prompt-000_0.png, so the run folder
+                # is part of the name or a second run's image would read as a duplicate.
+                run = source.parent.name if source.parent.name.startswith("run-") else None
+                stem = f"{safe_label}-{run}-" if run else f"{safe_label}-"
+                destination = root / f"{stem}{source.name}"
                 if destination.exists():
                     notes.append(f"{destination.name} is already in the library")
                     continue

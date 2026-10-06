@@ -5,7 +5,9 @@
 // RenderJob shows every image from queued, through its sampler steps, to its
 // thumbnail (or its error). Both read the job state progress.js polls.
 
+import { useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
+import { RenderLightbox } from "./lightbox.js";
 import { clock } from "./progress.js";
 import * as api from "./api.js";
 
@@ -110,7 +112,7 @@ function eta(items, elapsed) {
   return (elapsed / finished) * (items.length - finished);
 }
 
-function Tile({ item, prompt, skipping }) {
+function Tile({ item, prompt, skipping, onOpen }) {
   const cls = "rbox " + (item.status === "queued" && skipping ? "skip" : item.status);
   let body = html`<span class="rbox-note">${skipping && item.status === "queued" ? "skipped" : "queued"}</span>`;
   if (item.status === "done" && item.image_id)
@@ -126,14 +128,21 @@ function Tile({ item, prompt, skipping }) {
     </div>`;
   else if (item.status === "failed")
     body = html`<div class="rfail"><b>Failed</b><span>${item.error}</span></div>`;
+  const openable = item.status === "done" && item.image_id && onOpen;
   return html`<div class="rtile">
-    <div class=${cls}>${body}</div>
+    ${openable
+      ? html`<div class=${cls + " lbx-open"} role="button" tabindex="0" aria-label="enlarge image"
+          onClick=${() => onOpen(item.image_id)}
+          onKeyDown=${(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(item.image_id))}>${body}</div>`
+      : html`<div class=${cls}>${body}</div>`}
     <div class="rcap">${item.status === "done" ? `seed ${item.seed}` : `image ${item.image_index + 1}`}</div>
   </div>`;
 }
 
 export function RenderJob({ job, prompts, onStop }) {
+  const [openId, setOpenId] = useState(null);
   const items = job.items;
+  const doneIds = items.filter((i) => i.status === "done" && i.image_id).map((i) => i.image_id);
   const finished = items.filter((i) => i.status === "done" || i.status === "failed").length;
   const failed = items.filter((i) => i.status === "failed").length;
   const rendered = items.filter((i) => i.status === "done").length;
@@ -178,9 +187,10 @@ export function RenderJob({ job, prompts, onStop }) {
         </div>
         <div class="rtext">${p.prompt}</div>
         <div class="rtiles">
-          ${tiles.map((t) => html`<${Tile} key=${t.index} item=${t} prompt=${p.prompt} skipping=${job.cancelling} />`)}
+          ${tiles.map((t) => html`<${Tile} key=${t.index} item=${t} prompt=${p.prompt} skipping=${job.cancelling} onOpen=${setOpenId} />`)}
         </div>
       </div>`;
     })}
-  </div>`;
+  </div>
+  ${openId && html`<${RenderLightbox} ids=${doneIds} id=${openId} onClose=${() => setOpenId(null)} />`}`;
 }

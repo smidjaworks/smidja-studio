@@ -9,13 +9,74 @@ from __future__ import annotations
 
 import threading
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 from comfy_batch import auto_map, load_workflow, param_fields, run_batch
+from workbench_core.jsonstore import read_list, write_list
+
+# The index keeps the newest this many images; older run folders stay on disk.
+MAX_IMAGES = 500
+
+
+def _is_entry(entry) -> bool:
+    return isinstance(entry, dict) and bool(entry.get("id")) and bool(entry.get("file"))
 
 
 class Busy(RuntimeError):
     """A render is already running for this project."""
+
+
+# The sampler widgets worth showing beside an image, by the key the page reads.
+_SHOWN_WIDGETS = {
+    "steps": "steps",
+    "cfg": "cfg",
+    "sampler_name": "sampler",
+    "scheduler": "scheduler",
+    "denoise": "denoise",
+}
+
+
+def _batch_params(
+    graph: dict,
+    node_map_overrides: dict[str, str] | None,
+    overrides: dict | None,
+    workflow_name: str,
+    size: tuple[int, int] | None,
+) -> dict:
+    """What every image in a batch was rendered with.
+
+    The workflow's own values, with the batch's overrides laid over them. Anything
+    the workflow does not expose stays ``None`` rather than being guessed.
+    """
+    params: dict = {
+        "workflow": workflow_name,
+        "negative": None,
+        "width": size[0] if size else None,
+        "height": size[1] if size else None,
+        **{key: None for key in _SHOWN_WIDGETS.values()},
+    }
+    try:
+        fields = param_fields(graph, auto_map(graph, node_map_overrides))
+    except Exception:  # noqa: BLE001 -- a workflow we can't read just shows less
+        return params
+    for field in fields:
+        value = (overrides or {}).get(field["node"], {}).get(field["widget"], field["value"])
+        if field["widget"] == "text":
+            params["negative"] = value
+        elif field["widget"] in _SHOWN_WIDGETS:
+            params[_SHOWN_WIDGETS[field["widget"]]] = value
+    return params
+
+
+def _seconds_between(start: str | None, end: str | None) -> float | None:
+    """Seconds from one ISO timestamp to another, or ``None`` if either is missing."""
+    if not start or not end:
+        return None
+    try:
+        return round((datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds(), 1)
+    except ValueError:
+        return None
 
 
 class GenerateStage:
@@ -24,7 +85,11 @@ class GenerateStage:
     def __init__(self, folder: Path) -> None:
         self.folder = Path(folder)
         self.renders_dir = self.folder / "renders"
-        self.images: list[dict] = []
+        self.index_path = self.renders_dir / "images.json"
+        # Every entry the index holds, files relative to the project. ``images`` is
+        # the subset whose file still exists, with absolute paths for the routes.
+        self._index: list[dict] = [e for e in read_list(self.index_path) if _is_entry(e)]
+        self.images: list[dict] = self._restore()
         self._skipped: list[str] = []
         self._lock = threading.Lock()  # the render thread appends while requests read
         self._rendering = threading.Lock()  # held for the length of one queue()
@@ -98,10 +163,15 @@ class GenerateStage:
     ) -> dict:
         graph = load_workflow(workflow_path)
         run_ids: list[str] = []
+        # Worked out up front: images are held as each one lands, before the
+        # manifest exists, so the batch's settings can't come from it.
+        batch_params = _batch_params(
+            graph, node_map_overrides, overrides, Path(workflow_path).name, size
+        )
 
         def hold(event: dict) -> None:
             if event["event"] == "done":
-                ids = [self._hold(image) for image in event["images"]]
+                ids = [self._hold(image, batch_params) for image in event["images"]]
                 run_ids.extend(ids)
                 event = {**event, "image_ids": ids}
             if on_event is not None:
@@ -118,7 +188,7 @@ class GenerateStage:
             seed_scope=seed_scope,
             images_per_prompt=images_per_prompt,
             size=size,
-            output_dir=self.renders_dir,
+            output_dir=self._new_run_dir(),
             workflow_name=Path(workflow_path).name,
             on_progress=on_progress,
             on_event=hold,
@@ -135,17 +205,58 @@ class GenerateStage:
             "run_image_ids": run_ids,
         }
 
-    def _hold(self, image: dict) -> str:
+    def _new_run_dir(self) -> Path:
+        """A fresh ``renders/run-<time>/`` folder, since comfy-batch reuses file names
+        every run and would overwrite the last run's images."""
+        base = self.renders_dir / datetime.now().strftime("run-%Y%m%d-%H%M%S")
+        path, n = base, 1
+        while path.exists():
+            n += 1
+            path = base.with_name(f"{base.name}-{n}")
+        return path
+
+    def _hold(self, image: dict, batch_params: dict | None = None) -> str:
+        params = dict(batch_params or {})
+        # The requested size is None unless overridden; keep the batch's value then.
+        if image.get("width") and image.get("height"):
+            params["width"], params["height"] = image["width"], image["height"]
+        params["render_seconds"] = _seconds_between(
+            image.get("queued_at"), image.get("completed_at")
+        )
         entry = {
             "id": uuid.uuid4().hex[:8],
             "prompt_index": image.get("prompt_index"),
             "prompt": image.get("prompt", ""),
             "seed": image.get("seed"),
             "file": image.get("saved_as", ""),
+            "params": params,
         }
         with self._lock:
             self.images.append(entry)
+            self._index.append({**entry, "file": self._relative(entry["file"])})
+            # Older entries drop out of the index; their files stay on disk.
+            del self._index[:-MAX_IMAGES]
+            del self.images[:-MAX_IMAGES]
+            write_list(self.index_path, self._index)
         return entry["id"]
+
+    def _relative(self, file: str) -> str:
+        """A file path as the index stores it: relative to the project when inside it."""
+        try:
+            return Path(file).relative_to(self.folder).as_posix()
+        except ValueError:
+            return file
+
+    def _restore(self) -> list[dict]:
+        """The indexed images whose file is still there, with absolute paths."""
+        restored = []
+        for entry in self._index:
+            path = Path(entry["file"])
+            if not path.is_absolute():
+                path = self.folder / path
+            if path.is_file():
+                restored.append({**entry, "file": str(path)})
+        return restored[-MAX_IMAGES:]
 
     def image(self, image_id: str) -> dict:
         for image in self.snapshot():

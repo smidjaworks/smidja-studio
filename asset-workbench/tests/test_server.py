@@ -113,6 +113,29 @@ def test_the_generate_stage_lists_workflows_and_renders(workbench):
     assert body[:2] == b"\xff\xd8"
 
 
+def test_listed_images_carry_the_parameters_they_were_rendered_with(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+
+    image = get_json(workbench.base, "/generate/images.json")["images"][0]
+    assert image["params"]["workflow"] == "flux.json"
+    assert image["params"]["steps"] == 20
+    assert image["params"]["negative"] == "bad"
+
+
+def test_a_reopened_project_still_lists_and_serves_its_earlier_renders(workbench):
+    from asset_workbench.generate_stage import GenerateStage
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    listed = get_json(workbench.base, "/generate/images.json")["images"]
+
+    restored = GenerateStage(workbench.project).images
+
+    assert [i["id"] for i in restored] == [i["id"] for i in listed]
+    assert all(Path(i["file"]).is_file() for i in restored)
+
+
 def test_keeping_images_saves_them_to_the_library(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
     _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
@@ -126,6 +149,19 @@ def test_keeping_images_saves_them_to_the_library(workbench):
     library = get_json(workbench.base, "/library.json")
     assert len(library["entries"]) == 3
     assert workbench.library.is_dir()  # the library folder was created by the save
+
+
+def test_keeping_the_same_prompt_from_two_runs_saves_both_to_the_library(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    ids = []
+    for _ in range(2):  # each run reuses file names like prompt-000_0.png
+        _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+        ids.append(rendered["run_image_ids"][0])
+
+    post_json(workbench.base, "/gallery/keep-all", {"ids": ids})
+    _, summary = post_json(workbench.base, "/gallery/save", {})
+
+    assert summary["saved"] == 2, summary
 
 
 def test_the_params_endpoint_describes_the_loaded_workflow(workbench):
