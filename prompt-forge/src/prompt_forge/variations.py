@@ -35,6 +35,7 @@ def generate_variations(
     count: int = 8,
     target_model: str = "qwen",
     axes: tuple[str, ...] = (),
+    rules: str | None = None,
     model: str = "",
     base_url: str = "",
     temperature: float = 0.9,
@@ -58,8 +59,10 @@ def generate_variations(
     ``should_stop`` is asked after every chunk, and a True keeps what has arrived.
     """
     axes = tuple(axes)
+    rules = (rules or "").strip() or None
     messages = build_messages(
-        anchor=anchor, idea=idea, count=count, target_model=target_model, axes=axes
+        anchor=anchor, idea=idea, count=count, target_model=target_model, axes=axes,
+        rules=rules,
     )
     source = {"anchor": anchor, "idea": idea}
     settings = {
@@ -69,6 +72,7 @@ def generate_variations(
         "count": count,
         "axes": list(axes),
         "target_model": target_model,
+        "rules": rules,
     }
 
     if dry_run:
@@ -76,6 +80,7 @@ def generate_variations(
             "model": model,
             "base_url": base_url,
             "target_model": target_model,
+            "rules": rules,  # the preview below is cut short, so say it separately
             "message_count": len(messages),
             "system_chars": len(messages[0]["content"]),
             "user_preview": messages[1]["content"][:USER_PREVIEW_CHARS],

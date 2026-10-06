@@ -23,6 +23,43 @@ def test_generate_fills_the_batch_from_the_completer(tmp_path):
     assert stage.prompts[0]["prompt"] == "a sprite variation 1"
 
 
+class _RecordingCompleter(FakeCompleter):
+    def __init__(self):
+        self.seen = None
+
+    def complete(self, messages):
+        self.seen = messages
+        return super().complete(messages)
+
+
+def _generate(stage, completer, **extra):
+    return stage.generate(
+        completer, anchor="a deer", idea=None, count=8, target_model="qwen", axes=[],
+        model="stub", base_url="http://x/v1", temperature=0.9, **extra,
+    )
+
+
+def test_the_rules_reach_the_completer(tmp_path):
+    completer = _RecordingCompleter()
+    _generate(PromptsStage(tmp_path), completer, rules="no wings")
+
+    assert "no wings" in completer.seen[1]["content"]
+
+
+def test_the_anchor_and_rules_come_back_after_save_and_a_fresh_stage(tmp_path):
+    stage = PromptsStage(tmp_path)
+    _generate(stage, FakeCompleter(), rules="no wings")
+    stage.save()
+
+    on_disk = json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))
+    assert on_disk["source"]["anchor"] == "a deer"
+    assert "anchor" not in on_disk["settings"]  # it lives under source, not twice
+
+    resumed = PromptsStage(tmp_path)
+    assert resumed.request["anchor"] == "a deer"
+    assert resumed.request["rules"] == "no wings"
+
+
 def test_editing_replaces_and_reindexes(tmp_path):
     stage = PromptsStage(tmp_path)
     stage.set_prompts([{"label": "A", "prompt": "one"}, {"label": "B", "prompt": "two"}])

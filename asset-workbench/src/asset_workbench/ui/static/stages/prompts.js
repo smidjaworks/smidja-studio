@@ -20,6 +20,7 @@ export function PromptsStage({ onChanged, onContinue }) {
   const [count, setCount] = useState(8);
   const [target, setTarget] = useState("qwen");
   const [axes, setAxes] = useState("");
+  const [rules, setRules] = useState("");
   const [rows, setRows] = useState([]);
   const [busy, setBusy] = useState(false);
   // Set when a run was stopped or cut off part-way; the rows that arrived are kept.
@@ -33,6 +34,7 @@ export function PromptsStage({ onChanged, onContinue }) {
         setRows(data.prompts);
         if (data.defaults?.target_model) setTarget(data.defaults.target_model);
         if (data.request?.anchor) setAnchor(data.request.anchor);
+        if (data.request?.rules) setRules(data.request.rules);
       })
       .catch(() => {});
   }, []);
@@ -44,6 +46,7 @@ export function PromptsStage({ onChanged, onContinue }) {
       count: Number(count),
       target_model: target,
       axes: axes.split(",").map((a) => a.trim()).filter(Boolean),
+      rules: rules.trim() || null,
     };
     setIncomplete(null);
     track("writing prompts", (id) => api.prompts.generate(body, id), {
@@ -101,6 +104,10 @@ export function PromptsStage({ onChanged, onContinue }) {
         <label class="field"><span>anchor prompt (or a rough idea)</span>
           <textarea value=${anchor} onInput=${(e) => setAnchor(e.target.value)}
             placeholder="A 2D pixel art sprite of a deer, side view, flat white background"></textarea></label>
+        <label class="field"><span>rules for the writer (optional)</span>
+          <textarea value=${rules} onInput=${(e) => setRules(e.target.value)}
+            placeholder="keep each prompt under 40 words, no background description, no wings"></textarea>
+          <span class="hint">length, style, things to leave out; applied to every variation</span></label>
         <div class="fields">
           <${NumberField} label="count" min="1" value=${count}
             onInput=${(e) => setCount(e.currentTarget.value)} />

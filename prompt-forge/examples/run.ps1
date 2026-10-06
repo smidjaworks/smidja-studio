@@ -19,7 +19,10 @@ try {
     Step "2  a different target model and count (still a dry run)"
     uv run forge-prompts "@examples/input/anchor.txt" -n 12 --target-model h3 --dry-run
 
-    # Step "3  the real thing (needs a local model)"
+    Step "3  steer the writer with rules (still a dry run)"
+    uv run forge-prompts "@examples/input/anchor.txt" --rules "no wings, under 40 words" --dry-run
+
+    # Step "4  the real thing (needs a local model)"
     # uv run forge-prompts "@examples/input/anchor.txt" --model qwen2.5:14b -o examples/out/deer.json --force
 }
 finally {

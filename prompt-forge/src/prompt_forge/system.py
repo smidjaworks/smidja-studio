@@ -70,8 +70,13 @@ def build_messages(
     count: int = 8,
     target_model: str = "qwen",
     axes: tuple[str, ...] = (),
+    rules: str | None = None,
 ) -> list[dict[str, str]]:
-    """The system+user message pair for one generation."""
+    """The system+user message pair for one generation.
+
+    ``rules`` is the user's own free-text steering (length, style, things to leave
+    out); it rides in the user message so it can override the defaults above it.
+    """
     if not anchor and not idea:
         raise ValueError("give an anchor prompt or a rough idea")
 
@@ -88,6 +93,17 @@ def build_messages(
     lines += ["", f"Produce exactly {count} variation prompts."]
     if axes:
         lines.append("Prioritise these axes, then fill the rest: " + ", ".join(axes) + ".")
+    if rules and rules.strip():
+        # Negating a thing inside a prompt tends to put it in the picture, so an
+        # exclusion has to mean "leave it out", not "say it is absent".
+        lines += [
+            "",
+            "Rules from the user. Follow them in every variation; where they conflict "
+            "with the defaults above, the rules win. If a rule excludes something, "
+            'leave it out of the prompt entirely; never write it as a negation (not "no wings").',
+            "",
+            rules.strip(),
+        ]
 
     return [
         {"role": "system", "content": system_prompt(target_model, count=count)},

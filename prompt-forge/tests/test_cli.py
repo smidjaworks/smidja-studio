@@ -39,6 +39,23 @@ def test_cli_dry_run_writes_nothing(tmp_path):
     assert not out.exists()
 
 
+def test_cli_takes_rules_inline_or_from_a_file(tmp_path):
+    inline = run_cli("a deer", "--rules", "no wings", "--dry-run")
+    assert inline.returncode == 0, inline.stderr
+
+    rules_file = tmp_path / "rules.txt"
+    rules_file.write_text("under 40 words", encoding="utf-8")
+    from_file = run_cli("a deer", "--rules", f"@{rules_file}", "--dry-run")
+    assert from_file.returncode == 0, from_file.stderr
+
+
+def test_cli_refuses_rules_from_a_missing_file(tmp_path):
+    result = run_cli("a deer", "--rules", f"@{tmp_path / 'nope.txt'}", "--dry-run")
+
+    assert result.returncode == 2
+    assert result.stderr.startswith("error:")
+
+
 def test_cli_refuses_to_overwrite_without_force(chat_server, tmp_path):
     out = tmp_path / "prompts.json"
     out.write_text("mine", encoding="utf-8")
