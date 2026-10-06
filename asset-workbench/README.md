@@ -71,7 +71,12 @@ how the full flow goes.
    style, things to leave out — applied to every variation; anything it excludes
    is left out of the prompt rather than written as a negation. Edit the text,
    cull the weak ones, and save `prompts.json`; the anchor and rules come back
-   when the project is reopened.
+   when the project is reopened. Once a batch exists, **generate** says what it
+   will do: **add to batch** writes more after the ones you have, **refill culled**
+   rewrites only the culled ones, and **replace all** starts over (with a 30-second
+   undo). In the first two the writer is shown every existing prompt so it does not
+   repeat one. The rewrite icon on a row rewrites just that prompt, with an optional
+   note on what to change, and **keep old** puts the earlier text back.
 4. **Generate** — take the pipeline's workflow and set the render knobs
    (size, seed strategy, images per prompt), and every prompt is queued through
    ComfyUI, the images arriving as they finish. The workbench finds the prompt,

@@ -72,9 +72,27 @@ picture. The summary echoes the rules so a run says what steered it, and they ar
 recorded under `settings.rules` in the written file. Like the anchor, `--rules`
 accepts `@path`.
 
-## 4. The real thing
+## 4. Add to a batch you already have
 
-Uncomment step 4 in the runner and point it at a model you have running:
+```powershell
+uv run forge-prompts "@examples/input/anchor.txt" --avoid-existing examples/input/deer-batch.json --dry-run
+```
+
+```
+would ask (unset) at http://127.0.0.1:11434/v1 for 8 qwen variation prompts (10366 chars of system prompt)
+avoiding 2 existing prompts
+dry run: nothing written
+```
+
+`--avoid-existing` reads the prompts out of an earlier file and lists them for the
+writer under "already written", with the instruction to make every new prompt
+differ on at least one axis. Without it a second run from the same anchor mostly
+repeats the first. Only the new prompts are written, so give `-o` a new file; the
+two files can then be merged or rendered separately.
+
+## 5. The real thing
+
+Uncomment step 5 in the runner and point it at a model you have running:
 
 ```powershell
 uv run forge-prompts "@examples/input/anchor.txt" --model qwen2.5:14b -o examples/out/deer.json --force

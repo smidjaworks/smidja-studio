@@ -36,6 +36,7 @@ def generate_variations(
     target_model: str = "qwen",
     axes: tuple[str, ...] = (),
     rules: str | None = None,
+    existing: tuple[str, ...] | list[str] = (),
     model: str = "",
     base_url: str = "",
     temperature: float = 0.9,
@@ -51,6 +52,9 @@ def generate_variations(
     described, but the model is not called and nothing is generated -- the returned
     manifest carries an empty ``prompts`` list and a ``planned_request`` block.
 
+    ``existing`` lists prompts the batch already has; the model is asked to write
+    different ones, and the manifest holds only the new prompts.
+
     The three callbacks are for a caller that wants to watch. They make the call
     stream when the client can (a client with only ``complete`` still works):
     ``on_phase`` hears connecting, waiting, writing and parsing;
@@ -62,7 +66,7 @@ def generate_variations(
     rules = (rules or "").strip() or None
     messages = build_messages(
         anchor=anchor, idea=idea, count=count, target_model=target_model, axes=axes,
-        rules=rules,
+        rules=rules, existing=tuple(existing),
     )
     source = {"anchor": anchor, "idea": idea}
     settings = {
@@ -81,6 +85,7 @@ def generate_variations(
             "base_url": base_url,
             "target_model": target_model,
             "rules": rules,  # the preview below is cut short, so say it separately
+            "existing_count": len(existing),
             "message_count": len(messages),
             "system_chars": len(messages[0]["content"]),
             "user_preview": messages[1]["content"][:USER_PREVIEW_CHARS],

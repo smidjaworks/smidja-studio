@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -35,6 +36,11 @@ rules
   keep, what to leave out. A thing it excludes is left out of the prompt, not
   written as a negation. Accepts @path.
 
+adding to a batch
+  --avoid-existing prompts/deer.json tells the writer what the batch already has, so
+  the new prompts differ from it. Only the new ones are written, so give -o a new
+  file.
+
 dry run
   --dry-run assembles the request and reports what it would send -- the model,
   the message sizes, a preview -- without calling the model or writing anything.
@@ -44,6 +50,7 @@ examples
   forge-prompts "@idea.txt" -n 12 --model qwen2.5:14b
   forge-prompts "a knight" --idea "a knight" --target-model h3 --dry-run
   forge-prompts "a 2D pixel art sprite of a deer" --rules "no wings, under 40 words"
+  forge-prompts "a 2D pixel art sprite of a deer" --avoid-existing prompts/deer.json -o prompts/deer-more.json
   forge-prompts "a potion bottle icon" --axis tier --axis element -o prompts/potions.json
 """
 
@@ -98,6 +105,13 @@ def _add_variation_arguments(parser: argparse.ArgumentParser) -> None:
         "--rules",
         help="extra rules for the writer: length, style, things to leave out "
         "(or @path)",
+    )
+    parser.add_argument(
+        "--avoid-existing",
+        type=Path,
+        metavar="PROMPTS_JSON",
+        help="a prompts file whose prompts the new ones must differ from; "
+        "writes only the new prompts, so give -o a new file",
     )
     parser.add_argument(
         "--target-model",
@@ -155,6 +169,17 @@ def _read_arg(value: str | None) -> str | None:
     return value
 
 
+def _read_existing(path: Path | None) -> list[str]:
+    """The prompt texts in an earlier prompts file; raises on a file that isn't one."""
+    if path is None:
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    items = data.get("prompts") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        raise ValueError(f"{path} has no prompts list")
+    return [str(i.get("prompt", "")) for i in items if isinstance(i, dict) and i.get("prompt")]
+
+
 def _slug(text: str) -> str:
     words = _SLUG.sub("-", text.lower()).strip("-").split("-")
     return "-".join(w for w in words if w)[:40] or "prompts"
@@ -168,6 +193,12 @@ def main(argv: list[str] | None = None) -> int:
         idea = _read_arg(args.idea)
         rules = _read_arg(args.rules)
     except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    try:
+        existing = _read_existing(args.avoid_existing)
+    except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
@@ -196,6 +227,7 @@ def main(argv: list[str] | None = None) -> int:
             target_model=args.target_model,
             axes=tuple(args.axes),
             rules=rules,
+            existing=existing,
             model=args.model,
             base_url=args.base_url,
             temperature=args.temperature,
@@ -247,6 +279,8 @@ def _summarize(manifest: dict, output: Path, *, dry_run: bool) -> None:
         )
         if settings.get("rules"):
             print(f"rules: {settings['rules']}", file=sys.stderr)
+        if planned.get("existing_count"):
+            print(f"avoiding {planned['existing_count']} existing prompts", file=sys.stderr)
         print("dry run: nothing written", file=sys.stderr)
         return
 

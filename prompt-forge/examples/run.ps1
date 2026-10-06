@@ -22,7 +22,10 @@ try {
     Step "3  steer the writer with rules (still a dry run)"
     uv run forge-prompts "@examples/input/anchor.txt" --rules "no wings, under 40 words" --dry-run
 
-    # Step "4  the real thing (needs a local model)"
+    Step "4  add to a batch you already have (still a dry run)"
+    uv run forge-prompts "@examples/input/anchor.txt" --avoid-existing examples/input/deer-batch.json --dry-run
+
+    # Step "5  the real thing (needs a local model)"
     # uv run forge-prompts "@examples/input/anchor.txt" --model qwen2.5:14b -o examples/out/deer.json --force
 }
 finally {

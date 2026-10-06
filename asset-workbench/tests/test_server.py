@@ -97,6 +97,18 @@ def test_the_prompts_stage_generates_and_saves(workbench):
     assert (workbench.project / "prompts.json").is_file()
 
 
+def test_generating_with_existing_prompts_adds_after_them(workbench):
+    existing = [{"label": "Old", "prompt": "an old prompt", "axes": []}]
+
+    status, data = post_json(
+        workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8, "existing": existing}
+    )
+
+    assert status == 200, data
+    assert data["added"] == 8 and data["count"] == 9
+    assert data["prompts"][0]["prompt"] == "an old prompt"
+
+
 def test_the_generate_stage_lists_workflows_and_renders(workbench):
     listed = get_json(workbench.base, "/generate/workflows")
     assert listed["workflows"][0]["name"] == "flux.json"
