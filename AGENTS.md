@@ -1,13 +1,15 @@
 # Working in this repo
 
-Nine tools in two lanes. Six turn a video into a sprite sheet, or into an
+Nine tools in two lanes, plus workbench-core, a library the two browser
+tools share. Six turn a video into a sprite sheet, or into an
 animation: five command-line tools, plus sprite-workbench, which drives all
 five from a browser. The other three start from an idea instead of footage:
 prompt-forge expands one sprite prompt into a batch of variation prompts
 with an LLM, comfy-batch renders them through a running ComfyUI, and
 asset-workbench drives both from a browser in its turn. All nine are
 separate uv projects that happen to share a repository. There is no
-workspace, no root environment, and no shared package.
+workspace, no root environment, and no shared package among the
+command-line tools.
 
 ```
 frame-extractor -> frame-picker -> background-remover -> cutouts/
@@ -83,8 +85,10 @@ sprite-workbench and asset-workbench are the two exceptions on dependencies:
 sprite-workbench consumes frame-extractor, frame-picker, background-remover,
 sprite-packer and animation-builder as libraries, and asset-workbench
 consumes prompt-forge and comfy-batch, each through uv path sources in its
-`pyproject.toml`. The tools they consume know nothing about them, and no
-other cross-dependency is wanted.
+`pyproject.toml`. Both also consume workbench-core, the localhost server
+scaffolding they share (server, loopback-only middleware, atomic JSON
+writes); nothing else may depend on it. The tools they consume know nothing
+about them, and no other cross-dependency is wanted.
 
 `[tool.uv] native-tls = true` is in every `pyproject.toml` with a comment
 explaining it. This machine sits behind a TLS-inspecting proxy. Do not remove it.

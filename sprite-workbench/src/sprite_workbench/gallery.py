@@ -23,6 +23,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from workbench_core.jsonstore import write_atomic
+
 from .settings import home, legacy_home
 
 # Where a relative entry's paths start: the keys of an entry that name a
@@ -77,10 +79,7 @@ def save(entries: list[dict], path: Path) -> None:
     A library folder often sits inside a git-tracked project; stable
     formatting keeps it from churning a diff beyond its own entries.
     """
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(entries, indent=2, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, path)
+    write_atomic(path, json.dumps(entries, indent=2, sort_keys=True))
 
 
 def resolved(entry: dict, library_root: Path) -> dict:

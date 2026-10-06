@@ -14,7 +14,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .jsonstore import read_list, write_list
+from workbench_core.jsonstore import read_list, write_list
 
 # A project's timeline is recent history, not an archive; keep the file bounded.
 MAX_EVENTS = 200

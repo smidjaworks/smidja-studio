@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI
+from workbench_core import install_middleware
+
 
 from ..services.gallery_service import GalleryService
 from ..services.progress import ProgressBoard
@@ -45,15 +47,6 @@ ROUTERS = (
 )
 
 
-async def _collapse_leading_slashes(request: Request, call_next) -> Response:
-    # The stdlib server this replaces collapsed them in parse_request, and
-    # the printed URL ends in "/", so hand-built "<base>/<route>" strings
-    # arrive as "//route". One leading slash, as http.server left it.
-    if request.scope["path"].startswith("//"):
-        request.scope["path"] = "/" + request.scope["path"].lstrip("/")
-    return await call_next(request)
-
-
 def create_app(
     *,
     registry: Registry,
@@ -64,7 +57,7 @@ def create_app(
     progress_board: ProgressBoard,
 ) -> FastAPI:
     app = FastAPI(title="sprite-workbench", redirect_slashes=False)
-    app.middleware("http")(_collapse_leading_slashes)
+    install_middleware(app)
     app.state.registry = registry
     app.state.gallery = gallery_service
     app.state.save_flow = save_flow

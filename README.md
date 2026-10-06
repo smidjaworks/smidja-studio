@@ -154,17 +154,19 @@ background-remover/     numpy, pillow
 frame-extractor/        av, pillow
 frame-picker/           numpy, pillow
 sprite-packer/          pillow
-sprite-workbench/       frame-extractor, frame-picker, background-remover, sprite-packer, animation-builder (path deps)
+sprite-workbench/       frame-extractor, frame-picker, background-remover, sprite-packer, animation-builder, workbench-core (path deps)
 prompt-forge/           openai
 comfy-batch/            websocket-client
-asset-workbench/        fastapi, uvicorn, pydantic, pillow, prompt-forge, comfy-batch (path deps)
+asset-workbench/        fastapi, uvicorn, pydantic, pillow, prompt-forge, comfy-batch, workbench-core (path deps)
+workbench-core/         fastapi, uvicorn (the server scaffolding the two workbenches share)
 samples/                a clip to try the chain on
 ```
 
 Nothing is installed globally. `uv run` builds the environment on first use.
 The chain and generation tools stay standalone; `sprite-workbench` and
 `asset-workbench` are the two projects allowed to depend on siblings, each only
-on the tools it drives.
+on the tools it drives and on `workbench-core`, a library only the two of
+them use.
 
 ## Requirements
 

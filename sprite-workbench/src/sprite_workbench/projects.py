@@ -16,6 +16,8 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from workbench_core.jsonstore import write_atomic
+
 from .settings import home, legacy_home
 
 
@@ -61,10 +63,7 @@ def load(path: Path) -> list[dict]:
 
 def save(entries: list[dict], path: Path) -> None:
     """Write the projects list atomically, so a crash mid-write can't corrupt it."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(entries, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    write_atomic(path, json.dumps(entries, indent=2))
 
 
 def make_entry(

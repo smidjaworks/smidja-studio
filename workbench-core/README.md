@@ -1,0 +1,50 @@
+# workbench-core
+
+The localhost scaffolding that asset-workbench and sprite-workbench share, so
+a fix to it lands in both. It is a library only: no command, no pages of its
+own. The seven command-line tools do not depend on it.
+
+## What it holds
+
+| Module          | What it gives                                                             |
+|-----------------|---------------------------------------------------------------------------|
+| `server.py`     | `LocalServer` (uvicorn bound to 127.0.0.1 on construction) and `serve()`  |
+| `middleware.py` | `install_middleware(app)`: the loopback-only guard and `//` collapsing    |
+| `jsonstore.py`  | `write_atomic`, `read_list`, `write_list`, with the Windows replace retry |
+
+The loopback-only guard refuses any request whose `Host` is not loopback (DNS
+rebinding), and any state change whose `Origin` is not the page the server
+served.
+
+## Setup
+
+```powershell
+cd workbench-core
+uv sync
+```
+
+## Use as a library
+
+```python
+from fastapi import FastAPI
+from workbench_core import LocalServer, install_middleware, serve
+
+app = FastAPI(redirect_slashes=False)
+install_middleware(app)
+server = LocalServer(app, port=0)
+url = f"http://127.0.0.1:{server.server_address[1]}/"
+serve(server, f"serving at {url}", url)
+```
+
+A consumer lists it as an editable path source in its `pyproject.toml`:
+
+```toml
+[tool.uv.sources]
+workbench-core = { path = "../workbench-core", editable = true }
+```
+
+## Tests
+
+```powershell
+uv run pytest
+```

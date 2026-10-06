@@ -19,6 +19,8 @@ import os
 import sys
 from pathlib import Path
 
+from workbench_core.jsonstore import write_atomic
+
 # Only what a feature needs, in the words the page shows it in:
 # where the library folder is (pack and animate saves are copied into it,
 # and the library index lives there), where output lands when ``-o`` is
@@ -80,7 +82,4 @@ def load(path: Path) -> dict:
 
 def save(settings: dict, path: Path) -> None:
     """Write the settings atomically, keys sorted, so the file diffs cleanly."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(settings, indent=2, sort_keys=True), encoding="utf-8")
-    os.replace(tmp, path)
+    write_atomic(path, json.dumps(settings, indent=2, sort_keys=True))

@@ -12,7 +12,7 @@ import json
 import os
 from pathlib import Path
 
-from .jsonstore import write_atomic
+from workbench_core.jsonstore import write_atomic
 
 # Only what a feature needs: where ComfyUI is, which LLM provider and endpoint
 # to reach and which model it serves, which model's formatting rules to prompt
