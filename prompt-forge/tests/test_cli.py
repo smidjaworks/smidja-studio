@@ -56,6 +56,26 @@ def test_cli_refuses_rules_from_a_missing_file(tmp_path):
     assert result.stderr.startswith("error:")
 
 
+def test_cli_reads_the_prompts_to_avoid_from_an_earlier_file(tmp_path):
+    earlier = tmp_path / "earlier.json"
+    earlier.write_text(json.dumps({"prompts": [{"prompt": "a small fawn"}]}), encoding="utf-8")
+
+    result = run_cli("a deer", "--avoid-existing", earlier, "--dry-run")
+
+    assert result.returncode == 0, result.stderr
+    assert "avoiding 1 existing prompts" in result.stderr
+
+
+def test_cli_refuses_an_avoid_file_that_is_not_a_prompts_file(tmp_path):
+    bad = tmp_path / "bad.json"
+    bad.write_text("[1, 2]", encoding="utf-8")
+
+    result = run_cli("a deer", "--avoid-existing", bad, "--dry-run")
+
+    assert result.returncode == 2
+    assert result.stderr.startswith("error:")
+
+
 def test_cli_refuses_to_overwrite_without_force(chat_server, tmp_path):
     out = tmp_path / "prompts.json"
     out.write_text("mine", encoding="utf-8")

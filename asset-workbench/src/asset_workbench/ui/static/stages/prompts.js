@@ -9,8 +9,21 @@ import { useJob, useProgress } from "../progress.js";
 import { PromptsJob, PromptsOutcome } from "../jobpanel.js";
 import { useBanner } from "../banner.js";
 import { NumberField, Select, TARGET_MODELS, TextField } from "../components.js";
-import { IconCheck, IconCopy, IconPencil, IconTrash } from "../icons.js";
+import { IconCheck, IconCopy, IconPencil, IconPlus, IconRefresh, IconTrash } from "../icons.js";
 import * as api from "../api.js";
+
+// What generate does once a batch exists. "replace" is the only one that throws
+// work away, so it alone leaves an undo behind.
+const MODES = [
+  ["add", "add to batch", IconPlus],
+  ["refill", "refill culled", IconRefresh],
+  ["replace", "replace all", IconTrash],
+];
+const QUICK_NUDGES = ["shorter", "different pose", "more detail", "change the element"];
+const UNDO_MS = 30000;
+
+// The page's fields for a prompt, without the editing and culling it adds.
+const plain = ({ label, prompt, axes }) => ({ label, prompt, axes });
 
 export function PromptsStage({ onChanged, onContinue }) {
   const track = useProgress();
@@ -25,6 +38,8 @@ export function PromptsStage({ onChanged, onContinue }) {
   const [busy, setBusy] = useState(false);
   // Set when a run was stopped or cut off part-way; the rows that arrived are kept.
   const [incomplete, setIncomplete] = useState(null);
+  const [mode, setMode] = useState("add");
+  const [undo, setUndo] = useState(null);
   const writing = busy || !!job;
 
   useEffect(() => {
@@ -39,32 +54,93 @@ export function PromptsStage({ onChanged, onContinue }) {
       .catch(() => {});
   }, []);
 
-  const generate = () => {
+  // Dismiss the undo after a while; its rows are only worth keeping briefly.
+  useEffect(() => {
+    if (!undo) return undefined;
+    const t = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(t);
+  }, [undo]);
+
+  const culledCount = rows.filter((r) => r.culled).length;
+  // With nothing yet, or nothing culled to refill, the choice falls back to what
+  // makes sense: a first batch is a plain generate.
+  const effective = rows.length === 0 ? "replace" : mode === "refill" && !culledCount ? "add" : mode;
+  const toWrite = effective === "refill" ? culledCount : Number(count);
+
+  // One call to the writer. Every row goes along as "already written" (culled
+  // ones too, so a rejected idea is not written again); `place` says what to do
+  // with the rows that come back.
+  const write = ({ asked, nudge, keep, place, label, after }) => {
     setBusy(true);
     const body = {
       anchor,
-      count: Number(count),
+      count: asked,
       target_model: target,
       axes: axes.split(",").map((a) => a.trim()).filter(Boolean),
       rules: rules.trim() || null,
+      existing: keep ? rows.map(plain) : null,
+      nudge: nudge || null,
     };
     setIncomplete(null);
-    track("writing prompts", (id) => api.prompts.generate(body, id), {
+    track(label, (id) => api.prompts.generate(body, id), {
       stage: "prompts",
       outcome: (data) =>
-        data && data.incomplete ? `Wrote ${data.count} of ${body.count} prompts` : null,
+        data && data.incomplete ? `Wrote ${data.added} of ${asked} prompts` : null,
     })
       .then((data) => {
-        setRows(data.prompts);
-        setIncomplete(data.incomplete ? { ...data.incomplete, wanted: body.count } : null);
+        const written = data.prompts.slice(data.prompts.length - data.added);
+        // Rows are keyed by position, so renumber after merging.
+        setRows((rs) => place(written, rs).map((r, i) => ({ ...r, index: i })));
+        setIncomplete(data.incomplete ? { ...data.incomplete, wanted: asked } : null);
+        after && after(data);
         onChanged && onChanged();
       })
-      .catch((e) => showBanner(e, true))
+      .catch((e) => {
+        showBanner(e, true);
+        setRows((rs) => rs.map((r) => (r.rewriting ? { ...r, rewriting: false } : r)));
+      })
       .finally(() => setBusy(false));
   };
 
-  const editRow = (index, prompt) =>
-    setRows((rs) => rs.map((r, i) => (i === index ? { ...r, prompt } : r)));
+  const mark = (written) => written.map((r) => ({ ...r, fresh: true }));
+  const generate = () => {
+    if (effective === "replace") {
+      const previous = rows;
+      write({ asked: Number(count), place: mark, label: "writing prompts",
+        after: () => previous.length && setUndo({ rows: previous }) });
+    } else if (effective === "refill") {
+      write({ asked: culledCount, keep: true, label: "refilling culled prompts",
+        place: (written, rs) => [...rs.filter((r) => !r.culled), ...mark(written)] });
+    } else {
+      write({ asked: Number(count), keep: true, label: "adding prompts",
+        place: (written, rs) => [...rs, ...mark(written)] });
+    }
+  };
+
+  // Rewrite one row. The old text stays on the row until the new one arrives, so
+  // a stopped or failed rewrite loses nothing, and "keep old" puts it back.
+  const rewrite = (index) => {
+    const row = rows[index];
+    setRows((rs) => rs.map((r, i) => (i === index ? { ...r, regen: false, rewriting: true } : r)));
+    write({
+      asked: 1, keep: true, nudge: row.nudge, label: "rewriting a prompt",
+      place: (written, rs) => rs.map((r, i) =>
+        i !== index ? r : written.length
+          ? { ...written[0], fresh: true, rewritten: true, old: plain(row) }
+          : { ...r, regen: false, rewriting: false }),
+    });
+  };
+  const keepOld = (index) =>
+    setRows((rs) => rs.map((r, i) => (i === index ? { ...r.old } : r)));
+  const undoReplace = () => {
+    const { rows: previous } = undo;
+    setUndo(null);
+    setRows(previous);
+    api.prompts.edit(previous.map(plain)).catch((e) => showBanner(e, true));
+  };
+
+  const editRow = (index, prompt, extra) =>
+    setRows((rs) => rs.map((r, i) => (i === index ? { ...r, prompt, ...extra } : r)));
   const removeRow = (index) => setRows((rs) => rs.filter((_, i) => i !== index));
   // Culling and expand-to-edit are client-only; they ride on the row objects
   // and are stripped before a batch is sent back to the server.
@@ -80,7 +156,7 @@ export function PromptsStage({ onChanged, onContinue }) {
   const kept = () => rows.filter((r) => !r.culled);
   const apply = () =>
     api.prompts
-      .edit(kept().map(({ label, prompt, axes }) => ({ label, prompt, axes })))
+      .edit(kept().map(plain))
       .then((data) => { setRows(data.prompts); onChanged && onChanged(); })
       .catch((e) => showBanner(e, true));
 
@@ -94,11 +170,6 @@ export function PromptsStage({ onChanged, onContinue }) {
     <div class="stage">
       <div class="stage-head">
         <span class="stage-title">write variation prompts</span>
-        <span class="grow"></span>
-        <div class="actions">
-          <button class="btn filled" disabled=${writing || !anchor.trim()} onClick=${generate}>
-            ${writing ? "writing…" : "generate"}</button>
-        </div>
       </div>
       <div class="stage-body">
         <label class="field"><span>anchor prompt (or a rough idea)</span>
@@ -109,14 +180,38 @@ export function PromptsStage({ onChanged, onContinue }) {
             placeholder="keep each prompt under 40 words, no background description, no wings"></textarea>
           <span class="hint">length, style, things to leave out; applied to every variation</span></label>
         <div class="fields">
-          <${NumberField} label="count" min="1" value=${count}
-            onInput=${(e) => setCount(e.currentTarget.value)} />
           <${Select} label="target model" value=${target}
             options=${TARGET_MODELS}
             onChange=${(e) => setTarget(e.currentTarget.value)} />
           <${TextField} label="axes (optional, comma-separated)" value=${axes}
             placeholder="element, rarity tier"
             onInput=${(e) => setAxes(e.currentTarget.value)} />
+        </div>
+        <div class="genbar">
+          <div class="genmodes" role="group" aria-label="what generate does">
+            ${rows.length > 0 && MODES.map(([id, text, Ico]) => html`<button key=${id}
+              class=${"genmode" + (effective === id ? " on" : "")}
+              aria-pressed=${effective === id} disabled=${id === "refill" && !culledCount}
+              title=${id === "refill" && !culledCount ? "cull a prompt first" : ""}
+              onClick=${() => setMode(id)}>
+              <${Ico} size=${14} />${text}
+              ${id === "refill" && html`<span class="pcount">${culledCount}</span>`}</button>`)}
+          </div>
+          <${NumberField} label=${effective === "add" ? "how many more" : "how many"} min="1"
+            value=${toWrite} disabled=${effective === "refill"}
+            onInput=${(e) => setCount(e.currentTarget.value)} />
+          <span class="grow"></span>
+          <button class=${"btn filled" + (effective === "replace" && rows.length ? " danger" : "")}
+            disabled=${writing || !anchor.trim() || !toWrite} onClick=${generate}>
+            ${writing ? "writing…" : effective === "add" ? `add ${toWrite} prompts`
+              : effective === "refill" ? `refill ${toWrite} culled`
+              : rows.length ? `replace all ${rows.length}` : "generate"}</button>
+          ${rows.length > 0 && html`<p class="hint genhelp">${
+            effective === "add"
+              ? `Writes ${toWrite} new after the ${rows.length} you have. Yours stay, and the writer sees them so it does not repeat one.`
+              : effective === "refill"
+              ? `Rewrites only the ${culledCount} culled. The ${rows.length - culledCount} you kept stay, and the writer sees them all, culled ones too.`
+              : `Throws away all ${rows.length}, kept ones too, and writes a fresh batch. You can undo it afterwards.`}</p>`}
         </div>
       </div>
 
@@ -147,11 +242,16 @@ export function PromptsStage({ onChanged, onContinue }) {
           <div class="plist">
             ${rows.map(
               (row, i) => html`<div
-                class=${"prow" + (row.editing ? " editing" : "") + (row.culled ? " culled" : "")}
+                class=${"prow" + (row.editing ? " editing" : "") + (row.culled ? " culled" : "")
+                  + (row.fresh ? " fresh" : "") + (row.rewriting ? " rewriting" : "")}
                 key=${row.index}>
                 <div class="pidx">${String(i + 1).padStart(2, "0")}</div>
                 <div class="pbody">
-                  <div class="phead"><span class="plabel">${row.label}</span></div>
+                  <div class="phead"><span class="plabel">${row.label}</span>
+                    ${row.rewriting && html`<span class="hint">rewriting…</span>`}
+                    ${row.fresh && !row.rewriting && html`<span class="newtag">${row.rewritten ? "rewritten" : "new"}</span>`}
+                    ${row.rewritten && row.old && html`<button class="btn text small"
+                      onClick=${() => keepOld(i)}>keep old</button>`}</div>
                   <div class="ptext" onClick=${() => !row.culled && toggle(i, "editing")}>${row.prompt}</div>
                   <div class="peditor">
                     <textarea value=${row.prompt} onInput=${(e) => editRow(i, e.target.value)}></textarea>
@@ -161,6 +261,22 @@ export function PromptsStage({ onChanged, onContinue }) {
                       <button class="btn tonal small" onClick=${() => toggle(i, "editing")}>done</button>
                     </div>
                   </div>
+                  ${row.regen && html`<div class="regen">
+                    <label class="field"><span>what should change? (optional)</span>
+                      <input type="text" class="select text" value=${row.nudge || ""}
+                        placeholder="no wings, a calmer pose"
+                        onInput=${(e) => editRow(i, row.prompt, { nudge: e.target.value })} /></label>
+                    <div class="regen-foot">
+                      <span class="hint">quick:</span>
+                      ${QUICK_NUDGES.map((q) => html`<button key=${q} class="chip pick"
+                        onClick=${() => editRow(i, row.prompt, { nudge: q })}>${q}</button>`)}
+                      <span class="grow"></span>
+                      <button class="btn tonal small" onClick=${() => toggle(i, "regen")}>cancel</button>
+                      <button class="btn filled small" disabled=${writing}
+                        onClick=${() => rewrite(i)}>rewrite this one</button>
+                    </div>
+                    <span class="hint">Only this prompt changes. The writer sees the others so the new one stays distinct.</span>
+                  </div>`}
                   ${row.axes?.length
                     ? html`<div class="paxes">${row.axes.map((a) => html`<span class="chip">${a}</span>`)}</div>`
                     : ""}
@@ -170,6 +286,8 @@ export function PromptsStage({ onChanged, onContinue }) {
                     <${IconPencil} size=${15} /></button>
                   <button class="icon-btn" title="copy" onClick=${() => copyRow(row.prompt)}>
                     <${IconCopy} size=${15} /></button>
+                  <button class="icon-btn" title="rewrite this prompt" disabled=${writing}
+                    onClick=${() => toggle(i, "regen")}><${IconRefresh} size=${15} /></button>
                   <button class=${"keep" + (row.culled ? " off" : "")} title="keep / cull"
                     onClick=${() => toggle(i, "culled")}>
                     <${IconCheck} size=${13} /><span>${row.culled ? "culled" : "keep"}</span></button>
@@ -180,6 +298,12 @@ export function PromptsStage({ onChanged, onContinue }) {
             )}
           </div>
         </div>`}
+
+      ${undo && html`<div class="toast" role="status">
+        <span>Replaced ${undo.rows.length} prompts with a new batch</span>
+        <button class="btn filled small" onClick=${undoReplace}>undo</button>
+        <span class="hint">stays for 30 s</span>
+      </div>`}
     </div>
   `;
 }

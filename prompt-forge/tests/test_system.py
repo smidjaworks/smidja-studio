@@ -59,3 +59,14 @@ def test_build_messages_leaves_the_rules_section_out_when_the_rules_are_blank():
 def test_build_messages_needs_an_anchor_or_an_idea():
     with pytest.raises(ValueError, match="anchor"):
         build_messages()
+
+
+def test_build_messages_lists_the_existing_prompts_and_asks_for_different_ones():
+    user = build_messages(anchor="a deer", existing=("a small fawn", "an elder stag"))[1]["content"]
+
+    assert "- a small fawn" in user and "- an elder stag" in user
+    assert "Do not repeat" in user
+
+
+def test_build_messages_leaves_the_existing_section_out_when_there_are_none():
+    assert "already written" not in build_messages(anchor="a deer")[1]["content"]

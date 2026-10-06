@@ -20,6 +20,11 @@ class GenerateBody(BaseModel):
     target_model: str | None = None
     axes: list[str] = []
     rules: str | None = None
+    # The prompts to keep (add, or refill the culled): the new ones go after them
+    # and the writer is told not to repeat them. Absent, the batch is replaced.
+    existing: list[dict] | None = None
+    # A one-off instruction for this call, e.g. what to change in one prompt.
+    nudge: str | None = None
     temperature: float = 0.9
 
     @model_validator(mode="after")
@@ -77,6 +82,8 @@ def generate(
             target_model=body.target_model or defaults["target_model"],
             axes=body.axes,
             rules=body.rules,
+            existing=body.existing,
+            nudge=body.nudge,
             model=defaults["model"],
             base_url=defaults["base_url"],
             temperature=body.temperature,

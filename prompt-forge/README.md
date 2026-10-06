@@ -63,22 +63,23 @@ See [examples/README.md](examples/README.md) for a full worked run and its outpu
 
 ## Options
 
-| Option           | Meaning                                                           |
-| ---------------- | ----------------------------------------------------------------- |
-| `anchor`         | anchor prompt to vary (or `@path` to read it from a file)         |
-| `--idea`         | a rough idea to build an anchor from first (or `@path`)           |
-| `-n`, `--count`  | how many variation prompts to produce (default: 8)                |
-| `--axis`         | prioritise a variation axis; repeatable                           |
-| `--rules`        | rules for the writer: length, style, things to leave out (or `@path`) |
-| `--target-model` | formatting rules to follow: `qwen` (default) or `h3`              |
-| `--model`        | the model name the endpoint serves (required unless `--dry-run`)  |
-| `--base-url`     | OpenAI-compatible endpoint (default: `http://127.0.0.1:11434/v1`) |
-| `--api-key`      | API key (default: the `OPENAI_API_KEY` env var, else none)        |
-| `--temperature`  | sampling temperature (default: 0.9)                               |
-| `-o`, `--output` | output file (default: `prompts/<slug>.json`)                      |
-| `--dry-run`      | report the request without calling the model or writing           |
-| `--force`        | overwrite an existing output file                                 |
-| `-q`, `--quiet`  | suppress the summary                                              |
+| Option             | Meaning                                                                        |
+| ------------------ | ------------------------------------------------------------------------------ |
+| `anchor`           | anchor prompt to vary (or `@path` to read it from a file)                      |
+| `--idea`           | a rough idea to build an anchor from first (or `@path`)                        |
+| `-n`, `--count`    | how many variation prompts to produce (default: 8)                             |
+| `--axis`           | prioritise a variation axis; repeatable                                        |
+| `--rules`          | rules for the writer: length, style, things to leave out (or `@path`)          |
+| `--avoid-existing` | a prompts file the new prompts must differ from; only the new ones are written |
+| `--target-model`   | formatting rules to follow: `qwen` (default) or `h3`                           |
+| `--model`          | the model name the endpoint serves (required unless `--dry-run`)               |
+| `--base-url`       | OpenAI-compatible endpoint (default: `http://127.0.0.1:11434/v1`)              |
+| `--api-key`        | API key (default: the `OPENAI_API_KEY` env var, else none)                     |
+| `--temperature`    | sampling temperature (default: 0.9)                                            |
+| `-o`, `--output`   | output file (default: `prompts/<slug>.json`)                                   |
+| `--dry-run`        | report the request without calling the model or writing                        |
+| `--force`          | overwrite an existing output file                                              |
+| `-q`, `--quiet`    | suppress the summary                                                           |
 
 Exit codes: `2` for a bad argument, a missing input file, or refusing to
 overwrite; `1` when the model call or parse failed; `0` on success.
@@ -123,7 +124,8 @@ write_prompts(manifest, "prompts/deer.json")
 SDK's own defaults apply (a long timeout, two retries), which is right for a
 real generation and too patient for a quick reachability check.
 
-`generate_variations` takes `rules=` too, the same free text as `--rules`.
+`generate_variations` takes `rules=` too, the same free text as `--rules`, and
+`existing=`, a list of prompts the new ones must differ from (`--avoid-existing`).
 
 To watch a run, pass `on_partial`, `on_phase` or `should_stop` to `generate_variations`.
 `Client.stream(messages)` yields the reply as it arrives, so `on_partial(done, writing)`

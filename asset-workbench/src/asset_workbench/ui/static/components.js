@@ -202,7 +202,7 @@ const number = (text) => {
 // clamped to min/max, and rounded to the step's decimals, when the field loses
 // focus. Out-of-range text shows the limit instead of silently changing.
 export function NumberField({
-  label, title, value, min, max, step, unit, placeholder, onInput, stepper = true,
+  label, title, value, min, max, step, unit, placeholder, onInput, stepper = true, disabled,
 }) {
   const lo = min === undefined || min === "" ? -Infinity : Number(min);
   const hi = max === undefined || max === "" ? Infinity : Number(max);
@@ -220,13 +220,15 @@ export function NumberField({
   return html`<div class="knob" title=${title || (range ? `${range}, step ${by}` : "")}>
     <span class="knob-label">${label}</span>
     <div class="dd">
-      <div class=${"dd-box num" + (bad ? " err" : "")}>
+      <div class=${"dd-box num" + (bad ? " err" : "")} aria-disabled=${disabled}
+        style=${disabled ? "opacity:.5;pointer-events:none" : ""}>
         ${stepper && html`<button type="button" class="num-btn" tabindex="-1" aria-label="decrease"
           disabled=${n !== null && n <= lo}
           onMouseDown=${(e) => e.preventDefault()} onClick=${() => nudge(-1, false)}>
           <${IconMinus} size=${12} /></button>`}
         <input type="text" inputmode="decimal" class=${"num-input" + (stepper ? "" : " left")}
           value=${text} placeholder=${placeholder} aria-label=${label} aria-invalid=${bad}
+          disabled=${disabled}
           onInput=${(e) => onInput(changed(e.currentTarget.value))}
           onBlur=${() => { if (n !== null) { const f = String(fix(n)); if (f !== text) onInput(changed(f)); } }}
           onKeyDown=${(e) => {

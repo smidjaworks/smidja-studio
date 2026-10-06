@@ -1,0 +1,6 @@
+{
+  "prompts": [
+    {"label": "Fawn", "prompt": "A 2D pixel art sprite of a fawn, side view, flat white background"},
+    {"label": "Elder stag", "prompt": "A 2D pixel art sprite of a massive elder stag, side view, flat white background"}
+  ]
+}

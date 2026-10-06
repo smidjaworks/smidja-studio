@@ -71,11 +71,14 @@ def build_messages(
     target_model: str = "qwen",
     axes: tuple[str, ...] = (),
     rules: str | None = None,
+    existing: tuple[str, ...] = (),
 ) -> list[dict[str, str]]:
     """The system+user message pair for one generation.
 
     ``rules`` is the user's own free-text steering (length, style, things to leave
     out); it rides in the user message so it can override the defaults above it.
+    ``existing`` are prompts already in the batch; the model is told to write
+    different ones, which is what makes a second run an addition and not a repeat.
     """
     if not anchor and not idea:
         raise ValueError("give an anchor prompt or a rough idea")
@@ -103,6 +106,15 @@ def build_messages(
             'leave it out of the prompt entirely; never write it as a negation (not "no wings").',
             "",
             rules.strip(),
+        ]
+    if existing:
+        lines += [
+            "",
+            "Prompts already written for this anchor. Do not repeat or lightly reword "
+            "any of them; every new variation must differ from these in at least one "
+            "axis:",
+            "",
+            *(f"- {text.strip()}" for text in existing if text.strip()),
         ]
 
     return [

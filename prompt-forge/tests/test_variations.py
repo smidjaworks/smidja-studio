@@ -61,6 +61,22 @@ def test_a_dry_run_reports_the_rules_it_would_send():
     assert manifest["planned_request"]["rules"] == "no wings"
 
 
+def test_existing_prompts_reach_the_model_and_only_the_new_ones_are_returned():
+    client = FakeClient(REPLY)
+    manifest = generate_variations(
+        anchor="a deer", count=2, existing=["a big moose"], model="stub", client=client
+    )
+
+    assert "- a big moose" in client.seen[1]["content"]
+    assert [p["prompt"] for p in manifest["prompts"]] == ["a small fawn", "a massive elder stag"]
+
+
+def test_a_dry_run_counts_the_existing_prompts_it_would_send():
+    manifest = generate_variations(anchor="a deer", existing=["a", "b"], dry_run=True)
+
+    assert manifest["planned_request"]["existing_count"] == 2
+
+
 def test_a_dry_run_describes_the_request_and_calls_no_client():
     manifest = generate_variations(
         anchor="a deer",

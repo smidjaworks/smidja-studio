@@ -66,6 +66,8 @@ class PromptsStage:
         target_model: str,
         axes: list[str],
         rules: str | None = None,
+        existing: list[dict] | None = None,
+        nudge: str | None = None,
         model: str,
         base_url: str,
         temperature: float,
@@ -77,14 +79,25 @@ class PromptsStage:
 
         The callbacks pass straight to prompt-forge. A run that was stopped or cut
         off keeps the prompts that arrived and says so under ``incomplete``.
+
+        With ``existing`` (the prompts to keep, as the page holds them) the batch
+        becomes those followed by the new ones, and the writer is told not to repeat
+        them; without it the batch is replaced. ``nudge`` is a one-off instruction
+        for this call, such as what to change in a prompt being rewritten. It is
+        not remembered as one of the batch's rules.
         """
+        kept = None if existing is None else [self._clean(i, p) for i, p in enumerate(existing)]
+        asked = rules
+        if nudge and nudge.strip():
+            asked = "\n".join(part for part in (rules, nudge.strip()) if part)
         manifest = generate_variations(
             anchor=anchor,
             idea=idea,
             count=count,
             target_model=target_model,
             axes=tuple(axes),
-            rules=rules,
+            rules=asked,
+            existing=tuple(p["prompt"] for p in kept or ()),
             model=model,
             base_url=base_url,
             temperature=temperature,
@@ -93,11 +106,19 @@ class PromptsStage:
             on_phase=on_phase,
             should_stop=should_stop,
         )
-        self.prompts = [self._clean(i, p) for i, p in enumerate(manifest["prompts"])]
-        self.request = {**manifest["settings"], "anchor": anchor, "idea": idea}
+        written = manifest["prompts"]
+        self.prompts = [
+            self._clean(i, p) for i, p in enumerate([*(kept or []), *written])
+        ]
+        # The rules stay the batch's own; a nudge was for this call only.
+        self.request = {
+            **manifest["settings"], "rules": (rules or "").strip() or None,
+            "anchor": anchor, "idea": idea,
+        }
+        result = {**self.payload(), "added": len(written)}
         if manifest.get("incomplete"):
-            return {**self.payload(), "incomplete": manifest["incomplete"]}
-        return self.payload()
+            result["incomplete"] = manifest["incomplete"]
+        return result
 
     def set_prompts(self, prompts: list[dict]) -> dict:
         """Replace the batch with an edited, culled list from the page."""

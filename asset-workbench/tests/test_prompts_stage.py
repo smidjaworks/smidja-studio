@@ -60,6 +60,40 @@ def test_the_anchor_and_rules_come_back_after_save_and_a_fresh_stage(tmp_path):
     assert resumed.request["rules"] == "no wings"
 
 
+def test_adding_keeps_the_existing_prompts_and_tells_the_writer_about_them(tmp_path):
+    stage = PromptsStage(tmp_path)
+    completer = _RecordingCompleter()
+    existing = [{"label": "Old", "prompt": "an old prompt", "axes": []}]
+
+    payload = _generate(stage, completer, existing=existing)
+
+    assert "- an old prompt" in completer.seen[1]["content"]
+    assert payload["added"] == 8 and payload["count"] == 9
+    assert stage.prompts[0]["prompt"] == "an old prompt"
+    assert [p["index"] for p in stage.prompts] == list(range(9))
+
+
+def test_without_existing_prompts_the_batch_is_replaced(tmp_path):
+    stage = PromptsStage(tmp_path)
+    stage.set_prompts([{"label": "Old", "prompt": "an old prompt"}])
+
+    payload = _generate(stage, FakeCompleter())
+
+    assert payload["count"] == payload["added"] == 8
+    assert all(p["prompt"] != "an old prompt" for p in stage.prompts)
+
+
+def test_a_nudge_steers_one_call_but_is_not_kept_as_a_batch_rule(tmp_path):
+    stage = PromptsStage(tmp_path)
+    completer = _RecordingCompleter()
+
+    _generate(stage, completer, rules="no wings", nudge="a calmer pose", existing=[])
+
+    user = completer.seen[1]["content"]
+    assert "no wings" in user and "a calmer pose" in user
+    assert stage.request["rules"] == "no wings"
+
+
 def test_editing_replaces_and_reindexes(tmp_path):
     stage = PromptsStage(tmp_path)
     stage.set_prompts([{"label": "A", "prompt": "one"}, {"label": "B", "prompt": "two"}])
