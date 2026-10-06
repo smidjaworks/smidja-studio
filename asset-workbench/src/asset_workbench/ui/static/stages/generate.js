@@ -10,7 +10,7 @@ import { RenderJob } from "../jobpanel.js";
 import { Lightbox } from "../lightbox.js";
 import { useBanner } from "../banner.js";
 import { Combo, NumberField, Select, Switch, TextField } from "../components.js";
-import { IconArrowRight, IconFilm, IconImage, IconMusic } from "../icons.js";
+import { IconArrowRight, IconDice, IconFilm, IconImage, IconMusic } from "../icons.js";
 import * as api from "../api.js";
 
 const PIPELINE_ICON = { image: IconImage, video: IconFilm, music: IconMusic };
@@ -27,6 +27,11 @@ const SCOPES = [
   ["prompt", "prompt", "one seed per prompt"],
   ["batch", "batch", "one seed for all"],
 ];
+
+// Same range comfy-batch draws its own random seeds from.
+function randomSeed() {
+  return crypto.getRandomValues(new Uint32Array(1))[0];
+}
 
 export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const track = useProgress();
@@ -195,6 +200,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
               <${NumberField} label="images per prompt" min="1" max="64" unit="images" value=${perPrompt}
                 onInput=${(e) => setPerPrompt(e.currentTarget.value)} />
               <${NumberField} label="base seed" min="0" stepper=${false} value=${seed}
+                title="the seed the first image starts from; the dice picks a random one"
+                action=${{ icon: IconDice, label: "random seed", disabled: rendering,
+                  onClick: () => setSeed(String(randomSeed())) }}
                 onInput=${(e) => setSeed(e.currentTarget.value)} />
               <${Select} label="seed strategy" value=${strategy} options=${STRATEGIES}
                 onChange=${(e) => setStrategy(e.currentTarget.value)} />

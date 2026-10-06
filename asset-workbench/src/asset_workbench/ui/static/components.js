@@ -202,7 +202,7 @@ const number = (text) => {
 // clamped to min/max, and rounded to the step's decimals, when the field loses
 // focus. Out-of-range text shows the limit instead of silently changing.
 export function NumberField({
-  label, title, value, min, max, step, unit, placeholder, onInput, stepper = true, disabled,
+  label, title, value, min, max, step, unit, placeholder, onInput, stepper = true, disabled, action,
 }) {
   const lo = min === undefined || min === "" ? -Infinity : Number(min);
   const hi = max === undefined || max === "" ? Infinity : Number(max);
@@ -241,6 +241,8 @@ export function NumberField({
           disabled=${n !== null && n >= hi}
           onMouseDown=${(e) => e.preventDefault()} onClick=${() => nudge(1, false)}>
           <${IconPlus} size=${12} /></button>`}
+        ${action && html`<button type="button" class="num-btn" title=${action.label} aria-label=${action.label}
+          disabled=${action.disabled} onClick=${action.onClick}><${action.icon} size=${14} /></button>`}
       </div>
       ${bad && html`<span class="dd-err">${n === null ? "enter a number" : `must be ${range}`}</span>`}
     </div>

@@ -180,6 +180,12 @@ export function useJob(stage) {
   return { job: job && job.stage === stage ? job : null, cancel, dismiss, setViewer };
 }
 
+// The running job whichever stage started it, for the activity rail's live card.
+export function useLiveJob() {
+  const { job, cancel } = useContext(JobContext);
+  return { job: job && job.running ? job : null, cancel };
+}
+
 export function useViewer(fn) {
   const { setViewer } = useContext(JobContext);
   useEffect(() => { setViewer(fn); });

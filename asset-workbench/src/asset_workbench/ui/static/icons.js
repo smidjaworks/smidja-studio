@@ -184,3 +184,11 @@ export function IconRefresh({ size = 18 }) {
     <path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" />
   <//>`;
 }
+
+// Lucide "dice-5".
+export function IconDice({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+    <path d="M16 8h.01" /><path d="M8 8h.01" /><path d="M8 16h.01" /><path d="M16 16h.01" /><path d="M12 12h.01" />
+  <//>`;
+}

@@ -103,7 +103,11 @@ def edit(body: EditBody, studio: Studio = Depends(get_studio)) -> dict:
 @router.post("/prompts/save")
 def save(studio: Studio = Depends(get_studio)) -> dict:
     output = studio.prompts.save()
+    # The first prompt rides along so the activity rail can show what was written.
     studio.events.record(
-        "prompts", count=studio.prompts.count, target=studio.prompts.request.get("target_model")
+        "prompts",
+        count=studio.prompts.count,
+        target=studio.prompts.request.get("target_model"),
+        snippet=studio.prompts.prompts[0]["prompt"][:160],
     )
     return {"output": str(output), "count": studio.prompts.count}
