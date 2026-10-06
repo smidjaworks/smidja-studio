@@ -60,4 +60,5 @@ def test_saving_prompts_rendering_and_keeping_each_record_an_event(workbench):
     kept, render, prompts = events
     assert kept["count"] == 2
     assert render["count"] == 8
+    assert render["image_ids"] == [image["id"] for image in rendered["images"]]
     assert prompts["count"] == 8
