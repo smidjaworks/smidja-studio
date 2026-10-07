@@ -105,7 +105,10 @@ def test_a_person_can_select_renders_build_a_set_and_land_on_pick(workbench, tmp
         page.wait_for("!!document.querySelector('.build-scope .stage-title')", what="the pick page")
         assert "pick candidates" in page.text()
         assert page.eval("document.querySelector('.setbar-select').value") == "deer-walk"
-        assert page.eval("document.querySelectorAll('.build-scope img[src*=\"/build/pick/thumb/\"]').length") == 3
+        page.wait_for(
+            "document.querySelectorAll('.build-scope img[src*=\"/build/pick/thumb/\"]').length === 3",
+            what="the three thumbnails",
+        )
         assert page.eval("document.querySelector('.step.on').innerText.trim()").endswith("pick")
         assert page.console == []
 
