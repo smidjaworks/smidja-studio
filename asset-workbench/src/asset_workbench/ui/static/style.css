@@ -1047,3 +1047,8 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 /* Build events in the activity rail take the build half's blue. */
 .rl-node.build { color: var(--accent-info); background: color-mix(in srgb, var(--accent-info) 14%, var(--bg-panel)); border-color: color-mix(in srgb, var(--accent-info) 14%, var(--bg-panel)); }
 .rl-glyph.build { color: var(--accent-info); }
+
+/* The build half's start page, and the import sheet's file list. */
+.start-doors { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.import-list { max-height: 260px; overflow-y: auto; }
+.import-list li.on button { background: var(--accent-info-bg); color: var(--text-primary); }

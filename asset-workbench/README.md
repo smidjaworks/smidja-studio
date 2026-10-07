@@ -135,7 +135,8 @@ library index); open and pipeline just choose what the later stages work on.
 Renders become sprites without leaving the project. The stepper has two halves
 joined at one seam: **make** (open, pipeline, prompts, generate, gallery) and
 **build** (pick, edit, pack, animate). The build steps are sprite-workbench's own
-pages, mounted in this one, and stay locked until a frame set exists.
+pages, mounted in this one. They need a frame set, but not the make half: with
+none, each opens a start page with three doors (see **Import frames** below).
 
 **Build sprites.** Select renders in the gallery (the tile checkbox) and the bulk
 bar offers **build sprites**. The sheet names the frame set, orders its frames
@@ -146,6 +147,15 @@ holds are skipped) or replace it (the old set stays until the new one is
 complete). The set is a copy in `<project>/frames/<name>/` (`frame_000.png`, ...
 plus `frameset.json`, which records each frame's render id, seed, prompt, size
 and marks); the renders themselves are never touched.
+
+**Import frames.** The build half works on its own. A frame set can also come from
+**a folder of images** (copied in natural order, `frame_2` before `frame_10`) or
+**a video** (decoded into frames, with an optional start, end and frame cap). The
+start page offers both, as does **import frames...** in the set bar; on the open
+page, **open and start from frames or video** lands on pick. The name, add and
+replace rules are the same as for renders. The video import runs in the request,
+so a long clip shows "importing..." with no progress bar. The set records where it
+came from in `frameset.json` (`source`), and each frame has no render id.
 
 **The build pages.** A bar above them switches between the project's frame sets.
 They write under the project's output root (`<project>/out/` unless the project
@@ -161,7 +171,9 @@ back to the project that made it. Tags and stars set on the renders carry onto a
 sheet or animation built from them. `GET /library.json?kind=` filters by kind;
 entries saved before this read as stills.
 
-Under the page: `POST /build/frames/build` makes a set, `/build/frames/open`
+Under the page: `POST /build/frames/build` makes a set from renders,
+`POST /build/frames/import` from a folder or a video (`GET /browse?pick=video`
+lists videos for it), `/build/frames/open`
 switches, `GET /build/state.json` is what the pages are mounted with, and
 sprite-workbench's own routers answer under `/build/pick/*`, `/build/edit/*`,
 `/build/pack/*` and `/build/animate/*`. Its page code is served from its own package
@@ -171,10 +183,9 @@ under `/build-ui/`; the few modules that must be one instance with this page's
 (`.build-scope`, see `web/scopecss.py`). `tests/test_importmap.py` fails if the
 two copies of a mapped file ever differ.
 
-Not yet: starting a project from a folder of frames or a video (a project that
-began in sprite-workbench opens straight on pick, but a new one is made from
-renders), building from library stills, reordering frames by hand in the sheet,
-and the build pages' own "extract a video" step.
+Not yet: building from library stills, reordering frames by hand in the sheet,
+a progress bar for a long video import, and the build pages' own "extract a
+video" step (the import above replaces it).
 
 On the first start after this arrived, sprite-workbench's saved state
 (`~/.sprite-workbench`, or `SPRITE_WORKBENCH_HOME`) is copied in: its projects

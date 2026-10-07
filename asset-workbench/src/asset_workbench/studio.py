@@ -12,6 +12,8 @@ set is opened, because measuring a set's frames is not.
 
 from __future__ import annotations
 
+import re
+import shutil
 import threading
 from pathlib import Path
 
@@ -98,6 +100,72 @@ class Studio:
         self.active_set = built["name"]
         self.events.record(
             "built", set=built["name"], count=len(built["frames"]), mode=mode
+        )
+        return built
+
+    def import_folder(self, path: str, name: str, *, mode: str = "new") -> dict:
+        """Copy a folder's images into a frame set (natural order) and open it."""
+        folder = Path(path)
+        if not folder.is_dir():
+            raise ValueError(f"no such folder: {path}")
+        files = sorted(
+            (f for f in folder.iterdir() if f.suffix.lower() in _IMAGE_SUFFIXES and f.is_file()),
+            key=lambda f: [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", f.name)],
+        )
+        if not files:
+            raise ValueError(f"{path} holds no images")
+        built = frameset.import_set(
+            self.folder, files, name, source={"kind": "folder", "path": str(folder)}, mode=mode
+        )
+        return self._opened(built, mode, "folder")
+
+    def import_video(
+        self,
+        path: str,
+        name: str,
+        *,
+        mode: str = "new",
+        start: float | None = None,
+        end: float | None = None,
+        max_frames: int | None = None,
+    ) -> dict:
+        """Decode a video into a frame set and open it.
+
+        Decoded into a scratch folder beside the sets and copied in through the
+        same path as every other set, so a refusal (a taken name) is raised
+        before anything of the old set is touched, and the scratch is removed.
+        """
+        # Imported here: the decoder is a heavy import a make-only session never needs.
+        from sprite_workbench.services.extraction import extract_frames
+
+        name = frameset.clean_name(name)
+        if mode == "new" and frameset.set_path(self.folder, name).exists():
+            raise FileExistsError(f"a set called {name} already exists in this project")
+        scratch = frameset.frames_root(self.folder) / (name + ".extracting")
+        shutil.rmtree(scratch, ignore_errors=True)
+        try:
+            _, manifest = extract_frames(
+                path, str(scratch), force=True, start=start, end=end, max_frames=max_frames
+            )
+            files = sorted(scratch.glob("frame_*.png"))
+            source = {
+                "kind": "video",
+                "path": path,
+                "start": start,
+                "end": end,
+                "max_frames": max_frames,
+            }
+            built = frameset.import_set(self.folder, files, name, source=source, mode=mode)
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+        return self._opened(built, mode, "video")
+
+    def _opened(self, built: dict, mode: str, source: str) -> dict:
+        with self._bench_lock:
+            self._benches.pop(built["name"], None)
+        self.active_set = built["name"]
+        self.events.record(
+            "built", set=built["name"], count=len(built["frames"]), mode=mode, source=source
         )
         return built
 

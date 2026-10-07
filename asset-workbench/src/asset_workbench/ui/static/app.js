@@ -262,12 +262,8 @@ function App() {
   const why = {};
   if (!(activePipeline && (s.prompts?.count || 0) > 0)) blocked.add("generate");
   if (!((s.generate?.count || 0) > 0)) blocked.add("gallery");
-  if (buildSets === 0) {
-    for (const name of BUILD_NAMES) {
-      blocked.add(name);
-      why[name] = "build a frame set from your renders first (gallery, then build sprites)";
-    }
-  }
+  // The build steps are never locked: with no frame set they open a start page
+  // (import a folder or a video, or build from renders), so the build half works alone.
 
   // The steps span the full width above the stage and the rail, so one rule runs under both.
   return html`
@@ -334,7 +330,8 @@ function App() {
           ? html`<${LibraryView} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`
           : showDraft
           ? html`<div class="project">
-              <${OpenStage} onOpened=${(data, id) => landOn(data, id, "pipeline")} />
+              <${OpenStage} onOpened=${(data, id) => landOn(data, id, "pipeline")}
+                onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />
             </div>`
           : showProject
           ? html`<div class="project">
@@ -344,7 +341,8 @@ function App() {
                       const next = BUILD_NAMES[BUILD_NAMES.indexOf(stage) + 1];
                       if (next) setStage(activeId, next);
                     }}
-                    onNewSet=${() => setStage(activeId, "gallery")} />`
+                    onNewSet=${() => setStage(activeId, "gallery")}
+                    onStart=${(step) => setStage(activeId, step)} />`
                 : stage === "open"
                 ? html`<${SourceStage} state=${studio} onNewProject=${addProject} />`
                 : stage === "pipeline"

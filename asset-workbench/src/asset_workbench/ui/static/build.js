@@ -13,6 +13,7 @@ import { html } from "./html.js";
 import { useBanner } from "./banner.js";
 import { Switch } from "./components.js";
 import * as api from "./api.js";
+import { ImportSheet } from "./framesource.js";
 
 const PAGES = {
   pick: ["/build-ui/stages/pick.js", "PickStage"],
@@ -39,7 +40,7 @@ function sendOverwrite(on) {
   window.SPRITE_EXTRA_HEADERS = on ? { "X-Overwrite": "1" } : {};
 }
 
-function SetBar({ state, replace, onReplace, onOpen, onNewSet }) {
+function SetBar({ state, replace, onReplace, onOpen, onNewSet, onImport }) {
   const active = state.sets.find((s) => s.name === state.active);
   return html`<div class="setbar">
     <span class="setbar-label">frame set</span>
@@ -52,16 +53,19 @@ function SetBar({ state, replace, onReplace, onOpen, onNewSet }) {
     <${Switch} label="replace earlier output"
       title="let a save overwrite what an earlier save wrote"
       checked=${replace} onChange=${(e) => onReplace(e.currentTarget.checked)} />
+    <button class="btn tonal small" onClick=${() => onImport("folder")}>import frames…</button>
     <button class="btn tonal small" onClick=${onNewSet}>new set from renders…</button>
   </div>`;
 }
 
-export function BuildStage({ name, version, onSaved, onContinue, onNewSet }) {
+export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onStart }) {
   const showBanner = useBanner();
   const [state, setState] = useState(null);
   const [Page, setPage] = useState(null);
   const [tick, setTick] = useState(0);
   const [replace, setReplace] = useState(false);
+  // The import sheet, open on a source ("folder" or "video"), or null.
+  const [importing, setImporting] = useState(null);
 
   useEffect(() => {
     let current = true;
@@ -101,10 +105,27 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet }) {
       .catch((e) => showBanner(e, true));
 
   if (state === null) return html`<div class="empty">loading…</div>`;
+  const taken = new Set(state.sets.map((s) => s.name));
+  const sheet = importing && html`<${ImportSheet} source=${importing} sets=${taken}
+    onClose=${() => setImporting(null)}
+    onDone=${(result) => {
+      setImporting(null);
+      showBanner(`imported ${result.name}: ${result.frames.length} frame${result.frames.length === 1 ? "" : "s"}` +
+        (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
+      setTick((t) => t + 1);
+      if (onSaved) onSaved();
+      if (name !== "pick" && onStart) onStart("pick");
+    }} />`;
   if (state.sets.length === 0) {
-    return html`<div class="empty-state">
-      <div>nothing to build from yet</div>
-      <button class="btn filled" onClick=${onNewSet}>build sprites from renders</button>
+    // Nothing to build from yet: three ways to get frames, none of them needing the make half.
+    return html`<div class="empty-state start-build">
+      <div>start with some frames</div>
+      <div class="start-doors">
+        <button class="btn filled" onClick=${() => setImporting("folder")}>from a folder of images</button>
+        <button class="btn filled" onClick=${() => setImporting("video")}>from a video</button>
+        <button class="btn tonal" onClick=${onNewSet}>from your renders</button>
+      </div>
+      ${sheet}
     </div>`;
   }
 
@@ -112,7 +133,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet }) {
   const input = stages && stages[name] ? stages[name].input : "";
   return html`<div class="project">
     <${SetBar} state=${state} replace=${replace} onReplace=${setReplace}
-      onOpen=${open} onNewSet=${onNewSet} />
+      onOpen=${open} onNewSet=${onNewSet} onImport=${setImporting} />
     <div class="project build-scope">
       ${!stages || !(stages.pick.count || stages.pack.count)
         ? html`<div class="empty">no frames in this set</div>`
@@ -122,5 +143,6 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet }) {
             onContinue=${onContinue} />`
         : html`<div class="empty">loading…</div>`}
     </div>
+    ${sheet}
   </div>`;
 }

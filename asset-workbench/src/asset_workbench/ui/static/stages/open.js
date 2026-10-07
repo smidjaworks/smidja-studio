@@ -3,7 +3,8 @@
 // The open stage: where a project begins. A folder browser on the left; the
 // folder chosen and the one action that opens it on the right. Adapted from
 // sprite-workbench's extract stage, without the "from video" half -- an
-// asset-workbench project is just a workspace folder.
+// asset-workbench project is just a workspace folder. The second button opens
+// it straight onto the build steps, whose start page imports a folder or a video.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
@@ -11,7 +12,7 @@ import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { IconArrowUp, IconFolder } from "../icons.js";
 
-export function OpenStage({ onOpened }) {
+export function OpenStage({ onOpened, onOpenedForFrames }) {
   const [path, setPath] = useState("");
   const [parent, setParent] = useState(null);
   const [entries, setEntries] = useState([]);
@@ -31,11 +32,11 @@ export function OpenStage({ onOpened }) {
 
   useEffect(() => browse(), []);
 
-  const openFolder = () => {
+  const openFolder = (then = onOpened) => {
     setBusy(true);
     api.projects
       .openPath(path)
-      .then(([data, id]) => onOpened(data, id))
+      .then(([data, id]) => then(data, id))
       .catch((error) => {
         showBanner(error, true);
         setBusy(false);
@@ -79,9 +80,12 @@ export function OpenStage({ onOpened }) {
           ? html`<div class="path" title=${path}>${path}</div>`
           : html`<div class="path placeholder">choose a folder on the left</div>`}
         <p class="hint">prompts.json and renders/ live under the folder you open</p>
-        <button class="btn filled" disabled=${!path || busy} onClick=${openFolder}>
+        <button class="btn filled" disabled=${!path || busy} onClick=${() => openFolder()}>
           ${busy ? "opening…" : "open folder"}
         </button>
+        ${onOpenedForFrames && html`<button class="btn tonal" disabled=${!path || busy}
+          title="skip the make steps: bring in a folder of images or a video and work on those"
+          onClick=${() => openFolder(onOpenedForFrames)}>open and start from frames or video</button>`}
       </div>
     </div>
   </div>`;

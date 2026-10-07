@@ -119,3 +119,72 @@ def test_the_library_filters_by_kind_and_old_entries_read_as_stills(workbench):
     assert [e["kind"] for e in stills] == ["still"]
     assert [e["kind"] for e in sheets] == ["sheet"]
     assert get_json(workbench.base, "/library.json?kind=animation")["entries"] == []
+
+
+def make_folder(base, names, size=(8, 8)):
+    from PIL import Image
+
+    base.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        Image.new("RGB", size, (10, 200, 10)).save(base / name)
+    return base
+
+
+def test_a_folder_of_images_becomes_a_set_without_any_renders(workbench, tmp_path):
+    folder = make_folder(tmp_path / "pics", ["frame_2.png", "frame_10.png", "frame_1.png"])
+
+    status, built = post_json(
+        workbench.base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": "pics"}
+    )
+
+    assert status == 200
+    # Natural order: 1, 2, 10.
+    assert [f["source_file"].split("|")[1] for f in built["frames"]] == ["frame_1.png", "frame_2.png", "frame_10.png"]
+    assert get_json(workbench.base, "/state.json")["build"]["active"] == "pics"
+    assert get_json(workbench.base, "/build/pick/frames.json")["count"] == 3
+    assert [e["kind"] for e in get_json(workbench.base, "/events.json")["events"]][:1] == ["built"]
+
+
+def make_video(path, frames=8):
+    """A tiny silent mp4, encoded here so the test needs no fixture file."""
+    import av
+    from PIL import Image
+
+    with av.open(str(path), mode="w") as container:
+        stream = container.add_stream("libx264", rate=10)
+        stream.width = stream.height = 32
+        stream.pix_fmt = "yuv420p"
+        stream.options = {"crf": "0", "preset": "veryfast", "tune": "stillimage"}
+        for i in range(frames):
+            frame = av.VideoFrame.from_image(Image.new("RGB", (32, 32), (i * 30, 0, 0)))
+            container.mux(stream.encode(frame))
+        container.mux(stream.encode())
+    return path
+
+
+def test_a_video_becomes_a_set(workbench, tmp_path):
+    video = make_video(tmp_path / "clip.mp4")
+
+    status, built = post_json(
+        workbench.base, "/build/frames/import",
+        {"source": "video", "path": str(video), "name": "clip", "max_frames": 4},
+    )
+
+    assert status == 200
+    assert len(built["frames"]) == 4
+    assert built["source"]["kind"] == "video"
+    # The scratch folder is gone; only the set remains.
+    assert [p.name for p in (workbench.project / "frames").iterdir()] == ["clip"]
+
+
+def test_a_bad_import_says_what_is_wrong(workbench, tmp_path):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+
+    assert post_json(workbench.base, "/build/frames/import", {"source": "folder", "path": str(empty), "name": "x"})[0] == 400
+    assert post_json(workbench.base, "/build/frames/import", {"source": "folder", "path": str(tmp_path / "nope"), "name": "x"})[0] == 400
+    assert post_json(workbench.base, "/build/frames/import", {"source": "zip", "path": "x", "name": "x"})[0] == 400
+    folder = make_folder(tmp_path / "pics", ["a.png"])
+    body = {"source": "folder", "path": str(folder), "name": "pics"}
+    assert post_json(workbench.base, "/build/frames/import", body)[0] == 200
+    assert post_json(workbench.base, "/build/frames/import", body)[0] == 409
