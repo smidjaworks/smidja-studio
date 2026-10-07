@@ -283,10 +283,16 @@ the tests run the whole stack with no backend.
 uv run pytest
 ```
 
-A few tests drive the real page in a headless Chrome (or Edge, or Chromium) over
-its debugging protocol: they select renders, build a set and land on pick, check
-the library and the activity rail. They are skipped when no such browser is found;
-set `CHROME` to point at one.
+The page tests (`test_page_smoke.py`, `test_e2e.py`) drive the real page in Chrome
+through [pytest-playwright](https://playwright.dev/python/), a dev dependency of
+this project only. They select renders, build sets, import a folder or a video, answer the
+replace question, and check the library, the rail's layout and the activity log;
+`test_e2e.py` runs one whole journey (folder of images to a packed sheet in the
+library) in the light and the dark theme. Playwright uses the Chrome or Edge already
+installed rather than downloading its own (`playwright install` is not needed, and
+may be blocked by a TLS-inspecting proxy); set `CHROME` to pick one. The tests are
+skipped when no such browser is found. A page test's `page.problems` lists every
+console error, uncaught exception and failed request, so a silent 404 fails it.
 
 Offline: the suite brings the real app up on a picked port but injects a fake LLM
 completer and a fake ComfyUI client, so the three stages, the save flow, and the

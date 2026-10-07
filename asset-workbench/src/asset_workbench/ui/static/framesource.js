@@ -52,7 +52,8 @@ export function ImportSheet({ source: first = "folder", sets, onDone, onClose })
   const track = useProgress();
   // The decode's progress card shows here, so the global strip steps aside.
   const { job, cancel } = useJob("import");
-  // Only the newest listing counts: an older one landing late would put the path back.
+  // Only the newest listing counts: an older one landing late would put the path
+  // back. Typing counts too, so a listing in flight never wipes what was typed.
   const latest = useRef(0);
 
   const browse = (target) => {
@@ -68,7 +69,14 @@ export function ImportSheet({ source: first = "folder", sets, onDone, onClose })
       .catch((error) => showBanner(error, true));
   };
 
-  useEffect(() => { setChosen(""); browse(); }, [source]);
+  const opened = useRef(true);
+  useEffect(() => {
+    setChosen("");
+    const opening = opened.current;
+    opened.current = false;
+    if (opening && latest.current > 0) return;
+    browse();
+  }, [source]);
 
   // A folder is chosen by being open; a video by being clicked.
   const target = source === "folder" ? path : chosen;
@@ -115,8 +123,8 @@ export function ImportSheet({ source: first = "folder", sets, onDone, onClose })
           </div>
           <div class="browse-bar">
             <input class="select text" aria-label="path" value=${path} placeholder="paste a path…"
-              onInput=${(e) => setPath(e.currentTarget.value)}
-              onKeyDown=${(e) => e.key === "Enter" && browse(path)} />
+              onInput=${(e) => { latest.current += 1; setPath(e.currentTarget.value); }}
+              onKeyDown=${(e) => e.key === "Enter" && browse(e.currentTarget.value)} />
             <button class="btn tonal" disabled=${parent == null} onClick=${() => browse(parent)}>
               <${IconArrowUp} size=${14} /> up
             </button>
