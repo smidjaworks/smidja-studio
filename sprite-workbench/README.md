@@ -217,7 +217,12 @@ Each save is also noted in `<output root>/events.json` (`picked`, `cutout`,
 `packed`, `animated`; the newest 200), the same shape asset-workbench's
 activity log uses. A host that embeds the stages hands `SaveFlow` its own log
 instead, and may pass `overwrite=True` to a single save to replace earlier
-output without restarting with `--force`.
+output without restarting with `--force`. A host page can also set
+`window.SPRITE_EXTRA_HEADERS` (headers added to every write) and
+`window.SPRITE_ON_EXISTS(message)`, which `ui/static/api.js` calls when a save is
+refused with "already exists": resolve it true and the same save is sent again
+with `X-Overwrite: 1`, false and the refusal stands. Neither is set when this is
+the whole page.
 
 Each file is written by the tool whose page asked for it, so every manifest
 is byte-for-byte what `extract-frames`, `pick-frames`, `pack-sprites` or

@@ -29,14 +29,27 @@ function extraHeaders() {
   return (typeof window !== "undefined" && window.SPRITE_EXTRA_HEADERS) || {};
 }
 
+// A host that can ask the person sets window.SPRITE_ON_EXISTS(message): it is
+// handed the server's "... already exists" refusal of a save and returns a promise
+// of true (send the same save again, allowed to overwrite) or false (leave it
+// refused). Nothing when this is the whole page.
 async function post(url, payload, headers = {}) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...extraHeaders(), ...headers },
-    body: JSON.stringify(payload),
-  });
-  if (!response.ok) throw await failure(response);
-  return response;
+  const send = (more) =>
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...extraHeaders(), ...headers, ...more },
+      body: JSON.stringify(payload),
+    });
+  let response = await send({});
+  if (response.ok) return response;
+  const refusal = await failure(response);
+  const ask = typeof window !== "undefined" && window.SPRITE_ON_EXISTS;
+  if (response.status === 409 && ask && /already exists/.test(refusal.message) && (await ask(refusal.message))) {
+    response = await send({ "X-Overwrite": "1" });
+    if (response.ok) return response;
+    throw await failure(response);
+  }
+  throw refusal;
 }
 
 export async function postJson(url, payload, headers) {

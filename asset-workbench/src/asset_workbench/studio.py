@@ -26,6 +26,10 @@ from .review_stage import ReviewStage
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
 
+class Stopped(Exception):
+    """The person asked a running import to stop; nothing was added."""
+
+
 class Studio:
     """One workspace folder: prompts / generate / review, and its frame sets."""
 
@@ -128,8 +132,13 @@ class Studio:
         start: float | None = None,
         end: float | None = None,
         max_frames: int | None = None,
+        on_progress=None,
+        should_stop=None,
     ) -> dict:
         """Decode a video into a frame set and open it.
+
+        `on_progress(kept)` hears the frames kept so far; once `should_stop()` is
+        true the decode is abandoned and `Stopped` raised, leaving nothing behind.
 
         Decoded into a scratch folder beside the sets and copied in through the
         same path as every other set, so a refusal (a taken name) is raised
@@ -144,9 +153,22 @@ class Studio:
         scratch = frameset.frames_root(self.folder) / (name + ".extracting")
         shutil.rmtree(scratch, ignore_errors=True)
         try:
-            _, manifest = extract_frames(
-                path, str(scratch), force=True, start=start, end=end, max_frames=max_frames
-            )
+            def heard(_decoded: int, kept: int) -> None:
+                if should_stop is not None and should_stop():
+                    raise Stopped()
+                if on_progress is not None:
+                    on_progress(kept)
+
+            try:
+                extract_frames(
+                    path, str(scratch), force=True, start=start, end=end,
+                    max_frames=max_frames, on_progress=heard,
+                )
+            except ValueError:
+                # The decoder reports any failure, ours included, as a ValueError.
+                if should_stop is not None and should_stop():
+                    raise Stopped() from None
+                raise
             files = sorted(scratch.glob("frame_*.png"))
             source = {
                 "kind": "video",

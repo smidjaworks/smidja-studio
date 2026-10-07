@@ -153,14 +153,18 @@ and marks); the renders themselves are never touched.
 **a video** (decoded into frames, with an optional start, end and frame cap). The
 start page offers both, as does **import frames...** in the set bar; on the open
 page, **open and start from frames or video** lands on pick. The name, add and
-replace rules are the same as for renders. The video import runs in the request,
-so a long clip shows "importing..." with no progress bar. The set records where it
+replace rules are the same as for renders. A video import shows a progress card in the sheet (frames kept so far, time
+elapsed) and a **stop** button; stopping discards the partial decode and adds
+nothing. The set records where it
 came from in `frameset.json` (`source`), and each frame has no render id.
 
 **The build pages.** A bar above them switches between the project's frame sets.
 They write under the project's output root (`<project>/out/` unless the project
 was added with another), and a save is refused when it would overwrite an earlier
-one; the **replace earlier output** switch in that bar lets the next saves do so.
+one. The page asks instead of failing: an inline bar under the set bar says
+"deer-walk.png already exists ... Replace it?" with **replace** (the same save is
+sent again, allowed to overwrite) and **keep the old one** (nothing is written).
+The **replace without asking** switch in the set bar skips the question.
 Saving a sheet or an animation records it in the library, and every build save
 lands in the activity rail (blue rows, with a **build** filter).
 
@@ -184,8 +188,7 @@ under `/build-ui/`; the few modules that must be one instance with this page's
 two copies of a mapped file ever differ.
 
 Not yet: building from library stills, reordering frames by hand in the sheet,
-a progress bar for a long video import, and the build pages' own "extract a
-video" step (the import above replaces it).
+and the build pages' own "extract a video" step (the import above replaces it).
 
 On the first start after this arrived, sprite-workbench's saved state
 (`~/.sprite-workbench`, or `SPRITE_WORKBENCH_HOME`) is copied in: its projects

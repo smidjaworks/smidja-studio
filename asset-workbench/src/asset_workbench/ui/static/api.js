@@ -107,5 +107,5 @@ export const build = {
   sets: () => getJson("/build/frames/sets"),
   open: (name) => postJson("/build/frames/open", { name }),
   make: (body) => postJson("/build/frames/build", body),
-  importFrames: (body) => postJson("/build/frames/import", body),
+  importFrames: (body, progressId) => postJson("/build/frames/import", body, watching(progressId)),
 };

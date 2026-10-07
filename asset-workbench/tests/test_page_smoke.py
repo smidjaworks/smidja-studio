@@ -258,3 +258,62 @@ def test_the_stepper_spans_above_the_stage_and_the_rail_and_the_rail_has_its_own
         page.click(".rail-handle")
         page.wait_for("!document.querySelector('.rail.collapsed')", what="the rail reopening")
         assert page.console == []
+
+
+def click_text(page, selector: str, text: str) -> None:
+    page.eval(
+        f"[...document.querySelectorAll({selector!r})].find(b => b.innerText.trim() === {text!r}).click()"
+    )
+
+
+def test_a_refused_overwrite_asks_and_replace_sends_the_same_save_again(workbench, tmp_path):
+    built_and_saved(workbench)  # a sheet and an animation are already on disk
+    sheet = next((workbench.project / "out").rglob("deer-walk.png"))
+    before = sheet.stat().st_mtime_ns
+
+    with Page(tmp_path / "profile") as page:
+        page.goto(f"{workbench.base}/?stage=pack")
+        page.wait_for("!!document.querySelector('.build-scope .stage-title')", what="the pack page")
+        page.wait_for(
+            "[...document.querySelectorAll('.build-scope button')].some(b => b.innerText.trim() === 'save sheet' && !b.disabled)",
+            what="save enabled",
+        )
+
+        click_text(page, ".build-scope button", "save sheet")
+        page.wait_for("!!document.querySelector('.replace-ask')", what="the question")
+        assert "deer-walk.png already exists" in page.text()
+
+        # Keeping the old one closes the question and writes nothing.
+        click_text(page, ".replace-ask button", "keep the old one")
+        page.wait_for("!document.querySelector('.replace-ask')", what="the question gone")
+        assert sheet.stat().st_mtime_ns == before
+
+        # Asking again and replacing sends the same save, allowed to overwrite.
+        click_text(page, ".build-scope button", "save sheet")
+        page.wait_for("!!document.querySelector('.replace-ask')", what="the question again")
+        click_text(page, ".replace-ask button", "replace")
+        page.wait_for("!document.querySelector('.replace-ask')", what="answered")
+        page.wait_for("document.body.innerText.includes('packed deer-walk')", what="the save to finish")
+        assert page.console == []
+    assert sheet.stat().st_mtime_ns > before
+
+
+def test_a_video_imports_from_the_page(workbench, tmp_path):
+    from test_build import make_video
+
+    video = make_video(tmp_path / "clip.mp4")
+    with Page(tmp_path / "profile") as page:
+        page.goto(f"{workbench.base}/?stage=pick")
+        page.wait_for("!!document.querySelector('.start-build')", what="the start page")
+        page.click(".start-doors .btn", 1)  # from a video
+        page.wait_for("!!document.querySelector('.dialog.wide')", what="the import sheet")
+        path = ".dialog.wide input[aria-label='path']"
+        page.type_into(path, str(tmp_path))
+        page.eval(f"document.querySelector(\"{path}\").dispatchEvent(new KeyboardEvent('keydown', {{key: 'Enter', bubbles: true}}))")
+        page.wait_for("[...document.querySelectorAll('.import-list button')].some(b => b.innerText.includes('clip.mp4'))", what="the video listed")
+        click_text(page, ".import-list button", "clip.mp4")
+        page.wait_for("document.querySelector(\".dialog.wide input[aria-label='frame set name']\").value === 'clip'", what="the name")
+        page.click(".dialog-footer .btn.filled")
+        page.wait_for("!!document.querySelector('.build-scope .stage-title')", what="the pick page")
+        assert page.eval("document.querySelector('.setbar-select').value") == "clip"
+        assert page.console == []

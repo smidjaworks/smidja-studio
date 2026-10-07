@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
 import { useBanner } from "./banner.js";
 import { IconArrowUp, IconFolder, IconX } from "./icons.js";
+import { clock, useJob, useProgress } from "./progress.js";
 import * as api from "./api.js";
 
 const SOURCES = [
@@ -48,6 +49,9 @@ export function ImportSheet({ source: first = "folder", sets, onDone, onClose })
   const [cap, setCap] = useState("");
   const [busy, setBusy] = useState(false);
   const kind = SOURCES.find((s) => s.id === source);
+  const track = useProgress();
+  // The decode's progress card shows here, so the global strip steps aside.
+  const { job, cancel } = useJob("import");
   // Only the newest listing counts: an older one landing late would put the path back.
   const latest = useRef(0);
 
@@ -76,12 +80,20 @@ export function ImportSheet({ source: first = "folder", sets, onDone, onClose })
 
   const run = () => {
     setBusy(true);
-    api.build
-      .importFrames({
-        source, path: target, name: clean, mode,
-        start: number(start), end: number(end), max_frames: number(cap),
+    const body = {
+      source, path: target, name: clean, mode,
+      start: number(start), end: number(end), max_frames: number(cap),
+    };
+    const request = source === "video"
+      ? track("decoding video", (id) => api.build.importFrames(body, id), { stage: "import" })
+      : api.build.importFrames(body);
+    request
+      .then((result) => {
+        if (result.cancelled) {
+          showBanner("stopped: nothing was added");
+          setBusy(false);
+        } else onDone(result);
       })
-      .then((result) => onDone(result))
       .catch((error) => { showBanner(error, true); setBusy(false); });
   };
 
@@ -147,9 +159,22 @@ export function ImportSheet({ source: first = "folder", sets, onDone, onClose })
           <div class="path" title=${target}>${target || (source === "video" ? "choose a video" : "open the folder to use")}</div>
         </div>
       </div>
+      ${job && job.running && html`<div class="import-job" role="status">
+        <div class="import-job-row"><span class="jdot"></span><b>${job.label}</b><span class="grow"></span>
+          <span class="mono">${clock(job.elapsed_ms)}</span></div>
+        <div class="rl-bar" role="progressbar" aria-label=${job.label}>
+          <span class=${job.total ? "" : "indeterminate"}
+            style=${job.total ? `width: ${Math.min(100, Math.round((100 * job.done) / job.total))}%` : null}></span>
+        </div>
+        <div class="import-job-row hint"><span>${job.done}${job.total ? ` of up to ${job.total}` : ""} frames kept</span></div>
+      </div>`}
       <div class="dialog-footer">
-        <span class="hint grow">${taken && mode === "new" ? "that name is taken: pick add or replace, or another name" : ""}</span>
-        <button class="btn tonal" disabled=${busy} onClick=${onClose}>cancel</button>
+        <span class="hint grow">${job && job.running
+          ? "nothing is added to the project until the decode finishes"
+          : taken && mode === "new" ? "that name is taken: pick add or replace, or another name" : ""}</span>
+        ${job && job.running
+          ? html`<button class="btn tonal" disabled=${job.cancelling} onClick=${cancel}>${job.cancelling ? "stopping…" : "stop"}</button>`
+          : html`<button class="btn tonal" disabled=${busy} onClick=${onClose}>cancel</button>`}
         <button class="btn filled" disabled=${blocked} onClick=${run}>${busy ? "importing…" : "import"}</button>
       </div>
     </div>
