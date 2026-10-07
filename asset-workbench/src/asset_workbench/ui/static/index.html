@@ -18,10 +18,23 @@
     document.documentElement.dataset.theme = "dark";
   }
 })();
+// Where sprite-workbench's pages (the build steps) reach their routes; set
+// before any module loads, since its api.js reads it once (see build.js).
+window.SPRITE_BUILD_BASE = "/build";
 </script>
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="/build-ui/style.css">
 <script type="importmap">
-{ "imports": { "preact": "./vendor/preact.module.js" } }
+{
+  "imports": {
+    "preact": "./vendor/preact.module.js",
+    "/build-ui/vendor/preact.module.js": "/vendor/preact.module.js",
+    "/build-ui/vendor/hooks.module.js": "/vendor/hooks.module.js",
+    "/build-ui/vendor/htm.module.js": "/vendor/htm.module.js",
+    "/build-ui/html.js": "/html.js",
+    "/build-ui/banner.js": "/banner.js"
+  }
+}
 </script>
 </head>
 <body>

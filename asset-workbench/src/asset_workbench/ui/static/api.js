@@ -98,3 +98,13 @@ export const settings = {
   test: (body) => postJson("/settings/test", body),
   clearKey: (provider) => postJson("/settings/clear-key", { provider }),
 };
+
+// The build half: frame sets made from renders, and what sprite-workbench's
+// pages are mounted with (the pages themselves reach /build/pick, /build/edit
+// and so on through their own api.js).
+export const build = {
+  state: () => getJson("/build/state.json"),
+  sets: () => getJson("/build/frames/sets"),
+  open: (name) => postJson("/build/frames/open", { name }),
+  make: (body) => postJson("/build/frames/build", body),
+};

@@ -21,15 +21,28 @@ import { PromptsStage } from "./stages/prompts.js";
 import { GenerateStage } from "./stages/generate.js";
 import { GalleryStage } from "./stages/gallery.js";
 import { LibraryView } from "./library.js";
+import { BuildStage } from "./build.js";
 
-const STEPS = [
+// The chain has two halves, joined at one seam: make (prompts to renders) and
+// build (frames to sheet and animation, sprite-workbench's own pages).
+const MAKE_STEPS = [
   { id: "open", name: "open" },
   { id: "pipeline", name: "pipeline" },
   { id: "prompts", name: "prompts" },
   { id: "generate", name: "generate" },
   { id: "gallery", name: "gallery" },
 ];
+const BUILD_STEPS = [
+  { id: "pick", name: "pick" },
+  { id: "edit", name: "edit" },
+  { id: "pack", name: "pack" },
+  { id: "animate", name: "animate" },
+];
+const STEPS = [...MAKE_STEPS, ...BUILD_STEPS];
 const STEP_NAMES = STEPS.map((s) => s.id);
+const BUILD_NAMES = BUILD_STEPS.map((s) => s.id);
+// The activity event that says a build step has been saved for a frame set.
+const BUILD_EVENTS = { pick: "picked", edit: "cutout", pack: "packed", animate: "animated" };
 // A folder opened from the command line has no projects.json entry.
 const CLI_ID = "cli";
 const DRAFT_ID = "draft";
@@ -44,21 +57,28 @@ function folderName(path) {
 // The chain as numbered steps joined by hairlines: the current one filled, a
 // step that has left evidence ticked, the rest numbers. `disabled` names steps
 // that cannot be visited yet (a draft can only be on "open").
-function Stepper({ active, done, disabled, onStep }) {
-  return html`<nav class="stepper" aria-label="stages">
-    ${STEPS.map(
+function Stepper({ active, done, disabled, onStep, why }) {
+  const group = (steps, first) =>
+    steps.map(
       (s, i) => html`<div class="step-slot" key=${s.id}>
         <button class=${"step" + (s.id === active ? " on" : "") + (done.has(s.id) ? " done" : "")}
           aria-current=${s.id === active ? "step" : undefined}
+          title=${disabled.has(s.id) ? (why && why[s.id]) || "" : ""}
           disabled=${disabled.has(s.id)} onClick=${() => onStep(s.id)}>
           <span class="step-dot">
-            ${done.has(s.id) && s.id !== active ? html`<${IconCheck} size=${12} />` : i + 1}
+            ${done.has(s.id) && s.id !== active ? html`<${IconCheck} size=${12} />` : first + i + 1}
           </span>
           <span>${s.name}</span>
         </button>
-        ${i < STEPS.length - 1 && html`<span class="step-link"></span>`}
+        ${i < steps.length - 1 && html`<span class="step-link"></span>`}
       </div>`
-    )}
+    );
+  return html`<nav class="stepper" aria-label="stages">
+    <span class="step-group make"><i></i>make</span>
+    ${group(MAKE_STEPS, 0)}
+    <span class="step-seam" role="separator"></span>
+    <span class="step-group build"><i></i>build</span>
+    ${group(BUILD_STEPS, MAKE_STEPS.length)}
   </nav>`;
 }
 
@@ -81,6 +101,7 @@ function App() {
   });
   const [hasDraft, setHasDraft] = useState(false);
   const [draftActive, setDraftActive] = useState(false);
+  const [events, setEvents] = useState([]);
   const [stageById, setStageById] = useState({});
   const [pipelineById, setPipelineById] = useState({});
   // Bumped after a save, so state (the step ticks) and the tabs re-fetch.
@@ -108,9 +129,19 @@ function App() {
       .catch(() => { setStudio(null); setHasFolder(false); });
   }, [version]);
 
+  // The activity log tells which build steps have been saved for the open frame set.
+  useEffect(() => {
+    if (!studio) { setEvents([]); return; }
+    api.events().then((d) => setEvents(d.events)).catch(() => setEvents([]));
+  }, [version, studio && studio.folder]);
+
   const listedActive = entries.find((e) => e.is_active)?.id ?? null;
   const activeId = listedActive ?? (hasFolder === true ? CLI_ID : null);
-  const stage = stageById[activeId] ?? DEFAULT_STAGE;
+  // A project that has frame sets but never had prompts (one that began as a
+  // folder of frames) opens on pick, not on the make steps it has no use for.
+  const buildSets = studio?.build?.sets?.length || 0;
+  const buildOnly = buildSets > 0 && !((studio?.stages?.prompts?.count || 0) > 0);
+  const stage = stageById[activeId] ?? (buildOnly && !STEP_NAMES.includes(ASKED.get("stage")) ? "pick" : DEFAULT_STAGE);
   const setStage = (id, name) => setStageById((m) => ({ ...m, [id]: name }));
   // The status strip's "view" takes you back to the stage that owns the job.
   useViewer((name) => setStage(activeId, name));
@@ -191,6 +222,10 @@ function App() {
   const activeTab = libraryOpen ? null : draftActive ? DRAFT_ID : activeId;
 
   const s = studio ? studio.stages : {};
+  const activeSet = studio?.build?.active ?? null;
+  const builtDone = BUILD_NAMES.filter((name) =>
+    events.some((e) => e.kind === BUILD_EVENTS[name] && e.set === activeSet && activeSet !== null)
+  );
   const done = new Set(
     [
       studio && "open",
@@ -198,14 +233,23 @@ function App() {
       (s.prompts?.count || 0) > 0 && "prompts",
       (s.generate?.count || 0) > 0 && "generate",
       (s.gallery?.kept || 0) > 0 && "gallery",
+      ...builtDone,
     ].filter(Boolean)
   );
 
   // The guided chain: a step the project is not ready for is not clickable.
-  // Generate needs a pipeline and saved prompts; gallery needs renders.
+  // Generate needs a pipeline and saved prompts; gallery needs renders; the
+  // build steps need a frame set, which the gallery's "build sprites" makes.
   const blocked = new Set();
+  const why = {};
   if (!(activePipeline && (s.prompts?.count || 0) > 0)) blocked.add("generate");
   if (!((s.generate?.count || 0) > 0)) blocked.add("gallery");
+  if (buildSets === 0) {
+    for (const name of BUILD_NAMES) {
+      blocked.add(name);
+      why[name] = "build a frame set from your renders first (gallery, then build sprites)";
+    }
+  }
 
   return html`
     <div class="shell">
@@ -215,15 +259,11 @@ function App() {
         ${showProject && studio &&
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
         <span class="grow"></span>
-        <button class=${"icon-btn" + (showProject && !libraryOpen && !histCollapsed ? " on" : "")}
-          title="recent activity" aria-label="toggle recent activity"
-          disabled=${!showProject || libraryOpen} onClick=${toggleHist}>
+        ${showProject && !libraryOpen &&
+        html`<button class=${"icon-btn" + (histCollapsed ? "" : " on")}
+          title="recent activity" aria-label="toggle recent activity" onClick=${toggleHist}>
           <${IconClock} size=${16} />
-        </button>
-        <button class=${"icon-btn" + (libraryOpen ? " on" : "")} title="library" aria-label="library"
-          aria-pressed=${libraryOpen} onClick=${() => setLibraryOpen(!libraryOpen)}>
-          <${IconLibrary} size=${16} />
-        </button>
+        </button>`}
         <button class="icon-btn" title="settings" onClick=${() => setShowSettings(true)}>
           <${IconGear} size=${16} />
         </button>
@@ -253,6 +293,13 @@ function App() {
             <${IconPlus} size=${14} /> new
           </button>
         </div>
+        <span class="grow"></span>
+        <span class="tabs-rule"></span>
+        <button class=${"tab library-tab" + (libraryOpen ? " on" : "")} aria-pressed=${libraryOpen}
+          title="every image, sheet and animation saved from any project"
+          onClick=${() => setLibraryOpen(true)}>
+          <${IconLibrary} size=${14} /> <span class="label">library</span>
+        </button>
       </div>
 
       <main>
@@ -267,9 +314,16 @@ function App() {
             </div>`
           : showProject
           ? html`<div class="project">
-              <${Stepper} active=${stage} done=${done} disabled=${blocked}
+              <${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why}
                 onStep=${(name) => setStage(activeId, name)} />
-              ${stage === "open"
+              ${BUILD_NAMES.includes(stage)
+                ? html`<${BuildStage} name=${stage} version=${version} onSaved=${bump}
+                    onContinue=${() => {
+                      const next = BUILD_NAMES[BUILD_NAMES.indexOf(stage) + 1];
+                      if (next) setStage(activeId, next);
+                    }}
+                    onNewSet=${() => setStage(activeId, "gallery")} />`
+                : stage === "open"
                 ? html`<${SourceStage} state=${studio} onNewProject=${addProject} />`
                 : stage === "pipeline"
                 ? html`<${PipelineStage} selected=${activePipeline} onSelect=${setPipeline}
