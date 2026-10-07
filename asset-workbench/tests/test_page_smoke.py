@@ -8,32 +8,13 @@ work together. Skipped when no such browser is installed.
 
 from __future__ import annotations
 
-import os
 import re
-import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
 
-from conftest import post_json
-
-CANDIDATES = (
-    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
-    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-)
-
-
-def find_browser() -> str | None:
-    if os.environ.get("CHROME"):
-        return os.environ["CHROME"]
-    for name in ("google-chrome", "chromium", "chromium-browser", "chrome", "msedge"):
-        if shutil.which(name):
-            return shutil.which(name)
-    return next((path for path in CANDIDATES if Path(path).is_file()), None)
-
+from browser import Page, find_browser
+from conftest import get_json, post_json
 
 BROWSER = find_browser()
 pytestmark = pytest.mark.skipif(BROWSER is None, reason="no Chrome, Edge or Chromium to drive")
@@ -96,3 +77,61 @@ def test_with_no_frame_set_the_build_steps_are_locked_and_say_why(workbench, tmp
 
     assert console == []
     assert "build a frame set from your renders first" in dom
+
+
+def rendered(workbench) -> list[str]:
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/prompts/save", {})
+    _, result = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    return [image["id"] for image in result["images"]]
+
+
+def test_a_person_can_select_renders_build_a_set_and_land_on_pick(workbench, tmp_path):
+    rendered(workbench)
+
+    with Page(tmp_path / "profile") as page:
+        page.goto(f"{workbench.base}/?stage=gallery")
+        page.click(".gallery-tile .sel-box", 0)
+        page.click(".gallery-tile .sel-box", 1)
+        page.click(".gallery-tile .sel-box", 2)
+        page.click(".bulk-build")
+
+        page.wait_for("!!document.querySelector('.dialog.wide')", what="the build sheet")
+        assert "build sprites from 3 images" in page.text()
+        page.type_into(".dialog.wide input[aria-label='frame set name']", "deer-walk")
+        page.click(".dialog-footer .btn.filled")
+
+        # It lands on pick, with the new set in the bar and its three frames.
+        page.wait_for("!!document.querySelector('.build-scope .stage-title')", what="the pick page")
+        assert "pick candidates" in page.text()
+        assert page.eval("document.querySelector('.setbar-select').value") == "deer-walk"
+        assert page.eval("document.querySelectorAll('.build-scope img[src*=\"/build/pick/thumb/\"]').length") == 3
+        assert page.eval("document.querySelector('.step.on').innerText.trim()").endswith("pick")
+        assert page.console == []
+
+    assert [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]] == ["deer-walk"]
+
+
+def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench, tmp_path):
+    ids = rendered(workbench)
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:2], "name": "frames"})
+
+    with Page(tmp_path / "profile") as page:
+        page.goto(f"{workbench.base}/?stage=gallery")
+        page.click(".gallery-tile .sel-box", 0)
+        page.click(".gallery-tile .sel-box", 2)
+        page.click(".bulk-build")
+        page.wait_for("!!document.querySelector('.dialog.wide')", what="the build sheet")
+
+        # The suggestion steps past the taken name; typing the taken one is blocked.
+        name = ".dialog.wide input[aria-label='frame set name']"
+        page.wait_for(f"document.querySelector(\"{name}\").value !== ''", what="the suggested name")
+        assert page.eval(f"document.querySelector(\"{name}\").value") == "frames-2"
+        page.type_into(".dialog.wide input[aria-label='frame set name']", "frames")
+        page.wait_for("document.querySelector('.handoff-free').innerText === 'taken'", what="the taken mark")
+        assert page.eval("document.querySelector('.dialog-footer .btn.filled').disabled") is True
+        assert "that name is taken" in page.text()
+
+        page.click(".handoff-side .fchip", 1)  # add to it
+        page.wait_for("!document.querySelector('.dialog-footer .btn.filled').disabled", what="build enabled")
+        assert page.console == []

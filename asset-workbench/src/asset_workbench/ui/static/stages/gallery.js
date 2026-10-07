@@ -11,11 +11,14 @@ import { useBanner } from "../banner.js";
 import { IconArrowRight, IconCheck, IconExpand } from "../icons.js";
 import { Lightbox } from "../lightbox.js";
 import { Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked } from "../marks.js";
+import { BuildSheet } from "../handoff.js";
 import * as api from "../api.js";
 
-export function GalleryStage({ onChanged, onOpenLibrary }) {
+export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const showBanner = useBanner();
   const [images, setImages] = useState([]);
+  // The renders the "build sprites" sheet is open for, or null.
+  const [building, setBuilding] = useState(null);
   const [kept, setKept] = useState(() => new Set());
   const [libraryCount, setLibraryCount] = useState(0);
   const [open, setOpen] = useState(null); // index into the shown renders
@@ -84,7 +87,8 @@ export function GalleryStage({ onChanged, onOpenLibrary }) {
       <div class="stage-body">
         ${images.length === 0
           ? html`<div class="muted">Nothing rendered yet. Generate some images first.</div>`
-          : html`<${Marks} marked=${renders} items=${images} />
+          : html`<${Marks} marked=${renders} items=${images}
+              onBuild=${onBuilt ? (chosen) => setBuilding(chosen) : undefined} />
             ${renders.shown.length === 0
               ? html`<${NoMatch} filter=${renders.filter} total=${images.length}
                   onClear=${() => renders.setFilter(NO_FILTER)} />`
@@ -115,6 +119,8 @@ export function GalleryStage({ onChanged, onOpenLibrary }) {
         <button type="button" class="rl-open" onClick=${onOpenLibrary}>
           open the library <${IconArrowRight} size=${11} /></button>
       </div>`}
+      ${building && html`<${BuildSheet} images=${building} onClose=${() => setBuilding(null)}
+        onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
       ${open !== null && lightboxItems.length > 0 && html`<${Lightbox}
         items=${lightboxItems} index=${at}
         onIndex=${setOpen} onClose=${() => setOpen(null)}
