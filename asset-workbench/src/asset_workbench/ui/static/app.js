@@ -94,9 +94,11 @@ function App() {
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [histCollapsed, setHistCollapsed] = useState(() => {
     try {
-      return localStorage.getItem("asset-workbench:activity") === "collapsed";
+      const saved = localStorage.getItem("asset-workbench:activity");
+      // Never chosen: open on a wide window, closed where it would cover the stage.
+      return saved ? saved === "collapsed" : window.innerWidth <= 760;
     } catch (error) {
-      return false;
+      return window.innerWidth <= 760;
     }
   });
   const [hasDraft, setHasDraft] = useState(false);
