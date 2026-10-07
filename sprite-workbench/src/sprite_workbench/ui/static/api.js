@@ -31,8 +31,8 @@ function extraHeaders() {
 
 // A host that can ask the person sets window.SPRITE_ON_EXISTS(message): it is
 // handed the server's "... already exists" refusal of a save and returns a promise
-// of true (send the same save again, allowed to overwrite) or false (leave it
-// refused). Nothing when this is the whole page.
+// of true (send the same save again, allowed to overwrite) or false (write
+// nothing; the save fails with "kept the earlier file"). Nothing when this is the whole page.
 async function post(url, payload, headers = {}) {
   const send = (more) =>
     fetch(url, {
@@ -44,7 +44,8 @@ async function post(url, payload, headers = {}) {
   if (response.ok) return response;
   const refusal = await failure(response);
   const ask = typeof window !== "undefined" && window.SPRITE_ON_EXISTS;
-  if (response.status === 409 && ask && /already exists/.test(refusal.message) && (await ask(refusal.message))) {
+  if (response.status === 409 && ask && /already exists/.test(refusal.message)) {
+    if (!(await ask(refusal.message))) throw new Error("kept the earlier file; nothing was written");
     response = await send({ "X-Overwrite": "1" });
     if (response.ok) return response;
     throw await failure(response);
