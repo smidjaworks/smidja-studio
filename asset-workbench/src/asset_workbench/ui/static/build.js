@@ -44,11 +44,11 @@ function sendOverwrite(on) {
 // exists" and where. The save is held until the person answers.
 function ReplaceAsk({ message, onAnswer }) {
   const [what, ...rest] = message.split(";")[0].split(" already exists");
-  const leaf = what.split(/[\/]/).pop();
+  const leaf = what.split(/[\\/]/).pop();
   return html`<div class="replace-ask" role="alert">
     <div class="replace-ask-text">
       <b>${leaf} already exists</b>
-      <span>${what === leaf ? "" : "in " + what.slice(0, what.length - leaf.length).replace(/[\/]+$/, "") + ", "}from an earlier save. Replace it?</span>
+      <span>${what === leaf ? "" : "in " + what.slice(0, what.length - leaf.length).replace(/[\\/]+$/, "") + ", "}from an earlier save. Replace it?</span>
     </div>
     <button class="btn tonal small" onClick=${() => onAnswer(false)}>keep the old one</button>
     <button class="btn filled small" autofocus onClick=${() => onAnswer(true)}>replace</button>
@@ -125,7 +125,6 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   const answer = (yes) => {
     if (asking) asking.resolve(yes);
     setAsking(null);
-    if (!yes) showBanner("kept the earlier file");
   };
 
   const open = (setName) =>
