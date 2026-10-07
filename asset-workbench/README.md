@@ -228,7 +228,10 @@ Kept images are copied into the library folder and indexed in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
 A collapsible **activity rail** on the right lists those recent events newest
-first, grouped by day. The counters at the top (all, prompts, renders, kept) are
+first, grouped by day. The step bar spans the whole window above the stage and
+the rail, so one rule runs under both; the rail's own header holds its toggle
+(a clock with a live dot when collapsed), and the title bar shows a clock only
+in a narrow window, where the rail slides in over the stage. The counters at the top (all, prompts, renders, kept) are
 also the filter. A render or prompt-writing job that is running is pinned above
 the history with its progress and a stop button, and on the collapsed strip it
 shows as a pulsing dot. Render rows show thumbnails of their images and a

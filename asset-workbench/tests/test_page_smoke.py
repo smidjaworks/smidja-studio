@@ -193,3 +193,31 @@ def test_the_activity_rail_lists_the_build_saves_in_blue_and_filters_them(workbe
             for label in page.eval("[...document.querySelectorAll('.rl-label')].map(l => l.innerText)")
         )
         assert page.console == []
+
+
+def test_the_stepper_spans_above_the_stage_and_the_rail_and_the_rail_has_its_own_toggle(workbench, tmp_path):
+    built_and_saved(workbench)
+
+    with Page(tmp_path / "profile") as page:
+        page.goto(f"{workbench.base}/?stage=pack")
+        page.wait_for("!!document.querySelector('.rail .rail-head')", what="the rail")
+        box = lambda sel: page.eval(
+            f"(() => {{ const r = document.querySelector('{sel}').getBoundingClientRect();"
+            " return [r.left, r.top, r.right, r.bottom, document.querySelector('.stepper').scrollWidth,"
+            " document.querySelector('.stepper').clientWidth]; })()"
+        )
+        stepper, rail, stage = box(".stepper"), box(".rail"), box(".work-main")
+
+        # One band across the window, with the stage and the rail starting directly under it.
+        assert stepper[0] == 0 and stepper[2] == page.eval("document.documentElement.clientWidth")
+        assert rail[1] == stepper[3] == stage[1]
+        assert stepper[4] <= stepper[5], "the steps fit without scrolling sideways"
+        # The clock is not in the title bar on a wide window; the rail's own handle is the toggle.
+        assert page.eval("getComputedStyle(document.querySelector('.clock-narrow')).display") == "none"
+
+        page.click(".rail-chev")
+        page.wait_for("!!document.querySelector('.rail.collapsed .rail-handle')", what="the collapsed handle")
+        page.wait_for("document.querySelector('.rail').getBoundingClientRect().width === 56", what="the 56px strip")
+        page.click(".rail-handle")
+        page.wait_for("!document.querySelector('.rail.collapsed')", what="the rail reopening")
+        assert page.console == []

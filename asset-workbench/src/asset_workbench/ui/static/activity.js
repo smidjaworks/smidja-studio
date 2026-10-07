@@ -250,9 +250,12 @@ export function ActivityRail({ version, collapsed, onToggle, onJump }) {
       <span class="rail-title">activity</span>
       ${events.length > 0 && html`<span class="rail-count mono">${events.length}</span>`}
       <span class="grow"></span>
-      <button class="icon-btn rail-chev" title=${collapsed ? "expand activity" : "collapse activity"}
+      <button class=${"icon-btn rail-chev" + (collapsed ? " rail-handle" : "")}
+        title=${collapsed ? "expand activity" : "collapse activity"}
         aria-label=${collapsed ? "expand activity" : "collapse activity"} onClick=${onToggle}>
-        <${IconArrowRight} size=${15} />
+        ${collapsed
+          ? html`<${IconClock} size=${16} />${live ? html`<span class="jdot"></span>` : null}`
+          : html`<${IconArrowRight} size=${15} />`}
       </button>
     </div>
     ${collapsed
