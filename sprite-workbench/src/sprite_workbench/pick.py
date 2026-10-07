@@ -253,13 +253,16 @@ class PickStage:
             opened.save(buffer, "PNG")
         return buffer.getvalue(), ".png"
 
-    def save(self, indices: Iterable[int]) -> dict:
+    def save(self, indices: Iterable[int], *, force: bool | None = None) -> dict:
         """Copy the clicked frames into the output and write the manifest.
 
         The grouping in force is recorded under ``settings.suggestions`` --
         honest about what it was, which is advice, not the deciding hand.
+        ``force`` overrides the stage's own setting for this one save, so a
+        caller that has already decided to overwrite need not rebuild it.
         """
         output = self.output
+        force = self.force if force is None else force
 
         chosen: list[int] = []
         for index in set(indices):
@@ -285,7 +288,7 @@ class PickStage:
                 "max": None,
             }
 
-        if not self.force and output.is_dir() and any(output.iterdir()):
+        if not force and output.is_dir() and any(output.iterdir()):
             raise FileExistsError(f"{output} is not empty; restart with --force")
 
         return write_selected(

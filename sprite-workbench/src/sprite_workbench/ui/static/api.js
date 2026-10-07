@@ -58,10 +58,16 @@ function query(params) {
 
 // ---- the routes ------------------------------------------------------------
 
+// Where the stage routes (extract, pick, edit, pack, animate) live. Empty when
+// this is the whole page; a host that mounts these stages inside a larger app
+// sets window.SPRITE_BUILD_BASE (say "/build") before importing this module,
+// and the project, library and settings routes stay the host's own.
+const BUILD = (typeof window !== "undefined" && window.SPRITE_BUILD_BASE) || "";
+
 export const state = () => getJson("/state.json");
 export const browse = (path) => getJson("/browse" + query({ path }));
 export const extract = (body, progressId) =>
-  postJson("/extract", body, watching(progressId));
+  postJson(BUILD + "/extract", body, watching(progressId));
 export const progress = (id) => getJson("/progress/" + encodeURIComponent(id));
 
 export const projects = {
@@ -79,32 +85,32 @@ export const projects = {
 };
 
 export const pick = {
-  frames: () => getJson("/pick/frames.json"),
-  group: (knobs) => postJson("/pick/group", knobs),
-  save: (indices) => postJson("/pick/save", { indices }),
-  thumbUrl: (index, w) => `/pick/thumb/${index}${query({ w })}`,
-  frameUrl: (index) => `/pick/frame/${index}`,
+  frames: () => getJson(BUILD + "/pick/frames.json"),
+  group: (knobs) => postJson(BUILD + "/pick/group", knobs),
+  save: (indices) => postJson(BUILD + "/pick/save", { indices }),
+  thumbUrl: (index, w) => `${BUILD}/pick/thumb/${index}${query({ w })}`,
+  frameUrl: (index) => `${BUILD}/pick/frame/${index}`,
 };
 
 export const edit = {
-  frames: () => getJson("/edit/frames.json"),
-  source: (index) => getBlob(`/edit/source/${index}`),
-  keyed: (index, knobs) => getBlob(`/edit/frame/${index}${query(knobs)}`),
-  save: (frames) => postJson("/edit/save", { frames }),
-  sourceUrl: (index, w) => `/edit/source/${index}${query({ w })}`,
+  frames: () => getJson(BUILD + "/edit/frames.json"),
+  source: (index) => getBlob(`${BUILD}/edit/source/${index}`),
+  keyed: (index, knobs) => getBlob(`${BUILD}/edit/frame/${index}${query(knobs)}`),
+  save: (frames) => postJson(BUILD + "/edit/save", { frames }),
+  sourceUrl: (index, w) => `${BUILD}/edit/source/${index}${query({ w })}`,
 };
 
 export const pack = {
-  layout: (body) => postJson("/pack/layout", body),
-  preview: (body) => postImage("/pack/preview", body),
-  save: (body) => postJson("/pack/save", body),
+  layout: (body) => postJson(BUILD + "/pack/layout", body),
+  preview: (body) => postImage(BUILD + "/pack/preview", body),
+  save: (body) => postJson(BUILD + "/pack/save", body),
 };
 
 export const animate = {
-  plan: (body) => postJson("/animate/plan", body),
-  save: (body) => postJson("/animate/save", body),
-  thumbUrl: (index, w) => `/animate/thumb/${index}${query({ w })}`,
-  frameUrl: (index) => `/animate/frame/${index}`,
+  plan: (body) => postJson(BUILD + "/animate/plan", body),
+  save: (body) => postJson(BUILD + "/animate/save", body),
+  thumbUrl: (index, w) => `${BUILD}/animate/thumb/${index}${query({ w })}`,
+  frameUrl: (index) => `${BUILD}/animate/frame/${index}`,
 };
 
 export const gallery = {

@@ -213,6 +213,12 @@ out/
   anims/capture-capture.gif    copies of every saved animation, manifest beside
 ```
 
+Each save is also noted in `<output root>/events.json` (`picked`, `cutout`,
+`packed`, `animated`; the newest 200), the same shape asset-workbench's
+activity log uses. A host that embeds the stages hands `SaveFlow` its own log
+instead, and may pass `overwrite=True` to a single save to replace earlier
+output without restarting with `--force`.
+
 Each file is written by the tool whose page asked for it, so every manifest
 is byte-for-byte what `extract-frames`, `pick-frames`, `pack-sprites` or
 `build-animation` would have written. A hand-picked manifest still calls
