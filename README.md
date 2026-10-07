@@ -138,8 +138,10 @@ renders/  images + manifest.json
 
 `asset-workbench` is to this lane what `sprite-workbench` is to the chain: the
 same work with the results on screen. A `prompts.json` or `renders/` folder is
-handed between the two command-line tools by file, and both lanes meet where a
-generated image can be fed into `background-remover` and on to a sheet.
+handed between the two command-line tools by file. The two lanes meet inside
+`asset-workbench`, which also runs `sprite-workbench`'s pick, edit, pack and
+animate pages: renders chosen in its gallery become a frame set, and that goes
+on to a sheet and an animation without leaving the page.
 
 ## Layout
 
@@ -157,7 +159,7 @@ sprite-packer/          pillow
 sprite-workbench/       frame-extractor, frame-picker, background-remover, sprite-packer, animation-builder, workbench-core (path deps)
 prompt-forge/           openai
 comfy-batch/            websocket-client
-asset-workbench/        fastapi, uvicorn, pydantic, pillow, prompt-forge, comfy-batch, workbench-core (path deps)
+asset-workbench/        fastapi, uvicorn, pydantic, pillow, prompt-forge, comfy-batch, sprite-workbench, workbench-core (path deps)
 workbench-core/         fastapi, uvicorn (the server scaffolding the two workbenches share)
 samples/                a clip to try the chain on
 ```
@@ -165,7 +167,8 @@ samples/                a clip to try the chain on
 Nothing is installed globally. `uv run` builds the environment on first use.
 The chain and generation tools stay standalone; `sprite-workbench` and
 `asset-workbench` are the two projects allowed to depend on siblings, each only
-on the tools it drives and on `workbench-core`, a library only the two of
+on the tools it drives (asset-workbench drives `sprite-workbench` too, for the
+build half of its flow) and on `workbench-core`, a library only the two of
 them use.
 
 ## Requirements

@@ -130,26 +130,51 @@ a link to it, and the activity rail's kept rows open it.
 Only the last three leave anything on disk (`prompts.json`, `renders/`, and the
 library index); open and pipeline just choose what the later stages work on.
 
-### The build half (server side; its page is still to come)
+### The build half
 
-Renders can be turned into sprites without leaving the project. `POST
-/build/frames/build` copies chosen renders into a **frame set**,
-`<project>/frames/<name>/` (`frame_000.png`, ... plus `frameset.json`, which
-records each frame's render id, seed, prompt, size and marks); the renders
-themselves are never touched. The order is `given`, `prompt` or `seed`, and a
-name already used is refused unless `mode` is `add` (append, skipping renders the
-set holds) or `replace` (the old set stays until the new one is complete).
-Frames of different sizes are noted in the answer, not changed.
+Renders become sprites without leaving the project. The stepper has two halves
+joined at one seam: **make** (open, pipeline, prompts, generate, gallery) and
+**build** (pick, edit, pack, animate). The build steps are sprite-workbench's own
+pages, mounted in this one, and stay locked until a frame set exists.
 
-The set is then opened for sprite-workbench's own stages, mounted whole under
-`/build`: `/build/pick/*`, `/build/edit/*`, `/build/pack/*` and
-`/build/animate/*`, writing under the project's output root (`<project>/out/`
-unless `projects/add` was given another). Each finished sheet or animation
-joins the one library as an entry of kind `sheet` or `animation`, carrying its
-lineage (`provenance`: the set, the renders and seeds behind it, the steps taken)
-and the tags its frames had; `GET /library.json?kind=` filters by kind, and
-entries saved earlier read as `still`. Each build save also lands in the
-activity log (`built`, `picked`, `cutout`, `packed`, `animated`).
+**Build sprites.** Select renders in the gallery (the tile checkbox) and the bulk
+bar offers **build sprites**. The sheet names the frame set, orders its frames
+(prompt order, seed, or as selected), lists what will arrive, notes frames of
+different sizes, and chooses where to land: pick, edit (cut out) or pack. A name
+already used is refused unless you choose to add to the set (renders it already
+holds are skipped) or replace it (the old set stays until the new one is
+complete). The set is a copy in `<project>/frames/<name>/` (`frame_000.png`, ...
+plus `frameset.json`, which records each frame's render id, seed, prompt, size
+and marks); the renders themselves are never touched.
+
+**The build pages.** A bar above them switches between the project's frame sets.
+They write under the project's output root (`<project>/out/` unless the project
+was added with another), and a save is refused when it would overwrite an earlier
+one; the **replace earlier output** switch in that bar lets the next saves do so.
+Saving a sheet or an animation records it in the library, and every build save
+lands in the activity rail (blue rows, with a **build** filter).
+
+**The library** holds every kind: stills, sheets and animations, with a filter and
+a badge for each. Click a tile to see how it was made (the renders and seeds, the
+frame set, the steps taken), with **open the frame set** and **the renders** to go
+back to the project that made it. Tags and stars set on the renders carry onto a
+sheet or animation built from them. `GET /library.json?kind=` filters by kind;
+entries saved before this read as stills.
+
+Under the page: `POST /build/frames/build` makes a set, `/build/frames/open`
+switches, `GET /build/state.json` is what the pages are mounted with, and
+sprite-workbench's own routers answer under `/build/pick/*`, `/build/edit/*`,
+`/build/pack/*` and `/build/animate/*`. Its page code is served from its own package
+under `/build-ui/`; the few modules that must be one instance with this page's
+(Preact, htm, the banner) are mapped onto this page's copies by the import map in
+`index.html`, and its stylesheet is served scoped to the build pages
+(`.build-scope`, see `web/scopecss.py`). `tests/test_importmap.py` fails if the
+two copies of a mapped file ever differ.
+
+Not yet: starting a project from a folder of frames or a video (a project that
+began in sprite-workbench opens straight on pick, but a new one is made from
+renders), building from library stills, reordering frames by hand in the sheet,
+and the build pages' own "extract a video" step.
 
 On the first start after this arrived, sprite-workbench's saved state
 (`~/.sprite-workbench`, or `SPRITE_WORKBENCH_HOME`) is copied in: its projects
@@ -240,6 +265,11 @@ the tests run the whole stack with no backend.
 ```powershell
 uv run pytest
 ```
+
+A few tests drive the real page in a headless Chrome (or Edge, or Chromium) over
+its debugging protocol: they select renders, build a set and land on pick, check
+the library and the activity rail. They are skipped when no such browser is found;
+set `CHROME` to point at one.
 
 Offline: the suite brings the real app up on a picked port but injects a fake LLM
 completer and a fake ComfyUI client, so the three stages, the save flow, and the
