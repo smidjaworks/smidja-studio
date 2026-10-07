@@ -1,0 +1,79 @@
+"""Scoping sprite-workbench's stylesheet to the build pages."""
+
+from __future__ import annotations
+
+import re
+
+from asset_workbench.web.routes.build_ui import SPRITE_STATIC
+from asset_workbench.web.scopecss import scope
+
+SAMPLE = """
+/* a comment { with a brace */
+:root { --a: 1; }
+:root[data-theme="light"] { --a: 2; }
+:root[data-theme="light"] .x { color: red; }
+html, body { margin: 0; }
+body .y { z: 1; }
+* { box-sizing: border-box; }
+.a, .b:hover { c: 1; }
+.c > .d, .e[data-x="a,b"] { c: 2; }
+.g:not(.h, .i) { c: 3; }
+@media (max-width: 600px) { .f { c: 4; } }
+@keyframes spin { from { a: 1; } to { a: 2; } }
+@font-face { font-family: x; src: url("data:font/woff2;base64,AAAA"); }
+.k::after { content: "}"; }
+"""
+
+
+def test_ordinary_rules_gain_the_wrapper_and_tokens_stay_global():
+    out = scope(SAMPLE)
+
+    assert ":root {" in out and ':root[data-theme="light"] {' in out
+    assert ':root[data-theme="light"] .build-scope .x {' in out
+    assert ".build-scope .a, .build-scope .b:hover {" in out
+    assert '.build-scope .c > .d, .build-scope .e[data-x="a,b"] {' in out
+    assert ".build-scope .g:not(.h, .i) {" in out
+    assert ".build-scope * {" in out
+
+
+def test_rules_for_the_page_itself_are_dropped_but_descendants_of_body_are_kept():
+    out = scope(SAMPLE)
+
+    assert "margin: 0" not in out
+    assert ".build-scope .y {" in out
+
+
+def test_at_rules_are_handled_each_its_own_way():
+    out = scope(SAMPLE)
+
+    assert "@media (max-width: 600px) {\n.build-scope .f { c: 4; }\n}" in out
+    assert "@keyframes spin { from { a: 1; } to { a: 2; } }" in out
+    assert "@font-face { font-family: x;" in out
+
+
+def test_a_brace_inside_a_string_does_not_end_the_rule():
+    out = scope(SAMPLE)
+
+    assert '.build-scope .k::after { content: "}"; }' in out
+
+
+def test_comments_are_gone():
+    assert "comment" not in scope(SAMPLE)
+
+
+def test_every_rule_of_sprite_workbenchs_real_stylesheet_is_scoped():
+    out = scope((SPRITE_STATIC / "style.css").read_text(encoding="utf-8"))
+
+    # Every rule line starts with the wrapper, a token block, an at-rule or a
+    # keyframe step; nothing else may begin a line, or it would be unscoped.
+    loose = [
+        line
+        for line in out.splitlines()
+        if re.match(r"^[.#\[*a-zA-Z]", line)
+        and not line.startswith((".build-scope", "from", "to"))
+        and not re.match(r"^\d+%", line)
+    ]
+    assert loose == []
+    assert out.count(".build-scope ") > 100
+    # (a rule *for* the page, not a class that merely ends in "body")
+    assert not re.search(r"(?m)^(html|body)\b", out)

@@ -25,8 +25,68 @@ from .settings_service import SettingsService
 _UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
 
 
+def _reworded(exc: FileExistsError) -> FileExistsError:
+    """A refusal as this app should say it.
+
+    sprite-workbench tells you to restart with --force, which means nothing
+    here: the page has a switch for it.
+    """
+    base = str(exc).split("; restart with --force")[0]
+    return FileExistsError(f"{base}; turn on 'replace earlier output' to overwrite it")
+
+
+class _Overwriting:
+    """The same flow, with every save allowed to replace earlier output.
+
+    What a request carrying ``X-Overwrite: 1`` is handed, so sprite-workbench's
+    routes (which know nothing of it) can stay as they are.
+    """
+
+    def __init__(self, flow: BuildFlow) -> None:
+        self._flow = flow
+
+    def pick(self, workbench: Workbench, indices: list[int]) -> dict:
+        return self._flow.pick(workbench, indices, overwrite=True)
+
+    def edit(self, workbench: Workbench, frames: dict | None) -> dict:
+        return self._flow.edit(workbench, frames, overwrite=True)
+
+    def pack(self, workbench: Workbench, knobs: dict) -> dict:
+        return self._flow.pack(workbench, knobs, overwrite=True)
+
+    def animate(self, workbench: Workbench, knobs: dict) -> dict:
+        return self._flow.animate(workbench, knobs, overwrite=True)
+
+
 class BuildFlow(SaveFlow):
     """sprite-workbench's save flow, recording into the merged library."""
+
+    def overwriting(self) -> _Overwriting:
+        return _Overwriting(self)
+
+    def pick(self, workbench: Workbench, indices: list[int], *, overwrite: bool = False) -> dict:
+        try:
+            return super().pick(workbench, indices, overwrite=overwrite)
+        except FileExistsError as exc:
+            raise _reworded(exc) from None
+
+    def edit(self, workbench: Workbench, frames: dict | None, *, overwrite: bool = False) -> dict:
+        try:
+            return super().edit(workbench, frames, overwrite=overwrite)
+        except FileExistsError as exc:
+            raise _reworded(exc) from None
+
+    def pack(self, workbench: Workbench, knobs: dict, *, overwrite: bool = False) -> dict:
+        try:
+            return super().pack(workbench, knobs, overwrite=overwrite)
+        except FileExistsError as exc:
+            raise _reworded(exc) from None
+
+    def animate(self, workbench: Workbench, knobs: dict, *, overwrite: bool = False) -> dict:
+        try:
+            return super().animate(workbench, knobs, overwrite=overwrite)
+        except FileExistsError as exc:
+            raise _reworded(exc) from None
 
     def __init__(
         self,

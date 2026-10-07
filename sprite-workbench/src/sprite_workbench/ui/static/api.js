@@ -22,10 +22,17 @@ export async function getBlob(url) {
   return response.blob();
 }
 
+// Headers a host page wants on every write (say an overwrite switch), read
+// per request from window.SPRITE_EXTRA_HEADERS; nothing when this is the
+// whole page.
+function extraHeaders() {
+  return (typeof window !== "undefined" && window.SPRITE_EXTRA_HEADERS) || {};
+}
+
 async function post(url, payload, headers = {}) {
   const response = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
+    headers: { "Content-Type": "application/json", ...extraHeaders(), ...headers },
     body: JSON.stringify(payload),
   });
   if (!response.ok) throw await failure(response);

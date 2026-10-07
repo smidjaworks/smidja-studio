@@ -15,7 +15,7 @@ from pydantic import BaseModel, field_validator
 from ...studio import Studio
 from ..deps import get_studio
 
-router = APIRouter(prefix="/build/frames")
+router = APIRouter(prefix="/build")
 
 
 class BuildBody(BaseModel):
@@ -36,17 +36,32 @@ class OpenBody(BaseModel):
     name: str
 
 
-@router.get("/sets")
+@router.get("/state.json")
+def state(studio: Studio = Depends(get_studio)) -> dict:
+    """What the build stages' pages are mounted with.
+
+    ``stages`` is sprite-workbench's own workbench state for the open frame
+    set (each stage's input folder and count, which is what its page takes as
+    ``stage``); without an open set it is null, and the page shows the way in.
+    """
+    held = {"sets": studio.sets(), "active": studio.active_set}
+    if studio.active_set is None:
+        return {**held, "stages": None, "input": None}
+    workbench = studio.bench().state()
+    return {**held, "stages": workbench["stages"], "input": workbench["input"]}
+
+
+@router.get("/frames/sets")
 def sets(studio: Studio = Depends(get_studio)) -> dict:
     return {"sets": studio.sets(), "active": studio.active_set}
 
 
-@router.post("/build")
+@router.post("/frames/build")
 def build(body: BuildBody, studio: Studio = Depends(get_studio)) -> dict:
     return studio.build(body.render_ids, body.name, order=body.order, mode=body.mode)
 
 
-@router.post("/open")
+@router.post("/frames/open")
 def open_set(body: OpenBody, studio: Studio = Depends(get_studio)) -> dict:
     studio.open_set(body.name)
     return {"sets": studio.sets(), "active": studio.active_set}
