@@ -130,6 +130,33 @@ a link to it, and the activity rail's kept rows open it.
 Only the last three leave anything on disk (`prompts.json`, `renders/`, and the
 library index); open and pipeline just choose what the later stages work on.
 
+### The build half (server side; its page is still to come)
+
+Renders can be turned into sprites without leaving the project. `POST
+/build/frames/build` copies chosen renders into a **frame set**,
+`<project>/frames/<name>/` (`frame_000.png`, ... plus `frameset.json`, which
+records each frame's render id, seed, prompt, size and marks); the renders
+themselves are never touched. The order is `given`, `prompt` or `seed`, and a
+name already used is refused unless `mode` is `add` (append, skipping renders the
+set holds) or `replace` (the old set stays until the new one is complete).
+Frames of different sizes are noted in the answer, not changed.
+
+The set is then opened for sprite-workbench's own stages, mounted whole under
+`/build`: `/build/pick/*`, `/build/edit/*`, `/build/pack/*` and
+`/build/animate/*`, writing under the project's output root (`<project>/out/`
+unless `projects/add` was given another). Each finished sheet or animation
+joins the one library as an entry of kind `sheet` or `animation`, carrying its
+lineage (`provenance`: the set, the renders and seeds behind it, the steps taken)
+and the tags its frames had; `GET /library.json?kind=` filters by kind, and
+entries saved earlier read as `still`. Each build save also lands in the
+activity log (`built`, `picked`, `cutout`, `packed`, `animated`).
+
+On the first start after this arrived, sprite-workbench's saved state
+(`~/.sprite-workbench`, or `SPRITE_WORKBENCH_HOME`) is copied in: its projects
+(each keeps its frame folder as its one frame set), its library entries, and its
+library folder when this app has none. The old files are not touched, and a
+marker in the home stops it happening twice.
+
 ## Settings
 
 | Setting               | Meaning                                                                                     |

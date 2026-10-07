@@ -17,6 +17,8 @@ router = APIRouter()
 class AddBody(BaseModel):
     path: str
     label: str | None = None
+    # Where the build half writes its output; the project's out/ when omitted.
+    output_root: str | None = None
 
     @field_validator("path")
     @classmethod
@@ -33,7 +35,11 @@ def list_projects(registry: Registry = Depends(get_registry)) -> dict:
 
 @router.post("/projects/add")
 def add(body: AddBody, registry: Registry = Depends(get_registry)) -> dict:
-    return registry.add(Path(body.path), label=body.label)
+    return registry.add(
+        Path(body.path),
+        label=body.label,
+        output_root=Path(body.output_root) if body.output_root else None,
+    )
 
 
 @router.post("/projects/remove")

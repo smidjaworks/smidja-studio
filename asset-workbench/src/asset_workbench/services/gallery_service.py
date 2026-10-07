@@ -20,11 +20,18 @@ class GalleryService:
         self._index_path = index_path
         self._lock = threading.Lock()  # appends and removals read, edit, then write
 
-    def annotated_entries(self) -> list[dict]:
-        """The entries, each told whether its file is still on disk."""
+    def annotated_entries(self, kind: str | None = None) -> list[dict]:
+        """The entries, each told whether its file is still on disk.
+
+        Entries saved before the build half existed have no kind and read as
+        stills. `kind` keeps only entries of that kind.
+        """
         entries = []
         for entry in gallery.load(self._index_path):
             resolved = {**entry, **marks_of(entry)}
+            resolved["kind"] = entry.get("kind", "still")
+            if kind is not None and resolved["kind"] != kind:
+                continue
             resolved["exists"] = Path(entry["file"]).is_file()
             entries.append(resolved)
         return entries

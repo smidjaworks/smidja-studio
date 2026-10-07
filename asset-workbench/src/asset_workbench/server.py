@@ -16,7 +16,7 @@ from pathlib import Path
 
 from workbench_core import LocalServer, serve
 
-from . import gallery, projects, settings
+from . import gallery, migrate, projects, settings
 from .keystore import KeyringStore, KeyStore
 from .services.comfy_service import ComfyService
 from .services.gallery_service import GalleryService
@@ -57,6 +57,17 @@ def studio_server(
     ``key_store`` an in-memory stand-in for the OS keyring.
     """
     resolved_settings_path = settings_path or settings.default_path()
+    if not (projects_path or gallery_path or settings_path):
+        # The real home only: a server pointed at other files (a test, an
+        # embedding host) must not find the user's sprite-workbench state
+        # spirited into them.
+        migrate.migrate(
+            source=migrate.sprite_home(),
+            projects_path=projects.default_path(),
+            library_path=gallery.default_path(),
+            settings_path=resolved_settings_path,
+            marker_path=settings.home() / migrate.MARKER,
+        )
     key_store = key_store or KeyringStore()
     # Carry an old plaintext key off disk and into the keyring before anything
     # reads the settings file for real.

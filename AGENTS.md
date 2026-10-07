@@ -85,10 +85,14 @@ sprite-workbench and asset-workbench are the two exceptions on dependencies:
 sprite-workbench consumes frame-extractor, frame-picker, background-remover,
 sprite-packer and animation-builder as libraries, and asset-workbench
 consumes prompt-forge and comfy-batch, each through uv path sources in its
-`pyproject.toml`. Both also consume workbench-core, the localhost server
-scaffolding they share (server, loopback-only middleware, atomic JSON
-writes); nothing else may depend on it. The tools they consume know nothing
-about them, and no other cross-dependency is wanted.
+`pyproject.toml`. asset-workbench also consumes sprite-workbench, whose
+pick, edit, pack and animate stages and routes it runs for the build half of
+its flow (it repeats sprite-workbench's own path sources, since uv reads those
+from the root project only); sprite-workbench knows nothing of it. Both also
+consume workbench-core, the localhost server scaffolding they share (server,
+loopback-only middleware, atomic JSON writes); nothing else may depend on it.
+The tools they consume know nothing about them, and no other cross-dependency
+is wanted.
 
 `[tool.uv] native-tls = true` is in every `pyproject.toml` with a comment
 explaining it. This machine sits behind a TLS-inspecting proxy. Do not remove it.

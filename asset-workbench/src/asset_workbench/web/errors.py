@@ -77,6 +77,16 @@ def install_handlers(app: FastAPI) -> None:
     async def _disk_error(request: Request, exc: OSError):
         return JSONResponse({"error": str(exc)}, status_code=500)
 
+    @app.exception_handler(IndexError)
+    async def _no_such_frame(request: Request, exc: IndexError):
+        # sprite-workbench's stages address frames by position and say so.
+        return JSONResponse({"error": str(exc) or "no such frame"}, status_code=404)
+
+    @app.exception_handler(TypeError)
+    async def _wrong_kind(request: Request, exc: TypeError):
+        # The same stages refuse a frame index of the wrong type this way.
+        return JSONResponse({"error": str(exc)}, status_code=400)
+
     @app.exception_handler(KeyError)
     async def _no_such(request: Request, exc: KeyError):
         return JSONResponse({"error": "no such item"}, status_code=404)

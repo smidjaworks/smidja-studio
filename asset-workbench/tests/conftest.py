@@ -18,6 +18,16 @@ from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
 from asset_workbench.studio import Studio
 
+@pytest.fixture(autouse=True)
+def _no_real_sprite_workbench_home(tmp_path, monkeypatch):
+    """Point the one-time sprite-workbench import at nothing, for every test.
+
+    A server started on the default home would otherwise find the machine's
+    own ~/.sprite-workbench and copy it into the test's home.
+    """
+    monkeypatch.setenv("SPRITE_WORKBENCH_HOME", str(tmp_path / "no-sprite-workbench-home"))
+
+
 PNG_1x1 = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 )

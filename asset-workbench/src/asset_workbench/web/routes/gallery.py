@@ -56,8 +56,11 @@ def save(
 
 
 @router.get("/library.json")
-def library(gallery: GalleryService = Depends(get_gallery)) -> dict:
-    return {"entries": gallery.annotated_entries()}
+def library(
+    kind: str | None = Query(default=None),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    return {"entries": gallery.annotated_entries(kind)}
 
 
 @router.post("/library/mark")

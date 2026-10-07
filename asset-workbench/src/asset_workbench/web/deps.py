@@ -62,3 +62,19 @@ def get_studio(request: Request) -> Studio:
     if studio is None:
         raise HTTPException(status_code=409, detail="no project open")
     return studio
+
+
+def get_bench(request: Request):
+    """The build stages for the active project's open frame set.
+
+    Stands in for sprite-workbench's own ``get_workbench``, which its routers
+    depend on (see ``app.create_app``).
+    """
+    studio = get_studio(request)
+    if studio.active_set is None:
+        raise HTTPException(status_code=409, detail="no frame set is open")
+    return studio.bench()
+
+
+def get_build_flow(request: Request):
+    return request.app.state.build_flow
