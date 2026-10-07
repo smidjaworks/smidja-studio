@@ -269,6 +269,7 @@ function App() {
     }
   }
 
+  // The steps span the full width above the stage and the rail, so one rule runs under both.
   return html`
     <div class="shell">
       <header class="title-bar">
@@ -278,7 +279,7 @@ function App() {
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
         <span class="grow"></span>
         ${showProject && !libraryOpen &&
-        html`<button class=${"icon-btn" + (histCollapsed ? "" : " on")}
+        html`<button class=${"icon-btn clock-narrow" + (histCollapsed ? "" : " on")}
           title="recent activity" aria-label="toggle recent activity" onClick=${toggleHist}>
           <${IconClock} size=${16} />
         </button>`}
@@ -320,20 +321,23 @@ function App() {
         </button>
       </div>
 
+      ${!libraryOpen && showDraft &&
+      html`<${Stepper} active="open" done=${new Set()}
+        disabled=${new Set(STEP_NAMES.filter((n) => n !== "open"))} onStep=${() => {}} />`}
+      ${!libraryOpen && !showDraft && showProject &&
+      html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why}
+        onStep=${(name) => setStage(activeId, name)} />`}
+
       <main>
         <div class="work-main">
         ${libraryOpen
           ? html`<${LibraryView} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`
           : showDraft
           ? html`<div class="project">
-              <${Stepper} active="open" done=${new Set()}
-                disabled=${new Set(STEP_NAMES.filter((n) => n !== "open"))} onStep=${() => {}} />
               <${OpenStage} onOpened=${(data, id) => landOn(data, id, "pipeline")} />
             </div>`
           : showProject
           ? html`<div class="project">
-              <${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why}
-                onStep=${(name) => setStage(activeId, name)} />
               ${BUILD_NAMES.includes(stage)
                 ? html`<${BuildStage} name=${stage} version=${version} onSaved=${bump}
                     onContinue=${() => {
