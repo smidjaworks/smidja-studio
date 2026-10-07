@@ -77,4 +77,10 @@ def get_bench(request: Request):
 
 
 def get_build_flow(request: Request):
-    return request.app.state.build_flow
+    """The build save flow; one that may replace earlier output when asked to.
+
+    The page's "replace earlier output" switch sends ``X-Overwrite: 1`` with
+    every write (see sprite-workbench's api.js hook).
+    """
+    flow = request.app.state.build_flow
+    return flow.overwriting() if request.headers.get("x-overwrite") == "1" else flow

@@ -23,6 +23,7 @@ from .deps import get_bench, get_build_flow
 from .routes import (
     browse,
     build,
+    build_ui,
     events,
     gallery,
     generate,
@@ -47,6 +48,7 @@ ROUTERS = (
     gallery.router,
     events.router,
     build.router,
+    build_ui.router,
     quit.router,
     static.router,
 )
