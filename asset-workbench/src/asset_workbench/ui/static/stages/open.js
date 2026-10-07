@@ -49,7 +49,7 @@ export function OpenStage({ onOpened, onOpenedForFrames }) {
       <div
         class="card wide"
         onKeyDown=${(event) => {
-          if (event.key === "Enter" && event.target.tagName === "INPUT") browse(path);
+          if (event.key === "Enter" && event.target.tagName === "INPUT") browse(event.target.value);
         }}
       >
         <div class="card-label">browse</div>

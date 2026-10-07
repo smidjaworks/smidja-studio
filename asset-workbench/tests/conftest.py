@@ -3,6 +3,8 @@ so the whole stack is exercised over HTTP without any network or real backend.""
 
 import base64
 import json
+import os
+import shutil
 import threading
 import time
 import urllib.error
@@ -219,3 +221,62 @@ def workbench(tmp_path, monkeypatch):
     server.request_stop()
     thread.join(timeout=5)
     server.server_close()
+
+
+# ---- the browser, for page tests (pytest-playwright) ------------------------
+#
+# Playwright drives the Chrome or Edge already on the machine rather than
+# downloading its own build (`playwright install` fetches from a CDN, which a
+# TLS-inspecting proxy gets in the way of). Set CHROME to pick one.
+
+
+_CANDIDATES = (
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+)
+
+
+def find_browser() -> str | None:
+    if os.environ.get("CHROME"):
+        return os.environ["CHROME"]
+    for name in ("google-chrome", "chromium", "chromium-browser", "chrome", "msedge"):
+        if shutil.which(name):
+            return shutil.which(name)
+    return next((path for path in _CANDIDATES if Path(path).is_file()), None)
+
+
+@pytest.fixture(scope="session")
+def browser_type_launch_args(browser_type_launch_args):
+    exe = find_browser()
+    if exe is None:
+        pytest.skip("no Chrome, Edge or Chromium to drive")
+    return {**browser_type_launch_args, "executable_path": exe}
+
+
+@pytest.fixture(scope="session")
+def browser_context_args(browser_context_args):
+    return {**browser_context_args, "viewport": {"width": 1440, "height": 860}}
+
+
+@pytest.fixture()
+def page(page):
+    """The Playwright page, plus `page.problems`: console errors, uncaught exceptions
+    and any request the server answered with an error (except the missing favicon)."""
+    page.problems = []
+    page.on("pageerror", lambda error: page.problems.append(str(error)))
+    # The browser's own "Failed to load resource" line has no URL; the response below names it.
+    page.on(
+        "console",
+        lambda message: message.type == "error"
+        and not message.text.startswith("Failed to load resource")
+        and page.problems.append(message.text),
+    )
+    page.on(
+        "response",
+        lambda response: response.status >= 400
+        and not response.url.endswith("/favicon.ico")
+        and page.problems.append(f"{response.status} {response.url}"),
+    )
+    return page
