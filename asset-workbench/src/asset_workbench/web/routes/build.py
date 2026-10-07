@@ -12,8 +12,9 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
-from ...studio import Studio
-from ..deps import get_studio
+from ...services.progress import ProgressBoard
+from ...studio import Stopped, Studio
+from ..deps import get_progress_board, get_studio, progress_id
 
 router = APIRouter(prefix="/build")
 
@@ -86,14 +87,31 @@ def build(body: BuildBody, studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.post("/frames/import")
-def import_frames(body: ImportBody, studio: Studio = Depends(get_studio)) -> dict:
-    """A frame set from a folder of images or a video, no renders needed."""
+def import_frames(
+    body: ImportBody,
+    studio: Studio = Depends(get_studio),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """A frame set from a folder of images or a video, no renders needed.
+
+    A video is watchable (``X-Progress-Id``) and can be stopped; a stop answers
+    ``{"cancelled": true}`` and adds nothing.
+    """
     if body.source == "folder":
         return studio.import_folder(body.path, body.name, mode=body.mode)
-    return studio.import_video(
-        body.path, body.name, mode=body.mode,
-        start=body.start, end=body.end, max_frames=body.max_frames,
-    )
+    job = board.job(watch, "decoding video", total=body.max_frames)
+    try:
+        return studio.import_video(
+            body.path, body.name, mode=body.mode,
+            start=body.start, end=body.end, max_frames=body.max_frames,
+            on_progress=lambda kept: job.counts(kept, body.max_frames),
+            should_stop=job.should_stop,
+        )
+    except Stopped:
+        return {"cancelled": True}
+    finally:
+        job.done()
 
 
 @router.post("/frames/open")

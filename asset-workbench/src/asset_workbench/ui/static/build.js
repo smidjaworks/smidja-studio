@@ -33,11 +33,26 @@ function loadPage(name) {
   return loading[name];
 }
 
-// The "replace earlier output" switch rides on every write sprite-workbench's
+// The "replace without asking" switch rides on every write sprite-workbench's
 // pages make, as a header its api.js reads (and the server turns into an
 // overwrite). Off whenever no build page is on screen.
 function sendOverwrite(on) {
   window.SPRITE_EXTRA_HEADERS = on ? { "X-Overwrite": "1" } : {};
+}
+
+// The refusal of a save that would overwrite, as a question: "<file> already
+// exists" and where. The save is held until the person answers.
+function ReplaceAsk({ message, onAnswer }) {
+  const [what, ...rest] = message.split(";")[0].split(" already exists");
+  const leaf = what.split(/[\/]/).pop();
+  return html`<div class="replace-ask" role="alert">
+    <div class="replace-ask-text">
+      <b>${leaf} already exists</b>
+      <span>${what === leaf ? "" : "in " + what.slice(0, what.length - leaf.length).replace(/[\/]+$/, "") + ", "}from an earlier save. Replace it?</span>
+    </div>
+    <button class="btn tonal small" onClick=${() => onAnswer(false)}>keep the old one</button>
+    <button class="btn filled small" autofocus onClick=${() => onAnswer(true)}>replace</button>
+  </div>`;
 }
 
 function SetBar({ state, replace, onReplace, onOpen, onNewSet, onImport }) {
@@ -50,8 +65,8 @@ function SetBar({ state, replace, onReplace, onOpen, onNewSet, onImport }) {
     </select>
     ${active && active.external && html`<span class="setbar-note">a folder of frames, not built from renders</span>`}
     <span class="grow"></span>
-    <${Switch} label="replace earlier output"
-      title="let a save overwrite what an earlier save wrote"
+    <${Switch} label="replace without asking"
+      title="let every save overwrite what an earlier save wrote, without asking first"
       checked=${replace} onChange=${(e) => onReplace(e.currentTarget.checked)} />
     <button class="btn tonal small" onClick=${() => onImport("folder")}>import frames…</button>
     <button class="btn tonal small" onClick=${onNewSet}>new set from renders…</button>
@@ -66,6 +81,8 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   const [replace, setReplace] = useState(false);
   // The import sheet, open on a source ("folder" or "video"), or null.
   const [importing, setImporting] = useState(null);
+  // A save the server refused because it would overwrite, waiting on the person.
+  const [asking, setAsking] = useState(null);
 
   useEffect(() => {
     let current = true;
@@ -97,6 +114,19 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
     sendOverwrite(replace);
     return () => sendOverwrite(false);
   }, [replace]);
+
+  // sprite-workbench's api.js asks this before giving up on a refused overwrite;
+  // the save it holds is sent again, allowed to replace, if the answer is yes.
+  useEffect(() => {
+    window.SPRITE_ON_EXISTS = (message) =>
+      new Promise((resolve) => setAsking({ message, resolve }));
+    return () => { delete window.SPRITE_ON_EXISTS; };
+  }, []);
+  const answer = (yes) => {
+    if (asking) asking.resolve(yes);
+    setAsking(null);
+    if (!yes) showBanner("kept the earlier file");
+  };
 
   const open = (setName) =>
     api.build
@@ -134,6 +164,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   return html`<div class="project">
     <${SetBar} state=${state} replace=${replace} onReplace=${setReplace}
       onOpen=${open} onNewSet=${onNewSet} onImport=${setImporting} />
+    ${asking && html`<${ReplaceAsk} message=${asking.message} onAnswer=${answer} />`}
     <div class="project build-scope">
       ${!stages || !(stages.pick.count || stages.pack.count)
         ? html`<div class="empty">no frames in this set</div>`

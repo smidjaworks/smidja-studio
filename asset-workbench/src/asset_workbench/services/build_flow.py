@@ -29,10 +29,10 @@ def _reworded(exc: FileExistsError) -> FileExistsError:
     """A refusal as this app should say it.
 
     sprite-workbench tells you to restart with --force, which means nothing
-    here: the page has a switch for it.
+    here: the page asks, or has a switch for it.
     """
     base = str(exc).split("; restart with --force")[0]
-    return FileExistsError(f"{base}; turn on 'replace earlier output' to overwrite it")
+    return FileExistsError(f"{base}; turn on 'replace without asking' to overwrite it")
 
 
 class _Overwriting:

@@ -188,3 +188,21 @@ def test_a_bad_import_says_what_is_wrong(workbench, tmp_path):
     body = {"source": "folder", "path": str(folder), "name": "pics"}
     assert post_json(workbench.base, "/build/frames/import", body)[0] == 200
     assert post_json(workbench.base, "/build/frames/import", body)[0] == 409
+
+
+def test_a_video_import_reports_progress_and_can_be_stopped(tmp_path):
+    import pytest
+
+    from asset_workbench.studio import Stopped, Studio
+
+    video = make_video(tmp_path / "clip.mp4", frames=8)
+    heard: list[int] = []
+    studio = Studio(tmp_path / "project")
+
+    built = studio.import_video(str(video), "clip", on_progress=heard.append)
+    assert heard and heard[-1] == len(built["frames"]) == 8
+
+    with pytest.raises(Stopped):
+        studio.import_video(str(video), "other", should_stop=lambda: True)
+    # Nothing of the stopped import is left: no set, no scratch folder.
+    assert [p.name for p in (tmp_path / "project" / "frames").iterdir()] == ["clip"]

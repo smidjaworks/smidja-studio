@@ -62,7 +62,7 @@ def test_a_resave_is_refused_in_this_apps_words_until_replace_is_switched_on(wor
 
     assert status == 409
     assert "already exists" in refused["error"]
-    assert "replace earlier output" in refused["error"]
+    assert "replace without asking" in refused["error"]
     assert "--force" not in refused["error"]
 
     status, _ = post_with(
@@ -85,7 +85,7 @@ def test_the_overwrite_header_covers_every_stage(workbench):
         assert post_json(workbench.base, path, body)[0] == 200
     for path, body in saves:
         status, refused = post_json(workbench.base, path, body)
-        assert status == 409 and "replace earlier output" in refused["error"], path
+        assert status == 409 and "replace without asking" in refused["error"], path
         assert post_with(workbench, path, body, {"X-Overwrite": "1"})[0] == 200, path
 
 
