@@ -335,7 +335,14 @@ function App() {
                 : stage === "generate"
                 ? html`<${GenerateStage} pipeline=${activePipeline} onChanged=${bump}
                     goGallery=${() => setStage(activeId, "gallery")} />`
-                : html`<${GalleryStage} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)} />`}
+                : html`<${GalleryStage} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
+                    onBuilt=${(result, then) => {
+                      const count = result.frames.length;
+                      showBanner(`built ${result.name}: ${count} frame${count === 1 ? "" : "s"}` +
+                        (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
+                      bump();
+                      setStage(activeId, then);
+                    }} />`}
             </div>`
           : showEmpty
           ? html`<div class="empty-state">

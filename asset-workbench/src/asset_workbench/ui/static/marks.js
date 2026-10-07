@@ -6,7 +6,7 @@
 
 import { useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
-import { IconCheck, IconStar, IconX } from "./icons.js";
+import { IconArrowRight, IconCheck, IconStar, IconX } from "./icons.js";
 
 export const MAX_TAGS = 12;
 
@@ -147,7 +147,7 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
 }
 
 // Over the grid while tiles are selected: star them, tag them, untag them.
-export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear }) {
+export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild }) {
   const [draft, setDraft] = useState("");
   const [untagging, setUntagging] = useState(false);
   return html`<div class="bulk" role="group" aria-label="selected images">
@@ -167,6 +167,8 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
         aria-expanded=${untagging} onClick=${() => setUntagging(!untagging)}>untag…</button>
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick=${onClear}>clear selection</button>
+      ${onBuild && html`<button type="button" class="btn filled small bulk-build" onClick=${onBuild}>
+        <${IconArrowRight} size=${12} /> build sprites</button>`}
     </div>
     ${untagging && tags.length > 0 && html`<div class="tag-row">
       ${tags.map((tag) => html`<button type="button" class="tag-chip pick" key=${tag}
@@ -204,6 +206,7 @@ export function useMarked(list, setList, mark, showBanner) {
       return copy;
     });
   const bulk = {
+    items: chosen,
     count: chosen.length,
     tags: [...new Set(chosen.flatMap(tagsOf))],
     allStarred: chosen.length > 0 && chosen.every((item) => item.starred),
@@ -215,10 +218,13 @@ export function useMarked(list, setList, mark, showBanner) {
   return { filter, setFilter, shown, selected, toggleSelected, bulk, apply };
 }
 
-export function Marks({ marked, items }) {
+// `onBuild`, when given, adds "build sprites" to the bulk bar and is called with
+// the selected items (the gallery passes it; the library's entries are not renders).
+export function Marks({ marked, items, onBuild }) {
   return html`${items.length > 0 && html`<${FilterBar} items=${items} filter=${marked.filter}
       onChange=${marked.setFilter} shown=${marked.shown.length} />`}
-    ${marked.selected.size > 0 && html`<${BulkBar} ...${marked.bulk} />`}`;
+    ${marked.selected.size > 0 && html`<${BulkBar} ...${marked.bulk}
+      onBuild=${onBuild ? () => onBuild(marked.bulk.items) : undefined} />`}`;
 }
 
 export function SelectBox({ on, onClick }) {
