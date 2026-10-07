@@ -15,6 +15,8 @@ from pathlib import Path
 from comfy_batch import auto_map, load_workflow, param_fields, run_batch
 from workbench_core.jsonstore import read_list, write_list
 
+from .marks import apply_marks, marks_of
+
 # The index keeps the newest this many images; older run folders stay on disk.
 MAX_IMAGES = 500
 
@@ -230,6 +232,8 @@ class GenerateStage:
             "seed": image.get("seed"),
             "file": image.get("saved_as", ""),
             "params": params,
+            "starred": False,
+            "tags": [],
         }
         with self._lock:
             self.images.append(entry)
@@ -255,7 +259,8 @@ class GenerateStage:
             if not path.is_absolute():
                 path = self.folder / path
             if path.is_file():
-                restored.append({**entry, "file": str(path)})
+                # Entries from before marks existed read as unmarked.
+                restored.append({**entry, **marks_of(entry), "file": str(path)})
         return restored[-MAX_IMAGES:]
 
     def image(self, image_id: str) -> dict:
@@ -263,6 +268,26 @@ class GenerateStage:
             if image["id"] == image_id:
                 return image
         raise KeyError(image_id)
+
+    def mark(self, image_ids: list[str], **change) -> list[dict]:
+        """Star and tag images (see ``marks.apply_marks``), and keep it on disk.
+
+        Every id is checked first, so a bad one changes nothing.
+        """
+        with self._lock:
+            held = {image["id"]: image for image in self.images}
+            missing = [i for i in image_ids if i not in held]
+            if missing:
+                raise KeyError(missing[0])
+            # Worked out for all before any is applied, so a bad tag changes nothing.
+            new = {i: apply_marks(held[i], **change) for i in image_ids}
+            index = {row["id"]: row for row in self._index}
+            for image_id, marks in new.items():
+                held[image_id].update(marks)
+                if image_id in index:
+                    index[image_id].update(marks)
+            write_list(self.index_path, self._index)
+            return [dict(held[i]) for i in image_ids]
 
     def payload(self) -> dict:
         images = self.snapshot()

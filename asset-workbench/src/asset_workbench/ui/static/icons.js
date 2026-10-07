@@ -192,3 +192,17 @@ export function IconDice({ size = 18 }) {
     <path d="M16 8h.01" /><path d="M8 8h.01" /><path d="M8 16h.01" /><path d="M16 16h.01" /><path d="M12 12h.01" />
   <//>`;
 }
+
+// Lucide "star"; `filled` is the starred state.
+export function IconStar({ size = 18, filled = false }) {
+  return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill=${filled ? "currentColor" : "none"}
+    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>`;
+}
+
+// Lucide "library".
+export function IconLibrary({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m16 6 4 14" /><path d="M12 6v14" /><path d="M8 8v12" /><path d="M4 4v16" />
+  <//>`;
+}

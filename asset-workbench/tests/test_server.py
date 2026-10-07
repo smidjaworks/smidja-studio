@@ -272,3 +272,42 @@ def test_every_module_the_page_imports_is_served(workbench):
             pending.append(target)
     assert {"settings.js", "api.js", "stages/open.js"} <= seen
     assert all((static / name).is_file() for name in seen)
+
+
+def test_marking_renders_stars_and_tags_them_and_the_marks_reach_the_library(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    post_json(workbench.base, "/prompts/save", {})
+    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    first, second = rendered["images"][0]["id"], rendered["images"][1]["id"]
+
+    status, marked = post_json(
+        workbench.base, "/generate/mark",
+        {"ids": [first, second], "starred": True, "add_tags": ["Frost"]},
+    )
+    assert status == 200
+    assert [i["tags"] for i in marked["items"]] == [["frost"], ["frost"]]
+    listed = get_json(workbench.base, "/generate/images.json")["images"]
+    assert listed[0]["starred"] is True
+
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [first]})
+    post_json(workbench.base, "/gallery/save", {})
+    entry = get_json(workbench.base, "/library.json")["entries"][0]
+    assert entry["starred"] is True and entry["tags"] == ["frost"]
+
+    status, marked = post_json(
+        workbench.base, "/library/mark", {"ids": [entry["id"]], "remove_tags": ["frost"]}
+    )
+    assert status == 200 and marked["items"][0]["tags"] == []
+
+
+def test_marking_an_unknown_image_is_404_and_a_bad_tag_is_400(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    post_json(workbench.base, "/prompts/save", {})
+    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+
+    status, _ = post_json(workbench.base, "/generate/mark", {"ids": ["nope"], "starred": True})
+    assert status == 404
+    status, body = post_json(
+        workbench.base, "/generate/mark", {"ids": [rendered["images"][0]["id"]], "add_tags": ["x" * 40]}
+    )
+    assert status == 400 and "at most" in body["error"]

@@ -75,6 +75,7 @@ export const generate = {
   queue: (body, progressId) => postJson("/generate/queue", body, watching(progressId)),
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/generate/image/${id}`,
+  mark: (ids, change) => postJson("/generate/mark", { ids, ...change }),
 };
 
 export const gallery = {
@@ -86,6 +87,7 @@ export const gallery = {
 export const library = {
   list: () => getJson("/library.json"),
   remove: (id) => postJson("/library/remove", { id }),
+  mark: (ids, change) => postJson("/library/mark", { ids, ...change }),
   thumbUrl: (id, w) => `/library/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/library/image/${id}`,
 };

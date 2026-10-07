@@ -4,9 +4,10 @@
 // `Lightbox` takes ready items; `RenderLightbox` looks a render's items up by id,
 // for the places that only know ids (the job panel).
 
-import { useEffect, useState } from "./vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
-import { IconCheck, IconCopy, IconX } from "./icons.js";
+import { IconCheck, IconCopy, IconStar, IconX } from "./icons.js";
+import { TagEditor, tagsOf } from "./marks.js";
 import * as api from "./api.js";
 
 // [key in params, label shown]; a value the render did not record reads "not recorded".
@@ -48,22 +49,31 @@ function TextBlock({ label, text, onCopy }) {
   </section>`;
 }
 
-// items: [{src, fullSrc, prompt, seed, params}], index into it. onKeep/kept are
-// passed only by the stage that owns a keep selection (the gallery).
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept }) {
+// items: [{src, fullSrc, prompt, seed, params, starred, tags}], index into it.
+// onKeep/kept are passed only by the stage that owns a keep selection (the
+// gallery), and onMark(item, change) by one that can star and tag; knownTags are
+// the tags used elsewhere, offered when adding one.
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, knownTags = [] }) {
   const item = items[index];
   const last = items.length - 1;
   const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));
+  const tagInput = useRef(null);
 
   useEffect(() => {
     const onKey = (event) => {
+      if (event.key === "Escape") return onClose();
+      // Typing a tag must not step images or toggle the star.
+      const target = event.target;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key === "ArrowLeft") go(-1);
       else if (event.key === "ArrowRight") go(1);
-      else if (event.key === "Escape") onClose();
+      else if (onMark && item && event.key.toLowerCase() === "s") onMark(item, { starred: !item.starred });
+      else if (onMark && event.key.toLowerCase() === "t") { event.preventDefault(); tagInput.current && tagInput.current.focus(); }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [index, items.length, onClose]);
+  }, [index, items.length, onClose, item, onMark]);
 
   if (!item) return null;
   const copy = (text) => navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {});
@@ -76,7 +86,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept }) {
       <img class="lbx-img" src=${item.fullSrc || item.src} alt=${item.prompt || ""} />
       <button class="btn tonal small lbx-nav next" aria-label="next image"
         disabled=${index === last} onClick=${() => go(1)}><${Chevron} dir=${1} /></button>
-      <div class="lbx-hint">left / right step · esc closes</div>
+      <div class="lbx-hint">left / right step · ${onMark ? "s stars · t adds a tag · " : ""}esc closes</div>
     </div>
     <aside class="lbx-panel" aria-label="image details">
       <div class="lbx-head">
@@ -85,6 +95,16 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept }) {
         <button class="icon-btn" aria-label="close" onClick=${onClose}><${IconX} size=${14} /></button>
       </div>
       <div class="lbx-body">
+        ${onMark && html`<div class="lbx-marks">
+          <button type="button" class=${"btn " + (item.starred ? "starred" : "tonal")} aria-pressed=${!!item.starred}
+            onClick=${() => onMark(item, { starred: !item.starred })}>
+            <${IconStar} size=${13} filled=${!!item.starred} /> ${item.starred ? "starred" : "star"}</button>
+          ${onKeep && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
+            ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}
+        </div>
+        <${TagEditor} key=${item.id} tags=${tagsOf(item)} suggestions=${knownTags} inputRef=${tagInput}
+          onAdd=${(tag) => onMark(item, { add_tags: [tag] })}
+          onRemove=${(tag) => onMark(item, { remove_tags: [tag] })} />`}
         <${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
         <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />
         <section class="lbx-block">
@@ -102,7 +122,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept }) {
       <div class="lbx-foot">
         <a class="btn tonal" href=${item.fullSrc || item.src} target="_blank" rel="noopener">open full file</a>
         <span class="grow"></span>
-        ${onKeep && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
+        ${onKeep && !onMark && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
           ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}
       </div>
     </aside>

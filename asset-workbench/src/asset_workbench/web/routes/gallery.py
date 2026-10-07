@@ -13,7 +13,7 @@ from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
 from ..deps import get_gallery, get_save_flow, get_studio, get_thumb_cache
 from ..imaging import image_response, thumb_response
-from ..wire import IdBody
+from ..wire import IdBody, MarkBody
 
 router = APIRouter()
 
@@ -58,6 +58,11 @@ def save(
 @router.get("/library.json")
 def library(gallery: GalleryService = Depends(get_gallery)) -> dict:
     return {"entries": gallery.annotated_entries()}
+
+
+@router.post("/library/mark")
+def mark_library(body: MarkBody, gallery: GalleryService = Depends(get_gallery)) -> dict:
+    return {"items": gallery.mark(body.ids, **body.change())}
 
 
 @router.post("/library/remove")

@@ -140,7 +140,8 @@ main { flex: 1; min-height: 0; display: flex; position: relative; }
   background: none; border: none; color: var(--text-secondary);
   cursor: pointer; padding: 4px; border-radius: var(--radius-sm); display: inline-flex;
 }
-.icon-btn:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
+.icon-btn:hover:not(:disabled) { color: var(--text-primary); background: var(--bg-panel-hover); }
+.icon-btn:disabled { opacity: .4; cursor: default; }
 
 /* Switches for on/off settings (and the theme). */
 .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; position: relative; }
@@ -841,3 +842,98 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .toast { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 16px;
   background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: 8px; padding: 10px 12px 10px 16px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+
+/* Stars and tags (marks.js). A star is "I like this"; it sits on the thumbnail,
+   apart from "keep" in the caption. It shows on hover or focus, and always once on.
+   The brand orange marks a star; the info blue marks a filter or a selection. */
+.star-btn, .sel-box {
+  position: absolute; top: 8px; width: 28px; height: 28px; padding: 0; border: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: rgba(20, 22, 26, .66); color: #e6e6e8; opacity: 0; transition: opacity .12s, background .12s;
+}
+.star-btn { right: 8px; }
+.sel-box { left: 8px; width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid #9a9ea8; top: 12px; color: #fff; }
+.gallery-tile:hover .star-btn, .gallery-tile:hover .sel-box,
+.gallery-tile:focus-within .star-btn, .gallery-tile:focus-within .sel-box { opacity: 1; }
+.star-btn.on { opacity: 1; background: var(--accent-brand); color: var(--accent-brand-text); }
+.sel-box.on { opacity: 1; background: var(--accent-info); border-color: var(--accent-info); }
+.gallery-tile.picked { border-color: var(--accent-info); box-shadow: 0 0 0 1px var(--accent-info); }
+.star-btn:focus-visible, .sel-box:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+@media (hover: none) { .star-btn, .sel-box { opacity: .85; } }
+
+.tag-row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.gallery-tile .tag-row { padding: 0 12px 10px; margin-top: -4px; min-height: 0; }
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; padding: 1px 7px; border-radius: 9px;
+  white-space: nowrap; color: var(--text-secondary); background: var(--bg-panel-raised); border: 1px solid var(--border-strong);
+}
+.tag-chip.mono, .fchip .mono, .fseg .mono, .tagedit .mono, .bulk .mono, .fbar .mono { font-family: var(--font-mono); }
+.tag-chip.live { font-size: 12px; padding: 2px 4px 2px 9px; border-radius: 12px; color: var(--text-primary);
+  background: var(--accent-info-bg); border-color: var(--accent-info); }
+.tag-chip.live button { width: 16px; height: 16px; padding: 0; border: none; background: none; cursor: pointer; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--text-secondary); }
+.tag-chip.live button:hover { background: var(--bg-panel-hover); color: var(--text-primary); }
+.tag-chip.pick { cursor: pointer; font: inherit; font-size: 11.5px; padding: 2px 9px; border-radius: 12px; }
+.tag-chip.pick:hover { border-color: var(--border-input); color: var(--text-primary); }
+.tag-chip button:focus-visible, .tag-chip.pick:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+
+.fbar { margin-bottom: 12px; padding: 10px 12px; background: var(--bg-bar); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 6px; }
+.fbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fbar-sep { width: 1px; height: 20px; background: var(--border-strong); margin: 0 4px; }
+.fseg { display: flex; padding: 2px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 7px; }
+.fseg button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 12px; border: none; border-radius: 5px;
+  background: none; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.fseg button.on { background: var(--bg-panel-hover); color: var(--text-primary); }
+.fseg button:focus-visible, .fchip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.fchip { padding: 3px 10px; border-radius: 12px; cursor: pointer; font: inherit; font-size: 11.5px;
+  color: var(--text-secondary); background: var(--bg-panel); border: 1px solid var(--border-strong); }
+.fchip .mono { opacity: .65; }
+.fchip.on { color: var(--text-primary); background: var(--accent-info-bg); border-color: var(--accent-info); }
+.fbar-find, .tagedit-input { height: 30px; padding: 0 10px; font: inherit; font-size: 12.5px; color: var(--text-primary);
+  background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.fbar-find { width: 130px; height: 28px; font-size: 12px; }
+.fbar-find:focus, .tagedit-input:focus { outline: 2px solid var(--accent-info); outline-offset: 1px; border-color: var(--border-input); }
+.tagedit-input:disabled { opacity: .5; }
+
+.bulk { margin-bottom: 12px; padding: 8px 12px; background: var(--accent-info-bg); border: 1px solid var(--accent-info);
+  border-radius: var(--radius-md); display: flex; flex-direction: column; gap: 8px; }
+.bulk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; }
+.bulk-input { width: 150px; }
+.bulk .btn.tonal { display: inline-flex; align-items: center; gap: 6px; }
+
+.no-match { padding: 28px 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-md); }
+.no-match-title { font-size: 12.5px; color: var(--text-body); }
+
+/* In the lightbox: the star beside keep, then the tag editor. */
+.lbx-marks { display: flex; gap: 8px; }
+.lbx-marks .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; }
+.btn.starred { background: var(--accent-brand); color: var(--accent-brand-text); }
+.tagedit { display: flex; flex-direction: column; gap: 8px; }
+.tagedit .tag-row.sug { margin-top: 2px; }
+
+/* The library view (library.js): a toolbar over the same grid, filter bar and bulk bar. */
+.lib-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.lib-search { flex: 1; min-width: 220px; max-width: 380px; }
+.lib-search input, .lib-pick select {
+  width: 100%; height: 32px; padding: 0 10px; font: inherit; font-size: 12.5px; color: var(--text-primary);
+  background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+}
+.lib-pick { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-secondary); }
+.lib-pick select { width: auto; }
+.lib-search input:focus, .lib-pick select:focus { outline: 2px solid var(--accent-info); outline-offset: 1px; border-color: var(--border-input); }
+.lib-date { font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
+.lib-more { display: flex; justify-content: center; padding: 18px 0 4px; }
+.gallery-tile .cap.tools { padding-top: 0; justify-content: flex-start; gap: 4px; }
+.gallery-tile.missing { border-color: var(--accent-danger-bg); }
+.gallery-tile.missing .thumb img { opacity: .4; }
+.missing-tag {
+  position: absolute; left: 8px; bottom: 8px; font-size: 10.5px; padding: 1px 8px; border-radius: 9px;
+  background: var(--accent-danger-bg); color: var(--accent-danger);
+}
+.gallery-foot {
+  display: flex; align-items: center; gap: 10px; padding: 12px 24px; border-top: 1px solid var(--border-subtle);
+  font-size: 12px; color: var(--text-secondary);
+}
+@media (max-width: 760px) { .lib-search { max-width: none; } }
