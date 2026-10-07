@@ -72,11 +72,48 @@ def test_the_edit_page_mounts_with_its_filmstrip(built, tmp_path):
     assert len(re.findall(r'<img[^>]+/build/edit/source/', dom)) >= 3
 
 
-def test_with_no_frame_set_the_build_steps_are_locked_and_say_why(workbench, tmp_path):
-    dom, console = render_page(workbench, tmp_path, "pipeline")
+def test_with_no_frame_set_the_build_steps_open_a_start_page(workbench, tmp_path):
+    with Page(tmp_path / "profile") as page:
+        page.goto(f"{workbench.base}/?stage=pick")
+        page.wait_for("!!document.querySelector('.start-build')", what="the start page")
+        text = page.text()
+        for door in ("from a folder of images", "from a video", "from your renders"):
+            assert door in text, door
+        # No step is locked: the build half can be entered with nothing made first.
+        assert page.eval("[...document.querySelectorAll('.step')].filter(b => /pick|edit|pack|animate/.test(b.innerText)).every(b => !b.disabled)")
+        assert page.console == []
 
-    assert console == []
-    assert "build a frame set from your renders first" in dom
+
+def test_a_person_can_start_the_build_half_from_a_folder_of_images(workbench, tmp_path):
+    from PIL import Image
+
+    pics = tmp_path / "pics"
+    pics.mkdir()
+    for n in (1, 2, 10):
+        Image.new("RGB", (16, 16), (n * 20, 50, 50)).save(pics / f"walk_{n}.png")
+
+    with Page(tmp_path / "profile") as page:
+        page.goto(f"{workbench.base}/?stage=pick")
+        page.wait_for("!!document.querySelector('.start-build')", what="the start page")
+        page.click(".start-doors .btn", 0)  # from a folder of images
+        page.wait_for("!!document.querySelector('.dialog.wide')", what="the import sheet")
+        page.type_into(".dialog.wide input[aria-label='path']", str(pics))
+        page.eval(
+            "document.querySelector(\".dialog.wide input[aria-label='path']\")"
+            ".dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))"
+        )
+        page.wait_for(f"document.querySelector(\".dialog.wide input[aria-label='frame set name']\").value === 'pics'", what="the suggested name")
+        page.click(".dialog-footer .btn.filled")
+
+        page.wait_for("!!document.querySelector('.build-scope .stage-title')", what="the pick page")
+        assert page.eval("document.querySelector('.setbar-select').value") == "pics"
+        page.wait_for(
+            "document.querySelectorAll('.build-scope img[src*=\"/build/pick/thumb/\"]').length === 3",
+            what="the three thumbnails",
+        )
+        assert page.console == []
+
+    assert [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]] == ["pics"]
 
 
 def rendered(workbench) -> list[str]:

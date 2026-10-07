@@ -32,6 +32,30 @@ class BuildBody(BaseModel):
         return value
 
 
+class ImportBody(BaseModel):
+    source: str
+    path: str
+    name: str
+    mode: str = "new"
+    start: float | None = None
+    end: float | None = None
+    max_frames: int | None = None
+
+    @field_validator("source")
+    @classmethod
+    def _a_known_source(cls, value: str) -> str:
+        if value not in ("folder", "video"):
+            raise ValueError("source must be 'folder' or 'video'")
+        return value
+
+    @field_validator("path")
+    @classmethod
+    def _path_must_be_there(cls, value: str) -> str:
+        if not value:
+            raise ValueError("path is required")
+        return value
+
+
 class OpenBody(BaseModel):
     name: str
 
@@ -59,6 +83,17 @@ def sets(studio: Studio = Depends(get_studio)) -> dict:
 @router.post("/frames/build")
 def build(body: BuildBody, studio: Studio = Depends(get_studio)) -> dict:
     return studio.build(body.render_ids, body.name, order=body.order, mode=body.mode)
+
+
+@router.post("/frames/import")
+def import_frames(body: ImportBody, studio: Studio = Depends(get_studio)) -> dict:
+    """A frame set from a folder of images or a video, no renders needed."""
+    if body.source == "folder":
+        return studio.import_folder(body.path, body.name, mode=body.mode)
+    return studio.import_video(
+        body.path, body.name, mode=body.mode,
+        start=body.start, end=body.end, max_frames=body.max_frames,
+    )
 
 
 @router.post("/frames/open")

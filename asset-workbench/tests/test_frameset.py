@@ -141,3 +141,41 @@ def test_sets_list_newest_first_and_ignore_builds_in_flight(tmp_path, renders):
     assert frameset.list_sets(tmp_path / "nowhere") == []
     with pytest.raises(KeyError):
         frameset.read_set(tmp_path, "missing")
+
+
+def make_files(folder: Path, names: list[str], size=(8, 8)) -> list[Path]:
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        Image.new("RGB", size, (200, 10, 10)).save(folder / name)
+    return [folder / name for name in names]
+
+
+def test_a_set_can_be_made_from_plain_files_with_no_renders(tmp_path):
+    files = make_files(tmp_path / "in", ["a.png", "b.png"])
+
+    made = frameset.import_set(
+        tmp_path / "project", files, "walk", source={"kind": "folder", "path": str(tmp_path / "in")}
+    )
+
+    assert [f["file"] for f in made["frames"]] == ["frame_000.png", "frame_001.png"]
+    assert all(f["render_id"] is None for f in made["frames"])
+    assert made["source"]["kind"] == "folder"
+    assert frameset.read_set(tmp_path / "project", "walk")["source"]["kind"] == "folder"
+
+
+def test_importing_into_a_taken_name_is_refused_and_add_skips_files_already_held(tmp_path):
+    files = make_files(tmp_path / "in", ["a.png", "b.png", "c.png"])
+    source = {"kind": "folder", "path": str(tmp_path / "in")}
+    frameset.import_set(tmp_path / "p", files[:2], "walk", source=source)
+
+    with pytest.raises(FileExistsError):
+        frameset.import_set(tmp_path / "p", files, "walk", source=source)
+
+    added = frameset.import_set(tmp_path / "p", files, "walk", source=source, mode="add")
+    assert len(added["frames"]) == 3
+    assert "2 already in the set, so skipped" in added["notes"]
+
+
+def test_importing_nothing_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="no images"):
+        frameset.import_set(tmp_path / "p", [], "walk", source={"kind": "folder", "path": "x"})

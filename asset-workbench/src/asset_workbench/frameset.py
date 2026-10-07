@@ -105,27 +105,96 @@ def build_set(
     name = clean_name(name)
     if order not in ORDERS:
         raise ValueError(f"order must be one of {', '.join(ORDERS)}")
-    if mode not in MODES:
-        raise ValueError(f"mode must be one of {', '.join(MODES)}")
     if not renders:
         raise ValueError("pick at least one image to build from")
+    entries = [
+        {
+            "source": Path(render["file"]),
+            "key": render["id"],
+            "meta": {
+                "render_id": render["id"],
+                "seed": render.get("seed"),
+                "prompt": render.get("prompt", ""),
+                "prompt_index": render.get("prompt_index"),
+                "starred": bool(render.get("starred")),
+                "tags": list(render.get("tags") or []),
+            },
+        }
+        for render in _ordered(renders, order)
+    ]
+    return _write_set(project, name, entries, "render_id", mode=mode, order=order)
 
+
+def import_set(
+    project: Path,
+    files: list[Path],
+    name: str,
+    *,
+    source: dict,
+    mode: str = "new",
+) -> dict:
+    """Copy plain image files (a folder's, or a video's decoded frames) into a set.
+
+    The same refusals and the same swap as `build_set`; the frames just carry
+    no render, only where each file came from, and the manifest says where the
+    whole set came from.
+    """
+    name = clean_name(name)
+    if not files:
+        raise ValueError("there are no images to build a set from")
+    entries = [
+        {
+            "source": Path(file),
+            "key": f"{source.get('path', '')}|{Path(file).name}",
+            "meta": {
+                "render_id": None,
+                "seed": None,
+                "prompt": "",
+                "prompt_index": None,
+                "starred": False,
+                "tags": [],
+                "source_file": f"{source.get('path', '')}|{Path(file).name}",
+            },
+        }
+        for file in files
+    ]
+    return _write_set(
+        project, name, entries, "source_file", mode=mode, order="given", source=source
+    )
+
+
+def _write_set(
+    project: Path,
+    name: str,
+    entries: list[dict],
+    key_field: str,
+    *,
+    mode: str,
+    order: str,
+    source: dict | None = None,
+) -> dict:
+    """The shared half of building: refusals, copy, manifest, swap into place.
+
+    Each entry is ``{"source": Path, "key": ..., "meta": {...}}``; `key_field`
+    is the frame field `add` uses to tell what the set already holds.
+    """
+    if mode not in MODES:
+        raise ValueError(f"mode must be one of {', '.join(MODES)}")
     destination = set_path(project, name)
     exists = destination.exists()
     if exists and mode == "new":
         raise FileExistsError(f"a set called {name} already exists in this project")
 
-    ordered = _ordered(renders, order)
     notes: list[str] = []
     previous: dict | None = None
     if exists and mode == "add":
         previous = read_set(project, name)
-        held = {frame.get("render_id") for frame in previous["frames"]}
-        fresh = [r for r in ordered if r["id"] not in held]
-        if len(fresh) < len(ordered):
-            notes.append(f"{len(ordered) - len(fresh)} already in the set, so skipped")
-        ordered = fresh
-        if not ordered:
+        held = {frame.get(key_field) for frame in previous["frames"]}
+        fresh = [e for e in entries if e["key"] not in held]
+        if len(fresh) < len(entries):
+            notes.append(f"{len(entries) - len(fresh)} already in the set, so skipped")
+        entries = fresh
+        if not entries:
             raise ValueError("every one of those images is already in the set")
 
     # Built beside the destination and moved in, so a replace never leaves a
@@ -140,24 +209,13 @@ def build_set(
             for frame in frames:
                 shutil.copy2(destination / frame["file"], staging / frame["file"])
         start = len(frames)
-        for offset, render in enumerate(ordered):
-            source = Path(render["file"])
-            filename = f"frame_{start + offset:03d}{source.suffix.lower() or '.png'}"
-            shutil.copy2(source, staging / filename)
-            with Image.open(source) as opened:
+        for offset, entry in enumerate(entries):
+            origin = entry["source"]
+            filename = f"frame_{start + offset:03d}{origin.suffix.lower() or '.png'}"
+            shutil.copy2(origin, staging / filename)
+            with Image.open(origin) as opened:
                 size = list(opened.size)
-            frames.append(
-                {
-                    "file": filename,
-                    "render_id": render["id"],
-                    "seed": render.get("seed"),
-                    "prompt": render.get("prompt", ""),
-                    "prompt_index": render.get("prompt_index"),
-                    "size": size,
-                    "starred": bool(render.get("starred")),
-                    "tags": list(render.get("tags") or []),
-                }
-            )
+            frames.append({"file": filename, **entry["meta"], "size": size})
         sizes = {tuple(frame["size"]) for frame in frames}
         if len(sizes) > 1:
             odd = sum(1 for f in frames if tuple(f["size"]) != _commonest(frames))
@@ -174,6 +232,10 @@ def build_set(
             "order": order,
             "frames": frames,
         }
+        if source is not None:
+            manifest["source"] = source
+        elif previous and "source" in previous:
+            manifest["source"] = previous["source"]
         write_atomic(staging / MANIFEST, json.dumps(manifest, indent=2))
         _swap(staging, destination)
     except BaseException:
