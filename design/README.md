@@ -219,6 +219,13 @@ combo / number controls, `job` / `seg` / `rprompt` / `rtile` for progress,
 component must not reuse one for something else. The select list once did, with
 `.hi`, and inherited the activity rail's layout.
 
+When one page hosts another tool's pages whole (asset-workbench mounts
+sprite-workbench's pick, edit, pack and animate), the guest's stylesheet is
+served scoped under a wrapper class (`.build-scope`) rather than renamed, so
+its generic names cannot reach the host's elements. The tokens stay the shared
+set; the few modules that must be one instance with the host's (Preact, htm,
+the banner) are mapped onto the host's copies by the page's import map.
+
 ## Copy
 
 Labels, titles and hints are lowercase prose, in keeping with the CLIs. Proper
