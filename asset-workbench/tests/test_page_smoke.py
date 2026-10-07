@@ -138,3 +138,58 @@ def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench
         page.click(".handoff-side .fchip", 1)  # add to it
         page.wait_for("!document.querySelector('.dialog-footer .btn.filled').disabled", what="build enabled")
         assert page.console == []
+
+
+def built_and_saved(workbench) -> None:
+    ids = rendered(workbench)[:3]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    assert post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})[0] == 200
+    assert post_json(workbench.base, "/build/animate/save", {"format": "gif", "fps": 8})[0] == 200
+
+
+def test_the_library_filters_by_kind_and_a_sheet_leads_back_to_its_frame_set(workbench, tmp_path):
+    built_and_saved(workbench)
+
+    with Page(tmp_path / "profile") as page:
+        page.goto(f"{workbench.base}/?stage=gallery")
+        page.click(".library-tab")
+        page.wait_for("document.querySelectorAll('.lib-kinds .fchip').length === 4", what="the kind chips")
+        chips = page.eval("[...document.querySelectorAll('.lib-kinds .fchip')].map(c => c.innerText.split(String.fromCharCode(10)).join(' ').trim())")
+        assert chips == ["all 2", "stills 0", "sheets 1", "animations 1"]
+
+        page.click(".lib-kinds .fchip", 2)  # sheets
+        page.wait_for("document.querySelectorAll('.gallery-grid .gallery-tile').length === 1", what="one sheet")
+        assert page.eval("document.querySelector('.kind-badge').innerText") == "sheet"
+
+        page.click(".gallery-grid .gallery-tile .thumb")
+        page.wait_for("!!document.querySelector('.lib-drawer')", what="the lineage drawer")
+        drawer = page.eval("document.querySelector('.lib-drawer').innerText")
+        for step in ("Rendered", "Frame set", "Packed"):
+            assert step in drawer, step
+        assert "deer-walk" in drawer
+
+        page.click(".lib-drawer-actions .btn.filled")
+        page.wait_for("!!document.querySelector('.build-scope .stage-title')", what="the pick page")
+        assert page.eval("document.querySelector('.setbar-select').value") == "deer-walk"
+        assert page.console == []
+
+
+def test_the_activity_rail_lists_the_build_saves_in_blue_and_filters_them(workbench, tmp_path):
+    built_and_saved(workbench)
+
+    with Page(tmp_path / "profile") as page:
+        page.goto(f"{workbench.base}/?stage=pack")
+        page.wait_for("document.querySelectorAll('.rl-label').length >= 3", what="activity rows")
+        labels = page.eval("[...document.querySelectorAll('.rl-label')].map(l => l.innerText)")
+        assert any(label.startswith("animated") for label in labels)
+        assert any(label.startswith("packed") for label in labels)
+        assert any(label.startswith("built a set of 3") for label in labels)
+        assert page.eval("document.querySelectorAll('.rl-node.build').length") >= 3
+
+        page.click(".rl-filter .rl-count", 3)  # build
+        page.wait_for("document.querySelectorAll('.rl-label').length === 3", what="only build rows")
+        assert all(
+            label.split()[0] in ("built", "packed", "animated")
+            for label in page.eval("[...document.querySelectorAll('.rl-label')].map(l => l.innerText)")
+        )
+        assert page.console == []

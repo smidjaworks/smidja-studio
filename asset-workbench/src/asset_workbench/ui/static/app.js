@@ -184,6 +184,24 @@ function App() {
       .catch((e) => showBanner(e, true));
   }
 
+  // From the library: back to the frame set an output was built from, or to the
+  // renders behind it, in the project that made it (found, or added, by path).
+  function openFrameSet(lineage) {
+    api.projects
+      .openPath(lineage.project_path)
+      .then(([, id]) =>
+        api.build.open(lineage.set).then(() => api.state()).then((data) => landOn(data, id, "pick"))
+      )
+      .catch((e) => showBanner(e, true));
+  }
+
+  function openRenders(lineage) {
+    api.projects
+      .openPath(lineage.project_path)
+      .then(([data, id]) => landOn(data, id, "gallery"))
+      .catch((e) => showBanner(e, true));
+  }
+
   function removeEntry(id) {
     api.projects
       .remove(id)
@@ -305,7 +323,7 @@ function App() {
       <main>
         <div class="work-main">
         ${libraryOpen
-          ? html`<${LibraryView} />`
+          ? html`<${LibraryView} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`
           : showDraft
           ? html`<div class="project">
               <${Stepper} active="open" done=${new Set()}
