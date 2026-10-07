@@ -20,6 +20,7 @@ from workbench_core import LocalServer, serve
 
 from . import gallery, projects, settings
 from .chain import Workbench
+from .events import EventLog
 from .services.extraction import VIDEO_SUFFIXES
 from .services.gallery_service import GalleryService
 from .services.progress import ProgressBoard
@@ -69,7 +70,14 @@ def workbench_server(
     app = create_app(
         registry=registry,
         gallery_service=gallery_service,
-        save_flow=SaveFlow(registry, gallery_service, settings_service, on_save),
+        save_flow=SaveFlow(
+            registry,
+            gallery_service,
+            settings_service,
+            on_save,
+            # Standalone, each project's saves are logged beside its output.
+            events=lambda workbench: EventLog(workbench.output_root),
+        ),
         settings_service=settings_service,
         thumb_cache=ThumbCache(),
         progress_board=ProgressBoard(),

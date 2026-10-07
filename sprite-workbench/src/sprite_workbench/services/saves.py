@@ -13,6 +13,7 @@ import re
 import shutil
 from collections.abc import Callable
 from pathlib import Path
+from typing import Protocol
 
 from .. import gallery
 from ..chain import Workbench
@@ -25,12 +26,24 @@ from .settings_service import SettingsService
 # `note` a remark when the copy could not happen.
 OnSave = Callable[[str, dict, Path, dict], None]
 
+
+class EventSink(Protocol):
+    """Anything saves can be recorded in: sprite's own log, or a host's."""
+
+    def record(self, kind: str, **detail: object) -> object: ...
+
 # Nothing a label can contain that a filename cannot, cross-platform.
 _UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
 
 
 class SaveFlow:
-    """The steps after a stage's `save`, one method per stage."""
+    """The steps after a stage's `save`, one method per stage.
+
+    Every method takes `overwrite`, off by default: a host that has decided a
+    save may replace earlier output says so for that one call, instead of the
+    whole process being restarted with `--force`. `events`, when given, turns
+    a workbench into the log its saves are recorded in.
+    """
 
     def __init__(
         self,
@@ -38,27 +51,35 @@ class SaveFlow:
         gallery_service: GalleryService,
         settings: SettingsService,
         on_save: OnSave | None,
+        events: Callable[[Workbench], EventSink] | None = None,
     ) -> None:
         self._registry = registry
         self._gallery = gallery_service
         self._settings = settings
         self._on_save = on_save
+        self._events = events
 
-    def pick(self, workbench: Workbench, indices: list[int]) -> dict:
-        manifest = workbench.pick.save(indices)
+    def pick(
+        self, workbench: Workbench, indices: list[int], *, overwrite: bool = False
+    ) -> dict:
+        manifest = workbench.pick.save(indices, force=True if overwrite else None)
         # New picks mean new inputs for everything downstream.
         workbench.note_saved_picks()
         self._report("pick", manifest, workbench.pick.output, {})
+        self._log(workbench, "picked", count=manifest["frames_picked"])
         return {
             "written": manifest["frames_picked"],
             "output": str(workbench.pick.output),
         }
 
-    def edit(self, workbench: Workbench, frames: dict | None) -> dict:
-        summary = workbench.edit.save(frames)
+    def edit(
+        self, workbench: Workbench, frames: dict | None, *, overwrite: bool = False
+    ) -> dict:
+        summary = workbench.edit.save(frames, force=True if overwrite else None)
         # New cutouts mean new inputs for both endings.
         workbench.note_saved_edit()
         self._report("edit", summary, workbench.edit.output, {})
+        self._log(workbench, "cutout", count=summary["images"])
         return {
             "output": str(workbench.edit.output),
             "written": summary["images"],
@@ -67,12 +88,15 @@ class SaveFlow:
             "cleared": summary["cleared"],
         }
 
-    def pack(self, workbench: Workbench, knobs: dict) -> dict:
+    def pack(
+        self, workbench: Workbench, knobs: dict, *, overwrite: bool = False
+    ) -> dict:
         output = workbench.sheet_output()
-        manifest = workbench.pack.save(knobs, output)
+        manifest = workbench.pack.save(knobs, output, force=True if overwrite else None)
         extra = self._copy_to_library(workbench, "pack", output)
         self._record(workbench, "pack", manifest, output, extra)
         self._report("pack", manifest, output, extra)
+        self._log(workbench, "packed", name=output.name)
         return {
             "output": str(output),
             "atlas": str(output.with_suffix(".json")),
@@ -82,12 +106,17 @@ class SaveFlow:
             "note": extra["note"],
         }
 
-    def animate(self, workbench: Workbench, knobs: dict) -> dict:
+    def animate(
+        self, workbench: Workbench, knobs: dict, *, overwrite: bool = False
+    ) -> dict:
         output = workbench.anim_output(workbench.animate.format_of(knobs))
-        manifest = workbench.animate.save(knobs, output)
+        manifest = workbench.animate.save(
+            knobs, output, force=True if overwrite else None
+        )
         extra = self._copy_to_library(workbench, "animate", output)
         self._record(workbench, "animate", manifest, output, extra)
         self._report("animate", manifest, output, extra)
+        self._log(workbench, "animated", name=output.name)
         return {
             "output": str(output),
             "animation": manifest["animation"],
@@ -166,6 +195,11 @@ class SaveFlow:
             library_root=library_root if extra["library_copy"] else None,
         )
         self._gallery.append(entry)
+
+    def _log(self, workbench: Workbench, kind: str, **detail: object) -> None:
+        """Note the save in the activity log, when the host keeps one."""
+        if self._events is not None:
+            self._events(workbench).record(kind, **detail)
 
     def _report(self, stage: str, manifest: dict, output: Path, extra: dict) -> None:
         if self._on_save is not None:

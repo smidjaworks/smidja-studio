@@ -277,7 +277,7 @@ class EditStage:
             decoded[index] = FrameEdits(key=key, mask=mask, paint=paint)
         return decoded
 
-    def save(self, frames: dict | None = None) -> dict:
+    def save(self, frames: dict | None = None, *, force: bool | None = None) -> dict:
         """Write every frame into the output with the page's edits baked in.
 
         A keyed frame is what ``remove-background`` writes: the same library
@@ -288,7 +288,8 @@ class EditStage:
         not the frame's size -- is raised before anything is written.
         """
         output = self.output
-        if not self.force and output.is_dir() and any(output.iterdir()):
+        force = self.force if force is None else force
+        if not force and output.is_dir() and any(output.iterdir()):
             raise FileExistsError(f"{output} is not empty; restart with --force")
         edits = self.decode_edits(frames)
 

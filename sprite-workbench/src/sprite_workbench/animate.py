@@ -280,12 +280,15 @@ class AnimateStage:
             "notes": notes,
         }
 
-    def save(self, knobs: dict, output: str | Path) -> dict:
+    def save(
+        self, knobs: dict, output: str | Path, *, force: bool | None = None
+    ) -> dict:
         """Encode and write the animation and its manifest, as build-animation
         would."""
         args = animation_args(knobs)
         output = Path(output)
-        if not self.force and output.exists():
+        force = self.force if force is None else force
+        if not force and output.exists():
             raise FileExistsError(
                 f"{output} already exists; restart with --force to overwrite it"
             )
