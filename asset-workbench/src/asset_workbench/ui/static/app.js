@@ -11,7 +11,7 @@ import { useTheme } from "./hooks.js";
 import { BannerProvider, useBanner } from "./banner.js";
 import { ProgressProvider, useViewer } from "./progress.js";
 import { Switch } from "./components.js";
-import { IconCheck, IconClock, IconGear, IconPlus, IconX } from "./icons.js";
+import { IconCheck, IconClock, IconGear, IconLibrary, IconPlus, IconX } from "./icons.js";
 import * as api from "./api.js";
 import { ActivityRail } from "./activity.js";
 import { Settings } from "./settings.js";
@@ -20,6 +20,7 @@ import { PipelineStage } from "./stages/pipeline.js";
 import { PromptsStage } from "./stages/prompts.js";
 import { GenerateStage } from "./stages/generate.js";
 import { GalleryStage } from "./stages/gallery.js";
+import { LibraryView } from "./library.js";
 
 const STEPS = [
   { id: "open", name: "open" },
@@ -69,6 +70,8 @@ function App() {
   const [hasFolder, setHasFolder] = useState(null);
   const [settings, setSettings] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
+  // The library is not a step: it opens over the project (or with none open).
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [histCollapsed, setHistCollapsed] = useState(() => {
     try {
       return localStorage.getItem("asset-workbench:activity") === "collapsed";
@@ -134,6 +137,7 @@ function App() {
   };
 
   function landOn(data, id, name) {
+    setLibraryOpen(false);
     setStudio(data);
     setHasFolder(true);
     setHasDraft(false);
@@ -160,6 +164,7 @@ function App() {
   }
 
   function selectTab(id) {
+    setLibraryOpen(false);
     if (id === DRAFT_ID) { setDraftActive(true); return; }
     setDraftActive(false);
     if (id !== activeId) openEntry(id);
@@ -170,7 +175,7 @@ function App() {
     else removeEntry(id);
   }
 
-  function addProject() { setHasDraft(true); setDraftActive(true); }
+  function addProject() { setLibraryOpen(false); setHasDraft(true); setDraftActive(true); }
 
   // A drive-root project has no folder name, so fall back to its path like the
   // CLI tab does -- the label should never render blank.
@@ -183,7 +188,7 @@ function App() {
   const showDraft = draftActive;
   const showProject = !draftActive && hasFolder === true;
   const showEmpty = !draftActive && hasFolder === false;
-  const activeTab = draftActive ? DRAFT_ID : activeId;
+  const activeTab = libraryOpen ? null : draftActive ? DRAFT_ID : activeId;
 
   const s = studio ? studio.stages : {};
   const done = new Set(
@@ -210,11 +215,15 @@ function App() {
         ${showProject && studio &&
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
         <span class="grow"></span>
-        ${showProject &&
-        html`<button class=${"icon-btn" + (histCollapsed ? "" : " on")} title="recent activity"
-          aria-label="toggle recent activity" onClick=${toggleHist}>
+        <button class=${"icon-btn" + (showProject && !libraryOpen && !histCollapsed ? " on" : "")}
+          title="recent activity" aria-label="toggle recent activity"
+          disabled=${!showProject || libraryOpen} onClick=${toggleHist}>
           <${IconClock} size=${16} />
-        </button>`}
+        </button>
+        <button class=${"icon-btn" + (libraryOpen ? " on" : "")} title="library" aria-label="library"
+          aria-pressed=${libraryOpen} onClick=${() => setLibraryOpen(!libraryOpen)}>
+          <${IconLibrary} size=${16} />
+        </button>
         <button class="icon-btn" title="settings" onClick=${() => setShowSettings(true)}>
           <${IconGear} size=${16} />
         </button>
@@ -248,7 +257,9 @@ function App() {
 
       <main>
         <div class="work-main">
-        ${showDraft
+        ${libraryOpen
+          ? html`<${LibraryView} />`
+          : showDraft
           ? html`<div class="project">
               <${Stepper} active="open" done=${new Set()}
                 disabled=${new Set(STEP_NAMES.filter((n) => n !== "open"))} onStep=${() => {}} />
@@ -270,7 +281,7 @@ function App() {
                 : stage === "generate"
                 ? html`<${GenerateStage} pipeline=${activePipeline} onChanged=${bump}
                     goGallery=${() => setStage(activeId, "gallery")} />`
-                : html`<${GalleryStage} onChanged=${bump} />`}
+                : html`<${GalleryStage} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)} />`}
             </div>`
           : showEmpty
           ? html`<div class="empty-state">
@@ -279,9 +290,10 @@ function App() {
             </div>`
           : html`<div class="empty">loading…</div>`}
         </div>
-        ${showProject &&
+        ${showProject && !libraryOpen &&
         html`<${ActivityRail} version=${version} collapsed=${histCollapsed}
-          onToggle=${toggleHist} onJump=${(stageName) => setStage(activeId, stageName)} />`}
+          onToggle=${toggleHist}
+          onJump=${(stageName) => (stageName === "library" ? setLibraryOpen(true) : setStage(activeId, stageName))} />`}
       </main>
     </div>
   `;

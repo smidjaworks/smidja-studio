@@ -72,8 +72,8 @@ const SHAPES = {
     tint: "ok",
     label: `kept ${e.count} · saved`,
     chips: ["to library"],
-    stage: "gallery",
-    open: "open gallery",
+    stage: "library",
+    open: "open library",
   }),
 };
 

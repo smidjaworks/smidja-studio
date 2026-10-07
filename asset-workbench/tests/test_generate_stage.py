@@ -1,3 +1,4 @@
+import pytest
 import json
 from pathlib import Path
 
@@ -139,3 +140,46 @@ def test_an_unknown_image_id_is_a_key_error(tmp_path):
     stage = GenerateStage(tmp_path / "project")
     with pytest.raises(KeyError):
         stage.image("nope")
+
+
+def test_marking_images_stars_and_tags_them_and_survives_a_new_stage(tmp_path):
+    stage = GenerateStage(tmp_path / "project")
+    _queue(stage, tmp_path)
+    image_id = stage.images[0]["id"]
+
+    updated = stage.mark([image_id], starred=True, add_tags=["Frost", "pose"])
+
+    assert updated[0]["starred"] is True
+    assert updated[0]["tags"] == ["frost", "pose"]
+    again = GenerateStage(tmp_path / "project")
+    assert again.images[0]["starred"] is True
+    assert again.images[0]["tags"] == ["frost", "pose"]
+
+
+def test_a_bad_tag_or_unknown_id_marks_nothing(tmp_path):
+    stage = GenerateStage(tmp_path / "project")
+    _queue(stage, tmp_path)
+    image_id = stage.images[0]["id"]
+
+    with pytest.raises(ValueError):
+        stage.mark([image_id], starred=True, add_tags=["x" * 30])
+    with pytest.raises(KeyError):
+        stage.mark([image_id, "nope"], starred=True)
+
+    assert stage.images[0]["starred"] is False
+
+
+def test_an_index_written_before_marks_existed_loads_as_unmarked(tmp_path):
+    stage = GenerateStage(tmp_path / "project")
+    _queue(stage, tmp_path)
+    index = tmp_path / "project" / "renders" / "images.json"
+    rows = json.loads(index.read_text(encoding="utf-8"))
+    for row in rows:
+        row.pop("starred", None)
+        row.pop("tags", None)
+    index.write_text(json.dumps(rows), encoding="utf-8")
+
+    again = GenerateStage(tmp_path / "project")
+
+    assert again.images[0]["starred"] is False
+    assert again.images[0]["tags"] == []

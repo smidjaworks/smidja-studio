@@ -86,7 +86,8 @@ how the full flow goes.
    scheduler lists are your install's), to override for the batch; a knob the
    workflow can't take is reported rather than dropped.
 5. **Gallery** — keep or discard each render, then save the keepers into the
-   library folder with an index that survives the project.
+   library folder with an index that survives the project. The library itself is
+   not a step; it has its own view (below).
 
 The two long steps show what is happening, not just a bar. Writing prompts
 streams the model's reply, so each prompt appears the moment it is complete, under
@@ -105,6 +106,26 @@ closes. The values are the workflow's own with the batch's overrides laid over
 them, and anything the render did not record reads "not recorded". Library
 images keep only a prompt and seed, so the rest shows that way. The index
 keeps the newest 500 images, and one whose file has been deleted is skipped.
+
+Gallery tiles can be **starred** and **tagged**, apart from keep (keep means "save
+this to the library", a star means "I like this"). The star is on the thumbnail,
+shown on hover and always once set; tags are free text (lower-cased, at most 24
+characters, 12 per image), added in the viewer, where **s** stars and **t** jumps to
+the tag box. A bar above each grid filters by starred and by tags (picking several
+narrows to images that have all of them), and the checkbox on a tile selects it for
+a bulk star, tag or untag. Marks are stored with the render in `renders/images.json`,
+travel into the library entry when you save, and can be changed there too. Library
+entries saved before this simply read as unmarked.
+
+The **library** button in the title bar opens every image ever saved, from any
+project, as a page of its own. It works with no project open, and the project tabs
+stay above it: pick one to go back. A search box matches prompts, tags and project
+names; a project select and a sort (newest, oldest, starred first) narrow the list;
+a **file missing** toggle appears only when a saved file is no longer on disk, and
+those tiles are dimmed and labelled. The star and tag bar, the bulk bar and the
+viewer work as in the gallery, and the tag counts follow the search and project
+picked. The grid shows 120 at a time, with a button for more. The gallery ends with
+a link to it, and the activity rail's kept rows open it.
 
 Only the last three leave anything on disk (`prompts.json`, `renders/`, and the
 library index); open and pipeline just choose what the later stages work on.

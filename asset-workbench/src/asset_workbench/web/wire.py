@@ -25,3 +25,16 @@ IMAGE_CACHE = "max-age=3600"
 
 class IdBody(BaseModel):
     id: str
+
+
+class MarkBody(BaseModel):
+    """Star and tag one or several images: set the star, replace the tags, or add and remove some."""
+
+    ids: list[str]
+    starred: bool | None = None
+    tags: list[str] | None = None
+    add_tags: list[str] | None = None
+    remove_tags: list[str] | None = None
+
+    def change(self) -> dict:
+        return self.model_dump(exclude={"ids"})

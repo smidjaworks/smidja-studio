@@ -1,0 +1,56 @@
+"""The marks a person puts on an image: a star and free-text tags.
+
+Both the session's renders (kept in the project's ``renders/images.json``) and the
+library's entries carry them, so the rules for what a tag may be live here once.
+"""
+
+from __future__ import annotations
+
+MAX_TAG_LENGTH = 24
+MAX_TAGS = 12
+
+
+def clean_tags(tags) -> list[str]:
+    """Tags trimmed, lower-cased and de-duplicated in order; blanks are dropped.
+
+    Raises ``ValueError`` for a tag that is too long or a list that is too big,
+    rather than cutting it silently: the person typed that tag.
+    """
+    seen: list[str] = []
+    for tag in tags or ():
+        text = " ".join(str(tag).split()).lower()
+        if not text or text in seen:
+            continue
+        if len(text) > MAX_TAG_LENGTH:
+            raise ValueError(f"a tag can be at most {MAX_TAG_LENGTH} characters: {text[:30]!r}")
+        seen.append(text)
+    if len(seen) > MAX_TAGS:
+        raise ValueError(f"an image can have at most {MAX_TAGS} tags")
+    return seen
+
+
+def marks_of(item: dict) -> dict:
+    """An item's marks, with the defaults for one saved before marks existed."""
+    return {"starred": bool(item.get("starred", False)), "tags": clean_tags(item.get("tags"))}
+
+
+def apply_marks(
+    item: dict,
+    *,
+    starred: bool | None = None,
+    tags: list[str] | None = None,
+    add_tags: list[str] | None = None,
+    remove_tags: list[str] | None = None,
+) -> dict:
+    """The new marks for ``item``: set the star, replace the tags, or add and remove some."""
+    current = marks_of(item)
+    new_tags = current["tags"] if tags is None else clean_tags(tags)
+    if add_tags:
+        new_tags = clean_tags([*new_tags, *add_tags])
+    if remove_tags:
+        gone = set(clean_tags(remove_tags))
+        new_tags = [t for t in new_tags if t not in gone]
+    return {
+        "starred": current["starred"] if starred is None else bool(starred),
+        "tags": new_tags,
+    }

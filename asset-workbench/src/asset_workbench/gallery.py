@@ -13,6 +13,8 @@ from pathlib import Path
 
 from workbench_core.jsonstore import read_list, write_list
 
+from .marks import marks_of
+
 
 def default_path() -> Path:
     from . import settings
@@ -30,6 +32,7 @@ def make_entry(image: dict, file: Path, *, project_label: str) -> dict:
         "seed": image.get("seed"),
         "project": project_label,
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        **marks_of(image),
     }
 
 

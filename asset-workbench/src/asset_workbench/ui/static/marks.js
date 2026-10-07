@@ -1,0 +1,229 @@
+"use strict";
+
+// Stars and tags on images: the star button, the tag editor the lightbox uses,
+// and the filter and bulk bars the gallery puts over a grid of renders or of the
+// library. Filtering is client-side over the list the page already holds.
+
+import { useState } from "./vendor/hooks.module.js";
+import { html } from "./html.js";
+import { IconCheck, IconStar, IconX } from "./icons.js";
+
+export const MAX_TAGS = 12;
+
+export function tagsOf(item) {
+  return Array.isArray(item.tags) ? item.tags : [];
+}
+
+// [name, count] pairs, most used first.
+export function tagCounts(items) {
+  const counts = new Map();
+  for (const item of items) for (const tag of tagsOf(item)) counts.set(tag, (counts.get(tag) || 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+export const NO_FILTER = { starredOnly: false, tags: [] };
+
+export function isFiltering(filter) {
+  return filter.starredOnly || filter.tags.length > 0;
+}
+
+// A picked tag narrows the list: an image must carry every one of them.
+export function applyFilter(items, filter) {
+  return items.filter(
+    (item) =>
+      (!filter.starredOnly || item.starred) && filter.tags.every((tag) => tagsOf(item).includes(tag))
+  );
+}
+
+export function StarButton({ on, onClick, size = 14 }) {
+  return html`<button type="button" class=${"star-btn" + (on ? " on" : "")} aria-pressed=${on}
+    aria-label=${on ? "unstar this image" : "star this image"}
+    title=${on ? "starred" : "star"}
+    onClick=${(e) => { e.stopPropagation(); onClick(); }}>
+    <${IconStar} size=${size} filled=${on} />
+  </button>`;
+}
+
+// The first two tags, then "+N".
+export function TagChips({ tags }) {
+  if (!tags || tags.length === 0) return null;
+  const more = tags.length - 2;
+  return html`<div class="tag-row">
+    ${tags.slice(0, 2).map((tag) => html`<span class="tag-chip" key=${tag}>${tag}</span>`)}
+    ${more > 0 && html`<span class="tag-chip mono">+${more}</span>`}
+  </div>`;
+}
+
+const SHOWN_TAGS = 10;
+
+export function FilterBar({ items, filter, onChange, shown }) {
+  const [query, setQuery] = useState("");
+  const counts = tagCounts(items);
+  const starCount = items.filter((i) => i.starred).length;
+  const needle = query.trim().toLowerCase();
+  // Picked tags stay in view even when the search would hide them.
+  const matching = counts.filter(([tag]) => !needle || tag.includes(needle));
+  const chips = needle ? matching : counts.slice(0, SHOWN_TAGS);
+  const picked = counts.filter(([tag]) => filter.tags.includes(tag) && !chips.some(([t]) => t === tag));
+  const hidden = needle ? 0 : counts.length - chips.length;
+  const toggleTag = (tag) =>
+    onChange({
+      ...filter,
+      tags: filter.tags.includes(tag) ? filter.tags.filter((t) => t !== tag) : [...filter.tags, tag],
+    });
+
+  return html`<div class="fbar" role="group" aria-label="filter by star and tag">
+    <div class="fbar-row">
+      <div class="fseg">
+        <button type="button" class=${filter.starredOnly ? "" : "on"} aria-pressed=${!filter.starredOnly}
+          onClick=${() => onChange({ ...filter, starredOnly: false })}>
+          all <span class="mono">${items.length}</span></button>
+        <button type="button" class=${filter.starredOnly ? "on" : ""} aria-pressed=${filter.starredOnly}
+          onClick=${() => onChange({ ...filter, starredOnly: true })}>
+          <${IconStar} size=${11} filled=${true} /> starred <span class="mono">${starCount}</span></button>
+      </div>
+      ${(chips.length > 0 || picked.length > 0) && html`<span class="fbar-sep"></span>`}
+      ${[...picked, ...chips].map(([tag, count]) => html`<button type="button" key=${tag}
+        class=${"fchip" + (filter.tags.includes(tag) ? " on" : "")} aria-pressed=${filter.tags.includes(tag)}
+        onClick=${() => toggleTag(tag)}>${tag} <span class="mono">${count}</span></button>`)}
+      ${hidden > 0 && html`<span class="hint">+${hidden} more, search for them</span>`}
+      <span class="grow"></span>
+      ${counts.length > SHOWN_TAGS && html`<input class="fbar-find" aria-label="find a tag" placeholder="find a tag"
+        value=${query} onInput=${(e) => setQuery(e.currentTarget.value)} />`}
+      ${isFiltering(filter) && html`<button type="button" class="btn text small"
+        onClick=${() => { setQuery(""); onChange(NO_FILTER); }}>clear</button>`}
+    </div>
+    ${isFiltering(filter) && html`<div class="hint mono">showing ${shown} of ${items.length}</div>`}
+  </div>`;
+}
+
+// The empty result of a filter, with the way back.
+export function NoMatch({ filter, total, onClear, narrowing = false }) {
+  const starred = filter.starredOnly && filter.tags.length === 0 && !narrowing;
+  const tagged = filter.tags.length > 0
+    ? "no image carries " + filter.tags.join(" and ") + (filter.starredOnly ? " and is starred" : "")
+    : "nothing matches the search and picks above";
+  return html`<div class="no-match">
+    <div class="no-match-title">${starred ? "nothing starred yet" : "no image matches"}</div>
+    <div class="hint">${starred
+      ? "press the star on an image, or s in the viewer, to find your favorites here"
+      : tagged}</div>
+    <button type="button" class="rl-open" onClick=${onClear}>clear filters, show all ${total}</button>
+  </div>`;
+}
+
+// Adds a tag on Enter or comma; the suggestions are tags used elsewhere.
+export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
+  const [draft, setDraft] = useState("");
+  const full = tags.length >= MAX_TAGS;
+  const add = (name) => {
+    const text = name.trim().toLowerCase();
+    if (!text || tags.includes(text) || full) return;
+    onAdd(text);
+    setDraft("");
+  };
+  const needle = draft.trim().toLowerCase();
+  const offered = suggestions.filter((s) => !tags.includes(s) && s.includes(needle)).slice(0, 8);
+  return html`<div class="tagedit">
+    <div class="lbx-block-head"><span class="lbx-label">tags</span><span class="grow"></span>
+      <span class="hint mono">${tags.length} of ${MAX_TAGS}</span></div>
+    ${tags.length > 0 && html`<div class="tag-row">
+      ${tags.map((tag) => html`<span class="tag-chip live" key=${tag}>${tag}
+        <button type="button" aria-label=${"remove tag " + tag} onClick=${() => onRemove(tag)}>
+          <${IconX} size=${9} /></button></span>`)}
+    </div>`}
+    <input ref=${inputRef} class="tagedit-input" aria-label="add a tag"
+      placeholder=${full ? "tag limit reached" : "add a tag, press Enter"} disabled=${full}
+      value=${draft} maxlength="24" onInput=${(e) => setDraft(e.currentTarget.value)}
+      onKeyDown=${(e) => {
+        if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(draft); }
+        else if (e.key === "Backspace" && draft === "" && tags.length > 0) onRemove(tags[tags.length - 1]);
+      }} />
+    ${offered.length > 0 && html`<div class="tag-row sug">
+      <span class="hint">used on other images</span>
+      ${offered.map((s) => html`<button type="button" class="tag-chip pick" key=${s} onClick=${() => add(s)}>+ ${s}</button>`)}
+    </div>`}
+  </div>`;
+}
+
+// Over the grid while tiles are selected: star them, tag them, untag them.
+export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear }) {
+  const [draft, setDraft] = useState("");
+  const [untagging, setUntagging] = useState(false);
+  return html`<div class="bulk" role="group" aria-label="selected images">
+    <div class="bulk-row">
+      <span>${count} selected</span>
+      <span class="fbar-sep"></span>
+      <button type="button" class="btn tonal small" onClick=${onStar}>
+        <${IconStar} size=${12} filled=${allStarred} /> ${allStarred ? "unstar" : "star"}</button>
+      <input class="tagedit-input bulk-input" aria-label=${"tag " + count + " images"} placeholder=${"tag " + count + " images"}
+        value=${draft} maxlength="24" onInput=${(e) => setDraft(e.currentTarget.value)}
+        onKeyDown=${(e) => {
+          if ((e.key === "Enter" || e.key === ",") && draft.trim()) {
+            e.preventDefault(); onTag(draft); setDraft("");
+          }
+        }} />
+      <button type="button" class="btn tonal small" disabled=${tags.length === 0}
+        aria-expanded=${untagging} onClick=${() => setUntagging(!untagging)}>untag…</button>
+      <span class="grow"></span>
+      <button type="button" class="btn text small" onClick=${onClear}>clear selection</button>
+    </div>
+    ${untagging && tags.length > 0 && html`<div class="tag-row">
+      ${tags.map((tag) => html`<button type="button" class="tag-chip pick" key=${tag}
+        onClick=${() => onUntag(tag)}>remove ${tag}</button>`)}
+    </div>`}
+  </div>`;
+}
+
+// Swap in the items a mark call returned, keeping the list's order.
+export function merged(list, items) {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return list.map((entry) => (byId.has(entry.id) ? { ...entry, ...pickMarks(byId.get(entry.id)) } : entry));
+}
+
+export function pickMarks(item) {
+  return { starred: item.starred, tags: item.tags };
+}
+
+// One list of marked images: its filter, its selection and the calls that change them.
+export function useMarked(list, setList, mark, showBanner) {
+  const [filter, setFilter] = useState(NO_FILTER);
+  const [selected, setSelected] = useState(() => new Set());
+
+  const apply = (ids, change) =>
+    mark(ids, change)
+      .then((r) => setList((current) => merged(current, r.items)))
+      .catch((e) => showBanner(e, true));
+
+  const shown = applyFilter(list, filter);
+  const chosen = list.filter((item) => selected.has(item.id));
+  const toggleSelected = (id) =>
+    setSelected((set) => {
+      const copy = new Set(set);
+      copy.has(id) ? copy.delete(id) : copy.add(id);
+      return copy;
+    });
+  const bulk = {
+    count: chosen.length,
+    tags: [...new Set(chosen.flatMap(tagsOf))],
+    allStarred: chosen.length > 0 && chosen.every((item) => item.starred),
+    onStar: () => apply(chosen.map((i) => i.id), { starred: !chosen.every((i) => i.starred) }),
+    onTag: (tag) => apply(chosen.map((i) => i.id), { add_tags: [tag] }),
+    onUntag: (tag) => apply(chosen.map((i) => i.id), { remove_tags: [tag] }),
+    onClear: () => setSelected(new Set()),
+  };
+  return { filter, setFilter, shown, selected, toggleSelected, bulk, apply };
+}
+
+export function Marks({ marked, items }) {
+  return html`${items.length > 0 && html`<${FilterBar} items=${items} filter=${marked.filter}
+      onChange=${marked.setFilter} shown=${marked.shown.length} />`}
+    ${marked.selected.size > 0 && html`<${BulkBar} ...${marked.bulk} />`}`;
+}
+
+export function SelectBox({ on, onClick }) {
+  return html`<button type="button" class=${"sel-box" + (on ? " on" : "")} aria-pressed=${on}
+    aria-label=${on ? "deselect" : "select for bulk marks"}
+    onClick=${(e) => { e.stopPropagation(); onClick(); }}>
+    ${on && html`<${IconCheck} size=${11} />`}</button>`;
+}

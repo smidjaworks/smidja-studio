@@ -16,6 +16,7 @@ from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
 from ..deps import get_comfy, get_progress_board, get_studio, get_thumb_cache, progress_id
 from ..imaging import image_response, thumb_response
+from ..wire import MarkBody
 
 router = APIRouter()
 
@@ -87,6 +88,11 @@ def params(
 @router.get("/generate/images.json")
 def images(studio: Studio = Depends(get_studio)) -> dict:
     return studio.generate.payload()
+
+
+@router.post("/generate/mark")
+def mark(body: MarkBody, studio: Studio = Depends(get_studio)) -> dict:
+    return {"items": studio.generate.mark(body.ids, **body.change())}
 
 
 @router.post("/generate/queue")

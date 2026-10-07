@@ -10,6 +10,7 @@ import threading
 from pathlib import Path
 
 from .. import gallery
+from ..marks import apply_marks, marks_of
 
 
 class GalleryService:
@@ -23,7 +24,7 @@ class GalleryService:
         """The entries, each told whether its file is still on disk."""
         entries = []
         for entry in gallery.load(self._index_path):
-            resolved = dict(entry)
+            resolved = {**entry, **marks_of(entry)}
             resolved["exists"] = Path(entry["file"]).is_file()
             entries.append(resolved)
         return entries
@@ -39,6 +40,20 @@ class GalleryService:
             current = gallery.load(self._index_path)
             current.extend(entries)
             gallery.save(current, self._index_path)
+
+    def mark(self, entry_ids: list[str], **change) -> list[dict]:
+        """Star and tag entries (see ``marks.apply_marks``); a bad id changes nothing."""
+        with self._lock:
+            entries = gallery.load(self._index_path)
+            held = {e["id"]: e for e in entries}
+            missing = [i for i in entry_ids if i not in held]
+            if missing:
+                raise KeyError(missing[0])
+            new = {i: apply_marks(held[i], **change) for i in entry_ids}
+            for entry_id, marks in new.items():
+                held[entry_id].update(marks)
+            gallery.save(entries, self._index_path)
+            return [dict(held[i]) for i in entry_ids]
 
     def remove(self, entry_id: str) -> None:
         with self._lock:
