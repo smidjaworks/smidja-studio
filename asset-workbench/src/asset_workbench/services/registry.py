@@ -51,6 +51,7 @@ class Registry:
         folder: Path,
         *,
         label: str | None = None,
+        output_root: Path | None = None,
     ) -> dict:
         if not folder.is_dir():
             raise ValueError(f"no such directory: {folder}")
@@ -61,7 +62,7 @@ class Registry:
                 # Reopening a folder reuses its tab instead of piling up copies.
                 if str(Path(existing["path"]).resolve()) == resolved:
                     return existing
-            entry = projects.make_entry(folder, label=label)
+            entry = projects.make_entry(folder, label=label, output_root=output_root)
             entries.append(entry)
             projects.save(entries, self.projects_path)
             return entry
@@ -82,7 +83,9 @@ class Registry:
             if entry is None:
                 raise KeyError(entry_id)
             if entry_id not in self._open:
-                self._open[entry_id] = Studio(Path(entry["path"]))
+                self._open[entry_id] = Studio(
+                    Path(entry["path"]), entry.get("output_root"), entry.get("frames")
+                )
             projects.touch(entry)
             projects.save(entries, self.projects_path)
             self.active_id = entry_id

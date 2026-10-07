@@ -1,0 +1,223 @@
+"""Frame sets: the renders chosen for the build half, copied into a folder.
+
+A set is ``<project>/frames/<name>/`` holding ``frame_000.png`` and so on, the
+folder sprite-workbench's stages read, plus ``frameset.json`` recording where
+every frame came from (render id, seed, prompt, size, marks). The renders
+themselves are never touched: a set is a copy, so deleting or replacing one
+cannot lose a render, and a render can be in any number of sets.
+
+Building is the hand-off between the two halves, so it is strict about what it
+overwrites. A name already used is refused unless the caller says what to do
+about it: ``add`` appends, ``replace`` swaps the whole set (the old one kept
+until the new one is complete), ``new`` insists on a fresh name.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+from datetime import datetime, timezone
+from pathlib import Path
+
+from PIL import Image
+from workbench_core.jsonstore import write_atomic
+
+FRAMES_DIR = "frames"
+MANIFEST = "frameset.json"
+
+ORDERS = ("given", "prompt", "seed")
+MODES = ("new", "add", "replace")
+
+_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}")
+
+
+def clean_name(name: object) -> str:
+    """A set name that is safe as a folder name on every platform."""
+    if not isinstance(name, str) or not _NAME.fullmatch(name.strip()):
+        raise ValueError(
+            "a set name is 1-64 letters, digits, spaces, dots, dashes or underscores, "
+            "starting with a letter or digit"
+        )
+    return name.strip()
+
+
+def frames_root(project: Path) -> Path:
+    return Path(project) / FRAMES_DIR
+
+
+def set_path(project: Path, name: str) -> Path:
+    return frames_root(project) / clean_name(name)
+
+
+def read_set(project: Path, name: str) -> dict:
+    """One set's manifest. KeyError when there is no such set."""
+    path = set_path(project, name) / MANIFEST
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        raise KeyError(name) from None
+
+
+def list_sets(project: Path) -> list[dict]:
+    """Every set in the project, newest first, with what the page needs."""
+    root = frames_root(project)
+    if not root.is_dir():
+        return []
+    found = []
+    for folder in sorted(root.iterdir()):
+        manifest = folder / MANIFEST
+        # A ".building" or ".replaced" folder is a build in flight or its leftover.
+        if folder.suffix in (".building", ".replaced"):
+            continue
+        if not folder.is_dir() or not manifest.is_file():
+            continue
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        found.append(
+            {
+                "name": folder.name,
+                "path": str(folder),
+                "count": len(data.get("frames", [])),
+                "created": data.get("created"),
+                "updated": data.get("updated"),
+            }
+        )
+    return sorted(found, key=lambda s: s.get("updated") or s.get("created") or "", reverse=True)
+
+
+def build_set(
+    project: Path,
+    renders: list[dict],
+    name: str,
+    *,
+    order: str = "given",
+    mode: str = "new",
+) -> dict:
+    """Copy `renders` (stage image dicts) into the set `name`.
+
+    Returns the manifest plus ``path`` and ``notes``: remarks about what the
+    caller might not expect (frames of different sizes, renders the set
+    already held). Every refusal is raised before anything is written.
+    """
+    name = clean_name(name)
+    if order not in ORDERS:
+        raise ValueError(f"order must be one of {', '.join(ORDERS)}")
+    if mode not in MODES:
+        raise ValueError(f"mode must be one of {', '.join(MODES)}")
+    if not renders:
+        raise ValueError("pick at least one image to build from")
+
+    destination = set_path(project, name)
+    exists = destination.exists()
+    if exists and mode == "new":
+        raise FileExistsError(f"a set called {name} already exists in this project")
+
+    ordered = _ordered(renders, order)
+    notes: list[str] = []
+    previous: dict | None = None
+    if exists and mode == "add":
+        previous = read_set(project, name)
+        held = {frame.get("render_id") for frame in previous["frames"]}
+        fresh = [r for r in ordered if r["id"] not in held]
+        if len(fresh) < len(ordered):
+            notes.append(f"{len(ordered) - len(fresh)} already in the set, so skipped")
+        ordered = fresh
+        if not ordered:
+            raise ValueError("every one of those images is already in the set")
+
+    # Built beside the destination and moved in, so a replace never leaves a
+    # half-written set where a good one was.
+    staging = destination.with_name(destination.name + ".building")
+    if staging.exists():
+        shutil.rmtree(staging)
+    staging.mkdir(parents=True)
+    try:
+        frames = list(previous["frames"]) if previous else []
+        if previous:
+            for frame in frames:
+                shutil.copy2(destination / frame["file"], staging / frame["file"])
+        start = len(frames)
+        for offset, render in enumerate(ordered):
+            source = Path(render["file"])
+            filename = f"frame_{start + offset:03d}{source.suffix.lower() or '.png'}"
+            shutil.copy2(source, staging / filename)
+            with Image.open(source) as opened:
+                size = list(opened.size)
+            frames.append(
+                {
+                    "file": filename,
+                    "render_id": render["id"],
+                    "seed": render.get("seed"),
+                    "prompt": render.get("prompt", ""),
+                    "prompt_index": render.get("prompt_index"),
+                    "size": size,
+                    "starred": bool(render.get("starred")),
+                    "tags": list(render.get("tags") or []),
+                }
+            )
+        sizes = {tuple(frame["size"]) for frame in frames}
+        if len(sizes) > 1:
+            odd = sum(1 for f in frames if tuple(f["size"]) != _commonest(frames))
+            notes.append(
+                f"{odd} of {len(frames)} frames differ in size; pack will need to "
+                "fit them (centre, scale or crop)"
+            )
+        # Milliseconds, so two sets built in the same second still sort.
+        now = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+        manifest = {
+            "name": name,
+            "created": previous["created"] if previous else now,
+            "updated": now,
+            "order": order,
+            "frames": frames,
+        }
+        write_atomic(staging / MANIFEST, json.dumps(manifest, indent=2))
+        _swap(staging, destination)
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    return {**manifest, "path": str(destination), "notes": notes}
+
+
+def _ordered(renders: list[dict], order: str) -> list[dict]:
+    if order == "prompt":
+        return sorted(
+            renders,
+            key=lambda r: (
+                r.get("prompt_index") if r.get("prompt_index") is not None else 1 << 30,
+                r.get("seed") if r.get("seed") is not None else 1 << 62,
+            ),
+        )
+    if order == "seed":
+        return sorted(
+            renders, key=lambda r: r.get("seed") if r.get("seed") is not None else 1 << 62
+        )
+    return list(renders)
+
+
+def _commonest(frames: list[dict]) -> tuple[int, ...]:
+    counts: dict[tuple[int, ...], int] = {}
+    for frame in frames:
+        key = tuple(frame["size"])
+        counts[key] = counts.get(key, 0) + 1
+    return max(counts, key=counts.__getitem__)
+
+
+def _swap(staging: Path, destination: Path) -> None:
+    """Move the finished set into place, keeping the old one until then."""
+    if not destination.exists():
+        staging.rename(destination)
+        return
+    retired = destination.with_name(destination.name + ".replaced")
+    if retired.exists():
+        shutil.rmtree(retired)
+    destination.rename(retired)
+    try:
+        staging.rename(destination)
+    except BaseException:
+        retired.rename(destination)
+        raise
+    shutil.rmtree(retired, ignore_errors=True)

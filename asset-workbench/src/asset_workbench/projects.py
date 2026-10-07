@@ -24,6 +24,7 @@ def make_entry(
     folder: Path,
     *,
     label: str | None = None,
+    output_root: Path | None = None,
 ) -> dict:
     folder = folder.resolve()
     return {
@@ -32,6 +33,10 @@ def make_entry(
         # A drive root or trailing-slash path has no final segment, so
         # ``folder.name`` is empty; fall back to the path so a tab is never blank.
         "label": label or folder.name or str(folder),
+        # Where the build half writes (picked, cutouts, sheets, anims); older
+        # entries have none and read as <folder>/out.
+        "output_root": str(output_root.resolve()) if output_root else str(folder / "out"),
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "last_opened": None,
     }
 

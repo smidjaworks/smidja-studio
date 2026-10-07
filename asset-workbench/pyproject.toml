@@ -19,6 +19,9 @@ dependencies = [
     "prompt-forge>=0.1.0",
     "comfy-batch>=0.1.0",
     "workbench-core>=0.1.0",
+    # The build half of the flow: its stages run inside this app, over the
+    # frame sets made from renders. Pulls in the five sprite tools (and PyAV).
+    "sprite-workbench>=0.1.0",
 ]
 
 [project.scripts]
@@ -43,3 +46,11 @@ native-tls = true
 comfy-batch = { path = "../comfy-batch", editable = true }
 prompt-forge = { path = "../prompt-forge", editable = true }
 workbench-core = { path = "../workbench-core", editable = true }
+sprite-workbench = { path = "../sprite-workbench", editable = true }
+# sprite-workbench's own sources, repeated: uv reads path sources from the root
+# project only, not from a dependency's own table.
+frame-extractor = { path = "../frame-extractor", editable = true }
+frame-picker = { path = "../frame-picker", editable = true }
+background-remover = { path = "../background-remover", editable = true }
+sprite-packer = { path = "../sprite-packer", editable = true }
+animation-builder = { path = "../animation-builder", editable = true }

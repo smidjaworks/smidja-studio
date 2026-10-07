@@ -1,0 +1,143 @@
+"""Frame sets: renders copied into a folder the build stages read."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from asset_workbench import frameset
+
+
+def make_render(folder: Path, render_id: str, *, seed: int, index: int, size=(8, 8), tags=()):
+    path = folder / "renders" / f"{render_id}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("RGB", size, (seed % 255, 0, 0)).save(path)
+    return {
+        "id": render_id,
+        "file": str(path),
+        "seed": seed,
+        "prompt": f"a deer, pose {index}",
+        "prompt_index": index,
+        "starred": index == 0,
+        "tags": list(tags),
+    }
+
+
+@pytest.fixture()
+def renders(tmp_path: Path) -> list[dict]:
+    return [
+        make_render(tmp_path, "c", seed=30, index=2, tags=["walk"]),
+        make_render(tmp_path, "a", seed=10, index=0),
+        make_render(tmp_path, "b", seed=20, index=1),
+    ]
+
+
+def test_a_set_copies_the_renders_and_remembers_where_each_came_from(tmp_path, renders):
+    built = frameset.build_set(tmp_path, renders, "deer-walk", order="prompt")
+
+    folder = tmp_path / "frames" / "deer-walk"
+    assert sorted(p.name for p in folder.iterdir()) == [
+        "frame_000.png", "frame_001.png", "frame_002.png", "frameset.json",
+    ]
+    assert [f["render_id"] for f in built["frames"]] == ["a", "b", "c"]
+    assert built["frames"][2]["tags"] == ["walk"]
+    assert built["frames"][0]["starred"] is True
+    assert json.loads((folder / "frameset.json").read_text())["name"] == "deer-walk"
+    # The renders themselves are untouched.
+    assert all(Path(r["file"]).is_file() for r in renders)
+
+
+def test_order_by_seed_and_as_given(tmp_path, renders):
+    by_seed = frameset.build_set(tmp_path, renders, "by-seed", order="seed")
+    as_given = frameset.build_set(tmp_path, renders, "as-given", order="given")
+
+    assert [f["seed"] for f in by_seed["frames"]] == [10, 20, 30]
+    assert [f["seed"] for f in as_given["frames"]] == [30, 10, 20]
+
+
+def test_a_name_already_used_is_refused_by_default(tmp_path, renders):
+    frameset.build_set(tmp_path, renders, "deer")
+
+    with pytest.raises(FileExistsError):
+        frameset.build_set(tmp_path, renders, "deer")
+
+
+def test_add_appends_new_renders_and_skips_ones_the_set_holds(tmp_path, renders):
+    frameset.build_set(tmp_path, renders[:2], "deer")
+    more = [renders[1], make_render(tmp_path, "d", seed=40, index=3)]
+
+    built = frameset.build_set(tmp_path, more, "deer", mode="add")
+
+    assert [f["render_id"] for f in built["frames"]] == ["c", "a", "d"]
+    assert built["frames"][2]["file"] == "frame_002.png"
+    assert any("already in the set" in note for note in built["notes"])
+    with pytest.raises(ValueError, match="already in the set"):
+        frameset.build_set(tmp_path, more[:1], "deer", mode="add")
+
+
+def test_replace_swaps_the_whole_set_and_leaves_no_debris(tmp_path, renders):
+    frameset.build_set(tmp_path, renders, "deer")
+
+    built = frameset.build_set(tmp_path, renders[:1], "deer", mode="replace")
+
+    assert [f["render_id"] for f in built["frames"]] == ["c"]
+    assert sorted(p.name for p in (tmp_path / "frames").iterdir()) == ["deer"]
+    assert len(list((tmp_path / "frames" / "deer").glob("frame_*"))) == 1
+
+
+def test_a_failed_build_changes_nothing(tmp_path, renders):
+    frameset.build_set(tmp_path, renders, "deer")
+    bad = {**renders[0], "id": "x", "file": str(tmp_path / "gone.png")}
+
+    with pytest.raises(OSError):
+        frameset.build_set(tmp_path, [bad], "deer", mode="replace")
+
+    assert [f["render_id"] for f in frameset.read_set(tmp_path, "deer")["frames"]] == [
+        "c", "a", "b",
+    ]
+    assert sorted(p.name for p in (tmp_path / "frames").iterdir()) == ["deer"]
+
+
+def test_frames_of_different_sizes_are_noted_not_changed(tmp_path):
+    renders = [
+        make_render(tmp_path, "a", seed=1, index=0, size=(8, 8)),
+        make_render(tmp_path, "b", seed=2, index=1, size=(8, 8)),
+        make_render(tmp_path, "c", seed=3, index=2, size=(6, 10)),
+    ]
+
+    built = frameset.build_set(tmp_path, renders, "deer")
+
+    assert any("1 of 3 frames differ in size" in note for note in built["notes"])
+    assert built["frames"][2]["size"] == [6, 10]
+
+
+@pytest.mark.parametrize("name", ["", " ", "../out", "a/b", ".hidden", "x" * 65])
+def test_a_name_that_is_not_a_safe_folder_name_is_refused(tmp_path, renders, name):
+    with pytest.raises(ValueError, match="set name"):
+        frameset.build_set(tmp_path, renders, name)
+
+
+def test_nothing_chosen_and_bad_options_are_refused(tmp_path, renders):
+    with pytest.raises(ValueError, match="at least one"):
+        frameset.build_set(tmp_path, [], "deer")
+    with pytest.raises(ValueError, match="order"):
+        frameset.build_set(tmp_path, renders, "deer", order="sideways")
+    with pytest.raises(ValueError, match="mode"):
+        frameset.build_set(tmp_path, renders, "deer", mode="merge")
+    assert not (tmp_path / "frames").exists()
+
+
+def test_sets_list_newest_first_and_ignore_builds_in_flight(tmp_path, renders):
+    frameset.build_set(tmp_path, renders[:1], "first")
+    frameset.build_set(tmp_path, renders, "second")
+    (tmp_path / "frames" / "third.building").mkdir()
+
+    names = [s["name"] for s in frameset.list_sets(tmp_path)]
+
+    assert names == ["second", "first"]
+    assert frameset.list_sets(tmp_path / "nowhere") == []
+    with pytest.raises(KeyError):
+        frameset.read_set(tmp_path, "missing")
