@@ -8,7 +8,7 @@
 import { useEffect, useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
 import { useBanner } from "./banner.js";
-import { IconExpand, IconTrash } from "./icons.js";
+import { IconArrowRight, IconExpand, IconTrash, IconX } from "./icons.js";
 import { Lightbox } from "./lightbox.js";
 import {
   Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked,
@@ -32,6 +32,65 @@ function sorted(list, how) {
   return copy.sort(byCreated);
 }
 
+// What a library entry is, for the filter and the badge: stills are the kept
+// renders; sheets and animations come out of the build steps.
+const KINDS = [
+  { id: "all", label: "all" },
+  { id: "still", label: "stills" },
+  { id: "sheet", label: "sheets" },
+  { id: "animation", label: "animations" },
+];
+const kindOf = (entry) => entry.kind || "still";
+
+// The steps an output went through, in words, from the lineage the build saved.
+const STEP_WORDS = {
+  render: (p) => {
+    const seeds = (p.frames || []).map((f) => f.seed).filter((s) => s != null);
+    const range = seeds.length ? ` · seeds ${Math.min(...seeds)}${Math.max(...seeds) !== Math.min(...seeds) ? "–" + Math.max(...seeds) : ""}` : "";
+    return ["Rendered", `${(p.frames || []).length || "some"} images${range}`];
+  },
+  build: (p) => ["Frame set", p.set || ""],
+  pick: () => ["Picked", "near-duplicates dropped"],
+  edit: () => ["Cut out", "background keyed, hand edits baked in"],
+  pack: () => ["Packed", "sheet and atlas"],
+  animate: () => ["Animated", "timing and loop"],
+};
+
+// The right-hand drawer: where this item came from, and ways back to it.
+function LineageDrawer({ entry, onClose, onOpenSet, onOpenRenders }) {
+  const lineage = entry.provenance;
+  const steps = lineage ? (lineage.steps || []).map((s) => (STEP_WORDS[s] ? STEP_WORDS[s](lineage) : [s, ""])) : [];
+  const prompt = entry.prompt || (lineage && lineage.frames && lineage.frames[0] && lineage.frames[0].prompt) || "";
+  const canOpen = lineage && lineage.project_path && lineage.set;
+  return html`<aside class="lib-drawer" aria-label="where this came from">
+    <div class="lib-drawer-head">
+      <img alt="" src=${api.library.thumbUrl(entry.id, 160)} />
+      <div class="lib-drawer-title">
+        <b title=${entry.file}>${entry.label || kindOf(entry) || "image"}</b>
+        <span class="mono hint">${kindOf(entry)}${entry.count ? ` · ${entry.count} frames` : ""}${
+          entry.width ? ` · ${entry.width}×${entry.height}` : ""}</span>
+        <span class="hint">${entry.project || ""} · ${savedOn(entry.created)}</span>
+      </div>
+      <button class="icon-btn" aria-label="close" title="close" onClick=${onClose}><${IconX} size=${14} /></button>
+    </div>
+    ${prompt && html`<div class="lib-drawer-prompt mono" title=${prompt}>${prompt}</div>`}
+    ${steps.length > 0 && html`<div class="cap">how it was made</div>
+      <ol class="lineage">
+        ${steps.map(([title, detail], i) => html`<li key=${i} class=${i < 2 ? "make" : "build"}>
+          <span class="lineage-dot"></span><div><b>${title}</b>${detail && html`<span class="mono hint">${detail}</span>`}</div></li>`)}
+      </ol>`}
+    ${steps.length === 0 && html`<div class="hint">${kindOf(entry) === "still"
+      ? "A kept render. Its seed and settings are in the viewer (details)." : "Nothing is recorded of how this was made."}</div>`}
+    ${canOpen && html`<div class="cap">go back to</div>
+      <div class="lib-drawer-actions">
+        <button class="btn filled small" onClick=${() => onOpenSet(lineage)}>
+          open the frame set <${IconArrowRight} size=${12} /></button>
+        <button class="btn tonal small" onClick=${() => onOpenRenders(lineage)}>
+          the renders <${IconArrowRight} size=${12} /></button>
+      </div>`}
+  </aside>`;
+}
+
 function savedOn(iso) {
   const when = new Date(iso);
   return Number.isNaN(when.getTime())
@@ -39,9 +98,11 @@ function savedOn(iso) {
     : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-export function LibraryView() {
+export function LibraryView({ onOpenSet, onOpenRenders }) {
   const showBanner = useBanner();
   const [entries, setEntries] = useState(null);
+  const [kind, setKind] = useState("all");
+  const [focus, setFocus] = useState(null); // the entry whose lineage the drawer shows
   const [query, setQuery] = useState("");
   const [project, setProject] = useState("all");
   const [sort, setSort] = useState("newest");
@@ -62,6 +123,7 @@ export function LibraryView() {
   const narrowed = sorted(
     all.filter(
       (e) =>
+        (kind === "all" || kindOf(e) === kind) &&
         (project === "all" || e.project === project) &&
         (!missingOnly || e.exists === false) &&
         (!needle ||
@@ -72,10 +134,12 @@ export function LibraryView() {
     sort
   );
   const marked = useMarked(narrowed, setEntries, api.library.mark, showBanner);
-  const narrowing = project !== "all" || missingOnly || needle !== "";
+  const narrowing = kind !== "all" || project !== "all" || missingOnly || needle !== "";
   const clearAll = () => {
-    setQuery(""); setProject("all"); setMissingOnly(false); marked.setFilter(NO_FILTER);
+    setQuery(""); setKind("all"); setProject("all"); setMissingOnly(false); marked.setFilter(NO_FILTER);
   };
+  const kindCount = (id) => (id === "all" ? all.length : all.filter((e) => kindOf(e) === id).length);
+  const focused = focus && all.find((e) => e.id === focus);
 
   const remove = (id) =>
     api.library.remove(id).then(load).catch((e) => showBanner(e, true));
@@ -90,8 +154,9 @@ export function LibraryView() {
       <span class="count">${all.length} image${all.length === 1 ? "" : "s"}${projects.length > 0 &&
         ` · ${projects.length} project${projects.length === 1 ? "" : "s"}`}</span>
       <span class="grow"></span>
-      <span class="hint">saved from the gallery, shared by every project</span>
+      <span class="hint">stills, sheets and animations saved from any project</span>
     </div>
+    <div class="lib-split">
     <div class="stage-body">
       ${entries === null
         ? html`<div class="muted">loading…</div>`
@@ -102,6 +167,11 @@ export function LibraryView() {
               every project to use</div>
           </div>`
         : html`
+          <div class="lib-kinds" role="group" aria-label="kind">
+            ${KINDS.map((k) => html`<button type="button" key=${k.id}
+              class=${"fchip" + (kind === k.id ? " on" : "")} aria-pressed=${kind === k.id}
+              onClick=${() => setKind(k.id)}>${k.label} <span class="mono">${kindCount(k.id)}</span></button>`)}
+          </div>
           <div class="lib-tools">
             <label class="lib-search">
               <input type="search" aria-label="search prompts, tags and projects"
@@ -128,8 +198,10 @@ export function LibraryView() {
             : html`<div class="gallery-grid">
                 ${visible.map((entry) => html`<div key=${entry.id}
                   class=${"gallery-tile static" + (marked.selected.has(entry.id) ? " picked" : "") +
-                    (entry.exists === false ? " missing" : "")}>
+                    (entry.exists === false ? " missing" : "") + (focus === entry.id ? " focus" : "")}
+                  onClick=${() => setFocus(focus === entry.id ? null : entry.id)}>
                   <div class="thumb">
+                    ${kindOf(entry) !== "still" && html`<span class=${"kind-badge kind-" + kindOf(entry)}>${kindOf(entry)}</span>`}
                     <img loading="lazy" src=${api.library.thumbUrl(entry.id, 320)} alt=${entry.prompt} />
                     <${SelectBox} on=${marked.selected.has(entry.id)} onClick=${() => marked.toggleSelected(entry.id)} />
                     <${StarButton} on=${entry.starred}
@@ -140,8 +212,8 @@ export function LibraryView() {
                     <span class="mono lib-date">${savedOn(entry.created)}</span></div>
                   <div class="cap tools">
                     <button class="btn text small" aria-label="enlarge and show details"
-                      onClick=${() => setOpen(shown.indexOf(entry))}><${IconExpand} size=${13} /> details</button>
-                    <button class="btn text small" onClick=${() => remove(entry.id)}>
+                      onClick=${(e) => { e.stopPropagation(); setOpen(shown.indexOf(entry)); }}><${IconExpand} size=${13} /> details</button>
+                    <button class="btn text small" onClick=${(e) => { e.stopPropagation(); remove(entry.id); }}>
                       <${IconTrash} size=${13} /> remove</button>
                   </div>
                   <${TagChips} tags=${entry.tags} />
@@ -151,6 +223,9 @@ export function LibraryView() {
                 <button class="btn tonal" onClick=${() => setLimit(limit + PAGE)}>
                   show ${Math.min(PAGE, shown.length - visible.length)} more</button>
               </div>`}`}`}
+    </div>
+    ${focused && html`<${LineageDrawer} entry=${focused} onClose=${() => setFocus(null)}
+      onOpenSet=${onOpenSet} onOpenRenders=${onOpenRenders} />`}
     </div>
     ${open !== null && lightboxItems.length > 0 && html`<${Lightbox} items=${lightboxItems}
       index=${Math.min(open, lightboxItems.length - 1)} onIndex=${setOpen} onClose=${() => setOpen(null)}

@@ -1005,3 +1005,37 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .handoff-opt.on { border-color: var(--accent-info); }
 .bulk-build { margin-left: 8px; }
 @media (max-width: 760px) { .handoff { grid-template-columns: 1fr; } }
+
+/* The library holds every kind now: a kind filter above the toolbar, a badge on
+   sheets and animations, and a drawer saying how the focused one was made. */
+.lib-kinds { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.lib-split { flex: 1; min-height: 0; display: flex; }
+.lib-split .stage-body { flex: 1; min-width: 0; overflow: auto; }
+.gallery-tile.focus { border-color: var(--accent-info); box-shadow: 0 0 0 1px var(--accent-info); }
+.gallery-tile .kind-badge.kind-sheet { color: var(--accent-info); }
+.gallery-tile .kind-badge.kind-animation { color: var(--accent-ok); }
+.gallery-tile:not(.static) .kind-badge { cursor: default; }
+.lib-drawer {
+  width: 320px; flex: none; border-left: 1px solid var(--border-subtle); background: var(--bg-bar);
+  padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto;
+}
+.lib-drawer-head { display: flex; gap: 12px; align-items: flex-start; }
+.lib-drawer-head img { width: 64px; height: 64px; object-fit: contain; border-radius: var(--radius-sm); flex: none;
+  background: repeating-conic-gradient(var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%) 0 0 / 12px 12px; }
+.lib-drawer-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lib-drawer-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; }
+.lib-drawer-prompt { font-size: 11px; color: var(--text-secondary); line-height: 1.45; max-height: 4.4em; overflow: hidden; }
+.lib-drawer .cap { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+.lib-drawer-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.lineage { list-style: none; margin: 0; padding: 0; }
+.lineage li { display: flex; gap: 10px; position: relative; padding-bottom: 12px; }
+.lineage li:not(:last-child)::before { content: ""; position: absolute; left: 4px; top: 16px; bottom: 0; width: 1px; background: var(--border-strong); }
+.lineage-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex: none; background: var(--accent-info); }
+.lineage li.make .lineage-dot { background: var(--accent-brand); }
+.lineage li > div { display: flex; flex-direction: column; font-size: 12.5px; min-width: 0; }
+.lineage li .hint { font-size: 11px; line-height: 1.45; }
+@media (max-width: 900px) { .lib-drawer { width: 260px; } }
+
+/* Build events in the activity rail take the build half's blue. */
+.rl-node.build { color: var(--accent-info); background: color-mix(in srgb, var(--accent-info) 14%, var(--bg-panel)); border-color: color-mix(in srgb, var(--accent-info) 14%, var(--bg-panel)); }
+.rl-glyph.build { color: var(--accent-info); }

@@ -13,7 +13,8 @@ import * as api from "./api.js";
 import { BatchView } from "./batchview.js";
 import { clock, useLiveJob } from "./progress.js";
 import {
-  IconArrowRight, IconCheck, IconChevronDown, IconClock, IconImage, IconPencil,
+  IconArrowRight, IconCheck, IconChevronDown, IconClock, IconExpand, IconFilm, IconFolder,
+  IconImage, IconLibrary, IconPencil,
 } from "./icons.js";
 
 const THUMBS = 4;
@@ -75,7 +76,53 @@ const SHAPES = {
     stage: "library",
     open: "open library",
   }),
+  // The build half: each save names its frame set and jumps to its own step.
+  built: (e) => ({
+    icon: IconFolder,
+    tint: "build",
+    label: `built a set of ${e.count}`,
+    chips: [e.set, `from ${e.count} render${e.count === 1 ? "" : "s"}`].filter(Boolean),
+    stage: "pick",
+    open: "open pick",
+  }),
+  picked: (e) => ({
+    icon: IconCheck,
+    tint: "build",
+    label: `picked ${e.count} frame${e.count === 1 ? "" : "s"}`,
+    chips: [e.set].filter(Boolean),
+    stage: "pick",
+    open: "open pick",
+  }),
+  cutout: (e) => ({
+    icon: IconExpand,
+    tint: "build",
+    label: `cut out ${e.count} frame${e.count === 1 ? "" : "s"}`,
+    chips: [e.set].filter(Boolean),
+    stage: "edit",
+    open: "open edit",
+  }),
+  packed: (e) => ({
+    icon: IconLibrary,
+    tint: "build",
+    label: `packed ${e.name || "a sheet"}`,
+    chips: [e.set].filter(Boolean),
+    stage: "pack",
+    open: "open pack",
+  }),
+  animated: (e) => ({
+    icon: IconFilm,
+    tint: "build",
+    label: `animated ${e.name || "an animation"}`,
+    chips: [e.set].filter(Boolean),
+    stage: "animate",
+    open: "open animate",
+  }),
 };
+
+// The build half's kinds, which the "build" filter groups.
+const BUILD_KINDS = ["built", "picked", "cutout", "packed", "animated"];
+const inFilter = (event, filter) =>
+  filter === "all" || (filter === "build" ? BUILD_KINDS.includes(event.kind) : event.kind === filter);
 
 function shapeOf(event) {
   const build = SHAPES[event.kind];
@@ -86,6 +133,7 @@ const FILTERS = [
   { id: "all", label: "all" },
   { id: "prompts", label: "prompts" },
   { id: "rendered", label: "renders" },
+  { id: "build", label: "build" },
   { id: "kept", label: "kept" },
 ];
 
@@ -180,13 +228,16 @@ export function ActivityRail({ version, collapsed, onToggle, onJump }) {
   }, [version]);
 
   const counts = useMemo(() => {
-    const tally = { all: events.length, prompts: 0, rendered: 0, kept: 0 };
-    for (const event of events) if (event.kind in tally) tally[event.kind] += 1;
+    const tally = { all: events.length, prompts: 0, rendered: 0, build: 0, kept: 0 };
+    for (const event of events) {
+      if (BUILD_KINDS.includes(event.kind)) tally.build += 1;
+      else if (event.kind in tally) tally[event.kind] += 1;
+    }
     return tally;
   }, [events]);
 
   // Events arrive newest first, so a group heading is just where the day changes.
-  const shown = events.filter((event) => filter === "all" || event.kind === filter);
+  const shown = events.filter((event) => inFilter(event, filter));
   const groups = [];
   for (const event of shown) {
     const day = dayOf(event.at);

@@ -142,7 +142,7 @@ class BuildFlow(SaveFlow):
         self, workbench: Workbench, stage: str, manifest: dict, output: Path, extra: dict
     ) -> None:
         """Add the finished sheet or animation to the library, with its lineage."""
-        _, label = self._registry.project_identity(workbench.folder.name)
+        project_id, label = self._registry.project_identity(workbench.folder.name)
         recorded = Path(extra["library_copy"]) if extra["library_copy"] else output
         self._gallery.append(
             [
@@ -151,7 +151,13 @@ class BuildFlow(SaveFlow):
                     manifest,
                     recorded,
                     project_label=label,
-                    provenance=self._provenance(workbench, stage),
+                    provenance={
+                        **self._provenance(workbench, stage),
+                        "project_id": project_id,
+                        # By path as well: a project opened from the command line
+                        # has no id to reopen it by, but can always be added again.
+                        "project_path": str(self._registry.active().folder),
+                    },
                 )
             ]
         )
