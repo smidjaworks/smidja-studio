@@ -9,9 +9,9 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconCheck, IconExpand } from "../ui/icons.js";
-import { Lightbox } from "../lightbox.js";
-import { Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked } from "../marks.js";
-import { BuildSheet } from "../handoff.js";
+import { Lightbox } from "../shared/lightbox.js";
+import { Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked } from "../shared/marks.js";
+import { BuildSheet } from "../shared/handoff.js";
 import * as api from "../lib/api.js";
 
 export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {

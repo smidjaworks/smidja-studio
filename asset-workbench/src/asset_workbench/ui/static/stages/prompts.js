@@ -6,7 +6,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useJob, useProgress } from "../state/progress.js";
-import { PromptsJob, PromptsOutcome } from "../jobpanel.js";
+import { PromptsJob, PromptsOutcome } from "../shared/jobpanel.js";
 import { useBanner } from "../ui/banner.js";
 import { NumberField, Select, TARGET_MODELS, TextField } from "../ui/components.js";
 import { IconCheck, IconCopy, IconPencil, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
