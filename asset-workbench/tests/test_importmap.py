@@ -65,7 +65,7 @@ def test_the_build_base_is_set_before_any_module_loads():
 
 
 def test_every_stage_page_build_js_loads_exists_in_sprite_workbench():
-    source = (STATIC / "build.js").read_text(encoding="utf-8")
+    source = (STATIC / "stages" / "build" / "build.js").read_text(encoding="utf-8")
     urls = re.findall(r'"(/build-ui/[^"]+\.js)"', source)
 
     assert len(urls) == 4
