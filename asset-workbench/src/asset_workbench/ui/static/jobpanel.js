@@ -189,7 +189,7 @@ export function RenderResult({ images, prompts, failed, stopped, onOpen, onRetry
             <div class="rcap">seed ${img.seed}</div>
           </div>`)}
           ${lost.map((f) => html`<div class="rtile" key=${"f" + f.index}>
-            <div class="rbox failed"><div class="rfail"><b>Failed</b><span>${f.error}</span>
+            <div class="rbox failed"><div class="rfail"><b>Failed</b><span title=${f.error}>${f.error}</span>
               ${onRetry && html`<button class="btn tonal" aria-label=${`Retry image ${f.image_index + 1} of ${p ? p.label : "prompt " + (pi + 1)}`}
                 onClick=${() => onRetry([f])}>retry</button>`}</div></div>
             <div class="rcap">image ${f.image_index + 1}</div>

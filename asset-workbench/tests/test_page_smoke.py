@@ -432,3 +432,27 @@ def test_the_strip_reports_percent_time_left_and_a_slow_count_only_for_counted_j
     assert shown["slow"] is False and shown["detail"] == "image 3 / 8 · step 7 / 20"
     assert page.problems == []
 
+
+def test_a_long_error_still_leaves_the_retry_button_inside_its_tile(workbench, page):
+    from comfy_batch.client import ComfyError
+    from conftest import FakeComfyClient
+
+    class Wordy(FakeComfyClient):
+        def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+            if self.queued == 3:
+                raise ComfyError("Prompt outputs failed validation: " + "KSampler: value not in list; " * 4)
+            return super().await_prompt(prompt_id, on_progress, on_node)
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/prompts/save", {})
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    workbench.fakes.comfy = lambda: Wordy()
+
+    page.goto(f"{workbench.base}/?stage=generate")
+    page.get_by_role("button", name="render all prompts").click()
+    tile = page.locator(".rbox.failed")
+    expect(tile).to_have_count(1)
+    box, retry = tile.bounding_box(), tile.get_by_role("button", name=re.compile("Retry")).bounding_box()
+    assert retry["y"] + retry["height"] <= box["y"] + box["height"] + 1
+    assert page.problems == []
+
