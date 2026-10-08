@@ -128,11 +128,10 @@ export function ProgressProvider({ children }) {
   const show = useCallback((stage) => {
     visible.current = stage;
     tick((n) => n + 1);
-    setJobs((all) => {
-      const kept = all.filter((j) => j.running || j.stage !== stage);
-      for (const j of all) if (!kept.includes(j)) live.current.delete(j.id);
-      return kept.length === all.length ? all : kept;
-    });
+    // A finished job this stage was keeping a problem for is looked at now.
+    const seen = latest.current.filter((j) => !j.running && j.stage === stage).map((j) => j.id);
+    for (const id of seen) live.current.delete(id);
+    if (seen.length) setJobs((all) => all.filter((j) => !seen.includes(j.id)));
     return () => {
       if (visible.current === stage) visible.current = null;
       tick((n) => n + 1);
