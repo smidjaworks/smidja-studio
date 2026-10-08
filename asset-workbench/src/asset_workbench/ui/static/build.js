@@ -8,9 +8,10 @@
 // saved; this module supplies those from /build/state.json and keeps a bar of
 // frame sets above them.
 
-import { useEffect, useState } from "./vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
 import { useBanner } from "./banner.js";
+import { useProgress } from "./progress.js";
 import { Switch } from "./components.js";
 import * as api from "./api.js";
 import { ImportSheet } from "./framesource.js";
@@ -78,6 +79,8 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   const [state, setState] = useState(null);
   const [Page, setPage] = useState(null);
   const [tick, setTick] = useState(0);
+  const track = useProgress();
+  const fresh = useRef(true);
   const [replace, setReplace] = useState(false);
   // The import sheet, open on a source ("folder" or "video"), or null.
   const [importing, setImporting] = useState(null);
@@ -94,14 +97,19 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
 
   useEffect(() => {
     let current = true;
-    api.build
-      .state()
+    // A set not seen yet is measured frame by frame on this call, so it is
+    // watched; reloads after a save find it held and would only flash the strip.
+    const watched = fresh.current;
+    fresh.current = false;
+    (watched
+      ? track("measuring frames", (id) => api.build.state(id), { stage: "build" })
+      : api.build.state())
       .then((data) => {
         if (!current) return;
         // A set was built before this page was opened (a restart forgets which
         // was open): open the newest rather than ask for what is obvious.
         if (data.active === null && data.sets.length > 0) {
-          api.build.open(data.sets[0].name).then(() => setTick((t) => t + 1)).catch((e) => showBanner(e, true));
+          api.build.open(data.sets[0].name).then(() => { fresh.current = true; setTick((t) => t + 1); }).catch((e) => showBanner(e, true));
           return;
         }
         setState(data);
@@ -130,7 +138,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   const open = (setName) =>
     api.build
       .open(setName)
-      .then(() => { setTick((t) => t + 1); if (onSaved) onSaved(); })
+      .then(() => { fresh.current = true; setTick((t) => t + 1); if (onSaved) onSaved(); })
       .catch((e) => showBanner(e, true));
 
   if (state === null) return html`<div class="empty">loading…</div>`;
@@ -139,6 +147,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
     onClose=${() => setImporting(null)}
     onDone=${(result) => {
       setImporting(null);
+      fresh.current = true;
       showBanner(`imported ${result.name}: ${result.frames.length} frame${result.frames.length === 1 ? "" : "s"}` +
         (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
       setTick((t) => t + 1);

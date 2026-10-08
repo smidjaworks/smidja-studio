@@ -9,8 +9,8 @@ async function failure(response) {
   return new Error(data.error || response.statusText);
 }
 
-export async function getJson(url) {
-  const response = await fetch(url);
+export async function getJson(url, headers) {
+  const response = await fetch(url, headers ? { headers } : undefined);
   if (!response.ok) throw await failure(response);
   return response.json();
 }
@@ -27,6 +27,16 @@ async function post(url, payload, headers = {}) {
 
 export async function postJson(url, payload, headers) {
   return (await post(url, payload, headers)).json();
+}
+
+async function sendJson(method, url, payload) {
+  const response = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: payload === undefined ? undefined : JSON.stringify(payload),
+  });
+  if (!response.ok) throw await failure(response);
+  return response.json();
 }
 
 function watching(progressId) {
@@ -69,7 +79,10 @@ export const prompts = {
 
 export const generate = {
   workflows: () => getJson("/generate/workflows"),
-  importWorkflow: (path) => postJson("/generate/import", { path }),
+  importWorkflow: (path, scope = "global") => postJson("/generate/import", { path, scope }),
+  removeWorkflow: (ref) => sendJson("DELETE", `/generate/workflows${query({ ref })}`),
+  pipeline: () => getJson("/generate/pipeline"),
+  setPipeline: (pipeline) => sendJson("PUT", "/generate/pipeline", { pipeline }),
   params: (workflow) => getJson(`/generate/params${query({ workflow })}`),
   images: () => getJson("/generate/images.json"),
   queue: (body, progressId) => postJson("/generate/queue", body, watching(progressId)),
@@ -103,7 +116,7 @@ export const settings = {
 // pages are mounted with (the pages themselves reach /build/pick, /build/edit
 // and so on through their own api.js).
 export const build = {
-  state: () => getJson("/build/state.json"),
+  state: (progressId) => getJson("/build/state.json", watching(progressId)),
   sets: () => getJson("/build/frames/sets"),
   open: (name) => postJson("/build/frames/open", { name }),
   make: (body) => postJson("/build/frames/build", body),

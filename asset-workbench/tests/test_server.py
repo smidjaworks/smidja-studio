@@ -6,7 +6,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
-from conftest import get_bytes, get_json, post_json
+from conftest import get_bytes, get_json, post_json, put_json
 
 
 def test_settings_are_served_redacted(workbench):
@@ -257,6 +257,7 @@ def test_the_thumbnail_width_is_clamped_rather_than_trusted(workbench):
 
 
 def test_every_module_the_page_imports_is_served(workbench):
+    import posixpath
     import re
     from pathlib import Path
 
@@ -268,8 +269,9 @@ def test_every_module_the_page_imports_is_served(workbench):
             continue
         seen.add(name)
         body, _ = get_bytes(workbench.base, "/" + name)  # a missing module would 404
-        for target in re.findall(r'from "\./([^"]+\.js)"', body.decode("utf-8")):
-            pending.append(target)
+        here = posixpath.dirname(name)
+        for target in re.findall(r'from "(\.\.?/[^"]+\.js)"', body.decode("utf-8")):
+            pending.append(posixpath.normpath(posixpath.join(here, target)))
     assert {"settings.js", "api.js", "stages/open.js"} <= seen
     assert all((static / name).is_file() for name in seen)
 
@@ -311,3 +313,28 @@ def test_marking_an_unknown_image_is_404_and_a_bad_tag_is_400(workbench):
         workbench.base, "/generate/mark", {"ids": [rendered["images"][0]["id"]], "add_tags": ["x" * 40]}
     )
     assert status == 400 and "at most" in body["error"]
+
+
+def test_the_chosen_pipeline_is_saved_with_the_project(workbench):
+    assert get_json(workbench.base, "/generate/pipeline") == {"pipeline": None}
+
+    status, data = put_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"})
+    assert status == 200, data
+    assert get_json(workbench.base, "/generate/pipeline") == {"pipeline": "global:flux.json"}
+    assert (workbench.project / "pipeline.json").is_file()
+
+    status, data = put_json(workbench.base, "/generate/pipeline", {"pipeline": "global:nope.json"})
+    assert status == 400 and "no such workflow" in data["error"]
+
+
+def test_a_preset_can_be_imported_into_the_project_and_removed(workbench, tmp_path):
+    src = tmp_path / "mine.json"
+    src.write_text(next(iter(Path(w["path"] ) for w in get_json(workbench.base, "/generate/workflows")["workflows"] if w["name"] == "flux.json")).read_text(encoding="utf-8"), encoding="utf-8")
+
+    status, data = post_json(workbench.base, "/generate/import", {"path": str(src), "scope": "project"})
+    assert status == 200, data
+    assert data["imported"]["ref"] == "project:mine.json"
+    assert (workbench.project / "pipelines" / "mine.json").is_file()
+
+    status, data = post_json(workbench.base, "/generate/import", {"path": str(src), "scope": "nowhere"})
+    assert status == 400

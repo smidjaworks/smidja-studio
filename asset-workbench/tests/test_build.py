@@ -206,3 +206,21 @@ def test_a_video_import_reports_progress_and_can_be_stopped(tmp_path):
         studio.import_video(str(video), "other", should_stop=lambda: True)
     # Nothing of the stopped import is left: no set, no scratch folder.
     assert [p.name for p in (tmp_path / "project" / "frames").iterdir()] == ["clip"]
+
+
+def test_measuring_a_set_reports_each_frame_once_and_a_held_set_reports_nothing(tmp_path):
+    from asset_workbench.studio import Studio
+
+    folder = make_folder(tmp_path / "pics", [f"f_{i}.png" for i in range(5)])
+    studio = Studio(tmp_path / "project")
+    studio.import_folder(str(folder), "pics")
+    studio._benches.clear()  # the import leaves nothing measured yet
+
+    assert studio.unmeasured_frames() == 5
+    heard: list[int] = []
+    studio.bench(on_progress=lambda scanned, _runs: heard.append(scanned))
+
+    assert heard and heard[-1] == 5
+    assert studio.unmeasured_frames() is None
+    studio.bench(on_progress=lambda *_: heard.append(-1))
+    assert -1 not in heard

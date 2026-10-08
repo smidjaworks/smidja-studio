@@ -48,19 +48,55 @@ def _parse_size(value: str | None) -> tuple[int, int] | None:
 
 class ImportBody(BaseModel):
     path: str
+    scope: str = "global"
+
+
+class ChoiceBody(BaseModel):
+    pipeline: str | None = None
 
 
 @router.get("/generate/workflows")
-def workflows(comfy: ComfyService = Depends(get_comfy)) -> dict:
-    return {"workflows": comfy.workflows()}
+def workflows(
+    studio: Studio = Depends(get_studio), comfy: ComfyService = Depends(get_comfy)
+) -> dict:
+    return {"workflows": comfy.workflows(studio.folder)}
 
 
 @router.post("/generate/import")
 def import_workflow(
-    body: ImportBody, comfy: ComfyService = Depends(get_comfy)
+    body: ImportBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
 ) -> dict:
-    entry = comfy.import_workflow(Path(body.path))
-    return {"imported": entry, "workflows": comfy.workflows()}
+    entry = comfy.import_workflow(Path(body.path), body.scope, studio.folder)
+    return {"imported": entry, "workflows": comfy.workflows(studio.folder)}
+
+
+@router.delete("/generate/workflows")
+def remove_workflow(
+    ref: str,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+) -> dict:
+    comfy.remove_workflow(ref, studio.folder)
+    return {"workflows": comfy.workflows(studio.folder)}
+
+
+@router.get("/generate/pipeline")
+def pipeline_choice(studio: Studio = Depends(get_studio)) -> dict:
+    return {"pipeline": studio.pipeline}
+
+
+@router.put("/generate/pipeline")
+def set_pipeline_choice(
+    body: ChoiceBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+) -> dict:
+    if body.pipeline is not None:
+        comfy.resolve_workflow(body.pipeline, studio.folder)  # refuse a ref that is not there
+    studio.pipeline = body.pipeline
+    return {"pipeline": studio.pipeline}
 
 
 @router.get("/generate/params")
@@ -75,7 +111,7 @@ def params(
     the install's real choices; if it can't be reached the fields fall back to
     free text and ``live`` is false, so the panel still opens offline.
     """
-    workflow_path = comfy.resolve_workflow(workflow)
+    workflow_path = comfy.resolve_workflow(workflow, studio.folder)
     object_info = None
     try:
         object_info = comfy.client().object_info()
@@ -106,7 +142,7 @@ def queue(
     prompts = [p["prompt"] for p in studio.prompts.prompts if p["prompt"].strip()]
     if not prompts:
         raise ValueError("there are no prompts to render; write some first")
-    workflow_path = comfy.resolve_workflow(body.workflow)
+    workflow_path = comfy.resolve_workflow(body.workflow, studio.folder)
     size = _parse_size(body.size)
     if body.images_per_prompt < 1:
         raise ValueError("images_per_prompt must be at least 1")

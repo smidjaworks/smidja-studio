@@ -62,7 +62,11 @@ class OpenBody(BaseModel):
 
 
 @router.get("/state.json")
-def state(studio: Studio = Depends(get_studio)) -> dict:
+def state(
+    studio: Studio = Depends(get_studio),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
     """What the build stages' pages are mounted with.
 
     ``stages`` is sprite-workbench's own workbench state for the open frame
@@ -72,7 +76,16 @@ def state(studio: Studio = Depends(get_studio)) -> dict:
     held = {"sets": studio.sets(), "active": studio.active_set}
     if studio.active_set is None:
         return {**held, "stages": None, "input": None}
-    workbench = studio.bench().state()
+    # The first look at a set measures every frame, which is the long wait on a
+    # big one; later looks find the bench held and report nothing.
+    total = studio.unmeasured_frames()
+    job = board.job(watch, "measuring frames", total=total)
+    try:
+        workbench = studio.bench(
+            on_progress=lambda scanned, _runs: job.counts(scanned, total)
+        ).state()
+    finally:
+        job.done()
     return {**held, "stages": workbench["stages"], "input": workbench["input"]}
 
 

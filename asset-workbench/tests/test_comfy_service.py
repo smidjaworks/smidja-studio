@@ -50,7 +50,7 @@ def test_workflows_carry_their_pipeline_type(tmp_path):
     _write(workflows / "wan.json", VIDEO_GRAPH)
 
     service = _service(tmp_path / "settings.json", workflows)
-    by_name = {w["name"]: w["type"] for w in service.workflows()}
+    by_name = {w["name"]: w["type"] for w in service.workflows() if w["scope"] == "global"}
     assert by_name == {"flux.json": "image", "wan.json": "video"}
 
 
@@ -88,3 +88,75 @@ def test_import_refuses_a_ui_format_export(tmp_path):
     service = _service(tmp_path / "settings.json", workflows)
     with pytest.raises(ValueError, match="API-format"):
         service.import_workflow(ui)
+
+
+def test_workflows_are_listed_by_scope_with_the_bundled_starter_last(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    _write(workflows / "flux.json", IMAGE_GRAPH)
+    project = tmp_path / "proj"
+    (project / "pipelines").mkdir(parents=True)
+    _write(project / "pipelines" / "mine.json", IMAGE_GRAPH)
+
+    service = _service(tmp_path / "settings.json", workflows)
+    refs = [w["ref"] for w in service.workflows(project)]
+
+    assert refs[:2] == ["project:mine.json", "global:flux.json"]
+    assert refs[-1].startswith("starter:")
+
+
+def test_importing_into_the_project_leaves_the_global_folder_alone(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    src = _write(tmp_path / "new.json", IMAGE_GRAPH)
+    project = tmp_path / "proj"
+    project.mkdir()
+
+    service = _service(tmp_path / "settings.json", workflows)
+    entry = service.import_workflow(src, "project", project)
+
+    assert entry["ref"] == "project:new.json"
+    assert (project / "pipelines" / "new.json").is_file()
+    assert list(workflows.iterdir()) == []
+
+
+def test_a_bare_name_resolves_the_project_copy_before_the_global_one(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    _write(workflows / "a.json", IMAGE_GRAPH)
+    project = tmp_path / "proj"
+    (project / "pipelines").mkdir(parents=True)
+    _write(project / "pipelines" / "a.json", VIDEO_GRAPH)
+
+    service = _service(tmp_path / "settings.json", workflows)
+
+    assert service.resolve_workflow("a.json", project).parent.name == "pipelines"
+    assert service.resolve_workflow("global:a.json", project).parent == workflows.resolve()
+
+
+def test_a_ref_cannot_climb_out_of_its_folder(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    _write(tmp_path / "secret.json", IMAGE_GRAPH)
+    service = _service(tmp_path / "settings.json", workflows)
+
+    with pytest.raises(ValueError, match="no such workflow"):
+        service.resolve_workflow("global:../secret.json")
+
+
+def test_removing_deletes_a_preset_but_refuses_a_starter(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    _write(workflows / "gone.json", IMAGE_GRAPH)
+    service = _service(tmp_path / "settings.json", workflows)
+
+    service.remove_workflow("global:gone.json")
+    assert not (workflows / "gone.json").exists()
+    with pytest.raises(ValueError, match="starters"):
+        service.remove_workflow("starter:sdxl-txt2img.json")
+
+
+def test_importing_into_a_project_needs_a_project(tmp_path):
+    service = _service(tmp_path / "settings.json", tmp_path)
+    with pytest.raises(ValueError, match="open a project"):
+        service.import_workflow(_write(tmp_path / "x.json", IMAGE_GRAPH), "project")
