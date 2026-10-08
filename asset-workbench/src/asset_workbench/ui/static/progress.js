@@ -154,12 +154,11 @@ export function ProgressProvider({ children }) {
   <//>`;
 }
 
-function Strip({ job, onView, onDismiss }) {
+// What the strip says about a job, kept apart from the markup so it can be checked
+// without a running job. idleMs is how long the count has stood still.
+export function stripDetail(job, idleMs) {
   const known = job.total != null && job.total > 0;
-  const moved = useRef({ done: job.done, at: Date.now() });
-  if (moved.current.done !== job.done) moved.current = { done: job.done, at: Date.now() };
   const counted = job.running && known && job.items.length === 0;
-  const idleMs = Date.now() - moved.current.at;
   const slow = counted && !job.stalled && idleMs >= SLOW_AFTER_MS;
   const percent = known ? Math.min(100, Math.round((100 * job.done) / job.total)) : 0;
   const failed = job.items.filter((i) => i.status === "failed").length;
@@ -170,7 +169,7 @@ function Strip({ job, onView, onDismiss }) {
       ? `image ${Math.min(job.done + 1, job.total)} / ${job.total}` +
         (running && running.steps ? ` · step ${running.step} / ${running.steps}` : "") +
         (failed ? ` · ${failed} failed` : "")
-      : `${job.done.toLocaleString()} / ${job.total.toLocaleString()}`;
+      : `${job.done.toLocaleString("en-US")} / ${job.total.toLocaleString("en-US")}`;
     // Only a rate worth trusting: a few seconds in, and some progress made.
     if (counted && job.done > 0 && job.elapsed_ms >= 3000) {
       const left = (job.elapsed_ms * (job.total - job.done)) / job.done;
@@ -178,6 +177,13 @@ function Strip({ job, onView, onDismiss }) {
     }
     if (slow) detail += ` · nothing new for ${Math.round(idleMs / 1000)} s`;
   }
+  return { detail, slow, percent, known };
+}
+
+function Strip({ job, onView, onDismiss }) {
+  const moved = useRef({ done: job.done, at: Date.now() });
+  if (moved.current.done !== job.done) moved.current = { done: job.done, at: Date.now() };
+  const { detail, slow, percent, known } = stripDetail(job, Date.now() - moved.current.at);
   return html`<div class=${"jstrip" + (job.problem ? " bad" : slow ? " slow" : "")} role="status">
     <div class="jstrip-bar" role="progressbar" aria-label=${job.label}
         aria-valuemin="0" aria-valuemax="100" aria-valuenow=${known ? percent : null}>

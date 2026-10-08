@@ -109,6 +109,9 @@ def test_a_person_can_select_renders_build_a_set_and_land_on_pick(workbench, pag
 
     sheet = page.locator(".dialog.wide")
     expect(sheet).to_contain_text("build sprites from 3 images")
+    # The suggested name lands from a fetch; typing into the box before it does can
+    # have it inserted in front of the text ("framesdeer-walk"), so wait for it.
+    expect(sheet.locator(".handoff-free")).to_have_text("free")
     sheet.get_by_label("frame set name").fill("deer-walk")
     sheet.locator(".dialog-footer .btn.filled").click()
 
@@ -120,6 +123,29 @@ def test_a_person_can_select_renders_build_a_set_and_land_on_pick(workbench, pag
     expect(page.locator(".step.on")).to_have_text(re.compile(r"pick$"))
     assert page.problems == []
     assert [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]] == ["deer-walk"]
+
+
+def test_a_name_typed_before_the_suggestion_arrives_is_not_overwritten(workbench, page):
+    rendered(workbench)
+    held = []
+    # Hold the list of existing sets back, so the suggested name arrives after typing.
+    page.route("**/build/frames/sets", lambda route: held.append(route))
+
+    page.goto(f"{workbench.base}/?stage=gallery")
+    page.locator(".gallery-tile .sel-box").first.click()
+    page.locator(".bulk-build").click()
+    name = page.locator(".dialog.wide").get_by_label("frame set name")
+    name.fill("deer-walk")
+    # Route handlers only run while the page is being driven, so wait through it.
+    for _ in range(100):
+        if held:
+            break
+        page.wait_for_timeout(50)
+    assert held, "the sets request never went out"
+    held[0].continue_()
+
+    expect(page.locator(".handoff-free")).to_have_text("free")
+    expect(name).to_have_value("deer-walk")
 
 
 def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench, page):
@@ -378,5 +404,31 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
     page.locator(".step", has_text=re.compile(r"generate$")).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     expect(page.locator(".rbox img")).to_have_count(8)
+    assert page.problems == []
+
+
+def test_the_strip_reports_percent_time_left_and_a_slow_count_only_for_counted_jobs(workbench, page):
+    page.goto(f"{workbench.base}/")
+    detail = lambda job, idle: page.evaluate(
+        "([job, idle]) => import('/progress.js').then((m) => m.stripDetail(job, idle))", [job, idle]
+    )
+    measuring = {"running": True, "stalled": False, "items": [], "total": 1280, "done": 412,
+                 "elapsed_ms": 40000}
+
+    moving = detail(measuring, 1000)
+    assert moving["detail"] == "412 / 1,280 · 32% · about 01:24 left"
+    assert moving["slow"] is False
+
+    stuck = detail(measuring, 21000)
+    assert stuck["slow"] is True and stuck["detail"].endswith("nothing new for 21 s")
+
+    # Too early to trust a rate: the count alone, and nothing is promised.
+    assert detail({**measuring, "elapsed_ms": 1500}, 0)["detail"] == "412 / 1,280"
+    assert detail({**measuring, "done": 0}, 0)["detail"] == "0 / 1,280"
+
+    # A render legitimately spends longer than 20 s on one image, so it is never "slow".
+    rendering = {**measuring, "total": 8, "done": 2, "items": [{"image_index": 0, "status": "running", "step": 7, "steps": 20}]}
+    shown = detail(rendering, 60000)
+    assert shown["slow"] is False and shown["detail"] == "image 3 / 8 · step 7 / 20"
     assert page.problems == []
 
