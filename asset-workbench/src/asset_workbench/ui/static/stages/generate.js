@@ -6,7 +6,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import { useJob, useProgress } from "../progress.js";
-import { RenderJob } from "../jobpanel.js";
+import { RenderJob, RenderResult } from "../jobpanel.js";
 import { Lightbox } from "../lightbox.js";
 import { useBanner } from "../banner.js";
 import { Combo, NumberField, Select, Switch, TextField } from "../components.js";
@@ -44,6 +44,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [scope, setScope] = useState("image");
   const [perPrompt, setPerPrompt] = useState(1);
   const [images, setImages] = useState([]);
+  // Ids of the images the last render made; null until one runs this session.
+  const [run, setRun] = useState(null);
   const [openAt, setOpenAt] = useState(null);
   const [busy, setBusy] = useState(false);
   // The "edit optional parameters" panel: the fields come from the loaded
@@ -61,6 +63,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [failed, setFailed] = useState([]);
   const [stopped, setStopped] = useState(false);
   const rendering = busy || !!job;
+  const runImages = run ? images.filter((i) => run.includes(i.id)) : [];
 
   useEffect(() => {
     api.prompts
@@ -131,6 +134,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     }
     setFailed([]);
     setStopped(false);
+    setRun(null);
     track("rendering", (id) => api.generate.queue(body, id), {
       stage: "generate",
       outcome: (data) =>
@@ -140,6 +144,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     })
       .then((data) => {
         setImages(data.images);
+        setRun(data.run_image_ids || []);
         setSkipped(data.skipped || []);
         setFailed(data.failed || []);
         setStopped(!!data.stopped);
@@ -242,41 +247,27 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         <${RenderJob} job=${job} prompts=${prompts} onStop=${cancel} />
       </div>`}
 
-      ${!job && (failed.length > 0 || stopped) &&
-      html`<div class="stage-body">
-        <div class=${"job" + (failed.length ? " err" : "")}>
-          <div class="job-head"><span class="job-title">${stopped
-            ? "Stopped before every image was rendered"
-            : `${failed.length} ${failed.length === 1 ? "image" : "images"} failed`}</span></div>
-          ${failed.length > 0 && html`<ul class="job-fails">${failed.map(
-            (f) => html`<li key=${f.index}>${`prompt ${f.prompt_index + 1}, image ${f.image_index + 1}: ${f.error}`}</li>`)}</ul>`}
-          <p class="hint">The images that finished are kept below.</p>
-        </div>
-      </div>`}
-
-      ${!job && images.length > 0 &&
+      ${!job && (runImages.length > 0 || failed.length > 0) &&
       html`<div class="stage-head section">
-          <span class="stage-title">${images.length} images</span>
+          <span class="stage-title">this run</span>
           <span class="grow"></span>
           <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size=${14} /></button>
         </div>
         <div class="stage-body">
-          <div class="gallery-grid">
-            ${images.map(
-              (img, i) => html`<div class="gallery-tile static lbx-open" key=${img.id}
-                role="button" tabindex="0" aria-label=${"enlarge image " + (i + 1)}
-                onClick=${() => setOpenAt(i)}
-                onKeyDown=${(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpenAt(i))}>
-                <div class="thumb">
-                  <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
-                </div>
-                <div class="cap"><span class="name">seed ${img.seed}</span></div>
-              </div>`
-            )}
-          </div>
+          <${RenderResult} images=${runImages} prompts=${prompts} failed=${failed} stopped=${stopped}
+            onOpen=${(id) => setOpenAt(runImages.findIndex((i) => i.id === id))} />
         </div>`}
+
+      ${!job && runImages.length === 0 && failed.length === 0 && images.length > 0 &&
+      html`<div class="stage-body">
+        <div class="empty-line">
+          <span><b>${images.length} ${images.length === 1 ? "image" : "images"}</b> in this project</span>
+          <span class="grow"></span>
+          <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size=${14} /></button>
+        </div>
+      </div>`}
       ${openAt != null && html`<${Lightbox}
-        items=${images.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }))}
+        items=${runImages.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }))}
         index=${openAt} onIndex=${setOpenAt} onClose=${() => setOpenAt(null)} />`}
     </div>
   `;
