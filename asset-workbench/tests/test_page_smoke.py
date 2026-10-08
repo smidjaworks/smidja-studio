@@ -312,14 +312,15 @@ def test_the_generate_page_shows_only_the_latest_runs_images_grouped_by_prompt(w
     post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
 
     page.goto(f"{workbench.base}/?stage=generate")
-    # Fresh page, nothing rendered this session: a pointer to the gallery, no grid.
-    expect(page.locator(".empty-line")).to_contain_text("8 images in this project")
-    expect(page.locator(".rbox img")).to_have_count(0)
+    # The server remembers the newest run, so a fresh page shows that run, not the
+    # whole project: the earlier 8 images are all there is to see.
+    expect(page.locator(".rbox img")).to_have_count(8)
+    expect(page.locator(".empty-line")).to_have_count(0)
 
     page.get_by_role("button", name="render all prompts").click()
+    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     expect(page.locator(".rprompt")).to_have_count(8)
     expect(page.locator(".rbox img")).to_have_count(8)
-    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == 16
     assert page.problems == []
 
@@ -343,3 +344,39 @@ def test_a_failed_tile_can_be_retried_and_joins_the_run(workbench, page):
     expect(page.locator(".rbox.failed")).to_have_count(0)
     expect(page.locator(".rbox img")).to_have_count(8)
     assert page.problems == []
+
+
+def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_alone(workbench, page):
+    import threading
+
+    from conftest import FakeComfyClient
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/prompts/save", {})
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    release = threading.Event()
+    reached = threading.Event()
+
+    def hold_the_second(n):
+        if n == 2:
+            reached.set()
+            release.wait(20)
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=hold_the_second)
+
+    page.goto(f"{workbench.base}/?stage=generate")
+    page.get_by_role("button", name="render all prompts").click()
+    assert reached.wait(10)
+
+    # Off to the prompts step, and write more while the render is held mid-way.
+    page.locator(".step", has_text=re.compile(r"prompts$")).click()
+    page.get_by_role("button", name=re.compile(r"add \d+ prompts")).click()
+    expect(page.locator(".jstrips .jstrip")).to_have_count(1)  # the render, still in view
+
+    release.set()
+    expect(page.get_by_role("button", name=re.compile(r"add \d+ prompts"))).to_be_enabled()
+    page.locator(".step", has_text=re.compile(r"generate$")).click()
+    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
+    expect(page.locator(".rbox img")).to_have_count(8)
+    assert page.problems == []
+

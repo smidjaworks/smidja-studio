@@ -252,6 +252,25 @@ def test_a_retry_for_a_prompt_that_is_gone_is_refused(workbench):
     assert status >= 400 and "no longer" in data["error"]
 
 
+def test_the_newest_run_is_kept_for_the_page_and_a_retry_folds_into_it(workbench):
+    _write_prompts(workbench)
+    assert get_json(workbench.base, "/generate/images.json")["last_run"] is None
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
+    _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+
+    last = get_json(workbench.base, "/generate/images.json")["last_run"]
+    assert len(last["image_ids"]) == 7 and [f["prompt_index"] for f in last["failed"]] == [2]
+
+    workbench.fakes.comfy = lambda: FakeComfyClient()
+    _post_watched(
+        workbench.base, "/generate/retry",
+        {"workflow": "flux.json", "items": [{"prompt_index": 2, "seed": last["failed"][0]["seed"]}]},
+    )
+
+    after = get_json(workbench.base, "/generate/images.json")["last_run"]
+    assert len(after["image_ids"]) == 8 and after["failed"] == []
+
+
 def test_stopping_a_render_keeps_what_was_made(workbench):
     _write_prompts(workbench)
 

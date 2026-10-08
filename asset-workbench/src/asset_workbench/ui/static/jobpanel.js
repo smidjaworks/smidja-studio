@@ -166,8 +166,11 @@ export function RenderResult({ images, prompts, failed, stopped, onOpen, onRetry
   </div>
   <div class="rlist">
     ${indexes.map((pi) => {
-      const p = prompts[pi];
       const mine = images.filter((i) => i.prompt_index === pi);
+      // The list may have been edited since this run; only trust its label when
+      // the prompt at that position is still the one the image was made from.
+      const listed = prompts[pi];
+      const p = listed && (!mine.length || listed.prompt === mine[0].prompt) ? listed : null;
       const lost = failed.filter((f) => f.prompt_index === pi);
       const total = mine.length + lost.length;
       return html`<div class="rprompt" key=${pi}>

@@ -24,7 +24,7 @@ const SLOW_AFTER_MS = 20000;
 
 // Without a provider, tracking is just running.
 const ProgressContext = createContext((label, run) => run(undefined));
-const JobContext = createContext({ job: null, cancel() {}, show() {}, dismiss() {}, setViewer() {} });
+const JobContext = createContext({ jobs: [], cancel() {}, show() {}, dismiss() {}, setViewer() {} });
 
 function newId() {
   return typeof crypto.randomUUID === "function"
@@ -38,57 +38,60 @@ export function clock(ms) {
 }
 
 export function ProgressProvider({ children }) {
-  const [job, setJob] = useState(null);
-  const shown = useRef(null);
+  // Every job running or kept, oldest first. They are independent: writing prompts
+  // while a render runs must not take the render's panel, poll or result away.
+  const [jobs, setJobs] = useState([]);
+  const live = useRef(new Set()); // ids still being followed; a dismissed one drops out
   const visible = useRef(null); // the stage on screen that renders its own job panel
   const viewer = useRef(null); // how the strip's "view" gets back to a stage
   const [, tick] = useState(0);
+
+  const change = useCallback((id, fn) =>
+    setJobs((all) => all.map((j) => (j.id === id ? fn(j) : j))), []);
 
   // opts.stage: which stage shows this job in full. opts.outcome(result): a
   // sentence when the finished job has something to flag, else nothing.
   const track = useCallback((label, run, opts = {}) => {
     const id = newId();
-    shown.current = id;
-    setJob({
+    live.current.add(id);
+    setJobs((all) => [...all, {
       id, label, stage: opts.stage || null, running: true, cancelling: false,
       phase: null, done: 0, total: null, items: [], elapsed_ms: 0, problem: null,
-    });
+    }]);
 
     let misses = 0;
     const flag = (stalled) =>
-      setJob((current) => (current && current.id === id && current.stalled !== stalled
-        ? { ...current, stalled } : current));
+      change(id, (j) => (j.stalled !== stalled ? { ...j, stalled } : j));
     const timer = setInterval(() => {
       api
         .progress(id)
         .then((data) => {
           misses = 0;
-          if (shown.current !== id || !data.label) return;
-          setJob((current) =>
-            current && current.id === id
-              ? { ...current, phase: data.phase, done: data.done, total: data.total,
-                  items: data.items, elapsed_ms: data.elapsed_ms, stalled: false }
-              : current
-          );
+          if (!live.current.has(id) || !data.label) return;
+          change(id, (j) => ({ ...j, phase: data.phase, done: data.done, total: data.total,
+            items: data.items, elapsed_ms: data.elapsed_ms, stalled: false }));
         })
         // One dropped poll is noise; a run of them means the server is gone and
         // the bar is frozen, which the title should say rather than imply progress.
         .catch(() => { if (++misses >= STALL_AFTER) flag(true); });
     }, POLL_MS);
 
+    const forget = () => {
+      live.current.delete(id);
+      setJobs((all) => all.filter((j) => j.id !== id));
+    };
     const settle = (result) => {
       clearInterval(timer);
-      if (shown.current !== id) return;
+      if (!live.current.has(id)) return;
       const problem = opts.outcome ? opts.outcome(result) : null;
       // If its stage is on screen the stage shows the outcome; the strip is for
       // someone who has gone elsewhere.
       if (problem && visible.current !== opts.stage) {
         // Kept, so a failure doesn't disappear with the bar. The stage clears it
         // once it is on screen (useJob), the strip's dismiss clears it anywhere.
-        setJob((current) => (current && current.id === id ? { ...current, running: false, problem } : current));
+        change(id, (j) => ({ ...j, running: false, problem }));
       } else {
-        shown.current = null;
-        setJob(null);
+        forget();
       }
     };
 
@@ -103,25 +106,33 @@ export function ProgressProvider({ children }) {
     return promise;
   }, []);
 
-  const latest = useRef(null);
-  latest.current = job;
-  const cancel = useCallback(() => {
-    const current = latest.current;
+  const latest = useRef([]);
+  latest.current = jobs;
+  // The job a control belongs to; with no id, the newest one still running.
+  const cancel = useCallback((id) => {
+    const all = latest.current;
+    const current = id
+      ? all.find((j) => j.id === id)
+      : [...all].reverse().find((j) => j.running);
     if (!current || !current.running) return;
     api.cancelJob(current.id).catch(() => {});
-    setJob((now) => (now && now.id === current.id ? { ...now, cancelling: true } : now));
+    change(current.id, (j) => ({ ...j, cancelling: true }));
   }, []);
 
-  const dismiss = useCallback(() => {
-    shown.current = null;
-    setJob(null);
+  const dismiss = useCallback((id) => {
+    live.current.delete(id);
+    setJobs((all) => all.filter((j) => j.id !== id));
   }, []);
 
   // A stage that draws its own panel says so, and the strip steps aside.
   const show = useCallback((stage) => {
     visible.current = stage;
     tick((n) => n + 1);
-    setJob((current) => (current && !current.running && current.stage === stage ? null : current));
+    setJobs((all) => {
+      const kept = all.filter((j) => j.running || j.stage !== stage);
+      for (const j of all) if (!kept.includes(j)) live.current.delete(j.id);
+      return kept.length === all.length ? all : kept;
+    });
     return () => {
       if (visible.current === stage) visible.current = null;
       tick((n) => n + 1);
@@ -129,13 +140,16 @@ export function ProgressProvider({ children }) {
   }, []);
 
   const setViewer = useCallback((fn) => { viewer.current = fn; }, []);
-  const view = job && job.stage && viewer.current ? () => viewer.current(job.stage) : null;
-  const strip = job && job.stage !== visible.current;
+  const strips = jobs.filter((j) => j.stage !== visible.current);
 
   return html`<${ProgressContext.Provider} value=${track}>
-    <${JobContext.Provider} value=${{ job, cancel, show, dismiss, setViewer }}>
+    <${JobContext.Provider} value=${{ jobs, cancel, show, dismiss, setViewer }}>
       ${children}
-      ${strip && html`<${Strip} job=${job} onView=${view} onDismiss=${dismiss} />`}
+      ${strips.length > 0 && html`<div class="jstrips">
+        ${strips.map((j) => html`<${Strip} key=${j.id} job=${j}
+          onView=${j.stage && viewer.current ? () => viewer.current(j.stage) : null}
+          onDismiss=${() => dismiss(j.id)} />`)}
+      </div>`}
     <//>
   <//>`;
 }
@@ -186,18 +200,20 @@ export function useProgress() {
   return useContext(ProgressContext);
 }
 
-// The running job if this stage started it, plus the controls. Calling it also
-// tells the provider this stage is on screen, so the strip steps aside.
+// The newest job this stage started, plus the controls. Calling it also tells
+// the provider this stage is on screen, so the strip steps aside.
 export function useJob(stage) {
-  const { job, cancel, show, dismiss, setViewer } = useContext(JobContext);
+  const { jobs, cancel, show, dismiss, setViewer } = useContext(JobContext);
   useEffect(() => show(stage), [stage]);
-  return { job: job && job.stage === stage ? job : null, cancel, dismiss, setViewer };
+  const job = [...jobs].reverse().find((j) => j.stage === stage) || null;
+  return { job, cancel: () => cancel(job && job.id), dismiss, setViewer };
 }
 
-// The running job whichever stage started it, for the activity rail's live card.
+// The newest running job whichever stage started it, for the activity rail's live card.
 export function useLiveJob() {
-  const { job, cancel } = useContext(JobContext);
-  return { job: job && job.running ? job : null, cancel };
+  const { jobs, cancel } = useContext(JobContext);
+  const job = [...jobs].reverse().find((j) => j.running) || null;
+  return { job, cancel: () => cancel(job && job.id) };
 }
 
 export function useViewer(fn) {
