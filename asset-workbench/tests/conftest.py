@@ -108,9 +108,16 @@ class FakeComfyClient:
         self.fail = set(fail)
         self.on_wait = on_wait
         self.queued = 0
+        self.uploads = []
+        self.graphs = []
+
+    def upload_image(self, data, filename):
+        self.uploads.append((filename, data))
+        return filename
 
     def queue(self, graph):
         self.queued += 1
+        self.graphs.append(graph)
         return f"job-{self.queued}"
 
     def await_prompt(self, prompt_id, on_progress=None, on_node=None):

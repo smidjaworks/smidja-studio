@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-from comfy_batch import auto_map, load_workflow, param_fields, run_batch
+from comfy_batch import auto_map, find_source_images, load_workflow, param_fields, run_batch
 from workbench_core.jsonstore import read_list, write_list
 
 from .marks import apply_marks, marks_of
@@ -126,6 +126,34 @@ class GenerateStage:
         """
         graph = load_workflow(workflow_path)
         return param_fields(graph, auto_map(graph), object_info)
+
+    def sources(self, workflow_path: Path) -> list[dict]:
+        """The ``LoadImage`` nodes of a workflow: each wants a source image."""
+        return find_source_images(load_workflow(workflow_path))
+
+    def use_sources(self, client, workflow_path: Path, chosen: dict | None,
+                    overrides: dict | None) -> dict | None:
+        """Upload the chosen gallery images and point their nodes at them.
+
+        ``chosen`` maps a ``LoadImage`` node id to a held image id. Every such node
+        in the workflow needs one (a render with the file the workflow was saved
+        with would only work by luck), and a node the workflow lacks is refused
+        rather than ignored. Returns ``overrides`` with the uploaded names added.
+        """
+        wanted = self.sources(workflow_path)
+        chosen = chosen or {}
+        unknown = sorted(set(chosen) - {w["node"] for w in wanted})
+        if unknown:
+            raise ValueError(f"the workflow has no source image node {', '.join(unknown)}")
+        missing = [w["label"] for w in wanted if w["node"] not in chosen]
+        if missing:
+            raise ValueError("choose a source image for " + ", ".join(missing))
+        merged = {node: dict(widgets) for node, widgets in (overrides or {}).items()}
+        for node, image_id in chosen.items():
+            file = Path(self.image(image_id)["file"])
+            name = client.upload_image(file.read_bytes(), f"asset-workbench-{image_id}{file.suffix}")
+            merged.setdefault(node, {})["image"] = name
+        return merged or None
 
     def queue(
         self,
