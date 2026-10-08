@@ -12,6 +12,8 @@ import { IconArrowRight, IconCheck, IconExpand } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
+import { ExportDialog } from "../shared/exportdialog.js";
+import { NO_SCOPE, ScopeBar, applyScope, isScoped } from "./gallery_scope.js";
 import { saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
 
@@ -23,7 +25,11 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const [kept, setKept] = useState(() => new Set());
   const [libraryCount, setLibraryCount] = useState(0);
   const [open, setOpen] = useState(null); // index into the shown renders
-  const renders = useMarked(images, setImages, api.generate.mark, showBanner);
+  // The renders the export dialog is open for, or null.
+  const [exporting, setExporting] = useState(null);
+  const [scope, setScope] = useState(NO_SCOPE);
+  const scoped = applyScope(images, scope, kept);
+  const renders = useMarked(scoped, setImages, api.generate.mark, showBanner);
 
   const loadLibraryCount = () =>
     api.library.list().then((d) => setLibraryCount(d.entries.length)).catch(() => {});
@@ -67,14 +73,26 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       })
       .catch((e) => showBanner(e, true));
 
+  const noun = (n) => `${n} image${n === 1 ? "" : "s"}`;
+  // Each way out reports through the banner and says whether it worked, so the
+  // dialog stays open (with the folder typed in it) when it did not.
   const exportZip = (chosen) =>
     api.generate
       .exportZip(chosen.map((img) => img.id))
       .then((blob) => {
         saveBlob(blob, "renders.zip");
-        showBanner(`exported ${chosen.length} image${chosen.length === 1 ? "" : "s"} as renders.zip`);
+        showBanner(`exported ${noun(chosen.length)} as renders.zip`);
+        return true;
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => { showBanner(e, true); return false; });
+  const exportFolder = (chosen, folder) =>
+    api.generate
+      .exportFolder(chosen.map((img) => img.id), folder)
+      .then((r) => {
+        showBanner(`copied ${noun(r.written)} to ${r.folder}` + (r.renamed ? ` · ${r.renamed} renumbered, the old ones kept` : ""));
+        return true;
+      })
+      .catch((e) => { showBanner(e, true); return false; });
 
   // The viewer steps through what the filter shows, so a starred-only view
   // opens onto starred images only.
@@ -97,12 +115,13 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       <div class="stage-body">
         ${images.length === 0
           ? html`<div class="muted">Nothing rendered yet. Generate some images first.</div>`
-          : html`<${Marks} marked=${renders} items=${images} searchable=${true}
-              onExport=${exportZip}
+          : html`<${ScopeBar} images=${images} kept=${kept} scope=${scope} onChange=${setScope} />
+            <${Marks} marked=${renders} items=${scoped} searchable=${true}
+              onExport=${setExporting}
               onBuild=${onBuilt ? (chosen) => setBuilding(chosen) : undefined} />
             ${renders.shown.length === 0
-              ? html`<${NoMatch} filter=${renders.filter} total=${images.length}
-                  onClear=${() => renders.setFilter(NO_FILTER)} />`
+              ? html`<${NoMatch} filter=${renders.filter} total=${images.length} narrowing=${isScoped(scope)}
+                  onClear=${() => { renders.setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`
               : html`<div class="gallery-grid">
               ${renders.shown.map(
                 (img) => html`<div class=${"gallery-tile" + (kept.has(img.id) ? " kept" : "") +
@@ -130,6 +149,9 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         <button type="button" class="rl-open" onClick=${onOpenLibrary}>
           open the library <${IconArrowRight} size=${11} /></button>
       </div>`}
+      ${exporting && html`<${ExportDialog} count=${exporting.length} onClose=${() => setExporting(null)}
+        onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)}
+        onBuild=${onBuilt ? () => { setBuilding(exporting); return true; } : undefined} />`}
       ${building && html`<${BuildSheet} images=${building} onClose=${() => setBuilding(null)}
         onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
       ${open !== null && lightboxItems.length > 0 && html`<${Lightbox}

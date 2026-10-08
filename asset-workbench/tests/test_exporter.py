@@ -60,3 +60,47 @@ def test_a_file_name_with_odd_characters_is_made_safe_for_the_zip(tmp_path):
     item = _image(tmp_path, "deer (final) ä.png")
 
     assert _open(export_zip([item], source="x")).namelist()[0] == "001_deer_final_.png"
+
+
+def test_a_folder_export_copies_the_images_and_writes_the_manifest_beside_them(tmp_path):
+    from asset_workbench.services.exporter import export_folder
+
+    items = [_image(tmp_path, "deer.png"), _image(tmp_path, "fox.png")]
+    target = tmp_path / "out" / "deer-set"
+
+    result = export_folder(items, target, source="forest")
+
+    assert result["written"] == 2 and result["renamed"] == 0 and result["manifest"] == "manifest.json"
+    assert sorted(p.name for p in target.iterdir()) == ["001_deer.png", "002_fox.png", "manifest.json"]
+    assert (target / "001_deer.png").read_bytes() == b"png:deer.png"
+    assert json.loads((target / "manifest.json").read_text())["count"] == 2
+
+
+def test_exporting_into_a_folder_twice_keeps_the_first_export_and_numbers_the_second(tmp_path):
+    from asset_workbench.services.exporter import export_folder
+
+    items = [_image(tmp_path, "deer.png")]
+    target = tmp_path / "out"
+    export_folder(items, target, source="forest")
+    (target / "001_deer.png").write_bytes(b"changed by hand")
+
+    second = export_folder(items, target, source="forest")
+
+    assert second["renamed"] == 1 and second["manifest"] == "manifest-2.json"
+    assert (target / "001_deer.png").read_bytes() == b"changed by hand"
+    assert (target / "001_deer-2.png").read_bytes() == b"png:deer.png"
+
+
+def test_a_folder_export_refuses_a_file_a_blank_path_and_nothing_to_copy(tmp_path):
+    from asset_workbench.services.exporter import export_folder
+
+    item = _image(tmp_path, "deer.png")
+    (tmp_path / "afile").write_text("x")
+
+    with pytest.raises(ValueError, match="is a file"):
+        export_folder([item], tmp_path / "afile", source="x")
+    with pytest.raises(ValueError, match="choose a folder"):
+        export_folder([item], "  ", source="x")
+    with pytest.raises(ValueError, match="none of those images"):
+        export_folder([{"file": str(tmp_path / "gone.png")}], tmp_path / "out", source="x")
+    assert not (tmp_path / "out").exists()

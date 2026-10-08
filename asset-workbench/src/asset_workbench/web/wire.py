@@ -33,6 +33,11 @@ class IdsBody(BaseModel):
     ids: list[str]
 
 
+class FolderExportBody(BaseModel):
+    ids: list[str]
+    folder: str
+
+
 def zip_response(body: bytes, filename: str) -> Response:
     """A zip the browser saves under ``filename`` instead of showing."""
     return Response(

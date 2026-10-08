@@ -167,10 +167,21 @@ characters, 12 per image), added in the viewer, where **s** stars and **t** jump
 the tag box. A bar above each grid filters by starred and by tags (picking several
 narrows to images that have all of them), and the checkbox on a tile selects it for
 a bulk star, tag or untag. The gallery's bar also has a search box: every word typed
-has to appear in an image's prompt, label, seed or tags. **Export N as zip** in the
-bulk bar (in the gallery and in the library) downloads the selected images, numbered
-so two runs' `prompt-000_0.png` do not collide, with a `manifest.json` giving each
-one's prompt, seed, star and tags; a file gone from disk is named under `skipped`
+has to appear in an image's prompt, label, seed or tags. Above the stars and tags, the gallery has a second bar: **all / kept / not kept**, a
+chip per **pipeline** (only when the renders came from more than one) and a **run**
+picker listing each run with its time, pipeline, image count and how many are kept.
+Pipelines are alternatives; kept, pipeline and run narrow each other, and **clear**
+resets them. The counts on those chips are the whole project's, not narrowed by the
+other filters.
+
+**Export N...** in the bulk bar (in the gallery and in the library) opens a dialog with
+three ways out. **Download a zip** gives the selected images numbered so two runs'
+`prompt-000_0.png` do not collide, with a `manifest.json` giving each one's prompt,
+seed, star and tags. **Copy to a folder** writes the same files and manifest into a
+folder you type or browse to (made if missing); a name already taken in it is kept and
+the new file gets a number (`001_deer-2.png`, `manifest-2.json`), so exporting twice
+loses nothing. **Send to the build half** (the gallery only) is the same hand-off as
+**build sprites**. In both outputs a file gone from disk is named under `skipped`
 rather than failing the rest. Marks are stored with the render in `renders/images.json`,
 travel into the library entry when you save, and can be changed there too. Library
 entries saved before this simply read as unmarked.

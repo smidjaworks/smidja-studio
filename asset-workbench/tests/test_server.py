@@ -437,3 +437,34 @@ def test_prompts_saved_to_the_library_can_be_listed_and_removed(workbench):
     status, _ = post_json(workbench.base, "/prompt-library/remove", {"id": entries[0]["id"]})
     assert status == 200
     assert len(get_json(workbench.base, "/prompt-library.json")["entries"]) == 2
+
+
+def test_exporting_renders_to_a_folder_writes_them_there(workbench, tmp_path):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    post_json(workbench.base, "/prompts/save", {})
+    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    ids = [rendered["images"][0]["id"], rendered["images"][1]["id"]]
+    target = tmp_path / "exported"
+
+    status, result = post_json(workbench.base, "/generate/export-folder", {"ids": ids, "folder": str(target)})
+
+    assert status == 200 and result["written"] == 2
+    assert (target / "manifest.json").is_file()
+    status, error = post_json(workbench.base, "/generate/export-folder", {"ids": ids, "folder": ""})
+    assert status == 400 and "choose a folder" in error["error"]
+    assert post_json(workbench.base, "/generate/export-folder", {"ids": ["nope"], "folder": str(target)})[0] == 404
+
+
+def test_exporting_library_entries_to_a_folder_writes_them_there(workbench, tmp_path):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    post_json(workbench.base, "/prompts/save", {})
+    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [rendered["images"][0]["id"]]})
+    post_json(workbench.base, "/gallery/save", {})
+    entry = get_json(workbench.base, "/library.json")["entries"][0]
+
+    status, result = post_json(
+        workbench.base, "/library/export-folder", {"ids": [entry["id"]], "folder": str(tmp_path / "lib-out")}
+    )
+
+    assert status == 200 and result["written"] == 1

@@ -11,13 +11,13 @@ from pydantic import BaseModel, Field
 
 from ...generate_stage import Busy
 from ...services.comfy_service import ComfyService
-from ...services.exporter import export_zip
+from ...services.exporter import export_folder, export_zip
 from ...services.progress import ProgressBoard
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
 from ..deps import get_comfy, get_progress_board, get_studio, get_thumb_cache, progress_id
 from ..imaging import image_response, thumb_response
-from ..wire import IdsBody, MarkBody, zip_response
+from ..wire import FolderExportBody, IdsBody, MarkBody, zip_response
 
 router = APIRouter()
 
@@ -204,6 +204,12 @@ def mark(body: MarkBody, studio: Studio = Depends(get_studio)) -> dict:
 def export(body: IdsBody, studio: Studio = Depends(get_studio)) -> Response:
     chosen = [studio.generate.image(image_id) for image_id in body.ids]
     return zip_response(export_zip(chosen, source=studio.folder.name), "renders.zip")
+
+
+@router.post("/generate/export-folder")
+def export_to_folder(body: FolderExportBody, studio: Studio = Depends(get_studio)) -> dict:
+    chosen = [studio.generate.image(image_id) for image_id in body.ids]
+    return export_folder(chosen, body.folder, source=studio.folder.name)
 
 
 @router.post("/generate/queue")
