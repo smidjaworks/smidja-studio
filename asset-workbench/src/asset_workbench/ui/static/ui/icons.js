@@ -200,6 +200,11 @@ export function IconStar({ size = 18, filled = false }) {
     <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>`;
 }
 
+// Lucide "bookmark".
+export function IconBookmark({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /><//>`;
+}
+
 // Lucide "library".
 export function IconLibrary({ size = 18 }) {
   return html`<${Icon} size=${size}>

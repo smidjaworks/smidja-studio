@@ -9,7 +9,8 @@ import { useJob, useProgress } from "../state/progress.js";
 import { PromptsJob, PromptsOutcome } from "../shared/jobpanel.js";
 import { useBanner } from "../ui/banner.js";
 import { NumberField, Select, TARGET_MODELS, TextField } from "../ui/components.js";
-import { IconCheck, IconCopy, IconPencil, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
+import { IconBookmark, IconCheck, IconCopy, IconPencil, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
+import { PromptLibrary } from "./prompt_library.js";
 import * as api from "../lib/api.js";
 
 // What generate does once a batch exists. "replace" is the only one that throws
@@ -40,6 +41,9 @@ export function PromptsStage({ onChanged, onContinue }) {
   const [incomplete, setIncomplete] = useState(null);
   const [mode, setMode] = useState("add");
   const [undo, setUndo] = useState(null);
+  // The saved prompts shared by every project, and whether their drawer is open.
+  const [saved, setSaved] = useState([]);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const writing = busy || !!job;
 
   useEffect(() => {
@@ -53,6 +57,10 @@ export function PromptsStage({ onChanged, onContinue }) {
       })
       .catch(() => {});
   }, []);
+
+  const loadSaved = () =>
+    api.promptLibrary.list().then((d) => setSaved(d.entries)).catch((e) => showBanner(e, true));
+  useEffect(() => { loadSaved(); }, []);
 
   // Dismiss the undo after a while; its rows are only worth keeping briefly.
   useEffect(() => {
@@ -160,6 +168,32 @@ export function PromptsStage({ onChanged, onContinue }) {
       .then((data) => { setRows(data.prompts); onChanged && onChanged(); })
       .catch((e) => showBanner(e, true));
 
+  const saveToLibrary = (chosen) =>
+    api.promptLibrary
+      .add(chosen.map(({ label, prompt }) => ({ label, prompt })))
+      .then((r) => {
+        const n = r.added.length;
+        showBanner(
+          `saved ${n} prompt${n === 1 ? "" : "s"} to the library` +
+            (r.already ? ` · ${r.already} already there` : "")
+        );
+        return loadSaved();
+      })
+      .catch((e) => showBanner(e, true));
+
+  // Rows are keyed by their index, and removing one leaves a gap, so a new one
+  // takes the next number above the highest rather than the row count.
+  const insertSaved = (entry) =>
+    setRows((rs) => [
+      ...rs,
+      { index: Math.max(-1, ...rs.map((r) => r.index)) + 1, label: entry.label || "From the library",
+        prompt: entry.prompt, axes: [], fresh: true },
+    ]);
+  const editing = rows.map((r, i) => (r.editing ? i : -1)).filter((i) => i >= 0);
+  const replaceSaved = (entry) => editing.length === 1 && editRow(editing[0], entry.prompt);
+  const removeSaved = (entry) =>
+    api.promptLibrary.remove(entry.id).then(loadSaved).catch((e) => showBanner(e, true));
+
   const save = () =>
     apply()
       .then(() => api.prompts.save())
@@ -167,9 +201,13 @@ export function PromptsStage({ onChanged, onContinue }) {
       .catch((e) => showBanner(e, true));
 
   return html`
-    <div class="stage">
+    <div class="stage prompts-stage">
       <div class="stage-head">
         <span class="stage-title">write variation prompts</span>
+        <span class="grow"></span>
+        <button type="button" class=${"btn tonal small" + (libraryOpen ? " on" : "")} aria-expanded=${libraryOpen}
+          onClick=${() => setLibraryOpen(!libraryOpen)}><${IconBookmark} size=${13} /> prompt library
+          <span class="pcount">${saved.length}</span></button>
       </div>
       <div class="stage-body">
         <label class="field"><span>anchor prompt (or a rough idea)</span>
@@ -234,6 +272,9 @@ export function PromptsStage({ onChanged, onContinue }) {
           html`<span class="pcount keep">${kept().length} keep</span>`}
           <span class="grow"></span>
           <div class="actions">
+            <button class="btn tonal" disabled=${kept().length === 0}
+              title="keep these prompts for other projects" onClick=${() => saveToLibrary(kept())}>
+              save ${kept().length < rows.length ? "kept " : ""}to library</button>
             <button class="btn tonal" onClick=${apply}>apply edits</button>
             <button class="btn filled" onClick=${save}>save prompts.json</button>
           </div>
@@ -286,6 +327,8 @@ export function PromptsStage({ onChanged, onContinue }) {
                     <${IconPencil} size=${15} /></button>
                   <button class="icon-btn" title="copy" onClick=${() => copyRow(row.prompt)}>
                     <${IconCopy} size=${15} /></button>
+                  <button class="icon-btn" title="save to the library" aria-label="save to the library"
+                    onClick=${() => saveToLibrary([row])}><${IconBookmark} size=${15} /></button>
                   <button class="icon-btn" title="rewrite this prompt" disabled=${writing}
                     onClick=${() => toggle(i, "regen")}><${IconRefresh} size=${15} /></button>
                   <button class=${"keep" + (row.culled ? " off" : "")} title="keep / cull"
@@ -298,6 +341,10 @@ export function PromptsStage({ onChanged, onContinue }) {
             )}
           </div>
         </div>`}
+
+      ${libraryOpen && html`<${PromptLibrary} entries=${saved} replaceable=${editing.length === 1}
+        onInsert=${insertSaved} onReplace=${replaceSaved} onRemove=${removeSaved}
+        onClose=${() => setLibraryOpen(false)} />`}
 
       ${undo && html`<div class="toast" role="status">
         <span>Replaced ${undo.rows.length} prompts with a new batch</span>

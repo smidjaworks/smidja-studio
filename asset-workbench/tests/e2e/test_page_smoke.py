@@ -707,3 +707,43 @@ def test_the_gallery_search_narrows_the_renders_and_the_selection_exports_as_a_z
         manifest = json.loads(archive.read("manifest.json"))
     assert manifest["count"] == 2 and all(i["tags"] == ["frost"] for i in manifest["images"])
     assert page.problems == []
+
+
+def test_prompts_can_be_saved_to_the_library_and_inserted_or_swapped_back_in(workbench, page):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+
+    page.goto(f"{workbench.base}/?stage=prompts")
+    rows = page.locator(".prow")
+    expect(rows).to_have_count(8)
+    first_text = rows.nth(0).locator(".ptext").inner_text()
+
+    rows.nth(0).get_by_label("save to the library").click()
+    expect(page.get_by_role("button", name=re.compile(r"^prompt library\s*1$"))).to_be_visible()
+    # Saving the whole batch skips the one already there and says so.
+    page.get_by_role("button", name="save to library").click()
+    expect(page.get_by_text("already there")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile(r"^prompt library\s*8$"))).to_be_visible()
+
+    page.get_by_role("button", name=re.compile(r"^prompt library")).click()
+    drawer = page.get_by_label("prompt library")
+    expect(drawer.locator(".plib-item")).to_have_count(8)
+    drawer.get_by_label("search saved prompts").fill(first_text.split()[0] + " zzz-nothing")
+    expect(drawer).to_contain_text("No saved prompt matches")
+    drawer.get_by_label("search saved prompts").fill("")
+
+    # Insert adds below the last prompt; replace needs one open for editing.
+    expect(drawer.get_by_role("button", name="replace").first).to_be_disabled()
+    drawer.get_by_role("button", name="insert").first.click()
+    expect(rows).to_have_count(9)
+
+    third_text = rows.nth(2).locator(".ptext").inner_text()
+    assert third_text != first_text
+    rows.nth(2).get_by_title("edit").click()
+    # The newest saved prompt is listed first, so the last one is the batch's first.
+    drawer.get_by_role("button", name="replace").last.click()
+    expect(rows.nth(2).locator(".ptext")).to_have_text(first_text)
+
+    drawer.get_by_role("button", name=re.compile("remove from the library")).first.click()
+    expect(drawer.locator(".plib-item")).to_have_count(7)
+    assert page.problems == []
+    assert len(get_json(workbench.base, "/prompt-library.json")["entries"]) == 7
