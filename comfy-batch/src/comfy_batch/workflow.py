@@ -175,6 +175,26 @@ def _trace_latent_size(graph: dict, link, depth: int = 0) -> str | None:
     return None
 
 
+def find_source_images(graph: dict) -> list[dict]:
+    """The ``LoadImage`` nodes of a workflow: where a source image goes in.
+
+    Each is ``{node, widget, label, value}``; ``value`` is the file name saved in
+    the workflow, which only renders if ComfyUI has that file in its input folder,
+    so a caller that has an image of its own uploads it and overrides the widget.
+    A node whose image is wired from elsewhere has nothing to set and is left out.
+    """
+    found = []
+    for node_id in sorted(graph, key=_id_key):
+        node = graph[node_id]
+        value = node.get("inputs", {}).get("image")
+        if node.get("class_type") != "LoadImage" or not isinstance(value, str):
+            continue
+        title = (node.get("_meta") or {}).get("title")
+        found.append({"node": node_id, "widget": "image",
+                      "label": title or f"source image {node_id}", "value": value})
+    return found
+
+
 def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
     """Detect the prompt/seed/size nodes, letting ``overrides`` pin any of them.
 

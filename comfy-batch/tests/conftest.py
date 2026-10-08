@@ -5,6 +5,7 @@ which is exactly the path these tests exercise."""
 
 import base64
 import json
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse
@@ -22,7 +23,7 @@ DEFAULT_OUTPUTS = {
 }
 
 
-def _make_handler(outputs: dict, node_errors: dict | None):
+def _make_handler(outputs: dict, node_errors: dict | None, uploads: list):
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, body: bytes, content_type: str) -> None:
             self.send_response(code)
@@ -33,7 +34,14 @@ def _make_handler(outputs: dict, node_errors: dict | None):
 
         def do_POST(self):  # noqa: N802
             length = int(self.headers.get("Content-Length", 0))
-            self.rfile.read(length)
+            raw = self.rfile.read(length)
+            if urlparse(self.path).path == "/upload/image":
+                # Echo the name the multipart part carried, as ComfyUI does.
+                name = re.search(rb'filename="([^"]+)"', raw).group(1).decode()
+                uploads.append({"name": name, "bytes": PNG_1x1 if PNG_1x1 in raw else raw})
+                self._send(200, json.dumps({"name": name, "subfolder": "", "type": "input"}).encode(),
+                           "application/json")
+                return
             if node_errors:
                 self._send(
                     200,
@@ -75,7 +83,7 @@ def comfy_server():
 
     def start(outputs: dict | None = None, node_errors: dict | None = None) -> str:
         handler = _make_handler(
-            outputs if outputs is not None else DEFAULT_OUTPUTS, node_errors
+            outputs if outputs is not None else DEFAULT_OUTPUTS, node_errors, start.uploads
         )
         server = HTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -83,6 +91,7 @@ def comfy_server():
         host, port = server.server_address
         return f"http://{host}:{port}"
 
+    start.uploads = []  # what /upload/image received, for a test to look at
     yield start
     for server in servers:
         server.shutdown()

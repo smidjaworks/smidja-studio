@@ -5,6 +5,7 @@ import pytest
 from comfy_batch.workflow import (
     NodeMap,
     auto_map,
+    find_source_images,
     inject,
     load_workflow,
     param_fields,
@@ -216,3 +217,39 @@ def test_load_workflow_rejects_a_ui_format_export(tmp_path):
     ui.write_text(json.dumps({"nodes": [], "links": []}), encoding="utf-8")
     with pytest.raises(ValueError, match="API-format"):
         load_workflow(ui)
+
+
+def img2img() -> dict:
+    graph = txt2img()
+    graph["10"] = {"class_type": "LoadImage", "inputs": {"image": "example.png", "upload": "image"},
+                   "_meta": {"title": "the character"}}
+    graph["11"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["10", 0], "vae": ["4", 2]}}
+    graph["3"]["inputs"]["latent_image"] = ["11", 0]
+    return graph
+
+
+def test_load_image_nodes_are_found_with_their_title_and_saved_file():
+    assert find_source_images(img2img()) == [
+        {"node": "10", "widget": "image", "label": "the character", "value": "example.png"}
+    ]
+
+
+def test_a_workflow_with_no_load_image_node_has_no_source_images():
+    assert find_source_images(txt2img()) == []
+
+
+def test_an_untitled_node_gets_a_label_from_its_id_and_a_wired_image_is_skipped():
+    graph = img2img()
+    del graph["10"]["_meta"]
+    graph["12"] = {"class_type": "LoadImage", "inputs": {"image": ["10", 0]}}
+
+    found = find_source_images(graph)
+
+    assert [f["label"] for f in found] == ["source image 10"]
+
+
+def test_the_source_image_widget_can_be_overridden_like_any_other_literal():
+    patch, skipped = resolve_overrides(img2img(), {"10": {"image": "mine.png"}})
+
+    assert patch == {"10": {"image": "mine.png"}} and skipped == []
+

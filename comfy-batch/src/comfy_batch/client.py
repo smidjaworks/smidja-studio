@@ -92,6 +92,45 @@ class ComfyClient:
             "/view", {"filename": filename, "subfolder": subfolder, "type": type}
         )
 
+    def upload_image(self, data: bytes, filename: str, *, overwrite: bool = True) -> str:
+        """Put an image in ComfyUI's input folder and return the name to give a
+        ``LoadImage`` node (with its subfolder when it landed in one).
+
+        ``overwrite`` replaces a file of the same name, so a re-render with the
+        same source does not pile up copies.
+        """
+        boundary = uuid.uuid4().hex
+        crlf = "\r\n"
+        head = (
+            f'--{boundary}{crlf}Content-Disposition: form-data; name="image"; '
+            f'filename="{filename}"{crlf}Content-Type: application/octet-stream{crlf}{crlf}'
+        )
+        body = head.encode("utf-8") + data
+        for name, value in (("type", "input"), ("overwrite", "true" if overwrite else "false")):
+            body += (
+                f'{crlf}--{boundary}{crlf}Content-Disposition: form-data; name="{name}"'
+                f"{crlf}{crlf}{value}"
+            ).encode("utf-8")
+        body += f"{crlf}--{boundary}--{crlf}".encode("utf-8")
+        request = urllib.request.Request(
+            self._url("/upload/image"),
+            data=body,
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        )
+        try:
+            with self._opener.open(request, timeout=self.timeout) as response:
+                payload = json.loads(response.read())
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")
+            raise ComfyError(f"ComfyUI rejected the image upload: {detail}") from None
+        except urllib.error.URLError as exc:
+            raise ComfyError(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
+        name = payload.get("name")
+        if not name:
+            raise ComfyError(f"ComfyUI answered the upload without a name: {payload}")
+        subfolder = payload.get("subfolder") or ""
+        return f"{subfolder}/{name}" if subfolder else name
+
     def object_info(self) -> dict:
         """Node class introspection, for validation and widget names."""
         return json.loads(self._get("/object_info"))

@@ -34,6 +34,30 @@ def test_fetch_image_downloads_the_bytes(comfy_server):
     assert client.fetch_image("ComfyUI_00001_.png", "", "output") == PNG_1x1
 
 
+def test_upload_image_sends_the_bytes_and_returns_the_name_comfyui_gave(comfy_server):
+    client = ComfyClient(comfy_server(), timeout=15)
+
+    name = client.upload_image(PNG_1x1, "source.png")
+
+    assert name == "source.png"
+    assert comfy_server.uploads[0]["name"] == "source.png"
+    assert comfy_server.uploads[0]["bytes"] == PNG_1x1
+
+
+def test_a_refused_upload_is_a_comfy_error(monkeypatch):
+    import io
+    import urllib.error
+
+    client = ComfyClient("http://127.0.0.1:1", timeout=1)
+
+    def refuse(*args, **kwargs):
+        raise urllib.error.HTTPError("u", 400, "bad", {}, io.BytesIO(b"no such file type"))
+
+    monkeypatch.setattr(client._opener, "open", refuse)
+    with pytest.raises(ComfyError, match="rejected the image upload"):
+        client.upload_image(b"x", "a.png")
+
+
 def test_a_job_that_finished_before_the_socket_opened_is_not_waited_for(monkeypatch):
     # The websocket opens after the prompt is queued; a cached job can be done by
     # then, and no "executing: null" message would ever arrive for it.
