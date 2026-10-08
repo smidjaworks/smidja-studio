@@ -14,6 +14,7 @@ import {
   Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked,
 } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";
+import { ExportDialog } from "../shared/exportdialog.js";
 import * as api from "../lib/api.js";
 
 const PAGE = 120;
@@ -110,6 +111,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   const [missingOnly, setMissingOnly] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState(null); // index into what is shown
+  const [exporting, setExporting] = useState(null); // the entries the export dialog is open for
 
   const load = () =>
     api.library.list().then((d) => setEntries(d.entries)).catch((e) => { setEntries([]); showBanner(e, true); });
@@ -145,14 +147,24 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   const remove = (id) =>
     api.library.remove(id).then(load).catch((e) => showBanner(e, true));
 
+  const noun = (n) => `${n} image${n === 1 ? "" : "s"}`;
   const exportZip = (chosen) =>
     api.library
       .exportZip(chosen.map((entry) => entry.id))
       .then((blob) => {
         saveBlob(blob, "library.zip");
-        showBanner(`exported ${chosen.length} image${chosen.length === 1 ? "" : "s"} as library.zip`);
+        showBanner(`exported ${noun(chosen.length)} as library.zip`);
+        return true;
       })
-      .catch((e) => showBanner(e, true));
+      .catch((e) => { showBanner(e, true); return false; });
+  const exportFolder = (chosen, folder) =>
+    api.library
+      .exportFolder(chosen.map((entry) => entry.id), folder)
+      .then((r) => {
+        showBanner(`copied ${noun(r.written)} to ${r.folder}` + (r.renamed ? ` · ${r.renamed} renumbered, the old ones kept` : ""));
+        return true;
+      })
+      .catch((e) => { showBanner(e, true); return false; });
 
   const shown = marked.shown;
   const visible = shown.slice(0, limit);
@@ -201,7 +213,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
               aria-pressed=${missingOnly} onClick=${() => setMissingOnly(!missingOnly)}>
               file missing <span class="mono">${missing}</span></button>`}
           </div>
-          <${Marks} marked=${marked} items=${narrowed} onExport=${exportZip} />
+          <${Marks} marked=${marked} items=${narrowed} onExport=${setExporting} />
           ${shown.length === 0
             ? html`<${NoMatch} filter=${marked.filter} total=${all.length} narrowing=${narrowing}
                 onClear=${clearAll} />`
@@ -237,6 +249,8 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     ${focused && html`<${LineageDrawer} entry=${focused} onClose=${() => setFocus(null)}
       onOpenSet=${onOpenSet} onOpenRenders=${onOpenRenders} />`}
     </div>
+    ${exporting && html`<${ExportDialog} count=${exporting.length} onClose=${() => setExporting(null)}
+      onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)} />`}
     ${open !== null && lightboxItems.length > 0 && html`<${Lightbox} items=${lightboxItems}
       index=${Math.min(open, lightboxItems.length - 1)} onIndex=${setOpen} onClose=${() => setOpen(null)}
       onMark=${(item, change) => marked.apply([item.id], change)}

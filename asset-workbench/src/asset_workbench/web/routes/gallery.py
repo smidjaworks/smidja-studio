@@ -7,14 +7,14 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from ...services.exporter import export_zip
+from ...services.exporter import export_folder, export_zip
 from ...services.gallery_service import GalleryService
 from ...services.saves import SaveFlow
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
 from ..deps import get_gallery, get_save_flow, get_studio, get_thumb_cache
 from ..imaging import image_response, thumb_response
-from ..wire import IdBody, IdsBody, MarkBody, zip_response
+from ..wire import FolderExportBody, IdBody, IdsBody, MarkBody, zip_response
 
 router = APIRouter()
 
@@ -77,13 +77,24 @@ def remove(body: IdBody, gallery: GalleryService = Depends(get_gallery)) -> dict
 
 @router.post("/library/export")
 def export_library(body: IdsBody, gallery: GalleryService = Depends(get_gallery)) -> Response:
+    return zip_response(export_zip(_entries(gallery, body.ids), source="library"), "library.zip")
+
+
+@router.post("/library/export-folder")
+def export_library_to_folder(
+    body: FolderExportBody, gallery: GalleryService = Depends(get_gallery)
+) -> dict:
+    return export_folder(_entries(gallery, body.ids), body.folder, source="library")
+
+
+def _entries(gallery: GalleryService, ids: list[str]) -> list[dict]:
     entries = []
-    for entry_id in body.ids:
+    for entry_id in ids:
         entry = gallery.entry(entry_id)
         if entry is None:
             raise KeyError(entry_id)
         entries.append(entry)
-    return zip_response(export_zip(entries, source="library"), "library.zip")
+    return entries
 
 
 @router.get("/library/thumb/{entry_id}")

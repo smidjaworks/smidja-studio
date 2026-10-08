@@ -98,6 +98,7 @@ export const generate = {
   imageUrl: (id) => `/generate/image/${id}`,
   mark: (ids, change) => postJson("/generate/mark", { ids, ...change }),
   exportZip: (ids) => postBlob("/generate/export", { ids }),
+  exportFolder: (ids, folder) => postJson("/generate/export-folder", { ids, folder }),
 };
 
 export const gallery = {
@@ -111,6 +112,7 @@ export const library = {
   remove: (id) => postJson("/library/remove", { id }),
   mark: (ids, change) => postJson("/library/mark", { ids, ...change }),
   exportZip: (ids) => postBlob("/library/export", { ids }),
+  exportFolder: (ids, folder) => postJson("/library/export-folder", { ids, folder }),
   thumbUrl: (id, w) => `/library/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/library/image/${id}`,
 };

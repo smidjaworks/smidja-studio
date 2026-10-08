@@ -699,8 +699,9 @@ def test_the_gallery_search_narrows_the_renders_and_the_selection_exports_as_a_z
     page.get_by_label("search prompts, tags and seeds").fill("frost")
     page.locator(".gallery-tile .sel-box").nth(0).click()
     page.locator(".gallery-tile .sel-box").nth(1).click()
+    page.get_by_role("button", name="export 2…").click()
     with page.expect_download() as download:
-        page.get_by_role("button", name="export 2 as zip").click()
+        page.get_by_role("button", name="download zip").click()
 
     assert download.value.suggested_filename == "renders.zip"
     with zipfile.ZipFile(download.value.path()) as archive:
@@ -747,3 +748,49 @@ def test_prompts_can_be_saved_to_the_library_and_inserted_or_swapped_back_in(wor
     expect(drawer.locator(".plib-item")).to_have_count(7)
     assert page.problems == []
     assert len(get_json(workbench.base, "/prompt-library.json")["entries"]) == 7
+
+
+def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_a_folder(workbench, page, tmp_path):
+    import json
+    import shutil
+
+    rendered(workbench)
+    other = tmp_path / "other.json"
+    shutil.copy(tmp_path / "workflows" / "flux.json", other)
+    assert post_json(workbench.base, "/generate/import", {"path": str(other), "scope": "global"})[0] == 200
+    assert post_json(workbench.base, "/generate/queue", {"workflow": "global:other.json"})[0] == 200
+
+    page.goto(f"{workbench.base}/?stage=gallery")
+    tiles = page.locator(".gallery-tile")
+    expect(tiles).to_have_count(16)
+
+    page.get_by_role("button", name=re.compile(r"^other\.json\s*8$")).click()
+    expect(tiles).to_have_count(8)
+    page.get_by_role("button", name="any run ▾").click()
+    expect(page.get_by_role("option")).to_have_count(3)  # any run, and the two runs
+    page.get_by_role("option").nth(1).click()
+    expect(tiles).to_have_count(8)
+    page.get_by_role("button", name="clear", exact=True).first.click()
+    expect(tiles).to_have_count(16)
+
+    tiles.nth(0).locator(".thumb").click()
+    tiles.nth(1).locator(".thumb").click()
+    page.get_by_role("button", name=re.compile(r"^kept\s*2$")).click()
+    expect(tiles).to_have_count(2)
+
+    tiles.nth(0).locator(".sel-box").click()
+    tiles.nth(1).locator(".sel-box").click()
+    target = tmp_path / "exported"
+    for expected in (["manifest.json"], ["manifest-2.json"]):
+        page.get_by_role("button", name="export 2…").click()
+        dialog = page.get_by_role("dialog")
+        dialog.get_by_role("radio", name=re.compile("Copy to a folder")).click()
+        dialog.get_by_label("folder").fill(str(target))
+        dialog.get_by_role("button", name="copy to folder").click()
+        expect(dialog).to_have_count(0)
+        assert all(name in [p.name for p in target.iterdir()] for name in expected)
+
+    names = sorted(p.name for p in target.iterdir())
+    assert len([n for n in names if n.endswith(".png")]) == 4 and "001_" + names[0][4:] != ""
+    assert json.loads((target / "manifest.json").read_text())["count"] == 2
+    assert page.problems == []

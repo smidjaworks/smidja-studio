@@ -184,7 +184,7 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick=${onClear}>clear selection</button>
       ${onExport && html`<button type="button" class="btn tonal small" onClick=${onExport}>
-        export ${count} as zip</button>`}
+        export ${count}…</button>`}
       ${onBuild && html`<button type="button" class="btn filled small bulk-build" onClick=${onBuild}>
         <${IconArrowRight} size=${12} /> build sprites</button>`}
     </div>
@@ -238,7 +238,7 @@ export function useMarked(list, setList, mark, showBanner) {
 
 // `onBuild`, when given, adds "build sprites" to the bulk bar and is called with
 // the selected items (the gallery passes it; the library's entries are not renders).
-// `onExport` does the same for "export as zip". `searchable` turns on the search box.
+// `onExport` does the same for "export" (the stage opens its export dialog). `searchable` turns on the search box.
 export function Marks({ marked, items, onBuild, onExport, searchable }) {
   return html`${items.length > 0 && html`<${FilterBar} items=${items} filter=${marked.filter}
       onChange=${marked.setFilter} shown=${marked.shown.length} searchable=${searchable} />`}

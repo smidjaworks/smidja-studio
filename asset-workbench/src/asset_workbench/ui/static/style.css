@@ -1130,6 +1130,25 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .lineage li .hint { font-size: 11px; line-height: 1.45; }
 @media (max-width: 900px) { .lib-drawer { width: 260px; } }
 
+/* Export dialog, and the review stage's kept / pipeline / run bar. */
+.exp-body { display: flex; flex-direction: column; gap: 12px; }
+.exp-ways { display: flex; flex-direction: column; gap: 8px; }
+.exp-way { text-align: left; font: inherit; color: var(--text-body); background: var(--bg-panel); cursor: pointer; min-height: 44px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; }
+.exp-way.on { border-color: var(--accent-brand); color: var(--text-primary); }
+.exp-way b { display: block; font-weight: 600; }
+.exp-dot { width: 16px; height: 16px; flex: none; margin-top: 3px; border-radius: 50%; border: 1.5px solid var(--border-input); box-sizing: border-box; }
+.exp-way.on .exp-dot { border: 5px solid var(--accent-brand); }
+.exp-folder { display: flex; flex-direction: column; gap: 6px; }
+.exp-browse { border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 8px; max-height: 220px; overflow-y: auto; }
+.scope { margin-bottom: 6px; }
+.runpick { position: relative; display: inline-block; }
+.runpop { position: absolute; z-index: 25; top: calc(100% + 6px); left: 0; min-width: 300px; background: var(--bg-bar);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: 0 8px 24px rgba(0, 0, 0, .45); overflow: hidden; }
+.runpop button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; font: inherit;
+  color: var(--text-body); background: transparent; border: 0; border-bottom: 1px solid var(--border-subtle); padding: 10px 14px; min-height: 44px; cursor: pointer; }
+.runpop button:hover, .runpop button.on { background: var(--bg-panel-hover); color: var(--text-primary); }
+
 /* The prompt library drawer: saved prompts to insert into the batch, over the stage's right edge. */
 .prompts-stage { position: relative; }
 .plib { position: absolute; top: 0; right: 0; bottom: 0; width: min(380px, 100%); z-index: 20;
