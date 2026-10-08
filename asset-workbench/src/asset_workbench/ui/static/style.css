@@ -382,7 +382,19 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .source-field { display: flex; flex-direction: column; gap: 8px; }
 .source-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .source-label { font-weight: 600; }
-.source-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 340px; overflow-y: auto; }
+.filmstrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+.filmstrip-side { display: flex; flex-direction: column; gap: 10px; }
+.filmstrip-side .picker-grid { max-height: 300px; overflow-y: auto; padding: 2px; }
+.source-hint { color: var(--text-secondary); font-size: 12px; }
+.source-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.source-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
+.source-row.pick { width: 100%; text-align: left; color: inherit; font: inherit; background: var(--bg-panel); cursor: pointer;
+  padding: 6px 8px; border: 1px solid transparent; border-radius: var(--radius-sm); min-height: 44px; }
+.source-row.pick:hover:not(:disabled) { background: var(--bg-panel-hover); }
+.source-row.pick.on { background: var(--bg-panel-hover); border-color: var(--accent-brand); }
+.source-state { font-size: 12px; white-space: nowrap; }
+.source-state.ok { color: var(--accent-ok); }
+.source-state.warn { color: var(--accent-warn); }
 .source-n { width: 22px; color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
 .source-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
 .source-row { display: flex; align-items: center; gap: 12px; }
