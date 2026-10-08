@@ -289,13 +289,15 @@ def retry(
             on_event=_track(job),
             should_stop=job.should_stop,
         )
-        studio.events.record(
-            "rendered",
-            count=len(result["run_image_ids"]),
-            seed=items[0]["seed"],
-            workflow=body.workflow,
-            image_ids=result["run_image_ids"],
-        )
+        # A retry that failed again (or was stopped) made nothing worth a row.
+        if result["run_image_ids"]:
+            studio.events.record(
+                "rendered",
+                count=len(result["run_image_ids"]),
+                seed=items[0]["seed"],
+                workflow=body.workflow,
+                image_ids=result["run_image_ids"],
+            )
         return result
     finally:
         job.done()
