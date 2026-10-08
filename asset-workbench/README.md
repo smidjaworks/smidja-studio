@@ -111,6 +111,14 @@ how the full flow goes.
    saving a second copy. The drawer shows tag chips to filter by (a prompt must carry
    every one picked), its search matches tags too, and the cross on a saved prompt's tag
    removes it.
+
+   The drawer's **styles** tab keeps the part of a prompt that stays the same, such as
+   "pixel art, front view, flat white background". **Save rules as style** stores the text
+   in "rules for the writer" under a name (a name already used is replaced, so naming it
+   again corrects it; styles are in `~/.asset-workbench/prompt_styles.json`). **Add to
+   rules** puts a style's line into the rules, so the prompts written next follow it, and
+   **append to all** adds it to the end of every prompt that is not culled; a prompt that
+   already says it is left alone, and a 30-second undo puts the batch back.
 4. **Generate** — take the pipeline's workflow and set the render knobs
    (size, seed strategy, images per prompt), and every prompt is queued through
    ComfyUI, the images arriving as they finish. The workbench finds the prompt,
@@ -320,8 +328,8 @@ Under each project folder: `prompts.json` (the saved batch), `renders/` (one
 its images and their parameters again), and `events.json` (the
 activity log behind the rail — prompts saved, batches rendered, images kept).
 Kept images are copied into the library folder and indexed in
-`~/.asset-workbench/library.json`; saved prompts are in
-`~/.asset-workbench/prompt_library.json`. Projects and settings live in
+`~/.asset-workbench/library.json`; saved prompts and styles are in
+`~/.asset-workbench/prompt_library.json` and `prompt_styles.json`. Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
 A collapsible **activity rail** on the right lists those recent events newest

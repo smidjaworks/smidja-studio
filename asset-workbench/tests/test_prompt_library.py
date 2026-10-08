@@ -121,3 +121,40 @@ def test_a_bad_tag_or_unknown_id_changes_nothing(library):
     with pytest.raises(ValueError, match="at most"):
         library.add([{"prompt": "a fox", "tags": ["x" * 40]}], project="forest")
     assert library.entries()[0]["tags"] == ["enemy"] and len(library.entries()) == 1
+
+
+def test_a_saved_style_is_listed_newest_first_and_survives_a_new_instance(library, tmp_path):
+    library.save_style("Pixel, front", "pixel art, front view", project="forest")
+    library.save_style("Pixel, side", "pixel art, side view", project="forest")
+
+    assert [s["name"] for s in PromptLibrary(tmp_path / "prompt_library.json").styles()] == ["Pixel, side", "Pixel, front"]
+
+
+def test_saving_a_style_under_a_name_already_used_replaces_its_line(library):
+    library.save_style("Pixel, front", "pixel art", project="forest")
+
+    result = library.save_style("  pixel,   FRONT ", "pixel art, front view", project="other")
+
+    assert result["replaced"] is True
+    [style] = library.styles()
+    assert style["line"] == "pixel art, front view" and style["name"] == "pixel, FRONT"
+
+
+def test_a_style_needs_a_name_and_some_text_and_is_not_unbounded(library):
+    with pytest.raises(ValueError, match="name"):
+        library.save_style("  ", "pixel art", project="forest")
+    with pytest.raises(ValueError, match="rules are empty"):
+        library.save_style("Pixel", "   ", project="forest")
+    with pytest.raises(ValueError, match="at most"):
+        library.save_style("n" * 61, "pixel art", project="forest")
+    assert library.styles() == []
+
+
+def test_a_removed_style_is_gone_and_styles_do_not_mix_with_prompts(library):
+    [entry] = library.add([{"prompt": "a deer"}], project="forest")["added"]
+    style = library.save_style("Pixel", "pixel art", project="forest")["style"]
+
+    library.remove_style(style["id"])
+
+    assert library.styles() == [] and [e["prompt"] for e in library.entries()] == ["a deer"]
+    library.remove(entry["id"])

@@ -1165,6 +1165,10 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .plib-text { font-size: 12.5px; line-height: 1.45; color: var(--text-body); overflow-wrap: anywhere; }
 .plib-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .plib-foot { font-size: 11.5px; }
+.plib-tabs { display: flex; gap: 6px; }
+.plib-name { color: var(--text-primary); }
+.plib-save { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed var(--border-strong); padding-top: 10px; }
+.plib-save .select.text { flex: 1; min-width: 0; }
 .btn.on { border-color: var(--accent-brand); }
 
 /* Build events in the activity rail take the build half's blue. */

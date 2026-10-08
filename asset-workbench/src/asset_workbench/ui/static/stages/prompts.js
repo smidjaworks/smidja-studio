@@ -11,7 +11,7 @@ import { useBanner } from "../ui/banner.js";
 import { NumberField, Select, TARGET_MODELS, TextField } from "../ui/components.js";
 import { IconBookmark, IconCheck, IconCopy, IconPencil, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
 import { TagEditor } from "../shared/marks.js";
-import { PromptLibrary } from "./prompt_library.js";
+import { PromptLibrary, withStyle } from "./prompt_library.js";
 import * as api from "../lib/api.js";
 
 // What generate does once a batch exists. "replace" is the only one that throws
@@ -46,6 +46,7 @@ export function PromptsStage({ onChanged, onContinue }) {
   const [undo, setUndo] = useState(null);
   // The saved prompts shared by every project, and whether their drawer is open.
   const [saved, setSaved] = useState([]);
+  const [styles, setStyles] = useState([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const writing = busy || !!job;
 
@@ -63,7 +64,9 @@ export function PromptsStage({ onChanged, onContinue }) {
 
   const loadSaved = () =>
     api.promptLibrary.list().then((d) => setSaved(d.entries)).catch((e) => showBanner(e, true));
-  useEffect(() => { loadSaved(); }, []);
+  const loadStyles = () =>
+    api.promptLibrary.styles().then((d) => setStyles(d.styles)).catch((e) => showBanner(e, true));
+  useEffect(() => { loadSaved(); loadStyles(); }, []);
 
   // Dismiss the undo after a while; its rows are only worth keeping briefly.
   useEffect(() => {
@@ -118,7 +121,9 @@ export function PromptsStage({ onChanged, onContinue }) {
     if (effective === "replace") {
       const previous = rows;
       write({ asked: Number(count), place: mark, label: "writing prompts",
-        after: () => previous.length && setUndo({ rows: previous }) });
+        after: () => previous.length && setUndo({
+          rows: previous, sync: true, message: `Replaced ${previous.length} prompts with a new batch`,
+        }) });
     } else if (effective === "refill") {
       write({ asked: culledCount, keep: true, label: "refilling culled prompts",
         place: (written, rs) => [...rs.filter((r) => !r.culled), ...mark(written)] });
@@ -147,7 +152,8 @@ export function PromptsStage({ onChanged, onContinue }) {
     const { rows: previous } = undo;
     setUndo(null);
     setRows(previous);
-    api.prompts.edit(previous.map(plain)).catch((e) => showBanner(e, true));
+    // A replace changed the batch on the server; a style only changed this page's rows.
+    if (undo.sync) api.prompts.edit(previous.map(plain)).catch((e) => showBanner(e, true));
   };
 
   const editRow = (index, prompt, extra) =>
@@ -205,6 +211,32 @@ export function PromptsStage({ onChanged, onContinue }) {
     api.promptLibrary.tag(entry.id, { remove_tags: [tag] }).then(loadSaved).catch((e) => showBanner(e, true));
   // Tags offered when typing one: those in the library and those on this batch.
   const knownTags = [...new Set([...saved.flatMap((e) => e.tags || []), ...rows.flatMap(tagsOf)])];
+  const saveStyle = (name) =>
+    api.promptLibrary
+      .saveStyle(name, rules)
+      .then((r) => {
+        showBanner(r.replaced ? `replaced the style “${r.style.name}”` : `saved the style “${r.style.name}”`);
+        return loadStyles().then(() => true);
+      })
+      .catch((e) => { showBanner(e, true); return false; });
+  const addToRules = (style) => {
+    setRules((now) => (now.includes(style.line) ? now : now.trim() ? `${now.trimEnd()}\n${style.line}` : style.line));
+    showBanner(`added “${style.name}” to the rules; the next prompts written follow it`);
+  };
+  // Every prompt not culled gets the style's line after it; one that already says it is left alone.
+  const appendToAll = (style) => {
+    const previous = rows;
+    const next = rows.map((r) => (r.culled ? r : { ...r, prompt: withStyle(r.prompt, style.line) }));
+    const changed = next.filter((r, i) => r.prompt !== previous[i].prompt).length;
+    if (changed === 0) {
+      showBanner(`every prompt already says “${style.line}”`);
+      return;
+    }
+    setRows(next);
+    setUndo({ rows: previous, sync: false, message: `Added “${style.name}” to ${changed} prompt${changed === 1 ? "" : "s"}` });
+  };
+  const removeStyle = (style) =>
+    api.promptLibrary.removeStyle(style.id).then(loadStyles).catch((e) => showBanner(e, true));
   const removeSaved = (entry) =>
     api.promptLibrary.remove(entry.id).then(loadSaved).catch((e) => showBanner(e, true));
 
@@ -221,7 +253,7 @@ export function PromptsStage({ onChanged, onContinue }) {
         <span class="grow"></span>
         <button type="button" class=${"btn tonal small" + (libraryOpen ? " on" : "")} aria-expanded=${libraryOpen}
           onClick=${() => setLibraryOpen(!libraryOpen)}><${IconBookmark} size=${13} /> prompt library
-          <span class="pcount">${saved.length}</span></button>
+          <span class="pcount">${saved.length + styles.length}</span></button>
       </div>
       <div class="stage-body">
         <label class="field"><span>anchor prompt (or a rough idea)</span>
@@ -361,12 +393,14 @@ export function PromptsStage({ onChanged, onContinue }) {
           </div>
         </div>`}
 
-      ${libraryOpen && html`<${PromptLibrary} entries=${saved} replaceable=${editing.length === 1}
+      ${libraryOpen && html`<${PromptLibrary} entries=${saved} styles=${styles} rules=${rules}
+        hasPrompts=${rows.some((r) => !r.culled)} replaceable=${editing.length === 1}
+        onSaveStyle=${saveStyle} onAddToRules=${addToRules} onAppendToAll=${appendToAll} onRemoveStyle=${removeStyle}
         onInsert=${insertSaved} onReplace=${replaceSaved} onRemove=${removeSaved} onUntag=${untagSaved}
         onClose=${() => setLibraryOpen(false)} />`}
 
       ${undo && html`<div class="toast" role="status">
-        <span>Replaced ${undo.rows.length} prompts with a new batch</span>
+        <span>${undo.message}</span>
         <button class="btn filled small" onClick=${undoReplace}>undo</button>
         <span class="hint">stays for 30 s</span>
       </div>`}
