@@ -83,7 +83,13 @@ class Registry:
             if entry is None:
                 raise KeyError(entry_id)
             if entry_id not in self._open:
-                self._open[entry_id] = Studio(
+                # One studio per folder: a second would have its own render lock and
+                # index, and the two would overwrite each other's images.json.
+                folder = Path(entry["path"]).resolve()
+                twin = next(
+                    (s for s in self._open.values() if Path(s.folder).resolve() == folder), None
+                )
+                self._open[entry_id] = twin or Studio(
                     Path(entry["path"]), entry.get("output_root"), entry.get("frames")
                 )
             projects.touch(entry)

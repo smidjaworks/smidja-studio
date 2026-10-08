@@ -179,3 +179,9 @@ def test_importing_into_a_taken_name_is_refused_and_add_skips_files_already_held
 def test_importing_nothing_is_refused(tmp_path):
     with pytest.raises(ValueError, match="no images"):
         frameset.import_set(tmp_path / "p", [], "walk", source={"kind": "folder", "path": "x"})
+
+
+@pytest.mark.parametrize("name", ["deer.building", "deer.replaced", "deer.extracting", "deer.", "NUL", "com1.x"])
+def test_a_name_that_collides_with_a_staging_folder_or_a_device_is_refused(tmp_path, renders, name):
+    with pytest.raises(ValueError, match="set name"):
+        frameset.build_set(tmp_path, renders, name)

@@ -7,7 +7,7 @@ from pathlib import Path
 from comfy_batch.client import ComfyError
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ...generate_stage import Busy
 from ...services.comfy_service import ComfyService
@@ -27,7 +27,7 @@ class QueueBody(BaseModel):
     seed: int = 0
     seed_strategy: str = "increment"
     seed_scope: str = "image"
-    images_per_prompt: int = 1
+    images_per_prompt: int = Field(1, le=64)
     node_map: dict[str, str] | None = None
     # Render-knob overrides as {node_id: {widget: value}}, from the "edit
     # optional parameters" panel; left off when the panel is closed.
@@ -167,7 +167,10 @@ def params(
 @router.get("/generate/images.json")
 def images(studio: Studio = Depends(get_studio)) -> dict:
     # `rendering` lets a page that was reloaded mid-render see it is still going.
-    return {**studio.generate.payload(), "rendering": studio.generate.running}
+    # Read the flag first: a render that ends in between then shows up as one more
+    # poll, never as "not rendering" beside an image list from before it finished.
+    rendering = studio.generate.running
+    return {**studio.generate.payload(), "rendering": rendering}
 
 
 @router.post("/generate/mark")
@@ -212,7 +215,6 @@ def queue(
     on_event = _track(job)
 
     try:
-        before = studio.generate.count
         result = studio.generate.queue(
             client,
             workflow_path=workflow_path,
@@ -230,7 +232,7 @@ def queue(
         )
         studio.events.record(
             "rendered",
-            count=result["count"] - before,
+            count=len(result["run_image_ids"]),  # the image total is capped, a run is not
             seed=body.seed,
             workflow=body.workflow,
             image_ids=result["run_image_ids"],

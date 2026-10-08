@@ -82,7 +82,11 @@ def main(argv: list[str] | None = None) -> int:
     saved = settings.load(settings.default_path())
     studio = None
     if args.input is not None:
-        studio = Studio(args.input)
+        try:
+            studio = Studio(args.input.resolve())
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            print(f"error: could not open {args.input}: {exc}", file=sys.stderr)
+            return 1
 
     open_browser = (
         not args.no_browser if args.no_browser is not None else saved["open_browser"]
@@ -95,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
             start_stage=args.stage,
             on_save=_report,
         )
-    except OSError as exc:
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     return 0
