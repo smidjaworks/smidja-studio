@@ -123,6 +123,9 @@ export const promptLibrary = {
   add: (prompts) => postJson("/prompt-library/add", { prompts }),
   tag: (id, change) => postJson("/prompt-library/tag", { id, ...change }),
   remove: (id) => postJson("/prompt-library/remove", { id }),
+  styles: () => getJson("/prompt-styles.json"),
+  saveStyle: (name, line) => postJson("/prompt-styles/save", { name, line }),
+  removeStyle: (id) => postJson("/prompt-styles/remove", { id }),
 };
 
 export const settings = {

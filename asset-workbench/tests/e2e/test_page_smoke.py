@@ -819,3 +819,40 @@ def test_a_prompt_can_be_tagged_and_the_tag_travels_into_the_library_where_it_fi
     expect(drawer.get_by_text("No saved prompt matches those tags")).to_be_visible()
     assert page.problems == []
     assert get_json(workbench.base, "/prompt-library.json")["entries"][0]["tags"] == []
+
+
+def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_prompt_with_undo(workbench, page):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+
+    page.goto(f"{workbench.base}/?stage=prompts")
+    rules = page.get_by_label("rules for the writer (optional)")
+    rules.fill("flat white background")
+    page.get_by_role("button", name=re.compile(r"^prompt library")).click()
+    drawer = page.get_by_label("prompt library")
+    drawer.get_by_role("tab", name=re.compile(r"^styles")).click()
+
+    drawer.get_by_label("style name").fill("Flat bg")
+    drawer.get_by_role("button", name="save rules as style").click()
+    expect(drawer.locator(".plib-item")).to_have_count(1)
+    assert get_json(workbench.base, "/prompt-styles.json")["styles"][0]["line"] == "flat white background"
+
+    before = page.locator(".prow .ptext").all_inner_texts()
+    drawer.get_by_role("button", name="append to all").click()
+    expect(page.get_by_role("status")).to_contain_text("Added “Flat bg” to 8 prompts")
+    after = page.locator(".prow .ptext").all_inner_texts()
+    assert all(a == b.rstrip(" .,;") + ", flat white background" for a, b in zip(after, before))
+
+    # A second press changes nothing, so it says so rather than stacking the line twice.
+    drawer.get_by_role("button", name="append to all").click()
+    assert page.locator(".prow .ptext").all_inner_texts() == after
+
+    page.get_by_role("status").get_by_role("button", name="undo").click()
+    assert page.locator(".prow .ptext").all_inner_texts() == before
+
+    rules.fill("keep it short")
+    drawer.get_by_role("button", name="add to rules").click()
+    expect(rules).to_have_value("keep it short\nflat white background")
+
+    drawer.get_by_role("button", name="remove the style Flat bg").click()
+    expect(drawer.locator(".plib-item")).to_have_count(0)
+    assert page.problems == []

@@ -483,3 +483,19 @@ def test_a_saved_prompts_tags_can_be_added_and_removed_over_http(workbench):
     assert status == 200 and tagged["tags"] == ["prop"]
     assert post_json(workbench.base, "/prompt-library/tag", {"id": "nope", "add_tags": ["x"]})[0] == 404
     assert post_json(workbench.base, "/prompt-library/tag", {"id": entry["id"], "add_tags": ["x" * 40]})[0] == 400
+
+
+def test_styles_are_saved_listed_replaced_and_removed_over_http(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+
+    status, saved = post_json(workbench.base, "/prompt-styles/save", {"name": "Pixel", "line": "pixel art"})
+    assert status == 200 and saved["replaced"] is False
+    again = post_json(workbench.base, "/prompt-styles/save", {"name": "pixel", "line": "pixel art, front"})[1]
+    assert again["replaced"] is True
+
+    listed = get_json(workbench.base, "/prompt-styles.json")["styles"]
+    assert [s["line"] for s in listed] == ["pixel art, front"]
+    assert post_json(workbench.base, "/prompt-styles/save", {"name": "", "line": "x"})[0] == 400
+
+    assert post_json(workbench.base, "/prompt-styles/remove", {"id": listed[0]["id"]})[0] == 200
+    assert get_json(workbench.base, "/prompt-styles.json")["styles"] == []

@@ -19,6 +19,11 @@ class SaveBody(BaseModel):
     prompts: list[dict]
 
 
+class StyleBody(BaseModel):
+    name: str
+    line: str
+
+
 class TagBody(BaseModel):
     id: str
     add_tags: list[str] | None = None
@@ -45,6 +50,28 @@ def add(
 @router.post("/prompt-library/tag")
 def tag(body: TagBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
     return library.tag(body.id, add=body.add_tags, remove=body.remove_tags)
+
+
+@router.get("/prompt-styles.json")
+def styles(library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    return {"styles": library.styles()}
+
+
+@router.post("/prompt-styles/save")
+def save_style(
+    body: StyleBody,
+    studio: Studio = Depends(get_studio),
+    registry: Registry = Depends(get_registry),
+    library: PromptLibrary = Depends(get_prompt_library),
+) -> dict:
+    _, label = registry.project_identity(studio.folder.name)
+    return library.save_style(body.name, body.line, project=label)
+
+
+@router.post("/prompt-styles/remove")
+def remove_style(body: IdBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    library.remove_style(body.id)
+    return {"ok": True}
 
 
 @router.post("/prompt-library/remove")

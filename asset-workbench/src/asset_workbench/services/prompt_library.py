@@ -17,6 +17,7 @@ from workbench_core.jsonstore import read_list, write_list
 from ..marks import clean_tags
 
 MAX_PROMPT_LENGTH = 4000
+MAX_STYLE_NAME = 60
 
 
 def _same(text: str) -> str:
@@ -37,6 +38,8 @@ class PromptLibrary:
 
     def __init__(self, path: Path) -> None:
         self._path = path
+        # Styles are the part of a prompt that stays the same; they sit beside the prompts.
+        self._styles_path = path.with_name("prompt_styles.json")
         self._lock = threading.Lock()  # add and remove both read, edit, then write
 
     def entries(self) -> list[dict]:
@@ -107,6 +110,52 @@ class PromptLibrary:
                     write_list(self._path, current)
                     return {**e, "tags": e["tags"]}
         raise KeyError(entry_id)
+
+    def styles(self) -> list[dict]:
+        """The saved styles, newest first."""
+        return [
+            e for e in read_list(self._styles_path)
+            if isinstance(e, dict) and isinstance(e.get("id"), str)
+            and isinstance(e.get("name"), str) and isinstance(e.get("line"), str)
+        ][::-1]
+
+    def save_style(self, name: str, line: str, *, project: str) -> dict:
+        """Save a style under a name; saving under a name already used replaces its line.
+
+        A style is the rules text a person keeps typing ("pixel art, front view, flat
+        white background"), so naming it again means they are correcting it.
+        """
+        name = " ".join(str(name).split())
+        line = str(line).strip()
+        if not name:
+            raise ValueError("give the style a name")
+        if len(name) > MAX_STYLE_NAME:
+            raise ValueError(f"a style name can be at most {MAX_STYLE_NAME} characters")
+        if not line:
+            raise ValueError("there is nothing to save: the rules are empty")
+        if len(line) > MAX_PROMPT_LENGTH:
+            raise ValueError(f"a style can be at most {MAX_PROMPT_LENGTH} characters")
+        with self._lock:
+            current = read_list(self._styles_path)
+            for e in current:
+                if isinstance(e, dict) and str(e.get("name", "")).casefold() == name.casefold():
+                    e["line"], e["name"] = line, name
+                    write_list(self._styles_path, current)
+                    return {"style": e, "replaced": True}
+            entry = {
+                "id": uuid.uuid4().hex[:8], "name": name, "line": line, "project": project,
+                "created": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
+            }
+            write_list(self._styles_path, [*current, entry])
+        return {"style": entry, "replaced": False}
+
+    def remove_style(self, style_id: str) -> None:
+        with self._lock:
+            current = read_list(self._styles_path)
+            write_list(
+                self._styles_path,
+                [e for e in current if not (isinstance(e, dict) and e.get("id") == style_id)],
+            )
 
     def remove(self, entry_id: str) -> None:
         with self._lock:
