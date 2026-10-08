@@ -108,6 +108,11 @@ class GenerateStage:
     def running(self) -> bool:
         return self._rendering.locked()
 
+    @property
+    def failed_count(self) -> int:
+        """Images of the last run that failed and have not been retried into existence."""
+        return len((self._last_run or {}).get("failed", []))
+
     def snapshot(self) -> list[dict]:
         """The images held so far, as a list safe to iterate while a render runs."""
         with self._lock:

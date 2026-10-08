@@ -92,7 +92,7 @@ def test_with_no_frame_set_the_build_steps_open_a_start_page(workbench, page):
         expect(page.get_by_role("button", name=door)).to_be_visible()
     # No build step is locked: the build half can be entered with nothing made first.
     for step in ("pick", "edit", "pack", "animate"):
-        expect(page.locator(".step", has_text=re.compile(rf"{step}$"))).to_be_enabled()
+        expect(page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(rf"^{step}$")))).to_be_enabled()
     assert page.problems == []
 
 
@@ -120,7 +120,7 @@ def test_a_person_can_select_renders_build_a_set_and_land_on_pick(workbench, pag
     expect(page.get_by_text("pick candidates")).to_be_visible()
     expect(page.locator(".setbar-select")).to_have_value("deer-walk")
     expect(page.locator(f".build-scope {PICK_THUMBS}")).to_have_count(3)
-    expect(page.locator(".step.on")).to_have_text(re.compile(r"pick$"))
+    expect(page.locator(".step.on .step-name")).to_have_text("pick")
     assert page.problems == []
     assert [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]] == ["deer-walk"]
 
@@ -401,19 +401,19 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
     assert render_reached.wait(10)
 
     # Off to the prompts step, and write more while the render is held mid-way.
-    page.locator(".step", has_text=re.compile(r"prompts$")).click()
+    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^prompts$"))).click()
     page.get_by_role("button", name=re.compile(r"add \d+ prompts")).click()
     assert prompts_reached.wait(10)
 
     # Both jobs are live and neither is on screen, so each has its own strip.
-    page.locator(".step", has_text=re.compile(r"pipeline$")).click()
+    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^pipeline$"))).click()
     expect(page.locator(".jstrips .jstrip")).to_have_count(2)
 
     release_prompts.set()
     expect(page.locator(".jstrips .jstrip")).to_have_count(1)  # the prompts finished; the render goes on
     release_render.set()
     expect(page.locator(".jstrips .jstrip")).to_have_count(0)
-    page.locator(".step", has_text=re.compile(r"generate$")).click()
+    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^generate$"))).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     expect(page.locator(".rbox img")).to_have_count(8)
     assert page.problems == []
@@ -626,5 +626,30 @@ def test_the_filmstrip_helpers_fill_the_rest_cycle_the_gallery_and_clear(workben
 
     page.get_by_role("button", name="cycle through the gallery").click()
     expect(states.filter(has_text="chosen")).to_have_count(8)
+    assert page.problems == []
+
+
+def test_each_step_says_what_it_holds_and_a_failed_render_marks_generate(workbench, page):
+    from conftest import FakeComfyClient
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/prompts/save", {})
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+
+    page.goto(f"{workbench.base}/?stage=generate")
+    note = lambda name: page.locator(".step").filter(
+        has=page.locator(".step-name", has_text=re.compile(f"^{name}$"))).locator(".step-note")
+    expect(note("pipeline")).to_have_text("flux")
+    expect(note("prompts")).to_have_text("8 prompts")
+    expect(note("generate")).to_have_text("1 failed, retry")
+    expect(page.locator(".step.attention .step-name")).to_have_text("generate")
+    expect(note("pick")).to_have_text("needs frames")
+
+    workbench.fakes.comfy = lambda: FakeComfyClient()
+    page.get_by_role("button", name="render the failed one again").click()
+    expect(note("generate")).to_have_text("8 images")
+    expect(page.locator(".step.attention")).to_have_count(0)
     assert page.problems == []
 

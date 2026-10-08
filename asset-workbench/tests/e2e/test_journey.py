@@ -45,7 +45,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         # Pick: all three frames are there; carry on to pack through the stepper.
         expect(page.locator(".setbar-select")).to_have_value("walk")
         expect(page.locator('.build-scope img[src*="/build/pick/thumb/"]')).to_have_count(3)
-        page.locator(".step", has_text=re.compile(r"pack$")).click()
+        page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^pack$"))).click()
 
         # Pack and save the sheet.
         expect(page.get_by_text("pack sheet").first).to_be_visible()

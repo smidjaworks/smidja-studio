@@ -113,14 +113,17 @@ many images there are. Jobs run side by side: writing more prompts mid-render
 leaves the render's progress and result alone.
 A workflow that starts from a picture (an img2img graph with a `LoadImage` node) shows a
 **source image** field on this step, one per such node, and it goes both ways: **same for
-every prompt** (one image, the default) or **one per prompt** (a list of the prompts, each with
-a filmstrip: a row per prompt with the gallery beside it, where a click on a gallery image puts it
+every prompt** (one image, the default) or **one per prompt** (a
+filmstrip: a row per prompt with the gallery beside it, where a click on a gallery image puts it
 on the selected row and the selection moves to the next empty one, with **fill the rest with this
 one**, **cycle through the gallery** and **clear all**; switching to it starts every empty prompt
 with the single choice, and switching back keeps what was chosen). Images come from the project's gallery, so render
 (or import) one first. They are uploaded to ComfyUI when the render starts (an image used
 twice goes up once), each node is pointed at the copy for its prompt, **render N images**
 stays off until every prompt has one, and a retry uses the image chosen for its own prompt.
+Under the stepper each step carries a one-line summary (the pipeline's name, "8 prompts", "14 images",
+"3 kept", the frame count), and a step that needs a look is marked: after a run with failed images the
+generate step turns amber and reads "1 failed, retry" until they are retried.
 The step is two cards, **what** (the pipeline and any source images) and **how** (size, images
 per prompt, seeds, optional parameters), over a bar pinned to the bottom. The bar says what a
 click costs, for example "8 prompts × 2 images = 16 renders", with a time guess from how long the

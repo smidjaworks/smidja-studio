@@ -281,8 +281,14 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .step-slot .step { white-space: nowrap; }
 /* The band spans the whole window, above the stage and the rail, so the steps
    keep room and the one rule under it runs across both. */
-.stepper { height: 46px; padding: 0 24px; box-sizing: border-box; }
-.stepper .step { padding: 6px 12px; }
+.stepper { height: 58px; padding: 0 24px; box-sizing: border-box; }
+.stepper .step { padding: 6px 12px; text-align: left; }
+.step-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.step-note { font-size: 11px; font-weight: 400; color: var(--text-tertiary); max-width: 14ch;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step.on .step-note { color: var(--text-secondary); }
+.step.attention .step-dot { background: var(--accent-warn); color: var(--bg-app); }
+.step.attention .step-note { color: var(--accent-warn); font-weight: 600; }
 .stepper .step-link { width: 14px; margin: 0 2px; }
 /* The clock lives in the rail's own header; the title bar only shows it where the
    rail is off-screen (narrow windows). */
