@@ -111,6 +111,12 @@ gallery. The newest run waits on the page even if you were on another step
 while it rendered (until the server restarts), and a page with no run just says how
 many images there are. Jobs run side by side: writing more prompts mid-render
 leaves the render's progress and result alone.
+A workflow that starts from a picture (an img2img graph with a `LoadImage` node) shows a
+**source image** field on this step, one per such node, with **choose from gallery**. The
+chosen image is uploaded to ComfyUI when the render starts, the node is pointed at the
+uploaded copy, and every prompt in the batch renders from it; **render all prompts** stays
+off until each node has one, and a retry uploads it again. Only images already in the
+project's gallery can be chosen, so render (or import) one first.
 A failed image has a **retry** button, and the run's card has **render the failed
 one again** for all of them; each is rendered again with the seed it failed on, and
 a success joins the run in its own prompt's row. A run that was stopped offers

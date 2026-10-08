@@ -498,3 +498,29 @@ def test_a_page_opened_mid_render_waits_for_it_and_then_shows_its_result(workben
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts", timeout=15000)
     assert page.problems == []
 
+
+def test_a_workflow_that_starts_from_a_picture_renders_once_one_is_chosen_from_the_gallery(workbench, page, tmp_path):
+    from conftest import FakeComfyClient
+    from test_source_images import _first_image, _img2img
+
+    ref = _img2img(workbench, tmp_path)
+    _first_image(workbench)  # something in the gallery to start from
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": ref}, method="PUT")
+    clients = []
+    workbench.fakes.comfy = lambda: (clients.append(FakeComfyClient()), clients[-1])[1]
+
+    page.goto(f"{workbench.base}/?stage=generate")
+    render = page.get_by_role("button", name="render all prompts")
+    expect(page.get_by_text("starts from a picture")).to_be_visible()
+    expect(render).to_be_disabled()
+
+    page.get_by_role("button", name="choose from gallery").click()
+    page.locator(".picker-tile").first.click()
+    expect(page.locator(".source-thumb img")).to_have_count(1)
+    expect(render).to_be_enabled()
+
+    render.click()
+    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
+    assert len(clients[-1].uploads) == 1
+    assert page.problems == []
+
