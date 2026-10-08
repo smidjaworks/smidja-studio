@@ -410,7 +410,7 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
 def test_the_strip_reports_percent_time_left_and_a_slow_count_only_for_counted_jobs(workbench, page):
     page.goto(f"{workbench.base}/")
     detail = lambda job, idle: page.evaluate(
-        "([job, idle]) => import('/progress.js').then((m) => m.stripDetail(job, idle))", [job, idle]
+        "([job, idle]) => import('/state/progress.js').then((m) => m.stripDetail(job, idle))", [job, idle]
     )
     measuring = {"running": True, "stalled": False, "items": [], "total": 1280, "done": 412,
                  "elapsed_ms": 40000}

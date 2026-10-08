@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
 import * as api from "./lib/api.js";
 import { BatchView } from "./batchview.js";
-import { clock, useLiveJob } from "./progress.js";
+import { clock, useLiveJob } from "./state/progress.js";
 import {
   IconArrowRight, IconCheck, IconChevronDown, IconClock, IconExpand, IconFilm, IconFolder,
   IconImage, IconLibrary, IconPencil,
