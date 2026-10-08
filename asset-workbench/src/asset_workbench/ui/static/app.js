@@ -57,18 +57,21 @@ function folderName(path) {
 // The chain as numbered steps joined by hairlines: the current one filled, a
 // step that has left evidence ticked, the rest numbers. `disabled` names steps
 // that cannot be visited yet (a draft can only be on "open").
-function Stepper({ active, done, disabled, onStep, why }) {
+function Stepper({ active, done, disabled, onStep, why, notes = {}, attention = new Set() }) {
   const group = (steps, first) =>
     steps.map(
       (s, i) => html`<div class="step-slot" key=${s.id}>
-        <button class=${"step" + (s.id === active ? " on" : "") + (done.has(s.id) ? " done" : "")}
+        <button class=${"step" + (s.id === active ? " on" : "") + (done.has(s.id) ? " done" : "") + (attention.has(s.id) ? " attention" : "")}
           aria-current=${s.id === active ? "step" : undefined}
           title=${disabled.has(s.id) ? (why && why[s.id]) || "" : ""}
           disabled=${disabled.has(s.id)} onClick=${() => onStep(s.id)}>
           <span class="step-dot">
-            ${done.has(s.id) && s.id !== active ? html`<${IconCheck} size=${12} />` : first + i + 1}
+            ${attention.has(s.id) ? "!" : done.has(s.id) && s.id !== active ? html`<${IconCheck} size=${12} />` : first + i + 1}
           </span>
-          <span>${s.name}</span>
+          <span class="step-text">
+            <span class="step-name">${s.name}</span>
+            ${notes[s.id] && html`<span class="step-note">${notes[s.id]}</span>`}
+          </span>
         </button>
         ${i < steps.length - 1 && html`<span class="step-link"></span>`}
       </div>`
@@ -259,6 +262,24 @@ function App() {
     ].filter(Boolean)
   );
 
+  // One line under each step saying what it holds, so the band reads as a summary.
+  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const failedImages = s.generate?.failed || 0;
+  const activeFrames = studio?.build?.sets?.find((x) => x.name === studio.build.active);
+  const notes = {
+    open: studio ? folderName(studio.folder) : "",
+    pipeline: activePipeline ? String(activePipeline).split(":").pop().replace(/\.json$/, "") : "choose one",
+    prompts: (s.prompts?.count || 0) > 0 ? plural(s.prompts.count, "prompt") : "none yet",
+    generate: failedImages > 0 ? `${failedImages} failed, retry`
+      : (s.generate?.count || 0) > 0 ? plural(s.generate.count, "image") : "",
+    gallery: (s.gallery?.kept || 0) > 0 ? `${s.gallery.kept} kept`
+      : (s.generate?.count || 0) > 0 ? plural(s.generate.count, "image") : "",
+    pick: activeFrames ? plural(activeFrames.count, "frame") : "needs frames",
+  };
+  for (const name of ["edit", "pack", "animate"]) if (done.has(name)) notes[name] = "saved";
+  // A step that needs a look: the last render left images that failed.
+  const attention = new Set(failedImages > 0 ? ["generate"] : []);
+
   // The guided chain: a step the project is not ready for is not clickable.
   // Generate needs a pipeline and saved prompts; gallery needs renders; the
   // build steps need a frame set, which the gallery's "build sprites" makes.
@@ -325,7 +346,7 @@ function App() {
       html`<${Stepper} active="open" done=${new Set()}
         disabled=${new Set(STEP_NAMES.filter((n) => n !== "open"))} onStep=${() => {}} />`}
       ${!libraryOpen && !showDraft && showProject &&
-      html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why}
+      html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
         onStep=${(name) => setStage(activeId, name)} />`}
 
       <main>

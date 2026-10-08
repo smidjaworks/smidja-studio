@@ -256,7 +256,7 @@ class Studio:
             "output_root": str(self.output_root),
             "stages": {
                 "prompts": {"count": self.prompts.count},
-                "generate": {"count": self.generate.count},
+                "generate": {"count": self.generate.count, "failed": self.generate.failed_count},
                 "gallery": {"count": self.generate.count, "kept": self.review.count},
             },
             "build": {"sets": self.sets(), "active": self.active_set},
