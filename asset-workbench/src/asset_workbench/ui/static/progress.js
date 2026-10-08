@@ -18,6 +18,9 @@ import * as api from "./api.js";
 
 const POLL_MS = 250;
 const STALL_AFTER = 8; // consecutive failed polls, about two seconds
+// A counted job with no items (measuring frames) that has not moved for this long
+// is called slow. Rendering is left out: one image can legitimately take longer.
+const SLOW_AFTER_MS = 20000;
 
 // Without a provider, tracking is just running.
 const ProgressContext = createContext((label, run) => run(undefined));
@@ -139,6 +142,11 @@ export function ProgressProvider({ children }) {
 
 function Strip({ job, onView, onDismiss }) {
   const known = job.total != null && job.total > 0;
+  const moved = useRef({ done: job.done, at: Date.now() });
+  if (moved.current.done !== job.done) moved.current = { done: job.done, at: Date.now() };
+  const counted = job.running && known && job.items.length === 0;
+  const idleMs = Date.now() - moved.current.at;
+  const slow = counted && !job.stalled && idleMs >= SLOW_AFTER_MS;
   const percent = known ? Math.min(100, Math.round((100 * job.done) / job.total)) : 0;
   const failed = job.items.filter((i) => i.status === "failed").length;
   const running = job.items.find((i) => i.status === "running");
@@ -148,9 +156,15 @@ function Strip({ job, onView, onDismiss }) {
       ? `image ${Math.min(job.done + 1, job.total)} / ${job.total}` +
         (running && running.steps ? ` · step ${running.step} / ${running.steps}` : "") +
         (failed ? ` · ${failed} failed` : "")
-      : `${job.done} / ${job.total}`;
+      : `${job.done.toLocaleString()} / ${job.total.toLocaleString()}`;
+    // Only a rate worth trusting: a few seconds in, and some progress made.
+    if (counted && job.done > 0 && job.elapsed_ms >= 3000) {
+      const left = (job.elapsed_ms * (job.total - job.done)) / job.done;
+      detail += ` · ${percent}% · about ${clock(left)} left`;
+    }
+    if (slow) detail += ` · nothing new for ${Math.round(idleMs / 1000)} s`;
   }
-  return html`<div class=${"jstrip" + (job.problem ? " bad" : "")} role="status">
+  return html`<div class=${"jstrip" + (job.problem ? " bad" : slow ? " slow" : "")} role="status">
     <div class="jstrip-bar" role="progressbar" aria-label=${job.label}
         aria-valuemin="0" aria-valuemax="100" aria-valuenow=${known ? percent : null}>
       <span class=${"jstrip-fill" + (known || !job.running ? "" : " indeterminate")}

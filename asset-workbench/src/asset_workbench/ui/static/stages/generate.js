@@ -117,6 +117,41 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     return overrides;
   };
 
+  const addOverrides = (body) => {
+    if (advanced && fields.length) {
+      const overrides = buildOverrides();
+      if (Object.keys(overrides).length) body.overrides = overrides;
+    }
+  };
+
+  // Render the given failed images again, each with the seed it failed on. The
+  // successes join "this run" and leave the failed list; a second failure keeps
+  // its tile, with the new error.
+  const retry = (picked) => {
+    setBusy(true);
+    const body = {
+      workflow: pipeline,
+      size: size.trim() || null,
+      items: picked.map((f) => ({ prompt_index: f.prompt_index, image_index: f.image_index, seed: f.seed })),
+    };
+    addOverrides(body);
+    track("rendering", (id) => api.generate.retry(body, id), { stage: "generate" })
+      .then((data) => {
+        setImages(data.images);
+        setRun((prev) => [...(prev || []), ...(data.run_image_ids || [])]);
+        setFailed((prev) =>
+          prev.flatMap((f) => {
+            const r = data.retried.find((x) => x.prompt_index === f.prompt_index && x.image_index === f.image_index);
+            if (!r) return [f];
+            return r.image_id ? [] : [{ ...f, error: r.error ?? f.error }];
+          })
+        );
+        onChanged && onChanged();
+      })
+      .catch((e) => showBanner(e, true))
+      .finally(() => setBusy(false));
+  };
+
   const queue = () => {
     setBusy(true);
     const before = images.length;
@@ -128,10 +163,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       seed_scope: scope,
       images_per_prompt: Number(perPrompt),
     };
-    if (advanced && fields.length) {
-      const overrides = buildOverrides();
-      if (Object.keys(overrides).length) body.overrides = overrides;
-    }
+    addOverrides(body);
     setFailed([]);
     setStopped(false);
     setRun(null);
@@ -254,7 +286,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
           <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size=${14} /></button>
         </div>
         <div class="stage-body">
-          <${RenderResult} images=${runImages} prompts=${prompts} failed=${failed} stopped=${stopped}
+          <${RenderResult} images=${runImages} prompts=${prompts} failed=${failed} stopped=${stopped} onRetry=${retry}
             onOpen=${(id) => setOpenAt(runImages.findIndex((i) => i.id === id))} />
         </div>`}
 

@@ -86,6 +86,7 @@ export const generate = {
   params: (workflow) => getJson(`/generate/params${query({ workflow })}`),
   images: () => getJson("/generate/images.json"),
   queue: (body, progressId) => postJson("/generate/queue", body, watching(progressId)),
+  retry: (body, progressId) => postJson("/generate/retry", body, watching(progressId)),
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/generate/image/${id}`,
   mark: (ids, change) => postJson("/generate/mark", { ids, ...change }),

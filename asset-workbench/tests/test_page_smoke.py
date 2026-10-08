@@ -322,3 +322,24 @@ def test_the_generate_page_shows_only_the_latest_runs_images_grouped_by_prompt(w
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == 16
     assert page.problems == []
+
+
+def test_a_failed_tile_can_be_retried_and_joins_the_run(workbench, page):
+    from conftest import FakeComfyClient
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/prompts/save", {})
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
+
+    page.goto(f"{workbench.base}/?stage=generate")
+    page.get_by_role("button", name="render all prompts").click()
+    expect(page.locator(".job-title")).to_contain_text("Rendered 7 of 8: 1 failed")
+    expect(page.locator(".rbox.failed")).to_have_count(1)
+
+    workbench.fakes.comfy = lambda: FakeComfyClient()
+    page.get_by_role("button", name="render the failed one again").click()
+    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
+    expect(page.locator(".rbox.failed")).to_have_count(0)
+    expect(page.locator(".rbox img")).to_have_count(8)
+    assert page.problems == []
