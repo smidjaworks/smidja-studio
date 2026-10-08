@@ -172,6 +172,13 @@ is still raised, since that is nearly always the setup). `should_stop` is asked
 before each generation and a True ends the batch early with `stopped` set. The
 CLI uses none of these and behaves as before.
 
+A workflow that starts from a picture (an img2img graph with a `LoadImage` node) needs
+that picture to be in ComfyUI's input folder. `find_source_images(graph)` lists the
+`LoadImage` nodes (`node`, `label`, the file saved in the workflow);
+`client.upload_image(bytes, "name.png")` puts an image there and returns the name ComfyUI
+gave it; passing `overrides={node: {"image": name}}` to `run_batch` points the node at it.
+The command line renders such a workflow with the file it was saved with.
+
 ## Tests
 
 ```powershell
