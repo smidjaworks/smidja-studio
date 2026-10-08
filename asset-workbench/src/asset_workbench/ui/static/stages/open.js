@@ -7,10 +7,10 @@
 // it straight onto the build steps, whose start page imports a folder or a video.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { html } from "../html.js";
-import * as api from "../api.js";
-import { useBanner } from "../banner.js";
-import { IconArrowUp, IconFolder } from "../icons.js";
+import { html } from "../lib/html.js";
+import * as api from "../lib/api.js";
+import { useBanner } from "../ui/banner.js";
+import { IconArrowUp, IconFolder } from "../ui/icons.js";
 
 export function OpenStage({ onOpened, onOpenedForFrames }) {
   const [path, setPath] = useState("");

@@ -27,6 +27,15 @@ def remapped() -> dict[str, str]:
     return {k: v for k, v in import_map().items() if k.startswith("/build-ui/")}
 
 
+def _same_code(theirs: Path, ours: Path) -> bool:
+    """Byte-identical, except for the folder part of a module's relative imports
+    (./html.js and ./vendor/x.js there, ../lib/html.js and ../vendor/x.js here):
+    where a file lives is the only difference allowed."""
+    pattern = re.compile(rb'from "\.{1,2}/(?:(?:lib|ui|vendor)/)*')
+    unify = lambda path: pattern.sub(b'from "', path.read_bytes())
+    return unify(theirs) == unify(ours)
+
+
 def test_there_is_something_remapped():
     assert set(remapped()) == {
         "/build-ui/vendor/preact.module.js",
@@ -43,7 +52,7 @@ def test_each_remapped_module_exists_in_both_apps_and_is_the_same_file():
         ours = STATIC / target.lstrip("/")
         assert theirs.is_file(), f"sprite-workbench has no {key}"
         assert ours.is_file(), f"asset-workbench has no {target}"
-        assert theirs.read_bytes() == ours.read_bytes(), (
+        assert _same_code(theirs, ours), (
             f"{key} and {target} differ; the import map would hide that"
         )
 

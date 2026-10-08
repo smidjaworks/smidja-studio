@@ -6,11 +6,11 @@
 // renders do, and the pick page opens on it.
 
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
-import { useBanner } from "./banner.js";
-import { IconArrowUp, IconFolder, IconX } from "./icons.js";
+import { html } from "./lib/html.js";
+import { useBanner } from "./ui/banner.js";
+import { IconArrowUp, IconFolder, IconX } from "./ui/icons.js";
 import { clock, useJob, useProgress } from "./progress.js";
-import * as api from "./api.js";
+import * as api from "./lib/api.js";
 
 const SOURCES = [
   { id: "folder", label: "a folder of images", pick: "folder", hint: "every image in it, in natural order (frame_2 before frame_10)" },

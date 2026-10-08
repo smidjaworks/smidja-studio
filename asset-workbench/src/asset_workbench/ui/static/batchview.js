@@ -6,9 +6,9 @@
 // dialog says so rather than showing an empty grid.
 
 import { useEffect, useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
-import * as api from "./api.js";
-import { IconX } from "./icons.js";
+import { html } from "./lib/html.js";
+import * as api from "./lib/api.js";
+import { IconX } from "./ui/icons.js";
 
 export function BatchView({ event, onClose }) {
   const [images, setImages] = useState(null);

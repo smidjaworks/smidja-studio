@@ -6,14 +6,14 @@
 // bar and the viewer then work on what is left, as they do in the gallery.
 
 import { useEffect, useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
-import { useBanner } from "./banner.js";
-import { IconArrowRight, IconExpand, IconTrash, IconX } from "./icons.js";
+import { html } from "./lib/html.js";
+import { useBanner } from "./ui/banner.js";
+import { IconArrowRight, IconExpand, IconTrash, IconX } from "./ui/icons.js";
 import { Lightbox } from "./lightbox.js";
 import {
   Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked,
 } from "./marks.js";
-import * as api from "./api.js";
+import * as api from "./lib/api.js";
 
 const PAGE = 120;
 

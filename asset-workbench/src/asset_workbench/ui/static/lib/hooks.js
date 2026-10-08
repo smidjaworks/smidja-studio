@@ -2,7 +2,7 @@
 
 // Small shared hooks: a debounce and the theme toggle.
 
-import { useRef, useState } from "./vendor/hooks.module.js";
+import { useRef, useState } from "../vendor/hooks.module.js";
 
 // A call the page wants soon but not on every keystroke. The latest callback
 // is the one that fires, so a closure over fresh state is safe to pass every

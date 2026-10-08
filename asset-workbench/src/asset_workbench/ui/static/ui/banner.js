@@ -5,9 +5,9 @@
 // every page and stage reaches it through useBanner(). Errors stay longer,
 // because they ask for something.
 
-import { createContext } from "./vendor/preact.module.js";
-import { useCallback, useContext, useEffect, useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
+import { createContext } from "../vendor/preact.module.js";
+import { useCallback, useContext, useEffect, useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
 
 const BannerContext = createContext(() => {});
 

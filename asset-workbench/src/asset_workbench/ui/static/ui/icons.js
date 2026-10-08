@@ -6,7 +6,7 @@
 // picks up whatever text color its container already has and needs no
 // theme-specific markup of its own.
 
-import { html } from "./html.js";
+import { html } from "../lib/html.js";
 
 function Icon({ size = 18, children }) {
   return html`<svg

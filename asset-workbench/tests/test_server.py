@@ -272,7 +272,7 @@ def test_every_module_the_page_imports_is_served(workbench):
         here = posixpath.dirname(name)
         for target in re.findall(r'from "(\.\.?/[^"]+\.js)"', body.decode("utf-8")):
             pending.append(posixpath.normpath(posixpath.join(here, target)))
-    assert {"settings.js", "api.js", "stages/open.js"} <= seen
+    assert {"settings.js", "lib/api.js", "stages/open.js"} <= seen
     assert all((static / name).is_file() for name in seen)
 
 

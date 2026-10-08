@@ -6,10 +6,10 @@
 // (scope:name) up; the page saves it with the project.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { html } from "../html.js";
-import * as api from "../api.js";
-import { useBanner } from "../banner.js";
-import { IconArrowUp, IconCheck, IconFolder, IconImage, IconPlus } from "../icons.js";
+import { html } from "../lib/html.js";
+import * as api from "../lib/api.js";
+import { useBanner } from "../ui/banner.js";
+import { IconArrowUp, IconCheck, IconFolder, IconImage, IconPlus } from "../ui/icons.js";
 import { PipelineIcon } from "./pipeline.js";
 
 const GROUPS = [

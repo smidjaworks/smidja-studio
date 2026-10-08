@@ -4,14 +4,14 @@
 // every prompt through ComfyUI, and watch the images arrive.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { html } from "../html.js";
+import { html } from "../lib/html.js";
 import { useJob, useProgress } from "../progress.js";
 import { RenderJob, RenderResult } from "../jobpanel.js";
 import { Lightbox } from "../lightbox.js";
-import { useBanner } from "../banner.js";
-import { Combo, NumberField, Select, Switch, TextField } from "../components.js";
-import { IconArrowRight, IconDice, IconFilm, IconImage, IconMusic } from "../icons.js";
-import * as api from "../api.js";
+import { useBanner } from "../ui/banner.js";
+import { Combo, NumberField, Select, Switch, TextField } from "../ui/components.js";
+import { IconArrowRight, IconDice, IconFilm, IconImage, IconMusic } from "../ui/icons.js";
+import * as api from "../lib/api.js";
 
 const PIPELINE_ICON = { image: IconImage, video: IconFilm, music: IconMusic };
 
