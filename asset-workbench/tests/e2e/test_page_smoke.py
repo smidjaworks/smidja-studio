@@ -524,3 +524,38 @@ def test_a_workflow_that_starts_from_a_picture_renders_once_one_is_chosen_from_t
     assert len(clients[-1].uploads) == 1
     assert page.problems == []
 
+
+
+def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_for_all(workbench, page, tmp_path):
+    from conftest import FakeComfyClient
+    from test_source_images import _first_image, _img2img
+
+    ref = _img2img(workbench, tmp_path)
+    _first_image(workbench)  # eight images in the gallery, eight prompts
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": ref}, method="PUT")
+    clients = []
+    workbench.fakes.comfy = lambda: (clients.append(FakeComfyClient()), clients[-1])[1]
+
+    page.goto(f"{workbench.base}/?stage=generate")
+    render = page.get_by_role("button", name="render all prompts")
+    page.get_by_role("button", name="one per prompt").click()
+    expect(page.locator(".source-list li")).to_have_count(8)
+    expect(render).to_be_disabled()
+
+    for n in range(8):  # an image for every prompt, each the nth in the gallery
+        page.get_by_role("button", name=f"choose the image for prompt {n + 1}").click()
+        page.locator(".picker-tile").nth(n).click()
+        if n < 7:
+            expect(render).to_be_disabled()
+    expect(render).to_be_enabled()
+
+    # Back to one image for all: nothing chosen there yet, so it asks again.
+    page.get_by_role("button", name="same for every prompt").click()
+    expect(render).to_be_disabled()
+    page.get_by_role("button", name="one per prompt").click()
+    expect(render).to_be_enabled()  # the eight choices were kept
+
+    render.click()
+    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
+    assert len(clients[-1].uploads) == 8
+    assert page.problems == []
