@@ -77,8 +77,23 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       .workflows()
       .then((d) => setPreset(d.workflows.find((w) => w.ref === pipeline || w.name === pipeline) || null))
       .catch(() => {});
-    api.generate.images().then((d) => setImages(d.images)).catch(() => {});
   }, [pipeline]);
+
+  // The server keeps the newest render's outcome, so a run that finished while
+  // this page was not on screen (or was reloaded) is here when it comes back.
+  const load = () =>
+    api.generate
+      .images()
+      .then((d) => {
+        setImages(d.images);
+        if (d.last_run) {
+          setRun(d.last_run.image_ids);
+          setFailed(d.last_run.failed);
+          setStopped(d.last_run.stopped);
+        }
+      })
+      .catch(() => {});
+  useEffect(() => { if (!job) load(); }, [!!job]);
 
   // Read the workflow's overridable fields when the panel is open, and re-read
   // them if the pipeline changes while it stays open.
@@ -125,8 +140,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   };
 
   // Render the given failed images again, each with the seed it failed on. The
-  // successes join "this run" and leave the failed list; a second failure keeps
-  // its tile, with the new error.
+  // server folds the outcome into the last run: successes join it, a second
+  // failure keeps its tile with the new error.
   const retry = (picked) => {
     setBusy(true);
     const body = {
@@ -136,18 +151,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     };
     addOverrides(body);
     track("rendering", (id) => api.generate.retry(body, id), { stage: "generate" })
-      .then((data) => {
-        setImages(data.images);
-        setRun((prev) => [...(prev || []), ...(data.run_image_ids || [])]);
-        setFailed((prev) =>
-          prev.flatMap((f) => {
-            const r = data.retried.find((x) => x.prompt_index === f.prompt_index && x.image_index === f.image_index);
-            if (!r) return [f];
-            return r.image_id ? [] : [{ ...f, error: r.error ?? f.error }];
-          })
-        );
-        onChanged && onChanged();
-      })
+      .then(() => onChanged && onChanged())
       .catch((e) => showBanner(e, true))
       .finally(() => setBusy(false));
   };
@@ -175,11 +179,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
           : null,
     })
       .then((data) => {
-        setImages(data.images);
-        setRun(data.run_image_ids || []);
         setSkipped(data.skipped || []);
-        setFailed(data.failed || []);
-        setStopped(!!data.stopped);
         onChanged && onChanged();
       })
       .catch((e) => showBanner(e, true))

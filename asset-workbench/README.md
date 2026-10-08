@@ -107,7 +107,10 @@ keeping what it made. Away from the stage, a strip along the bottom keeps the jo
 in view, and one that ended with a failure stays there until dismissed.
 When a render ends, the page keeps the same rows for that run only, under each
 prompt (a failed image shows its error in place); earlier renders are in the
-gallery, and a fresh page just says how many there are.
+gallery. The newest run waits on the page even if you were on another step
+while it rendered (until the server restarts), and a page with no run just says how
+many images there are. Jobs run side by side: writing more prompts mid-render
+leaves the render's progress and result alone.
 A failed image has a **retry** button, and the run's card has **render the failed
 one again** for all of them; each is rendered again with the seed it failed on, and
 a success joins the run in its own prompt's row. A run that was stopped offers

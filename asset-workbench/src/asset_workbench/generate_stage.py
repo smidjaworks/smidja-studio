@@ -93,6 +93,9 @@ class GenerateStage:
         self._index: list[dict] = [e for e in read_list(self.index_path) if _is_entry(e)]
         self.images: list[dict] = self._restore()
         self._skipped: list[str] = []
+        # The newest render's outcome, so the page can show it after the person has
+        # been elsewhere while it ran. Kept in memory: a restart forgets it.
+        self._last_run: dict | None = None
         self._lock = threading.Lock()  # the render thread appends while requests read
         self._rendering = threading.Lock()  # held for the length of one queue()
 
@@ -198,6 +201,11 @@ class GenerateStage:
             should_stop=should_stop,
         )
         self._skipped = manifest["settings"].get("overrides_skipped", [])
+        self._last_run = {
+            "image_ids": list(run_ids),
+            "failed": manifest.get("failures", []),
+            "stopped": bool(manifest.get("stopped")),
+        }
         return {
             **self.payload(),
             "skipped": self._skipped,
@@ -302,12 +310,28 @@ class GenerateStage:
             })
             if on_progress is not None:
                 on_progress(at + 1, len(items))
+        self._merge_retry(run_ids, outcomes)
         return {
             **self.payload(),
             "retried": outcomes,
             "stopped": stopped,
             "run_image_ids": run_ids,
         }
+
+    def _merge_retry(self, run_ids: list[str], outcomes: list[dict]) -> None:
+        """Fold a retry into the last run: successes join it and leave the failed
+        list, a second failure keeps its tile with the newer error."""
+        last = self._last_run or {"image_ids": [], "failed": [], "stopped": False}
+        failed = []
+        for f in last["failed"]:
+            hit = next((o for o in outcomes
+                        if o["prompt_index"] == f["prompt_index"]
+                        and o["image_index"] == f["image_index"]), None)
+            if hit is None:
+                failed.append(f)
+            elif not hit["image_id"]:
+                failed.append({**f, "error": hit["error"] or f["error"]})
+        self._last_run = {**last, "image_ids": [*last["image_ids"], *run_ids], "failed": failed}
 
     def _new_run_dir(self) -> Path:
         """A fresh ``renders/run-<time>/`` folder, since comfy-batch reuses file names
@@ -393,4 +417,4 @@ class GenerateStage:
 
     def payload(self) -> dict:
         images = self.snapshot()
-        return {"count": len(images), "images": images}
+        return {"count": len(images), "images": images, "last_run": self._last_run}
