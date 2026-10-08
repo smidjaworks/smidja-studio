@@ -6,11 +6,11 @@
 // server keeps it in the OS keyring and never sends it back.
 
 import { useEffect, useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
-import * as api from "./api.js";
-import { useBanner } from "./banner.js";
-import { SelectBox, TARGET_MODELS } from "./components.js";
-import { IconActivity, IconAlert, IconCheck, IconX } from "./icons.js";
+import { html } from "./lib/html.js";
+import * as api from "./lib/api.js";
+import { useBanner } from "./ui/banner.js";
+import { SelectBox, TARGET_MODELS } from "./ui/components.js";
+import { IconActivity, IconAlert, IconCheck, IconX } from "./ui/icons.js";
 
 // Settings grouped by what they drive: the renderer (ComfyUI), the prompt
 // writer (LLM), and where kept images land (library). ComfyUI comes first so

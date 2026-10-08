@@ -6,10 +6,10 @@
 // thumbnail (or its error). Both read the job state progress.js polls.
 
 import { useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
+import { html } from "./lib/html.js";
 import { RenderLightbox } from "./lightbox.js";
 import { clock } from "./progress.js";
-import * as api from "./api.js";
+import * as api from "./lib/api.js";
 
 // Shown when the server has stopped answering the progress poll, so a frozen bar
 // is not mistaken for a slow render.

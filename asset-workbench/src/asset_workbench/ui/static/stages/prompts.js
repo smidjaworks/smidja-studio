@@ -4,13 +4,13 @@
 // by the LLM, which the user then edits and culls before saving prompts.json.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { html } from "../html.js";
+import { html } from "../lib/html.js";
 import { useJob, useProgress } from "../progress.js";
 import { PromptsJob, PromptsOutcome } from "../jobpanel.js";
-import { useBanner } from "../banner.js";
-import { NumberField, Select, TARGET_MODELS, TextField } from "../components.js";
-import { IconCheck, IconCopy, IconPencil, IconPlus, IconRefresh, IconTrash } from "../icons.js";
-import * as api from "../api.js";
+import { useBanner } from "../ui/banner.js";
+import { NumberField, Select, TARGET_MODELS, TextField } from "../ui/components.js";
+import { IconCheck, IconCopy, IconPencil, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
+import * as api from "../lib/api.js";
 
 // What generate does once a batch exists. "replace" is the only one that throws
 // work away, so it alone leaves an undo behind.

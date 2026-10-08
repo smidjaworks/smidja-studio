@@ -6,8 +6,8 @@
 // deliberately small -- add a widget here when a second stage needs it, not
 // before.
 
-import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
 import { IconCheck, IconChevronDown, IconMinus, IconPlus } from "./icons.js";
 
 export function Switch({ label, title, checked, onChange }) {

@@ -7,10 +7,10 @@
 // to land.
 
 import { useEffect, useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
-import { useBanner } from "./banner.js";
-import { IconStar, IconX } from "./icons.js";
-import * as api from "./api.js";
+import { html } from "./lib/html.js";
+import { useBanner } from "./ui/banner.js";
+import { IconStar, IconX } from "./ui/icons.js";
+import * as api from "./lib/api.js";
 
 const ORDERS = [
   { id: "prompt", label: "prompt order", hint: "the order the prompts were written in" },

@@ -6,13 +6,13 @@
 
 import { render } from "./vendor/preact.module.js";
 import { useEffect, useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
-import { useTheme } from "./hooks.js";
-import { BannerProvider, useBanner } from "./banner.js";
+import { html } from "./lib/html.js";
+import { useTheme } from "./lib/hooks.js";
+import { BannerProvider, useBanner } from "./ui/banner.js";
 import { ProgressProvider, useViewer } from "./progress.js";
-import { Switch } from "./components.js";
-import { IconCheck, IconClock, IconGear, IconLibrary, IconPlus, IconX } from "./icons.js";
-import * as api from "./api.js";
+import { Switch } from "./ui/components.js";
+import { IconCheck, IconClock, IconGear, IconLibrary, IconPlus, IconX } from "./ui/icons.js";
+import * as api from "./lib/api.js";
 import { ActivityRail } from "./activity.js";
 import { Settings } from "./settings.js";
 import { OpenStage, SourceStage } from "./stages/open.js";

@@ -5,8 +5,8 @@
 // library. Filtering is client-side over the list the page already holds.
 
 import { useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
-import { IconArrowRight, IconCheck, IconStar, IconX } from "./icons.js";
+import { html } from "./lib/html.js";
+import { IconArrowRight, IconCheck, IconStar, IconX } from "./ui/icons.js";
 
 export const MAX_TAGS = 12;
 

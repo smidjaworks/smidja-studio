@@ -5,9 +5,9 @@
 // music -- inferred from the workflow's own output nodes on the server.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
-import { html } from "../html.js";
-import * as api from "../api.js";
-import { useBanner } from "../banner.js";
+import { html } from "../lib/html.js";
+import * as api from "../lib/api.js";
+import { useBanner } from "../ui/banner.js";
 import {
   IconArrowRight,
   IconCheck,
@@ -16,7 +16,7 @@ import {
   IconImage,
   IconMusic,
   IconPlus,
-} from "../icons.js";
+} from "../ui/icons.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
 
 const PIPELINE_ICON = { image: IconImage, video: IconFilm, music: IconMusic };

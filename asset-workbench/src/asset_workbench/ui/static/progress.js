@@ -13,8 +13,8 @@
 
 import { createContext } from "./vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useRef, useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
-import * as api from "./api.js";
+import { html } from "./lib/html.js";
+import * as api from "./lib/api.js";
 
 const POLL_MS = 250;
 const STALL_AFTER = 8; // consecutive failed polls, about two seconds

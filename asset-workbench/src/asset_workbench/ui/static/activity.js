@@ -8,14 +8,14 @@
 // produced it. The rail collapses to a strip of glyphs.
 
 import { useEffect, useMemo, useState } from "./vendor/hooks.module.js";
-import { html } from "./html.js";
-import * as api from "./api.js";
+import { html } from "./lib/html.js";
+import * as api from "./lib/api.js";
 import { BatchView } from "./batchview.js";
 import { clock, useLiveJob } from "./progress.js";
 import {
   IconArrowRight, IconCheck, IconChevronDown, IconClock, IconExpand, IconFilm, IconFolder,
   IconImage, IconLibrary, IconPencil,
-} from "./icons.js";
+} from "./ui/icons.js";
 
 const THUMBS = 4;
 
