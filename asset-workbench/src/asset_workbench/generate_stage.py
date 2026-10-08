@@ -201,15 +201,18 @@ class GenerateStage:
             should_stop=should_stop,
         )
         self._skipped = manifest["settings"].get("overrides_skipped", [])
+        # The text goes with each failure: the prompt list can be edited before a
+        # retry, and the retry must render what actually failed.
+        failures = [{**f, "prompt": prompts[f["prompt_index"]]} for f in manifest.get("failures", [])]
         self._last_run = {
             "image_ids": list(run_ids),
-            "failed": manifest.get("failures", []),
+            "failed": failures,
             "stopped": bool(manifest.get("stopped")),
         }
         return {
             **self.payload(),
             "skipped": self._skipped,
-            "failed": manifest.get("failures", []),
+            "failed": failures,
             "stopped": bool(manifest.get("stopped")),
             # Just this run's images, so the activity log can point back at them.
             "run_image_ids": run_ids,
@@ -317,6 +320,13 @@ class GenerateStage:
             "stopped": stopped,
             "run_image_ids": run_ids,
         }
+
+    def failed_prompt(self, prompt_index: int, image_index: int) -> str | None:
+        """The prompt text a failed image of the last run was rendered from."""
+        for f in (self._last_run or {}).get("failed", []):
+            if f["prompt_index"] == prompt_index and f["image_index"] == image_index:
+                return f.get("prompt")
+        return None
 
     def _merge_retry(self, run_ids: list[str], outcomes: list[dict]) -> None:
         """Fold a retry into the last run: successes join it and leave the failed
