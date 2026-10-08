@@ -327,6 +327,22 @@ def test_the_chosen_pipeline_is_saved_with_the_project(workbench):
     assert status == 400 and "no such workflow" in data["error"]
 
 
+def test_removing_the_chosen_preset_clears_the_projects_choice_but_removing_another_keeps_it(workbench, tmp_path):
+    flux = next(Path(w["path"]) for w in get_json(workbench.base, "/generate/workflows")["workflows"]
+                if w["name"] == "flux.json")
+    for name in ("chosen.json", "other.json"):
+        (tmp_path / name).write_text(flux.read_text(encoding="utf-8"), encoding="utf-8")
+        post_json(workbench.base, "/generate/import", {"path": str(tmp_path / name), "scope": "project"})
+    put_json(workbench.base, "/generate/pipeline", {"pipeline": "project:chosen.json"})
+
+    status, data = post_json(workbench.base, "/generate/workflows?ref=project:other.json", {}, method="DELETE")
+    assert status == 200 and data["pipeline"] == "project:chosen.json"
+
+    status, data = post_json(workbench.base, "/generate/workflows?ref=project:chosen.json", {}, method="DELETE")
+    assert status == 200 and data["pipeline"] is None
+    assert get_json(workbench.base, "/generate/pipeline") == {"pipeline": None}
+
+
 def test_a_preset_can_be_imported_into_the_project_and_removed(workbench, tmp_path):
     src = tmp_path / "mine.json"
     src.write_text(next(iter(Path(w["path"] ) for w in get_json(workbench.base, "/generate/workflows")["workflows"] if w["name"] == "flux.json")).read_text(encoding="utf-8"), encoding="utf-8")

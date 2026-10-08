@@ -98,7 +98,7 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost }) {
       </div>
 
       ${choosing && html`<${PipelineDialog} current=${selected}
-        onClose=${() => setChoosing(false)}
+        onClose=${() => setChoosing(false)} onCleared=${() => onSelect(null)}
         onUse=${(ref) => { onSelect(ref); setChoosing(false); }} />`}
     </div>
   `;
