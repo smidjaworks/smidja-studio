@@ -62,7 +62,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   // What the last run couldn't do: images that failed, or a stop part-way.
   const [failed, setFailed] = useState([]);
   const [stopped, setStopped] = useState(false);
-  const rendering = busy || !!job;
+  // A render this page did not start (it was reloaded mid-render): seen from the server.
+  const [remote, setRemote] = useState(false);
+  const rendering = busy || !!job || remote;
   const runImages = run ? images.filter((i) => run.includes(i.id)) : [];
 
   useEffect(() => {
@@ -86,6 +88,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       .images()
       .then((d) => {
         setImages(d.images);
+        setRemote(!!d.rendering);
         if (d.last_run) {
           setRun(d.last_run.image_ids);
           setFailed(d.last_run.failed);
@@ -93,7 +96,13 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         }
       })
       .catch(() => {});
-  useEffect(() => { if (!job) load(); }, [!!job]);
+  useEffect(() => { if (!job) load(); else setRemote(false); }, [!!job]);
+  // Follow a render started elsewhere until it ends; its outcome is then waiting.
+  useEffect(() => {
+    if (!remote || job) return;
+    const timer = setInterval(load, 2000);
+    return () => clearInterval(timer);
+  }, [remote, !!job]);
 
   // Read the workflow's overridable fields when the panel is open, and re-read
   // them if the pipeline changes while it stays open.
@@ -273,6 +282,11 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
             </div>
           `}
       </div>
+
+      ${remote && !job &&
+      html`<div class="stage-body"><div class="empty-line">
+        <span><b>rendering</b> in progress for this project; the result will show here when it ends</span>
+      </div></div>`}
 
       ${job &&
       html`<div class="stage-body">

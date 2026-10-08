@@ -456,3 +456,33 @@ def test_a_long_error_still_leaves_the_retry_button_inside_its_tile(workbench, p
     assert retry["y"] + retry["height"] <= box["y"] + box["height"] + 1
     assert page.problems == []
 
+
+def test_a_page_opened_mid_render_waits_for_it_and_then_shows_its_result(workbench, page):
+    import threading
+
+    from conftest import FakeComfyClient
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/prompts/save", {})
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    release, reached = threading.Event(), threading.Event()
+
+    def hold_the_second(n):
+        if n == 2:
+            reached.set()
+            release.wait(20)
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=hold_the_second)
+    # Started from elsewhere (another tab, say), so this page has no job of its own.
+    threading.Thread(target=post_json, args=(workbench.base, "/generate/queue", {"workflow": "flux.json"}),
+                     daemon=True).start()
+    assert reached.wait(10)
+
+    page.goto(f"{workbench.base}/?stage=generate")
+    expect(page.get_by_text("in progress for this project")).to_be_visible()
+    expect(page.get_by_role("button", name="rendering…")).to_be_disabled()
+
+    release.set()
+    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts", timeout=15000)
+    assert page.problems == []
+
