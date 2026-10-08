@@ -1,0 +1,95 @@
+# Structuring a no-build Preact front-end
+
+How to lay out the files of a page once it outgrows a handful of modules.
+[`preact-conventions.md`](preact-conventions.md) says how a module is written; this
+says where it lives. `asset-workbench` (about thirty modules) follows it;
+`sprite-workbench` is still small enough to stay flat and will grow into the same
+shape when it needs to.
+
+## What the guides agree on
+
+Preact has no layout of its own, and its [no-build guide](https://preactjs.com/guide/v10/no-build-workflows)
+only asks for an `index.html`, an import map and a module entry. The layouts people
+actually use for Preact and React apps share three ideas:
+
+- **Group by what the code is for, not by what it is.** One folder per domain or
+  step (a feature folder) beats one folder of all components and one of all hooks,
+  because a change touches one folder instead of five
+  ([feature-based structure](https://www.educative.io/courses/learn-react/np/feature-based-folder-structures)).
+- **Put what several features share outside them.** Shared components, hooks and
+  helpers sit in their own folders, so a feature never reaches into another feature
+  ([Bulletproof React's layout](https://dev.to/meijin/bulletproof-react-is-a-hidden-treasure-of-react-best-practices-3m19)).
+- **Imports run one way.** Shared code, then features, then the app; never back up
+  and never sideways between features. Teams enforce this with a lint rule
+  (`import/no-restricted-paths`); with no build step we enforce it with a test.
+
+## The layout
+
+```
+static/
+  index.html  style.css  app.js     the page, its styles, and the shell that mounts it
+  vendor/                           third-party code, untouched (see vendor/README.md)
+  lib/                              no UI: html.js, hooks.js, api.js
+  ui/                               generic, domain-free UI: form controls, icons, banner
+  state/                            app-wide state behind a provider and a hook (jobs)
+  shared/                           domain-aware pieces used by more than one stage
+  stages/                           one module (or folder) per step of the flow
+  panels/                           the shell's side surfaces: activity, library, settings
+```
+
+**Dependency direction** (a layer may import only from layers above it in this list):
+
+```
+vendor → lib → ui → state → shared → stages, panels → app.js
+```
+
+| layer     | holds                                                                 | may import              |
+| --------- | --------------------------------------------------------------------- | ----------------------- |
+| `lib/`    | the `html` binding, generic hooks, the server client                  | `vendor/`               |
+| `ui/`     | widgets that know nothing about renders, prompts or projects         | `lib/`, `vendor/`       |
+| `state/`  | a provider + hook for something there is exactly one of               | `lib/`, `ui/`           |
+| `shared/` | domain widgets two or more stages need (lightbox, marks, job panel)   | the layers above        |
+| `stages/` | a step's page and its private parts                                   | the layers above        |
+| `panels/` | the activity rail, the library, settings                              | the layers above        |
+| `app.js`  | what is open, which step is current                                   | everything              |
+
+`stages/` and `panels/` never import each other. If a second stage needs something a
+first one has, it moves down to `shared/`.
+
+## Where a new file goes
+
+1. Does it know about renders, prompts, projects or jobs? **No** → `ui/` if it draws
+   something, `lib/` if it doesn't.
+2. Is it app-wide state with a provider? → `state/`.
+3. Do two or more stages use it? → `shared/`.
+4. Otherwise it belongs to the one stage or panel that uses it. Keep it beside that
+   stage; when a stage passes about 300 lines or three parts, make it a folder
+   (`stages/generate/index.js` plus its parts) and let the folder's `index.js` be
+   the only file the rest of the app imports.
+
+## Rules that keep it working without a build
+
+- **Import with relative paths and the `.js` extension**, `../ui/icons.js`, never
+  from the root. The browser resolves them as written.
+- **The import map is the only place a path is mapped.** If a module is shared with
+  another app through the map (`asset-workbench` shares `html.js` and `banner.js`
+  with the build pages), moving it means updating the map, and `tests/test_importmap.py`
+  fails until you do.
+- **Name a file for what it exports.** `lightbox.js` exports `Lightbox`; a file named
+  `utils.js` or `helpers.js` is a sign something has not found its home.
+- **One concern per module, and a comment block saying why** (as in
+  `preact-conventions.md`). Components, their hooks and their small helpers may share
+  a file while it stays under about 300 lines.
+- **CSS stays in one `style.css`** for now, grouped by the same names as the folders
+  (a `/* ---- shared/lightbox ---- */` banner per section), because the design tokens
+  are shared and a build step to bundle per-folder files is what we are avoiding.
+- **The structure is checked.** `tests/test_ui_layers.py` reads every module's
+  imports and fails on one that points the wrong way. A new layer or a new allowed
+  import is a change to that test and to this file, together.
+
+## Moving a file
+
+`git mv` it, fix the relative imports in it and in everything that imports it, update
+the import map if it appears there, run the suite. The layer test and the page tests
+fail loudly on a path you missed, because a bad module path stops the whole page from
+loading.

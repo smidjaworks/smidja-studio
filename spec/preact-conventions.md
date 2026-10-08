@@ -54,6 +54,11 @@ The shared modules and their jobs:
 | `library.js`    | the library page                                                      |
 | `stages/*.js`   | one module per step; a step that grows past one file becomes a folder |
 
+Once a front-end has more than a dozen modules it stops being flat: see
+[`preact-structure.md`](preact-structure.md) for the folders (`lib/`, `ui/`, `state/`,
+`shared/`, `stages/`, `panels/`) and the one-way import rule. The module names above
+are unchanged; only where they live differs.
+
 Import order in every module: the vendor runtime/hooks first, then `html.js`,
 then `api.js` / `format.js`, then local modules. Keep it consistent so a diff
 never churns the import block.
