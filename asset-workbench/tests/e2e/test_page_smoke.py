@@ -375,32 +375,44 @@ def test_a_failed_tile_can_be_retried_and_joins_the_run(workbench, page):
 def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_alone(workbench, page):
     import threading
 
-    from conftest import FakeComfyClient
+    from conftest import FakeComfyClient, StreamingCompleter
 
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
     post_json(workbench.base, "/prompts/save", {})
     post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
-    release = threading.Event()
-    reached = threading.Event()
+    release_render, release_prompts = threading.Event(), threading.Event()
+    render_reached, prompts_reached = threading.Event(), threading.Event()
 
-    def hold_the_second(n):
+    def hold_the_second_image(n):
         if n == 2:
-            reached.set()
-            release.wait(20)
+            render_reached.set()
+            release_render.wait(20)
 
-    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=hold_the_second)
+    def hold_the_first_chunk(n):
+        if n == 0:
+            prompts_reached.set()
+            release_prompts.wait(20)
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=hold_the_second_image)
+    workbench.fakes.llm = lambda: StreamingCompleter(on_chunk=hold_the_first_chunk)
 
     page.goto(f"{workbench.base}/?stage=generate")
     page.get_by_role("button", name="render all prompts").click()
-    assert reached.wait(10)
+    assert render_reached.wait(10)
 
     # Off to the prompts step, and write more while the render is held mid-way.
     page.locator(".step", has_text=re.compile(r"prompts$")).click()
     page.get_by_role("button", name=re.compile(r"add \d+ prompts")).click()
-    expect(page.locator(".jstrips .jstrip")).to_have_count(1)  # the render, still in view
+    assert prompts_reached.wait(10)
 
-    release.set()
-    expect(page.get_by_role("button", name=re.compile(r"add \d+ prompts"))).to_be_enabled()
+    # Both jobs are live and neither is on screen, so each has its own strip.
+    page.locator(".step", has_text=re.compile(r"pipeline$")).click()
+    expect(page.locator(".jstrips .jstrip")).to_have_count(2)
+
+    release_prompts.set()
+    expect(page.locator(".jstrips .jstrip")).to_have_count(1)  # the prompts finished; the render goes on
+    release_render.set()
+    expect(page.locator(".jstrips .jstrip")).to_have_count(0)
     page.locator(".step", has_text=re.compile(r"generate$")).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     expect(page.locator(".rbox img")).to_have_count(8)
