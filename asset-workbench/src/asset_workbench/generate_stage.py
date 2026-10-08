@@ -207,6 +207,108 @@ class GenerateStage:
             "run_image_ids": run_ids,
         }
 
+    def retry(
+        self,
+        client,
+        *,
+        workflow_path: Path,
+        items: list[dict],
+        size: tuple[int, int] | None,
+        node_map_overrides: dict[str, str] | None,
+        overrides: dict | None = None,
+        on_progress=None,
+        on_event=None,
+        should_stop=None,
+    ) -> dict:
+        """Render again the images that failed, each with the seed it failed on.
+
+        ``items`` are ``{"prompt_index", "image_index", "prompt", "seed"}``. Every
+        one is its own one-image batch so a failure stays with its tile; the held
+        image keeps the prompt index it had in the original run, which is what the
+        page groups by.
+        """
+        if not self._rendering.acquire(blocking=False):
+            raise Busy("a render is already running for this project; wait for it or stop it")
+        try:
+            return self._retry(
+                client, workflow_path, items, size, node_map_overrides, overrides,
+                on_progress, on_event, should_stop,
+            )
+        finally:
+            self._rendering.release()
+
+    def _retry(
+        self, client, workflow_path, items, size, node_map_overrides, overrides,
+        on_progress, on_event, should_stop,
+    ) -> dict:
+        graph = load_workflow(workflow_path)
+        batch_params = _batch_params(
+            graph, node_map_overrides, overrides, Path(workflow_path).name, size
+        )
+        run_ids: list[str] = []
+        outcomes: list[dict] = []
+        stopped = False
+
+        def emit(event: dict, at: int) -> None:
+            # run_batch counts from 0 within its one-image batch; the job's items
+            # are numbered across the whole retry.
+            if on_event is not None:
+                on_event({**event, "index": at})
+
+        for at, item in enumerate(items):
+            if should_stop is not None and should_stop():
+                stopped = True
+                break
+            ids: list[str] = []
+
+            def hold(event: dict, at=at, item=item, ids=ids) -> None:
+                if event["event"] == "done":
+                    made = [
+                        self._hold({**image, "prompt_index": item["prompt_index"]}, batch_params)
+                        for image in event["images"]
+                    ]
+                    ids.extend(made)
+                    event = {**event, "image_ids": made}
+                emit(event, at)
+
+            error = None
+            try:
+                run_batch(
+                    graph=graph,
+                    prompts=[item["prompt"]],
+                    node_map_overrides=node_map_overrides,
+                    overrides=overrides,
+                    client=client,
+                    base_seed=item["seed"],
+                    seed_strategy="fixed",
+                    seed_scope="image",
+                    images_per_prompt=1,
+                    size=size,
+                    output_dir=self._new_run_dir(),
+                    workflow_name=Path(workflow_path).name,
+                    on_event=hold,
+                    continue_on_error=True,
+                    should_stop=should_stop,
+                )
+            except Exception as exc:  # noqa: BLE001 -- run_batch re-raises a first failure
+                error = str(exc)
+                emit({"event": "failed", "error": error}, at)
+            run_ids.extend(ids)
+            outcomes.append({
+                "prompt_index": item["prompt_index"],
+                "image_index": item["image_index"],
+                "image_id": ids[0] if ids else None,
+                "error": error,
+            })
+            if on_progress is not None:
+                on_progress(at + 1, len(items))
+        return {
+            **self.payload(),
+            "retried": outcomes,
+            "stopped": stopped,
+            "run_image_ids": run_ids,
+        }
+
     def _new_run_dir(self) -> Path:
         """A fresh ``renders/run-<time>/`` folder, since comfy-batch reuses file names
         every run and would overwrite the last run's images."""

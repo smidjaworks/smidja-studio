@@ -108,6 +108,10 @@ in view, and one that ended with a failure stays there until dismissed.
 When a render ends, the page keeps the same rows for that run only, under each
 prompt (a failed image shows its error in place); earlier renders are in the
 gallery, and a fresh page just says how many there are.
+A failed image has a **retry** button, and the run's card has **render the failed
+one again** for all of them; each is rendered again with the seed it failed on, and
+a success joins the run in its own prompt's row. A run that was stopped offers
+neither, since its missing images were never attempted.
 
 Click a finished image (in the render rows, or **details** on
 a gallery or library tile) to open it at full size beside what it was rendered
@@ -172,7 +176,8 @@ came from in `frameset.json` (`source`), and each frame has no render id.
 **The build pages.** A bar above them switches between the project's frame sets.
 The first time a set is opened every frame is measured (for pick's near-duplicate
 grouping), which takes a while on a big one; the progress strip shows
-"measuring frames" with a count and a clock until it is done.
+"measuring frames" with a count, a percentage, the time left and a clock until it
+is done. If the count has not moved for 20 seconds the strip turns amber and says so.
 They write under the project's output root (`<project>/out/` unless the project
 was added with another), and a save is refused when it would overwrite an earlier
 one. The page asks instead of failing: an inline bar under the set bar says

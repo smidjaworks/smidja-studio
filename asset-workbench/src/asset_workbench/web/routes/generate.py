@@ -34,6 +34,20 @@ class QueueBody(BaseModel):
     overrides: dict[str, dict] | None = None
 
 
+class RetryItem(BaseModel):
+    prompt_index: int
+    image_index: int = 0
+    seed: int
+
+
+class RetryBody(BaseModel):
+    workflow: str
+    items: list[RetryItem]
+    size: str | None = None
+    node_map: dict[str, str] | None = None
+    overrides: dict[str, dict] | None = None
+
+
 def _parse_size(value: str | None) -> tuple[int, int] | None:
     if not value:
         return None
@@ -53,6 +67,27 @@ class ImportBody(BaseModel):
 
 class ChoiceBody(BaseModel):
     pipeline: str | None = None
+
+
+def _track(job):
+    """Feed a render's events into the job the page is watching, one item per image."""
+
+    def on_event(event: dict) -> None:
+        at = event["index"]
+        kind = event["event"]
+        if kind == "queued":
+            job.update_item(at, status="running", seed=event.get("seed"))
+        elif kind == "node":
+            job.update_item(at, node=event.get("class_type") or event["node"], step=None, steps=None)
+        elif kind == "step":
+            job.update_item(at, step=event["step"], steps=event["steps"])
+        elif kind == "done":
+            ids = event.get("image_ids") or [None]
+            job.update_item(at, status="done", image_id=ids[0], step=None, steps=None)
+        elif kind == "failed":
+            job.update_item(at, status="failed", error=event["error"], step=None, steps=None)
+
+    return on_event
 
 
 @router.get("/generate/workflows")
@@ -165,20 +200,7 @@ def queue(
         ]
     )
 
-    def on_event(event: dict) -> None:
-        at = event["index"]
-        kind = event["event"]
-        if kind == "queued":
-            job.update_item(at, status="running", seed=event.get("seed"))
-        elif kind == "node":
-            job.update_item(at, node=event.get("class_type") or event["node"], step=None, steps=None)
-        elif kind == "step":
-            job.update_item(at, step=event["step"], steps=event["steps"])
-        elif kind == "done":
-            ids = event.get("image_ids") or [None]
-            job.update_item(at, status="done", image_id=ids[0], step=None, steps=None)
-        elif kind == "failed":
-            job.update_item(at, status="failed", error=event["error"], step=None, steps=None)
+    on_event = _track(job)
 
     try:
         before = studio.generate.count
@@ -201,6 +223,64 @@ def queue(
             "rendered",
             count=result["count"] - before,
             seed=body.seed,
+            workflow=body.workflow,
+            image_ids=result["run_image_ids"],
+        )
+        return result
+    finally:
+        job.done()
+
+
+@router.post("/generate/retry")
+def retry(
+    body: RetryBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """Render the failed images of the last run again, with the seeds they failed on."""
+    if not body.items:
+        raise ValueError("there is nothing to retry")
+    prompts = [p["prompt"] for p in studio.prompts.prompts if p["prompt"].strip()]
+    items = []
+    for item in body.items:
+        if not 0 <= item.prompt_index < len(prompts):
+            raise ValueError(f"prompt {item.prompt_index + 1} is no longer in the list")
+        items.append({**item.model_dump(), "prompt": prompts[item.prompt_index]})
+    workflow_path = comfy.resolve_workflow(body.workflow, studio.folder)
+    size = _parse_size(body.size)
+
+    if studio.generate.running:  # before the job below, which would clobber the live one
+        raise Busy("a render is already running for this project; wait for it or stop it")
+
+    client = comfy.client()
+    job = board.job(watch, "rendering", total=len(items))
+    job.phase("rendering")
+    job.set_items(
+        [
+            {"index": at, "prompt_index": item["prompt_index"], "image_index": item["image_index"],
+             "status": "queued", "step": None, "steps": None, "node": None, "image_id": None,
+             "error": None}
+            for at, item in enumerate(items)
+        ]
+    )
+    try:
+        result = studio.generate.retry(
+            client,
+            workflow_path=workflow_path,
+            items=items,
+            size=size,
+            node_map_overrides=body.node_map,
+            overrides=body.overrides,
+            on_progress=lambda done, total: job.counts(done, total),
+            on_event=_track(job),
+            should_stop=job.should_stop,
+        )
+        studio.events.record(
+            "rendered",
+            count=len(result["run_image_ids"]),
+            seed=items[0]["seed"],
             workflow=body.workflow,
             image_ids=result["run_image_ids"],
         )

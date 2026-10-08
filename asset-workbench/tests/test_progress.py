@@ -204,6 +204,53 @@ def test_a_failure_before_any_image_succeeded_is_an_error_not_eight_red_tiles(wo
     assert status >= 400
     assert "out of memory" in data["error"]
 
+def test_retrying_a_failed_image_renders_it_again_with_its_seed_under_its_own_prompt(workbench):
+    _write_prompts(workbench)
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
+    _, first = _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json", "seed": 40})
+    lost = first["failed"][0]
+    workbench.fakes.comfy = lambda: FakeComfyClient()
+
+    status, data = _post_watched(
+        workbench.base, "/generate/retry",
+        {"workflow": "flux.json", "items": [
+            {"prompt_index": lost["prompt_index"], "image_index": lost["image_index"], "seed": lost["seed"]}]},
+    )
+
+    assert status == 200 and data["count"] == 8
+    [outcome] = data["retried"]
+    assert outcome["image_id"] and outcome["error"] is None
+    made = next(i for i in data["images"] if i["id"] == outcome["image_id"])
+    assert made["prompt_index"] == lost["prompt_index"] and made["seed"] == lost["seed"]
+    assert data["run_image_ids"] == [outcome["image_id"]]
+
+
+def test_a_retry_that_fails_again_reports_the_new_error_and_holds_nothing(workbench):
+    _write_prompts(workbench)
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
+    _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={1})
+
+    status, data = _post_watched(
+        workbench.base, "/generate/retry",
+        {"workflow": "flux.json", "items": [{"prompt_index": 2, "seed": 2}]},
+    )
+
+    assert status == 200 and data["count"] == 7
+    assert data["retried"][0]["image_id"] is None
+    assert "out of memory" in data["retried"][0]["error"]
+
+
+def test_a_retry_for_a_prompt_that_is_gone_is_refused(workbench):
+    _write_prompts(workbench)
+
+    status, data = _post_watched(
+        workbench.base, "/generate/retry",
+        {"workflow": "flux.json", "items": [{"prompt_index": 99, "seed": 1}]},
+    )
+
+    assert status >= 400 and "no longer" in data["error"]
+
 
 def test_stopping_a_render_keeps_what_was_made(workbench):
     _write_prompts(workbench)

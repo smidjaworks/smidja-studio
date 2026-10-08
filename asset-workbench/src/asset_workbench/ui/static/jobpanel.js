@@ -142,7 +142,7 @@ function Tile({ item, prompt, skipping, onOpen }) {
 // What a render left behind, in the rows RenderJob drew while it ran: the
 // spinner becomes a tick and there is no stop, so the page keeps its shape when
 // the job ends. `images` are only this run's; the rest live in the gallery.
-export function RenderResult({ images, prompts, failed, stopped, onOpen }) {
+export function RenderResult({ images, prompts, failed, stopped, onOpen, onRetry }) {
   const bad = failed.length;
   const title = stopped
     ? `Stopped after ${images.length} ${images.length === 1 ? "image" : "images"}`
@@ -157,6 +157,9 @@ export function RenderResult({ images, prompts, failed, stopped, onOpen }) {
         stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d=${bad || stopped ? "M12 7v6M12 17h.01" : "M20 6 9 17l-5-5"} /></svg>
       <span class="job-title">${title}</span>
+      ${bad > 0 && !stopped && onRetry && html`<span class="grow"></span>
+        <button class="btn filled" onClick=${() => onRetry(failed)}>${bad === 1
+          ? "render the failed one again" : `render the ${bad} failed ones again`}</button>`}
     </div>
     <${Segments} states=${segs} label="Images rendered" now=${images.length} max=${segs.length} />
     ${(bad > 0 || stopped) && html`<p class="hint">The images that finished are kept below.</p>`}
@@ -183,7 +186,9 @@ export function RenderResult({ images, prompts, failed, stopped, onOpen }) {
             <div class="rcap">seed ${img.seed}</div>
           </div>`)}
           ${lost.map((f) => html`<div class="rtile" key=${"f" + f.index}>
-            <div class="rbox failed"><div class="rfail"><b>Failed</b><span>${f.error}</span></div></div>
+            <div class="rbox failed"><div class="rfail"><b>Failed</b><span>${f.error}</span>
+              ${onRetry && html`<button class="btn tonal" aria-label=${`Retry image ${f.image_index + 1} of ${p ? p.label : "prompt " + (pi + 1)}`}
+                onClick=${() => onRetry([f])}>retry</button>`}</div></div>
             <div class="rcap">image ${f.image_index + 1}</div>
           </div>`)}
         </div>
@@ -203,7 +208,8 @@ export function RenderJob({ job, prompts, onStop }) {
   const queued = items.filter((i) => i.status === "queued").length;
   const left = eta(items, job.elapsed_ms);
   const shown = running ? running.prompt_index + 1 : Math.min(finished + 1, prompts.length);
-  const byPrompt = prompts.map((p, pi) => ({ p, pi, tiles: items.filter((i) => i.prompt_index === pi) }));
+  // A retry covers only some prompts, so the others get no row.
+  const byPrompt = prompts.map((p, pi) => ({ p, pi, tiles: items.filter((i) => i.prompt_index === pi) })).filter((r) => r.tiles.length);
   const state = { done: "ok", failed: "fail", running: "run", queued: "wait" };
   return html`<div class="job">
     <div class="job-head">
