@@ -8,6 +8,7 @@ import { html } from "../lib/html.js";
 import { useJob, useProgress } from "../state/progress.js";
 import { RenderJob, RenderResult } from "../shared/jobpanel.js";
 import { Lightbox } from "../shared/lightbox.js";
+import { ImagePicker } from "../shared/imagepicker.js";
 import { useBanner } from "../ui/banner.js";
 import { Combo, NumberField, Select, Switch, TextField } from "../ui/components.js";
 import { IconArrowRight, IconDice, IconFilm, IconImage, IconMusic } from "../ui/icons.js";
@@ -53,6 +54,11 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [advanced, setAdvanced] = useState(false);
   const [fields, setFields] = useState([]);
   const [values, setValues] = useState({});
+  // A workflow that starts from a picture asks for one per LoadImage node; the
+  // person picks each from the gallery ({node: held image id}).
+  const [sources, setSources] = useState([]);
+  const [chosen, setChosen] = useState({});
+  const [picking, setPicking] = useState(null);
   const [paramsLive, setParamsLive] = useState(true);
   const [loadingParams, setLoadingParams] = useState(false);
   const [skipped, setSkipped] = useState([]);
@@ -103,6 +109,20 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     const timer = setInterval(load, 2000);
     return () => clearInterval(timer);
   }, [remote, !!job]);
+
+  useEffect(() => {
+    if (!pipeline) { setSources([]); return; }
+    let alive = true;
+    api.generate
+      .sources(pipeline)
+      .then((d) => alive && setSources(d.sources))
+      .catch(() => alive && setSources([]));
+    return () => { alive = false; };
+  }, [pipeline]);
+  // A choice only counts while its image is still in the gallery.
+  const pickedFor = (node) => images.find((i) => i.id === chosen[node]) || null;
+  const missing = sources.filter((s) => !pickedFor(s.node));
+  const sourceBody = () => Object.fromEntries(sources.map((s) => [s.node, chosen[s.node]]));
 
   // Read the workflow's overridable fields when the panel is open, and re-read
   // them if the pipeline changes while it stays open.
@@ -158,6 +178,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       size: size.trim() || null,
       items: picked.map((f) => ({ prompt_index: f.prompt_index, image_index: f.image_index, seed: f.seed })),
     };
+    if (sources.length) body.sources = sourceBody();
     addOverrides(body);
     track("rendering", (id) => api.generate.retry(body, id), { stage: "generate" })
       .then(() => onChanged && onChanged())
@@ -177,6 +198,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       images_per_prompt: Number(perPrompt),
     };
     addOverrides(body);
+    if (sources.length) body.sources = sourceBody();
     setFailed([]);
     setStopped(false);
     setRun(null);
@@ -224,7 +246,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         <span class="stage-title">render the prompts</span>
         <span class="grow"></span>
         <div class="actions">
-          <button class="btn filled" disabled=${rendering || !pipeline} onClick=${queue}>
+          <button class="btn filled" disabled=${rendering || !pipeline || missing.length > 0}
+            title=${missing.length ? "choose a source image first" : ""} onClick=${queue}>
             ${rendering ? "rendering…" : "render all prompts"}</button>
         </div>
       </div>
@@ -255,6 +278,23 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
               <${Select} label="seed scope" value=${scope} options=${SCOPES}
                 onChange=${(e) => setScope(e.currentTarget.value)} />
             </div>
+
+            ${sources.length > 0 && html`<div class="fields">
+              ${sources.map((s) => {
+                const img = pickedFor(s.node);
+                return html`<div class="knob" key=${s.node}>
+                  <span>${s.label}</span>
+                  <div class="source-row">
+                    <div class=${"source-thumb" + (img ? " has" : "")}>
+                      ${img ? html`<img src=${api.generate.thumbUrl(img.id, 128)} alt=${img.prompt} />` : "none"}
+                    </div>
+                    <button class="btn tonal" disabled=${rendering} onClick=${() => setPicking(s.node)}>
+                      ${img ? "change" : "choose from gallery"}</button>
+                  </div>
+                </div>`;
+              })}
+            </div>
+            ${missing.length > 0 && html`<p class="hint">this workflow starts from a picture; choose one from the gallery to render</p>`}`}
 
             <div class="adv-params">
               <${Switch} label="edit optional parameters"
@@ -312,6 +352,11 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
           <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size=${14} /></button>
         </div>
       </div>`}
+      ${picking != null && html`<${ImagePicker} images=${images}
+        title=${"choose " + (sources.find((s) => s.node === picking)?.label || "a source image")}
+        current=${chosen[picking]}
+        onPick=${(id) => { setChosen((c) => ({ ...c, [picking]: id })); setPicking(null); }}
+        onClose=${() => setPicking(null)} />`}
       ${openAt != null && html`<${Lightbox}
         items=${runImages.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }))}
         index=${openAt} onIndex=${setOpenAt} onClose=${() => setOpenAt(null)} />`}

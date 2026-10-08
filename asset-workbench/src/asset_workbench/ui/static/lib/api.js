@@ -84,6 +84,7 @@ export const generate = {
   pipeline: () => getJson("/generate/pipeline"),
   setPipeline: (pipeline) => sendJson("PUT", "/generate/pipeline", { pipeline }),
   params: (workflow) => getJson(`/generate/params${query({ workflow })}`),
+  sources: (workflow) => getJson(`/generate/sources${query({ workflow })}`),
   images: () => getJson("/generate/images.json"),
   queue: (body, progressId) => postJson("/generate/queue", body, watching(progressId)),
   retry: (body, progressId) => postJson("/generate/retry", body, watching(progressId)),
