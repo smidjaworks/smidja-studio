@@ -14,12 +14,22 @@ from pathlib import Path
 
 from workbench_core.jsonstore import read_list, write_list
 
+from ..marks import clean_tags
+
 MAX_PROMPT_LENGTH = 4000
 
 
 def _same(text: str) -> str:
     """A prompt as the duplicate check sees it: case and spacing do not make a new one."""
     return " ".join(text.split()).casefold()
+
+
+def _tags_of(entry: dict) -> list[str]:
+    """An entry's tags; a hand-edited bad list reads as none rather than breaking the list."""
+    try:
+        return clean_tags(entry.get("tags"))
+    except ValueError:
+        return []
 
 
 class PromptLibrary:
@@ -37,7 +47,7 @@ class PromptLibrary:
         its oldest prompt on top.
         """
         usable = [
-            e for e in read_list(self._path)
+            {**e, "tags": _tags_of(e)} for e in read_list(self._path)
             if isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("prompt"), str)
         ]
         return usable[::-1]
@@ -47,32 +57,56 @@ class PromptLibrary:
 
         Returns the entries that were added and how many were already there, so the
         page can say "saved 2, 1 was already in the library" and not just "saved 3".
+        A prompt that was already there still takes any new tags it comes with, so
+        tagging a saved prompt is saving it again.
         """
         added: list[dict] = []
         with self._lock:
             current = read_list(self._path)
-            known = {_same(e["prompt"]) for e in current if isinstance(e, dict) and isinstance(e.get("prompt"), str)}
-            already = 0
+            held = {
+                _same(e["prompt"]): e for e in current
+                if isinstance(e, dict) and isinstance(e.get("prompt"), str)
+            }
+            already, retagged = 0, False
             for item in prompts:
                 text = " ".join(str(item.get("prompt", "")).split())
                 if not text:
                     continue
                 if len(text) > MAX_PROMPT_LENGTH:
                     raise ValueError(f"a saved prompt can be at most {MAX_PROMPT_LENGTH} characters")
-                if _same(text) in known:
+                tags = clean_tags(item.get("tags"))
+                if _same(text) in held:
                     already += 1
+                    old = held[_same(text)]
+                    merged = clean_tags([*_tags_of(old), *tags])
+                    if merged != _tags_of(old):
+                        old["tags"], retagged = merged, True
                     continue
-                known.add(_same(text))
-                added.append({
+                entry = {
                     "id": uuid.uuid4().hex[:8],
                     "prompt": text,
                     "label": str(item.get("label", "")),
                     "project": project,
+                    "tags": tags,
                     "created": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
-                })
-            if added:
+                }
+                held[_same(text)] = entry
+                added.append(entry)
+            if added or retagged:
                 write_list(self._path, [*current, *added])
         return {"added": added, "already": already}
+
+    def tag(self, entry_id: str, *, add: list[str] | None = None, remove: list[str] | None = None) -> dict:
+        """Add and remove tags on one saved prompt; an unknown id or a bad tag changes nothing."""
+        with self._lock:
+            current = read_list(self._path)
+            for e in current:
+                if isinstance(e, dict) and e.get("id") == entry_id:
+                    gone = set(clean_tags(remove))
+                    e["tags"] = [t for t in clean_tags([*_tags_of(e), *(add or [])]) if t not in gone]
+                    write_list(self._path, current)
+                    return {**e, "tags": e["tags"]}
+        raise KeyError(entry_id)
 
     def remove(self, entry_id: str) -> None:
         with self._lock:

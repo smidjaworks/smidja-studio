@@ -121,6 +121,7 @@ export const library = {
 export const promptLibrary = {
   list: () => getJson("/prompt-library.json"),
   add: (prompts) => postJson("/prompt-library/add", { prompts }),
+  tag: (id, change) => postJson("/prompt-library/tag", { id, ...change }),
   remove: (id) => postJson("/prompt-library/remove", { id }),
 };
 

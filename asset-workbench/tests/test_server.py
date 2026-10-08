@@ -468,3 +468,18 @@ def test_exporting_library_entries_to_a_folder_writes_them_there(workbench, tmp_
     )
 
     assert status == 200 and result["written"] == 1
+
+
+def test_a_saved_prompts_tags_can_be_added_and_removed_over_http(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    batch = get_json(workbench.base, "/prompts.json")["prompts"]
+    post_json(workbench.base, "/prompt-library/add", {"prompts": [{**batch[0], "tags": ["Enemy"]}]})
+    entry = get_json(workbench.base, "/prompt-library.json")["entries"][0]
+    assert entry["tags"] == ["enemy"]
+
+    status, tagged = post_json(
+        workbench.base, "/prompt-library/tag", {"id": entry["id"], "add_tags": ["prop"], "remove_tags": ["enemy"]}
+    )
+    assert status == 200 and tagged["tags"] == ["prop"]
+    assert post_json(workbench.base, "/prompt-library/tag", {"id": "nope", "add_tags": ["x"]})[0] == 404
+    assert post_json(workbench.base, "/prompt-library/tag", {"id": entry["id"], "add_tags": ["x" * 40]})[0] == 400
