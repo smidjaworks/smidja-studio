@@ -30,12 +30,17 @@ class PromptLibrary:
         self._lock = threading.Lock()  # add and remove both read, edit, then write
 
     def entries(self) -> list[dict]:
-        """Newest first, which is the order a person looks for what they just saved."""
+        """Newest first, which is the order a person looks for what they just saved.
+
+        That is the file's order reversed, not a sort on ``created``: a clock that
+        ticks coarsely (Windows') stamps a whole batch alike, and a sort would keep
+        its oldest prompt on top.
+        """
         usable = [
             e for e in read_list(self._path)
             if isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("prompt"), str)
         ]
-        return sorted(usable, key=lambda e: str(e.get("created", "")), reverse=True)
+        return usable[::-1]
 
     def add(self, prompts: list[dict], *, project: str) -> dict:
         """Save prompts; one already saved (ignoring case and spacing) is not saved twice.

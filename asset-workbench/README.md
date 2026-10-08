@@ -92,6 +92,16 @@ how the full flow goes.
    undo). In the first two the writer is shown every existing prompt so it does not
    repeat one. The rewrite icon on a row rewrites just that prompt, with an optional
    note on what to change, and **keep old** puts the earlier text back.
+
+   The **prompt library** button opens a drawer of prompts saved from any project
+   (`~/.asset-workbench/prompt_library.json`). The bookmark on a row saves that prompt, and
+   **save kept to library** saves every prompt you have not culled; a prompt already
+   saved, ignoring case and spacing, is not saved twice and the banner says how many
+   were skipped. In the drawer a search box matches the prompt, its label and the
+   project it came from, **insert** adds a saved prompt below the last one, **replace**
+   swaps it into the prompt you have open for editing (it stays off until exactly one
+   is open), and the bin removes it from the library, not from any batch. Newest saved
+   comes first.
 4. **Generate** — take the pipeline's workflow and set the render knobs
    (size, seed strategy, images per prompt), and every prompt is queued through
    ComfyUI, the images arriving as they finish. The workbench finds the prompt,
