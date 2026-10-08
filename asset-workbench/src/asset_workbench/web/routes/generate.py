@@ -245,9 +245,13 @@ def retry(
     prompts = [p["prompt"] for p in studio.prompts.prompts if p["prompt"].strip()]
     items = []
     for item in body.items:
-        if not 0 <= item.prompt_index < len(prompts):
-            raise ValueError(f"prompt {item.prompt_index + 1} is no longer in the list")
-        items.append({**item.model_dump(), "prompt": prompts[item.prompt_index]})
+        # What failed is what is retried, even if the list was edited since.
+        text = studio.generate.failed_prompt(item.prompt_index, item.image_index)
+        if text is None:
+            if not 0 <= item.prompt_index < len(prompts):
+                raise ValueError(f"prompt {item.prompt_index + 1} is no longer in the list")
+            text = prompts[item.prompt_index]
+        items.append({**item.model_dump(), "prompt": text})
     workflow_path = comfy.resolve_workflow(body.workflow, studio.folder)
     size = _parse_size(body.size)
 

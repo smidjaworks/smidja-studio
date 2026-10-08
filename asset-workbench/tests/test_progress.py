@@ -241,6 +241,35 @@ def test_a_retry_that_fails_again_reports_the_new_error_and_holds_nothing(workbe
     assert "out of memory" in data["retried"][0]["error"]
 
 
+def test_a_retry_renders_the_prompt_that_failed_even_after_the_list_was_edited(workbench):
+    _write_prompts(workbench)
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
+    _, first = _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    lost = first["failed"][0]
+    failed_text = lost["prompt"]
+    post_json(workbench.base, "/prompts/edit", {"prompts": [
+        {"label": "new", "prompt": "something else entirely", "axes": []}]})
+    seen = []
+
+    class Recording(FakeComfyClient):
+        def queue(self, graph):
+            seen.append(json.dumps(graph))
+            return super().queue(graph)
+
+    workbench.fakes.comfy = lambda: Recording()
+
+    status, data = _post_watched(
+        workbench.base, "/generate/retry",
+        {"workflow": "flux.json", "items": [{"prompt_index": lost["prompt_index"],
+            "image_index": lost["image_index"], "seed": lost["seed"]}]},
+    )
+
+    assert status == 200 and data["retried"][0]["image_id"]
+    assert failed_text in seen[0] and "something else entirely" not in seen[0]
+    made = next(i for i in data["images"] if i["id"] == data["retried"][0]["image_id"])
+    assert made["prompt"] == failed_text
+
+
 def test_a_retry_for_a_prompt_that_is_gone_is_refused(workbench):
     _write_prompts(workbench)
 
