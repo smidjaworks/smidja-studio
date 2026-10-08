@@ -9,7 +9,7 @@ import { useEffect, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
 import { useTheme } from "./lib/hooks.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
-import { ProgressProvider, useViewer } from "./state/progress.js";
+import { ProgressProvider, useLiveJob, useViewer } from "./state/progress.js";
 import { Switch } from "./ui/components.js";
 import { IconCheck, IconClock, IconGear, IconLibrary, IconPlus, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
@@ -46,6 +46,46 @@ const BUILD_EVENTS = { pick: "picked", edit: "cutout", pack: "packed", animate: 
 // A folder opened from the command line has no projects.json entry.
 const CLI_ID = "cli";
 const DRAFT_ID = "draft";
+
+// Only the pin is remembered; the activity bar itself is closed on every start. What
+// counts as new is "since the bar was last open", kept per project folder.
+const PIN_KEY = "asset-workbench:activity-pinned";
+const SEEN_KEY = "asset-workbench:activity-seen:";
+
+function stored(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (error) {
+    return null; // storage can be blocked; everything still works for this session
+  }
+}
+
+function store(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (error) {
+    /* as above */
+  }
+}
+
+// Events are stamped to the second, so "what is new" is the events after the last second
+// seen plus any extra ones stamped in that same second: `at` is that second, `n` how many
+// events carried it when the bar was last open.
+function unseenCount(events, seen) {
+  let newer = 0;
+  let same = 0;
+  for (const event of events) {
+    const at = Date.parse(event.at);
+    if (at > seen.at) newer += 1;
+    else if (at === seen.at) same += 1;
+  }
+  return newer + Math.max(0, same - seen.n);
+}
+
+function seenNow(events) {
+  const at = Date.parse(events[0].at) || 0; // newest first
+  return { at, n: events.filter((event) => Date.parse(event.at) === at).length };
+}
 
 const ASKED = new URLSearchParams(location.search);
 const DEFAULT_STAGE = STEP_NAMES.includes(ASKED.get("stage")) ? ASKED.get("stage") : "pipeline";
@@ -95,15 +135,9 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   // The library is not a step: it opens over the project (or with none open).
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const [histCollapsed, setHistCollapsed] = useState(() => {
-    try {
-      const saved = localStorage.getItem("asset-workbench:activity");
-      // Never chosen: open on a wide window, closed where it would cover the stage.
-      return saved ? saved === "collapsed" : window.innerWidth <= 760;
-    } catch (error) {
-      return window.innerWidth <= 760;
-    }
-  });
+  // Closed until asked for: `activityOpen` shows it over the stage, `pinned` docks it beside.
+  const [activityOpen, setActivityOpen] = useState(false);
+  const [pinned, setPinned] = useState(() => stored(PIN_KEY) === "1");
   const [hasDraft, setHasDraft] = useState(false);
   const [draftActive, setDraftActive] = useState(false);
   const [events, setEvents] = useState([]);
@@ -115,16 +149,17 @@ function App() {
   const refreshProjects = () =>
     api.projects.list().then((d) => setEntries(d.entries)).catch(() => {});
   const bump = () => setVersion((v) => v + 1);
-  const toggleHist = () =>
-    setHistCollapsed((collapsed) => {
-      const next = !collapsed;
-      try {
-        localStorage.setItem("asset-workbench:activity", next ? "collapsed" : "open");
-      } catch (error) {
-        /* storage can be blocked; the rail still toggles for this session */
-      }
-      return next;
-    });
+  const shown = pinned || activityOpen;
+  const setPin = (next) => {
+    setPinned(next);
+    store(PIN_KEY, next ? "1" : "0");
+  };
+  // Pinned, the button un-docks it; otherwise it opens and closes the drawer.
+  const toggleActivity = () => {
+    if (pinned) { setPin(false); setActivityOpen(false); } else setActivityOpen(!activityOpen);
+  };
+  const closeActivity = () => { setPin(false); setActivityOpen(false); };
+  const { job: liveJob } = useLiveJob();
 
   useEffect(() => { api.settings.read().then(setSettings).catch(() => {}); }, []);
   useEffect(() => { refreshProjects(); }, [version]);
@@ -139,6 +174,36 @@ function App() {
     if (!studio) { setEvents([]); return; }
     api.events().then((d) => setEvents(d.events)).catch(() => setEvents([]));
   }, [version, studio && studio.folder]);
+
+  // Escape closes the drawer; a pinned bar is part of the page and stays.
+  useEffect(() => {
+    if (!activityOpen || pinned) return undefined;
+    const onKey = (event) => { if (event.key === "Escape") setActivityOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activityOpen, pinned]);
+
+  // How many events are newer than the last time the bar was open for this project.
+  // A project never seen before starts at zero, not at its whole history.
+  const seenKey = studio ? SEEN_KEY + studio.folder : null;
+  const [seen, setSeen] = useState({ key: null, at: null });
+  useEffect(() => {
+    if (!seenKey) return;
+    const [at, n] = String(stored(seenKey) || "").split(":").map(Number);
+    setSeen(Number.isFinite(at) && Number.isFinite(n) && stored(seenKey) !== null
+      ? { key: seenKey, at, n }
+      : { key: seenKey, at: null, n: 0 });
+  }, [seenKey]);
+  useEffect(() => {
+    if (!seenKey || seen.key !== seenKey || events.length === 0) return;
+    if (!shown && seen.at !== null) return;
+    const now = seenNow(events);
+    if (now.at !== seen.at || now.n !== seen.n) {
+      store(seenKey, `${now.at}:${now.n}`);
+      setSeen({ key: seenKey, ...now });
+    }
+  }, [events, shown, seenKey, seen.key, seen.at, seen.n]);
+  const unseen = seen.key === seenKey && seen.at !== null ? unseenCount(events, seen) : 0;
 
   const listedActive = entries.find((e) => e.is_active)?.id ?? null;
   const activeId = listedActive ?? (hasFolder === true ? CLI_ID : null);
@@ -300,9 +365,14 @@ function App() {
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
         <span class="grow"></span>
         ${showProject && !libraryOpen &&
-        html`<button class=${"icon-btn clock-narrow" + (histCollapsed ? "" : " on")}
-          title="recent activity" aria-label="toggle recent activity" onClick=${toggleHist}>
-          <${IconClock} size=${16} />
+        html`<button class=${"activity-btn" + (shown ? " on" : "")} aria-pressed=${shown}
+          title=${pinned ? "unpin the activity bar" : "recent activity"}
+          aria-label=${"activity" + (unseen ? `, ${unseen} new` : "") + (liveJob ? ", a job is running" : "")}
+          onClick=${toggleActivity}>
+          <${IconClock} size=${15} />
+          <span class="activity-label">activity</span>
+          ${unseen > 0 && html`<span class="activity-badge mono">${unseen > 9 ? "9+" : unseen}</span>`}
+          ${liveJob && html`<span class="jdot live"></span>`}
         </button>`}
         <button class="icon-btn" title="settings" onClick=${() => setShowSettings(true)}>
           <${IconGear} size=${16} />
@@ -396,10 +466,15 @@ function App() {
             </div>`
           : html`<div class="empty">loading…</div>`}
         </div>
-        ${showProject && !libraryOpen &&
-        html`<${ActivityRail} version=${version} collapsed=${histCollapsed}
-          onToggle=${toggleHist}
-          onJump=${(stageName) => (stageName === "library" ? setLibraryOpen(true) : setStage(activeId, stageName))} />`}
+        ${showProject && !libraryOpen && shown && html`
+          ${!pinned && html`<div class="rail-scrim" onClick=${closeActivity}></div>`}
+          <${ActivityRail} version=${version} pinned=${pinned}
+            onPin=${() => { setPin(!pinned); setActivityOpen(false); }} onClose=${closeActivity}
+            onJump=${(stageName) => {
+              if (!pinned) setActivityOpen(false);
+              if (stageName === "library") setLibraryOpen(true);
+              else setStage(activeId, stageName);
+            }} />`}
       </main>
     </div>
   `;

@@ -201,10 +201,23 @@ def test_the_library_filters_by_kind_and_a_sheet_leads_back_to_its_frame_set(wor
     assert page.problems == []
 
 
+def open_activity(page):
+    """The activity bar is closed until the title bar's button opens it."""
+    page.get_by_role("button", name=re.compile(r"^activity")).click()
+    expect(page.locator(".rail")).to_be_visible()
+    settle(page)
+
+
+def settle(page):
+    """Wait out the drawer's slide-in, which moves its box while it runs."""
+    page.wait_for_function("document.getAnimations().filter(a => a.animationName === 'rail-in').length === 0")
+
+
 def test_the_activity_rail_lists_the_build_saves_in_blue_and_filters_them(workbench, page):
     built_and_saved(workbench)
 
     page.goto(f"{workbench.base}/?stage=pack")
+    open_activity(page)
     labels = page.locator(".rl-label")
     expect(labels).not_to_have_count(0)
     texts = labels.all_inner_texts()
@@ -219,26 +232,80 @@ def test_the_activity_rail_lists_the_build_saves_in_blue_and_filters_them(workbe
     assert page.problems == []
 
 
-def test_the_step_bar_spans_above_the_stage_and_the_rail_and_the_rail_has_its_own_toggle(workbench, page):
+def test_the_activity_bar_takes_no_width_while_closed_and_opens_over_the_stage(workbench, page):
     built_and_saved(workbench)
 
     page.goto(f"{workbench.base}/?stage=pack")
-    expect(page.locator(".rail .rail-head")).to_be_visible()
-    stepper, rail, stage = (page.locator(s).bounding_box() for s in (".stepper", ".rail", ".work-main"))
+    expect(page.locator(".rail")).to_have_count(0)
+    stepper, stage = (page.locator(s).bounding_box() for s in (".stepper", ".work-main"))
     width = page.evaluate("document.documentElement.clientWidth")
-
-    # One band across the window, with the stage and the rail starting directly under it.
-    assert stepper["x"] == 0 and stepper["x"] + stepper["width"] == width
-    assert rail["y"] == stepper["y"] + stepper["height"] == stage["y"]
+    # Closed, the stage has the whole width and the step bar spans the window.
+    assert stage["width"] == width and stepper["x"] == 0 and stepper["width"] == width
     assert page.evaluate("(() => { const s = document.querySelector('.stepper'); return s.scrollWidth <= s.clientWidth; })()")
-    # The clock is not in the title bar on a wide window; the rail's own handle is the toggle.
-    expect(page.locator(".clock-narrow")).to_be_hidden()
 
-    page.locator(".rail-chev").click()
-    expect(page.locator(".rail.collapsed .rail-handle")).to_be_visible()
-    eventually(lambda: page.locator(".rail").bounding_box()["width"] == 56)
-    page.locator(".rail-handle").click()
-    expect(page.locator(".rail.collapsed")).to_have_count(0)
+    open_activity(page)
+    rail = page.locator(".rail").bounding_box()
+    assert page.locator(".rail.overlay").count() == 1
+    # A drawer on the right edge, under the step bar, that does not move the stage.
+    assert rail["x"] + rail["width"] == width and rail["y"] == stepper["y"] + stepper["height"]
+    assert page.locator(".work-main").bounding_box()["width"] == width
+
+    page.keyboard.press("Escape")
+    expect(page.locator(".rail")).to_have_count(0)
+    page.get_by_role("button", name=re.compile(r"^activity")).click()
+    expect(page.locator(".rail")).to_be_visible()
+    page.mouse.click(40, 400)  # outside the drawer
+    expect(page.locator(".rail")).to_have_count(0)
+    assert page.problems == []
+
+
+def test_new_activity_shows_a_count_on_the_button_until_the_bar_has_been_open(workbench, page):
+    rendered(workbench)  # two events: the prompts and the render
+
+    page.goto(f"{workbench.base}/?stage=gallery")
+    button = page.get_by_role("button", name=re.compile(r"^activity"))
+    # A project opened for the first time starts at zero, not at its whole history. Wait for
+    # the page to have recorded that, or the visit below would be a first visit as well.
+    page.wait_for_function("Object.keys(localStorage).some(k => k.startsWith('asset-workbench:activity-seen:'))")
+    expect(button.locator(".activity-badge")).to_have_count(0)
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a fox", "count": 3})
+    post_json(workbench.base, "/prompts/save", {})
+    page.goto(f"{workbench.base}/?stage=gallery")
+    expect(button.locator(".activity-badge")).to_have_text("1")
+    expect(button).to_have_attribute("aria-label", "activity, 1 new")
+
+    button.click()
+    expect(page.locator(".rail")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(button.locator(".activity-badge")).to_have_count(0)
+    page.reload()
+    expect(page.get_by_role("button", name=re.compile(r"^activity")).locator(".activity-badge")).to_have_count(0)
+    assert page.problems == []
+
+
+def test_a_pinned_activity_bar_docks_beside_the_stage_and_stays_pinned_after_a_reload(workbench, page):
+    built_and_saved(workbench)
+
+    page.goto(f"{workbench.base}/?stage=pack")
+    open_activity(page)
+    page.get_by_role("button", name="pin activity beside the page").click()
+    expect(page.locator(".rail.docked")).to_be_visible()
+    settle(page)
+    width = page.evaluate("document.documentElement.clientWidth")
+    rail, stage = (page.locator(s).bounding_box() for s in (".rail", ".work-main"))
+    # Docked, the stage gives up exactly the bar's width and the two sit side by side.
+    assert stage["x"] + stage["width"] == rail["x"] and rail["x"] + rail["width"] == width
+
+    page.keyboard.press("Escape")
+    expect(page.locator(".rail.docked")).to_be_visible()  # a pinned bar is part of the page
+    page.reload()
+    expect(page.locator(".rail.docked")).to_be_visible()
+
+    page.get_by_role("button", name="unpin activity").click()
+    expect(page.locator(".rail")).to_have_count(0)
+    page.reload()
+    expect(page.locator(".rail")).to_have_count(0)
     assert page.problems == []
 
 
@@ -855,4 +922,34 @@ def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_pro
 
     drawer.get_by_role("button", name="remove the style Flat bg").click()
     expect(drawer.locator(".plib-item")).to_have_count(0)
+    assert page.problems == []
+
+
+def test_the_activity_button_shows_a_blue_dot_while_a_job_of_this_page_runs(workbench, page):
+    import threading
+
+    from conftest import FakeComfyClient
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/prompts/save", {})
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    release, reached = threading.Event(), threading.Event()
+
+    def hold_the_second(n):
+        if n == 2:
+            reached.set()
+            release.wait(20)
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=hold_the_second)
+
+    page.goto(f"{workbench.base}/?stage=generate")
+    button = page.get_by_role("button", name=re.compile(r"^activity"))
+    expect(button.locator(".jdot")).to_have_count(0)
+    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    assert reached.wait(10)
+    expect(button.locator(".jdot")).to_have_count(1)
+    expect(button).to_have_attribute("aria-label", re.compile("a job is running"))
+
+    release.set()
+    expect(button.locator(".jdot")).to_have_count(0, timeout=15000)
     assert page.problems == []

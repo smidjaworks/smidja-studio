@@ -332,20 +332,21 @@ Kept images are copied into the library folder and indexed in
 `~/.asset-workbench/prompt_library.json` and `prompt_styles.json`. Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
-A collapsible **activity rail** on the right lists those recent events newest
-first, grouped by day. The step bar spans the whole window above the stage and
-the rail, so one rule runs under both; the rail's own header holds its toggle
-(a clock with a live dot when collapsed), and the title bar shows a clock only
-in a narrow window, where the rail slides in over the stage. The counters at the top (all, prompts, renders, kept) are
-also the filter. A render or prompt-writing job that is running is pinned above
-the history with its progress and a stop button, and on the collapsed strip it
-shows as a pulsing dot. Render rows show thumbnails of their images and a
-chevron that expands the workflow, seed and count; a prompts row quotes the
-first prompt written. Each row jumps back to the stage that produced it, except
-a render row, which opens that batch's images (the event records their ids).
-The images are held in memory only, so after a restart an old render row says
-they are gone. Toggle the rail from the clock in the title bar; the choice is
-remembered.
+The **activity** button in the title bar opens a rail listing those recent events
+newest first, grouped by day. It is closed until you ask for it and then takes no
+width: it opens as a drawer over the right edge of the stage, and Escape, a click
+outside it or its close button shuts it. **Pin** (in the rail's header) docks it
+beside the stage instead, so the stage gives up its width, and that choice is
+remembered; the button then un-docks it. The button carries a count of events newer
+than the last time the rail was open for that project (a project opened for the first
+time starts at zero), and a pulsing blue dot while a render or prompt-writing job of
+this page is running. The counters at the top (all, prompts, renders, kept) are also
+the filter. A running job is pinned above the history with its progress and a stop
+button. Render rows show thumbnails of their images and a chevron that expands the
+workflow, seed and count; a prompts row quotes the first prompt written. Each row
+jumps back to the stage that produced it, except a render row, which opens that
+batch's images (the event records their ids). The images are held in memory only, so
+after a restart an old render row says they are gone.
 
 ## As a library
 

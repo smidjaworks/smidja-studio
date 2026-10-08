@@ -5,16 +5,17 @@
 // events.json, grouped by day. A job that is running now is pinned above the
 // history, the counters double as the filter, a render row shows thumbnails
 // and expands to its parameters, and a click jumps back to the stage that
-// produced it. The rail collapses to a strip of glyphs.
+// produced it. It is closed until asked for: the title bar's activity button opens
+// it over the stage, and a pin docks it beside the stage instead.
 
-import { useEffect, useMemo, useState } from "../vendor/hooks.module.js";
+import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { BatchView } from "./batchview.js";
 import { clock, useLiveJob } from "../state/progress.js";
 import {
   IconArrowRight, IconCheck, IconChevronDown, IconClock, IconExpand, IconFilm, IconFolder,
-  IconImage, IconLibrary, IconPencil,
+  IconImage, IconLibrary, IconPencil, IconPin, IconX,
 } from "../ui/icons.js";
 
 const THUMBS = 4;
@@ -209,7 +210,8 @@ function Row({ event, last, expanded, onToggle, onActivate }) {
   </div>`;
 }
 
-export function ActivityRail({ version, collapsed, onToggle, onJump }) {
+export function ActivityRail({ version, pinned, onPin, onClose, onJump }) {
+  const railRef = useRef(null);
   const [events, setEvents] = useState([]);
   const [open, setOpen] = useState(null);
   const [filter, setFilter] = useState("all");
@@ -222,6 +224,9 @@ export function ActivityRail({ version, collapsed, onToggle, onJump }) {
     if (event.kind === "rendered" && Array.isArray(event.image_ids)) setOpen(event);
     else if (shape.stage) onJump(shape.stage);
   };
+
+  // Opened over the stage, it takes focus, so Escape and the keyboard work at once.
+  useEffect(() => { if (!pinned && railRef.current) railRef.current.focus(); }, []);
 
   useEffect(() => {
     api.events().then((data) => setEvents(data.events)).catch(() => {});
@@ -245,33 +250,19 @@ export function ActivityRail({ version, collapsed, onToggle, onJump }) {
     groups[groups.length - 1].events.push(event);
   }
 
-  return html`<aside class=${"rail" + (collapsed ? " collapsed" : "")} aria-label="recent activity">
+  return html`<aside class=${"rail " + (pinned ? "docked" : "overlay")} aria-label="recent activity"
+      ref=${railRef} tabIndex="-1">
     <div class="rail-head">
       <span class="rail-title">activity</span>
       ${events.length > 0 && html`<span class="rail-count mono">${events.length}</span>`}
       <span class="grow"></span>
-      <button class=${"icon-btn rail-chev" + (collapsed ? " rail-handle" : "")}
-        title=${collapsed ? "expand activity" : "collapse activity"}
-        aria-label=${collapsed ? "expand activity" : "collapse activity"} onClick=${onToggle}>
-        ${collapsed
-          ? html`<${IconClock} size=${16} />${live ? html`<span class="jdot"></span>` : null}`
-          : html`<${IconArrowRight} size=${15} />`}
-      </button>
+      <button class=${"icon-btn rail-pin" + (pinned ? " on" : "")} aria-pressed=${pinned}
+        title=${pinned ? "unpin: show it only when opened" : "pin beside the page"}
+        aria-label=${pinned ? "unpin activity" : "pin activity beside the page"} onClick=${onPin}>
+        <${IconPin} size=${15} filled=${pinned} /></button>
+      <button class="icon-btn" title="close activity" aria-label="close activity" onClick=${onClose}>
+        <${IconX} size=${15} /></button>
     </div>
-    ${collapsed
-      ? html`<div class="rail-list strip">
-          ${live && html`<button class="rl-glyph live" title=${live.label} aria-label=${live.label} onClick=${onToggle}>
-            <span class="jdot"></span>${live.total ? html`<span class="rl-badge mono">${live.done}</span>` : null}
-          </button>`}
-          ${events.map((event, i) => {
-            const shape = shapeOf(event);
-            const Icon = shape.icon;
-            return html`<button class=${"rl-glyph" + (shape.tint ? " " + shape.tint : "")} key=${i}
-              title=${shape.label} aria-label=${shape.label} disabled=${!shape.stage}
-              onClick=${() => activate(event, shape)}><${Icon} size=${14} /></button>`;
-          })}
-        </div>`
-      : html`
         ${events.length > 0 && html`<div class="rl-filter" role="group" aria-label="filter activity">
           ${FILTERS.map((f) => html`<button key=${f.id} class=${"rl-count" + (filter === f.id ? " on" : "")}
             aria-pressed=${filter === f.id} onClick=${() => setFilter(f.id)}>
@@ -303,7 +294,7 @@ export function ActivityRail({ version, collapsed, onToggle, onJump }) {
         <div class="rail-foot">
           <${IconClock} size=${13} />
           <span>this session · kept items live in the library</span>
-        </div>`}
+        </div>
     ${open && html`<${BatchView} event=${open} onClose=${() => setOpen(null)} />`}
   </aside>`;
 }
