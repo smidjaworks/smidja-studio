@@ -17,6 +17,7 @@ CONTENT_TYPES = {
     ".webp": "image/webp",
     ".gif": "image/gif",
     ".bmp": "image/bmp",
+    ".svg": "image/svg+xml",
 }
 
 # Images do not change under a running session, so the browser may keep them.

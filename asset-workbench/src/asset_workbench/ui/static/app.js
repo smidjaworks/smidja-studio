@@ -294,7 +294,7 @@ function App() {
   return html`
     <div class="shell">
       <header class="title-bar">
-        <span class="app-mark"></span>
+        <img class="app-mark" src="./logo.svg" alt="" />
         <span class="title">asset-workbench</span>
         ${showProject && studio &&
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
