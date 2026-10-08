@@ -73,6 +73,11 @@ how the full flow goes.
    either the project or all projects, and a starter can be added to either. The
    choice is saved in `<project>/pipeline.json` as `scope:name`, so it survives a
    restart.
+   Each preset is a card that says what it is before it is picked: its type, **needs a
+   source image** when it has a `LoadImage` node, and **missing <node>** when it uses a node
+   this ComfyUI does not have (asked once from ComfyUI's node list; nothing is claimed while
+   ComfyUI cannot be reached). The chosen card's panel lists what it needs, what it makes and
+   whether every node is installed.
 3. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
    target model (`qwen` or `h3`), and the LLM writes that many variation prompts.
    **Rules for the writer** is optional free text under the anchor — length,

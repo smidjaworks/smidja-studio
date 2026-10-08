@@ -100,6 +100,14 @@ def workflows(
     return {"workflows": comfy.workflows(studio.folder)}
 
 
+@router.get("/generate/compat")
+def compat(
+    studio: Studio = Depends(get_studio), comfy: ComfyService = Depends(get_comfy)
+) -> dict:
+    """Presets that use a node ComfyUI does not have (nothing is claimed when it is offline)."""
+    return comfy.compatibility(studio.folder)
+
+
 @router.post("/generate/import")
 def import_workflow(
     body: ImportBody,

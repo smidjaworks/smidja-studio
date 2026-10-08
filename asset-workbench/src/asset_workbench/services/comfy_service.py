@@ -50,6 +50,17 @@ def _class_types(path: Path) -> set[str]:
     return types
 
 
+def _source_labels(path: Path) -> list[str]:
+    """The labels of a workflow's ``LoadImage`` nodes: what it needs a picture for."""
+    from comfy_batch import find_source_images
+
+    try:
+        graph = json.loads(Path(path).read_text(encoding="utf-8"))
+        return [found["label"] for found in find_source_images(graph)] if isinstance(graph, dict) else []
+    except (OSError, ValueError, TypeError, AttributeError):
+        return []
+
+
 def pipeline_type(path: Path) -> str:
     """image / video / music, inferred from the workflow's output nodes.
 
@@ -106,8 +117,28 @@ class ComfyService:
                 found.append({
                     "name": path.name, "path": str(path), "type": pipeline_type(path),
                     "scope": scope, "ref": f"{scope}:{path.name}",
+                    # What the card says before it is chosen: pictures it needs and the
+                    # nodes it uses (compared with ComfyUI's in `compatibility`).
+                    "needs": _source_labels(path), "class_types": sorted(_class_types(path)),
                 })
         return found
+
+    def compatibility(self, project: Path | None = None) -> dict:
+        """Which presets use a node this ComfyUI does not have, by ref.
+
+        ``live`` is false when ComfyUI cannot be asked, and then nothing is claimed
+        missing: an offline server must not make every preset look broken.
+        """
+        try:
+            known = set(self.client().object_info())
+        except Exception:  # noqa: BLE001 -- any failure to ask means "unknown", not "missing"
+            return {"live": False, "missing": {}}
+        missing = {}
+        for entry in self.workflows(project):
+            gone = [t for t in entry["class_types"] if t not in known]
+            if gone:
+                missing[entry["ref"]] = gone
+        return {"live": True, "missing": missing}
 
     def _directory(self, scope: str, project: Path | None) -> Path | None:
         if scope == "project":
