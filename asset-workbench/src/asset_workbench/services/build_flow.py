@@ -128,7 +128,9 @@ class BuildFlow(SaveFlow):
             return extra
         try:
             destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(output, destination)
+            partial = destination.with_name(destination.name + ".part")
+            shutil.copy2(output, partial)
+            partial.replace(destination)
             sidecar = output.with_suffix(".json")
             if sidecar.is_file():
                 shutil.copy2(sidecar, destination.with_suffix(".json"))

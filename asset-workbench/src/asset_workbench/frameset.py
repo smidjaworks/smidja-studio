@@ -32,6 +32,13 @@ MODES = ("new", "add", "replace")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}")
 
 
+# Folders the builder makes beside a set; a set called "x.building" would be wiped
+# when "x" is built. Windows also treats these device names, and a trailing dot or
+# space, as something else.
+_STAGING = (".building", ".replaced", ".extracting")
+_DEVICES = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
+
+
 def clean_name(name: object) -> str:
     """A set name that is safe as a folder name on every platform."""
     if not isinstance(name, str) or not _NAME.fullmatch(name.strip()):
@@ -39,7 +46,11 @@ def clean_name(name: object) -> str:
             "a set name is 1-64 letters, digits, spaces, dots, dashes or underscores, "
             "starting with a letter or digit"
         )
-    return name.strip()
+    cleaned = name.strip()
+    if (cleaned.endswith(_STAGING) or cleaned.endswith(".")
+            or cleaned.split(".")[0].strip().lower() in _DEVICES):
+        raise ValueError(f"set name {cleaned!r} is reserved; pick another")
+    return cleaned
 
 
 def frames_root(project: Path) -> Path:

@@ -183,3 +183,19 @@ def test_an_index_written_before_marks_existed_loads_as_unmarked(tmp_path):
 
     assert again.images[0]["starred"] is False
     assert again.images[0]["tags"] == []
+
+
+def test_a_render_that_fails_outright_forgets_the_previous_runs_failures(tmp_path):
+    stage = GenerateStage(tmp_path / "project")
+    stage._last_run = {"image_ids": [], "failed": [{"prompt": "stale"}], "stopped": False}
+
+    with pytest.raises(Exception):
+        stage.queue(
+            FakeComfyClient(),
+            workflow_path=tmp_path / "missing.json",
+            prompts=["a fox"],
+            size=None, seed=0, seed_strategy="increment", seed_scope="image",
+            images_per_prompt=1, node_map_overrides=None,
+        )
+
+    assert stage.payload()["last_run"] is None

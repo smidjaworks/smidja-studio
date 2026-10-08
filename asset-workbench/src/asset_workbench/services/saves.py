@@ -68,7 +68,11 @@ class SaveFlow:
                     continue
                 try:
                     destination.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(source, destination)
+                    # Via a temp name, so a crash never leaves a partial file that
+                    # every later save would then read as "already in the library".
+                    partial = destination.with_name(destination.name + ".part")
+                    shutil.copy2(source, partial)
+                    partial.replace(destination)
                 except OSError as exc:
                     notes.append(f"could not copy {source.name}: {exc}")
                     continue

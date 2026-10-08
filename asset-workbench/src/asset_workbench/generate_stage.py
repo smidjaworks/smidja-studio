@@ -166,6 +166,9 @@ class GenerateStage:
         self, client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
         images_per_prompt, node_map_overrides, overrides, on_progress, on_event, should_stop,
     ) -> dict:
+        # Forget the last outcome first: a run that dies before finishing must not
+        # leave the page (and retry) showing the previous run's failures.
+        self._last_run = None
         graph = load_workflow(workflow_path)
         run_ids: list[str] = []
         # Worked out up front: images are held as each one lands, before the
