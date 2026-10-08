@@ -270,6 +270,23 @@ def test_a_retry_renders_the_prompt_that_failed_even_after_the_list_was_edited(w
     assert made["prompt"] == failed_text
 
 
+def test_only_a_retry_that_made_an_image_reaches_the_activity_log(workbench):
+    _write_prompts(workbench)
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
+    _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    rendered = lambda: [e for e in get_json(workbench.base, "/events.json")["events"] if e["kind"] == "rendered"]
+    assert len(rendered()) == 1
+    item = {"prompt_index": 2, "seed": 2}
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={1})
+    _post_watched(workbench.base, "/generate/retry", {"workflow": "flux.json", "items": [item]})
+    assert len(rendered()) == 1  # it failed again: nothing to log
+
+    workbench.fakes.comfy = lambda: FakeComfyClient()
+    _post_watched(workbench.base, "/generate/retry", {"workflow": "flux.json", "items": [item]})
+    assert len(rendered()) == 2
+
+
 def test_a_retry_for_a_prompt_that_is_gone_is_refused(workbench):
     _write_prompts(workbench)
 
