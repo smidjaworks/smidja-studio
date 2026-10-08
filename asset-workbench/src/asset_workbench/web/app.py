@@ -14,6 +14,7 @@ from ..services.comfy_service import ComfyService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
+from ..services.prompt_library import PromptLibrary
 from ..services.registry import Registry
 from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
@@ -29,6 +30,7 @@ from .routes import (
     generate,
     progress,
     projects,
+    prompt_library as prompt_library_routes,
     prompts,
     quit,
     settings,
@@ -44,6 +46,7 @@ ROUTERS = (
     browse.router,
     progress.router,
     prompts.router,
+    prompt_library_routes.router,
     generate.router,
     gallery.router,
     events.router,
@@ -70,6 +73,7 @@ def create_app(
     llm_service: LlmService,
     comfy_service: ComfyService,
     key_store: KeyStore,
+    prompt_library: PromptLibrary,
 ) -> FastAPI:
     app = FastAPI(title="asset-workbench", redirect_slashes=False)
     install_middleware(app)
@@ -82,6 +86,7 @@ def create_app(
     app.state.llm = llm_service
     app.state.comfy = comfy_service
     app.state.key_store = key_store
+    app.state.prompt_library = prompt_library
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service)
     # The stage routers ask for "the open workbench" and "the save flow";
     # answer with the active frame set's stages and the build flow.

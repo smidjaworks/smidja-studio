@@ -365,3 +365,75 @@ def test_the_logo_is_served_as_an_svg_and_the_page_uses_it_as_its_icon_and_title
     app, _ = get_bytes(workbench.base, "/app.js")
     assert b'class="app-mark" src="./logo.svg"' in app
 
+
+
+def _post_for_zip(base, path, payload):
+    request = urllib.request.Request(
+        base + path, data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"}, method="POST",
+    )
+    with urllib.request.urlopen(request) as response:
+        return response.read(), response.headers
+
+
+def test_exporting_chosen_renders_downloads_a_zip_with_a_manifest(workbench):
+    import io
+    import zipfile
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    post_json(workbench.base, "/prompts/save", {})
+    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    ids = [rendered["images"][0]["id"], rendered["images"][1]["id"]]
+    post_json(workbench.base, "/generate/mark", {"ids": ids[:1], "starred": True, "add_tags": ["frost"]})
+
+    body, headers = _post_for_zip(workbench.base, "/generate/export", {"ids": ids})
+
+    assert headers["Content-Type"] == "application/zip"
+    assert 'filename="renders.zip"' in headers["Content-Disposition"]
+    archive = zipfile.ZipFile(io.BytesIO(body))
+    manifest = json.loads(archive.read("manifest.json"))
+    assert manifest["count"] == 2
+    assert manifest["images"][0]["starred"] is True and manifest["images"][0]["tags"] == ["frost"]
+    assert all(name in archive.namelist() for name in (i["file"] for i in manifest["images"]))
+
+
+def test_exporting_an_unknown_render_is_404(workbench):
+    status, _ = post_json(workbench.base, "/generate/export", {"ids": ["nope"]})
+
+    assert status == 404
+
+
+def test_exporting_library_entries_downloads_a_zip(workbench):
+    import io
+    import zipfile
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    post_json(workbench.base, "/prompts/save", {})
+    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [rendered["images"][0]["id"]]})
+    post_json(workbench.base, "/gallery/save", {})
+    entry = get_json(workbench.base, "/library.json")["entries"][0]
+
+    body, headers = _post_for_zip(workbench.base, "/library/export", {"ids": [entry["id"]]})
+
+    assert 'filename="library.zip"' in headers["Content-Disposition"]
+    manifest = json.loads(zipfile.ZipFile(io.BytesIO(body)).read("manifest.json"))
+    assert manifest["source"] == "library" and manifest["images"][0]["project"]
+
+
+def test_prompts_saved_to_the_library_can_be_listed_and_removed(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    batch = get_json(workbench.base, "/prompts.json")["prompts"]
+
+    status, saved = post_json(workbench.base, "/prompt-library/add", {"prompts": batch[:2]})
+    assert status == 200 and len(saved["added"]) == 2 and saved["already"] == 0
+
+    again = post_json(workbench.base, "/prompt-library/add", {"prompts": batch[:3]})[1]
+    assert len(again["added"]) == 1 and again["already"] == 2
+
+    entries = get_json(workbench.base, "/prompt-library.json")["entries"]
+    assert len(entries) == 3 and entries[0]["project"]
+
+    status, _ = post_json(workbench.base, "/prompt-library/remove", {"id": entries[0]["id"]})
+    assert status == 200
+    assert len(get_json(workbench.base, "/prompt-library.json")["entries"]) == 2

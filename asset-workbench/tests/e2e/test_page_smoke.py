@@ -676,3 +676,34 @@ def test_pipeline_cards_say_what_a_preset_needs_and_what_comfyui_lacks(workbench
     expect(facts).to_contain_text("this ComfyUI lacks VAEDecode")
     assert page.problems == []
 
+
+
+def test_the_gallery_search_narrows_the_renders_and_the_selection_exports_as_a_zip(workbench, page):
+    import json
+    import zipfile
+
+    ids = rendered(workbench)
+    post_json(workbench.base, "/generate/mark", {"ids": ids[:2], "add_tags": ["frost"]})
+
+    page.goto(f"{workbench.base}/?stage=gallery")
+    expect(page.locator(".gallery-tile")).to_have_count(8)
+    page.get_by_label("search prompts, tags and seeds").fill("frost")
+    expect(page.locator(".gallery-tile")).to_have_count(2)
+    expect(page.get_by_text("showing 2 of 8")).to_be_visible()
+
+    page.get_by_label("search prompts, tags and seeds").fill("no such thing")
+    expect(page.locator(".no-match")).to_contain_text("nothing matches")
+    page.get_by_role("button", name=re.compile("clear filters")).click()
+    expect(page.locator(".gallery-tile")).to_have_count(8)
+
+    page.get_by_label("search prompts, tags and seeds").fill("frost")
+    page.locator(".gallery-tile .sel-box").nth(0).click()
+    page.locator(".gallery-tile .sel-box").nth(1).click()
+    with page.expect_download() as download:
+        page.get_by_role("button", name="export 2 as zip").click()
+
+    assert download.value.suggested_filename == "renders.zip"
+    with zipfile.ZipFile(download.value.path()) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+    assert manifest["count"] == 2 and all(i["tags"] == ["frost"] for i in manifest["images"])
+    assert page.problems == []

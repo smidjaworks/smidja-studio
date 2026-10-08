@@ -39,6 +39,11 @@ async function sendJson(method, url, payload) {
   return response.json();
 }
 
+// A POST whose answer is a file (a zip), not JSON.
+async function postBlob(url, payload) {
+  return (await post(url, payload)).blob();
+}
+
 function watching(progressId) {
   return progressId ? { "X-Progress-Id": progressId } : {};
 }
@@ -92,6 +97,7 @@ export const generate = {
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/generate/image/${id}`,
   mark: (ids, change) => postJson("/generate/mark", { ids, ...change }),
+  exportZip: (ids) => postBlob("/generate/export", { ids }),
 };
 
 export const gallery = {
@@ -104,8 +110,16 @@ export const library = {
   list: () => getJson("/library.json"),
   remove: (id) => postJson("/library/remove", { id }),
   mark: (ids, change) => postJson("/library/mark", { ids, ...change }),
+  exportZip: (ids) => postBlob("/library/export", { ids }),
   thumbUrl: (id, w) => `/library/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/library/image/${id}`,
+};
+
+// Prompts saved across projects (not the images in `library`).
+export const promptLibrary = {
+  list: () => getJson("/prompt-library.json"),
+  add: (prompts) => postJson("/prompt-library/add", { prompts }),
+  remove: (id) => postJson("/prompt-library/remove", { id }),
 };
 
 export const settings = {

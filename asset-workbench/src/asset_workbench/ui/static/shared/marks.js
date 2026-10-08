@@ -21,17 +21,26 @@ export function tagCounts(items) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
-export const NO_FILTER = { starredOnly: false, tags: [] };
+export const NO_FILTER = { starredOnly: false, tags: [], text: "" };
 
 export function isFiltering(filter) {
-  return filter.starredOnly || filter.tags.length > 0;
+  return filter.starredOnly || filter.tags.length > 0 || filter.text.trim() !== "";
 }
 
-// A picked tag narrows the list: an image must carry every one of them.
+// What a search looks through: the prompt, its label, the seed and the tags.
+function haystack(item) {
+  return [item.prompt, item.label, item.seed, ...tagsOf(item)].filter((x) => x != null).join("\n").toLowerCase();
+}
+
+// A picked tag narrows the list: an image must carry every one of them. The
+// search text narrows it too: every word typed has to appear somewhere.
 export function applyFilter(items, filter) {
+  const words = filter.text.toLowerCase().split(/\s+/).filter(Boolean);
   return items.filter(
     (item) =>
-      (!filter.starredOnly || item.starred) && filter.tags.every((tag) => tagsOf(item).includes(tag))
+      (!filter.starredOnly || item.starred) &&
+      filter.tags.every((tag) => tagsOf(item).includes(tag)) &&
+      (words.length === 0 || words.every((word) => haystack(item).includes(word)))
   );
 }
 
@@ -56,7 +65,9 @@ export function TagChips({ tags }) {
 
 const SHOWN_TAGS = 10;
 
-export function FilterBar({ items, filter, onChange, shown }) {
+// `searchable` adds a search box over the prompt, label, seed and tags. The
+// library has its own search (it also looks through project names), so it leaves this off.
+export function FilterBar({ items, filter, onChange, shown, searchable = false }) {
   const [query, setQuery] = useState("");
   const counts = tagCounts(items);
   const starCount = items.filter((i) => i.starred).length;
@@ -73,6 +84,9 @@ export function FilterBar({ items, filter, onChange, shown }) {
     });
 
   return html`<div class="fbar" role="group" aria-label="filter by star and tag">
+    ${searchable && html`<input type="search" class="fbar-search" aria-label="search prompts, tags and seeds"
+      placeholder="search prompts, tags, seeds" value=${filter.text}
+      onInput=${(e) => onChange({ ...filter, text: e.currentTarget.value })} />`}
     <div class="fbar-row">
       <div class="fseg">
         <button type="button" class=${filter.starredOnly ? "" : "on"} aria-pressed=${!filter.starredOnly}
@@ -102,6 +116,8 @@ export function NoMatch({ filter, total, onClear, narrowing = false }) {
   const starred = filter.starredOnly && filter.tags.length === 0 && !narrowing;
   const tagged = filter.tags.length > 0
     ? "no image carries " + filter.tags.join(" and ") + (filter.starredOnly ? " and is starred" : "")
+    : filter.text.trim()
+    ? `nothing matches “${filter.text.trim()}”`
     : "nothing matches the search and picks above";
   return html`<div class="no-match">
     <div class="no-match-title">${starred ? "nothing starred yet" : "no image matches"}</div>
@@ -147,7 +163,7 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
 }
 
 // Over the grid while tiles are selected: star them, tag them, untag them.
-export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild }) {
+export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport }) {
   const [draft, setDraft] = useState("");
   const [untagging, setUntagging] = useState(false);
   return html`<div class="bulk" role="group" aria-label="selected images">
@@ -167,6 +183,8 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
         aria-expanded=${untagging} onClick=${() => setUntagging(!untagging)}>untag…</button>
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick=${onClear}>clear selection</button>
+      ${onExport && html`<button type="button" class="btn tonal small" onClick=${onExport}>
+        export ${count} as zip</button>`}
       ${onBuild && html`<button type="button" class="btn filled small bulk-build" onClick=${onBuild}>
         <${IconArrowRight} size=${12} /> build sprites</button>`}
     </div>
@@ -220,11 +238,13 @@ export function useMarked(list, setList, mark, showBanner) {
 
 // `onBuild`, when given, adds "build sprites" to the bulk bar and is called with
 // the selected items (the gallery passes it; the library's entries are not renders).
-export function Marks({ marked, items, onBuild }) {
+// `onExport` does the same for "export as zip". `searchable` turns on the search box.
+export function Marks({ marked, items, onBuild, onExport, searchable }) {
   return html`${items.length > 0 && html`<${FilterBar} items=${items} filter=${marked.filter}
-      onChange=${marked.setFilter} shown=${marked.shown.length} />`}
+      onChange=${marked.setFilter} shown=${marked.shown.length} searchable=${searchable} />`}
     ${marked.selected.size > 0 && html`<${BulkBar} ...${marked.bulk}
-      onBuild=${onBuild ? () => onBuild(marked.bulk.items) : undefined} />`}`;
+      onBuild=${onBuild ? () => onBuild(marked.bulk.items) : undefined}
+      onExport=${onExport ? () => onExport(marked.bulk.items) : undefined} />`}`;
 }
 
 export function SelectBox({ on, onClick }) {

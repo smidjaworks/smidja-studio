@@ -156,7 +156,12 @@ shown on hover and always once set; tags are free text (lower-cased, at most 24
 characters, 12 per image), added in the viewer, where **s** stars and **t** jumps to
 the tag box. A bar above each grid filters by starred and by tags (picking several
 narrows to images that have all of them), and the checkbox on a tile selects it for
-a bulk star, tag or untag. Marks are stored with the render in `renders/images.json`,
+a bulk star, tag or untag. The gallery's bar also has a search box: every word typed
+has to appear in an image's prompt, label, seed or tags. **Export N as zip** in the
+bulk bar (in the gallery and in the library) downloads the selected images, numbered
+so two runs' `prompt-000_0.png` do not collide, with a `manifest.json` giving each
+one's prompt, seed, star and tags; a file gone from disk is named under `skipped`
+rather than failing the rest. Marks are stored with the render in `renders/images.json`,
 travel into the library entry when you save, and can be changed there too. Library
 entries saved before this simply read as unmarked.
 
@@ -285,7 +290,8 @@ Under each project folder: `prompts.json` (the saved batch), `renders/` (one
 its images and their parameters again), and `events.json` (the
 activity log behind the rail — prompts saved, batches rendered, images kept).
 Kept images are copied into the library folder and indexed in
-`~/.asset-workbench/library.json`. Projects and settings live in
+`~/.asset-workbench/library.json`; saved prompts are in
+`~/.asset-workbench/prompt_library.json`. Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
 A collapsible **activity rail** on the right lists those recent events newest
