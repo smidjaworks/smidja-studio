@@ -358,6 +358,19 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 
 /* Image tiles: renders and the standing library, on a checkerboard so
    transparency shows. The kept ones carry a green outline. */
+/* The generate form as two cards, and the bar pinned under it. */
+.recipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start; }
+.recipe-card { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+.recipe-card .adv-params { margin-top: 4px; }
+.recipe-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-secondary); }
+.render-bar { position: sticky; bottom: 0; z-index: 5; margin-top: auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 12px 24px; background: var(--bg-bar); border-top: 1px solid var(--border-strong); }
+.render-cost { display: flex; flex-direction: column; }
+.render-line { font-weight: 600; font-variant-numeric: tabular-nums; }
+.render-state { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; }
+.render-state.blocked { color: var(--accent-warn); }
+.render-state.ready { color: var(--accent-ok); }
 /* The source-image chooser (shared/imagepicker.js) and the field that opens it. */
 .picker-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
 .picker-tile { aspect-ratio: 1; padding: 0; display: flex; align-items: center; justify-content: center;
