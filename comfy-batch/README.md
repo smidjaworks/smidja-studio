@@ -176,7 +176,8 @@ A workflow that starts from a picture (an img2img graph with a `LoadImage` node)
 that picture to be in ComfyUI's input folder. `find_source_images(graph)` lists the
 `LoadImage` nodes (`node`, `label`, the file saved in the workflow);
 `client.upload_image(bytes, "name.png")` puts an image there and returns the name ComfyUI
-gave it; passing `overrides={node: {"image": name}}` to `run_batch` points the node at it.
+gave it; passing `overrides={node: {"image": name}}` to `run_batch` points the node at it
+for the whole batch, and `prompt_overrides=[...]` (one map per prompt) gives each prompt its own.
 The command line renders such a workflow with the file it was saved with.
 
 ## Tests

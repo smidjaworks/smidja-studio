@@ -2,7 +2,7 @@ import json
 
 from comfy_batch.batch import run_batch
 from comfy_batch.workflow import auto_map
-from test_workflow import txt2img
+from test_workflow import img2img, txt2img
 
 
 class FakeComfyClient:
@@ -221,3 +221,35 @@ def test_stopping_ends_the_batch_between_generations_and_keeps_what_was_made(tmp
 
     assert manifest["count"] == 1
     assert manifest["stopped"] is True
+
+
+def test_each_prompt_can_carry_its_own_override_on_top_of_the_batch_ones(tmp_path):
+    client = FakeComfyClient()
+
+    run_batch(
+        graph=img2img(), prompts=["a", "b", "c"], client=client, output_dir=tmp_path / "r",
+        overrides={"3": {"steps": 9}},
+        prompt_overrides=[{"10": {"image": "one.png"}}, None, {"10": {"image": "three.png"}}],
+    )
+
+    images = [g["10"]["inputs"]["image"] for g in client.queued]
+    assert images == ["one.png", "example.png", "three.png"]  # the saved one where none was given
+    assert all(g["3"]["inputs"]["steps"] == 9 for g in client.queued)
+
+
+def test_a_per_prompt_override_list_must_match_the_prompts(tmp_path):
+    import pytest
+
+    with pytest.raises(ValueError, match="prompt_overrides has 1 entries for 2 prompts"):
+        run_batch(graph=img2img(), prompts=["a", "b"], client=FakeComfyClient(),
+                  output_dir=tmp_path / "r", prompt_overrides=[None])
+
+
+def test_a_per_prompt_override_with_no_such_widget_is_reported_once(tmp_path):
+    manifest = run_batch(
+        graph=img2img(), prompts=["a", "b"], client=FakeComfyClient(), output_dir=tmp_path / "r",
+        prompt_overrides=[{"10": {"nope": 1}}, {"10": {"nope": 2}}],
+    )
+
+    assert manifest["settings"]["overrides_skipped"] == ["10.nope"]
+

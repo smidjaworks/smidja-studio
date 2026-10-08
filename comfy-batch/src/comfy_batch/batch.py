@@ -34,6 +34,7 @@ def run_batch(
     node_map: NodeMap | None = None,
     node_map_overrides: dict[str, str] | None = None,
     overrides: dict | None = None,
+    prompt_overrides: list[dict | None] | None = None,
     client: ComfyClient | None = None,
     base_seed: int = 0,
     seed_strategy: str = "increment",
@@ -56,6 +57,10 @@ def run_batch(
     values for this whole batch. Any widget that isn't a literal on its node is
     reported under ``settings.overrides_skipped`` rather than applied.
 
+    ``prompt_overrides`` is the same map per prompt (one entry, or ``None``, for
+    each prompt): it is patched over ``overrides`` for that prompt's images only,
+    which is how each prompt gets a source image of its own.
+
     ``on_event`` hears each generation queue, start a node, advance a step, finish
     (with the files it saved) or fail. With ``continue_on_error`` a generation that
     fails is recorded under ``failures`` and the batch carries on, rather than
@@ -69,6 +74,18 @@ def run_batch(
         raise ValueError("no prompts to run")
     node_map = node_map or auto_map(graph, node_map_overrides)
     extra, overrides_skipped = resolve_overrides(graph, overrides or {})
+    if prompt_overrides is not None and len(prompt_overrides) != len(prompts):
+        raise ValueError(
+            f"prompt_overrides has {len(prompt_overrides)} entries for {len(prompts)} prompts"
+        )
+    per_prompt = []
+    for own in prompt_overrides or [None] * len(prompts):
+        patch, skipped = resolve_overrides(graph, own or {})
+        overrides_skipped += [s for s in skipped if s not in overrides_skipped]
+        merged = {node: dict(widgets) for node, widgets in extra.items()}
+        for node, widgets in patch.items():
+            merged.setdefault(node, {}).update(widgets)
+        per_prompt.append(merged)
     width, height = size or (None, None)
     rng = random.Random(base_seed)
     seeds = seed_sequence(
@@ -95,7 +112,7 @@ def run_batch(
             seed = seeds[p_index][i]
             patched = inject(
                 graph, node_map, prompt=prompt, seed=seed,
-                width=width, height=height, extra=extra,
+                width=width, height=height, extra=per_prompt[p_index],
             )
 
             if dry_run:
