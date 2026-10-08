@@ -24,7 +24,7 @@ const SCOPE_HINT = {
   starter: "bundled with the app; import it to make it yours",
 };
 
-export function PipelineDialog({ current, onUse, onClose }) {
+export function PipelineDialog({ current, onUse, onClose, onCleared }) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useState([]);
   const [picked, setPicked] = useState(current || null);
@@ -74,6 +74,8 @@ export function PipelineDialog({ current, onUse, onClose }) {
       .then((data) => {
         setWorkflows(data.workflows);
         if (picked === wf.ref) setPicked(null);
+        // The server drops the project's choice when it was this one.
+        if (current && data.pipeline == null && onCleared) onCleared();
         showBanner(`removed ${wf.name}`);
       })
       .catch((error) => showBanner(error, true));

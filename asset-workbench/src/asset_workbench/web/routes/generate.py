@@ -114,7 +114,15 @@ def remove_workflow(
     comfy: ComfyService = Depends(get_comfy),
 ) -> dict:
     comfy.remove_workflow(ref, studio.folder)
-    return {"workflows": comfy.workflows(studio.folder)}
+    # A project whose chosen preset was just removed has nothing to render with;
+    # saying so now beats a "no such workflow" error at the first render.
+    chosen = studio.pipeline
+    if chosen is not None:
+        try:
+            comfy.resolve_workflow(chosen, studio.folder)
+        except ValueError:
+            studio.pipeline = None
+    return {"workflows": comfy.workflows(studio.folder), "pipeline": studio.pipeline}
 
 
 @router.get("/generate/pipeline")
