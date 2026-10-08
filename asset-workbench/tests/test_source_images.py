@@ -97,3 +97,62 @@ def test_a_retry_uploads_the_source_again(workbench, tmp_path):
 
     assert status == 200 and data["retried"][0]["image_id"]
     assert len(clients[-1].uploads) == 1
+
+
+def test_each_prompt_can_have_its_own_source_image(workbench, tmp_path):
+    ref = _img2img(workbench, tmp_path)
+    _first_image(workbench)
+    ids = [i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"]]
+    assert len(ids) == 8
+    clients = []
+    workbench.fakes.comfy = lambda: (clients.append(FakeComfyClient()), clients[-1])[1]
+
+    status, data = post_json(workbench.base, "/generate/queue",
+                             {"workflow": ref, "sources": {"10": ids}})
+
+    assert status == 200 and data["failed"] == []
+    client = clients[-1]
+    assert len(client.uploads) == 8  # eight different images, eight uploads
+    sent = [g["10"]["inputs"]["image"] for g in client.graphs]
+    assert sent == [name for name, _ in client.uploads]  # prompt n got the nth upload
+    assert len(set(sent)) == 8
+
+
+def test_one_image_for_every_prompt_is_uploaded_once(workbench, tmp_path):
+    ref = _img2img(workbench, tmp_path)
+    source = _first_image(workbench)
+    clients = []
+    workbench.fakes.comfy = lambda: (clients.append(FakeComfyClient()), clients[-1])[1]
+
+    post_json(workbench.base, "/generate/queue", {"workflow": ref, "sources": {"10": source}})
+
+    assert len(clients[-1].uploads) == 1 and len(clients[-1].graphs) == 8
+
+
+def test_a_list_that_does_not_cover_every_prompt_is_refused(workbench, tmp_path):
+    ref = _img2img(workbench, tmp_path)
+    source = _first_image(workbench)
+
+    status, data = post_json(workbench.base, "/generate/queue",
+                             {"workflow": ref, "sources": {"10": [source, source]}})
+
+    assert status == 400 and "each prompt" in data["error"] and "2 chosen, 8 prompts" in data["error"]
+
+
+def test_a_retry_uses_the_image_chosen_for_that_prompt(workbench, tmp_path):
+    ref = _img2img(workbench, tmp_path)
+    _first_image(workbench)
+    ids = [i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"]]
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
+    _, first = post_json(workbench.base, "/generate/queue", {"workflow": ref, "sources": {"10": ids}})
+    lost = first["failed"][0]
+    assert lost["prompt_index"] == 2
+    clients = []
+    workbench.fakes.comfy = lambda: (clients.append(FakeComfyClient()), clients[-1])[1]
+
+    status, data = post_json(workbench.base, "/generate/retry", {
+        "workflow": ref, "sources": {"10": ids},
+        "items": [{"prompt_index": 2, "image_index": 0, "seed": lost["seed"]}]})
+
+    assert status == 200 and data["retried"][0]["image_id"]
+    assert clients[-1].graphs[0]["10"]["inputs"]["image"] == f"asset-workbench-{ids[2]}.png"
