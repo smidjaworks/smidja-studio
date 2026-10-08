@@ -354,3 +354,14 @@ def test_a_preset_can_be_imported_into_the_project_and_removed(workbench, tmp_pa
 
     status, data = post_json(workbench.base, "/generate/import", {"path": str(src), "scope": "nowhere"})
     assert status == 400
+
+
+def test_the_logo_is_served_as_an_svg_and_the_page_uses_it_as_its_icon_and_title_mark(workbench):
+    body, kind = get_bytes(workbench.base, "/logo.svg")
+    assert kind == "image/svg+xml" and body.startswith(b"<svg")
+
+    page, _ = get_bytes(workbench.base, "/")
+    assert b'rel="icon" type="image/svg+xml" href="./logo.svg"' in page
+    app, _ = get_bytes(workbench.base, "/app.js")
+    assert b'class="app-mark" src="./logo.svg"' in app
+

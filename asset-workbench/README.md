@@ -1,3 +1,5 @@
+<p><img src="src/asset_workbench/ui/static/logo.svg" alt="asset-workbench logo: a pixel 'aw' monogram, orange then blue" width="64" height="64"></p>
+
 # asset-workbench
 
 Generate game assets in the browser. Write a batch of variation prompts with an
