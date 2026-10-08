@@ -139,6 +139,59 @@ function Tile({ item, prompt, skipping, onOpen }) {
   </div>`;
 }
 
+// What a render left behind, in the rows RenderJob drew while it ran: the
+// spinner becomes a tick and there is no stop, so the page keeps its shape when
+// the job ends. `images` are only this run's; the rest live in the gallery.
+export function RenderResult({ images, prompts, failed, stopped, onOpen }) {
+  const bad = failed.length;
+  const title = stopped
+    ? `Stopped after ${images.length} ${images.length === 1 ? "image" : "images"}`
+    : bad
+    ? `Rendered ${images.length} of ${images.length + bad}: ${bad} failed`
+    : `Rendered ${images.length} ${images.length === 1 ? "image" : "images"} from ${new Set(images.map((i) => i.prompt_index)).size} ${new Set(images.map((i) => i.prompt_index)).size === 1 ? "prompt" : "prompts"}`;
+  const segs = [...images.map(() => "ok"), ...failed.map(() => "fail")];
+  const indexes = [...new Set([...images.map((i) => i.prompt_index), ...failed.map((f) => f.prompt_index)])].sort((a, b) => a - b);
+  return html`<div class=${"job" + (bad && !stopped ? " err" : "")}>
+    <div class="job-head">
+      <svg class=${"jtick" + (bad || stopped ? " warn" : "")} width="18" height="18" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d=${bad || stopped ? "M12 7v6M12 17h.01" : "M20 6 9 17l-5-5"} /></svg>
+      <span class="job-title">${title}</span>
+    </div>
+    <${Segments} states=${segs} label="Images rendered" now=${images.length} max=${segs.length} />
+    ${(bad > 0 || stopped) && html`<p class="hint">The images that finished are kept below.</p>`}
+  </div>
+  <div class="rlist">
+    ${indexes.map((pi) => {
+      const p = prompts[pi];
+      const mine = images.filter((i) => i.prompt_index === pi);
+      const lost = failed.filter((f) => f.prompt_index === pi);
+      const total = mine.length + lost.length;
+      return html`<div class="rprompt" key=${pi}>
+        <div class="rhead">
+          <span class="plabel"><span class="pidx">${String(pi + 1).padStart(2, "0")}</span> ${p ? p.label : "prompt " + (pi + 1)}</span>
+          <span class=${"rchip " + (lost.length ? "fail" : "ok")}>${lost.length
+            ? `${mine.length} / ${total}, ${lost.length} failed` : `${mine.length} / ${total} rendered`}</span>
+        </div>
+        <div class="rtext">${p ? p.prompt : mine[0]?.prompt}</div>
+        <div class="rtiles">
+          ${mine.map((img) => html`<div class="rtile" key=${img.id}>
+            <div class="rbox done lbx-open" role="button" tabindex="0" aria-label="enlarge image"
+              onClick=${() => onOpen(img.id)}
+              onKeyDown=${(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(img.id))}>
+              <img src=${api.generate.thumbUrl(img.id, 260)} alt=${img.prompt} /></div>
+            <div class="rcap">seed ${img.seed}</div>
+          </div>`)}
+          ${lost.map((f) => html`<div class="rtile" key=${"f" + f.index}>
+            <div class="rbox failed"><div class="rfail"><b>Failed</b><span>${f.error}</span></div></div>
+            <div class="rcap">image ${f.image_index + 1}</div>
+          </div>`)}
+        </div>
+      </div>`;
+    })}
+  </div>`;
+}
+
 export function RenderJob({ job, prompts, onStop }) {
   const [openId, setOpenId] = useState(null);
   const items = job.items;

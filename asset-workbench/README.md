@@ -105,8 +105,11 @@ sampler's step count, then the thumbnail, or the error if that image failed. The
 finished images are kept when one fails, and **stop** ends either step early while
 keeping what it made. Away from the stage, a strip along the bottom keeps the job
 in view, and one that ended with a failure stays there until dismissed.
+When a render ends, the page keeps the same rows for that run only, under each
+prompt (a failed image shows its error in place); earlier renders are in the
+gallery, and a fresh page just says how many there are.
 
-Click a finished image (in the render rows or the Generate grid, or **details** on
+Click a finished image (in the render rows, or **details** on
 a gallery or library tile) to open it at full size beside what it was rendered
 with: prompt, negative prompt, seed, size, workflow, steps, cfg, sampler,
 scheduler, denoise and render time. Left and right step through the set, Escape

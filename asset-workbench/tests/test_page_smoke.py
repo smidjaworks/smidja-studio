@@ -301,3 +301,24 @@ def test_the_pipeline_dialog_lists_scopes_and_the_choice_survives_a_reload(workb
     page.reload()
     expect(page.locator(".preset.on.static")).to_contain_text("flux.json")
     assert page.problems == []
+
+
+def test_the_generate_page_shows_only_the_latest_runs_images_grouped_by_prompt(workbench, page):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/prompts/save", {})
+    put_status, _ = post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    assert put_status == 200
+    # An earlier run, so the project holds more images than the page should show.
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+
+    page.goto(f"{workbench.base}/?stage=generate")
+    # Fresh page, nothing rendered this session: a pointer to the gallery, no grid.
+    expect(page.locator(".empty-line")).to_contain_text("8 images in this project")
+    expect(page.locator(".rbox img")).to_have_count(0)
+
+    page.get_by_role("button", name="render all prompts").click()
+    expect(page.locator(".rprompt")).to_have_count(8)
+    expect(page.locator(".rbox img")).to_have_count(8)
+    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
+    assert len(get_json(workbench.base, "/generate/images.json")["images"]) == 16
+    assert page.problems == []
