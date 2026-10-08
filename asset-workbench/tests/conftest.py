@@ -20,6 +20,14 @@ from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
 from asset_workbench.studio import Studio
 
+def pytest_collection_modifyitems(items):
+    """Everything under tests/e2e/ is an e2e test, so `-m "not e2e"` skips the
+    browser without naming the folder."""
+    for item in items:
+        if "e2e" in item.path.parts:
+            item.add_marker(pytest.mark.e2e)
+
+
 @pytest.fixture(autouse=True)
 def _no_real_sprite_workbench_home(tmp_path, monkeypatch):
     """Point the one-time sprite-workbench import at nothing, for every test.
@@ -228,7 +236,7 @@ def workbench(tmp_path, monkeypatch):
     server.server_close()
 
 
-# ---- the browser, for page tests (pytest-playwright) ------------------------
+# ---- the browser, for the e2e tests (tests/e2e/, pytest-playwright) ---------
 #
 # Playwright drives the Chrome or Edge already on the machine rather than
 # downloading its own build (`playwright install` fetches from a CDN, which a

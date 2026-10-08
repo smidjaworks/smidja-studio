@@ -2,7 +2,7 @@
 
 Folder of images -> frame set -> pack -> a sheet in the library -> back to its
 frame set. Each step is a click a person makes; nothing is seeded through the
-API except the images on disk. The page tests in test_page_smoke.py cover the
+API except the images on disk. The page tests in test_page_smoke.py (same folder) cover the
 parts one at a time; this checks they hold together, and that the page reads
 the same in the light and the dark theme (the app follows the browser's scheme).
 """

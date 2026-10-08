@@ -302,17 +302,23 @@ the tests run the whole stack with no backend.
 ## Tests
 
 ```powershell
-uv run pytest
+uv run pytest                      # everything
+uv run pytest --ignore=tests/e2e   # the fast suite, no browser
+uv run pytest tests/e2e            # the browser tests only
 ```
 
-The page tests (`test_page_smoke.py`, `test_e2e.py`) drive the real page in Chrome
-through [pytest-playwright](https://playwright.dev/python/), a dev dependency of
-this project only. They select renders, build sets, import a folder or a video, answer the
-replace question, and check the library, the rail's layout and the activity log;
-`test_e2e.py` runs one whole journey (folder of images to a packed sheet in the
+There are two suites, in separate folders (`tests/README.md` says which a new test
+belongs in). The regular tests in `tests/` run the library and the server over HTTP and
+need no browser. The e2e tests in `tests/e2e/` (marked `e2e`, so `-m "not e2e"` also skips
+them) drive the real page in Chrome through
+[pytest-playwright](https://playwright.dev/python/), a dev dependency of this project
+only. `test_page_smoke.py` selects renders, builds sets, imports a folder or a video,
+answers the replace question, and checks the library, the rail's layout, the activity log,
+the generate page's latest run and retry, and jobs that run side by side;
+`test_journey.py` runs one whole journey (folder of images to a packed sheet in the
 library) in the light and the dark theme. Playwright uses the Chrome or Edge already
 installed rather than downloading its own (`playwright install` is not needed, and
-may be blocked by a TLS-inspecting proxy); set `CHROME` to pick one. The tests are
+may be blocked by a TLS-inspecting proxy); set `CHROME` to pick one. The e2e tests are
 skipped when no such browser is found. A page test's `page.problems` lists every
 console error, uncaught exception and failed request, so a silent 404 fails it.
 
