@@ -13,15 +13,15 @@ import { ProgressProvider, useViewer } from "./state/progress.js";
 import { Switch } from "./ui/components.js";
 import { IconCheck, IconClock, IconGear, IconLibrary, IconPlus, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
-import { ActivityRail } from "./activity.js";
-import { Settings } from "./settings.js";
+import { ActivityRail } from "./panels/activity.js";
+import { Settings } from "./panels/settings.js";
 import { OpenStage, SourceStage } from "./stages/open.js";
 import { PipelineStage } from "./stages/pipeline.js";
 import { PromptsStage } from "./stages/prompts.js";
 import { GenerateStage } from "./stages/generate.js";
 import { GalleryStage } from "./stages/gallery.js";
-import { LibraryView } from "./library.js";
-import { BuildStage } from "./build.js";
+import { LibraryView } from "./panels/library.js";
+import { BuildStage } from "./stages/build/build.js";
 
 // The chain has two halves, joined at one seam: make (prompts to renders) and
 // build (frames to sheet and animation, sprite-workbench's own pages).

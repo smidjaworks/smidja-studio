@@ -3,7 +3,7 @@
 // The stage-level view of a running job: what is happening, per prompt and per
 // image, rather than one number. PromptsJob shows the model's reply filling in;
 // RenderJob shows every image from queued, through its sampler steps, to its
-// thumbnail (or its error). Both read the job state progress.js polls.
+// thumbnail (or its error). Both read the job state state/progress.js polls.
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";

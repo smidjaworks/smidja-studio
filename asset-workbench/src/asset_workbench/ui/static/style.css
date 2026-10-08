@@ -2,7 +2,7 @@
    Tokens and component shapes are lifted from sprite-workbench's live style.css
    so the two front-ends look identical. Theme is chosen by index.html, which
    sets document.documentElement.dataset.theme before first paint and persists it
-   to localStorage; hooks.js toggles it. Dark is the base; light is an override. */
+   to localStorage; lib/hooks.js toggles it. Dark is the base; light is an override. */
 
 :root {
   --bg-app: #14161a;
@@ -785,7 +785,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   .rail.collapsed .rail-head { padding: 0 8px 0 16px; justify-content: flex-start; }
 }
 
-/* Select, combo box and number input (components.js). They wear the same box as
+/* Select, combo box and number input (ui/components.js). They wear the same box as
    the plain inputs above -- the chevron, steppers and list are the only new parts.
    The list is an absolutely positioned popover under the box. */
 .dd { position: relative; min-width: 9em; }
@@ -844,7 +844,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px; border-radius: 4px;
   font-size: 12.5px; color: var(--text-body); cursor: pointer;
 }
-/* One lit row: the pointer moves the highlight (components.js), so there is no :hover rule. */
+/* One lit row: the pointer moves the highlight (ui/components.js), so there is no :hover rule. */
 .dd-opt.dd-hi { background: var(--bg-panel-hover); color: var(--text-primary); }
 .dd-opt.on { color: var(--text-primary); }
 .dd-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -852,7 +852,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .dd-desc { margin-left: auto; padding-left: 12px; font-family: var(--font-mono); font-size: 10.5px; color: var(--text-tertiary); white-space: nowrap; }
 .dd-check { display: inline-flex; color: var(--accent-brand); flex: none; }
 
-/* Lightbox (lightbox.js): the full image beside what it was rendered with. */
+/* Lightbox (shared/lightbox.js): the full image beside what it was rendered with. */
 .lbx-scrim { position: fixed; inset: 0; z-index: 30; display: flex; background: var(--scrim); }
 .lbx-stage { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .lbx-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); }
@@ -905,7 +905,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: 8px; padding: 10px 12px 10px 16px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
 
-/* Stars and tags (marks.js). A star is "I like this"; it sits on the thumbnail,
+/* Stars and tags (shared/marks.js). A star is "I like this"; it sits on the thumbnail,
    apart from "keep" in the caption. It shows on hover or focus, and always once on.
    The brand orange marks a star; the info blue marks a filter or a selection. */
 .star-btn, .sel-box {
@@ -975,7 +975,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .tagedit { display: flex; flex-direction: column; gap: 8px; }
 .tagedit .tag-row.sug { margin-top: 2px; }
 
-/* The library view (library.js): a toolbar over the same grid, filter bar and bulk bar. */
+/* The library view (panels/library.js): a toolbar over the same grid, filter bar and bulk bar. */
 .lib-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .lib-search { flex: 1; min-width: 220px; max-width: 380px; }
 .lib-search input, .lib-pick select {

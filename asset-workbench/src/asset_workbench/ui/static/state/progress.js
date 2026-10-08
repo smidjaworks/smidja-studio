@@ -6,7 +6,7 @@
 // under -- phase, one item per prompt or image, the sampler step -- and the
 // provider polls that until the request settles.
 //
-// The stage that started a job shows it in full (see jobpanel.js). Everywhere
+// The stage that started a job shows it in full (see shared/jobpanel.js). Everywhere
 // else a compact strip says it is still going, and a job that ended with
 // something to know about (a failed image, a dropped connection) stays on the
 // strip until it is looked at or dismissed, instead of vanishing.

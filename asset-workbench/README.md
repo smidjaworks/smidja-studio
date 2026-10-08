@@ -299,6 +299,16 @@ of `~/.asset-workbench/`, `key_store` for an in-memory stand-in for the keyring,
 and `llm_factory` and `comfy_factory` for injecting fake clients, which is how
 the tests run the whole stack with no backend.
 
+## The page's source
+
+`src/asset_workbench/ui/static/` is Preact with htm and no build step. Its modules sit in
+layers that import one way, `lib/` (html, hooks, the server client), `ui/` (generic widgets,
+icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job panel and
+the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
+holds the build pages' shell) and `panels/` (activity, library, settings), under `app.js`.
+[`spec/preact-structure.md`](../spec/preact-structure.md) explains the layout and where a
+new file goes; `tests/test_ui_layers.py` fails on an import that points the wrong way.
+
 ## Tests
 
 ```powershell

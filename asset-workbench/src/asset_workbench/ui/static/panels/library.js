@@ -5,15 +5,15 @@
 // and a project pick narrow the list first; the star and tag filter, the bulk
 // bar and the viewer then work on what is left, as they do in the gallery.
 
-import { useEffect, useState } from "./vendor/hooks.module.js";
-import { html } from "./lib/html.js";
-import { useBanner } from "./ui/banner.js";
-import { IconArrowRight, IconExpand, IconTrash, IconX } from "./ui/icons.js";
-import { Lightbox } from "./shared/lightbox.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
+import { useBanner } from "../ui/banner.js";
+import { IconArrowRight, IconExpand, IconTrash, IconX } from "../ui/icons.js";
+import { Lightbox } from "../shared/lightbox.js";
 import {
   Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked,
-} from "./shared/marks.js";
-import * as api from "./lib/api.js";
+} from "../shared/marks.js";
+import * as api from "../lib/api.js";
 
 const PAGE = 120;
 

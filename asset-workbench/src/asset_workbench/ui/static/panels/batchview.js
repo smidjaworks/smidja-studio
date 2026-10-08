@@ -5,10 +5,10 @@
 // by the server, so after a restart the ids may no longer resolve and the
 // dialog says so rather than showing an empty grid.
 
-import { useEffect, useState } from "./vendor/hooks.module.js";
-import { html } from "./lib/html.js";
-import * as api from "./lib/api.js";
-import { IconX } from "./ui/icons.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
+import * as api from "../lib/api.js";
+import { IconX } from "../ui/icons.js";
 
 export function BatchView({ event, onClose }) {
   const [images, setImages] = useState(null);
