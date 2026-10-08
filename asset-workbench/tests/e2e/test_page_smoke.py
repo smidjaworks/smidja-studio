@@ -794,3 +794,28 @@ def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_
     assert len([n for n in names if n.endswith(".png")]) == 4 and "001_" + names[0][4:] != ""
     assert json.loads((target / "manifest.json").read_text())["count"] == 2
     assert page.problems == []
+
+
+def test_a_prompt_can_be_tagged_and_the_tag_travels_into_the_library_where_it_filters(workbench, page):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+
+    page.goto(f"{workbench.base}/?stage=prompts")
+    first = page.locator(".prow").nth(0)
+    first.get_by_title("edit").click()
+    tag_box = first.get_by_label("add a tag")
+    tag_box.fill("Enemy")
+    tag_box.press("Enter")
+    first.get_by_role("button", name="done").click()
+    expect(first.locator(".pbody > .tag-row .tag-chip")).to_have_text("enemy")
+
+    first.get_by_label("save to the library").click()
+    expect(page.get_by_role("button", name=re.compile(r"^prompt library\s*1$"))).to_be_visible()
+    page.get_by_role("button", name=re.compile(r"^prompt library")).click()
+    drawer = page.get_by_label("prompt library")
+    drawer.get_by_role("button", name=re.compile(r"^enemy\s*1$")).click()
+    expect(drawer.locator(".plib-item")).to_have_count(1)
+
+    drawer.get_by_role("button", name="remove tag enemy").click()
+    expect(drawer.get_by_text("No saved prompt matches those tags")).to_be_visible()
+    assert page.problems == []
+    assert get_json(workbench.base, "/prompt-library.json")["entries"][0]["tags"] == []

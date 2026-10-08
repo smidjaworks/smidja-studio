@@ -79,3 +79,45 @@ def test_prompts_saved_at_the_same_time_from_two_threads_all_land(library):
     [t.join() for t in threads]
 
     assert len(library.entries()) == 12
+
+
+def test_a_saved_prompt_keeps_its_tags_cleaned_like_an_images(library):
+    library.add([{"prompt": "a deer", "tags": ["Enemy", " enemy ", "Forest Folk"]}], project="forest")
+
+    assert library.entries()[0]["tags"] == ["enemy", "forest folk"]
+
+
+def test_a_prompt_saved_before_tags_existed_reads_as_untagged(library, tmp_path):
+    (tmp_path / "prompt_library.json").write_text('[{"id": "a", "prompt": "old one"}]')
+
+    assert library.entries()[0]["tags"] == []
+
+
+def test_saving_a_prompt_again_adds_the_new_tags_without_a_second_copy(library):
+    library.add([{"prompt": "a deer", "tags": ["enemy"]}], project="forest")
+
+    again = library.add([{"prompt": "A DEER", "tags": ["prop", "enemy"]}], project="other")
+
+    assert again["already"] == 1 and again["added"] == []
+    [entry] = library.entries()
+    assert entry["tags"] == ["enemy", "prop"] and entry["project"] == "forest"
+
+
+def test_tags_can_be_added_to_and_removed_from_a_saved_prompt(library):
+    [entry] = library.add([{"prompt": "a deer", "tags": ["enemy"]}], project="forest")["added"]
+
+    library.tag(entry["id"], add=["Prop"], remove=["enemy"])
+
+    assert library.entries()[0]["tags"] == ["prop"]
+
+
+def test_a_bad_tag_or_unknown_id_changes_nothing(library):
+    [entry] = library.add([{"prompt": "a deer", "tags": ["enemy"]}], project="forest")["added"]
+
+    with pytest.raises(ValueError, match="at most"):
+        library.tag(entry["id"], add=["x" * 40])
+    with pytest.raises(KeyError):
+        library.tag("nope", add=["prop"])
+    with pytest.raises(ValueError, match="at most"):
+        library.add([{"prompt": "a fox", "tags": ["x" * 40]}], project="forest")
+    assert library.entries()[0]["tags"] == ["enemy"] and len(library.entries()) == 1

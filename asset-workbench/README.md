@@ -102,6 +102,15 @@ how the full flow goes.
    swaps it into the prompt you have open for editing (it stays off until exactly one
    is open), and the bin removes it from the library, not from any batch. Newest saved
    comes first.
+
+   A prompt can be **tagged** like an image (lower-cased, 24 characters, 12 per prompt):
+   open a prompt for editing and type a tag under the text. Tags live on the page's batch
+   and in the library, never in `prompts.json`, so they are gone from a batch when the
+   project is reopened; saving a prompt to the library keeps them there. Saving a prompt
+   that is already in the library adds its new tags to the saved one instead of
+   saving a second copy. The drawer shows tag chips to filter by (a prompt must carry
+   every one picked), its search matches tags too, and the cross on a saved prompt's tag
+   removes it.
 4. **Generate** — take the pipeline's workflow and set the render knobs
    (size, seed strategy, images per prompt), and every prompt is queued through
    ComfyUI, the images arriving as they finish. The workbench finds the prompt,

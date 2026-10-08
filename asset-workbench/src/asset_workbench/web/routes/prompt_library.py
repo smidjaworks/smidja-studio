@@ -15,7 +15,14 @@ router = APIRouter()
 
 
 class SaveBody(BaseModel):
+    # Each {prompt, label, tags}; tags are optional.
     prompts: list[dict]
+
+
+class TagBody(BaseModel):
+    id: str
+    add_tags: list[str] | None = None
+    remove_tags: list[str] | None = None
 
 
 @router.get("/prompt-library.json")
@@ -33,6 +40,11 @@ def add(
     # The same label the image library files a project's renders under.
     _, label = registry.project_identity(studio.folder.name)
     return library.add(body.prompts, project=label)
+
+
+@router.post("/prompt-library/tag")
+def tag(body: TagBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    return library.tag(body.id, add=body.add_tags, remove=body.remove_tags)
 
 
 @router.post("/prompt-library/remove")

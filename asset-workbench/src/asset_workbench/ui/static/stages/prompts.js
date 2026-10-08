@@ -10,6 +10,7 @@ import { PromptsJob, PromptsOutcome } from "../shared/jobpanel.js";
 import { useBanner } from "../ui/banner.js";
 import { NumberField, Select, TARGET_MODELS, TextField } from "../ui/components.js";
 import { IconBookmark, IconCheck, IconCopy, IconPencil, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
+import { TagEditor } from "../shared/marks.js";
 import { PromptLibrary } from "./prompt_library.js";
 import * as api from "../lib/api.js";
 
@@ -23,8 +24,10 @@ const MODES = [
 const QUICK_NUDGES = ["shorter", "different pose", "more detail", "change the element"];
 const UNDO_MS = 30000;
 
-// The page's fields for a prompt, without the editing and culling it adds.
+// The page's fields for a prompt, without the editing and culling it adds. Tags are
+// left out too: they belong to the prompt library, not to prompts.json.
 const plain = ({ label, prompt, axes }) => ({ label, prompt, axes });
+const tagsOf = (row) => row.tags || [];
 
 export function PromptsStage({ onChanged, onContinue }) {
   const track = useProgress();
@@ -134,7 +137,7 @@ export function PromptsStage({ onChanged, onContinue }) {
       asked: 1, keep: true, nudge: row.nudge, label: "rewriting a prompt",
       place: (written, rs) => rs.map((r, i) =>
         i !== index ? r : written.length
-          ? { ...written[0], fresh: true, rewritten: true, old: plain(row) }
+          ? { ...written[0], fresh: true, rewritten: true, old: { ...plain(row), tags: row.tags }, tags: row.tags }
           : { ...r, regen: false, rewriting: false }),
     });
   };
@@ -149,6 +152,8 @@ export function PromptsStage({ onChanged, onContinue }) {
 
   const editRow = (index, prompt, extra) =>
     setRows((rs) => rs.map((r, i) => (i === index ? { ...r, prompt, ...extra } : r)));
+  const tagRow = (index, change) =>
+    setRows((rs) => rs.map((r, i) => (i === index ? { ...r, tags: change(tagsOf(r)) } : r)));
   const removeRow = (index) => setRows((rs) => rs.filter((_, i) => i !== index));
   // Culling and expand-to-edit are client-only; they ride on the row objects
   // and are stripped before a batch is sent back to the server.
@@ -165,12 +170,17 @@ export function PromptsStage({ onChanged, onContinue }) {
   const apply = () =>
     api.prompts
       .edit(kept().map(plain))
-      .then((data) => { setRows(data.prompts); onChanged && onChanged(); })
+      // The server keeps the order, so each row gets back the tags it had.
+      .then((data) => {
+        const sent = kept();
+        setRows(data.prompts.map((row, i) => ({ ...row, tags: tagsOf(sent[i] || {}) })));
+        onChanged && onChanged();
+      })
       .catch((e) => showBanner(e, true));
 
   const saveToLibrary = (chosen) =>
     api.promptLibrary
-      .add(chosen.map(({ label, prompt }) => ({ label, prompt })))
+      .add(chosen.map((row) => ({ label: row.label, prompt: row.prompt, tags: tagsOf(row) })))
       .then((r) => {
         const n = r.added.length;
         showBanner(
@@ -187,10 +197,14 @@ export function PromptsStage({ onChanged, onContinue }) {
     setRows((rs) => [
       ...rs,
       { index: Math.max(-1, ...rs.map((r) => r.index)) + 1, label: entry.label || "From the library",
-        prompt: entry.prompt, axes: [], fresh: true },
+        prompt: entry.prompt, axes: [], tags: entry.tags || [], fresh: true },
     ]);
   const editing = rows.map((r, i) => (r.editing ? i : -1)).filter((i) => i >= 0);
   const replaceSaved = (entry) => editing.length === 1 && editRow(editing[0], entry.prompt);
+  const untagSaved = (entry, tag) =>
+    api.promptLibrary.tag(entry.id, { remove_tags: [tag] }).then(loadSaved).catch((e) => showBanner(e, true));
+  // Tags offered when typing one: those in the library and those on this batch.
+  const knownTags = [...new Set([...saved.flatMap((e) => e.tags || []), ...rows.flatMap(tagsOf)])];
   const removeSaved = (entry) =>
     api.promptLibrary.remove(entry.id).then(loadSaved).catch((e) => showBanner(e, true));
 
@@ -294,8 +308,13 @@ export function PromptsStage({ onChanged, onContinue }) {
                     ${row.rewritten && row.old && html`<button class="btn text small"
                       onClick=${() => keepOld(i)}>keep old</button>`}</div>
                   <div class="ptext" onClick=${() => !row.culled && toggle(i, "editing")}>${row.prompt}</div>
+                  ${!row.editing && tagsOf(row).length > 0 && html`<div class="tag-row">
+                    ${tagsOf(row).map((tag) => html`<span class="tag-chip" key=${tag}>${tag}</span>`)}</div>`}
                   <div class="peditor">
                     <textarea value=${row.prompt} onInput=${(e) => editRow(i, e.target.value)}></textarea>
+                    <${TagEditor} tags=${tagsOf(row)} suggestions=${knownTags}
+                      onAdd=${(tag) => tagRow(i, (tags) => [...tags, tag])}
+                      onRemove=${(tag) => tagRow(i, (tags) => tags.filter((t) => t !== tag))} />
                     <div class="peditor-foot">
                       <span class="mono">${row.prompt.length} chars</span>
                       <span class="grow"></span>
@@ -343,7 +362,7 @@ export function PromptsStage({ onChanged, onContinue }) {
         </div>`}
 
       ${libraryOpen && html`<${PromptLibrary} entries=${saved} replaceable=${editing.length === 1}
-        onInsert=${insertSaved} onReplace=${replaceSaved} onRemove=${removeSaved}
+        onInsert=${insertSaved} onReplace=${replaceSaved} onRemove=${removeSaved} onUntag=${untagSaved}
         onClose=${() => setLibraryOpen(false)} />`}
 
       ${undo && html`<div class="toast" role="status">
