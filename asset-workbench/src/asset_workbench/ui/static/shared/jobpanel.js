@@ -5,11 +5,11 @@
 // RenderJob shows every image from queued, through its sampler steps, to its
 // thumbnail (or its error). Both read the job state progress.js polls.
 
-import { useState } from "./vendor/hooks.module.js";
-import { html } from "./lib/html.js";
+import { useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
 import { RenderLightbox } from "./lightbox.js";
-import { clock } from "./state/progress.js";
-import * as api from "./lib/api.js";
+import { clock } from "../state/progress.js";
+import * as api from "../lib/api.js";
 
 // Shown when the server has stopped answering the progress poll, so a frozen bar
 // is not mistaken for a slow render.

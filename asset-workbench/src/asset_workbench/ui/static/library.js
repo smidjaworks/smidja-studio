@@ -9,10 +9,10 @@ import { useEffect, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
 import { useBanner } from "./ui/banner.js";
 import { IconArrowRight, IconExpand, IconTrash, IconX } from "./ui/icons.js";
-import { Lightbox } from "./lightbox.js";
+import { Lightbox } from "./shared/lightbox.js";
 import {
   Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked,
-} from "./marks.js";
+} from "./shared/marks.js";
 import * as api from "./lib/api.js";
 
 const PAGE = 120;

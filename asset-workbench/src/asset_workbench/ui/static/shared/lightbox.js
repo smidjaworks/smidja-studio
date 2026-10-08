@@ -4,11 +4,11 @@
 // `Lightbox` takes ready items; `RenderLightbox` looks a render's items up by id,
 // for the places that only know ids (the job panel).
 
-import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
-import { html } from "./lib/html.js";
-import { IconCheck, IconCopy, IconStar, IconX } from "./ui/icons.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
+import { IconCheck, IconCopy, IconStar, IconX } from "../ui/icons.js";
 import { TagEditor, tagsOf } from "./marks.js";
-import * as api from "./lib/api.js";
+import * as api from "../lib/api.js";
 
 // [key in params, label shown]; a value the render did not record reads "not recorded".
 const FIELDS = [

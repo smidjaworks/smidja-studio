@@ -6,8 +6,8 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useJob, useProgress } from "../state/progress.js";
-import { RenderJob, RenderResult } from "../jobpanel.js";
-import { Lightbox } from "../lightbox.js";
+import { RenderJob, RenderResult } from "../shared/jobpanel.js";
+import { Lightbox } from "../shared/lightbox.js";
 import { useBanner } from "../ui/banner.js";
 import { Combo, NumberField, Select, Switch, TextField } from "../ui/components.js";
 import { IconArrowRight, IconDice, IconFilm, IconImage, IconMusic } from "../ui/icons.js";
