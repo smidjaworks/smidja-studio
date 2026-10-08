@@ -32,6 +32,8 @@ class QueueBody(BaseModel):
     # Render-knob overrides as {node_id: {widget: value}}, from the "edit
     # optional parameters" panel; left off when the panel is closed.
     overrides: dict[str, dict] | None = None
+    # {LoadImage node id: held image id}: the picture an img2img workflow starts from.
+    sources: dict[str, str] | None = None
 
 
 class RetryItem(BaseModel):
@@ -46,6 +48,7 @@ class RetryBody(BaseModel):
     size: str | None = None
     node_map: dict[str, str] | None = None
     overrides: dict[str, dict] | None = None
+    sources: dict[str, str] | None = None
 
 
 def _parse_size(value: str | None) -> tuple[int, int] | None:
@@ -164,6 +167,16 @@ def params(
             "live": object_info is not None}
 
 
+@router.get("/generate/sources")
+def sources(
+    workflow: str,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+) -> dict:
+    """The source images a workflow asks for, so the page can ask for them."""
+    return {"sources": studio.generate.sources(comfy.resolve_workflow(workflow, studio.folder))}
+
+
 @router.get("/generate/images.json")
 def images(studio: Studio = Depends(get_studio)) -> dict:
     # `rendering` lets a page that was reloaded mid-render see it is still going.
@@ -198,6 +211,7 @@ def queue(
         raise Busy("a render is already running for this project; wait for it or stop it")
 
     client = comfy.client()
+    overrides = studio.generate.use_sources(client, workflow_path, body.sources, body.overrides)
     per = body.images_per_prompt
     job = board.job(watch, "rendering", total=len(prompts) * per)
     job.phase("rendering")
@@ -225,7 +239,7 @@ def queue(
             seed_scope=body.seed_scope,
             images_per_prompt=body.images_per_prompt,
             node_map_overrides=body.node_map,
-            overrides=body.overrides,
+            overrides=overrides,
             on_progress=lambda done, total: job.counts(done, total),
             on_event=on_event,
             should_stop=job.should_stop,
@@ -270,6 +284,7 @@ def retry(
         raise Busy("a render is already running for this project; wait for it or stop it")
 
     client = comfy.client()
+    overrides = studio.generate.use_sources(client, workflow_path, body.sources, body.overrides)
     job = board.job(watch, "rendering", total=len(items))
     job.phase("rendering")
     job.set_items(
@@ -287,7 +302,7 @@ def retry(
             items=items,
             size=size,
             node_map_overrides=body.node_map,
-            overrides=body.overrides,
+            overrides=overrides,
             on_progress=lambda done, total: job.counts(done, total),
             on_event=_track(job),
             should_stop=job.should_stop,
