@@ -117,8 +117,13 @@ every prompt** (one image, the default) or **one per prompt** (a list of the pro
 its own **choose** button; switching to it starts every empty prompt with the single choice,
 and switching back keeps what was chosen). Images come from the project's gallery, so render
 (or import) one first. They are uploaded to ComfyUI when the render starts (an image used
-twice goes up once), each node is pointed at the copy for its prompt, **render all prompts**
+twice goes up once), each node is pointed at the copy for its prompt, **render N images**
 stays off until every prompt has one, and a retry uses the image chosen for its own prompt.
+The step is two cards, **what** (the pipeline and any source images) and **how** (size, images
+per prompt, seeds, optional parameters), over a bar pinned to the bottom. The bar says what a
+click costs, for example "8 prompts × 2 images = 16 renders", with a time guess from how long the
+last images took, and names what stands in the way ("prompt 04 still needs a source image")
+instead of leaving the button dim without a word.
 A failed image has a **retry** button, and the run's card has **render the failed
 one again** for all of them; each is rendered again with the seed it failed on, and
 a success joins the run in its own prompt's row. A run that was stopped offers

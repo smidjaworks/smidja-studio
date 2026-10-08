@@ -343,7 +343,7 @@ def test_the_generate_page_shows_only_the_latest_runs_images_grouped_by_prompt(w
     expect(page.locator(".rbox img")).to_have_count(8)
     expect(page.locator(".empty-line")).to_have_count(0)
 
-    page.get_by_role("button", name="render all prompts").click()
+    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     expect(page.locator(".rprompt")).to_have_count(8)
     expect(page.locator(".rbox img")).to_have_count(8)
@@ -360,7 +360,7 @@ def test_a_failed_tile_can_be_retried_and_joins_the_run(workbench, page):
     workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
 
     page.goto(f"{workbench.base}/?stage=generate")
-    page.get_by_role("button", name="render all prompts").click()
+    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 7 of 8: 1 failed")
     expect(page.locator(".rbox.failed")).to_have_count(1)
 
@@ -397,7 +397,7 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
     workbench.fakes.llm = lambda: StreamingCompleter(on_chunk=hold_the_first_chunk)
 
     page.goto(f"{workbench.base}/?stage=generate")
-    page.get_by_role("button", name="render all prompts").click()
+    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     assert render_reached.wait(10)
 
     # Off to the prompts step, and write more while the render is held mid-way.
@@ -461,7 +461,7 @@ def test_a_long_error_still_leaves_the_retry_button_inside_its_tile(workbench, p
     workbench.fakes.comfy = lambda: Wordy()
 
     page.goto(f"{workbench.base}/?stage=generate")
-    page.get_by_role("button", name="render all prompts").click()
+    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     tile = page.locator(".rbox.failed")
     expect(tile).to_have_count(1)
     box, retry = tile.bounding_box(), tile.get_by_role("button", name=re.compile("Retry")).bounding_box()
@@ -510,7 +510,7 @@ def test_a_workflow_that_starts_from_a_picture_renders_once_one_is_chosen_from_t
     workbench.fakes.comfy = lambda: (clients.append(FakeComfyClient()), clients[-1])[1]
 
     page.goto(f"{workbench.base}/?stage=generate")
-    render = page.get_by_role("button", name="render all prompts")
+    render = page.get_by_role("button", name=re.compile(r"^render \d+ images?$"))
     expect(page.get_by_text("starts from a picture")).to_be_visible()
     expect(render).to_be_disabled()
 
@@ -537,7 +537,7 @@ def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_f
     workbench.fakes.comfy = lambda: (clients.append(FakeComfyClient()), clients[-1])[1]
 
     page.goto(f"{workbench.base}/?stage=generate")
-    render = page.get_by_role("button", name="render all prompts")
+    render = page.get_by_role("button", name=re.compile(r"^render \d+ images?$"))
     page.get_by_role("button", name="one per prompt").click()
     expect(page.locator(".source-list li")).to_have_count(8)
     expect(render).to_be_disabled()
@@ -559,3 +559,48 @@ def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_f
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     assert len(clients[-1].uploads) == 8
     assert page.problems == []
+
+
+def test_the_render_bar_states_the_cost_and_why_it_cannot_be_pressed(workbench, page, tmp_path):
+    from test_source_images import _first_image, _img2img
+
+    ref = _img2img(workbench, tmp_path)
+    _first_image(workbench)
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": ref}, method="PUT")
+
+    page.goto(f"{workbench.base}/?stage=generate")
+    bar = page.get_by_role("region", name="render", exact=True)
+    expect(bar).to_contain_text("8 prompts × 1 image = 8 renders")
+    expect(bar).to_contain_text("choose a source image")
+
+    page.get_by_label("images per prompt").fill("2")
+    expect(bar).to_contain_text("8 prompts × 2 images = 16 renders")
+
+    page.get_by_role("button", name="one per prompt").click()
+    for n in range(8):
+        if n == 3:
+            continue  # leave prompt 04 without an image
+        page.get_by_role("button", name=f"choose the image for prompt {n + 1}").click()
+        page.locator(".picker-tile").nth(n).click()
+    expect(bar).to_contain_text("prompt 04 still needs a source image")
+    expect(bar.get_by_role("button")).to_be_disabled()
+
+    page.get_by_role("button", name="choose the image for prompt 4").click()
+    page.locator(".picker-tile").nth(3).click()
+    expect(bar).to_contain_text("ready")
+    expect(bar.get_by_role("button", name="render 16 images")).to_be_enabled()
+    assert page.problems == []
+
+
+def test_the_cost_line_reads_plainly_and_only_guesses_a_time_from_earlier_images(workbench, page):
+    page.goto(f"{workbench.base}/")
+    cost = lambda *args: page.evaluate(
+        "(args) => import('/stages/generate_bar.js').then((m) => m.costLine(...args))", list(args)
+    )
+
+    assert cost(8, 2, 14)["line"] == "8 prompts × 2 images = 16 renders"
+    assert cost(8, 2, 14)["note"] == "about 4 min, from the last images' 14 s each"
+    assert cost(1, 1, 20)["line"] == "1 prompt × 1 image = 1 render"
+    assert cost(1, 1, 20)["note"] == "about 20 s, from the last images' 20 s each"
+    assert cost(8, 2, None)["note"] == ""
+

@@ -10,6 +10,7 @@ import { RenderJob, RenderResult } from "../shared/jobpanel.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { SourceField } from "./generate_sources.js";
+import { RenderBar } from "./generate_bar.js";
 import { useBanner } from "../ui/banner.js";
 import { Combo, NumberField, Select, Switch, TextField } from "../ui/components.js";
 import { IconArrowRight, IconDice, IconFilm, IconImage, IconMusic } from "../ui/icons.js";
@@ -264,21 +265,35 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
 
   const PipelineIcon = PIPELINE_ICON[preset?.type] || IconImage;
 
+  // The bar under the form: the cost of pressing render, and what stops it.
+  const per = Math.max(1, parseInt(perPrompt, 10) || 1);
+  const timed = images.slice(-16).map((i) => i.params && i.params.render_seconds)
+    .filter((t) => typeof t === "number" && t > 0);
+  const seconds = timed.length ? timed.reduce((a, b) => a + b, 0) / timed.length : null;
+  const gapList = missing.flatMap((m) => {
+    const c = slot(m.node);
+    return c.mode === "each" ? prompts.map((_, i) => i).filter((i) => !imageOf(c.many[i])) : [];
+  });
+  const numbers = [...new Set(gapList)].sort((a, b) => a - b).map((i) => String(i + 1).padStart(2, "0"));
+  const blocker = !pipeline ? "choose a pipeline in the pipeline step first"
+    : prompts.length === 0 ? "write prompts in the prompts step first"
+    : missing.length === 0 ? null
+    : numbers.length ? `${numbers.length === 1 ? "prompt " + numbers[0] + " still needs" : "prompts " + numbers.join(", ") + " still need"} a source image`
+    : "choose a source image";
+
   return html`
     <div class="stage">
       <div class="stage-head">
         <span class="stage-title">render the prompts</span>
-        <span class="grow"></span>
-        <div class="actions">
-          <button class="btn filled" disabled=${rendering || !pipeline || missing.length > 0}
-            title=${missing.length ? "choose a source image first" : ""} onClick=${queue}>
-            ${rendering ? "rendering…" : "render all prompts"}</button>
-        </div>
+        <span class="hint">${prompts.length} ${prompts.length === 1 ? "prompt" : "prompts"} ready${preset ? " · " + preset.name : ""}</span>
       </div>
       <div class="stage-body">
         ${!pipeline
           ? html`<div class="muted">No pipeline chosen. Pick a preset in the pipeline step first.</div>`
           : html`
+            <div class="recipe">
+              <section class="recipe-card" aria-label="what to render">
+                <div class="recipe-label">what</div>
             <div class="preset-list">
               <div class="preset on static">
                 <span class="p-icon"><${PipelineIcon} size=${16} /></span>
@@ -287,6 +302,19 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
               </div>
             </div>
             <p class="hint">change the pipeline in the pipeline step</p>
+            ${sources.length > 0 && html`<div class="sources">
+              ${sources.map((src) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
+                prompts=${prompts} imageOf=${imageOf} disabled=${rendering}
+                onMode=${(mode) => setMode(src.node, mode)}
+                onChoose=${(index) => setPicking({ node: src.node, index })} />`)}
+              ${missing.length > 0 && html`<p class="hint">this workflow starts from a picture; choose
+                ${missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one"}
+                from the gallery to render</p>`}
+            </div>`}
+
+              </section>
+              <section class="recipe-card" aria-label="how to render">
+                <div class="recipe-label">how</div>
             <div class="fields">
               <${Combo} label="size (optional, WxH)" value=${size} placeholder="768x768"
                 options=${SIZES} onInput=${(e) => setSize(e.currentTarget.value)} />
@@ -302,16 +330,6 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
               <${Select} label="seed scope" value=${scope} options=${SCOPES}
                 onChange=${(e) => setScope(e.currentTarget.value)} />
             </div>
-
-            ${sources.length > 0 && html`<div class="sources">
-              ${sources.map((src) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
-                prompts=${prompts} imageOf=${imageOf} disabled=${rendering}
-                onMode=${(mode) => setMode(src.node, mode)}
-                onChoose=${(index) => setPicking({ node: src.node, index })} />`)}
-              ${missing.length > 0 && html`<p class="hint">this workflow starts from a picture; choose
-                ${missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one"}
-                from the gallery to render</p>`}
-            </div>`}
 
             <div class="adv-params">
               <${Switch} label="edit optional parameters"
@@ -336,6 +354,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
                   html`<p class="note">note: left ${skipped.join(", ")} unchanged — the
                     mapped node has no such widget. Pin it in the pipeline step.</p>`}
                 `)}
+            </div>
+              </section>
             </div>
           `}
       </div>
@@ -369,6 +389,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
           <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size=${14} /></button>
         </div>
       </div>`}
+      <${RenderBar} prompts=${prompts.length} per=${per} seconds=${seconds} blocker=${blocker}
+        rendering=${rendering} onRender=${queue} />
       ${picking != null && html`<${ImagePicker} images=${images}
         title=${"choose " + (sources.find((s) => s.node === picking.node)?.label || "a source image") +
           (picking.index == null ? "" : " for prompt " + (picking.index + 1))}
