@@ -149,24 +149,26 @@ function App() {
   useViewer((name) => setStage(activeId, name));
   const activePipeline = activeId ? pipelineById[activeId] ?? null : null;
 
-  // Remember each project's chosen preset for the session, keyed by its folder.
+  // Each project remembers its chosen preset in its own folder (pipeline.json),
+  // so the choice outlives the session; sessionStorage only covers an older
+  // project whose choice was made before that file existed.
   useEffect(() => {
     if (!studio || !activeId || pipelineById[activeId] != null) return;
-    try {
-      const saved = sessionStorage.getItem("pipeline:" + studio.folder);
-      if (saved) setPipelineById((m) => ({ ...m, [activeId]: saved }));
-    } catch (error) {
-      /* storage can be blocked; the choice just won't persist */
-    }
+    const id = activeId;
+    api.generate.pipeline().then(({ pipeline }) => {
+      let saved = pipeline;
+      try {
+        saved = saved || sessionStorage.getItem("pipeline:" + studio.folder);
+      } catch (error) {
+        /* storage can be blocked; the saved file is still honoured */
+      }
+      if (saved) setPipelineById((m) => (m[id] != null ? m : { ...m, [id]: saved }));
+    }).catch(() => {});
   }, [studio, activeId]);
 
-  const setPipeline = (name) => {
-    setPipelineById((m) => ({ ...m, [activeId]: name }));
-    try {
-      if (studio) sessionStorage.setItem("pipeline:" + studio.folder, name);
-    } catch (error) {
-      /* storage can be blocked; the choice still applies for this session */
-    }
+  const setPipeline = (ref) => {
+    setPipelineById((m) => ({ ...m, [activeId]: ref }));
+    api.generate.setPipeline(ref).catch((error) => showBanner(error, true));
   };
 
   function landOn(data, id, name) {

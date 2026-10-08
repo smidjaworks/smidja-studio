@@ -16,6 +16,11 @@ from pathlib import Path
 from .. import settings
 from .settings_service import SettingsService
 
+# Where a preset can live, in the order the dialog lists them.
+SCOPES = ("project", "global", "starter")
+PROJECT_DIR = "pipelines"
+STARTER_DIR = Path(__file__).resolve().parent.parent / "starters"
+
 # Workflows are exported as .json; only files count as templates.
 _WORKFLOW_SUFFIX = ".json"
 
@@ -86,37 +91,78 @@ class ComfyService:
     def client(self):
         return self._factory(self._settings.get())
 
-    def workflows(self) -> list[dict]:
-        """The presets in the configured folder: name, path and pipeline type."""
-        directory = self._settings.workflow_dir()
-        if directory is None or not directory.is_dir():
-            return []
-        found = sorted(directory.glob(f"*{_WORKFLOW_SUFFIX}"), key=lambda p: p.name.lower())
-        return [
-            {"name": path.name, "path": str(path), "type": pipeline_type(path)}
-            for path in found
-        ]
+    def workflows(self, project: Path | None = None) -> list[dict]:
+        """Every preset the dialog can offer: project, global, then bundled starters.
 
-    def resolve_workflow(self, name: str) -> Path:
-        """The path of a named preset in the folder, refusing anything else."""
-        directory = self._settings.workflow_dir()
-        if directory is None:
+        Each entry has ``ref`` (``scope:name``, what the rest of the API takes),
+        the bare ``name``, its ``path``, pipeline ``type`` and ``scope``.
+        """
+        found: list[dict] = []
+        for scope in SCOPES:
+            directory = self._directory(scope, project)
+            if directory is None or not directory.is_dir():
+                continue
+            for path in sorted(directory.glob(f"*{_WORKFLOW_SUFFIX}"), key=lambda p: p.name.lower()):
+                found.append({
+                    "name": path.name, "path": str(path), "type": pipeline_type(path),
+                    "scope": scope, "ref": f"{scope}:{path.name}",
+                })
+        return found
+
+    def _directory(self, scope: str, project: Path | None) -> Path | None:
+        if scope == "project":
+            return Path(project) / PROJECT_DIR if project is not None else None
+        if scope == "global":
+            return self._settings.workflow_dir()
+        if scope == "starter":
+            return STARTER_DIR
+        raise ValueError(f"unknown pipeline scope: {scope}")
+
+    def resolve_workflow(self, ref: str, project: Path | None = None) -> Path:
+        """The path of a preset, refusing anything but a plain file in its folder.
+
+        ``ref`` is ``scope:name``; a bare name tries the project, then the
+        global folder, which is how a pre-scope workflow name still resolves.
+        """
+        scope, _, name = ref.partition(":")
+        if name and scope in SCOPES:
+            scopes = (scope,)
+        else:
+            scopes, name = ("project", "global"), ref
+        if scopes == ("global",) and self._settings.workflow_dir() is None:
             raise ValueError("no workflow folder set; choose one in settings")
-        # Only a plain filename inside the folder, never a path that climbs out.
-        candidate = (directory / name).resolve()
-        if candidate.parent != directory.resolve() or not candidate.is_file():
-            raise ValueError(f"no such workflow: {name}")
-        return candidate
+        for each in scopes:
+            directory = self._directory(each, project)
+            if directory is None:
+                continue
+            # Only a plain filename inside the folder, never a path that climbs out.
+            candidate = (directory / name).resolve()
+            if candidate.parent == directory.resolve() and candidate.is_file():
+                return candidate
+        raise ValueError(f"no such workflow: {ref}")
 
-    def import_workflow(self, src: Path) -> dict:
-        """Copy a ComfyUI API-format preset into the workflow folder.
+    def remove_workflow(self, ref: str, project: Path | None = None) -> None:
+        """Delete a project or global preset; the bundled starters stay."""
+        if ref.partition(":")[0] == "starter":
+            raise ValueError("the bundled starters cannot be removed")
+        self.resolve_workflow(ref, project).unlink()
 
-        With no folder set yet, a managed one is created under the workbench
-        home and remembered, so the first import just works. A UI-format export
-        is refused with the message that names the right ComfyUI menu item.
+    def import_workflow(
+        self, src: Path, scope: str = "global", project: Path | None = None
+    ) -> dict:
+        """Copy a ComfyUI API-format preset into the global or the project folder.
+
+        With no global folder set yet, a managed one is created under the
+        workbench home and remembered, so the first import just works. A
+        UI-format export is refused with the message that names the right
+        ComfyUI menu item.
         """
         from comfy_batch.workflow import load_workflow
 
+        if scope not in ("global", "project"):
+            raise ValueError("a preset is imported into the project or globally")
+        if scope == "project" and project is None:
+            raise ValueError("open a project first to import into it")
         src = Path(src)
         if not src.is_file():
             raise FileNotFoundError(f"no such file: {src}")
@@ -124,7 +170,7 @@ class ComfyService:
             raise ValueError("a preset is a ComfyUI workflow .json file")
         load_workflow(src)  # validates the API format, raising ValueError otherwise
 
-        directory = self._settings.workflow_dir()
+        directory = self._directory(scope, project)
         if directory is None:
             directory = settings.home() / "workflows"
             directory.mkdir(parents=True, exist_ok=True)
@@ -134,4 +180,7 @@ class ComfyService:
 
         dest = _dedupe(directory / src.name)
         shutil.copyfile(src, dest)
-        return {"name": dest.name, "path": str(dest), "type": pipeline_type(dest)}
+        return {
+            "name": dest.name, "path": str(dest), "type": pipeline_type(dest),
+            "scope": scope, "ref": f"{scope}:{dest.name}",
+        }

@@ -10,19 +10,18 @@ import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import {
   IconArrowRight,
-  IconArrowUp,
   IconCheck,
   IconComfy,
   IconFilm,
-  IconFolder,
   IconImage,
   IconMusic,
   IconPlus,
 } from "../icons.js";
+import { PipelineDialog } from "./pipeline_dialog.js";
 
 const PIPELINE_ICON = { image: IconImage, video: IconFilm, music: IconMusic };
 
-function PipelineIcon({ type, size = 16 }) {
+export function PipelineIcon({ type, size = 16 }) {
   const Icon = PIPELINE_ICON[type] || IconImage;
   return html`<${Icon} size=${size} />`;
 }
@@ -30,41 +29,19 @@ function PipelineIcon({ type, size = 16 }) {
 export function PipelineStage({ selected, onSelect, onContinue, comfyHost }) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useState([]);
-  const [importing, setImporting] = useState(false);
-  const [path, setPath] = useState("");
-  const [parent, setParent] = useState(null);
-  const [entries, setEntries] = useState([]);
+  const [choosing, setChoosing] = useState(false);
 
-  useEffect(() => {
+  const load = () =>
     api.generate.workflows().then((d) => setWorkflows(d.workflows)).catch((e) => showBanner(e, true));
-  }, []);
+  useEffect(() => { load(); }, [selected, choosing]);
 
-  const browse = (target) => {
-    api
-      .browse(target || undefined, "workflow")
-      .then((payload) => {
-        setPath(payload.path || "");
-        setParent(payload.parent);
-        setEntries(payload.entries);
-      })
-      .catch((error) => showBanner(error, true));
-  };
+  // With nothing chosen the dialog is the only thing to do, so open it.
+  const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    if (!selected && !asked) { setAsked(true); setChoosing(true); }
+  }, [selected, asked]);
 
-  const startImport = () => {
-    setImporting(true);
-    browse();
-  };
-
-  const importFile = (filePath) =>
-    api.generate
-      .importWorkflow(filePath)
-      .then((data) => {
-        setWorkflows(data.workflows);
-        onSelect(data.imported.name);
-        setImporting(false);
-        showBanner(`imported ${data.imported.name}`);
-      })
-      .catch((error) => showBanner(error, true));
+  const current = workflows.find((w) => w.ref === selected || w.name === selected) || null;
 
   // ComfyUI can't be told to preload a particular workflow from outside, so the
   // best we can do is open it (the same frontend ComfyUI Desktop serves) and put
@@ -72,7 +49,7 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost }) {
   const openInComfy = async () => {
     if (!comfyHost) return;
     window.open(comfyHost, "_blank", "noopener");
-    const path = workflows.find((w) => w.name === selected)?.path;
+    const path = current?.path;
     if (!path) {
       showBanner("opened ComfyUI");
       return;
@@ -97,8 +74,8 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost }) {
               : "set the ComfyUI host in settings first"}>
             <${IconComfy} size=${15} /> open in ComfyUI
           </button>
-          <button class="btn tonal" onClick=${importing ? () => setImporting(false) : startImport}>
-            <${IconPlus} size=${14} /> ${importing ? "cancel import" : "import preset"}
+          <button class="btn tonal" onClick=${() => setChoosing(true)}>
+            <${IconPlus} size=${14} /> ${selected ? "change pipeline" : "choose pipeline"}
           </button>
           <button class="btn filled" disabled=${!selected} onClick=${onContinue}>
             continue to prompts <${IconArrowRight} size=${14} />
@@ -107,47 +84,22 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost }) {
       </div>
 
       <div class="stage-body">
-      ${importing &&
-      html`<div class="card wide"
-        onKeyDown=${(event) => {
-          if (event.key === "Enter" && event.target.tagName === "INPUT") browse(path);
-        }}>
-        <div class="card-label">import a ComfyUI preset (Save API Format .json)</div>
-        <div class="browse-bar">
-          <input class="select text" title="type or paste a path, then press Enter"
-            value=${path} placeholder="paste a path…"
-            onInput=${(event) => setPath(event.target.value)} />
-          <button class="btn tonal" title="up one folder" disabled=${parent == null}
-                  onClick=${() => browse(parent)}><${IconArrowUp} size=${14} /> up</button>
-        </div>
-        <ul class="browse-list">
-          ${entries.map(
-            (entry) => html`<li key=${entry.path}>
-              <button onClick=${() =>
-                entry.kind === "dir" ? browse(entry.path) : importFile(entry.path)}>
-                <${entry.kind === "dir" ? IconFolder : IconImage} size=${14} /> ${entry.name}
-              </button>
-            </li>`
-          )}
-        </ul>
-        ${entries.length === 0 && html`<p class="hint">no subfolders or presets here</p>`}
-      </div>`}
-
-      ${workflows.length === 0
-        ? html`<div class="muted">No presets yet. Import a ComfyUI workflow exported with
-            "Save (API Format)"; it lands in your workflow folder, created on first import.</div>`
-        : html`<div class="preset-list">
-            ${workflows.map(
-              (wf) => html`<button class=${"preset" + (wf.name === selected ? " on" : "")}
-                key=${wf.name} onClick=${() => onSelect(wf.name)}>
-                <span class="p-icon"><${PipelineIcon} type=${wf.type} /></span>
-                <span class="p-name">${wf.name}</span>
-                <span class="p-type">${wf.type}</span>
-                ${wf.name === selected && html`<span class="p-check"><${IconCheck} size=${15} /></span>`}
-              </button>`
-            )}
-          </div>`}
+        ${selected
+          ? html`<div class="preset-list">
+              <div class="preset on static">
+                <span class="p-icon"><${PipelineIcon} type=${current?.type} /></span>
+                <span class="p-name">${current?.name || selected}</span>
+                <span class="p-type">${current ? current.scope + " · " + current.type : ""}</span>
+                <span class="p-check"><${IconCheck} size=${15} /></span>
+              </div>
+            </div>`
+          : html`<div class="muted">No pipeline chosen. Choose one of the imported presets, or import a
+              ComfyUI workflow exported with "Save (API Format)".</div>`}
       </div>
+
+      ${choosing && html`<${PipelineDialog} current=${selected}
+        onClose=${() => setChoosing(false)}
+        onUse=${(ref) => { onSelect(ref); setChoosing(false); }} />`}
     </div>
   `;
 }

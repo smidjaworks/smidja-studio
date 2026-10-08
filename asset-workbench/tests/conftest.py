@@ -151,17 +151,22 @@ def get_bytes(base, path):
         return response.read(), response.headers.get("Content-Type")
 
 
-def post_json(base, path, payload):
+def post_json(base, path, payload, method="POST"):
     request = urllib.request.Request(
         base + path,
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json"},
+        method=method,
     )
     try:
         with urllib.request.urlopen(request) as response:
             return response.status, json.loads(response.read())
     except urllib.error.HTTPError as exc:
         return exc.code, json.loads(exc.read())
+
+
+def put_json(base, path, payload):
+    return post_json(base, path, payload, method="PUT")
 
 
 @pytest.fixture

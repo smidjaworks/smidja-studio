@@ -12,10 +12,13 @@ set is opened, because measuring a set's frames is not.
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import threading
 from pathlib import Path
+
+from workbench_core import write_atomic
 
 from . import frameset
 from .events import EventLog
@@ -52,6 +55,22 @@ class Studio:
         self.active_set: str | None = None
         self._benches: dict[str, object] = {}
         self._bench_lock = threading.RLock()
+
+    # ---- the chosen pipeline -----------------------------------------------
+
+    @property
+    def pipeline(self) -> str | None:
+        """The preset ref this project renders with, or None when none was chosen."""
+        try:
+            value = json.loads((self.folder / "pipeline.json").read_text(encoding="utf-8"))["pipeline"]
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+        return value if isinstance(value, str) else None
+
+    @pipeline.setter
+    def pipeline(self, ref: str | None) -> None:
+        self.folder.mkdir(parents=True, exist_ok=True)
+        write_atomic(self.folder / "pipeline.json", json.dumps({"pipeline": ref}, indent=2))
 
     # ---- the build half ----------------------------------------------------
 
@@ -196,12 +215,23 @@ class Studio:
         self._folder_of(name)
         self.active_set = name
 
-    def bench(self, name: str | None = None):
+    def unmeasured_frames(self, name: str | None = None) -> int | None:
+        """How many frames the next `bench()` will measure, or None when the
+        set is already measured (or none is open), so nothing is to be waited for."""
+        name = name or self.active_set
+        if name is None or name in self._benches:
+            return None
+        from frame_picker.images import find_images
+
+        return len(find_images(self._folder_of(name)))
+
+    def bench(self, name: str | None = None, on_progress=None):
         """The build stages for a set (the active one by default).
 
         Made on first use and kept, since sprite-workbench's `Workbench`
-        measures every frame when it is built. KeyError when there is no such
-        set, so a route can say 404.
+        measures every frame when it is built; `on_progress(scanned, runs)`
+        hears that measuring and is never called for a set already held.
+        KeyError when there is no such set, so a route can say 404.
         """
         name = name or self.active_set
         if name is None:
@@ -213,7 +243,9 @@ class Studio:
                 # make-only session never needs.
                 from sprite_workbench import Workbench
 
-                self._benches[name] = Workbench(folder, output_root=self.output_root)
+                self._benches[name] = Workbench(
+                    folder, output_root=self.output_root, on_progress=on_progress
+                )
             return self._benches[name]
 
     def state(self) -> dict:

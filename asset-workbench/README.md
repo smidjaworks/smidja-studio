@@ -65,6 +65,14 @@ how the full flow goes.
    **open in ComfyUI** button opens the ComfyUI host in a tab and copies the chosen
    preset's path, ready for ComfyUI's `Workflow ▸ Open` (ComfyUI can't be told to
    preload one from outside).
+
+   **Choose pipeline** opens a dialog listing every preset already imported, in
+   three groups: *this project* (copied into `<project>/pipelines/`), *global*
+   (the `workflow_dir` folder, `~/.asset-workbench/workflows` by default, shared
+   by every project) and the bundled *starters*. A new workflow is imported into
+   either the project or all projects, and a starter can be added to either. The
+   choice is saved in `<project>/pipeline.json` as `scope:name`, so it survives a
+   restart.
 3. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
    target model (`qwen` or `h3`), and the LLM writes that many variation prompts.
    **Rules for the writer** is optional free text under the anchor — length,
@@ -159,6 +167,9 @@ nothing. The set records where it
 came from in `frameset.json` (`source`), and each frame has no render id.
 
 **The build pages.** A bar above them switches between the project's frame sets.
+The first time a set is opened every frame is measured (for pick's near-duplicate
+grouping), which takes a while on a big one; the progress strip shows
+"measuring frames" with a count and a clock until it is done.
 They write under the project's output root (`<project>/out/` unless the project
 was added with another), and a save is refused when it would overwrite an earlier
 one. The page asks instead of failing: an inline bar under the set bar says

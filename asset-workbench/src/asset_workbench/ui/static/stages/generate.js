@@ -72,7 +72,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   useEffect(() => {
     api.generate
       .workflows()
-      .then((d) => setPreset(d.workflows.find((w) => w.name === pipeline) || null))
+      .then((d) => setPreset(d.workflows.find((w) => w.ref === pipeline || w.name === pipeline) || null))
       .catch(() => {});
     api.generate.images().then((d) => setImages(d.images)).catch(() => {});
   }, [pipeline]);
@@ -189,7 +189,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
             <div class="preset-list">
               <div class="preset on static">
                 <span class="p-icon"><${PipelineIcon} size=${16} /></span>
-                <span class="p-name">${pipeline}</span>
+                <span class="p-name">${preset?.name || pipeline}</span>
                 <span class="p-type">${preset?.type || ""}</span>
               </div>
             </div>

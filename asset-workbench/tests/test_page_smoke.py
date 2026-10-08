@@ -283,3 +283,21 @@ def test_a_refused_overwrite_asks_and_replace_sends_the_same_save_again(workbenc
     eventually(lambda: sheet.stat().st_mtime_ns > before)
     # The refused first attempts are 409s by design; anything else would be a real error.
     assert [p for p in page.problems if not p.startswith("409 ")] == []
+
+
+def test_the_pipeline_dialog_lists_scopes_and_the_choice_survives_a_reload(workbench, page):
+    page.goto(f"{workbench.base}/?stage=pipeline")
+    dialog = page.locator(".dialog[aria-label='choose a pipeline']")
+    expect(dialog).to_be_visible()
+    expect(dialog.get_by_role("region", name="this project")).to_contain_text("nothing imported")
+    expect(dialog.get_by_role("region", name="global")).to_contain_text("flux.json")
+    expect(dialog.get_by_role("region", name="starters")).to_contain_text("sdxl-txt2img.json")
+
+    dialog.get_by_role("button", name=re.compile("flux.json")).click()
+    dialog.get_by_role("button", name="use this pipeline").click()
+    expect(dialog).to_have_count(0)
+    eventually(lambda: get_json(workbench.base, "/generate/pipeline")["pipeline"] == "global:flux.json")
+
+    page.reload()
+    expect(page.locator(".preset.on.static")).to_contain_text("flux.json")
+    assert page.problems == []

@@ -1,0 +1,167 @@
+"use strict";
+
+// The pipeline dialog: every ComfyUI preset already imported -- this project's,
+// the global ones, and the bundled starters -- in one list, with import for a
+// new one into either place. Picking a row and pressing "use" hands its ref
+// (scope:name) up; the page saves it with the project.
+
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import { html } from "../html.js";
+import * as api from "../api.js";
+import { useBanner } from "../banner.js";
+import { IconArrowUp, IconCheck, IconFolder, IconImage, IconPlus } from "../icons.js";
+import { PipelineIcon } from "./pipeline.js";
+
+const GROUPS = [
+  { scope: "project", title: "this project", empty: "nothing imported for this project yet" },
+  { scope: "global", title: "global", empty: "no global presets yet" },
+  { scope: "starter", title: "starters", empty: "" },
+];
+
+const SCOPE_HINT = {
+  project: "kept in this project's pipelines folder",
+  global: "kept in your workflow folder, shared by every project",
+  starter: "bundled with the app; import it to make it yours",
+};
+
+export function PipelineDialog({ current, onUse, onClose }) {
+  const showBanner = useBanner();
+  const [workflows, setWorkflows] = useState([]);
+  const [picked, setPicked] = useState(current || null);
+  const [importing, setImporting] = useState(false);
+  const [scope, setScope] = useState("project");
+  const [path, setPath] = useState("");
+  const [parent, setParent] = useState(null);
+  const [entries, setEntries] = useState([]);
+
+  useEffect(() => {
+    api.generate.workflows().then((d) => {
+      setWorkflows(d.workflows);
+      // A bare name saved before scopes existed still points at something.
+      setPicked((p) => d.workflows.find((w) => w.ref === p || w.name === p)?.ref ?? p);
+    }).catch((e) => showBanner(e, true));
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const browse = (target) =>
+    api.browse(target || undefined, "workflow")
+      .then((payload) => {
+        setPath(payload.path || "");
+        setParent(payload.parent);
+        setEntries(payload.entries);
+      })
+      .catch((error) => showBanner(error, true));
+
+  const startImport = () => { setImporting(true); browse(); };
+
+  const importFile = (filePath, into = scope) =>
+    api.generate.importWorkflow(filePath, into)
+      .then((data) => {
+        setWorkflows(data.workflows);
+        setPicked(data.imported.ref);
+        setImporting(false);
+        showBanner(`imported ${data.imported.name} ${into === "project" ? "into this project" : "globally"}`);
+      })
+      .catch((error) => showBanner(error, true));
+
+  const remove = (wf) =>
+    api.generate.removeWorkflow(wf.ref)
+      .then((data) => {
+        setWorkflows(data.workflows);
+        if (picked === wf.ref) setPicked(null);
+        showBanner(`removed ${wf.name}`);
+      })
+      .catch((error) => showBanner(error, true));
+
+  const chosen = workflows.find((w) => w.ref === picked) || null;
+
+  return html`
+    <div class="dialog-scrim" onClick=${(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <div class="dialog wide" role="dialog" aria-label="choose a pipeline">
+        <div class="dialog-header"><span>choose a pipeline</span></div>
+        <div class="dialog-body handoff">
+          <div class="handoff-main">
+            ${GROUPS.map((group) => {
+              const rows = workflows.filter((w) => w.scope === group.scope);
+              if (group.scope === "starter" && rows.length === 0) return null;
+              return html`<section key=${group.scope} aria-label=${group.title}>
+                <div class="card-label">${group.title}</div>
+                ${rows.length === 0
+                  ? html`<p class="hint">${group.empty}</p>`
+                  : html`<div class="preset-list">
+                      ${rows.map((wf) => html`<button key=${wf.ref}
+                        class=${"preset" + (wf.ref === picked ? " on" : "")}
+                        onClick=${() => setPicked(wf.ref)}
+                        onDblClick=${() => onUse(wf.ref)}>
+                        <span class="p-icon"><${PipelineIcon} type=${wf.type} /></span>
+                        <span class="p-name">${wf.name}</span>
+                        <span class="p-type">${wf.type}</span>
+                        ${wf.ref === current && html`<span class="p-check" title="in use"><${IconCheck} size=${15} /></span>`}
+                      </button>`)}
+                    </div>`}
+              </section>`;
+            })}
+          </div>
+
+          <div class="handoff-side">
+            ${chosen
+              ? html`<div class="handoff-field">
+                  <div class="card-label">${chosen.name}</div>
+                  <span class="hint">${chosen.type} pipeline · ${chosen.scope}</span>
+                  <span class="hint">${SCOPE_HINT[chosen.scope]}</span>
+                  ${chosen.scope === "starter"
+                    ? html`<div class="handoff-choices">
+                        <button class="btn small tonal" onClick=${() => importFile(chosen.path, "project")}>add to this project</button>
+                        <button class="btn small tonal" onClick=${() => importFile(chosen.path, "global")}>add globally</button>
+                      </div>`
+                    : html`<div class="handoff-choices">
+                        <button class="btn small text" onClick=${() => remove(chosen)}>remove</button>
+                      </div>`}
+                </div>`
+              : html`<p class="hint">pick a pipeline on the left, or import one</p>`}
+
+            <div class="handoff-field">
+              <div class="card-label">import a ComfyUI workflow</div>
+              <div class="handoff-choices scope-group" role="radiogroup" aria-label="import into">
+                ${["project", "global"].map((s) => html`<button key=${s} role="radio"
+                  aria-checked=${scope === s} class=${"fchip" + (scope === s ? " on" : "")}
+                  onClick=${() => setScope(s)}>${s === "project" ? "this project" : "all projects"}</button>`)}
+              </div>
+              <button class="btn tonal" onClick=${importing ? () => setImporting(false) : startImport}>
+                <${IconPlus} size=${14} /> ${importing ? "cancel import" : "import workflow…"}
+              </button>
+            </div>
+            ${importing && html`<div class="handoff-field"
+              onKeyDown=${(event) => {
+                if (event.key === "Enter" && event.target.tagName === "INPUT") browse(path);
+              }}>
+              <div class="browse-bar">
+                <input class="select text" aria-label="path" title="type or paste a path, then press Enter"
+                  value=${path} placeholder="paste a path…" onInput=${(event) => setPath(event.target.value)} />
+                <button class="btn tonal" title="up one folder" disabled=${parent == null}
+                  onClick=${() => browse(parent)}><${IconArrowUp} size=${14} /></button>
+              </div>
+              <ul class="browse-list">
+                ${entries.map((entry) => html`<li key=${entry.path}>
+                  <button onClick=${() => (entry.kind === "dir" ? browse(entry.path) : importFile(entry.path))}>
+                    <${entry.kind === "dir" ? IconFolder : IconImage} size=${14} /> ${entry.name}
+                  </button>
+                </li>`)}
+              </ul>
+              ${entries.length === 0 && html`<p class="hint">no subfolders or workflows here</p>`}
+            </div>`}
+          </div>
+        </div>
+        <div class="dialog-footer">
+          <button class="btn text" onClick=${onClose}>cancel</button>
+          <button class="btn filled" disabled=${!picked || !chosen} onClick=${() => onUse(picked)}>use this pipeline</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
