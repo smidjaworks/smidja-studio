@@ -166,7 +166,8 @@ def params(
 
 @router.get("/generate/images.json")
 def images(studio: Studio = Depends(get_studio)) -> dict:
-    return studio.generate.payload()
+    # `rendering` lets a page that was reloaded mid-render see it is still going.
+    return {**studio.generate.payload(), "rendering": studio.generate.running}
 
 
 @router.post("/generate/mark")
