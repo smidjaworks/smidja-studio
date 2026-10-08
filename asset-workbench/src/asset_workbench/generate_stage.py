@@ -131,14 +131,18 @@ class GenerateStage:
         """The ``LoadImage`` nodes of a workflow: each wants a source image."""
         return find_source_images(load_workflow(workflow_path))
 
-    def use_sources(self, client, workflow_path: Path, chosen: dict | None,
-                    overrides: dict | None) -> dict | None:
-        """Upload the chosen gallery images and point their nodes at them.
+    def use_sources(self, client, workflow_path: Path, chosen: dict | None, count: int,
+                    *, exact: bool = True) -> list[dict] | None:
+        """Upload the chosen gallery images and say which node each prompt feeds.
 
-        ``chosen`` maps a ``LoadImage`` node id to a held image id. Every such node
-        in the workflow needs one (a render with the file the workflow was saved
-        with would only work by luck), and a node the workflow lacks is refused
-        rather than ignored. Returns ``overrides`` with the uploaded names added.
+        ``chosen`` maps a ``LoadImage`` node id to a held image id (the same image
+        for every prompt) or to a list of them (one per prompt). Every such node in
+        the workflow needs one, since rendering with the file it was saved with
+        would only work by luck; a node the workflow lacks is refused. A list has
+        to cover ``count`` prompts (``exact``) or at least that many (a retry, whose
+        prompts are some of the list). Returns one ``{node: {"image": name}}`` per
+        prompt, or None when the workflow takes no source image. An image used by
+        several prompts is uploaded once.
         """
         wanted = self.sources(workflow_path)
         chosen = chosen or {}
@@ -148,12 +152,28 @@ class GenerateStage:
         missing = [w["label"] for w in wanted if w["node"] not in chosen]
         if missing:
             raise ValueError("choose a source image for " + ", ".join(missing))
-        merged = {node: dict(widgets) for node, widgets in (overrides or {}).items()}
-        for node, image_id in chosen.items():
-            file = Path(self.image(image_id)["file"])
-            name = client.upload_image(file.read_bytes(), f"asset-workbench-{image_id}{file.suffix}")
-            merged.setdefault(node, {})["image"] = name
-        return merged or None
+        if not wanted:
+            return None
+        uploaded: dict[str, str] = {}
+
+        def upload(image_id: str) -> str:
+            if image_id not in uploaded:
+                file = Path(self.image(image_id)["file"])
+                uploaded[image_id] = client.upload_image(
+                    file.read_bytes(), f"asset-workbench-{image_id}{file.suffix}"
+                )
+            return uploaded[image_id]
+
+        per_prompt: list[dict] = [{} for _ in range(count)]
+        for node, pick in chosen.items():
+            ids = [pick] * count if isinstance(pick, str) else list(pick)
+            label = next(w["label"] for w in wanted if w["node"] == node)
+            if len(ids) < count or (exact and len(ids) != count):
+                raise ValueError(f"choose a source image for each prompt of {label} "
+                                 f"({len(ids)} chosen, {count} prompts)")
+            for index in range(count):
+                per_prompt[index][node] = {"image": upload(ids[index])}
+        return per_prompt
 
     def queue(
         self,
@@ -168,6 +188,7 @@ class GenerateStage:
         images_per_prompt: int,
         node_map_overrides: dict[str, str] | None,
         overrides: dict | None = None,
+        prompt_overrides: list[dict | None] | None = None,
         on_progress=None,
         on_event=None,
         should_stop=None,
@@ -184,15 +205,16 @@ class GenerateStage:
         try:
             return self._queue(
                 client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
-                images_per_prompt, node_map_overrides, overrides, on_progress, on_event,
-                should_stop,
+                images_per_prompt, node_map_overrides, overrides, prompt_overrides,
+                on_progress, on_event, should_stop,
             )
         finally:
             self._rendering.release()
 
     def _queue(
         self, client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
-        images_per_prompt, node_map_overrides, overrides, on_progress, on_event, should_stop,
+        images_per_prompt, node_map_overrides, overrides, prompt_overrides,
+        on_progress, on_event, should_stop,
     ) -> dict:
         # Forget the last outcome first: a run that dies before finishing must not
         # leave the page (and retry) showing the previous run's failures.
@@ -218,6 +240,7 @@ class GenerateStage:
             prompts=prompts,
             node_map_overrides=node_map_overrides,
             overrides=overrides,
+            prompt_overrides=prompt_overrides,
             client=client,
             base_seed=seed,
             seed_strategy=seed_strategy,
@@ -258,6 +281,7 @@ class GenerateStage:
         size: tuple[int, int] | None,
         node_map_overrides: dict[str, str] | None,
         overrides: dict | None = None,
+        prompt_overrides: list[dict | None] | None = None,
         on_progress=None,
         on_event=None,
         should_stop=None,
@@ -274,14 +298,14 @@ class GenerateStage:
         try:
             return self._retry(
                 client, workflow_path, items, size, node_map_overrides, overrides,
-                on_progress, on_event, should_stop,
+                prompt_overrides, on_progress, on_event, should_stop,
             )
         finally:
             self._rendering.release()
 
     def _retry(
         self, client, workflow_path, items, size, node_map_overrides, overrides,
-        on_progress, on_event, should_stop,
+        prompt_overrides, on_progress, on_event, should_stop,
     ) -> dict:
         graph = load_workflow(workflow_path)
         batch_params = _batch_params(
@@ -320,6 +344,10 @@ class GenerateStage:
                     prompts=[item["prompt"]],
                     node_map_overrides=node_map_overrides,
                     overrides=overrides,
+                    # This prompt's own entry: the item is a one-prompt batch.
+                    prompt_overrides=(
+                        [prompt_overrides[item["prompt_index"]]] if prompt_overrides else None
+                    ),
                     client=client,
                     base_seed=item["seed"],
                     seed_strategy="fixed",
