@@ -9,7 +9,7 @@ import { useEffect, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
 import { useTheme } from "./lib/hooks.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
-import { ProgressProvider, useViewer } from "./progress.js";
+import { ProgressProvider, useViewer } from "./state/progress.js";
 import { Switch } from "./ui/components.js";
 import { IconCheck, IconClock, IconGear, IconLibrary, IconPlus, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";

@@ -8,7 +8,7 @@
 import { useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
 import { RenderLightbox } from "./lightbox.js";
-import { clock } from "./progress.js";
+import { clock } from "./state/progress.js";
 import * as api from "./lib/api.js";
 
 // Shown when the server has stopped answering the progress poll, so a frozen bar

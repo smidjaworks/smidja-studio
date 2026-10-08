@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
 import { useBanner } from "./ui/banner.js";
 import { IconArrowUp, IconFolder, IconX } from "./ui/icons.js";
-import { clock, useJob, useProgress } from "./progress.js";
+import { clock, useJob, useProgress } from "./state/progress.js";
 import * as api from "./lib/api.js";
 
 const SOURCES = [

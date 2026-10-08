@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
 import { useBanner } from "./ui/banner.js";
-import { useProgress } from "./progress.js";
+import { useProgress } from "./state/progress.js";
 import { Switch } from "./ui/components.js";
 import * as api from "./lib/api.js";
 import { ImportSheet } from "./framesource.js";

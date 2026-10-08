@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { useJob, useProgress } from "../progress.js";
+import { useJob, useProgress } from "../state/progress.js";
 import { RenderJob, RenderResult } from "../jobpanel.js";
 import { Lightbox } from "../lightbox.js";
 import { useBanner } from "../ui/banner.js";

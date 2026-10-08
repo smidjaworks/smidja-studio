@@ -11,10 +11,10 @@
 // something to know about (a failed image, a dropped connection) stays on the
 // strip until it is looked at or dismissed, instead of vanishing.
 
-import { createContext } from "./vendor/preact.module.js";
-import { useCallback, useContext, useEffect, useRef, useState } from "./vendor/hooks.module.js";
-import { html } from "./lib/html.js";
-import * as api from "./lib/api.js";
+import { createContext } from "../vendor/preact.module.js";
+import { useCallback, useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
+import * as api from "../lib/api.js";
 
 const POLL_MS = 250;
 const STALL_AFTER = 8; // consecutive failed polls, about two seconds
