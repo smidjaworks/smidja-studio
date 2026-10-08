@@ -287,6 +287,24 @@ def test_only_a_retry_that_made_an_image_reaches_the_activity_log(workbench):
     assert len(rendered()) == 2
 
 
+def test_a_stop_during_the_last_retried_image_is_reported_as_a_stop(workbench):
+    _write_prompts(workbench)
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail={2, 4, 6})
+    _, first = _post_watched(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    items = [{"prompt_index": f["prompt_index"], "image_index": f["image_index"], "seed": f["seed"]}
+             for f in first["failed"]]
+    assert len(items) == 3
+
+    def stop_on_the_third(n):
+        if n == 3:
+            post_json(workbench.base, f"/progress/{WATCH}/cancel", {})
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=stop_on_the_third)
+    status, data = _post_watched(workbench.base, "/generate/retry", {"workflow": "flux.json", "items": items})
+
+    assert status == 200 and data["stopped"] is True
+
+
 def test_a_retry_for_a_prompt_that_is_gone_is_refused(workbench):
     _write_prompts(workbench)
 

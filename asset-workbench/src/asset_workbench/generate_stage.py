@@ -313,6 +313,8 @@ class GenerateStage:
             })
             if on_progress is not None:
                 on_progress(at + 1, len(items))
+        # A stop asked for during the last image is still a stop.
+        stopped = stopped or (should_stop is not None and should_stop())
         self._merge_retry(run_ids, outcomes)
         return {
             **self.payload(),
