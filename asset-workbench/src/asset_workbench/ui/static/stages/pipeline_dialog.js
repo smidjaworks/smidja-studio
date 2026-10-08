@@ -24,9 +24,24 @@ const SCOPE_HINT = {
   starter: "bundled with the app; import it to make it yours",
 };
 
+const MAKES = { image: "one image per prompt", video: "a clip per prompt", music: "a track per prompt" };
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// What the node check says about one preset: a warning, an all-clear, or that it was not checked.
+function nodeState(compat, wf) {
+  if (compat === null) return { kind: "", text: "checking against ComfyUI…" };
+  if (!compat.live) return { kind: "", text: "not checked: ComfyUI is not reachable" };
+  const gone = compat.missing[wf.ref] || [];
+  return gone.length
+    ? { kind: "warn", text: "this ComfyUI lacks " + gone.join(", ") }
+    : { kind: "ok", text: `all ${wf.class_types.length} are installed in this ComfyUI` };
+}
+
 export function PipelineDialog({ current, onUse, onClose, onCleared }) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useState([]);
+  // Which presets use a node ComfyUI lacks; null until asked, and `live` false offline.
+  const [compat, setCompat] = useState(null);
   const [picked, setPicked] = useState(current || null);
   const [importing, setImporting] = useState(false);
   const [scope, setScope] = useState("project");
@@ -41,6 +56,8 @@ export function PipelineDialog({ current, onUse, onClose, onCleared }) {
       setPicked((p) => d.workflows.find((w) => w.ref === p || w.name === p)?.ref ?? p);
     }).catch((e) => showBanner(e, true));
   }, []);
+
+  useEffect(() => { api.generate.compat().then(setCompat).catch(() => setCompat({ live: false, missing: {} })); }, [workflows.length]);
 
   useEffect(() => {
     const onKey = (event) => { if (event.key === "Escape") onClose(); };
@@ -95,16 +112,25 @@ export function PipelineDialog({ current, onUse, onClose, onCleared }) {
                 <div class="card-label">${group.title}</div>
                 ${rows.length === 0
                   ? html`<p class="hint">${group.empty}</p>`
-                  : html`<div class="preset-list">
-                      ${rows.map((wf) => html`<button key=${wf.ref}
-                        class=${"preset" + (wf.ref === picked ? " on" : "")}
-                        onClick=${() => setPicked(wf.ref)}
-                        onDblClick=${() => onUse(wf.ref)}>
-                        <span class="p-icon"><${PipelineIcon} type=${wf.type} /></span>
-                        <span class="p-name">${wf.name}</span>
-                        <span class="p-type">${wf.type}</span>
-                        ${wf.ref === current && html`<span class="p-check" title="in use"><${IconCheck} size=${15} /></span>`}
-                      </button>`)}
+                  : html`<div class="pcards">
+                      ${rows.map((wf) => {
+                        const gone = (compat && compat.missing[wf.ref]) || [];
+                        return html`<button key=${wf.ref}
+                          class=${"pcard" + (wf.ref === picked ? " on" : "")}
+                          onClick=${() => setPicked(wf.ref)}
+                          onDblClick=${() => onUse(wf.ref)}>
+                          <span class="pcard-head">
+                            <span class="p-icon"><${PipelineIcon} type=${wf.type} /></span>
+                            <span class="p-name">${wf.name}</span>
+                            ${wf.ref === current && html`<span class="p-check" title="in use"><${IconCheck} size=${15} /></span>`}
+                          </span>
+                          <span class="pcard-badges">
+                            <span class="badge">${wf.type}</span>
+                            ${wf.needs.length > 0 && html`<span class="badge info">needs a source image</span>`}
+                            ${gone.length > 0 && html`<span class="badge warn">missing ${gone[0]}${gone.length > 1 ? ` +${gone.length - 1}` : ""}</span>`}
+                          </span>
+                        </button>`;
+                      })}
                     </div>`}
               </section>`;
             })}
@@ -116,6 +142,11 @@ export function PipelineDialog({ current, onUse, onClose, onCleared }) {
                   <div class="card-label">${chosen.name}</div>
                   <span class="hint">${chosen.type} pipeline · ${chosen.scope}</span>
                   <span class="hint">${SCOPE_HINT[chosen.scope]}</span>
+                  <dl class="facts">
+                    <dt>needs</dt><dd>${chosen.needs.length ? plural(chosen.needs.length, "source image") + " (" + chosen.needs.join(", ") + ")" : "nothing but prompts"}</dd>
+                    <dt>makes</dt><dd>${MAKES[chosen.type] || "one image per prompt"}</dd>
+                    <dt>nodes</dt><dd class=${"nodes " + nodeState(compat, chosen).kind}>${nodeState(compat, chosen).text}</dd>
+                  </dl>
                   ${chosen.scope === "starter"
                     ? html`<div class="handoff-choices">
                         <button class="btn small tonal" onClick=${() => importFile(chosen.path, "project")}>add to this project</button>

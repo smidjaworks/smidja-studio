@@ -79,6 +79,7 @@ export const prompts = {
 
 export const generate = {
   workflows: () => getJson("/generate/workflows"),
+  compat: () => getJson("/generate/compat"),
   importWorkflow: (path, scope = "global") => postJson("/generate/import", { path, scope }),
   removeWorkflow: (ref) => sendJson("DELETE", `/generate/workflows${query({ ref })}`),
   pipeline: () => getJson("/generate/pipeline"),

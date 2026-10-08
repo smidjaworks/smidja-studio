@@ -364,6 +364,25 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 
 /* Image tiles: renders and the standing library, on a checkerboard so
    transparency shows. The kept ones carry a green outline. */
+/* Pipeline cards in the chooser: what a preset needs, before it is picked. */
+.pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.pcard { text-align: left; color: var(--text-body); font: inherit; background: var(--bg-panel); cursor: pointer;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px 14px; min-height: 44px;
+  display: flex; flex-direction: column; gap: 8px; }
+.pcard:hover { border-color: var(--border-input); color: var(--text-primary); }
+.pcard.on { border-color: var(--accent-brand); color: var(--text-primary); }
+.pcard-head { display: flex; align-items: center; gap: 8px; }
+.pcard-head .p-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.pcard-head .p-icon { color: var(--text-secondary); display: inline-flex; flex: none; }
+.pcard-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.badge { font-size: 11px; border-radius: 999px; padding: 1px 9px; background: var(--bg-panel-raised); color: var(--text-body); border: 1px solid var(--border-strong); }
+.badge.info { background: var(--accent-info-bg); color: var(--accent-info); border-color: transparent; }
+.badge.warn { background: rgba(224, 169, 59, .16); color: var(--accent-warn); border-color: transparent; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 6px 0 0; font-size: 12px; }
+.facts dt { color: var(--text-tertiary); }
+.facts dd { margin: 0; color: var(--text-body); }
+.facts .nodes.ok { color: var(--accent-ok); }
+.facts .nodes.warn { color: var(--accent-warn); }
 /* The generate form as two cards, and the bar pinned under it. */
 .recipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start; }
 .recipe-card { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);

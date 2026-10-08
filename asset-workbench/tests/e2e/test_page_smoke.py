@@ -653,3 +653,26 @@ def test_each_step_says_what_it_holds_and_a_failed_render_marks_generate(workben
     expect(page.locator(".step.attention")).to_have_count(0)
     assert page.problems == []
 
+
+def test_pipeline_cards_say_what_a_preset_needs_and_what_comfyui_lacks(workbench, page, tmp_path):
+    from test_pipeline_cards import Installed
+    from test_source_images import _img2img
+
+    _img2img(workbench, tmp_path)
+    Installed.lacking = {"VAEDecode"}
+    workbench.fakes.comfy = lambda: Installed()
+
+    page.goto(f"{workbench.base}/?stage=pipeline")
+    dialog = page.locator(".dialog[aria-label='choose a pipeline']")
+    card = dialog.get_by_role("button", name=re.compile("img2img.json"))
+    expect(card).to_contain_text("needs a source image")
+    expect(card).to_contain_text("missing VAEDecode")
+    expect(dialog.get_by_role("button", name=re.compile("sdxl-txt2img.json"))).to_contain_text("missing")
+
+    card.click()
+    facts = dialog.locator(".facts")
+    expect(facts).to_contain_text("1 source image (the character)")
+    expect(facts).to_contain_text("one image per prompt")
+    expect(facts).to_contain_text("this ComfyUI lacks VAEDecode")
+    assert page.problems == []
+
