@@ -9,6 +9,7 @@ from ..services.comfy_service import ComfyService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
+from ..services.prompt_library import PromptLibrary
 from ..services.registry import Registry
 from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
@@ -22,6 +23,10 @@ def get_registry(request: Request) -> Registry:
 
 def get_gallery(request: Request) -> GalleryService:
     return request.app.state.gallery
+
+
+def get_prompt_library(request: Request) -> PromptLibrary:
+    return request.app.state.prompt_library
 
 
 def get_settings(request: Request) -> SettingsService:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 CONTENT_TYPES = {
@@ -26,6 +27,19 @@ IMAGE_CACHE = "max-age=3600"
 
 class IdBody(BaseModel):
     id: str
+
+
+class IdsBody(BaseModel):
+    ids: list[str]
+
+
+def zip_response(body: bytes, filename: str) -> Response:
+    """A zip the browser saves under ``filename`` instead of showing."""
+    return Response(
+        body,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 class MarkBody(BaseModel):

@@ -1,0 +1,16 @@
+"use strict";
+
+// Hand a file the page holds in memory to the browser to save, as if it had
+// been linked to. The link is clicked and dropped at once; the object URL is
+// released on the next turn so the download has started by then.
+
+export function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}

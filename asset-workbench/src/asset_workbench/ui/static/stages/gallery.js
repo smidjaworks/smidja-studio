@@ -12,6 +12,7 @@ import { IconArrowRight, IconCheck, IconExpand } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
+import { saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
 
 export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
@@ -66,6 +67,15 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       })
       .catch((e) => showBanner(e, true));
 
+  const exportZip = (chosen) =>
+    api.generate
+      .exportZip(chosen.map((img) => img.id))
+      .then((blob) => {
+        saveBlob(blob, "renders.zip");
+        showBanner(`exported ${chosen.length} image${chosen.length === 1 ? "" : "s"} as renders.zip`);
+      })
+      .catch((e) => showBanner(e, true));
+
   // The viewer steps through what the filter shows, so a starred-only view
   // opens onto starred images only.
   const lightboxItems = open === null
@@ -87,7 +97,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       <div class="stage-body">
         ${images.length === 0
           ? html`<div class="muted">Nothing rendered yet. Generate some images first.</div>`
-          : html`<${Marks} marked=${renders} items=${images}
+          : html`<${Marks} marked=${renders} items=${images} searchable=${true}
+              onExport=${exportZip}
               onBuild=${onBuilt ? (chosen) => setBuilding(chosen) : undefined} />
             ${renders.shown.length === 0
               ? html`<${NoMatch} filter=${renders.filter} total=${images.length}

@@ -20,6 +20,7 @@ from . import gallery, migrate, projects, settings
 from .keystore import KeyringStore, KeyStore
 from .services.comfy_service import ComfyService
 from .services.gallery_service import GalleryService
+from .services.prompt_library import PromptLibrary
 from .services.llm_service import LlmService
 from .services.progress import ProgressBoard
 from .services.registry import Registry
@@ -90,6 +91,11 @@ def studio_server(
         llm_service=LlmService(settings_service, key_store, llm_factory),
         comfy_service=ComfyService(settings_service, comfy_factory),
         key_store=key_store,
+        # Beside the image library, so a server pointed at a test's files keeps
+        # its saved prompts there too.
+        prompt_library=PromptLibrary(
+            (gallery_path.parent if gallery_path else settings.home()) / "prompt_library.json"
+        ),
     )
     server = LocalServer(app, port)
     app.state.server = server

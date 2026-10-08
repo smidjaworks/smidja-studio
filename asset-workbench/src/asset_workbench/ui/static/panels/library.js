@@ -13,6 +13,7 @@ import { Lightbox } from "../shared/lightbox.js";
 import {
   Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked,
 } from "../shared/marks.js";
+import { saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
 
 const PAGE = 120;
@@ -144,6 +145,15 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   const remove = (id) =>
     api.library.remove(id).then(load).catch((e) => showBanner(e, true));
 
+  const exportZip = (chosen) =>
+    api.library
+      .exportZip(chosen.map((entry) => entry.id))
+      .then((blob) => {
+        saveBlob(blob, "library.zip");
+        showBanner(`exported ${chosen.length} image${chosen.length === 1 ? "" : "s"} as library.zip`);
+      })
+      .catch((e) => showBanner(e, true));
+
   const shown = marked.shown;
   const visible = shown.slice(0, limit);
   const lightboxItems = open === null ? [] : shown.map((e) => ({ ...e, src: api.library.imageUrl(e.id) }));
@@ -191,7 +201,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
               aria-pressed=${missingOnly} onClick=${() => setMissingOnly(!missingOnly)}>
               file missing <span class="mono">${missing}</span></button>`}
           </div>
-          <${Marks} marked=${marked} items=${narrowed} />
+          <${Marks} marked=${marked} items=${narrowed} onExport=${exportZip} />
           ${shown.length === 0
             ? html`<${NoMatch} filter=${marked.filter} total=${all.length} narrowing=${narrowing}
                 onClear=${clearAll} />`
