@@ -142,6 +142,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       if (mode === "each" && c.one) prompts.forEach((_, i) => { if (!many[i]) many[i] = c.one; });
       return { ...all, [node]: { ...c, mode, many } };
     });
+  const setMany = (node, many) =>
+    setChosen((all) => ({ ...all, [node]: { ...(all[node] || { mode: "each", one: null }), mode: "each", many } }));
   const choose = (id) =>
     setChosen((all) => {
       const { node, index } = picking;
@@ -304,9 +306,10 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
             <p class="hint">change the pipeline in the pipeline step</p>
             ${sources.length > 0 && html`<div class="sources">
               ${sources.map((src) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
-                prompts=${prompts} imageOf=${imageOf} disabled=${rendering}
+                prompts=${prompts} images=${images} imageOf=${imageOf} disabled=${rendering}
                 onMode=${(mode) => setMode(src.node, mode)}
-                onChoose=${(index) => setPicking({ node: src.node, index })} />`)}
+                onChoose=${() => setPicking({ node: src.node, index: null })}
+                onMany=${(many) => setMany(src.node, many)} />`)}
               ${missing.length > 0 && html`<p class="hint">this workflow starts from a picture; choose
                 ${missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one"}
                 from the gallery to render</p>`}

@@ -542,9 +542,8 @@ def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_f
     expect(page.locator(".source-list li")).to_have_count(8)
     expect(render).to_be_disabled()
 
-    for n in range(8):  # an image for every prompt, each the nth in the gallery
-        page.get_by_role("button", name=f"choose the image for prompt {n + 1}").click()
-        page.locator(".picker-tile").nth(n).click()
+    for n in range(8):  # an image for every prompt; the selection moves down by itself
+        page.locator(".filmstrip-side .picker-tile").nth(n).click()
         if n < 7:
             expect(render).to_be_disabled()
     expect(render).to_be_enabled()
@@ -577,16 +576,16 @@ def test_the_render_bar_states_the_cost_and_why_it_cannot_be_pressed(workbench, 
     expect(bar).to_contain_text("8 prompts × 2 images = 16 renders")
 
     page.get_by_role("button", name="one per prompt").click()
-    for n in range(8):
-        if n == 3:
-            continue  # leave prompt 04 without an image
-        page.get_by_role("button", name=f"choose the image for prompt {n + 1}").click()
-        page.locator(".picker-tile").nth(n).click()
+    tiles = page.locator(".filmstrip-side .picker-tile")
+    for n in (0, 1, 2):
+        tiles.nth(n).click()
+    page.get_by_role("button", name=re.compile(r"^prompt 5:")).click()  # skip prompt 04
+    for n in (4, 5, 6, 7):
+        tiles.nth(n).click()
     expect(bar).to_contain_text("prompt 04 still needs a source image")
     expect(bar.get_by_role("button")).to_be_disabled()
 
-    page.get_by_role("button", name="choose the image for prompt 4").click()
-    page.locator(".picker-tile").nth(3).click()
+    tiles.nth(3).click()  # the selection came back round to the empty row
     expect(bar).to_contain_text("ready")
     expect(bar.get_by_role("button", name="render 16 images")).to_be_enabled()
     assert page.problems == []
@@ -603,4 +602,29 @@ def test_the_cost_line_reads_plainly_and_only_guesses_a_time_from_earlier_images
     assert cost(1, 1, 20)["line"] == "1 prompt × 1 image = 1 render"
     assert cost(1, 1, 20)["note"] == "about 20 s, from the last images' 20 s each"
     assert cost(8, 2, None)["note"] == ""
+
+
+def test_the_filmstrip_helpers_fill_the_rest_cycle_the_gallery_and_clear(workbench, page, tmp_path):
+    from test_source_images import _first_image, _img2img
+
+    ref = _img2img(workbench, tmp_path)
+    _first_image(workbench)
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": ref}, method="PUT")
+    page.goto(f"{workbench.base}/?stage=generate")
+    bar = page.get_by_role("region", name="render", exact=True)
+    page.get_by_role("button", name="one per prompt").click()
+    states = page.locator(".source-state")
+
+    page.locator(".filmstrip-side .picker-tile").first.click()
+    page.get_by_role("button", name="fill the rest with this one").click()
+    expect(states.filter(has_text="chosen")).to_have_count(8)
+    expect(bar).to_contain_text("ready")
+
+    page.get_by_role("button", name="clear all").click()
+    expect(states.filter(has_text="chosen")).to_have_count(0)
+    expect(bar).to_contain_text("still need a source image")
+
+    page.get_by_role("button", name="cycle through the gallery").click()
+    expect(states.filter(has_text="chosen")).to_have_count(8)
+    assert page.problems == []
 

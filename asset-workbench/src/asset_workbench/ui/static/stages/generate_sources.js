@@ -3,19 +3,49 @@
 // The "source image" field of the generate step, for a workflow that starts from a
 // picture. One image for every prompt, or a different one for each: the person
 // switches between the two, and the choices of the other mode are kept so a
-// switch back loses nothing.
+// switch back loses nothing. One per prompt is a filmstrip: a row per prompt, the
+// gallery beside it, and a click on a gallery image lands on the selected row.
 
+import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 
-function Thumb({ image }) {
+function Thumb({ image, text }) {
   return html`<div class=${"source-thumb" + (image ? " has" : "")}>
-    ${image ? html`<img src=${api.generate.thumbUrl(image.id, 128)} alt=${image.prompt} />` : "none"}
+    ${image ? html`<img src=${api.generate.thumbUrl(image.id, 128)} alt=${image.prompt} />` : text || "none"}
   </div>`;
 }
 
-export function SourceField({ source, slot, prompts, imageOf, disabled, onMode, onChoose }) {
+// The first prompt after `from` (wrapping round) that has no image yet.
+function nextEmpty(many, count, from) {
+  for (let step = 1; step <= count; step += 1) {
+    const index = (from + step) % count;
+    if (!many[index]) return index;
+  }
+  return from;
+}
+
+export function SourceField({ source, slot, prompts, images, imageOf, disabled, onMode, onChoose, onMany }) {
   const each = slot.mode === "each";
+  const [selected, setSelected] = useState(0);
+  const at = Math.min(selected, Math.max(0, prompts.length - 1));
+  const many = slot.many;
+
+  const assign = (id) => {
+    const next = { ...many, [at]: id };
+    onMany(next);
+    setSelected(nextEmpty(next, prompts.length, at));
+  };
+  const fillRest = () => {
+    const id = many[at] || Object.values(many).filter(Boolean).pop();
+    if (!id) return;
+    onMany(Object.fromEntries(prompts.map((_, i) => [i, many[i] || id])));
+  };
+  const cycle = () => {
+    if (!images.length) return;
+    onMany(Object.fromEntries(prompts.map((_, i) => [i, images[i % images.length].id])));
+  };
+
   return html`<div class="source-field">
     <div class="source-head">
       <span class="source-label">${source.label}</span>
@@ -29,21 +59,43 @@ export function SourceField({ source, slot, prompts, imageOf, disabled, onMode, 
     ${!each
       ? html`<div class="source-row">
           <${Thumb} image=${imageOf(slot.one)} />
-          <button class="btn tonal" disabled=${disabled} onClick=${() => onChoose(null)}>
+          <button class="btn tonal" disabled=${disabled} onClick=${() => onChoose()}>
             ${imageOf(slot.one) ? "change" : "choose from gallery"}</button>
         </div>`
-      : html`<ul class="source-list">
-          ${prompts.map((p, index) => {
-            const image = imageOf(slot.many[index]);
-            return html`<li class="source-row" key=${index}>
-              <span class="source-n">${String(index + 1).padStart(2, "0")}</span>
-              <${Thumb} image=${image} />
-              <span class="source-text" title=${p.prompt}>${p.label || p.prompt}</span>
-              <button class="btn tonal" disabled=${disabled} onClick=${() => onChoose(index)}
-                aria-label=${(image ? "change" : "choose") + " the image for prompt " + (index + 1)}>
-                ${image ? "change" : "choose"}</button>
-            </li>`;
-          })}
-        </ul>`}
+      : html`<div class="filmstrip">
+          <ul class="source-list" aria-label="prompts">
+            ${prompts.map((p, index) => {
+              const image = imageOf(many[index]);
+              const on = index === at;
+              return html`<li key=${index}>
+                <button type="button" class=${"source-row pick" + (on ? " on" : "")} aria-pressed=${on}
+                  disabled=${disabled} onClick=${() => setSelected(index)}
+                  aria-label=${`prompt ${index + 1}: ${p.label || p.prompt}, ${image ? "has an image" : "needs an image"}`}>
+                  <span class="source-n">${String(index + 1).padStart(2, "0")}</span>
+                  <${Thumb} image=${image} text=${on ? "…" : "none"} />
+                  <span class="source-text" title=${p.prompt}>${p.label || p.prompt}</span>
+                  <span class=${"source-state " + (image ? "ok" : "warn")}>${image ? "chosen" : on ? "choosing…" : "needs an image"}</span>
+                </button>
+              </li>`;
+            })}
+          </ul>
+          <div class="filmstrip-side">
+            <div class="source-hint">click an image to put it on prompt ${at + 1}</div>
+            ${images.length === 0
+              ? html`<p class="hint">the gallery is empty; render something first</p>`
+              : html`<div class="picker-grid">
+                  ${images.map((img) => html`<button key=${img.id} type="button" class="picker-tile"
+                    disabled=${disabled} title=${img.prompt} aria-label=${"use this image for prompt " + (at + 1)}
+                    onClick=${() => assign(img.id)}>
+                    <img src=${api.generate.thumbUrl(img.id, 160)} alt=${img.prompt} loading="lazy" />
+                  </button>`)}
+                </div>`}
+            <div class="source-tools">
+              <button class="btn tonal small" disabled=${disabled} onClick=${fillRest}>fill the rest with this one</button>
+              <button class="btn tonal small" disabled=${disabled || !images.length} onClick=${cycle}>cycle through the gallery</button>
+              <button class="btn text small" disabled=${disabled} onClick=${() => onMany({})}>clear all</button>
+            </div>
+          </div>
+        </div>`}
   </div>`;
 }

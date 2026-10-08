@@ -114,8 +114,10 @@ leaves the render's progress and result alone.
 A workflow that starts from a picture (an img2img graph with a `LoadImage` node) shows a
 **source image** field on this step, one per such node, and it goes both ways: **same for
 every prompt** (one image, the default) or **one per prompt** (a list of the prompts, each with
-its own **choose** button; switching to it starts every empty prompt with the single choice,
-and switching back keeps what was chosen). Images come from the project's gallery, so render
+a filmstrip: a row per prompt with the gallery beside it, where a click on a gallery image puts it
+on the selected row and the selection moves to the next empty one, with **fill the rest with this
+one**, **cycle through the gallery** and **clear all**; switching to it starts every empty prompt
+with the single choice, and switching back keeps what was chosen). Images come from the project's gallery, so render
 (or import) one first. They are uploaded to ComfyUI when the render starts (an image used
 twice goes up once), each node is pointed at the copy for its prompt, **render N images**
 stays off until every prompt has one, and a retry uses the image chosen for its own prompt.
