@@ -93,6 +93,25 @@ how the full flow goes.
    repeat one. The rewrite icon on a row rewrites just that prompt, with an optional
    note on what to change, and **keep old** puts the earlier text back.
 
+   **From an image** (under the anchor) starts a prompt from a picture instead of words.
+   Pick one from this project's renders, the library or a file on disk (drop, Browse or
+   paste), then write what the model should look for. The built-in questions (all
+   details, style only, subject only, colours, outfit and gear) are starting points: edit
+   the text for one run, or **save as preset** to keep your own (a built-in you edit can
+   be reset). The picture goes to ComfyUI and is read by a workflow with a Generate Text
+   node, such as Qwen3-VL (`LoadImage -> TextGenerate -> PreviewAny`; the bundled starter
+   `describe-qwen3vl.json` is one). In **labelled lines** mode the model is also asked to answer as
+   `label: text` lines, which come back as lines to tick and edit, each tagged **to anchor**
+   (subject, features, pose) or **to rules** (style, palette, lighting; click the tag to
+   move a line). **Insert** adds the ticked lines after the anchor and to the rules,
+   **replace anchor** swaps the anchor instead, and **save style as** keeps the rule
+   lines as a style in the prompt library. An answer with no labels is shown as one block
+   with a note. **Undo insert** puts the anchor and rules back as they were. Text pipelines
+   are a fourth kind beside image, video and music, are never offered for rendering, and
+   are chosen by the `describe_workflow` setting (the first one found if unset). The run shows
+   as a job and is logged as *described* in the activity bar. What the anchor was made
+   from is shown on the page only; it is not written to `prompts.json`.
+
    The **prompt library** button opens a drawer of prompts saved from any project
    (`~/.asset-workbench/prompt_library.json`). The bookmark on a row saves that prompt, and
    **save kept to library** saves every prompt you have not culled; a prompt already
@@ -297,6 +316,7 @@ marker in the home stops it happening twice.
 | `target_model`        | default formatting rules: `qwen` or `h3`                                                    |
 | `workflow_dir`        | folder of API-format workflow templates                                                     |
 | `library_path`        | folder kept images are copied into                                                          |
+| `describe_workflow`   | the text pipeline that reads a picture for **from an image** (a preset ref; unset = first)  |
 | `open_browser`        | whether a launched workbench opens a tab                                                    |
 
 The LLM key is **not** a setting: it lives in the operating system's credential

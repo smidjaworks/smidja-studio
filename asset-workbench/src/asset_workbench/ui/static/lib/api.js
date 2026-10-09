@@ -128,6 +128,14 @@ export const promptLibrary = {
   removeStyle: (id) => postJson("/prompt-styles/remove", { id }),
 };
 
+// Reading a picture with a vision model: the questions, the pipeline, and the run.
+export const describe = {
+  state: () => getJson("/describe.json"),
+  savePreset: (name, text, id) => postJson("/describe/presets", { name, text, id: id ?? null }),
+  removePreset: (id) => sendJson("DELETE", `/describe/presets${query({ id })}`),
+  run: (body, progressId) => postJson("/prompts/describe", body, watching(progressId)),
+};
+
 export const settings = {
   read: () => getJson("/settings.json"),
   update: (patch) => postJson("/settings", patch),

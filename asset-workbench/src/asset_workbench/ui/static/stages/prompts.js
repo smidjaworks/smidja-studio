@@ -9,8 +9,9 @@ import { useJob, useProgress } from "../state/progress.js";
 import { PromptsJob, PromptsOutcome } from "../shared/jobpanel.js";
 import { useBanner } from "../ui/banner.js";
 import { NumberField, Select, TARGET_MODELS, TextField } from "../ui/components.js";
-import { IconBookmark, IconCheck, IconCopy, IconPencil, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
+import { IconBookmark, IconCheck, IconCopy, IconImage, IconPencil, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
 import { TagEditor } from "../shared/marks.js";
+import { DescribeDialog } from "./describe_dialog.js";
 import { PromptLibrary, withStyle } from "./prompt_library.js";
 import * as api from "../lib/api.js";
 
@@ -48,6 +49,10 @@ export function PromptsStage({ onChanged, onContinue }) {
   const [saved, setSaved] = useState([]);
   const [styles, setStyles] = useState([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  // Describing a picture: the dialog, what the anchor was made from, and how to take it back.
+  const [describeOpen, setDescribeOpen] = useState(false);
+  const [madeFrom, setMadeFrom] = useState(null);
+  const [describeUndo, setDescribeUndo] = useState(null);
   const writing = busy || !!job;
 
   useEffect(() => {
@@ -240,6 +245,26 @@ export function PromptsStage({ onChanged, onContinue }) {
   const removeSaved = (entry) =>
     api.promptLibrary.remove(entry.id).then(loadSaved).catch((e) => showBanner(e, true));
 
+  // Lines the model read off a picture: the subject lines go to the anchor, the
+  // way-it-is-drawn lines to the rules. Adding keeps what was written; the previous
+  // text is kept for one undo.
+  const insertDescribed = ({ anchor: forAnchor, rules: forRules, replaceAnchor, source }) => {
+    setDescribeUndo({ anchor, rules });
+    if (forAnchor.length) {
+      const head = replaceAnchor ? "" : anchor.trim().replace(/[\s,]+$/, "");
+      setAnchor([head, forAnchor.join(", ")].filter(Boolean).join(", "));
+    }
+    if (forRules.length) setRules([rules.trim(), ...forRules].filter(Boolean).join("\n"));
+    setMadeFrom(source);
+    showBanner(`inserted ${forAnchor.length + forRules.length} lines from ${source.name}`);
+  };
+  const undoDescribe = () => {
+    setAnchor(describeUndo.anchor);
+    setRules(describeUndo.rules);
+    setDescribeUndo(null);
+    setMadeFrom(null);
+  };
+
   const save = () =>
     apply()
       .then(() => api.prompts.save())
@@ -259,6 +284,14 @@ export function PromptsStage({ onChanged, onContinue }) {
         <label class="field"><span>anchor prompt (or a rough idea)</span>
           <textarea value=${anchor} onInput=${(e) => setAnchor(e.target.value)}
             placeholder="A 2D pixel art sprite of a deer, side view, flat white background"></textarea></label>
+        <div class="describe-row">
+          <button type="button" class="btn tonal small" onClick=${() => setDescribeOpen(true)}>
+            <${IconImage} size=${13} /> from an image</button>
+          ${madeFrom && html`<span class="made-from">
+            <img src=${madeFrom.preview} alt="" /><span class="hint">made from <b>${madeFrom.name}</b></span>
+            ${describeUndo && html`<button type="button" class="btn text small" onClick=${undoDescribe}>undo insert</button>`}
+          </span>`}
+        </div>
         <label class="field"><span>rules for the writer (optional)</span>
           <textarea value=${rules} onInput=${(e) => setRules(e.target.value)}
             placeholder="keep each prompt under 40 words, no background description, no wings"></textarea>
@@ -398,6 +431,8 @@ export function PromptsStage({ onChanged, onContinue }) {
         onSaveStyle=${saveStyle} onAddToRules=${addToRules} onAppendToAll=${appendToAll} onRemoveStyle=${removeStyle}
         onInsert=${insertSaved} onReplace=${replaceSaved} onRemove=${removeSaved} onUntag=${untagSaved}
         onClose=${() => setLibraryOpen(false)} />`}
+
+      ${describeOpen && html`<${DescribeDialog} onInsert=${insertDescribed} onClose=${() => setDescribeOpen(false)} />`}
 
       ${undo && html`<div class="toast" role="status">
         <span>${undo.message}</span>

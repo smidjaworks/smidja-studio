@@ -62,6 +62,14 @@ const SHAPES = {
     stage: "prompts",
     open: "open prompts",
   }),
+  described: (e) => ({
+    icon: IconImage,
+    label: `read ${e.count} thing${e.count === 1 ? "" : "s"} off a picture`,
+    chips: [e.workflow].filter(Boolean),
+    quote: e.snippet || "",
+    stage: "prompts",
+    open: "open prompts",
+  }),
   rendered: (e) => ({
     icon: IconImage,
     label: `rendered ${e.count}`,
