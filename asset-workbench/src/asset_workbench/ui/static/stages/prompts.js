@@ -3,7 +3,7 @@
 // Prompts stage: an anchor and a count -> a batch of variation prompts written
 // by the LLM, which the user then edits and culls before saving prompts.json.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useJob, useProgress } from "../state/progress.js";
 import { PromptsJob, PromptsOutcome } from "../shared/jobpanel.js";
@@ -12,6 +12,7 @@ import { NumberField, Select, TARGET_MODELS, TextField } from "../ui/components.
 import { IconBookmark, IconCheck, IconCopy, IconImage, IconPencil, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
 import { TagEditor } from "../shared/marks.js";
 import { DescribeDialog } from "./describe_dialog.js";
+import { Composer, PasteDialog } from "./own_prompts.js";
 import { PromptLibrary, withStyle } from "./prompt_library.js";
 import * as api from "../lib/api.js";
 
@@ -27,7 +28,8 @@ const UNDO_MS = 30000;
 
 // The page's fields for a prompt, without the editing and culling it adds. Tags are
 // left out too: they belong to the prompt library, not to prompts.json.
-const plain = ({ label, prompt, axes }) => ({ label, prompt, axes });
+// `yours` marks a prompt written by hand, and is saved with it.
+const plain = ({ label, prompt, axes, yours }) => ({ label, prompt, axes, yours });
 const tagsOf = (row) => row.tags || [];
 
 export function PromptsStage({ onChanged, onContinue }) {
@@ -53,6 +55,10 @@ export function PromptsStage({ onChanged, onContinue }) {
   const [describeOpen, setDescribeOpen] = useState(false);
   const [madeFrom, setMadeFrom] = useState(null);
   const [describeUndo, setDescribeUndo] = useState(null);
+  // Writing prompts by hand: the composer at the end of the list, and the paste dialog.
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const anchorRef = useRef(null);
   const writing = busy || !!job;
 
   useEffect(() => {
@@ -159,6 +165,32 @@ export function PromptsStage({ onChanged, onContinue }) {
     setRows(previous);
     // A replace changed the batch on the server; a style only changed this page's rows.
     if (undo.sync) api.prompts.edit(previous.map(plain)).catch((e) => showBanner(e, true));
+  };
+
+  const yoursCount = rows.filter((r) => r.yours).length;
+  // Added after what is there. A missing label takes the next "Variation N", as the writer's do.
+  const addOwn = (items) =>
+    setRows((rs) => {
+      const first = Math.max(-1, ...rs.map((r) => r.index)) + 1;
+      return [...rs, ...items.map(({ label, prompt }, k) => ({
+        index: first + k, label: label || `Variation ${rs.length + k + 1}`, prompt, axes: [], tags: [], yours: true, fresh: true,
+      }))];
+    });
+  const addPasted = (items, skipped) => {
+    addOwn(items);
+    setPasteOpen(false);
+    showBanner(`added ${items.length} prompt${items.length === 1 ? "" : "s"} of your own` + (skipped ? ` · ${skipped} already there` : ""));
+  };
+  // Your own prompt becomes the anchor, so the writer can make variations of it. The old
+  // anchor and rules are kept for the same one-step undo "from an image" has.
+  const variationsOf = (index) => {
+    const row = rows[index];
+    setDescribeUndo({ anchor, rules });
+    setAnchor(row.prompt);
+    setMadeFrom({ name: `your prompt “${row.label}”`, preview: null });
+    setMode("add");
+    showBanner("your prompt is now the anchor; say how many and press add");
+    if (anchorRef.current) { anchorRef.current.scrollIntoView({ block: "center" }); anchorRef.current.focus(); }
   };
 
   const editRow = (index, prompt, extra) =>
@@ -282,13 +314,13 @@ export function PromptsStage({ onChanged, onContinue }) {
       </div>
       <div class="stage-body">
         <label class="field"><span>anchor prompt (or a rough idea)</span>
-          <textarea value=${anchor} onInput=${(e) => setAnchor(e.target.value)}
+          <textarea ref=${anchorRef} value=${anchor} onInput=${(e) => setAnchor(e.target.value)}
             placeholder="A 2D pixel art sprite of a deer, side view, flat white background"></textarea></label>
         <div class="describe-row">
           <button type="button" class="btn tonal small" onClick=${() => setDescribeOpen(true)}>
             <${IconImage} size=${13} /> from an image</button>
           ${madeFrom && html`<span class="made-from">
-            <img src=${madeFrom.preview} alt="" /><span class="hint">made from <b>${madeFrom.name}</b></span>
+            ${madeFrom.preview && html`<img src=${madeFrom.preview} alt="" />`}<span class="hint">made from <b>${madeFrom.name}</b></span>
             ${describeUndo && html`<button type="button" class="btn text small" onClick=${undoDescribe}>undo insert</button>`}
           </span>`}
         </div>
@@ -328,8 +360,17 @@ export function PromptsStage({ onChanged, onContinue }) {
               ? `Writes ${toWrite} new after the ${rows.length} you have. Yours stay, and the writer sees them so it does not repeat one.`
               : effective === "refill"
               ? `Rewrites only the ${culledCount} culled. The ${rows.length - culledCount} you kept stay, and the writer sees them all, culled ones too.`
-              : `Throws away all ${rows.length}, kept ones too, and writes a fresh batch. You can undo it afterwards.`}</p>`}
+              : `Throws away all ${rows.length}, ${yoursCount ? `including your ${yoursCount} own,` : "kept ones too,"} and writes a fresh batch. ${
+                yoursCount ? "Use add to batch to keep them. " : ""}You can undo it afterwards.`}</p>`}
         </div>
+        ${rows.length === 0 && !composerOpen && html`<div class="own-start">
+          <div class="own-or"><span>or skip the writer</span></div>
+          <div class="actions">
+            <button type="button" class="btn tonal" onClick=${() => setComposerOpen(true)}><${IconPlus} size=${14} /> write a prompt myself</button>
+            <button type="button" class="btn tonal" onClick=${() => setPasteOpen(true)}>paste a list of prompts</button>
+            <span class="hint">Your prompts go straight into the batch, no model needed.</span>
+          </div>
+        </div>`}
       </div>
 
       ${job &&
@@ -343,19 +384,21 @@ export function PromptsStage({ onChanged, onContinue }) {
           onKeep=${() => setIncomplete(null)} onRetry=${generate} />
       </div>`}
 
-      ${!job && rows.length > 0 &&
+      ${!job && (rows.length > 0 || composerOpen) &&
       html`<div class="stage-head section">
           <span class="stage-title">prompts</span>
           <span class="pcount">${rows.length}</span>
+          ${yoursCount > 0 && html`<span class="pcount you">${yoursCount} yours</span>`}
           ${kept().length < rows.length &&
           html`<span class="pcount keep">${kept().length} keep</span>`}
           <span class="grow"></span>
           <div class="actions">
+            <button class="btn tonal" onClick=${() => setComposerOpen(true)}><${IconPlus} size=${14} /> add my own</button>
             <button class="btn tonal" disabled=${kept().length === 0}
               title="keep these prompts for other projects" onClick=${() => saveToLibrary(kept())}>
               save ${kept().length < rows.length ? "kept " : ""}to library</button>
-            <button class="btn tonal" onClick=${apply}>apply edits</button>
-            <button class="btn filled" onClick=${save}>save prompts.json</button>
+            <button class="btn tonal" disabled=${rows.length === 0} onClick=${apply}>apply edits</button>
+            <button class="btn filled" disabled=${rows.length === 0} onClick=${save}>save prompts.json</button>
           </div>
         </div>
         <div class="stage-body">
@@ -368,6 +411,9 @@ export function PromptsStage({ onChanged, onContinue }) {
                 <div class="pidx">${String(i + 1).padStart(2, "0")}</div>
                 <div class="pbody">
                   <div class="phead"><span class="plabel">${row.label}</span>
+                    ${row.yours && html`<span class="yourtag">yours</span>`}
+                    ${row.yours && html`<button class="btn text small" disabled=${writing}
+                      onClick=${() => variationsOf(i)}>write variations of this one</button>`}
                     ${row.rewriting && html`<span class="hint">rewriting…</span>`}
                     ${row.fresh && !row.rewriting && html`<span class="newtag">${row.rewritten ? "rewritten" : "new"}</span>`}
                     ${row.rewritten && row.old && html`<button class="btn text small"
@@ -423,8 +469,12 @@ export function PromptsStage({ onChanged, onContinue }) {
                 </div>
               </div>`
             )}
+            ${composerOpen && html`<${Composer} nextLabel=${`Variation ${rows.length + 1}`} onAdd=${(item) => addOwn([item])}
+              onPaste=${() => setPasteOpen(true)} onClose=${() => setComposerOpen(false)} />`}
           </div>
         </div>`}
+
+      ${pasteOpen && html`<${PasteDialog} rows=${rows} onAdd=${addPasted} onClose=${() => setPasteOpen(false)} />`}
 
       ${libraryOpen && html`<${PromptLibrary} entries=${saved} styles=${styles} rules=${rules}
         hasPrompts=${rows.some((r) => !r.culled)} replaceable=${editing.length === 1}
