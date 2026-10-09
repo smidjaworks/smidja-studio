@@ -59,6 +59,21 @@ export function runsOf(images, kept) {
   return [...runs.values()].sort((a, b) => b.id.localeCompare(a.id));
 }
 
+// The images under their runs, newest run first; images with no run folder (a file
+// rendered elsewhere) come last as one group with no id. Each keeps its given order.
+export function groupByRun(images) {
+  const groups = new Map();
+  for (const image of images) {
+    const id = runOf(image);
+    const group = groups.get(id) || { id, items: [], pipelines: new Set() };
+    group.items.push(image);
+    if (pipelineOf(image)) group.pipelines.add(pipelineOf(image));
+    groups.set(id, group);
+  }
+  return [...groups.values()].sort((a, b) =>
+    a.id === null ? 1 : b.id === null ? -1 : b.id.localeCompare(a.id));
+}
+
 export function runLabel(id) {
   const m = /^run-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(id || "");
   if (!m) return id || "";
@@ -72,7 +87,8 @@ const KEPT = [
   ["not", "not kept"],
 ];
 
-export function ScopeBar({ images, kept, scope, onChange }) {
+// `showKept` is off where the keep marks are not known (the picture picker).
+export function ScopeBar({ images, kept, scope, onChange, showKept = true }) {
   const [listing, setListing] = useState(false);
   const pipelines = pipelinesOf(images);
   const runs = runsOf(images, kept);
@@ -89,12 +105,12 @@ export function ScopeBar({ images, kept, scope, onChange }) {
 
   return html`<div class="fbar scope" role="group" aria-label="filter by kept, pipeline and run">
     <div class="fbar-row">
-      <div class="fseg" role="group" aria-label="kept">
+      ${showKept && html`<div class="fseg" role="group" aria-label="kept">
         ${KEPT.map(([id, text]) => html`<button type="button" key=${id} class=${scope.kept === id ? "on" : ""}
           aria-pressed=${scope.kept === id} onClick=${() => onChange({ ...scope, kept: id })}>
           ${text} <span class="mono">${keptCount(id)}</span></button>`)}
-      </div>
-      ${pipelines.length > 1 && html`<span class="fbar-sep"></span><span class="hint">pipeline</span>
+      </div>`}
+      ${pipelines.length > 1 && html`${showKept && html`<span class="fbar-sep"></span>`}<span class="hint">pipeline</span>
         ${pipelines.map(([name, count]) => html`<button type="button" key=${name}
           class=${"fchip" + (scope.pipelines.includes(name) ? " on" : "")}
           aria-pressed=${scope.pipelines.includes(name)} onClick=${() => togglePipeline(name)}>

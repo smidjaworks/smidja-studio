@@ -95,7 +95,12 @@ how the full flow goes.
 
    **From an image** (under the anchor) starts a prompt from a picture instead of words.
    Pick one from this project's renders, the library or a file on disk (drop, Browse or
-   paste), then write what the model should look for. The built-in questions (all
+   paste). The picking step is a wide grid you can search (prompt, tags, seed), narrow by
+   star, tag, pipeline and run, and read under run headings, newest first; the magnify
+   button or Space opens the picture large with its prompt and a **use this one** button,
+   double-click uses a picture straight away, and the pictures you described last are
+   offered again in a **used before** row. Once chosen, the picture folds into a strip
+   with **change picture**, and you write what the model should look for. The built-in questions (all
    details, style only, subject only, colours, outfit and gear) are starting points: edit
    the text for one run, or **save as preset** to keep your own (a built-in you edit can
    be reset). The picture goes to ComfyUI and is read by a workflow with a Generate Text

@@ -53,7 +53,8 @@ function TextBlock({ label, text, onCopy }) {
 // onKeep/kept are passed only by the stage that owns a keep selection (the
 // gallery), and onMark(item, change) by one that can star and tag; knownTags are
 // the tags used elsewhere, offered when adding one.
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, knownTags = [] }) {
+// onUse(item) adds a "use this one" button and Enter, for a picker that opens the viewer to choose.
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, knownTags = [] }) {
   const item = items[index];
   const last = items.length - 1;
   const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));
@@ -68,12 +69,14 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key === "ArrowLeft") go(-1);
       else if (event.key === "ArrowRight") go(1);
+      // Enter on a focused button already presses it.
+      else if (onUse && item && event.key === "Enter" && !(target && /^(BUTTON|A)$/.test(target.tagName))) onUse(item);
       else if (onMark && item && event.key.toLowerCase() === "s") onMark(item, { starred: !item.starred });
       else if (onMark && event.key.toLowerCase() === "t") { event.preventDefault(); tagInput.current && tagInput.current.focus(); }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [index, items.length, onClose, item, onMark]);
+  }, [index, items.length, onClose, item, onMark, onUse]);
 
   if (!item) return null;
   const copy = (text) => navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {});
@@ -86,7 +89,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       <img class="lbx-img" src=${item.fullSrc || item.src} alt=${item.prompt || ""} />
       <button class="btn tonal small lbx-nav next" aria-label="next image"
         disabled=${index === last} onClick=${() => go(1)}><${Chevron} dir=${1} /></button>
-      <div class="lbx-hint">left / right step · ${onMark ? "s stars · t adds a tag · " : ""}esc closes</div>
+      <div class="lbx-hint">left / right step · ${onMark ? "s stars · t adds a tag · " : ""}${onUse ? "enter uses it · " : ""}esc closes</div>
     </div>
     <aside class="lbx-panel" aria-label="image details">
       <div class="lbx-head">
@@ -122,6 +125,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       <div class="lbx-foot">
         <a class="btn tonal" href=${item.fullSrc || item.src} target="_blank" rel="noopener">open full file</a>
         <span class="grow"></span>
+        ${onUse && html`<button class="btn filled" onClick=${() => onUse(item)}>use this one</button>`}
         ${onKeep && !onMark && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
           ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}
       </div>

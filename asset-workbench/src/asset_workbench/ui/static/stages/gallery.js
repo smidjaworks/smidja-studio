@@ -13,7 +13,7 @@ import { Lightbox } from "../shared/lightbox.js";
 import { Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { ExportDialog } from "../shared/exportdialog.js";
-import { NO_SCOPE, ScopeBar, applyScope, isScoped } from "./gallery_scope.js";
+import { NO_SCOPE, ScopeBar, applyScope, isScoped } from "../shared/gallery_scope.js";
 import { saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
 
