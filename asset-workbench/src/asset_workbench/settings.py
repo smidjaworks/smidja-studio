@@ -27,6 +27,8 @@ DEFAULTS = {
     "target_model": "qwen",
     "workflow_dir": None,
     "library_path": None,
+    # The pipeline that reads a picture (a "text" preset ref); unset, the first one found.
+    "describe_workflow": None,
     "open_browser": True,
 }
 

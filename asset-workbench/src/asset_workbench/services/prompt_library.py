@@ -42,6 +42,10 @@ class PromptLibrary:
         self._styles_path = path.with_name("prompt_styles.json")
         self._lock = threading.Lock()  # add and remove both read, edit, then write
 
+    @property
+    def path(self) -> Path:
+        return self._path
+
     def entries(self) -> list[dict]:
         """Newest first, which is the order a person looks for what they just saved.
 

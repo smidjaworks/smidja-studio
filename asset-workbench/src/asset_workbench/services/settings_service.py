@@ -79,6 +79,12 @@ def _validated(key: str, value) -> object:
             known = ", ".join(providers.PROVIDERS)
             raise ValueError(f"llm_provider must be one of {known}")
         return value
+    if key == "describe_workflow":
+        if value is None or value == "":
+            return None
+        if not isinstance(value, str):
+            raise ValueError("describe_workflow must be a preset name")
+        return value
     if key == "llm_model":
         if not isinstance(value, str):
             raise ValueError(f"{key} must be a string")

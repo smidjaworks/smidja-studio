@@ -1,0 +1,166 @@
+"""Describe a picture: ask a vision model in ComfyUI what is in it, for the prompts stage."""
+
+from __future__ import annotations
+
+import base64
+import binascii
+from pathlib import Path
+
+from comfy_batch import describe_workflow_ok, load_workflow
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+
+from ...services.comfy_service import ComfyService
+from ...services.describe_service import DescribeService
+from ...services.gallery_service import GalleryService
+from ...services.progress import ProgressBoard
+from ...services.settings_service import SettingsService
+from ...studio import Studio
+from ..deps import (
+    get_comfy, get_describe, get_gallery, get_progress_board, get_settings, get_studio, progress_id,
+)
+
+router = APIRouter()
+
+# A picture to read is a sprite or a render, not a photo library; this keeps a
+# mistaken drop of something huge from being base64'd into a ComfyUI upload.
+MAX_UPLOAD_BYTES = 12 * 1024 * 1024
+
+
+class Upload(BaseModel):
+    name: str
+    data: str  # base64, as a FileReader hands it over
+
+
+class DescribeBody(BaseModel):
+    # Exactly one picture: a render held in the project, a kept image, or a file from disk.
+    render_id: str | None = None
+    library_id: str | None = None
+    upload: Upload | None = None
+    question: str
+    shape: str = "labelled"
+    detail: str = "normal"
+    temperature: float = 0.7
+    # A preset ref to use instead of the saved one.
+    workflow: str | None = None
+
+
+class PresetBody(BaseModel):
+    name: str
+    text: str
+    id: str | None = None
+
+
+def _text_workflows(comfy: ComfyService, studio: Studio) -> list[dict]:
+    return [w for w in comfy.workflows(studio.folder) if w["type"] == "text"]
+
+
+def _chosen(comfy: ComfyService, settings: SettingsService, studio: Studio, override: str | None) -> dict | None:
+    """The describe pipeline: the one asked for, else the saved one, else the first found."""
+    found = _text_workflows(comfy, studio)
+    wanted = override or settings.get().get("describe_workflow")
+    if wanted:
+        return next((w for w in found if w["ref"] == wanted or w["name"] == wanted), None)
+    return found[0] if found else None
+
+
+@router.get("/describe.json")
+def describe_state(
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+    settings: SettingsService = Depends(get_settings),
+    describe: DescribeService = Depends(get_describe),
+) -> dict:
+    chosen = _chosen(comfy, settings, studio, None)
+    return {
+        "presets": describe.presets(),
+        "workflows": _text_workflows(comfy, studio),
+        "workflow": chosen["ref"] if chosen else None,
+        "saved": settings.get().get("describe_workflow"),
+    }
+
+
+@router.post("/describe/presets")
+def save_preset(body: PresetBody, describe: DescribeService = Depends(get_describe)) -> dict:
+    try:
+        saved = describe.save_preset(body.name, body.text, body.id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="no such preset") from None
+    return {"saved": saved, "presets": describe.presets()}
+
+
+@router.delete("/describe/presets")
+def remove_preset(id: str, describe: DescribeService = Depends(get_describe)) -> dict:
+    try:
+        describe.remove_preset(id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="no such preset") from None
+    return {"presets": describe.presets()}
+
+
+def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tuple[bytes, str]:
+    """The bytes and a file name of the one picture the request names."""
+    named = [x for x in (body.render_id, body.library_id, body.upload) if x]
+    if len(named) != 1:
+        raise ValueError("choose one image to describe")
+    if body.upload is not None:
+        try:
+            data = base64.b64decode(body.upload.data, validate=True)
+        except (binascii.Error, ValueError):
+            raise ValueError("the dropped file could not be read") from None
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise ValueError("that file is too large to describe")
+        suffix = Path(body.upload.name).suffix.lower() or ".png"
+        return data, f"asset-workbench-describe{suffix}"
+    if body.render_id:
+        try:
+            file = Path(studio.generate.image(body.render_id)["file"])
+        except KeyError:
+            raise HTTPException(status_code=404, detail="that render is no longer held") from None
+    else:
+        entry = gallery.entry(body.library_id)
+        if entry is None:
+            raise HTTPException(status_code=404, detail="no such image in the library")
+        file = Path(entry["file"])
+    if not file.is_file():
+        raise ValueError("that image's file is gone")
+    return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}"
+
+
+@router.post("/prompts/describe")
+def describe_image(
+    body: DescribeBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+    gallery: GalleryService = Depends(get_gallery),
+    settings: SettingsService = Depends(get_settings),
+    describe: DescribeService = Depends(get_describe),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    data, filename = _picture(body, studio, gallery)
+    chosen = _chosen(comfy, settings, studio, body.workflow)
+    if chosen is None:
+        raise ValueError("no describe pipeline is set up; add one in settings")
+    graph = load_workflow(chosen["path"])
+    problem = describe_workflow_ok(graph)
+    if problem:
+        raise ValueError(f"{chosen['name']} cannot describe a picture: {problem}")
+
+    job = board.job(watch, "describing image", total=1)
+    job.phase("uploading")
+    try:
+        result = describe.describe(
+            comfy.client(), graph, data, filename, body.question,
+            shape=body.shape, detail=body.detail, temperature=body.temperature,
+            on_node=lambda node: job.phase(f"running {graph.get(node, {}).get('class_type', 'node')}"),
+        )
+    finally:
+        job.done()
+    studio.events.record(
+        "described",
+        workflow=chosen["ref"],
+        count=len(result["items"]),
+        snippet=(result["items"][0]["text"] if result["items"] else "")[:160],
+    )
+    return {**result, "workflow": chosen["ref"]}

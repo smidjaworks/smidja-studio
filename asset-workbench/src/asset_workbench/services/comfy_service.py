@@ -2,7 +2,7 @@
 
 A factory rather than a held client, so a changed ComfyUI host takes effect on
 the next render. Tests pass their own factory to keep off the network. A
-workflow's pipeline type (image / video / music) is read off the graph's node
+workflow's pipeline type (image / video / music / text) is read off the graph's node
 class_types, so the page can tell presets apart at a glance.
 """
 
@@ -62,7 +62,10 @@ def _source_labels(path: Path) -> list[str]:
 
 
 def pipeline_type(path: Path) -> str:
-    """image / video / music, inferred from the workflow's output nodes.
+    """image / video / music / text, inferred from the workflow's output nodes.
+
+    ``text`` is a workflow that reads a picture and answers in words (a Generate
+    Text node and nothing that saves a file); it is never offered for rendering.
 
     Tolerant: a file that will not parse is called ``image`` rather than an
     error, since this only decides which icon a preset wears.
@@ -72,6 +75,9 @@ def pipeline_type(path: Path) -> str:
         return "video"
     if any("saveaudio" in t or ("audio" in t and "save" in t) for t in types):
         return "music"
+    makes_a_file = any("save" in t or t == "previewimage" for t in types)
+    if "textgenerate" in types and not makes_a_file:
+        return "text"
     return "image"
 
 

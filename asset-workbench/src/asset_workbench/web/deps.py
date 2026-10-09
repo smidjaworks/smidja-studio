@@ -6,6 +6,7 @@ from fastapi import HTTPException, Request
 
 from ..keystore import KeyStore
 from ..services.comfy_service import ComfyService
+from ..services.describe_service import DescribeService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
@@ -27,6 +28,10 @@ def get_gallery(request: Request) -> GalleryService:
 
 def get_prompt_library(request: Request) -> PromptLibrary:
     return request.app.state.prompt_library
+
+
+def get_describe(request: Request) -> DescribeService:
+    return request.app.state.describe
 
 
 def get_settings(request: Request) -> SettingsService:

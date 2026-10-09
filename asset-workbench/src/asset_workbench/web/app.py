@@ -11,6 +11,7 @@ from sprite_workbench.web.routes import animate, edit, pack, pick
 from ..keystore import KeyStore
 from ..services.build_flow import BuildFlow
 from ..services.comfy_service import ComfyService
+from ..services.describe_service import DescribeService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
@@ -25,6 +26,7 @@ from .routes import (
     browse,
     build,
     build_ui,
+    describe,
     events,
     gallery,
     generate,
@@ -47,6 +49,7 @@ ROUTERS = (
     progress.router,
     prompts.router,
     prompt_library_routes.router,
+    describe.router,
     generate.router,
     gallery.router,
     events.router,
@@ -87,6 +90,8 @@ def create_app(
     app.state.comfy = comfy_service
     app.state.key_store = key_store
     app.state.prompt_library = prompt_library
+    # The extraction questions sit beside the prompt library they feed.
+    app.state.describe = DescribeService(prompt_library.path.with_name("describe_presets.json"))
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service)
     # The stage routers ask for "the open workbench" and "the save flow";
     # answer with the active frame set's stages and the build flow.

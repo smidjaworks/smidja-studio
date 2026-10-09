@@ -2,7 +2,7 @@
 
 from .batch import run_batch, write_manifest
 from .client import ComfyClient, collect_text
-from .describe import describe_image, patch_describe
+from .describe import describe_image, describe_workflow_ok, patch_describe
 from .images import output_name, save_image
 from .seeds import seed_sequence
 from .workflow import (
@@ -21,6 +21,7 @@ __all__ = [
     "auto_map",
     "collect_text",
     "describe_image",
+    "describe_workflow_ok",
     "find_source_images",
     "inject",
     "load_workflow",
