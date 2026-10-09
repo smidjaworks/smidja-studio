@@ -238,3 +238,17 @@ def collect_outputs(history_entry: dict) -> list[dict]:
                 }
             )
     return images
+
+
+def collect_text(history_entry: dict) -> list[str]:
+    """The text a workflow produced (``PreviewAny`` and friends), in node order.
+
+    ComfyUI reports it as ``outputs[node]["text"]``, a list of strings.
+    """
+    texts: list[str] = []
+    for output in history_entry.get("outputs", {}).values():
+        value = output.get("text", [])
+        for item in [value] if isinstance(value, str) else value:
+            if isinstance(item, str) and item.strip():
+                texts.append(item)
+    return texts
