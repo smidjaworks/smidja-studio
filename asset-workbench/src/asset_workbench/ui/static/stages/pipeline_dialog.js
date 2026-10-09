@@ -24,7 +24,10 @@ const SCOPE_HINT = {
   starter: "bundled with the app; import it to make it yours",
 };
 
-const MAKES = { image: "one image per prompt", video: "a clip per prompt", music: "a track per prompt" };
+const MAKES = {
+  image: "one image per prompt", video: "a clip per prompt", music: "a track per prompt",
+  text: "words about a picture (for describe, not for rendering)",
+};
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // What the node check says about one preset: a warning, an all-clear, or that it was not checked.
@@ -118,7 +121,7 @@ export function PipelineDialog({ current, onUse, onClose, onCleared }) {
                         return html`<button key=${wf.ref}
                           class=${"pcard" + (wf.ref === picked ? " on" : "")}
                           onClick=${() => setPicked(wf.ref)}
-                          onDblClick=${() => onUse(wf.ref)}>
+                          onDblClick=${() => wf.type !== "text" && onUse(wf.ref)}>
                           <span class="pcard-head">
                             <span class="p-icon"><${PipelineIcon} type=${wf.type} /></span>
                             <span class="p-name">${wf.name}</span>
@@ -192,7 +195,9 @@ export function PipelineDialog({ current, onUse, onClose, onCleared }) {
         </div>
         <div class="dialog-footer">
           <button class="btn text" onClick=${onClose}>cancel</button>
-          <button class="btn filled" disabled=${!picked || !chosen} onClick=${() => onUse(picked)}>use this pipeline</button>
+          <button class="btn filled" disabled=${!picked || !chosen || chosen.type === "text"}
+            title=${chosen?.type === "text" ? "a text pipeline describes pictures; choose it in the describe dialog" : ""}
+            onClick=${() => onUse(picked)}>use this pipeline</button>
         </div>
       </div>
     </div>

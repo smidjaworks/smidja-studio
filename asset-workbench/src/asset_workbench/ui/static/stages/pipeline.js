@@ -14,12 +14,13 @@ import {
   IconComfy,
   IconFilm,
   IconImage,
+  IconText,
   IconMusic,
   IconPlus,
 } from "../ui/icons.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
 
-const PIPELINE_ICON = { image: IconImage, video: IconFilm, music: IconMusic };
+const PIPELINE_ICON = { image: IconImage, video: IconFilm, music: IconMusic, text: IconText };
 
 export function PipelineIcon({ type, size = 16 }) {
   const Icon = PIPELINE_ICON[type] || IconImage;

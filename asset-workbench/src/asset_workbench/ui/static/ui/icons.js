@@ -123,6 +123,11 @@ export function IconImage({ size = 18 }) {
   <//>`;
 }
 
+// Lucide "text" (a few lines): a pipeline that answers in words.
+export function IconText({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="M17 6.1H3" /><path d="M21 12.1H3" /><path d="M15.1 18H3" /><//>`;
+}
+
 export function IconFilm({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <rect width="18" height="18" x="3" y="3" rx="2" />

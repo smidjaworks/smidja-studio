@@ -953,3 +953,76 @@ def test_the_activity_button_shows_a_blue_dot_while_a_job_of_this_page_runs(work
     release.set()
     expect(button.locator(".jdot")).to_have_count(0, timeout=15000)
     assert page.problems == []
+
+
+# ---- describing a picture ----------------------------------------------------
+
+
+def test_a_picture_is_described_and_the_ticked_lines_land_in_the_anchor_and_the_rules(workbench, page):
+    rendered(workbench)
+
+    page.goto(f"{workbench.base}/?stage=prompts")
+    anchor = page.get_by_label("anchor prompt (or a rough idea)")
+    anchor.fill("a deer")
+    page.get_by_role("button", name="from an image").click()
+    dialog = page.get_by_role("dialog", name="describe an image")
+    # Nothing is sent until a picture is chosen.
+    expect(dialog.get_by_role("button", name="describe", exact=True)).to_be_disabled()
+    dialog.locator(".picker-tile").first.click()
+    dialog.get_by_role("button", name="Style only").click()
+    expect(dialog.get_by_label("what should it look for?")).to_have_value(re.compile("^Look only at how this image is drawn"))
+    dialog.get_by_role("button", name="describe", exact=True).click()
+
+    rows = dialog.locator(".dsc-row")
+    expect(rows).to_have_count(3)
+    expect(dialog).to_contain_text("asked:")
+    # Untick the palette, then insert what is left.
+    dialog.get_by_label("use palette").uncheck()
+    dialog.get_by_role("button", name="insert 2").click()
+
+    expect(dialog).to_have_count(0)
+    expect(anchor).to_have_value("a deer, a fox girl with orange hair")
+    expect(page.get_by_label("rules for the writer (optional)")).to_have_value("16-bit pixel art")
+    expect(page.locator(".made-from")).to_contain_text("made from")
+
+    page.get_by_role("button", name="undo insert").click()
+    expect(anchor).to_have_value("a deer")
+    expect(page.get_by_label("rules for the writer (optional)")).to_have_value("")
+    assert page.problems == []
+
+
+def test_a_file_from_disk_can_be_described_and_a_question_saved_as_a_preset(workbench, page, tmp_path):
+    from conftest import PNG_1x1
+
+    picture = tmp_path / "fox.png"
+    picture.write_bytes(PNG_1x1)
+
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.get_by_role("button", name="from an image").click()
+    dialog = page.get_by_role("dialog", name="describe an image")
+    dialog.get_by_role("tab", name="from disk").click()
+    dialog.get_by_label("choose an image file").set_input_files(str(picture))
+    expect(dialog.locator(".dsc-picked")).to_contain_text("fox.png")
+
+    dialog.get_by_label("what should it look for?").fill("only the hex colours")
+    page.once("dialog", lambda d: d.accept("hex colours"))
+    dialog.get_by_role("button", name="save as preset…").click()
+    expect(dialog.get_by_role("button", name="★ hex colours")).to_be_visible()
+    assert any(p["name"] == "hex colours" for p in get_json(workbench.base, "/describe.json")["presets"])
+
+    dialog.get_by_role("button", name="describe", exact=True).click()
+    expect(dialog.locator(".dsc-row")).to_have_count(3)
+    assert page.problems == []
+
+
+def test_describing_a_picture_shows_in_the_activity_bar_as_what_was_read(workbench, page):
+    from conftest import PNG_1x1
+    import base64
+
+    post_json(workbench.base, "/prompts/describe", {
+        "upload": {"name": "fox.png", "data": base64.b64encode(PNG_1x1).decode()}, "question": "what is it?"})
+
+    page.goto(f"{workbench.base}/?stage=prompts")
+    open_activity(page)
+    expect(page.locator(".rl-label").first).to_have_text(re.compile("^read 3 things off a picture"))
+    assert page.problems == []
