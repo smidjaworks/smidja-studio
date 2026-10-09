@@ -1173,7 +1173,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 
 /* ---- describe an image (prompts step) ---------------------------------- */
 .describe-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -2px 0 6px; }
-.made-from { display: inline-flex; align-items: center; gap: 8px; }
+.made-from { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .made-from img { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-input); }
 .dsc { width: min(980px, 96vw); }
 .dsc-form { display: block; }

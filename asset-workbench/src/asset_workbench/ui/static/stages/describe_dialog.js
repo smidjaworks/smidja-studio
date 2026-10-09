@@ -47,31 +47,45 @@ function Result({ result, items, setItems, showRaw, setShowRaw, asked }) {
   </div>`;
 }
 
-export function DescribeDialog({ onInsert, onClose }) {
+// `initial` is the picture an earlier describe was made from (as prompts.json keeps it): the dialog
+// then opens on the question, with that picture and the settings used, to ask again.
+export function DescribeDialog({ onInsert, onClose, initial = null }) {
   const track = useProgress();
   const { job } = useJob("describe");
   const showBanner = useBanner();
   const [config, setConfig] = useState(null);
-  const [picked, setPicked] = useState(null);
+  const [picked, setPicked] = useState(() => initial && {
+    kind: "reference", id: initial.file.split("/").pop(), name: initial.name || initial.file.split("/").pop(),
+    detail: initial.origin || "", preview: api.prompts.referenceUrl(initial.file, 160),
+  });
   // The dialog opens on choosing the picture, and folds it into a strip once chosen.
-  const [choosing, setChoosing] = useState(true);
+  const [choosing, setChoosing] = useState(!initial);
   const [presetId, setPresetId] = useState("all");
-  const [question, setQuestion] = useState("");
-  const [shape, setShape] = useState("labelled");
-  const [detail, setDetail] = useState("normal");
-  const [temperature, setTemperature] = useState(0.7);
+  const [question, setQuestion] = useState(initial?.question || "");
+  const [shape, setShape] = useState(initial?.shape || "labelled");
+  const [detail, setDetail] = useState(initial?.detail || "normal");
+  const [temperature, setTemperature] = useState(initial?.temperature ?? 0.7);
   const [workflow, setWorkflow] = useState("");
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);
   const [items, setItems] = useState([]);
   const [showRaw, setShowRaw] = useState(false);
   const [styleName, setStyleName] = useState(null);
+  // What the last answer was made from on the server: the stored copy of the picture and the pipeline.
+  const [used, setUsed] = useState(null);
 
   const load = (then) => api.describe.state().then((d) => { setConfig(d); then && then(d); })
     .catch((e) => showBanner(e, true));
   useEffect(() => {
     load((d) => {
-      setWorkflow(d.workflow || "");
+      // The pipeline used before, if it is still there; otherwise the one set up now.
+      const same = initial?.workflow && d.workflows.some((w) => w.ref === initial.workflow);
+      setWorkflow(same ? initial.workflow : d.workflow || "");
+      if (initial?.question) {
+        const asked = d.presets.find((p) => p.text === initial.question);
+        setPresetId(asked ? asked.id : "");
+        return;
+      }
       const first = d.presets.find((p) => p.id === "all") || d.presets[0];
       if (first) { setPresetId(first.id); setQuestion(first.text); }
     });
@@ -110,12 +124,14 @@ export function DescribeDialog({ onInsert, onClose }) {
       question, shape, detail, temperature, workflow: workflow || null,
       ...(picked.kind === "render" ? { render_id: picked.id }
         : picked.kind === "library" ? { library_id: picked.id }
+        : picked.kind === "reference" ? { reference: picked.id }
         : { upload: { name: picked.name, data: picked.data } }),
     };
     setRunning(true);
     track("describing image", (id) => api.describe.run(body, id), { stage: "describe" })
       .then((data) => {
         rememberPicture(picked);
+        setUsed({ reference: data.reference, workflow: data.workflow });
         setResult(data);
         // Style words are ticked to start with only where they were asked for; every line is, here, since asking was the point.
         setItems(data.items.map((it) => ({ ...it, on: true })));
@@ -130,7 +146,14 @@ export function DescribeDialog({ onInsert, onClose }) {
   const insert = (replaceAnchor) => {
     onInsert({
       anchor: lines("anchor"), rules: lines("rules"), replaceAnchor,
-      source: { name: picked.name, preview: picked.preview }, question,
+      source: {
+        name: picked.name, preview: picked.preview,
+        // What prompts.json keeps, so the picture can be asked again later.
+        image: used && used.reference && {
+          file: used.reference, name: picked.name, origin: picked.detail || "", question, shape, detail, temperature,
+          ...(used.workflow ? { workflow: used.workflow } : {}),
+        },
+      }, question,
     });
     onClose();
   };

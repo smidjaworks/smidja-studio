@@ -159,3 +159,61 @@ def test_only_a_true_yours_counts_so_a_stray_value_is_ignored(tmp_path):
     stage = PromptsStage(tmp_path)
     stage.set_prompts([{"label": "A", "prompt": "one", "yours": "yes"}])
     assert "yours" not in stage.prompts[0]
+
+
+_IMAGE = {"file": "references/ab12cd34ef56.png", "name": "fox.png", "origin": "renders · flux · Oct 9",
+          "question": "what style?", "shape": "labelled", "detail": "normal", "temperature": 0.7,
+          "workflow": "starter:describe-qwen3vl.json"}
+
+
+def test_the_picture_a_batch_was_made_from_survives_save_and_reload(tmp_path):
+    stage = PromptsStage(tmp_path)
+    stage.set_prompts([{"label": "A", "prompt": "one"}], image=_IMAGE)
+    stage.save()
+
+    on_disk = json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))
+    assert on_disk["source"]["image"] == _IMAGE
+    assert PromptsStage(tmp_path).request["image"] == _IMAGE
+
+
+def test_an_edit_that_sends_no_picture_keeps_it_and_one_that_sends_none_clears_it(tmp_path):
+    stage = PromptsStage(tmp_path)
+    stage.set_prompts([{"label": "A", "prompt": "one"}], image=_IMAGE)
+
+    stage.set_prompts([{"label": "A", "prompt": "two"}])
+    assert stage.request["image"] == _IMAGE
+
+    stage.set_prompts([{"label": "A", "prompt": "two"}], image=None)
+    assert stage.request["image"] is None
+    stage.save()
+    assert "image" not in json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))["source"]
+
+
+def test_a_new_batch_is_still_made_from_the_same_picture(tmp_path):
+    stage = PromptsStage(tmp_path)
+    stage.set_prompts([{"label": "A", "prompt": "one"}], image=_IMAGE)
+
+    _generate(stage, FakeCompleter())
+
+    assert stage.request["image"] == _IMAGE
+
+
+@pytest.mark.parametrize("junk", [
+    "references/x.png",
+    {"file": "frames/other.png", "name": "x"},
+    {"file": "references/../prompts.json"},
+    {"name": "no file"},
+    ["references/x.png"],
+])
+def test_a_picture_that_does_not_point_into_references_is_dropped(tmp_path, junk):
+    stage = PromptsStage(tmp_path)
+    stage.set_prompts([{"label": "A", "prompt": "one"}], image=junk)
+    assert stage.request["image"] is None
+
+
+def test_a_picture_keeps_only_the_known_fields_of_the_right_type(tmp_path):
+    stage = PromptsStage(tmp_path)
+    stage.set_prompts([{"label": "A", "prompt": "one"}],
+                      image={**_IMAGE, "temperature": "hot", "extra": 1, "shape": True})
+
+    assert stage.request["image"] == {k: v for k, v in _IMAGE.items() if k not in ("temperature", "shape")}

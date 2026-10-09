@@ -78,8 +78,11 @@ export const projects = {
 export const prompts = {
   read: () => getJson("/prompts.json"),
   generate: (body, progressId) => postJson("/prompts/generate", body, watching(progressId)),
-  edit: (rows) => postJson("/prompts/edit", { prompts: rows }),
+  // `image` is the picture the batch was made from; left undefined it is not sent, so the server keeps it.
+  edit: (rows, image) => postJson("/prompts/edit", { prompts: rows, image }),
   save: () => postJson("/prompts/save", {}),
+  // The copy of that picture kept in the project, by its `references/<name>` path.
+  referenceUrl: (file, w) => `/prompts/reference/${encodeURIComponent(String(file).split("/").pop())}/thumb${query({ w })}`,
 };
 
 export const generate = {

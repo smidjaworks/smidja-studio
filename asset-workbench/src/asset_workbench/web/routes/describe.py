@@ -7,18 +7,23 @@ import binascii
 from pathlib import Path
 
 from comfy_batch import describe_workflow_ok, load_workflow
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService
 from ...services.gallery_service import GalleryService
 from ...services.progress import ProgressBoard
+from ...services.references import resolve_reference, store_reference
 from ...services.settings_service import SettingsService
+from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
 from ..deps import (
-    get_comfy, get_describe, get_gallery, get_progress_board, get_settings, get_studio, progress_id,
+    get_comfy, get_describe, get_gallery, get_progress_board, get_settings, get_studio,
+    get_thumb_cache, progress_id,
 )
+from ..imaging import image_response, thumb_response
 
 router = APIRouter()
 
@@ -33,10 +38,12 @@ class Upload(BaseModel):
 
 
 class DescribeBody(BaseModel):
-    # Exactly one picture: a render held in the project, a kept image, or a file from disk.
+    # Exactly one picture: a render held in the project, a kept image, a file from disk,
+    # or a copy kept in the project's references/ folder by an earlier describe.
     render_id: str | None = None
     library_id: str | None = None
     upload: Upload | None = None
+    reference: str | None = None
     question: str
     shape: str = "labelled"
     detail: str = "normal"
@@ -100,9 +107,15 @@ def remove_preset(id: str, describe: DescribeService = Depends(get_describe)) ->
 
 def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tuple[bytes, str]:
     """The bytes and a file name of the one picture the request names."""
-    named = [x for x in (body.render_id, body.library_id, body.upload) if x]
+    named = [x for x in (body.render_id, body.library_id, body.upload, body.reference) if x]
     if len(named) != 1:
         raise ValueError("choose one image to describe")
+    if body.reference:
+        try:
+            file = resolve_reference(studio.folder, body.reference)
+        except KeyError:
+            raise HTTPException(status_code=404, detail="that picture is no longer stored in the project") from None
+        return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}"
     if body.upload is not None:
         try:
             data = base64.b64decode(body.upload.data, validate=True)
@@ -157,10 +170,34 @@ def describe_image(
         )
     finally:
         job.done()
+    # Kept only now that the model answered, so a failed run leaves nothing behind.
+    reference = store_reference(studio.folder, data, Path(filename).suffix)
     studio.events.record(
         "described",
         workflow=chosen["ref"],
         count=len(result["items"]),
         snippet=(result["items"][0]["text"] if result["items"] else "")[:160],
     )
-    return {**result, "workflow": chosen["ref"]}
+    return {**result, "workflow": chosen["ref"], "reference": reference}
+
+
+@router.get("/prompts/reference/{name}")
+def reference_image(name: str, studio: Studio = Depends(get_studio)) -> Response:
+    return image_response(str(_stored(studio, name)), name)
+
+
+@router.get("/prompts/reference/{name}/thumb")
+def reference_thumb(
+    name: str,
+    w: int = Query(default=160),
+    studio: Studio = Depends(get_studio),
+    cache: ThumbCache = Depends(get_thumb_cache),
+) -> Response:
+    return thumb_response(str(_stored(studio, name)), name, w, cache)
+
+
+def _stored(studio: Studio, name: str) -> Path:
+    try:
+        return resolve_reference(studio.folder, name)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="that picture is no longer stored in the project") from None
