@@ -967,8 +967,9 @@ def test_a_picture_is_described_and_the_ticked_lines_land_in_the_anchor_and_the_
     page.get_by_role("button", name="from an image").click()
     dialog = page.get_by_role("dialog", name="describe an image")
     # Nothing is sent until a picture is chosen.
-    expect(dialog.get_by_role("button", name="describe", exact=True)).to_be_disabled()
+    expect(dialog.get_by_role("button", name="use this picture")).to_be_disabled()
     dialog.locator(".picker-tile").first.click()
+    dialog.get_by_role("button", name="use this picture").click()
     dialog.get_by_role("button", name="Style only").click()
     expect(dialog.get_by_label("what should it look for?")).to_have_value(re.compile("^Look only at how this image is drawn"))
     dialog.get_by_role("button", name="describe", exact=True).click()
@@ -1002,6 +1003,7 @@ def test_a_file_from_disk_can_be_described_and_a_question_saved_as_a_preset(work
     dialog = page.get_by_role("dialog", name="describe an image")
     dialog.get_by_role("tab", name="from disk").click()
     dialog.get_by_label("choose an image file").set_input_files(str(picture))
+    # A file from disk is final as soon as it is read, so the dialog moves on to the question.
     expect(dialog.locator(".dsc-picked")).to_contain_text("fox.png")
 
     dialog.get_by_label("what should it look for?").fill("only the hex colours")
@@ -1012,6 +1014,56 @@ def test_a_file_from_disk_can_be_described_and_a_question_saved_as_a_preset(work
 
     dialog.get_by_role("button", name="describe", exact=True).click()
     expect(dialog.locator(".dsc-row")).to_have_count(3)
+    assert page.problems == []
+
+
+def test_a_picture_can_be_found_by_search_enlarged_and_used_from_the_viewer(workbench, page):
+    rendered(workbench)
+
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.get_by_role("button", name="from an image").click()
+    dialog = page.get_by_role("dialog", name="describe an image")
+    tiles = dialog.locator(".pk-tile")
+    expect(tiles).to_have_count(8)
+    expect(dialog.locator(".pk-run").first).to_be_visible()
+
+    dialog.get_by_label("search prompts, tags and seeds").fill("variation 3")
+    # Every word has to match, and the seeds are searched too, so this leaves a couple rather than one.
+    expect(tiles).not_to_have_count(8)
+    # The picture is chosen but not final until it is used.
+    expect(dialog.get_by_role("button", name="use this picture")).to_be_disabled()
+    tiles.first.hover()
+    tiles.first.get_by_label("enlarge").click()
+    viewer = page.get_by_role("dialog", name="image details")
+    expect(viewer).to_contain_text("a sprite variation")
+    viewer.get_by_role("button", name="use this one").click()
+
+    expect(dialog.locator(".dsc-picked")).to_contain_text("renders")
+    expect(dialog.get_by_label("what should it look for?")).to_be_visible()
+    assert page.problems == []
+
+
+def test_a_picture_is_used_on_double_click_and_offered_again_next_time(workbench, page):
+    rendered(workbench)
+
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.get_by_role("button", name="from an image").click()
+    dialog = page.get_by_role("dialog", name="describe an image")
+    expect(dialog.locator(".pk-recent")).to_have_count(0)
+    dialog.locator(".pk-tile .picker-tile").nth(2).dblclick()
+    expect(dialog.locator(".dsc-picked")).to_be_visible()
+    dialog.get_by_role("button", name="describe", exact=True).click()
+    expect(dialog.locator(".dsc-row")).to_have_count(3)
+    dialog.get_by_role("button", name="insert 3").click()
+
+    page.get_by_role("button", name="from an image").click()
+    dialog = page.get_by_role("dialog", name="describe an image")
+    expect(dialog.locator(".pk-recent .picker-tile")).to_have_count(1)
+    # Changing the picture goes back to the picker with the same list.
+    dialog.locator(".pk-recent .picker-tile").click()
+    dialog.get_by_role("button", name="use this picture").click()
+    dialog.get_by_role("button", name="change picture").click()
+    expect(dialog.locator(".pk-tile")).to_have_count(8)
     assert page.problems == []
 
 
