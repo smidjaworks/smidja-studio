@@ -117,6 +117,22 @@ how the full flow goes.
    as a job and is logged as *described* in the activity bar. What the anchor was made
    from is shown on the page only; it is not written to `prompts.json`.
 
+   **Your own prompts** need no anchor and no writer. With an empty batch, **write a prompt
+   myself** and **paste a list of prompts** sit under generate; with prompts, **add my own**
+   is in the list header. The composer opens at the end of the list: type a prompt (and an
+   optional label, which defaults to the next `Variation N`) and press Enter, which adds it
+   and opens the next; Shift+Enter is a new line and Esc closes it. **Paste several at once**
+   splits a pasted text into prompts, by blank lines, one per line or as a numbered list
+   (detected from what you paste, and changeable), removes leading numbers and bullets, leaves
+   out any prompt already in the batch or repeated above it, and flags a very short one
+   (under three words) without leaving it out. Yours carry a **yours** tag, are counted in
+   the list header, and are written to `prompts.json` as `"yours": true` (writer prompts
+   have no such key). They behave like any other row: edit, cull, save to the library.
+   **Write variations of this one** on a row of yours makes it the anchor (the old anchor and
+   rules come back with **undo insert**) so **add to batch** writes variations of it. **Add to
+   batch** and **refill culled** keep your prompts; **replace all** throws them away too, and
+   says how many.
+
    The **prompt library** button opens a drawer of prompts saved from any project
    (`~/.asset-workbench/prompt_library.json`). The bookmark on a row saves that prompt, and
    **save kept to library** saves every prompt you have not culled; a prompt already

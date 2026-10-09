@@ -119,3 +119,43 @@ def test_save_writes_prompts_json_and_reloads(tmp_path):
 def test_saving_nothing_is_refused(tmp_path):
     with pytest.raises(ValueError, match="no prompts"):
         PromptsStage(tmp_path).save()
+
+def test_a_prompt_of_your_own_is_marked_and_the_mark_survives_save_and_reload(tmp_path):
+    stage = PromptsStage(tmp_path)
+    stage.set_prompts([
+        {"label": "Mine 1", "prompt": "a deer with a lantern", "yours": True},
+        {"label": "V1", "prompt": "a writer prompt"},
+    ])
+    stage.save()
+
+    on_disk = json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))
+    assert on_disk["prompts"][0]["yours"] is True
+    # The writer's prompts read exactly as they did before the mark existed.
+    assert "yours" not in on_disk["prompts"][1]
+    assert [p.get("yours", False) for p in PromptsStage(tmp_path).prompts] == [True, False]
+
+
+def test_a_batch_made_only_of_your_own_prompts_saves_without_an_anchor(tmp_path):
+    stage = PromptsStage(tmp_path)
+    stage.set_prompts([{"label": "Mine 1", "prompt": "a deer", "yours": True}])
+
+    stage.save()
+
+    on_disk = json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))
+    assert on_disk["source"] == {"anchor": None, "idea": None} and on_disk["count"] == 1
+
+
+def test_adding_with_the_writer_keeps_your_prompts_marked_as_yours(tmp_path):
+    stage = PromptsStage(tmp_path)
+    existing = [{"label": "Mine 1", "prompt": "a deer with a lantern", "axes": [], "yours": True}]
+
+    _generate(stage, _RecordingCompleter(), existing=existing)
+
+    assert stage.prompts[0]["yours"] is True
+    assert all("yours" not in p for p in stage.prompts[1:])
+
+
+def test_only_a_true_yours_counts_so_a_stray_value_is_ignored(tmp_path):
+    stage = PromptsStage(tmp_path)
+    stage.set_prompts([{"label": "A", "prompt": "one", "yours": "yes"}])
+    assert "yours" not in stage.prompts[0]

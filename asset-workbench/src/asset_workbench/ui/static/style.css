@@ -1219,3 +1219,29 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .dsc-foot { align-items: center; flex-wrap: wrap; }
 .note-warn { margin: 4px 0; padding: 8px 10px; font-size: 12px; color: var(--accent-warn);
   border: 1px solid var(--accent-warn); border-radius: var(--radius-sm); }
+/* Prompts written by hand (stages/own_prompts.js): the start, the composer at the end of the list, the paste dialog. */
+.pcount.you { color: var(--accent-info); background: var(--accent-info-bg, transparent); border-color: transparent; }
+.yourtag { font-size: 11px; font-weight: 500; color: var(--accent-info); background: var(--accent-info-bg, transparent);
+  border-radius: 4px; padding: 1px 7px; }
+.own-start { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.own-or { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--text-secondary); }
+.own-or::before, .own-or::after { content: ""; flex: 1; height: 1px; background: var(--border-subtle); }
+.own-start .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.own-comp { margin: 12px; padding: 12px; border: 1px solid var(--accent-brand); border-radius: var(--radius-md); background: var(--bg-input); }
+.own-fields { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr); gap: 12px; align-items: start; }
+.own-text textarea { width: 100%; box-sizing: border-box; min-height: 72px; }
+.own-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; margin-top: 10px; }
+.own-foot kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 5px; border: 1px solid var(--border-input); border-radius: 4px; }
+.own-count { color: var(--accent-ok); }
+.own-paste { width: min(980px, 96vw); }
+.own-paste-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.own-paste-in { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.own-paste-in textarea { width: 100%; box-sizing: border-box; font-size: 13px; }
+.own-strip { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.own-paste-out { min-width: 0; max-height: 52vh; overflow-y: auto; }
+.own-paste-head { display: flex; align-items: center; justify-content: space-between; }
+.own-item { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border-subtle); }
+.own-item-text { font-size: 13px; line-height: 1.45; }
+.own-item.skipped .own-item-text { opacity: .5; text-decoration: line-through; }
+.own-note { color: var(--accent-warn); }
+@media (max-width: 760px) { .own-paste-body, .own-fields { grid-template-columns: minmax(0, 1fr); } }

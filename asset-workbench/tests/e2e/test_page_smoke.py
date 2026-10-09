@@ -1067,6 +1067,80 @@ def test_a_picture_is_used_on_double_click_and_offered_again_next_time(workbench
     assert page.problems == []
 
 
+# ---- prompts written by hand -------------------------------------------------
+
+
+def test_prompts_are_written_by_hand_one_after_another_and_saved_as_yours(workbench, page):
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.get_by_role("button", name="write a prompt myself").click()
+    box = page.get_by_label("your prompt")
+    box.fill("a deer with a lantern")
+    box.press("Enter")
+
+    # Enter adds it and leaves the next one open and empty, ready to type.
+    expect(page.locator(".prow")).to_have_count(1)
+    expect(box).to_have_value("")
+    expect(box).to_be_focused()
+    box.fill("a deer asleep")
+    box.press("Enter")
+    expect(page.locator(".prow")).to_have_count(2)
+    expect(page.locator(".pcount.you")).to_have_text("2 yours")
+    expect(page.locator(".prow").first.locator(".yourtag")).to_be_visible()
+
+    box.press("Escape")
+    expect(page.get_by_role("group", name="write your own prompt")).to_have_count(0)
+    page.get_by_role("button", name="apply edits").click()
+    saved = get_json(workbench.base, "/prompts.json")["prompts"]
+    assert [(p["prompt"], p.get("yours")) for p in saved] == [
+        ("a deer with a lantern", True), ("a deer asleep", True)]
+    assert page.problems == []
+
+
+def test_a_pasted_numbered_list_is_split_and_a_repeated_prompt_is_left_out(workbench, page):
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.get_by_role("button", name="paste a list of prompts").click()
+    dialog = page.get_by_role("dialog", name="paste prompts")
+    dialog.get_by_label("prompts to paste").fill(
+        "1. a deer with a lantern\n2) a deer asleep\n3. a deer with a lantern\n4. deer")
+
+    expect(dialog.locator(".own-item")).to_have_count(4)
+    expect(dialog).to_contain_text("detected: numbered list")
+    expect(dialog).to_contain_text("very short")
+    dialog.get_by_role("button", name="add 3 prompts").click()
+    expect(page.locator(".prow")).to_have_count(3)
+    expect(page.locator(".prow .yourtag")).to_have_count(3)
+
+    # Pasting the same list again adds nothing: every prompt is already in the batch.
+    page.get_by_role("button", name="add my own").click()
+    page.get_by_role("button", name="paste several at once →").click()
+    dialog = page.get_by_role("dialog", name="paste prompts")
+    dialog.get_by_label("prompts to paste").fill("a deer asleep\n\na deer with a lantern")
+    expect(dialog.get_by_role("button", name="add 0 prompts")).to_be_disabled()
+    assert page.problems == []
+
+
+def test_replace_all_warns_about_your_own_prompts_and_variations_start_from_one(workbench, page):
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.get_by_label("anchor prompt (or a rough idea)").fill("a fox")
+    page.get_by_role("button", name="generate", exact=True).click()
+    expect(page.locator(".prow")).to_have_count(8)
+    page.get_by_role("button", name="add my own").click()
+    box = page.get_by_label("your prompt")
+    box.fill("a fox in the snow")
+    box.press("Enter")
+    box.press("Escape")
+
+    page.get_by_role("button", name="replace all").click()
+    expect(page.locator(".genhelp")).to_contain_text("including your 1 own")
+
+    page.get_by_role("button", name="write variations of this one").click()
+    expect(page.get_by_label("anchor prompt (or a rough idea)")).to_have_value("a fox in the snow")
+    expect(page.locator(".made-from")).to_contain_text("your prompt")
+    page.get_by_role("button", name="undo insert").click()
+    expect(page.get_by_label("anchor prompt (or a rough idea)")).to_have_value("a fox")
+    assert page.problems == []
+
+
 def test_describing_a_picture_shows_in_the_activity_bar_as_what_was_read(workbench, page):
     from conftest import PNG_1x1
     import base64

@@ -45,12 +45,16 @@ class PromptsStage:
 
     @staticmethod
     def _clean(index: int, item: dict) -> dict:
-        return {
+        cleaned = {
             "index": index,
             "label": str(item.get("label", f"Variation {index + 1}")),
             "prompt": str(item.get("prompt", "")),
             "axes": list(item.get("axes", [])),
         }
+        # Only written when set, so a batch the writer made reads exactly as before.
+        if item.get("yours") is True:
+            cleaned["yours"] = True
+        return cleaned
 
     @property
     def count(self) -> int:
