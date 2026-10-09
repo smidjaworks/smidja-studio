@@ -1,0 +1,158 @@
+"""Describing a picture: the page sends one, the server runs it through a Generate
+Text workflow in ComfyUI and hands back the characteristics."""
+
+import base64
+import json
+from pathlib import Path
+
+from conftest import PNG_1x1, FakeComfyClient, get_json, post_json
+
+
+def _upload(name="fox.png"):
+    return {"name": name, "data": base64.b64encode(PNG_1x1).decode()}
+
+
+def _ask(workbench, **fields):
+    return post_json(workbench.base, "/prompts/describe",
+                     {"upload": _upload(), "question": "what style is it?", **fields})
+
+
+def test_the_bundled_starter_is_offered_as_the_describe_pipeline(workbench):
+    state = get_json(workbench.base, "/describe.json")
+
+    assert [w["ref"] for w in state["workflows"]] == ["starter:describe-qwen3vl.json"]
+    assert state["workflow"] == "starter:describe-qwen3vl.json" and state["saved"] is None
+    assert [p["id"] for p in state["presets"]][:2] == ["all", "style"]
+
+
+def test_text_pipelines_are_called_text_and_left_out_of_the_render_choices_by_type(workbench):
+    workflows = get_json(workbench.base, "/generate/workflows")["workflows"]
+
+    kinds = {w["ref"]: w["type"] for w in workflows}
+    assert kinds["starter:describe-qwen3vl.json"] == "text" and kinds["global:flux.json"] == "image"
+
+
+def test_a_dropped_file_is_uploaded_described_and_split_into_characteristics(workbench):
+    clients = []
+
+    def make():
+        clients.append(FakeComfyClient())
+        return clients[-1]
+
+    workbench.fakes.comfy = make
+    status, data = _ask(workbench, shape="labelled", detail="short", temperature=0.2)
+
+    assert status == 200, data
+    assert [(i["label"], i["target"]) for i in data["items"]] == [
+        ("subject", "anchor"), ("style", "rules"), ("palette", "rules")]
+    assert data["prose"] is False and data["workflow"] == "starter:describe-qwen3vl.json"
+    client = clients[-1]
+    assert client.uploads[0][0] == "asset-workbench-describe.png" and client.uploads[0][1] == PNG_1x1
+    graph = client.graphs[-1]
+    assert graph["8"]["inputs"]["image"] == "asset-workbench-describe.png"
+    assert graph["6"]["inputs"]["prompt"] == data["instruction"]
+    assert graph["6"]["inputs"]["prompt"].startswith("what style is it?")
+    assert graph["6"]["inputs"]["max_length"] == 160 and graph["6"]["inputs"]["sampling_mode.temperature"] == 0.2
+
+
+def test_describing_is_recorded_in_the_activity_log(workbench):
+    _ask(workbench)
+
+    events = get_json(workbench.base, "/events.json")["events"]
+    assert events[0]["kind"] == "described" and events[0]["count"] == 3
+
+
+def test_a_render_held_in_the_project_can_be_the_picture(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    render = made["images"][0]["id"]
+
+    status, data = post_json(workbench.base, "/prompts/describe",
+                             {"render_id": render, "question": "what is it?"})
+
+    assert status == 200 and len(data["items"]) == 3
+
+
+def test_a_free_form_answer_is_flagged_as_prose(workbench):
+    workbench.fakes.comfy = type("Prose", (FakeComfyClient,), {"answer": "A fox girl in pixel art."})
+    status, data = _ask(workbench, shape="free")
+
+    assert status == 200 and data["prose"] is True and data["items"][0]["label"] == "description"
+
+
+def test_no_picture_or_two_pictures_is_refused(workbench):
+    status, data = post_json(workbench.base, "/prompts/describe", {"question": "x"})
+    assert status == 400 and "choose one image" in data["error"]
+
+    status, data = _ask(workbench, render_id="abc")
+    assert status == 400 and "choose one image" in data["error"]
+
+
+def test_an_unknown_render_and_an_unreadable_file_are_refused(workbench):
+    status, data = post_json(workbench.base, "/prompts/describe", {"render_id": "nope", "question": "x"})
+    assert status == 404
+
+    status, data = post_json(workbench.base, "/prompts/describe",
+                             {"upload": {"name": "a.png", "data": "***"}, "question": "x"})
+    assert status == 400 and "could not be read" in data["error"]
+
+
+def test_an_empty_question_and_bad_knobs_are_refused_before_comfyui_is_asked(workbench):
+    for fields, message in (
+        ({"question": "  "}, "write what"),
+        ({"detail": "huge"}, "detail must be"),
+        ({"temperature": 5}, "temperature"),
+        ({"shape": "loud"}, "shape must be"),
+    ):
+        status, data = _ask(workbench, **fields)
+        assert status == 400 and message in data["error"], fields
+
+
+def test_a_saved_pipeline_that_is_gone_says_no_pipeline_is_set_up(workbench):
+    post_json(workbench.base, "/settings", {"describe_workflow": "global:missing.json"})
+
+    status, data = _ask(workbench)
+
+    assert status == 400 and "no describe pipeline" in data["error"]
+
+
+def test_a_pipeline_without_a_picture_slot_is_refused_with_the_reason(workbench, tmp_path):
+    graph = json.loads((Path(__file__).parents[1] / "src/asset_workbench/starters/describe-qwen3vl.json").read_text())
+    del graph["8"]
+    graph["6"]["inputs"]["image"] = None
+    path = tmp_path / "noimage.json"
+    path.write_text(json.dumps(graph), encoding="utf-8")
+    post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
+
+    status, data = _ask(workbench, workflow="project:noimage.json")
+
+    assert status == 400 and "Load Image" in data["error"]
+
+
+def test_a_comfyui_failure_comes_back_as_an_error_and_the_job_ends(workbench):
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail=(1,))
+    status, data = _ask(workbench)
+
+    assert status >= 400 and "out of memory" in data["error"]
+
+
+def test_presets_can_be_saved_edited_and_deleted_over_http(workbench):
+    status, data = post_json(workbench.base, "/describe/presets", {"name": "palette", "text": "list hex colours"})
+    assert status == 200
+    mine = data["saved"]["id"]
+    assert data["presets"][-1]["name"] == "palette"
+
+    status, data = post_json(workbench.base, "/describe/presets", {"name": "palette 2", "text": "hex", "id": mine})
+    assert status == 200 and data["presets"][-1]["name"] == "palette 2"
+
+    status, data = post_json(workbench.base, f"/describe/presets?id={mine}", {}, method="DELETE")
+    assert status == 200 and all(p["builtin"] for p in data["presets"])
+    status, _ = post_json(workbench.base, f"/describe/presets?id={mine}", {}, method="DELETE")
+    assert status == 404
+
+
+def test_the_describe_pipeline_can_be_chosen_in_settings(workbench):
+    status, data = post_json(workbench.base, "/settings", {"describe_workflow": "starter:describe-qwen3vl.json"})
+
+    assert status == 200 and data["describe_workflow"] == "starter:describe-qwen3vl.json"
+    assert get_json(workbench.base, "/describe.json")["saved"] == "starter:describe-qwen3vl.json"

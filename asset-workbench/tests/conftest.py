@@ -103,6 +103,8 @@ class FakeComfyClient:
     and ``on_wait`` runs mid-generation so a test can look at the board then."""
 
     host = "http://fake:8188"
+    # What a Generate Text workflow answers with, as PreviewAny reports it.
+    answer = "subject: a fox girl with orange hair\nstyle: 16-bit pixel art\npalette: warm oranges on teal"
 
     def __init__(self, fail=(), on_wait=None):
         self.fail = set(fail)
@@ -129,6 +131,8 @@ class FakeComfyClient:
             self.on_wait(self.queued)
         if self.queued in self.fail:
             raise ComfyError("generation failed: CUDA out of memory")
+        if any(node.get("class_type") == "TextGenerate" for node in self.graphs[-1].values()):
+            return {"outputs": {"7": {"text": [self.answer]}}}
         return {
             "outputs": {"9": {"images": [{"filename": "ComfyUI_1.png", "subfolder": "", "type": "output"}]}}
         }

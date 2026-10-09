@@ -1,0 +1,212 @@
+"""Ask a vision model what is in a picture, and turn the answer into prompt material.
+
+The question is the user's: a few built-in presets are starting points, and the
+user's own are kept in ``describe_presets.json`` beside the prompt library. The
+answer is split into ``label: text`` characteristics so the page can offer them as
+chips, each tagged with where it belongs (the anchor, or the rules every prompt
+follows). A model that ignores the format still gets something usable: the whole
+answer as one block, flagged as prose.
+"""
+
+from __future__ import annotations
+
+import re
+import threading
+import uuid
+from pathlib import Path
+
+from workbench_core.jsonstore import read_list, write_list
+
+MAX_INSTRUCTION = 4000
+MAX_NAME = 60
+
+# What each "detail" level allows the model to say, in tokens.
+DETAIL_TOKENS = {"short": 160, "normal": 512, "long": 1024}
+SHAPES = ("labelled", "free")
+
+# Appended to a question in "labelled lines" mode, so the answer can be split.
+LABELLED_SUFFIX = (
+    "Answer with one line per item, in the form `label: text`, using short "
+    "lowercase labels. Add nothing before or after the lines."
+)
+
+BUILTIN_PRESETS = (
+    {
+        "id": "all",
+        "name": "All details",
+        "text": (
+            "Describe this image so that someone could recreate it with an image generator. "
+            "Cover, as separate lines where they apply: subject, features, pose, style, "
+            "palette and lighting."
+        ),
+    },
+    {
+        "id": "style",
+        "name": "Style only",
+        "text": (
+            "Look only at how this image is drawn, not at who or what is in it. List the art "
+            "style, the line work, the shading, the palette and the lighting, each on its own "
+            "line, so the look can be reused on a different subject."
+        ),
+    },
+    {
+        "id": "subject",
+        "name": "Subject only",
+        "text": (
+            "Describe only the subject: who or what it is, their features, clothing and pose. "
+            "Say nothing about the art style, the colours of the rendering or the lighting."
+        ),
+    },
+    {
+        "id": "colours",
+        "name": "Colours",
+        "text": (
+            "List the main colours of this image as plain colour names or hex codes, "
+            "and say which part each one is used for. Give the palette as one line."
+        ),
+    },
+    {
+        "id": "outfit",
+        "name": "Outfit & gear",
+        "text": (
+            "List everything the character wears or carries, one item per line, with its "
+            "colour and material where visible."
+        ),
+    },
+)
+
+# Labels that say how a thing is drawn belong with the rules every prompt follows;
+# everything else describes the subject and goes to the anchor.
+RULE_LABELS = frozenset({
+    "style", "art style", "palette", "colors", "colours", "color", "colour", "lighting", "light",
+    "line work", "linework", "lines", "shading", "rendering", "medium", "camera", "angle",
+    "perspective", "composition", "background", "resolution", "tile size", "mood",
+})
+
+_LINE = re.compile(r"^\s*(?:[-*•]+\s*|\d+[.)]\s*|#+\s*)?\**\s*([A-Za-z][A-Za-z0-9 /&'_-]{0,40}?)\s*\**\s*:\s*\**\s*(\S.*)$")
+
+
+def parse_characteristics(text: str) -> dict:
+    """``{"items": [{label, text, target}], "prose": bool}`` from a model's answer.
+
+    A line ``label: text`` starts an item; an unlabelled line after one continues it.
+    With no labelled line at all the answer is one ``description`` item and ``prose``
+    is set, so the page can say the model did not follow the format.
+    """
+    items: list[dict] = []
+    for raw in text.splitlines():
+        line = raw.strip().strip("*").strip()
+        if not line:
+            continue
+        match = _LINE.match(raw)
+        if match:
+            label = " ".join(match.group(1).lower().split())
+        if match and len(label.split()) <= 4:
+            items.append({"label": label, "text": match.group(2).strip().strip("*").strip()})
+        elif items:  # also a sentence with a colon in it, which is not a label
+            items[-1]["text"] += " " + line
+    for item in items:
+        item["target"] = "rules" if item["label"] in RULE_LABELS else "anchor"
+    if not items:
+        whole = " ".join(text.split())
+        return {"items": [{"label": "description", "text": whole, "target": "anchor"}] if whole else [],
+                "prose": bool(whole)}
+    return {"items": items, "prose": False}
+
+
+def build_instruction(text: str, shape: str) -> str:
+    """The question as sent: the user's words, plus the format request in labelled mode."""
+    text = text.strip()
+    if not text:
+        raise ValueError("write what the model should look for")
+    if len(text) > MAX_INSTRUCTION:
+        raise ValueError(f"the question is longer than {MAX_INSTRUCTION} characters")
+    if shape not in SHAPES:
+        raise ValueError(f"shape must be one of {', '.join(SHAPES)}")
+    return f"{text}\n\n{LABELLED_SUFFIX}" if shape == "labelled" else text
+
+
+class DescribeService:
+    """The question presets, and running one against a picture."""
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._lock = threading.Lock()
+
+    def presets(self) -> list[dict]:
+        """Built-ins first (with the user's edit of one applied), then the user's own."""
+        stored = [
+            e for e in read_list(self._path)
+            if isinstance(e, dict) and isinstance(e.get("id"), str)
+            and isinstance(e.get("name"), str) and isinstance(e.get("text"), str)
+        ]
+        by_id = {e["id"]: e for e in stored}
+        builtin_ids = {b["id"] for b in BUILTIN_PRESETS}
+        listed = [
+            {**b, "builtin": True, "edited": b["id"] in by_id,
+             **({"name": by_id[b["id"]]["name"], "text": by_id[b["id"]]["text"]} if b["id"] in by_id else {})}
+            for b in BUILTIN_PRESETS
+        ]
+        listed += [
+            {"id": e["id"], "name": e["name"], "text": e["text"], "builtin": False, "edited": False}
+            for e in stored if e["id"] not in builtin_ids
+        ]
+        return listed
+
+    def save_preset(self, name: str, text: str, preset_id: str | None = None) -> dict:
+        """Add a preset of the user's own, or change one (a built-in keeps its id)."""
+        name, text = " ".join(name.split()), text.strip()
+        if not name:
+            raise ValueError("give the preset a name")
+        if len(name) > MAX_NAME:
+            raise ValueError(f"a preset name is at most {MAX_NAME} characters")
+        build_instruction(text, "free")  # the same checks as a run
+        with self._lock:
+            current = read_list(self._path)
+            if preset_id is None:
+                preset_id = uuid.uuid4().hex[:12]
+            elif preset_id not in {b["id"] for b in BUILTIN_PRESETS} and not any(
+                e.get("id") == preset_id for e in current
+            ):
+                raise KeyError(preset_id)
+            entry = {"id": preset_id, "name": name, "text": text}
+            kept = [e for e in current if e.get("id") != preset_id]
+            write_list(self._path, [*kept, entry])
+        return entry
+
+    def remove_preset(self, preset_id: str) -> None:
+        """Delete a preset of the user's; for a built-in, forget the edit (reset it)."""
+        with self._lock:
+            current = read_list(self._path)
+            if not any(e.get("id") == preset_id for e in current):
+                if preset_id in {b["id"] for b in BUILTIN_PRESETS}:
+                    return  # nothing edited, nothing to reset
+                raise KeyError(preset_id)
+            write_list(self._path, [e for e in current if e.get("id") != preset_id])
+
+    def describe(
+        self,
+        client,
+        graph: dict,
+        data: bytes,
+        filename: str,
+        question: str,
+        *,
+        shape: str = "labelled",
+        detail: str = "normal",
+        temperature: float = 0.7,
+        on_node=None,
+    ) -> dict:
+        """Run the picture through the workflow; ``{raw, items, prose, instruction}``."""
+        from comfy_batch import describe_image
+
+        if detail not in DETAIL_TOKENS:
+            raise ValueError(f"detail must be one of {', '.join(DETAIL_TOKENS)}")
+        if not 0 <= temperature <= 2:
+            raise ValueError("temperature must be between 0 and 2")
+        instruction = build_instruction(question, shape)
+        raw = describe_image(
+            client, graph, data, filename, instruction,
+            temperature=temperature, max_length=DETAIL_TOKENS[detail], on_node=on_node,
+        )
+        return {"raw": raw, "instruction": instruction, **parse_characteristics(raw)}
