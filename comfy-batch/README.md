@@ -180,6 +180,15 @@ gave it; passing `overrides={node: {"image": name}}` to `run_batch` points the n
 for the whole batch, and `prompt_overrides=[...]` (one map per prompt) gives each prompt its own.
 The command line renders such a workflow with the file it was saved with.
 
+A workflow can also *read* a picture instead of drawing one: `LoadImage -> TextGenerate
+(a vision-language model such as Qwen3-VL) -> PreviewAny`. It has no sampler or image
+output, so `run_batch` does not apply; `describe_image(client, graph, image_bytes,
+"fox.png", "list the palette")` uploads the picture, sets the question and the sampling
+(`sampling_mode.seed`, `sampling_mode.temperature`, `max_length`, only where the node has
+them), runs it and returns the text, which ComfyUI reports as `outputs[node]["text"]`
+(`collect_text(entry)` reads it). `patch_describe` does the patching alone, and
+`describe_workflow_ok(graph)` says why a graph cannot do this.
+
 ## Tests
 
 ```powershell
