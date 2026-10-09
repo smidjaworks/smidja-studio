@@ -1096,6 +1096,22 @@ def test_prompts_are_written_by_hand_one_after_another_and_saved_as_yours(workbe
     assert page.problems == []
 
 
+def test_cancelling_the_composer_drops_the_draft_but_keeps_what_was_added(workbench, page):
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.get_by_role("button", name="write a prompt myself").click()
+    box = page.get_by_label("your prompt")
+    box.fill("a deer with a lantern")
+    box.press("Enter")
+    box.fill("a half-typed idea")
+
+    page.get_by_role("button", name="cancel").click()
+
+    expect(page.get_by_role("group", name="write your own prompt")).to_have_count(0)
+    expect(page.locator(".prow")).to_have_count(1)
+    expect(page.locator(".prow")).to_contain_text("a deer with a lantern")
+    assert page.problems == []
+
+
 def test_a_pasted_numbered_list_is_split_and_a_repeated_prompt_is_left_out(workbench, page):
     page.goto(f"{workbench.base}/?stage=prompts")
     page.get_by_role("button", name="paste a list of prompts").click()

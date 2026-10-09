@@ -99,7 +99,7 @@ export function Composer({ nextLabel, onAdd, onPaste, onClose }) {
       ${added > 0 && html`<span class="hint own-count" role="status">${added} added</span>`}
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick=${onPaste}>paste several at once →</button>
-      <button type="button" class="btn tonal small" onClick=${onClose}>done</button>
+      <button type="button" class="btn tonal small" onClick=${onClose}>cancel</button>
       <button type="button" class="btn filled small" disabled=${!text.trim()} onClick=${add}>add prompt</button>
     </div>
   </div>`;
