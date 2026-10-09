@@ -51,9 +51,13 @@ export function PromptsStage({ onChanged, onContinue }) {
   const [saved, setSaved] = useState([]);
   const [styles, setStyles] = useState([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
-  // Describing a picture: the dialog, what the anchor was made from, and how to take it back.
-  const [describeOpen, setDescribeOpen] = useState(false);
-  const [madeFrom, setMadeFrom] = useState(null);
+  // Describing a picture: the dialog ("new" on the picker, "again" on the stored picture), the picture the
+  // batch was made from (kept in prompts.json), and how to take an insert back.
+  const [describeOpen, setDescribeOpen] = useState(null);
+  const [reference, setReference] = useState(null);
+  const [referenceGone, setReferenceGone] = useState(false);
+  // Set by "write variations of this one"; page-only, and shown in place of the picture while it is the anchor.
+  const [fromPrompt, setFromPrompt] = useState(null);
   const [describeUndo, setDescribeUndo] = useState(null);
   // Writing prompts by hand: the composer at the end of the list, and the paste dialog.
   const [composerOpen, setComposerOpen] = useState(false);
@@ -69,6 +73,7 @@ export function PromptsStage({ onChanged, onContinue }) {
         if (data.defaults?.target_model) setTarget(data.defaults.target_model);
         if (data.request?.anchor) setAnchor(data.request.anchor);
         if (data.request?.rules) setRules(data.request.rules);
+        if (data.request?.image) setReference(data.request.image);
       })
       .catch(() => {});
   }, []);
@@ -164,6 +169,7 @@ export function PromptsStage({ onChanged, onContinue }) {
     setUndo(null);
     setRows(previous);
     // A replace changed the batch on the server; a style only changed this page's rows.
+    // No picture is sent: undoing a replace does not change what the batch was made from.
     if (undo.sync) api.prompts.edit(previous.map(plain)).catch((e) => showBanner(e, true));
   };
 
@@ -185,9 +191,9 @@ export function PromptsStage({ onChanged, onContinue }) {
   // anchor and rules are kept for the same one-step undo "from an image" has.
   const variationsOf = (index) => {
     const row = rows[index];
-    setDescribeUndo({ anchor, rules });
+    setDescribeUndo({ anchor, rules, reference, fromPrompt });
     setAnchor(row.prompt);
-    setMadeFrom({ name: `your prompt “${row.label}”`, preview: null });
+    setFromPrompt(`your prompt “${row.label}”`);
     setMode("add");
     showBanner("your prompt is now the anchor; say how many and press add");
     if (anchorRef.current) { anchorRef.current.scrollIntoView({ block: "center" }); anchorRef.current.focus(); }
@@ -212,7 +218,7 @@ export function PromptsStage({ onChanged, onContinue }) {
   const kept = () => rows.filter((r) => !r.culled);
   const apply = () =>
     api.prompts
-      .edit(kept().map(plain))
+      .edit(kept().map(plain), reference)
       // The server keeps the order, so each row gets back the tags it had.
       .then((data) => {
         const sent = kept();
@@ -281,20 +287,22 @@ export function PromptsStage({ onChanged, onContinue }) {
   // way-it-is-drawn lines to the rules. Adding keeps what was written; the previous
   // text is kept for one undo.
   const insertDescribed = ({ anchor: forAnchor, rules: forRules, replaceAnchor, source }) => {
-    setDescribeUndo({ anchor, rules });
+    setDescribeUndo({ anchor, rules, reference, fromPrompt });
     if (forAnchor.length) {
       const head = replaceAnchor ? "" : anchor.trim().replace(/[\s,]+$/, "");
       setAnchor([head, forAnchor.join(", ")].filter(Boolean).join(", "));
     }
     if (forRules.length) setRules([rules.trim(), ...forRules].filter(Boolean).join("\n"));
-    setMadeFrom(source);
+    if (source.image) { setReference(source.image); setReferenceGone(false); }
+    setFromPrompt(null);
     showBanner(`inserted ${forAnchor.length + forRules.length} lines from ${source.name}`);
   };
   const undoDescribe = () => {
     setAnchor(describeUndo.anchor);
     setRules(describeUndo.rules);
+    setReference(describeUndo.reference);
+    setFromPrompt(describeUndo.fromPrompt);
     setDescribeUndo(null);
-    setMadeFrom(null);
   };
 
   const save = () =>
@@ -317,10 +325,17 @@ export function PromptsStage({ onChanged, onContinue }) {
           <textarea ref=${anchorRef} value=${anchor} onInput=${(e) => setAnchor(e.target.value)}
             placeholder="A 2D pixel art sprite of a deer, side view, flat white background"></textarea></label>
         <div class="describe-row">
-          <button type="button" class="btn tonal small" onClick=${() => setDescribeOpen(true)}>
+          <button type="button" class="btn tonal small" onClick=${() => setDescribeOpen("new")}>
             <${IconImage} size=${13} /> from an image</button>
-          ${madeFrom && html`<span class="made-from">
-            ${madeFrom.preview && html`<img src=${madeFrom.preview} alt="" />`}<span class="hint">made from <b>${madeFrom.name}</b></span>
+          ${(fromPrompt || reference) && html`<span class="made-from">
+            ${fromPrompt
+              ? html`<span class="hint">made from <b>${fromPrompt}</b></span>`
+              : html`${!referenceGone && html`<img src=${api.prompts.referenceUrl(reference.file, 64)} alt=""
+                  onError=${() => setReferenceGone(true)} />`}
+                <span class="hint">made from <b>${reference.name}</b>${reference.origin ? ` · ${reference.origin}` : ""}</span>
+                ${referenceGone
+                  ? html`<span class="hint">image no longer stored</span>`
+                  : html`<button type="button" class="btn tonal small" onClick=${() => setDescribeOpen("again")}>ask again</button>`}`}
             ${describeUndo && html`<button type="button" class="btn text small" onClick=${undoDescribe}>undo insert</button>`}
           </span>`}
         </div>
@@ -482,7 +497,8 @@ export function PromptsStage({ onChanged, onContinue }) {
         onInsert=${insertSaved} onReplace=${replaceSaved} onRemove=${removeSaved} onUntag=${untagSaved}
         onClose=${() => setLibraryOpen(false)} />`}
 
-      ${describeOpen && html`<${DescribeDialog} onInsert=${insertDescribed} onClose=${() => setDescribeOpen(false)} />`}
+      ${describeOpen && html`<${DescribeDialog} initial=${describeOpen === "again" ? reference : null}
+        onInsert=${insertDescribed} onClose=${() => setDescribeOpen(null)} />`}
 
       ${undo && html`<div class="toast" role="status">
         <span>${undo.message}</span>

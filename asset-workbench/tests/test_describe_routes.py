@@ -3,9 +3,11 @@ Text workflow in ComfyUI and hands back the characteristics."""
 
 import base64
 import json
+import urllib.error
 from pathlib import Path
 
-from conftest import PNG_1x1, FakeComfyClient, get_json, post_json
+import pytest
+from conftest import PNG_1x1, FakeComfyClient, get_bytes, get_json, post_json
 
 
 def _upload(name="fox.png"):
@@ -156,3 +158,81 @@ def test_the_describe_pipeline_can_be_chosen_in_settings(workbench):
 
     assert status == 200 and data["describe_workflow"] == "starter:describe-qwen3vl.json"
     assert get_json(workbench.base, "/describe.json")["saved"] == "starter:describe-qwen3vl.json"
+
+
+# ---- the copy of the picture kept in the project ------------------------------------
+
+
+def test_describing_keeps_one_copy_of_the_picture_in_the_project_and_names_it(workbench):
+    status, data = _ask(workbench)
+
+    assert status == 200 and data["reference"].startswith("references/")
+    assert (workbench.project / data["reference"]).read_bytes() == PNG_1x1
+    # The same picture again lands on the same file.
+    assert _ask(workbench)[1]["reference"] == data["reference"]
+    assert len(list((workbench.project / "references").iterdir())) == 1
+
+
+def test_a_describe_that_fails_leaves_no_copy_behind(workbench):
+    workbench.fakes.comfy = lambda: FakeComfyClient(fail=(1,))
+
+    _ask(workbench)
+
+    assert not (workbench.project / "references").exists()
+
+
+def test_a_stored_picture_can_be_described_again_without_uploading_it(workbench):
+    _, first = _ask(workbench)
+    clients = []
+
+    def make():
+        clients.append(FakeComfyClient())
+        return clients[-1]
+
+    workbench.fakes.comfy = make
+    status, data = post_json(workbench.base, "/prompts/describe",
+                             {"reference": first["reference"], "question": "and the palette?"})
+
+    assert status == 200 and data["reference"] == first["reference"]
+    assert clients[-1].uploads[0][1] == PNG_1x1
+
+
+def test_a_stored_picture_is_one_picture_and_cannot_name_a_file_outside_its_folder(workbench):
+    _, first = _ask(workbench)
+
+    status, data = _ask(workbench, reference=first["reference"])
+    assert status == 400 and "choose one image" in data["error"]
+
+    for name in ("../prompts.json", "references/../x", "missing.png", r"..\x"):
+        status, _ = post_json(workbench.base, "/prompts/describe", {"reference": name, "question": "x"})
+        assert status == 404, name
+
+
+def test_the_stored_picture_and_its_thumbnail_are_served_and_a_missing_one_is_a_404(workbench):
+    name = _ask(workbench)[1]["reference"].split("/")[1]
+
+    body, kind = get_bytes(workbench.base, f"/prompts/reference/{name}")
+    assert body == PNG_1x1 and kind == "image/png"
+    _, kind = get_bytes(workbench.base, f"/prompts/reference/{name}/thumb?w=64")
+    assert kind == "image/jpeg"
+    with pytest.raises(urllib.error.HTTPError) as gone:
+        get_bytes(workbench.base, "/prompts/reference/nope.png")
+    assert gone.value.code == 404
+
+
+def test_the_picture_a_batch_was_made_from_is_kept_in_prompts_json_and_comes_back(workbench):
+    reference = _ask(workbench)[1]["reference"]
+    image = {"file": reference, "name": "fox.png", "origin": "from disk", "question": "what style is it?",
+             "shape": "labelled", "detail": "normal", "temperature": 0.7, "workflow": "starter:describe-qwen3vl.json"}
+
+    post_json(workbench.base, "/prompts/edit", {"prompts": [{"label": "A", "prompt": "a fox"}], "image": image})
+    assert get_json(workbench.base, "/prompts.json")["request"]["image"] == image
+    post_json(workbench.base, "/prompts/save", {})
+
+    on_disk = json.loads((workbench.project / "prompts.json").read_text(encoding="utf-8"))
+    assert on_disk["source"]["image"] == image and "image" not in on_disk["settings"]
+    # An edit that says nothing about the picture leaves it; one that says null clears it.
+    post_json(workbench.base, "/prompts/edit", {"prompts": [{"label": "A", "prompt": "a fox"}]})
+    assert get_json(workbench.base, "/prompts.json")["request"]["image"] == image
+    post_json(workbench.base, "/prompts/edit", {"prompts": [{"label": "A", "prompt": "a fox"}], "image": None})
+    assert get_json(workbench.base, "/prompts.json")["request"]["image"] is None

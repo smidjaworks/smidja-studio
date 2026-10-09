@@ -1157,6 +1157,72 @@ def test_replace_all_warns_about_your_own_prompts_and_variations_start_from_one(
     assert page.problems == []
 
 
+def _described_and_saved(workbench, page):
+    """A batch with one prompt of your own, made from the first render by a question of your own, saved."""
+    rendered(workbench)
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.get_by_role("button", name="add my own").click()
+    box = page.get_by_label("your prompt")
+    box.fill("a deer")
+    box.press("Enter")
+    box.press("Escape")
+    page.get_by_role("button", name="from an image").click()
+    dialog = page.get_by_role("dialog", name="describe an image")
+    dialog.locator(".picker-tile").first.click()
+    dialog.get_by_role("button", name="use this picture").click()
+    dialog.get_by_label("what should it look for?").fill("only the palette please")
+    dialog.get_by_role("button", name="describe", exact=True).click()
+    expect(dialog.locator(".dsc-row")).to_have_count(3)
+    dialog.get_by_role("button", name="insert 3").click()
+    page.get_by_role("button", name="apply edits").click()
+    expect(page.locator(".made-from")).to_contain_text("made from")
+
+
+def test_the_picture_a_batch_was_made_from_comes_back_after_a_reload_and_can_be_asked_again(workbench, page):
+    _described_and_saved(workbench, page)
+
+    page.reload()
+    made = page.locator(".made-from")
+    expect(made).to_contain_text("made from")
+    expect(made).to_contain_text("renders")
+    expect(made.locator("img")).to_be_visible()
+    made.get_by_role("button", name="ask again").click()
+
+    # It opens on the question, not the picker, with the picture and the words used before.
+    dialog = page.get_by_role("dialog", name="describe an image")
+    expect(dialog.locator(".dsc-picked")).to_contain_text("renders")
+    expect(dialog.get_by_label("what should it look for?")).to_have_value("only the palette please")
+    dialog.get_by_role("button", name="describe", exact=True).click()
+    expect(dialog.locator(".dsc-row")).to_have_count(3)
+    assert page.problems == []
+
+
+def test_undoing_a_variations_anchor_brings_the_picture_row_back(workbench, page):
+    _described_and_saved(workbench, page)
+
+    page.get_by_role("button", name="write variations of this one").click()
+    expect(page.locator(".made-from")).to_contain_text("your prompt")
+    expect(page.locator(".made-from img")).to_have_count(0)
+    page.get_by_role("button", name="undo insert").click()
+    expect(page.locator(".made-from")).to_contain_text("made from")
+    expect(page.locator(".made-from")).not_to_contain_text("your prompt")
+    assert page.problems == []
+
+
+def test_a_picture_that_is_no_longer_stored_says_so_and_offers_no_way_back(workbench, page, browser):
+    import shutil
+
+    _described_and_saved(workbench, page)
+    shutil.rmtree(workbench.project / "references")
+
+    # A fresh browser, as after a restart: this one has not cached the thumbnail.
+    later = browser.new_context().new_page()
+    later.goto(f"{workbench.base}/?stage=prompts")
+    made = later.locator(".made-from")
+    expect(made).to_contain_text("image no longer stored")
+    expect(made.get_by_role("button", name="ask again")).to_have_count(0)
+
+
 def test_describing_a_picture_shows_in_the_activity_bar_as_what_was_read(workbench, page):
     from conftest import PNG_1x1
     import base64

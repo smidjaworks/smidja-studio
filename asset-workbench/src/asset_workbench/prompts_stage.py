@@ -15,6 +15,34 @@ from prompt_forge import generate_variations
 from workbench_core.jsonstore import write_atomic
 
 
+# "No image was sent", as opposed to None, which clears it.
+KEEP = object()
+
+# What is kept of the picture a batch was made from, and the type each field must have.
+_IMAGE_FIELDS = {
+    "file": str, "name": str, "origin": str, "question": str, "shape": str,
+    "detail": str, "temperature": (int, float), "workflow": str,
+}
+
+
+def clean_image(value) -> dict | None:
+    """The picture a batch was made from, as the page sends it, or None if it is not usable.
+
+    Only the known fields survive, and ``file`` must point into the project's
+    ``references/`` folder, so a hand-edited or hostile value cannot name another file.
+    """
+    if not isinstance(value, dict):
+        return None
+    file = value.get("file")
+    if not isinstance(file, str) or not file.startswith("references/") or ".." in file:
+        return None
+    return {
+        key: value[key]
+        for key, kind in _IMAGE_FIELDS.items()
+        if isinstance(value.get(key), kind) and not isinstance(value.get(key), bool)
+    }
+
+
 class PromptsStage:
     """One project's prompts: generated, edited, saved."""
 
@@ -41,6 +69,7 @@ class PromptsStage:
                 **data.get("settings", {}),
                 "anchor": source.get("anchor"),
                 "idea": source.get("idea"),
+                "image": clean_image(source.get("image")),
             }
 
     @staticmethod
@@ -118,15 +147,22 @@ class PromptsStage:
         self.request = {
             **manifest["settings"], "rules": (rules or "").strip() or None,
             "anchor": anchor, "idea": idea,
+            # A new batch is still made from the picture its anchor came from.
+            "image": self.request.get("image"),
         }
         result = {**self.payload(), "added": len(written)}
         if manifest.get("incomplete"):
             result["incomplete"] = manifest["incomplete"]
         return result
 
-    def set_prompts(self, prompts: list[dict]) -> dict:
-        """Replace the batch with an edited, culled list from the page."""
+    def set_prompts(self, prompts: list[dict], image=KEEP) -> dict:
+        """Replace the batch with an edited, culled list from the page.
+
+        ``image`` changes the picture the batch was made from; left out, it stays.
+        """
         self.prompts = [self._clean(i, p) for i, p in enumerate(prompts)]
+        if image is not KEEP:
+            self.request = {**self.request, "image": clean_image(image)}
         return self.payload()
 
     def payload(self) -> dict:
@@ -140,8 +176,9 @@ class PromptsStage:
             "source": {
                 "anchor": self.request.get("anchor"),
                 "idea": self.request.get("idea"),
+                **({"image": self.request["image"]} if self.request.get("image") else {}),
             },
-            "settings": {k: v for k, v in self.request.items() if k not in ("anchor", "idea")},
+            "settings": {k: v for k, v in self.request.items() if k not in ("anchor", "idea", "image")},
             "count": self.count,
             "prompts": self.prompts,
         }

@@ -115,7 +115,16 @@ how the full flow goes.
    are a fourth kind beside image, video and music, are never offered for rendering, and
    are chosen by the `describe_workflow` setting (the first one found if unset). The run shows
    as a job and is logged as *described* in the activity bar. What the anchor was made
-   from is shown on the page only; it is not written to `prompts.json`.
+   from stays with the batch: once a describe has answered, a copy of the picture goes into
+   `<project>/references/` (named by its content, so the same picture is stored once; a
+   failed run stores nothing), and **insert** records it. The **made from** row under the
+   anchor shows that picture, where it came from and **ask again**, which reopens the dialog
+   on the question step with the same picture, question and settings (**change picture**
+   still goes to the picker). `apply edits` and `save prompts.json` write it as
+   `source.image` (`file`, `name`, `origin`, `question`, `shape`, `detail`, `temperature`,
+   `workflow`), so it comes back when the project is reopened. If the copy has been
+   deleted the row says *image no longer stored*. Copies of pictures described but never
+   inserted are left in the folder; it is safe to delete.
 
    **Your own prompts** need no anchor and no writer. With an empty batch, **write a prompt
    myself** and **paste a list of prompts** sit under generate; with prompts, **add my own**

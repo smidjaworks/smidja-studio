@@ -38,6 +38,8 @@ class GenerateBody(BaseModel):
 
 class EditBody(BaseModel):
     prompts: list[dict]
+    # The picture the batch was made from. Absent leaves it as it is; null clears it.
+    image: dict | None = None
 
 
 @router.get("/prompts.json")
@@ -97,6 +99,8 @@ def generate(
 
 @router.post("/prompts/edit")
 def edit(body: EditBody, studio: Studio = Depends(get_studio)) -> dict:
+    if "image" in body.model_fields_set:
+        return studio.prompts.set_prompts(body.prompts, image=body.image)
     return studio.prompts.set_prompts(body.prompts)
 
 
