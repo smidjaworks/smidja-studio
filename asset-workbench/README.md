@@ -106,7 +106,8 @@ how the full flow goes.
    the text for one run, or **save as preset** to keep your own (a built-in you edit can
    be reset). The picture goes to ComfyUI and is read by a workflow with a Generate Text
    node, such as Qwen3-VL (`LoadImage -> TextGenerate -> PreviewAny`; the bundled starter
-   `describe-qwen3vl.json` is one). In **labelled lines** mode the model is also asked to answer as
+   `describe-qwen3vl.json` is one; it keeps the node's *thinking* option on, since Qwen3-VL
+   answered with nothing for most questions without it). In **labelled lines** mode the model is also asked to answer as
    `label: text` lines, which come back as lines to tick and edit, each tagged **to anchor**
    (subject, features, pose) or **to rules** (style, palette, lighting; click the tag to
    move a line). **Insert** adds the ticked lines after the anchor and to the rules,
