@@ -1494,3 +1494,41 @@ def test_a_closed_refine_panel_reopens_on_its_rounds_and_they_are_saved_with_the
     page.get_by_role("button", name="refined · 1 round").click()
     expect(page.get_by_role("dialog", name="refine a prompt").get_by_label("what you want")).to_have_value("a deer with a forest-green cloak")
     assert page.problems == []
+
+
+def test_stopping_a_refine_round_that_is_waiting_for_the_queue_leaves_the_running_render_alone(workbench, page):
+    import threading
+
+    from conftest import FakeComfyClient
+
+    rendered(workbench)
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    before = len(get_json(workbench.base, "/generate/images.json")["images"])
+    release, reached = threading.Event(), threading.Event()
+
+    def hold_the_second(n):
+        if n == 2:
+            reached.set()
+            release.wait(20)
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=hold_the_second)
+    workbench.fakes.llm = _Proposes
+    page.goto(f"{workbench.base}/?stage=generate")
+    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    assert reached.wait(10)
+
+    # The batch render holds the line, so the refine render waits behind it.
+    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^prompts$"))).click()
+    page.get_by_role("button", name="refine this prompt").first.click()
+    panel = page.get_by_role("dialog", name="refine a prompt")
+    panel.get_by_label("what you want").fill("green cloak")
+    panel.get_by_role("button", name="start round 1").click()
+    expect(panel).to_contain_text("waiting for the render queue")
+
+    panel.get_by_role("button", name="stop", exact=True).click()
+    expect(panel.get_by_role("button", name="start round 1")).to_be_visible()
+
+    # The batch render was not the one stopped, and the stopped round rendered nothing.
+    release.set()
+    eventually(lambda: len(get_json(workbench.base, "/generate/images.json")["images"]) == before + 8, seconds=20)
+    assert page.problems == []

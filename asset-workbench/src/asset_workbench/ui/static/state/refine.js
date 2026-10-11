@@ -88,6 +88,8 @@ export function useRefine({ slot, rules, apply, initial = null }) {
         { stage: "refine", exclusive: "render" });
       const ids = rendered.run_image_ids || [];
       if (ids.length === 0) throw new Error("the render made no images");
+      // A stop pressed during the render lets it finish what it had; nothing after it should run.
+      if (stopped.current) throw Object.assign(new Error("stopped"), { cancelled: true });
 
       at = "describe";
       setStep("describe");
