@@ -18,6 +18,9 @@ import * as api from "../lib/api.js";
 
 const POLL_MS = 250;
 const STALL_AFTER = 8; // consecutive failed polls, about two seconds
+// A request that has had no answer to its polls for this long (two minutes) is given up on, so
+// one hung request cannot hold the render line for ever; stopping a stalled job does it sooner.
+const GIVE_UP_AFTER = 480;
 // A counted job with no items (measuring frames) that has not moved for this long
 // is called slow. Rendering is left out: one image can legitimately take longer.
 const SLOW_AFTER_MS = 20000;
@@ -44,6 +47,7 @@ export function ProgressProvider({ children }) {
   const live = useRef(new Set()); // ids still being followed; a dismissed one drops out
   const lanes = useRef({}); // exclusive key -> { tail, count } of the jobs in line
   const waiting = useRef(new Map()); // id of a queued job -> how to take it off the line
+  const givingUp = useRef(new Map()); // id of a running job -> how to stop waiting for its request
   const visible = useRef(null); // the stage on screen that renders its own job panel
   const viewer = useRef(null); // how the strip's "view" gets back to a stage
   const [, tick] = useState(0);
@@ -56,25 +60,25 @@ export function ProgressProvider({ children }) {
   // opts.exclusive: a key; jobs sharing it run one at a time, in the order they
   // were asked for, and one asked for while another runs waits as "queued". Its
   // `run` is not called until its turn, so whatever it reads is read then.
+  // opts.again: {kind, body}, the request again as plain data. A job that has to wait is
+  // filed in the project with it, so a reload does not lose it (see state/waiting.js);
+  // the file entry goes when the job starts or is cancelled.
   const track = useCallback((label, run, opts = {}) => {
     const id = newId();
     live.current.add(id);
     const lane = opts.exclusive
-  // opts.again: {kind, body}, the request again as plain data. A job that has to wait is
-  // filed in the project with it, so a reload does not lose it (see state/waiting.js);
-  // the file entry goes when the job starts or is cancelled.
       ? (lanes.current[opts.exclusive] ||= { tail: Promise.resolve(), count: 0 })
       : null;
     const queued = !!lane && lane.count > 0;
-    setJobs((all) => [...all, {
-      id, label, stage: opts.stage || null, running: true, queued, cancelling: false,
-      phase: null, done: 0, total: null, items: [], elapsed_ms: 0, problem: null,
-    }]);
     const kept = queued && !!opts.again;
     if (kept) {
       api.generate.keepWaiting({ id, kind: opts.again.kind, body: opts.again.body, label }).catch(() => {});
     }
     const unkeep = () => { if (kept) api.generate.dropWaiting(id).catch(() => {}); };
+    setJobs((all) => [...all, {
+      id, label, stage: opts.stage || null, running: true, queued, cancelling: false,
+      phase: null, done: 0, total: null, items: [], elapsed_ms: 0, problem: null,
+    }]);
 
     let timer = null;
     let misses = 0;
@@ -92,7 +96,10 @@ export function ProgressProvider({ children }) {
           })
           // One dropped poll is noise; a run of them means the server is gone and
           // the bar is frozen, which the title should say rather than imply progress.
-          .catch(() => { if (++misses >= STALL_AFTER) flag(true); });
+          .catch(() => {
+            if (++misses >= STALL_AFTER) flag(true);
+            if (misses >= GIVE_UP_AFTER && givingUp.current.has(id)) givingUp.current.get(id)();
+          });
       }, POLL_MS);
     };
 
@@ -117,17 +124,22 @@ export function ProgressProvider({ children }) {
 
     // Starts the request; the returned promise is the request's own.
     const start = () => {
+      unkeep();
       change(id, (j) => (j.queued ? { ...j, queued: false } : j));
       poll();
       let promise;
       try {
-        promise = Promise.resolve(run(id));
+        // Raced with a way out: a request that never answers would otherwise keep its place in
+        // the line for ever. The request itself is left to finish or fail on its own.
+        const gone = new Promise((_, reject) => {
+          givingUp.current.set(id, () => reject(new Error("the server stopped answering, so the wait for it was given up")));
+        });
+        promise = Promise.race([Promise.resolve(run(id)), gone]);
       } catch (error) {
         settle();
-      unkeep();
         throw error;
       }
-      promise.then(settle, () => settle());
+      promise.then(settle, () => settle()).then(() => givingUp.current.delete(id));
       return promise;
     };
 
@@ -141,6 +153,7 @@ export function ProgressProvider({ children }) {
       waiting.current.set(id, () => {
         cancelled = true;
         waiting.current.delete(id);
+        unkeep();
         forget();
         reject(Object.assign(new Error("cancelled"), { cancelled: true }));
       });
@@ -153,7 +166,6 @@ export function ProgressProvider({ children }) {
     // The next job waits for this one's turn to be over, and for everything before it.
     lane.tail = Promise.all([prev, result.then(() => {}, () => {})]).then(() => { lane.count -= 1; });
     return result;
-        unkeep();
   }, []);
 
   const latest = useRef([]);
@@ -168,6 +180,11 @@ export function ProgressProvider({ children }) {
     if (current.queued) {
       const drop = waiting.current.get(current.id);
       if (drop) drop();
+      return;
+    }
+    // With the server not answering there is nothing to ask it to stop: stop waiting instead.
+    if (current.stalled && givingUp.current.has(current.id)) {
+      givingUp.current.get(current.id)();
       return;
     }
     api.cancelJob(current.id).catch(() => {});
@@ -197,6 +214,9 @@ export function ProgressProvider({ children }) {
   }, []);
 
   const setViewer = useCallback((fn) => { viewer.current = fn; }, []);
+  // Whether this page is still following a job: how a render filed in the project is told from
+  // one this page is itself holding in line.
+  const isLive = useCallback((id) => live.current.has(id), []);
   const strips = jobs.filter((j) => j.stage !== visible.current);
 
   return html`<${ProgressContext.Provider} value=${track}>
@@ -214,9 +234,6 @@ export function ProgressProvider({ children }) {
 
 // What the strip says about a job, kept apart from the markup so it can be checked
 // without a running job. idleMs is how long the count has stood still.
-  // Whether this page is still following a job: how a render filed in the project is told from
-  // one this page is itself holding in line.
-  const isLive = useCallback((id) => live.current.has(id), []);
 export function stripDetail(job, idleMs) {
   const known = job.total != null && job.total > 0;
   const counted = job.running && known && job.items.length === 0;
@@ -294,11 +311,11 @@ export function useLiveJob() {
   return { job, cancel: () => cancel(job && job.id) };
 }
 
-export function useViewer(fn) {
-  const { setViewer } = useContext(JobContext);
-  useEffect(() => { setViewer(fn); });
-}
 export function useIsLive() {
   return useContext(JobContext).isLive;
 }
 
+export function useViewer(fn) {
+  const { setViewer } = useContext(JobContext);
+  useEffect(() => { setViewer(fn); });
+}
