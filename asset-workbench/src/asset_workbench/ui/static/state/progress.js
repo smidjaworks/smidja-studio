@@ -262,7 +262,13 @@ export function useJob(stage) {
   const mine = jobs.filter((j) => j.stage === stage);
   const job = [...mine].reverse().find((j) => !j.queued) || null;
   const queued = mine.filter((j) => j.queued);
-  return { job, queued, cancel: (id) => cancel(typeof id === "string" ? id : job && job.id), dismiss, setViewer };
+  // With no id, this stage's own newest job (a waiting one counts). The provider's no-id fallback is
+  // the newest running job of any stage, which is never what a stage's stop button means.
+  const stop = (id) => {
+    const own = typeof id === "string" ? id : (job || queued[queued.length - 1] || {}).id;
+    if (own) cancel(own);
+  };
+  return { job, queued, cancel: stop, dismiss, setViewer };
 }
 
 // The newest running job whichever stage started it, for the activity rail's live card.
