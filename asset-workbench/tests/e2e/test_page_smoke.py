@@ -1717,3 +1717,32 @@ def test_discarding_the_renders_left_waiting_forgets_them_without_rendering(work
     eventually(lambda: get_json(workbench.base, "/generate/waiting")["waiting"] == [])
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before
     assert page.problems == []
+
+
+def test_a_render_the_server_stopped_answering_can_be_given_up_on_so_the_line_moves(workbench, page):
+    rendered(workbench)
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    hung = []
+
+    def hang_the_first_render(route):
+        # Never answered, as when the server dies mid-request; a second request is left alone.
+        if hung:
+            return route.continue_()
+        hung.append(route)
+
+    page.route("**/generate/queue", hang_the_first_render)
+    page.goto(f"{workbench.base}/?stage=generate")
+    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    eventually(lambda: len(hung) == 1)
+    # The polls stop being answered too, so the page calls the contact lost.
+    page.route("**/progress/**", lambda route: route.abort())
+    expect(page.locator(".job-title")).to_contain_text("Lost contact", timeout=10000)
+
+    page.get_by_role("button", name=re.compile(r"^stop")).click()
+
+    expect(page.locator(".snackbar")).to_contain_text("stopped answering")
+    expect(page.locator(".job-title")).not_to_contain_text("Lost contact")
+    page.unroute("**/progress/**")
+    # The line is free again: another render starts instead of waiting behind the dead one.
+    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    expect(page.locator(".job-title")).to_contain_text("Rendered", timeout=15000)
