@@ -1559,3 +1559,23 @@ def test_closing_the_refine_panel_hands_the_prompts_stage_its_jobs_back(workbenc
     expect(page.locator(".jstrips .jstrip")).to_have_count(0)
     release.set()
     assert page.problems == []
+
+
+def test_refining_a_row_below_a_culled_one_stays_on_that_row(workbench, page):
+    rendered(workbench)
+    workbench.fakes.llm = _Proposes
+    page.goto(f"{workbench.base}/?stage=prompts")
+    # Culling is only committed by apply, which opening the panel does: the culled row leaves the list.
+    page.get_by_title("keep / cull").first.click()
+    page.get_by_role("button", name="refine this prompt").nth(2).click()
+    panel = page.get_by_role("dialog", name="refine a prompt")
+    expect(panel).to_contain_text("Refine “V3”")
+    panel.get_by_label("what you want").fill("green cloak")
+
+    panel.get_by_role("button", name="start round 1").click()
+
+    card = panel.get_by_label("round 1")
+    expect(card).to_contain_text("a sprite variation 3", timeout=15000)
+    expect(panel).to_contain_text("Refine “V3”")
+    assert page.problems == []
+

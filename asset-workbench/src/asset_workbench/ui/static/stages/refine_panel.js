@@ -69,9 +69,9 @@ const storedPicture = (p) => {
 
 // `row.refine` is what an earlier visit kept: the settings and the rounds. `onSave` hands the
 // stage the same shape back to keep on the row; `onUse(text, refine)` does that and sets the prompt.
-export function RefinePanel({ row, slot, rules, apply, onUse, onSave, onClose }) {
+export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
   const initial = row.refine || null;
-  const loop = useRefine({ slot, rules, apply, initial });
+  const loop = useRefine({ slot, rules, initial });
   const { rounds, step, failure, auto, busy, job, waiting } = loop;
   const [target, setTarget] = useState(initial ? initial.target : "");
   const [picture, setPicture] = useState(initial && initial.picture ? storedPicture(initial.picture) : null);
