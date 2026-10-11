@@ -98,12 +98,20 @@ def generate(
         job.done()
 
 
+class Line(BaseModel):
+    """One ``label: text`` line a vision model produced."""
+
+    label: str
+    text: str
+
+
 class RefineBody(BaseModel):
     target: str = ""
     prompt: str
-    # One list of {label, text} per described render, and the same for a picture to match.
-    seen: list[list[dict]]
-    reference: list[dict] | None = None
+    # One list of lines per described render, and the same for a picture to match. Sizes are
+    # checked by the service, which names what was too big.
+    seen: list[list[Line]]
+    reference: list[Line] | None = None
     keep: list[str] = []
     rules: str = ""
 
@@ -121,8 +129,10 @@ def refine(
     job.phase("asking the writer")
     try:
         return improve(
-            completer, target=body.target, prompt=body.prompt, seen=body.seen,
-            keep=body.keep, rules=body.rules, reference=body.reference,
+            completer, target=body.target, prompt=body.prompt,
+            seen=[[line.model_dump() for line in group] for group in body.seen],
+            keep=body.keep, rules=body.rules,
+            reference=None if body.reference is None else [line.model_dump() for line in body.reference],
         )
     finally:
         job.done()

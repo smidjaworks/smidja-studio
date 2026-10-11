@@ -14,6 +14,14 @@ import re
 
 MAX_TARGET = 2000
 MAX_PROMPT = 4000
+# What the page can send as "what was seen", the lines to keep and the rules; each becomes
+# part of one completion, so each is bounded the way the other services bound theirs.
+MAX_SEEN = 16  # renders described
+MAX_LINES = 40  # lines per render
+MAX_LINE_TEXT = 2000
+MAX_KEEP = 20
+MAX_KEEP_TEXT = 500
+MAX_RULES = 2000
 
 SYSTEM = (
     "You improve prompts for an image generator. You are given the prompt that was used, "
@@ -51,6 +59,17 @@ def _object(text: str) -> dict | None:
         if isinstance(loaded, dict):
             return loaded
     return None
+
+
+def _check_lines(lines, name: str) -> None:
+    """Each of ``lines`` is a ``{label, text}`` of sensible size, else a ValueError naming ``name``."""
+    if not isinstance(lines, list) or len(lines) > MAX_LINES:
+        raise ValueError(f"{name} must be a list of at most {MAX_LINES} lines")
+    for line in lines:
+        if not (isinstance(line, dict) and isinstance(line.get("label"), str) and isinstance(line.get("text"), str)):
+            raise ValueError(f"every line of {name} needs a label and a text")
+        if len(line["label"]) > 60 or len(line["text"]) > MAX_LINE_TEXT:
+            raise ValueError(f"a line of {name} is too long")
 
 
 def _seen_block(seen: list[list[dict]]) -> str:
@@ -101,8 +120,18 @@ def improve(
         raise ValueError("there is no prompt to improve")
     if len(prompt) > MAX_PROMPT:
         raise ValueError(f"the prompt is longer than {MAX_PROMPT} characters")
+    if not isinstance(seen, list) or len(seen) > MAX_SEEN:
+        raise ValueError(f"seen must be a list of at most {MAX_SEEN} described renders")
+    for group in seen:
+        _check_lines(group, "seen")
     if not any(seen):
         raise ValueError("the renders were described with nothing to compare; describe them again")
+    if reference is not None:
+        _check_lines(reference, "reference")
+    if len(keep or []) > MAX_KEEP or any(len(k) > MAX_KEEP_TEXT for k in keep or []):
+        raise ValueError(f"keep takes at most {MAX_KEEP} lines of {MAX_KEEP_TEXT} characters")
+    if len(rules) > MAX_RULES:
+        raise ValueError(f"the rules are longer than {MAX_RULES} characters")
 
     reply = completer.complete(build_messages(
         target=target, prompt=prompt, seen=seen, keep=keep or [], rules=rules, reference=reference))
