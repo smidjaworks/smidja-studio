@@ -13,7 +13,7 @@ import { Lightbox } from "../shared/lightbox.js";
 import { Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { ExportDialog } from "../shared/exportdialog.js";
-import { NO_SCOPE, ScopeBar, applyScope, isScoped } from "../shared/gallery_scope.js";
+import { NO_SCOPE, ScopeBar, applyScope, groupByPrompt, isScoped } from "../shared/gallery_scope.js";
 import { saveBlob } from "../lib/download.js";
 import { useProgress } from "../state/progress.js";
 import * as api from "../lib/api.js";
@@ -48,6 +48,15 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const [scope, setScope] = useState(NO_SCOPE);
   const scoped = applyScope(images, scope, kept);
   const renders = useMarked(scoped, setImages, api.generate.mark, showBanner);
+  // "By prompt" lays the same renders out under the prompt that made them. Earlier takes
+  // (from words the prompt had before an edit) stay folded until asked for, and only the
+  // tiles on screen are in the order the keyboard and the viewer step through.
+  const [byPrompt, setByPrompt] = useState(false);
+  const [unfolded, setUnfolded] = useState(() => new Set());
+  const groups = byPrompt ? groupByPrompt(renders.shown) : null;
+  const ordered = groups
+    ? groups.flatMap((g) => (unfolded.has(g.index) ? [...g.items, ...g.earlier] : g.items))
+    : renders.shown;
 
   const loadLibraryCount = () =>
     api.library.list().then((d) => setLibraryCount(d.entries.length)).catch(() => {});
@@ -120,7 +129,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       const target = event.target;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const shown = renders.shown;
+      const shown = ordered;
       if (event.key === "Escape") {
         renders.bulk.onClear();
         setCursor(null);
@@ -128,7 +137,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       }
       if (shown.length === 0) return;
       const columns = grid.current
-        ? Math.max(1, getComputedStyle(grid.current).gridTemplateColumns.split(" ").length)
+        ? Math.max(1, getComputedStyle(grid.current.querySelector(".gallery-grid") || grid.current)
+            .gridTemplateColumns.split(" ").length)
         : 1;
       const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];
       if (step !== undefined) {
@@ -154,7 +164,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   // Keep the cursor tile in view as it moves.
   useEffect(() => {
     if (cursor === null || !grid.current) return;
-    const tile = grid.current.children[cursor];
+    const tile = grid.current.querySelector(`[data-at="${cursor}"]`);
     if (tile && tile.scrollIntoView) tile.scrollIntoView({ block: "nearest" });
   }, [cursor]);
 
@@ -198,8 +208,33 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   // opens onto starred images only.
   const lightboxItems = open === null
     ? []
-    : renders.shown.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }));
+    : ordered.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }));
   const at = Math.min(open ?? 0, lightboxItems.length - 1);
+
+  const toggleEarlier = (index) =>
+    setUnfolded((set) => {
+      const next = new Set(set);
+      next.has(index) ? next.delete(index) : next.add(index);
+      return next;
+    });
+
+  // One render, with its place in what is on screen so the keyboard cursor and the viewer agree.
+  const tile = (img, at) => html`<div class=${"gallery-tile" + (kept.has(img.id) ? " kept" : "") +
+      (renders.selected.has(img.id) ? " picked" : "") + (at === cursor ? " cursor" : "")}
+    data-at=${at} onClick=${() => toggle(img.id)} key=${img.id}>
+    <div class="thumb">
+      <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
+      <${SelectBox} on=${renders.selected.has(img.id)} onClick=${() => renders.toggleSelected(img.id)} />
+      <${StarButton} on=${img.starred} onClick=${() => renders.apply([img.id], { starred: !img.starred })} />
+    </div>
+    <div class="cap"><span class="name">seed ${img.seed}</span>
+      <button class="btn text small" aria-label="enlarge and show details"
+        onClick=${(e) => { e.stopPropagation(); setOpen(ordered.indexOf(img)); }}>
+        <${IconExpand} size=${13} /> details</button>
+      <span class="kept-mark">
+        ${kept.has(img.id) ? html`<${IconCheck} size=${13} /> kept` : "keep"}</span></div>
+    <${TagChips} tags=${img.tags} />
+  </div>`;
 
   return html`
     <div class="stage">
@@ -208,6 +243,12 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         <span class="count">${kept.size} kept</span>
         <span class="grow"></span>
         <div class="actions">
+          <div class="fseg" role="group" aria-label="layout">
+            <button type="button" class=${byPrompt ? "" : "on"} aria-pressed=${!byPrompt}
+              onClick=${() => setByPrompt(false)}>grid</button>
+            <button type="button" class=${byPrompt ? "on" : ""} aria-pressed=${byPrompt}
+              onClick=${() => setByPrompt(true)}>by prompt</button>
+          </div>
           <button class="btn tonal" onClick=${() => setKeptFor(renders.shown, true)}
             disabled=${renders.shown.length === 0}>keep shown (${renders.shown.length})</button>
           <button class="btn filled" onClick=${save} disabled=${kept.size === 0}>save kept</button>
@@ -225,25 +266,25 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
             ${renders.shown.length === 0
               ? html`<${NoMatch} filter=${renders.filter} total=${images.length} narrowing=${isScoped(scope)}
                   onClear=${() => { renders.setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`
-              : html`<div class="gallery-grid" ref=${grid}>
-              ${renders.shown.map(
-                (img, at) => html`<div class=${"gallery-tile" + (kept.has(img.id) ? " kept" : "") +
-                    (renders.selected.has(img.id) ? " picked" : "") + (at === cursor ? " cursor" : "")}
-                  onClick=${() => toggle(img.id)} key=${img.id}>
-                  <div class="thumb">
-                    <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
-                    <${SelectBox} on=${renders.selected.has(img.id)} onClick=${() => renders.toggleSelected(img.id)} />
-                    <${StarButton} on=${img.starred} onClick=${() => renders.apply([img.id], { starred: !img.starred })} />
-                  </div>
-                  <div class="cap"><span class="name">seed ${img.seed}</span>
-                    <button class="btn text small" aria-label="enlarge and show details"
-                      onClick=${(e) => { e.stopPropagation(); setOpen(renders.shown.indexOf(img)); }}>
-                      <${IconExpand} size=${13} /> details</button>
-                    <span class="kept-mark">
-                      ${kept.has(img.id) ? html`<${IconCheck} size=${13} /> kept` : "keep"}</span></div>
-                  <${TagChips} tags=${img.tags} />
-                </div>`
-              )}
+              : html`<div ref=${grid}>
+              ${groups
+                ? groups.map((g) => html`<section class="prompt-group" key=${g.index ?? "none"}>
+                    <div class="group-head">
+                      <span class="group-num">${g.index === null ? "no prompt" : `prompt ${g.index + 1}`}</span>
+                      <span class="group-text">${g.prompt}</span>
+                      <span class="hint">${g.items.length} image${g.items.length === 1 ? "" : "s"}</span>
+                      ${g.index !== null && html`<button type="button" class="btn text small"
+                        onClick=${() => moreLike(g.items[g.items.length - 1], 4)}>render 4 more</button>`}
+                    </div>
+                    <div class="gallery-grid">${g.items.map((img) => tile(img, ordered.indexOf(img)))}</div>
+                    ${g.earlier.length > 0 && html`<button type="button" class="group-earlier"
+                      aria-expanded=${unfolded.has(g.index)} onClick=${() => toggleEarlier(g.index)}>
+                      ${unfolded.has(g.index) ? "▾" : "▸"} earlier take, before the prompt was edited · ${g.earlier.length}
+                      image${g.earlier.length === 1 ? "" : "s"}</button>`}
+                    ${unfolded.has(g.index) && g.earlier.length > 0 &&
+                      html`<div class="gallery-grid">${g.earlier.map((img) => tile(img, ordered.indexOf(img)))}</div>`}
+                  </section>`)
+                : html`<div class="gallery-grid">${renders.shown.map((img, at) => tile(img, at))}</div>`}
             </div>
             <${KeyHints} />`}`}
       </div>

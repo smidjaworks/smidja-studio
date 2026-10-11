@@ -103,6 +103,10 @@ export const generate = {
   retry: (body, progressId) => postJson("/generate/retry", body, watching(progressId)),
   // More images from one image's prompt, with fresh seeds, rendered as the last render was.
   more: (body, progressId) => postJson("/generate/more", body, watching(progressId)),
+  // Which prompts have renders, which were edited since, and how they were last rendered.
+  coverage: () => getJson("/generate/coverage.json"),
+  // Only some prompts, by number, rendered the way the last render was.
+  prompts: (body, progressId) => postJson("/generate/prompts", body, watching(progressId)),
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/generate/image/${id}`,
   mark: (ids, change) => postJson("/generate/mark", { ids, ...change }),
@@ -161,5 +165,7 @@ export const build = {
   sets: () => getJson("/build/frames/sets"),
   open: (name) => postJson("/build/frames/open", { name }),
   make: (body) => postJson("/build/frames/build", body),
+  // The kept renders the open set was not built from.
+  newer: () => getJson("/build/frames/newer"),
   importFrames: (body, progressId) => postJson("/build/frames/import", body, watching(progressId)),
 };

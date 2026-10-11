@@ -11,6 +11,7 @@ import { useBanner } from "../ui/banner.js";
 import { NumberField, Select, TARGET_MODELS, TextField } from "../ui/components.js";
 import { IconBookmark, IconCheck, IconCopy, IconImage, IconPencil, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
 import { TagEditor } from "../shared/marks.js";
+import { RowRender, RowTakes, StaleNote, useRowRender } from "../shared/row_render.js";
 import { DescribeDialog } from "./describe_dialog.js";
 import { Composer, PasteDialog } from "./own_prompts.js";
 import { PromptLibrary, withStyle } from "./prompt_library.js";
@@ -32,7 +33,7 @@ const UNDO_MS = 30000;
 const plain = ({ label, prompt, axes, yours }) => ({ label, prompt, axes, yours });
 const tagsOf = (row) => row.tags || [];
 
-export function PromptsStage({ onChanged, onContinue }) {
+export function PromptsStage({ onChanged, onContinue, onGallery }) {
   const track = useProgress();
   const { job, cancel } = useJob("prompts");
   const showBanner = useBanner();
@@ -227,6 +228,9 @@ export function PromptsStage({ onChanged, onContinue }) {
       })
       .catch((e) => showBanner(e, true));
 
+  // Render from the list: one row, or all that are behind their renders.
+  const rr = useRowRender({ rows, apply, onChanged });
+
   const saveToLibrary = (chosen) =>
     api.promptLibrary
       .add(chosen.map((row) => ({ label: row.label, prompt: row.prompt, tags: tagsOf(row) })))
@@ -417,6 +421,7 @@ export function PromptsStage({ onChanged, onContinue }) {
           </div>
         </div>
         <div class="stage-body">
+          <${StaleNote} rr=${rr} />
           <div class="plist">
             ${rows.map(
               (row, i) => html`<div
@@ -436,6 +441,7 @@ export function PromptsStage({ onChanged, onContinue }) {
                   <div class="ptext" onClick=${() => !row.culled && toggle(i, "editing")}>${row.prompt}</div>
                   ${!row.editing && tagsOf(row).length > 0 && html`<div class="tag-row">
                     ${tagsOf(row).map((tag) => html`<span class="tag-chip" key=${tag}>${tag}</span>`)}</div>`}
+                  ${!row.editing && html`<${RowTakes} rr=${rr} at=${i} onOpen=${onGallery} />`}
                   <div class="peditor">
                     <textarea value=${row.prompt} onInput=${(e) => editRow(i, e.target.value)}></textarea>
                     <${TagEditor} tags=${tagsOf(row)} suggestions=${knownTags}
@@ -468,6 +474,7 @@ export function PromptsStage({ onChanged, onContinue }) {
                     : ""}
                 </div>
                 <div class="rowacts">
+                  <${RowRender} rr=${rr} at=${i} />
                   <button class="icon-btn" title="edit" onClick=${() => toggle(i, "editing")}>
                     <${IconPencil} size=${15} /></button>
                   <button class="icon-btn" title="copy" onClick=${() => copyRow(row.prompt)}>

@@ -1297,3 +1297,78 @@ def test_more_like_this_in_the_viewer_adds_images_under_the_same_prompt(workbenc
     same = [i for i in images if i["prompt_index"] == first["prompt_index"]]
     assert len(same) == 5
     assert page.problems == []
+
+
+def test_a_prompt_is_edited_and_rendered_from_its_row_without_leaving_the_list(workbench, page):
+    rendered(workbench)
+    before = len(get_json(workbench.base, "/generate/images.json")["images"])
+    page.goto(f"{workbench.base}/?stage=prompts")
+    first = page.locator(".prow").first
+    expect(first.locator(".render-state")).to_have_text("rendered")
+    expect(page.locator(".stale-note")).to_have_count(0)
+
+    # Editing the words puts the row, and a note above the list, out of date.
+    first.locator(".ptext").click()
+    first.locator("textarea").fill("a deer with silver fur")
+    first.get_by_role("button", name="done").click()
+    expect(first.locator(".render-state")).to_have_text("edited, not rendered")
+    expect(page.locator(".stale-note")).to_contain_text("1 prompt changed")
+
+    # One click renders that prompt only, with the last run's settings.
+    page.get_by_role("combobox", name="images for each prompt").select_option("2")
+    first.get_by_role("button", name=re.compile(r"render prompt 1")).click()
+    expect(first.locator(".render-state")).to_have_text("rendered")
+    expect(first.locator(".row-takes img")).to_have_count(2)
+    expect(page.locator(".stale-note")).to_have_count(0)
+    assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before + 2
+    assert page.problems == []
+
+
+def test_the_gallery_can_be_laid_out_by_prompt_with_an_edited_prompts_earlier_take_folded(workbench, page):
+    rendered(workbench)
+    rows = get_json(workbench.base, "/prompts.json")["prompts"]
+    rows[0] = {**rows[0], "prompt": "a deer with silver fur"}
+    post_json(workbench.base, "/prompts/edit", {"prompts": rows})
+    post_json(workbench.base, "/generate/prompts", {"indices": [0], "count": 2})
+    page.goto(f"{workbench.base}/?stage=gallery")
+    tiles = page.locator(".gallery-tile")
+    expect(tiles.first).to_be_visible()
+    total = tiles.count()
+
+    # Today's grid stays the default; "by prompt" puts the renders under their prompts.
+    expect(page.locator(".prompt-group")).to_have_count(0)
+    page.get_by_role("button", name="by prompt").click()
+    first = page.locator(".prompt-group").first
+    expect(first.locator(".group-num")).to_have_text("prompt 1")
+    expect(first.locator(".group-text")).to_have_text("a deer with silver fur")
+    expect(first.locator(".gallery-tile")).to_have_count(2)
+    expect(tiles).to_have_count(total - 1)  # the old take is folded away
+
+    first.get_by_role("button", name=re.compile("earlier take")).click()
+    expect(tiles).to_have_count(total)
+
+    # The keyboard follows what is on screen, across groups.
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("k")
+    expect(page.locator(".gallery-tile.kept")).to_have_count(1)
+    assert page.problems == []
+
+
+def test_the_frame_set_bar_offers_kept_renders_that_are_not_in_the_set_and_adds_them(workbench, page):
+    ids = rendered(workbench)
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:2], "name": "deer-walk"})
+    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:4]})
+    page.goto(f"{workbench.base}/?stage=pick")
+    expect(page.locator(PICK_THUMBS)).to_have_count(2)
+
+    # Two kept renders are not in the set; the chip says so and nothing changes yet.
+    chip = page.get_by_role("button", name=re.compile(r"\+2 kept renders not in the set"))
+    expect(chip).to_be_visible()
+    chip.click()
+    expect(page.locator(".newer-thumbs img")).to_have_count(2)
+    expect(page.locator(PICK_THUMBS)).to_have_count(2)
+
+    page.get_by_role("button", name="add 2 to deer-walk").click()
+    expect(page.locator(PICK_THUMBS)).to_have_count(4)
+    expect(page.locator(".newer-chip")).to_have_count(0)
+    assert page.problems == []

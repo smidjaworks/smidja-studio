@@ -1300,3 +1300,35 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .own-item.skipped .own-item-text { opacity: .5; text-decoration: line-through; }
 .own-note { color: var(--accent-warn); }
 @media (max-width: 760px) { .own-paste-body, .own-fields { grid-template-columns: minmax(0, 1fr); } }
+/* Rendering from the prompt list (shared/row_render.js): the note above the list, a row's render button, its takes. */
+.stale-note { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 12px; padding: 10px 14px;
+  border: 1px solid var(--accent-warn); border-radius: var(--radius-md); background: var(--accent-warn-bg, transparent); }
+.stale-mark { color: var(--accent-warn); font-weight: 700; }
+.stale-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stale-text b { font-weight: 600; color: var(--text-primary); }
+.stale-note label { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.row-render { display: inline-flex; align-items: center; gap: 8px; margin-right: 6px; }
+.render-state { font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
+.render-state.edited, .render-state.never { color: var(--accent-warn); }
+.row-takes { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+/* Kept renders the open frame set does not have (stages/build/build.js). */
+.newer { position: relative; }
+.newer-chip { font: inherit; font-size: 12px; padding: 5px 10px; border-radius: var(--radius-sm); cursor: pointer;
+  color: var(--accent-brand); background: var(--bg-input); border: 1px solid var(--accent-brand); }
+.newer-pop { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: 380px; padding: 12px; display: flex;
+  flex-direction: column; gap: 10px; background: var(--bg-panel, var(--bg-input)); border: 1px solid var(--border-input);
+  border-radius: var(--radius-md); box-shadow: 0 10px 30px rgba(0, 0, 0, .45); }
+.newer-label { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-brand); }
+.newer-thumbs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.newer-thumbs img { width: 44px; height: 44px; object-fit: cover; border-radius: 4px; background: #fff; }
+.newer-actions { display: flex; gap: 8px; }
+/* The gallery laid out by prompt (stages/gallery.js). */
+.prompt-group { margin: 0 0 18px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-panel, transparent); }
+.group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; min-width: 0; }
+.group-num { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary); white-space: nowrap; }
+.group-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+.group-earlier { display: block; margin-top: 10px; padding: 6px 0; background: none; border: 0; font: inherit; font-size: 12px;
+  color: var(--text-secondary); cursor: pointer; }
+.group-earlier:hover { color: var(--text-primary); }
+.prompt-group .gallery-grid + .gallery-grid { margin-top: 10px; }
+.row-takes img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border-subtle); background: #fff; }

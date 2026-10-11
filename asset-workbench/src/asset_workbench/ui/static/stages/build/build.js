@@ -56,7 +56,36 @@ function ReplaceAsk({ message, onAnswer }) {
   </div>`;
 }
 
-function SetBar({ state, replace, onReplace, onOpen, onNewSet, onImport }) {
+// Kept renders the open set was not built from: a chip that opens what they are and
+// adds them in one click. Nothing changes until that click.
+function NewerRenders({ ids, set, onAdd, onChoose }) {
+  const [shown, setShown] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (ids.length === 0) return null;
+  const add = () => {
+    setBusy(true);
+    Promise.resolve(onAdd()).finally(() => { setBusy(false); setShown(false); });
+  };
+  return html`<span class="newer">
+    <button type="button" class="newer-chip" aria-expanded=${shown} onClick=${() => setShown(!shown)}>
+      +${ids.length} kept render${ids.length === 1 ? "" : "s"} not in the set ▾</button>
+    ${shown && html`<div class="newer-pop" role="dialog" aria-label="kept renders not in the frame set">
+      <span class="newer-label">kept, and not in ${set}</span>
+      <div class="newer-thumbs">
+        ${ids.slice(0, 8).map((id) => html`<img key=${id} src=${api.generate.thumbUrl(id, 96)} alt="a kept render" />`)}
+        ${ids.length > 8 && html`<span class="hint">+${ids.length - 8} more</span>`}
+      </div>
+      <div class="newer-actions">
+        <button type="button" class="btn filled small" disabled=${busy} onClick=${add}>
+          add ${ids.length} to ${set}</button>
+        <button type="button" class="btn tonal small" onClick=${onChoose}>choose in the gallery</button>
+      </div>
+      <span class="hint">added at the end of the set; the set is not changed until you click.</span>
+    </div>`}
+  </span>`;
+}
+
+function SetBar({ state, replace, onReplace, onOpen, onNewSet, onImport, newer, onAddNewer }) {
   const active = state.sets.find((s) => s.name === state.active);
   return html`<div class="setbar">
     <span class="setbar-label">frame set</span>
@@ -65,6 +94,7 @@ function SetBar({ state, replace, onReplace, onOpen, onNewSet, onImport }) {
       ${state.sets.map((s) => html`<option key=${s.name} value=${s.name}>${s.name} · ${s.count} frames</option>`)}
     </select>
     ${active && active.external && html`<span class="setbar-note">a folder of frames, not built from renders</span>`}
+    <${NewerRenders} ids=${newer} set=${state.active} onAdd=${onAddNewer} onChoose=${onNewSet} />
     <span class="grow"></span>
     <${Switch} label="replace without asking"
       title="let every save overwrite what an earlier save wrote, without asking first"
@@ -135,6 +165,28 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
     setAsking(null);
   };
 
+  // The kept renders the open set does not have; read again whenever the set changes.
+  const [newer, setNewer] = useState([]);
+  // Frames added to the open set change what the page lists but not where it reads from,
+  // so the page is made again.
+  const [added, setAdded] = useState(0);
+  useEffect(() => {
+    let current = true;
+    api.build.newer().then((d) => { if (current) setNewer(d.ids); }).catch(() => {});
+    return () => { current = false; };
+  }, [name, version, tick, state && state.active]);
+  const addNewer = () =>
+    api.build
+      .make({ render_ids: newer, name: state.active, mode: "add" })
+      .then((result) => {
+        fresh.current = true;
+        showBanner(`added ${newer.length} to ${result.name}: now ${result.frames.length} frames`);
+        setAdded((n) => n + 1);
+        setTick((t) => t + 1);
+        if (onSaved) onSaved();
+      })
+      .catch((e) => showBanner(e, true));
+
   const open = (setName) =>
     api.build
       .open(setName)
@@ -171,13 +223,14 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   const input = stages && stages[name] ? stages[name].input : "";
   return html`<div class="project">
     <${SetBar} state=${state} replace=${replace} onReplace=${setReplace}
-      onOpen=${open} onNewSet=${onNewSet} onImport=${setImporting} />
+      onOpen=${open} onNewSet=${onNewSet} onImport=${setImporting}
+      newer=${newer} onAddNewer=${addNewer} />
     ${asking && html`<${ReplaceAsk} message=${asking.message} onAnswer=${answer} />`}
     <div class="project build-scope">
       ${!stages || !(stages.pick.count || stages.pack.count)
         ? html`<div class="empty">no frames in this set</div>`
         : Page
-        ? html`<${Page} key=${name + ":" + input} stage=${stages[name]}
+        ? html`<${Page} key=${name + ":" + input + ":" + added} stage=${stages[name]}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} />`
         : html`<div class="empty">loading…</div>`}

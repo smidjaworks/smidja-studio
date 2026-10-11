@@ -514,3 +514,46 @@ class GenerateStage:
     def payload(self) -> dict:
         images = self.snapshot()
         return {"count": len(images), "images": images, "last_run": self._last_run}
+
+    def coverage(self, prompts: list[str]) -> dict:
+        """Where each prompt stands against the renders held: made, edited since, or never.
+
+        Worked out from what each image says about itself (its prompt index and the
+        text it was rendered from), so nothing extra is stored and a prompt that is
+        edited, added or moved is noticed the same way. ``prompts`` are the
+        non-blank prompts in order, the numbering a render uses.
+        """
+        by_index: dict[int, list[dict]] = {}
+        for image in self.snapshot():
+            if image.get("prompt_index") is not None:
+                by_index.setdefault(image["prompt_index"], []).append(image)
+        texts_made = {image["prompt"] for rows in by_index.values() for image in rows}
+        rows = []
+        for index, text in enumerate(prompts):
+            held = by_index.get(index, [])
+            current = [image for image in held if image["prompt"] == text]
+            if current:
+                state = "current"
+            elif held:
+                state = "edited"
+            else:
+                state = "never"
+            rows.append(
+                {
+                    "index": index,
+                    "text": text,
+                    "state": state,
+                    "count": len(current),
+                    "earlier": len(held) - len(current),
+                    "takes": [image["id"] for image in current[-4:]][::-1],
+                    # An edited prompt whose old text now sits at another number was
+                    # moved or reordered, which would change the order of a later set.
+                    "moved": state != "current" and text in texts_made,
+                }
+            )
+        return {
+            "prompts": rows,
+            "changed": sum(row["state"] == "edited" for row in rows),
+            "never": sum(row["state"] == "never" for row in rows),
+            "moved": any(row["moved"] for row in rows),
+        }

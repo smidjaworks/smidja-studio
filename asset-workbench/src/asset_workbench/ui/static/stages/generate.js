@@ -11,6 +11,7 @@ import { Lightbox } from "../shared/lightbox.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { SourceField } from "./generate_sources.js";
 import { RenderBar } from "./generate_bar.js";
+import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { useBanner } from "../ui/banner.js";
 import { Combo, NumberField, Select, Switch, TextField } from "../ui/components.js";
 import { IconArrowRight, IconDice, IconFilm, IconImage, IconMusic } from "../ui/icons.js";
@@ -105,6 +106,16 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       })
       .catch(() => {});
   useEffect(() => { if (!job) load(); else setRemote(false); }, [!!job]);
+
+  // Come back to what the last render used instead of the defaults.
+  useEffect(() => {
+    api.generate.coverage().then((d) => {
+      if (d.recipe?.size) setSize(d.recipe.size);
+      if (d.recipe?.images_per_prompt) setPerPrompt(d.recipe.images_per_prompt);
+    }).catch(() => {});
+  }, []);
+  // The list on this page is the server's own, so there is nothing to apply first.
+  const rr = useRowRender({ rows: prompts, apply: () => Promise.resolve(), onChanged: () => { load(); onChanged && onChanged(); } });
   // Follow a render started elsewhere until it ends; its outcome is then waiting.
   useEffect(() => {
     if (!remote || job) return;
@@ -290,6 +301,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         <span class="hint">${prompts.length} ${prompts.length === 1 ? "prompt" : "prompts"} ready${preset ? " · " + preset.name : ""}</span>
       </div>
       <div class="stage-body">
+        <${StaleNote} rr=${rr} />
         ${!pipeline
           ? html`<div class="muted">No pipeline chosen. Pick a preset in the pipeline step first.</div>`
           : html`

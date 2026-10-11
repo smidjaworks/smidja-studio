@@ -452,7 +452,8 @@ function App() {
                     onContinue=${() => setStage(activeId, "prompts")} />`
                 : stage === "prompts"
                 ? html`<${PromptsStage} onChanged=${bump}
-                    onContinue=${() => setStage(activeId, "generate")} />`
+                    onContinue=${() => setStage(activeId, "generate")}
+                    onGallery=${() => setStage(activeId, "gallery")} />`
                 : stage === "generate"
                 ? html`<${GenerateStage} pipeline=${activePipeline} onChanged=${bump}
                     goGallery=${() => setStage(activeId, "gallery")} />`

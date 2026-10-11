@@ -192,6 +192,26 @@ how the full flow goes.
    images) are kept in `renders/recipe.json`. The new images land under the same
    prompt, and the job strip shows the render while you carry on.
 
+   **Prompts, rendered again.** Once a project has been rendered, every row on
+   Prompts says where it stands (rendered, edited since, or never rendered) and has
+   its own **render** button, with the number of images it makes. A note above the
+   list counts the prompts that are behind and renders just those; the same note
+   sits on Generate. Nothing is retyped: the settings of the last render come from
+   `renders/recipe.json`, and Generate opens with its size and images-per-prompt
+   filled in from it. A prompt is "edited" when no held image was rendered from its
+   current words, so an edit, a new prompt and a prompt that moved are all noticed
+   (a moved one is called out, since it would reorder a later frame set). Only the
+   chosen prompts are rendered, under their own numbers, and the settings the other
+   prompts were made with are left alone. The gallery has a **by prompt** layout
+   beside the grid: the renders sit under their prompt, and the images made from the
+   words a prompt had before an edit are folded under "earlier take".
+
+   **Kept renders not in the set.** On every build page the frame set bar shows
+   "+N kept renders not in the set" when kept renders the open set was not built
+   from exist; its popover shows them and adds them at the end of the set (the
+   existing "add to it" mode). Nothing changes until that click. A set made from a
+   folder or a video has no renders to compare with and shows nothing.
+
 The two long steps show what is happening, not just a bar. Writing prompts
 streams the model's reply, so each prompt appears the moment it is complete, under
 a phase line (connecting, waiting for the model, writing, parsing) and a timer.

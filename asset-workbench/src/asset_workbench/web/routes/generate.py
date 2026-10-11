@@ -241,7 +241,8 @@ def queue(
     # "More like this" later renders the way this run did.
     studio.generate.save_recipe(
         {"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
-         "overrides": body.overrides, "sources": body.sources}
+         "overrides": body.overrides, "sources": body.sources,
+         "images_per_prompt": body.images_per_prompt}
     )
     per = body.images_per_prompt
     job = board.job(watch, "rendering", total=len(prompts) * per)
@@ -309,9 +310,11 @@ def _render_items(
     prompt_overrides = studio.generate.use_sources(
         client, workflow_path, sources, max(i["prompt_index"] for i in items) + 1, exact=False
     )
+    # Merged into what is saved, so a partial render keeps the settings it did not
+    # touch (images per prompt, which only a full render states).
     studio.generate.save_recipe(
-        {"workflow": workflow, "size": size, "node_map": node_map,
-         "overrides": overrides, "sources": sources}
+        {**(studio.generate.recipe or {}), "workflow": workflow, "size": size,
+         "node_map": node_map, "overrides": overrides, "sources": sources}
     )
     job = board.job(watch, "rendering", total=len(items))
     job.phase("rendering")
@@ -410,6 +413,61 @@ def more_like_this(
     items = [
         {"prompt_index": source["prompt_index"], "image_index": _MORE_IMAGE_INDEX + k,
          "seed": base + k, "prompt": source["prompt"]}
+        for k in range(body.count)
+    ]
+    return _render_items(
+        studio, comfy, board, watch, workflow=recipe["workflow"], items=items,
+        size=recipe.get("size"), node_map=recipe.get("node_map"),
+        overrides=recipe.get("overrides"), sources=recipe.get("sources"),
+    )
+
+
+def _prompt_texts(studio: Studio) -> list[str]:
+    """The prompts a render uses, in order: the non-blank ones, numbered from zero."""
+    return [p["prompt"] for p in studio.prompts.prompts if p["prompt"].strip()]
+
+
+@router.get("/generate/coverage.json")
+def coverage(studio: Studio = Depends(get_studio)) -> dict:
+    """Which prompts have renders, which were edited since, and how they were last rendered."""
+    recipe = studio.generate.recipe
+    summary = None
+    if recipe:
+        summary = {key: recipe.get(key) for key in ("workflow", "size", "images_per_prompt")}
+    return {**studio.generate.coverage(_prompt_texts(studio)), "recipe": summary}
+
+
+class PromptsBody(BaseModel):
+    indices: list[int] = Field(min_length=1, max_length=64)
+    count: int = Field(1, ge=1, le=16)
+
+
+@router.post("/generate/prompts")
+def render_prompts(
+    body: PromptsBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """Render only some of the prompts, the way the project was last rendered.
+
+    The settings are the saved recipe, so nothing is retyped and the other prompts'
+    renders are left alone; the new images are held under each prompt's number.
+    """
+    recipe = studio.generate.recipe
+    if recipe is None:
+        raise ValueError("render once from the Generate step first; the settings it used are reused")
+    prompts = _prompt_texts(studio)
+    wanted = sorted(set(body.indices))
+    for index in wanted:
+        if not 0 <= index < len(prompts):
+            raise ValueError(f"prompt {index + 1} is not in the list")
+    base = secrets.randbelow(2**31 - len(wanted) * body.count)
+    items = [
+        {"prompt_index": index, "image_index": _MORE_IMAGE_INDEX + k,
+         "seed": base + at * body.count + k, "prompt": prompts[index]}
+        for at, index in enumerate(wanted)
         for k in range(body.count)
     ]
     return _render_items(
