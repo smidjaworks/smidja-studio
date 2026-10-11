@@ -170,6 +170,20 @@ how the full flow goes.
    rules** puts a style's line into the rules, so the prompts written next follow it, and
    **append to all** adds it to the end of every prompt that is not culled; a prompt that
    already says it is left alone, and a 30-second undo puts the batch back.
+
+   **Refine a prompt.** The target icon on a row opens a panel that works one prompt
+   toward what you want. Say what that is, in words, with a picture to match, or both, and
+   a **round** does three things: it renders a few images of the row's prompt (1, 2 or 4),
+   has the vision model describe each one (the *describe* pipeline, as for **from an
+   image**), and asks the writer's model for a changed prompt, with a verdict per line
+   (*matches* or *differs*) and a sentence on what it changed. The panel only proposes. **Use
+   round N** puts that prompt on the row; **run round N** renders the proposal as the next
+   round, under the same row and with the row's own prompt left alone until you use one.
+   **keep** on a line the vision model saw (or a line typed in the panel) tells the writer
+   not to change it; **auto-run** goes round up to 5 times without asking. A render for a
+   round waits its turn in the render queue like any other. The rounds and the settings are
+   kept on the prompt, so reopening the panel resumes where it stopped, and they are written
+   into `prompts.json` under that prompt's `refine` key by **save prompts.json**.
 4. **Generate** — take the pipeline's workflow and set the render knobs
    (size, seed strategy, images per prompt), and every prompt is queued through
    ComfyUI, the images arriving as they finish. The workbench finds the prompt,
@@ -228,6 +242,19 @@ gallery. The newest run waits on the page even if you were on another step
 while it rendered (until the server restarts), and a page with no run just says how
 many images there are. Jobs run side by side: writing more prompts mid-render
 leaves the render's progress and result alone.
+
+**The render queue.** One render runs per project at a time, so a render asked for while
+another is running (more from Generate, one from a prompt row, **more like this**) waits
+behind it: the strip and the stage list it as *queued*, with a **cancel** on each, and it
+starts when the one before ends. A render that has to wait is also filed in the project
+(`waiting.json`), and comes off the file when it starts or is cancelled. If the page is
+closed or reloaded with renders still waiting, the next page offers them: **resume** runs
+them again in their order, **discard** forgets them. The one that was already running
+is not in that list; whether it finished is what the images show. A render from the refine
+panel is not kept, since the round that would have used its result is gone. If the server
+stops answering a running render, the job reads *Lost contact*, and **stop** (or two
+minutes of silence) gives up waiting so the next render is not stuck behind it; the server's
+own render, if it is still going, then refuses the next one with a message saying so.
 A workflow that starts from a picture (an img2img graph with a `LoadImage` node) shows a
 **source image** field on this step, one per such node, and it goes both ways: **same for
 every prompt** (one image, the default) or **one per prompt** (a
@@ -242,19 +269,6 @@ Under the stepper each step carries a one-line summary (the pipeline's name, "8 
 "3 kept", the frame count), and a step that needs a look is marked: after a run with failed images the
 generate step turns amber and reads "1 failed, retry" until they are retried.
 The step is two cards, **what** (the pipeline and any source images) and **how** (size, images
-
-**The render queue.** One render runs per project at a time, so a render asked for while
-another is running (more from Generate, one from a prompt row, **more like this**) waits
-behind it: the strip and the stage list it as *queued*, with a **cancel** on each, and it
-starts when the one before ends. A render that has to wait is also filed in the project
-(`waiting.json`), and comes off the file when it starts or is cancelled. If the page is
-closed or reloaded with renders still waiting, the next page offers them: **resume** runs
-them again in their order, **discard** forgets them. The one that was already running
-is not in that list; whether it finished is what the images show. A render from the refine
-panel is not kept, since the round that would have used its result is gone. If the server
-stops answering a running render, the job reads *Lost contact*, and **stop** (or two
-minutes of silence) gives up waiting so the next render is not stuck behind it; the server's
-own render, if it is still going, then refuses the next one with a message saying so.
 per prompt, seeds, optional parameters), over a bar pinned to the bottom. The bar says what a
 click costs, for example "8 prompts × 2 images = 16 renders", with a time guess from how long the
 last images took, and names what stands in the way ("prompt 04 still needs a source image")
@@ -390,6 +404,7 @@ marker in the home stops it happening twice.
 | `llm_provider`        | which preset the picker is on: `local`, `openai`, `deepseek`, `glm`, `togetherai`, `custom` |
 | `llm_base_url`        | OpenAI-compatible endpoint (filled from the provider, editable)                             |
 | `llm_model`           | the model the endpoint serves                                                               |
+| `llm_timeout`         | seconds one request to the writer may take before it counts as unreachable (default 120; edit `settings.json`) |
 | `target_model`        | default formatting rules: `qwen` or `h3`                                                    |
 | `workflow_dir`        | folder of API-format workflow templates                                                     |
 | `library_path`        | folder kept images are copied into                                                          |
@@ -404,7 +419,6 @@ API never returns a key; the page is told only which providers have one set. Set
 or clear it from the page. An older install with a plaintext `llm_api_key` still in
 `settings.json` is migrated into the keyring on the next start and the plaintext
 is removed. A stored key is only ever sent to the URL it was saved with or the
-| `llm_timeout`         | seconds one request to the writer may take before it counts as unreachable (default 120; edit `settings.json`) |
 provider's own: testing a different, unsaved base URL needs the key typed in the
 form, so a mistyped or hostile URL cannot carry a stored key off the machine.
 
