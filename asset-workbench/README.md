@@ -404,6 +404,7 @@ API never returns a key; the page is told only which providers have one set. Set
 or clear it from the page. An older install with a plaintext `llm_api_key` still in
 `settings.json` is migrated into the keyring on the next start and the plaintext
 is removed. A stored key is only ever sent to the URL it was saved with or the
+| `llm_timeout`         | seconds one request to the writer may take before it counts as unreachable (default 120; edit `settings.json`) |
 provider's own: testing a different, unsaved base URL needs the key typed in the
 form, so a mistyped or hostile URL cannot carry a stored key off the machine.
 

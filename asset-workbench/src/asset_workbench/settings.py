@@ -24,6 +24,10 @@ DEFAULTS = {
     "llm_provider": "local",
     "llm_base_url": "http://127.0.0.1:11434/v1",
     "llm_model": "",
+    # Seconds one request to the writer's model may take before it is called unreachable.
+    # Left to the SDK it is ten minutes, which a wrong URL spends entirely with a spinner on.
+    # Not in the settings form; edit settings.json to change it.
+    "llm_timeout": 120,
     "target_model": "qwen",
     "workflow_dir": None,
     "library_path": None,

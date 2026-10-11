@@ -77,23 +77,24 @@ def generate(
         job.counts(len(done), body.count)
 
     try:
-        return studio.prompts.generate(
-            completer,
-            anchor=body.anchor,
-            idea=body.idea,
-            count=body.count,
-            target_model=body.target_model or defaults["target_model"],
-            axes=body.axes,
-            rules=body.rules,
-            existing=body.existing,
-            nudge=body.nudge,
-            model=defaults["model"],
-            base_url=defaults["base_url"],
-            temperature=body.temperature,
-            on_partial=on_partial,
-            on_phase=job.phase,
-            should_stop=job.should_stop,
-        )
+        with llm.explaining():
+            return studio.prompts.generate(
+                completer,
+                anchor=body.anchor,
+                idea=body.idea,
+                count=body.count,
+                target_model=body.target_model or defaults["target_model"],
+                axes=body.axes,
+                rules=body.rules,
+                existing=body.existing,
+                nudge=body.nudge,
+                model=defaults["model"],
+                base_url=defaults["base_url"],
+                temperature=body.temperature,
+                on_partial=on_partial,
+                on_phase=job.phase,
+                should_stop=job.should_stop,
+            )
     finally:
         job.done()
 
@@ -128,12 +129,13 @@ def refine(
     job = board.job(watch, "improving the prompt", total=1)
     job.phase("asking the writer")
     try:
-        return improve(
-            completer, target=body.target, prompt=body.prompt,
-            seen=[[line.model_dump() for line in group] for group in body.seen],
-            keep=body.keep, rules=body.rules,
-            reference=None if body.reference is None else [line.model_dump() for line in body.reference],
-        )
+        with llm.explaining():
+            return improve(
+                completer, target=body.target, prompt=body.prompt,
+                seen=[[line.model_dump() for line in group] for group in body.seen],
+                keep=body.keep, rules=body.rules,
+                reference=None if body.reference is None else [line.model_dump() for line in body.reference],
+            )
     finally:
         job.done()
 
