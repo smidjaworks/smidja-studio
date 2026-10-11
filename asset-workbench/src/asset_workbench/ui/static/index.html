@@ -6,14 +6,12 @@
 <title>asset-workbench</title>
 <script>
 // Set the theme before the stylesheet paints, so there's no flash of the
-// wrong theme.
+// wrong theme. Dark unless the person has switched to light; the OS setting is
+// deliberately not consulted.
 (function () {
   try {
     var saved = localStorage.getItem("asset-workbench:theme");
-    var theme = saved === "light" || saved === "dark"
-      ? saved
-      : (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
-    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
   } catch (error) {
     document.documentElement.dataset.theme = "dark";
   }

@@ -4,7 +4,7 @@ Folder of images -> frame set -> pack -> a sheet in the library -> back to its
 frame set. Each step is a click a person makes; nothing is seeded through the
 API except the images on disk. The page tests in test_page_smoke.py (same folder) cover the
 parts one at a time; this checks they hold together, and that the page reads
-the same in the light and the dark theme (the app follows the browser's scheme).
+the same in the light and the dark theme (dark is the default; light is a saved choice).
 """
 
 from __future__ import annotations
@@ -26,6 +26,8 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         Image.new("RGBA", (24, 24), (shade, 60, 90, 255)).save(pics / f"walk_{n}.png")
 
     context = browser.new_context(color_scheme=theme, viewport={"width": 1440, "height": 860})
+    # The browser's scheme is ignored: dark unless light was chosen and remembered.
+    context.add_init_script(f'localStorage.setItem("asset-workbench:theme", "{theme}")')
     page = context.new_page()
     problems: list[str] = []
     page.on("pageerror", lambda error: problems.append(str(error)))
