@@ -94,6 +94,13 @@ def sets(studio: Studio = Depends(get_studio)) -> dict:
     return {"sets": studio.sets(), "active": studio.active_set}
 
 
+@router.get("/frames/newer")
+def newer(studio: Studio = Depends(get_studio)) -> dict:
+    """The kept renders the open set does not have, for the set bar's "add them" chip."""
+    ids = studio.renders_not_in_set()
+    return {"set": studio.active_set, "ids": ids, "count": len(ids)}
+
+
 @router.post("/frames/build")
 def build(body: BuildBody, studio: Studio = Depends(get_studio)) -> dict:
     return studio.build(body.render_ids, body.name, order=body.order, mode=body.mode)

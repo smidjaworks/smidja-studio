@@ -92,6 +92,25 @@ class Studio:
             )
         return built
 
+    def renders_not_in_set(self) -> list[str]:
+        """Kept renders the open frame set was not built from, oldest first.
+
+        What "add to it" would bring in. Empty when no set is open, when the set
+        is a folder of frames or a video (it has no renders to compare with), or
+        when everything kept is already in it.
+        """
+        if self.active_set is None:
+            return []
+        try:
+            frames = frameset.read_set(self.folder, self.active_set)["frames"]
+        except (KeyError, ValueError, OSError):
+            return []
+        have = {f.get("render_id") for f in frames} - {None}
+        if not have:
+            return []
+        kept = self.review.kept
+        return [i["id"] for i in self.generate.snapshot() if i["id"] in kept and i["id"] not in have]
+
     def _external(self) -> Path | None:
         return self.frames if self.frames is not None and self.frames.is_dir() else None
 

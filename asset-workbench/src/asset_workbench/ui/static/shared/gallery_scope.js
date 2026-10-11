@@ -74,6 +74,29 @@ export function groupByRun(images) {
     a.id === null ? 1 : b.id === null ? -1 : b.id.localeCompare(a.id));
 }
 
+// The images under the prompt that made them, by prompt number. A prompt edited since
+// some were rendered keeps those apart as its "earlier" take: `items` are the ones made
+// from its newest words, `earlier` the rest. Images with no prompt number come last.
+export function groupByPrompt(images) {
+  const groups = new Map();
+  for (const image of images) {
+    const key = image.prompt_index ?? null;
+    if (!groups.has(key)) groups.set(key, { index: key, all: [] });
+    groups.get(key).all.push(image);
+  }
+  return [...groups.values()]
+    .sort((a, b) => (a.index === null ? 1 : b.index === null ? -1 : a.index - b.index))
+    .map(({ index, all }) => {
+      const latest = all[all.length - 1].prompt;
+      return {
+        index,
+        prompt: latest,
+        items: all.filter((image) => image.prompt === latest),
+        earlier: all.filter((image) => image.prompt !== latest),
+      };
+    });
+}
+
 export function runLabel(id) {
   const m = /^run-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(id || "");
   if (!m) return id || "";
