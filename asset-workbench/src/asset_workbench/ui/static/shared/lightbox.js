@@ -54,11 +54,12 @@ function TextBlock({ label, text, onCopy }) {
 // gallery), and onMark(item, change) by one that can star and tag; knownTags are
 // the tags used elsewhere, offered when adding one.
 // onUse(item) adds a "use this one" button and Enter, for a picker that opens the viewer to choose.
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, knownTags = [] }) {
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, knownTags = [] }) {
   const item = items[index];
   const last = items.length - 1;
   const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));
   const tagInput = useRef(null);
+  const moreButton = useRef(null);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -73,11 +74,12 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       else if (onUse && item && event.key === "Enter" && !(target && /^(BUTTON|A)$/.test(target.tagName))) onUse(item);
       else if (onKeep && item && event.key.toLowerCase() === "k") onKeep(item);
       else if (onMark && item && event.key.toLowerCase() === "s") onMark(item, { starred: !item.starred });
+      else if (onMore && event.key.toLowerCase() === "m") { event.preventDefault(); moreButton.current && moreButton.current.focus(); }
       else if (onMark && event.key.toLowerCase() === "t") { event.preventDefault(); tagInput.current && tagInput.current.focus(); }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [index, items.length, onClose, item, onMark, onUse, onKeep]);
+  }, [index, items.length, onClose, item, onMark, onUse, onKeep, onMore]);
 
   if (!item) return null;
   const copy = (text) => navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {});
@@ -90,7 +92,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       <img class="lbx-img" src=${item.fullSrc || item.src} alt=${item.prompt || ""} />
       <button class="btn tonal small lbx-nav next" aria-label="next image"
         disabled=${index === last} onClick=${() => go(1)}><${Chevron} dir=${1} /></button>
-      <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onUse ? "enter uses it · " : ""}esc closes</div>
+      <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onUse ? "enter uses it · " : ""}esc closes</div>
     </div>
     <aside class="lbx-panel" aria-label="image details">
       <div class="lbx-head">
@@ -109,6 +111,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
         <${TagEditor} key=${item.id} tags=${tagsOf(item)} suggestions=${knownTags} inputRef=${tagInput}
           onAdd=${(tag) => onMark(item, { add_tags: [tag] })}
           onRemove=${(tag) => onMark(item, { remove_tags: [tag] })} />`}
+        ${onMore && html`<${MoreCard} item=${item} onMore=${onMore} buttonRef=${moreButton} />`}
         <${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
         <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />
         <section class="lbx-block">
@@ -132,6 +135,27 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       </div>
     </aside>
   </div>`;
+}
+
+// Render more images from this one's prompt: the count, and the button that starts it.
+// `onMore(item, count)` returns a promise that settles when the render has.
+function MoreCard({ item, onMore, buttonRef }) {
+  const [count, setCount] = useState(8);
+  const [busy, setBusy] = useState(false);
+  const run = () => {
+    setBusy(true);
+    Promise.resolve(onMore(item, count)).finally(() => setBusy(false));
+  };
+  return html`<section class="lbx-block lbx-more">
+    <div class="lbx-label">more like this</div>
+    <div class="more-counts" role="group" aria-label="how many more">
+      ${[4, 8, 16].map((n) => html`<button type="button" key=${n} aria-pressed=${n === count}
+        class=${"btn small " + (n === count ? "filled" : "tonal")} onClick=${() => setCount(n)}>${n}</button>`)}
+    </div>
+    <p class="hint">same prompt, new seeds, rendered the way the last render was</p>
+    <button type="button" ref=${buttonRef} class="btn filled" disabled=${busy} onClick=${run}>
+      ${busy ? "rendering…" : `render ${count} more`}</button>
+  </section>`;
 }
 
 // A render's images by id, in the order given. Fetches their details when opened,

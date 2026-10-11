@@ -7,13 +7,14 @@ the gallery can show and cull them. Each image gets an id the page addresses.
 
 from __future__ import annotations
 
+import json
 import threading
 import uuid
 from datetime import datetime
 from pathlib import Path
 
 from comfy_batch import auto_map, find_source_images, load_workflow, param_fields, run_batch
-from workbench_core.jsonstore import read_list, write_list
+from workbench_core.jsonstore import read_list, write_atomic, write_list
 
 from .marks import apply_marks, marks_of
 
@@ -98,6 +99,25 @@ class GenerateStage:
         self._last_run: dict | None = None
         self._lock = threading.Lock()  # the render thread appends while requests read
         self._rendering = threading.Lock()  # held for the length of one queue()
+        self.recipe_path = self.renders_dir / "recipe.json"
+
+    @property
+    def recipe(self) -> dict | None:
+        """How the project was last rendered (workflow, size, overrides, sources).
+
+        Saved with every render so a later one that starts elsewhere -- "more like
+        this" from the gallery -- renders the same way without the Generate stage's
+        settings being in hand. None before the first render of a project.
+        """
+        try:
+            data = json.loads(self.recipe_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        return data if isinstance(data, dict) and data.get("workflow") else None
+
+    def save_recipe(self, recipe: dict) -> None:
+        self.renders_dir.mkdir(parents=True, exist_ok=True)
+        write_atomic(self.recipe_path, json.dumps(recipe, indent=2))
 
     @property
     def count(self) -> int:
