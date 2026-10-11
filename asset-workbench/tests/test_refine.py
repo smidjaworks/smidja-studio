@@ -151,3 +151,21 @@ def test_oversized_refine_inputs_are_refused_by_name(workbench, fields, message)
     status, data = post_json(workbench.base, "/prompts/refine", body)
 
     assert status == 400 and message in json.dumps(data)
+
+
+def test_a_pinned_seed_that_would_run_past_the_seed_range_is_refused(workbench):
+    _rendered(workbench)
+
+    status, data = post_json(workbench.base, "/generate/prompts", {"indices": list(range(8)), "count": 16, "seed": 2**31 - 100})
+
+    assert status == 400 and "seed is too high for 128 images" in json.dumps(data)
+
+
+def test_a_pinned_seed_that_fits_gives_every_image_a_seed_inside_the_range(workbench):
+    _rendered(workbench)
+
+    status, data = post_json(workbench.base, "/generate/prompts", {"indices": list(range(8)), "count": 16, "seed": 2**31 - 128})
+
+    assert status == 200, data
+    made = [i for i in data["images"] if i["id"] in data["run_image_ids"]]
+    assert len(made) == 128 and max(i["seed"] for i in made) == 2**31 - 1

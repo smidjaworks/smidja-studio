@@ -444,7 +444,7 @@ class PromptsBody(BaseModel):
     # refine round can try a proposal without rewriting the row. `seed` pins the first seed,
     # so a change between rounds comes from the words and not the dice.
     text: str | None = Field(None, max_length=4000)
-    seed: int | None = Field(None, ge=0, lt=2**31 - 64)
+    seed: int | None = Field(None, ge=0, lt=2**31)
 
 
 @router.post("/generate/prompts")
@@ -470,7 +470,11 @@ def render_prompts(
             raise ValueError(f"prompt {index + 1} is not in the list")
     if body.text is not None and (len(wanted) != 1 or not body.text.strip()):
         raise ValueError("text replaces the words of exactly one prompt")
-    base = body.seed if body.seed is not None else secrets.randbelow(2**31 - len(wanted) * body.count)
+    spread = len(wanted) * body.count
+    if body.seed is not None and body.seed + spread > 2**31:
+        # Each image takes the next seed, so the last one must still fit a seed's range.
+        raise ValueError(f"seed is too high for {spread} images; the highest is {2**31 - spread}")
+    base = body.seed if body.seed is not None else secrets.randbelow(2**31 - spread)
     items = [
         {"prompt_index": index, "image_index": _MORE_IMAGE_INDEX + k,
          "seed": base + at * body.count + k,
