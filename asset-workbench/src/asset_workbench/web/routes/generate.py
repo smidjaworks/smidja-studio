@@ -267,12 +267,6 @@ def queue(
 
     client = comfy.client()
     prompt_overrides = studio.generate.use_sources(client, workflow_path, body.sources, len(prompts))
-    # "More like this" later renders the way this run did.
-    studio.generate.save_recipe(
-        {"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
-         "overrides": body.overrides, "sources": body.sources,
-         "images_per_prompt": body.images_per_prompt}
-    )
     per = body.images_per_prompt
     job = board.job(watch, "rendering", total=len(prompts) * per)
     job.phase("rendering")
@@ -302,6 +296,10 @@ def queue(
             node_map_overrides=body.node_map,
             overrides=body.overrides,
             prompt_overrides=prompt_overrides,
+            # "More like this" later renders the way this run did.
+            recipe={"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
+                    "overrides": body.overrides, "sources": body.sources,
+                    "images_per_prompt": body.images_per_prompt},
             on_progress=lambda done, total: job.counts(done, total),
             on_event=on_event,
             should_stop=job.should_stop,
@@ -339,12 +337,6 @@ def _render_items(
     prompt_overrides = studio.generate.use_sources(
         client, workflow_path, sources, max(i["prompt_index"] for i in items) + 1, exact=False
     )
-    # Merged into what is saved, so a partial render keeps the settings it did not
-    # touch (images per prompt, which only a full render states).
-    studio.generate.save_recipe(
-        {**(studio.generate.recipe or {}), "workflow": workflow, "size": size,
-         "node_map": node_map, "overrides": overrides, "sources": sources}
-    )
     job = board.job(watch, "rendering", total=len(items))
     job.phase("rendering")
     job.set_items(
@@ -364,6 +356,8 @@ def _render_items(
             node_map_overrides=node_map,
             overrides=overrides,
             prompt_overrides=prompt_overrides,
+            recipe={"workflow": workflow, "size": size, "node_map": node_map,
+                    "overrides": overrides, "sources": sources},
             on_progress=lambda done, total: job.counts(done, total),
             on_event=_track(job),
             should_stop=job.should_stop,

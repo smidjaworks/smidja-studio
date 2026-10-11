@@ -76,3 +76,25 @@ def test_a_damaged_recipe_reads_as_no_recipe(tmp_path):
     stage.renders_dir.mkdir()
     stage.recipe_path.write_text("{not json", encoding="utf-8")
     assert stage.recipe is None
+
+
+def test_a_render_refused_as_busy_leaves_the_running_renders_recipe_alone(tmp_path):
+    import pytest
+
+    from asset_workbench.generate_stage import Busy
+
+    stage = GenerateStage(tmp_path)
+    stage.save_recipe({"workflow": "running.json", "size": "512x512"})
+    stage._rendering.acquire()  # a render holds the project
+    try:
+        with pytest.raises(Busy):
+            stage.queue(None, workflow_path=None, prompts=[], size=None, seed=0, seed_strategy="increment",
+                        seed_scope="image", images_per_prompt=1, node_map_overrides=None,
+                        recipe={"workflow": "refused.json"})
+        with pytest.raises(Busy):
+            stage.retry(None, workflow_path=None, items=[], size=None, node_map_overrides=None,
+                        recipe={"workflow": "refused.json"})
+    finally:
+        stage._rendering.release()
+
+    assert stage.recipe == {"workflow": "running.json", "size": "512x512"}
