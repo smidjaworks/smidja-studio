@@ -43,6 +43,82 @@ def clean_image(value) -> dict | None:
     }
 
 
+# Caps on what a prompt's refine history may hold, so a hand-edited file cannot bloat the project.
+MAX_ROUNDS = 30
+MAX_KEEP = 20
+MAX_LINES = 20
+MAX_IDS = 16
+MAX_TEXT = 4000
+
+
+def _text(value) -> str | None:
+    return value[:MAX_TEXT] if isinstance(value, str) else None
+
+
+def _items(value) -> list[dict]:
+    """``[{label, text}]``, the lines a vision model saw; anything else in the list is dropped."""
+    if not isinstance(value, list):
+        return []
+    found = [
+        {"label": _text(i["label"]), "text": _text(i["text"])}
+        for i in value
+        if isinstance(i, dict) and isinstance(i.get("label"), str) and isinstance(i.get("text"), str)
+    ]
+    return found[:MAX_LINES]
+
+
+def _round(value) -> dict | None:
+    if not isinstance(value, dict) or _text(value.get("prompt")) is None or _text(value.get("proposal")) is None:
+        return None
+    seen = value.get("seen") if isinstance(value.get("seen"), list) else []
+    lines = value.get("lines") if isinstance(value.get("lines"), list) else []
+    return {
+        "prompt": _text(value["prompt"]),
+        "proposal": _text(value["proposal"]),
+        "reason": _text(value.get("reason")) or "",
+        "note": _text(value.get("note")) or "",
+        "unchanged": value.get("unchanged") is True,
+        "ids": [i for i in value.get("ids", []) if isinstance(i, str)][:MAX_IDS]
+        if isinstance(value.get("ids"), list) else [],
+        "seen": [_items(group) for group in seen[:MAX_IDS]],
+        "lines": [
+            {"label": _text(x["label"]), "verdict": "differs" if x.get("verdict") == "differs" else "matches"}
+            for x in lines[:MAX_LINES]
+            if isinstance(x, dict) and isinstance(x.get("label"), str)
+        ],
+    }
+
+
+def clean_refine(value) -> dict | None:
+    """What a prompt's refine panel keeps (see ``state/refine.js``), or None if it is not usable.
+
+    Known fields only and the right types, like ``clean_image``; the picture to match
+    must be a copy in the project's ``references/`` folder, so a hand-edited value
+    cannot name another file.
+    """
+    if not isinstance(value, dict):
+        return None
+    picture = value.get("picture")
+    if isinstance(picture, dict) and isinstance(picture.get("file"), str) \
+            and picture["file"].startswith("references/") and ".." not in picture["file"]:
+        picture = {"file": picture["file"], "name": _text(picture.get("name")) or picture["file"]}
+    else:
+        picture = None
+    per, seed = value.get("per"), value.get("seed")
+    rounds = [r for r in (_round(x) for x in (value.get("rounds") or [])[:MAX_ROUNDS]) if r]
+    return {
+        "target": _text(value.get("target")) or "",
+        "keep": [k[:MAX_TEXT] for k in value.get("keep", []) if isinstance(k, str)][:MAX_KEEP]
+        if isinstance(value.get("keep"), list) else [],
+        "per": per if isinstance(per, int) and not isinstance(per, bool) and 1 <= per <= 4 else 2,
+        "same_seed": value.get("same_seed") is not False,
+        "seed": seed if isinstance(seed, int) and not isinstance(seed, bool) and 0 <= seed < 2**31 else None,
+        "picture": picture,
+        "picture_items": _items(value.get("picture_items")),
+        "rounds": rounds,
+    }
+
+
 class PromptsStage:
     """One project's prompts: generated, edited, saved."""
 
@@ -83,6 +159,9 @@ class PromptsStage:
         # Only written when set, so a batch the writer made reads exactly as before.
         if item.get("yours") is True:
             cleaned["yours"] = True
+        refine = clean_refine(item.get("refine"))
+        if refine and (refine["rounds"] or refine["target"] or refine["picture"]):
+            cleaned["refine"] = refine
         return cleaned
 
     @property

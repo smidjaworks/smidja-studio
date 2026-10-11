@@ -31,8 +31,9 @@ let rewriteSeq = 0;
 
 // The page's fields for a prompt, without the editing and culling it adds. Tags are
 // left out too: they belong to the prompt library, not to prompts.json.
-// `yours` marks a prompt written by hand, and is saved with it.
-const plain = ({ label, prompt, axes, yours }) => ({ label, prompt, axes, yours });
+// `yours` marks a prompt written by hand, and is saved with it. `refine` is what its refine panel
+// kept (settings and rounds), which travels with the prompt.
+const plain = ({ label, prompt, axes, yours, refine }) => ({ label, prompt, axes, yours, refine });
 const tagsOf = (row) => row.tags || [];
 
 export function PromptsStage({ onChanged, onContinue, onGallery }) {
@@ -171,10 +172,17 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
     });
   };
   // A prompt chosen in the refine panel goes in as a rewrite does, so "keep old" brings the old one back.
-  const useRefined = (index, text) =>
-    setRows((rs) => rs.map((r, i) => (i === index && r.prompt !== text
-      ? { ...r, prompt: text, fresh: true, rewritten: true, old: { ...plain(r), tags: r.tags } }
-      : r)));
+  const useRefined = (index, text, refine) =>
+    setRows((rs) => rs.map((r, i) => (i !== index ? r
+      : r.prompt === text ? { ...r, refine }
+      : { ...r, prompt: text, refine, fresh: true, rewritten: true, old: { ...plain(r), tags: r.tags } })));
+  // The panel's history goes onto its row and to the server with the other edits; it is written
+  // to prompts.json by "save prompts.json", like every other change to a row.
+  const saveRefine = (index, refine) => {
+    const next = rows.map((r, i) => (i === index ? { ...r, refine } : r));
+    setRows(next);
+    api.prompts.edit(next.filter((r) => !r.culled).map(plain), reference).catch((e) => showBanner(e, true));
+  };
   const keepOld = (index) =>
     setRows((rs) => rs.map((r, i) => (i === index ? { ...r.old } : r)));
   const undoReplace = () => {
@@ -446,6 +454,8 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
                     ${row.yours && html`<span class="yourtag">yours</span>`}
                     ${row.yours && html`<button class="btn text small" disabled=${writing}
                       onClick=${() => variationsOf(i)}>write variations of this one</button>`}
+                    ${row.refine && row.refine.rounds.length > 0 && html`<button class="btn text small"
+                      title="open the refine panel for this prompt" onClick=${() => setRefineAt(i)}>refined · ${row.refine.rounds.length} round${row.refine.rounds.length === 1 ? "" : "s"}</button>`}
                     ${row.rewriting && html`<span class="hint">rewriting…</span>`}
                     ${row.fresh && !row.rewriting && html`<span class="newtag">${row.rewritten ? "rewritten" : "new"}</span>`}
                     ${row.rewritten && row.old && html`<button class="btn text small"
@@ -520,7 +530,8 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
         onClose=${() => setLibraryOpen(false)} />`}
 
       ${refineAt !== null && rows[refineAt] && html`<${RefinePanel} row=${rows[refineAt]} slot=${rr.states[refineAt].slot}
-        rules=${rules} apply=${apply} onUse=${(text) => useRefined(refineAt, text)} onClose=${() => setRefineAt(null)} />`}
+        rules=${rules} apply=${apply} onUse=${(text, refine) => useRefined(refineAt, text, refine)}
+        onSave=${(refine) => saveRefine(refineAt, refine)} onClose=${() => setRefineAt(null)} />`}
 
       ${describeOpen && html`<${DescribeDialog} initial=${describeOpen === "again" ? reference : null}
         onInsert=${insertDescribed} onClose=${() => setDescribeOpen(null)} />`}

@@ -1465,3 +1465,32 @@ def test_auto_run_goes_round_again_and_stops_when_the_writer_has_nothing_new(wor
     expect(panel.get_by_role("group", name="rounds").get_by_role("button")).to_have_count(2, timeout=20000)
     expect(panel.get_by_role("button", name="accept and run round 3")).to_be_enabled()
     assert page.problems == []
+
+
+def test_a_closed_refine_panel_reopens_on_its_rounds_and_they_are_saved_with_the_prompt(workbench, page):
+    import json
+
+    panel = open_refine(workbench, page)
+    panel.get_by_role("button", name="start round 1").click()
+    expect(panel.get_by_label("round 1")).to_contain_text("a fox girl with orange hair", timeout=15000)
+
+    panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    expect(panel).to_have_count(0)
+    page.get_by_role("button", name="refined · 1 round").click()
+    reopened = page.get_by_role("dialog", name="refine a prompt")
+    expect(reopened.get_by_label("what you want")).to_have_value("a deer with a forest-green cloak")
+    expect(reopened.get_by_label("round 1")).to_contain_text("a fox girl with orange hair")
+    expect(reopened.get_by_role("button", name="accept and run round 2")).to_be_enabled()
+    reopened.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+
+    # The history goes into prompts.json with the prompt, and is there after a reload.
+    page.get_by_role("button", name="save prompts.json").click()
+    on_disk = workbench.project / "prompts.json"
+    eventually(lambda: "refine" in json.loads(on_disk.read_text(encoding="utf-8"))["prompts"][0])
+    saved = json.loads(on_disk.read_text(encoding="utf-8"))
+    assert saved["prompts"][0]["refine"]["rounds"][0]["proposal"] == "a sprite variation 1, forest-green cloak"
+    assert "refine" not in saved["prompts"][1]
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.get_by_role("button", name="refined · 1 round").click()
+    expect(page.get_by_role("dialog", name="refine a prompt").get_by_label("what you want")).to_have_value("a deer with a forest-green cloak")
+    assert page.problems == []
