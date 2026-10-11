@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { MAX_AUTO, differing, useRefine } from "../state/refine.js";
+import { clock, stripDetail } from "../state/progress.js";
 import { IconCheck, IconX } from "../ui/icons.js";
 import { PicturePicker } from "../shared/picturepicker.js";
 import * as api from "../lib/api.js";
@@ -36,6 +37,13 @@ export function wordDiff(before, proposal) {
   }
   return out;
 }
+
+// Which image of how many, the sampler's step and the time so far, so a render of minutes does not look stuck.
+const progressOf = (job) => {
+  if (!job || !job.running) return "";
+  const { detail } = stripDetail(job, 0);
+  return [detail, job.elapsed_ms ? clock(job.elapsed_ms) : ""].filter(Boolean).map((x) => " · " + x).join("");
+};
 
 const verdictOf = (lines, label) => {
   const found = lines.find((l) => l.label.toLowerCase() === label.toLowerCase());
@@ -188,7 +196,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
           ${busy && html`<div class="rf-steps" role="status">
             ${STEPS.map(([id, text]) => html`<div key=${id} class=${"rf-step" + (step === id ? " now" : STEPS.findIndex(([s]) => s === step) > STEPS.findIndex(([s]) => s === id) ? " done" : "")}>
               <span class="rf-bar"></span><span>${text}</span>
-              ${step === id && html`<span class="hint">${waiting && id === "render" ? "waiting for the render queue" : job && job.phase ? job.phase : STEP_TEXT[id] + "…"}</span>`}
+              ${step === id && html`<span class="hint">${waiting && id === "render" ? "waiting for the render queue" : job && job.phase ? job.phase : STEP_TEXT[id] + "…"}${progressOf(job)}</span>`}
             </div>`)}
           </div>`}
 
