@@ -1579,3 +1579,20 @@ def test_refining_a_row_below_a_culled_one_stays_on_that_row(workbench, page):
     expect(panel).to_contain_text("Refine “V3”")
     assert page.problems == []
 
+
+
+def test_the_gallery_key_hints_stay_in_view_however_many_images_there_are(workbench, page):
+    rendered(workbench)
+    for _ in range(3):
+        post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    page.set_viewport_size({"width": 1000, "height": 500})
+    page.goto(f"{workbench.base}/?stage=gallery")
+    hints = page.get_by_label("keyboard shortcuts")
+    expect(hints).to_be_visible()
+
+    def in_view():
+        box = hints.bounding_box()
+        return box is not None and box["y"] + box["height"] <= 500 + 1
+
+    eventually(in_view)
+    assert page.locator(".gallery-grid .gallery-tile").count() > 20
