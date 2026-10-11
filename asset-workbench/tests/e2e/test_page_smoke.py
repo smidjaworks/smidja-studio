@@ -1644,3 +1644,76 @@ def test_the_page_does_not_move_on_by_itself_once_it_has_opened(workbench, page)
     post_json(workbench.base, "/prompts/save", {})
     page.wait_for_timeout(800)
     expect(current_step(page)).to_have_text("prompts")
+
+
+# ---- renders waiting in line survive a reload -------------------------------
+
+
+def _hold_the_second_image(workbench):
+    import threading
+
+    from conftest import FakeComfyClient
+
+    release, reached = threading.Event(), threading.Event()
+
+    def hold(n):
+        if n == 2:
+            reached.set()
+            release.wait(20)
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=hold)
+    return release, reached
+
+
+def test_a_render_that_has_to_wait_is_filed_in_the_project_until_it_starts(workbench, page):
+    rendered(workbench)
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    release, reached = _hold_the_second_image(workbench)
+
+    page.goto(f"{workbench.base}/?stage=generate")
+    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    assert reached.wait(10)
+    # The first render has the line; this one waits behind it, and is kept in the project.
+    page.get_by_role("button", name="queue ").click()
+    eventually(lambda: len(get_json(workbench.base, "/generate/waiting")["waiting"]) == 1)
+    kept = get_json(workbench.base, "/generate/waiting")["waiting"][0]
+    assert kept["kind"] == "queue" and kept["body"]["workflow"] == "global:flux.json"
+
+    # Its turn comes, it starts, and it is no longer something that could be lost.
+    release.set()
+    eventually(lambda: get_json(workbench.base, "/generate/waiting")["waiting"] == [], seconds=20)
+    assert page.problems == []
+
+
+def test_renders_left_waiting_by_a_closed_page_are_offered_and_can_be_resumed(workbench, page):
+    rendered(workbench)
+    before = len(get_json(workbench.base, "/generate/images.json")["images"])
+    post_json(workbench.base, "/generate/waiting",
+              {"id": "gone-1", "kind": "queue", "body": {"workflow": "flux.json"}, "label": "rendering"})
+
+    page.goto(f"{workbench.base}/?stage=gallery")
+    note = page.locator(".waiting-note")
+    expect(note).to_contain_text("1 render was waiting when this page closed")
+    note.get_by_role("button", name="resume").click()
+
+    expect(note).to_have_count(0)
+    eventually(lambda: len(get_json(workbench.base, "/generate/images.json")["images"]) == before + 8, seconds=20)
+    assert get_json(workbench.base, "/generate/waiting")["waiting"] == []
+    assert page.problems == []
+
+
+def test_discarding_the_renders_left_waiting_forgets_them_without_rendering(workbench, page):
+    rendered(workbench)
+    before = len(get_json(workbench.base, "/generate/images.json")["images"])
+    for n in (1, 2):
+        post_json(workbench.base, "/generate/waiting",
+                  {"id": f"gone-{n}", "kind": "queue", "body": {"workflow": "flux.json"}})
+
+    page.goto(f"{workbench.base}/?stage=gallery")
+    expect(page.locator(".waiting-note")).to_contain_text("2 renders were waiting")
+    page.locator(".waiting-note").get_by_role("button", name="discard").click()
+
+    expect(page.locator(".waiting-note")).to_have_count(0)
+    eventually(lambda: get_json(workbench.base, "/generate/waiting")["waiting"] == [])
+    assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before
+    assert page.problems == []

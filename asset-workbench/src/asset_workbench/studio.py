@@ -25,6 +25,7 @@ from .events import EventLog
 from .generate_stage import GenerateStage
 from .prompts_stage import PromptsStage
 from .review_stage import ReviewStage
+from .waiting import WaitingRenders
 
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
@@ -52,6 +53,7 @@ class Studio:
         self.generate = GenerateStage(self.folder)
         self.review = ReviewStage()
         self.events = EventLog(self.folder)
+        self.waiting = WaitingRenders(self.folder)
         self.active_set: str | None = None
         self._benches: dict[str, object] = {}
         self._bench_lock = threading.RLock()

@@ -10,6 +10,7 @@ import { html } from "./lib/html.js";
 import { useTheme } from "./lib/hooks.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
 import { ProgressProvider, useLiveJob, useViewer } from "./state/progress.js";
+import { useWaitingRenders } from "./state/waiting.js";
 import { Switch } from "./ui/components.js";
 import { IconCheck, IconClock, IconGear, IconLibrary, IconPlus, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
@@ -231,6 +232,13 @@ function App() {
   useViewer((name) => setStage(activeId, name));
   const activePipeline = activeId ? pipelineById[activeId] ?? null : null;
   const [checkedById, setCheckedById] = useState({}); // projects whose saved pipeline has been looked up
+  // Renders that were waiting behind another when the page last went away. A resumed one that
+  // ends changes what the open stage shows, so the stage is built again from what is saved.
+  const [renewed, setRenewed] = useState(0);
+  const waiting = useWaitingRenders(studio && activeId ? activeId : null, {
+    onSettled: () => { bump(); setRenewed((n) => n + 1); },
+    onFailed: (error) => showBanner(error, true),
+  });
 
   // Each project remembers its chosen preset in its own folder (pipeline.json),
   // so the choice outlives the session; sessionStorage only covers an older
@@ -449,6 +457,16 @@ function App() {
       html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
         onStep=${(name) => setStage(activeId, name)} />`}
 
+      ${!libraryOpen && !showDraft && showProject && waiting.left.length > 0 &&
+      html`<div class="waiting-note" role="status">
+        <span><b>${waiting.left.length} ${waiting.left.length === 1 ? "render was" : "renders were"}</b> waiting
+          when this page closed.</span>
+        <span class="grow"></span>
+        <button class="btn tonal small" title="run them now, in the order they were asked for"
+          onClick=${waiting.resume}>resume</button>
+        <button class="btn text small" title="forget them" onClick=${waiting.discard}>discard</button>
+      </div>`}
+
       <main>
         <div class="work-main">
         ${libraryOpen
@@ -459,7 +477,7 @@ function App() {
                 onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />
             </div>`
           : showProject
-          ? html`<div class="project">
+          ? html`<div class="project" key=${renewed}>
               ${stage === null
                 ? html`<div class="empty">loading…</div>`
                 : BUILD_NAMES.includes(stage)

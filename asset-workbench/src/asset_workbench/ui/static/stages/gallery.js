@@ -102,7 +102,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   // More images from one image's prompt. The strip shows the render running; when it
   // is done the list is read again so the new tiles are there under the old ones.
   const moreLike = (img, count) =>
-    track("rendering", (id) => api.generate.more({ image_id: img.id, count }, id), { stage: "gallery", exclusive: "render" })
+    track("rendering", (id) => api.generate.more({ image_id: img.id, count }, id),
+      { stage: "gallery", exclusive: "render", again: { kind: "more", body: { image_id: img.id, count } } })
       .then((result) => {
         const made = (result.run_image_ids || []).length;
         showBanner(made === count

@@ -155,6 +155,35 @@ def set_pipeline_choice(
     return {"pipeline": studio.pipeline}
 
 
+class WaitingBody(BaseModel):
+    id: str
+    kind: str
+    body: dict
+    label: str = ""
+
+
+@router.get("/generate/waiting")
+def waiting_renders(studio: Studio = Depends(get_studio)) -> dict:
+    """The renders that were queued behind another and had not started, kept across a reload."""
+    return {"waiting": studio.waiting.list()}
+
+
+@router.post("/generate/waiting")
+def keep_waiting(body: WaitingBody, studio: Studio = Depends(get_studio)) -> dict:
+    studio.waiting.add(body.id, body.kind, body.body, body.label)
+    return {"waiting": studio.waiting.list()}
+
+
+@router.delete("/generate/waiting")
+def drop_waiting(id: str | None = None, studio: Studio = Depends(get_studio)) -> dict:
+    """One render that started or was cancelled, or with no id the whole list."""
+    if id is None:
+        studio.waiting.clear()
+    else:
+        studio.waiting.remove(id)
+    return {"waiting": studio.waiting.list()}
+
+
 @router.get("/generate/params")
 def params(
     workflow: str,
