@@ -150,6 +150,8 @@ export function useRefine({ slot, rules, apply, initial = null }) {
 
   // Ask the writer again for the round on screen, with the keep list as it is now.
   const improveAgain = async ({ target, keep }, round) => {
+    // An earlier stop must not make a real failure here look like another stop.
+    stopped.current = false;
     setStep("improve");
     setFailure(null);
     try {
