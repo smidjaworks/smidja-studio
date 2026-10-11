@@ -54,8 +54,8 @@ examples
     parser.add_argument(
         "--stage",
         choices=START_STAGES,
-        default="pipeline",
-        help="which page to open on (default: pipeline, the chain's first choice)",
+        default=None,
+        help="which page to open on (default: the first step the project has not finished)",
     )
     parser.add_argument(
         "--port", type=int, metavar="N", default=0, help="port to serve on (default: a free one)"

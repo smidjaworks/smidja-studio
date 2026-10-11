@@ -89,7 +89,18 @@ function seenNow(events) {
 }
 
 const ASKED = new URLSearchParams(location.search);
-const DEFAULT_STAGE = STEP_NAMES.includes(ASKED.get("stage")) ? ASKED.get("stage") : "pipeline";
+// A stage named in the address (--stage) is where every project opens; without one, a project
+// resumes on its first unfinished step (see resumeStage).
+const ASKED_STAGE = STEP_NAMES.includes(ASKED.get("stage")) ? ASKED.get("stage") : null;
+
+// Where a project that was set up before should open: the first step it has not finished.
+export function resumeStage({ studio, pipeline, buildOnly }) {
+  const stages = studio ? studio.stages : {};
+  if (buildOnly) return "pick";
+  if ((stages.generate?.count || 0) > 0) return "gallery";
+  if (pipeline && (stages.prompts?.count || 0) > 0) return "generate";
+  return pipeline ? "prompts" : "pipeline";
+}
 
 function folderName(path) {
   return String(path).split(/[\\/]/).filter(Boolean).pop() || String(path);
@@ -213,11 +224,13 @@ function App() {
   // folder of frames) opens on pick, not on the make steps it has no use for.
   const buildSets = studio?.build?.sets?.length || 0;
   const buildOnly = buildSets > 0 && !((studio?.stages?.prompts?.count || 0) > 0);
-  const stage = stageById[activeId] ?? (buildOnly && !STEP_NAMES.includes(ASKED.get("stage")) ? "pick" : DEFAULT_STAGE);
+  // Null until the project's pipeline is known and the resume effect below has picked its step.
+  const stage = stageById[activeId] ?? null;
   const setStage = (id, name) => setStageById((m) => ({ ...m, [id]: name }));
   // The status strip's "view" takes you back to the stage that owns the job.
   useViewer((name) => setStage(activeId, name));
   const activePipeline = activeId ? pipelineById[activeId] ?? null : null;
+  const [checkedById, setCheckedById] = useState({}); // projects whose saved pipeline has been looked up
 
   // Each project remembers its chosen preset in its own folder (pipeline.json),
   // so the choice outlives the session; sessionStorage only covers an older
@@ -225,6 +238,7 @@ function App() {
   useEffect(() => {
     if (!studio || !activeId || pipelineById[activeId] != null) return;
     const id = activeId;
+    const checked = () => setCheckedById((m) => (m[id] ? m : { ...m, [id]: true }));
     api.generate.pipeline().then(({ pipeline }) => {
       let saved = pipeline;
       try {
@@ -233,8 +247,18 @@ function App() {
         /* storage can be blocked; the saved file is still honoured */
       }
       if (saved) setPipelineById((m) => (m[id] != null ? m : { ...m, [id]: saved }));
-    }).catch(() => {});
+      checked();
+    }).catch(checked);
   }, [studio, activeId]);
+
+  // A project opens on its first unfinished step, decided once its saved pipeline is known and then
+  // left alone, so writing prompts or rendering never moves the user. A stage asked for in the
+  // address wins, and so does any step the person has already moved to.
+  const resumeReady = !!studio && !!activeId && (activePipeline != null || !!checkedById[activeId]);
+  useEffect(() => {
+    if (!resumeReady || stageById[activeId] != null) return;
+    setStage(activeId, ASKED_STAGE || resumeStage({ studio, pipeline: activePipeline, buildOnly }));
+  }, [resumeReady, activeId]);
 
   const setPipeline = (ref) => {
     setPipelineById((m) => ({ ...m, [activeId]: ref }));
@@ -247,14 +271,14 @@ function App() {
     setHasFolder(true);
     setHasDraft(false);
     setDraftActive(false);
-    setStage(id, name);
+    if (name) setStage(id, name);
     refreshProjects();
   }
 
   function openEntry(id) {
     api.projects
       .open(id)
-      .then((data) => landOn(data, id, stageById[id] ?? DEFAULT_STAGE))
+      .then((data) => landOn(data, id, stageById[id]))
       .catch((e) => showBanner(e, true));
   }
 
@@ -431,12 +455,14 @@ function App() {
           ? html`<${LibraryView} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`
           : showDraft
           ? html`<div class="project">
-              <${OpenStage} intent=${draftIntent} onOpened=${(data, id) => landOn(data, id, "pipeline")}
+              <${OpenStage} intent=${draftIntent} onOpened=${(data, id) => landOn(data, id, null)}
                 onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />
             </div>`
           : showProject
           ? html`<div class="project">
-              ${BUILD_NAMES.includes(stage)
+              ${stage === null
+                ? html`<div class="empty">loading…</div>`
+                : BUILD_NAMES.includes(stage)
                 ? html`<${BuildStage} name=${stage} version=${version} onSaved=${bump}
                     onContinue=${() => {
                       const next = BUILD_NAMES[BUILD_NAMES.indexOf(stage) + 1];
