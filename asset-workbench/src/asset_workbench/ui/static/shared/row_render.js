@@ -54,14 +54,14 @@ export function useRowRender({ rows, apply, onChanged }) {
     return apply()
       // A render belongs to the generate stage, which draws its progress in full. Filed under
       // "prompts" it would be taken for the prompt writer's job and hide the list while it ran.
-      .then(() => track("rendering", (id) => api.generate.prompts({ indices: slots, count: per }, id), { stage: "generate" }))
+      .then(() => track("rendering", (id) => api.generate.prompts({ indices: slots, count: per }, id), { stage: "generate", exclusive: "render" }))
       .then((result) => {
         const made = (result.run_image_ids || []).length;
         const wanted = slots.length * per;
         showBanner(made === wanted ? `rendered ${made} image${made === 1 ? "" : "s"}` : `rendered ${made} of ${wanted} images`);
         onChanged && onChanged();
       })
-      .catch((e) => showBanner(e, true))
+      .catch((e) => e.cancelled || showBanner(e, true))
       .then(() => load())
       .finally(() => setRendering(false));
   };

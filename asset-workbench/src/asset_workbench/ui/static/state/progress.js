@@ -42,6 +42,8 @@ export function ProgressProvider({ children }) {
   // while a render runs must not take the render's panel, poll or result away.
   const [jobs, setJobs] = useState([]);
   const live = useRef(new Set()); // ids still being followed; a dismissed one drops out
+  const lanes = useRef({}); // exclusive key -> { tail, count } of the jobs in line
+  const waiting = useRef(new Map()); // id of a queued job -> how to take it off the line
   const visible = useRef(null); // the stage on screen that renders its own job panel
   const viewer = useRef(null); // how the strip's "view" gets back to a stage
   const [, tick] = useState(0);
@@ -51,30 +53,40 @@ export function ProgressProvider({ children }) {
 
   // opts.stage: which stage shows this job in full. opts.outcome(result): a
   // sentence when the finished job has something to flag, else nothing.
+  // opts.exclusive: a key; jobs sharing it run one at a time, in the order they
+  // were asked for, and one asked for while another runs waits as "queued". Its
+  // `run` is not called until its turn, so whatever it reads is read then.
   const track = useCallback((label, run, opts = {}) => {
     const id = newId();
     live.current.add(id);
+    const lane = opts.exclusive
+      ? (lanes.current[opts.exclusive] ||= { tail: Promise.resolve(), count: 0 })
+      : null;
+    const queued = !!lane && lane.count > 0;
     setJobs((all) => [...all, {
-      id, label, stage: opts.stage || null, running: true, cancelling: false,
+      id, label, stage: opts.stage || null, running: true, queued, cancelling: false,
       phase: null, done: 0, total: null, items: [], elapsed_ms: 0, problem: null,
     }]);
 
+    let timer = null;
     let misses = 0;
     const flag = (stalled) =>
       change(id, (j) => (j.stalled !== stalled ? { ...j, stalled } : j));
-    const timer = setInterval(() => {
-      api
-        .progress(id)
-        .then((data) => {
-          misses = 0;
-          if (!live.current.has(id) || !data.label) return;
-          change(id, (j) => ({ ...j, phase: data.phase, done: data.done, total: data.total,
-            items: data.items, elapsed_ms: data.elapsed_ms, stalled: false }));
-        })
-        // One dropped poll is noise; a run of them means the server is gone and
-        // the bar is frozen, which the title should say rather than imply progress.
-        .catch(() => { if (++misses >= STALL_AFTER) flag(true); });
-    }, POLL_MS);
+    const poll = () => {
+      timer = setInterval(() => {
+        api
+          .progress(id)
+          .then((data) => {
+            misses = 0;
+            if (!live.current.has(id) || !data.label) return;
+            change(id, (j) => ({ ...j, phase: data.phase, done: data.done, total: data.total,
+              items: data.items, elapsed_ms: data.elapsed_ms, stalled: false }));
+          })
+          // One dropped poll is noise; a run of them means the server is gone and
+          // the bar is frozen, which the title should say rather than imply progress.
+          .catch(() => { if (++misses >= STALL_AFTER) flag(true); });
+      }, POLL_MS);
+    };
 
     const forget = () => {
       live.current.delete(id);
@@ -95,26 +107,59 @@ export function ProgressProvider({ children }) {
       }
     };
 
-    let promise;
-    try {
-      promise = Promise.resolve(run(id));
-    } catch (error) {
-      settle();
-      throw error;
-    }
-    promise.then(settle, () => settle());
-    return promise;
+    // Starts the request; the returned promise is the request's own.
+    const start = () => {
+      change(id, (j) => (j.queued ? { ...j, queued: false } : j));
+      poll();
+      let promise;
+      try {
+        promise = Promise.resolve(run(id));
+      } catch (error) {
+        settle();
+        throw error;
+      }
+      promise.then(settle, () => settle());
+      return promise;
+    };
+
+    if (!lane) return start();
+
+    const prev = lane.tail;
+    lane.count += 1;
+    let cancelled = false;
+    const result = new Promise((resolve, reject) => {
+      // A queued job taken off the line before its turn never calls `run`.
+      waiting.current.set(id, () => {
+        cancelled = true;
+        waiting.current.delete(id);
+        forget();
+        reject(Object.assign(new Error("cancelled"), { cancelled: true }));
+      });
+      prev.then(() => {
+        if (cancelled) return;
+        waiting.current.delete(id);
+        try { start().then(resolve, reject); } catch (error) { reject(error); }
+      });
+    });
+    // The next job waits for this one's turn to be over, and for everything before it.
+    lane.tail = Promise.all([prev, result.then(() => {}, () => {})]).then(() => { lane.count -= 1; });
+    return result;
   }, []);
 
   const latest = useRef([]);
   latest.current = jobs;
-  // The job a control belongs to; with no id, the newest one still running.
+  // The job a control belongs to; with no id, the newest one running (not waiting).
   const cancel = useCallback((id) => {
     const all = latest.current;
     const current = id
       ? all.find((j) => j.id === id)
-      : [...all].reverse().find((j) => j.running);
+      : [...all].reverse().find((j) => j.running && !j.queued);
     if (!current || !current.running) return;
+    if (current.queued) {
+      const drop = waiting.current.get(current.id);
+      if (drop) drop();
+      return;
+    }
     api.cancelJob(current.id).catch(() => {});
     change(current.id, (j) => ({ ...j, cancelling: true }));
   }, []);
@@ -147,6 +192,7 @@ export function ProgressProvider({ children }) {
       ${strips.length > 0 && html`<div class="jstrips">
         ${strips.map((j) => html`<${Strip} key=${j.id} job=${j}
           onView=${j.stage && viewer.current ? () => viewer.current(j.stage) : null}
+          onCancel=${() => cancel(j.id)}
           onDismiss=${() => dismiss(j.id)} />`)}
       </div>`}
     <//>
@@ -179,7 +225,7 @@ export function stripDetail(job, idleMs) {
   return { detail, slow, percent, known };
 }
 
-function Strip({ job, onView, onDismiss }) {
+function Strip({ job, onView, onCancel, onDismiss }) {
   const moved = useRef({ done: job.done, at: Date.now() });
   if (moved.current.done !== job.done) moved.current = { done: job.done, at: Date.now() };
   const { detail, slow, percent, known } = stripDetail(job, Date.now() - moved.current.at);
@@ -192,9 +238,10 @@ function Strip({ job, onView, onDismiss }) {
     <div class="jstrip-row">
       <span class="jdot"></span>
       <span class="jstrip-title">${job.problem || job.label}</span>
-      <span class="jstrip-detail">${detail}</span>
+      <span class="jstrip-detail">${job.queued ? "queued, waiting for the one before" : detail}</span>
       <span class="grow"></span>
-      ${job.running && html`<span class="mono">${clock(job.elapsed_ms)}</span>`}
+      ${job.running && !job.queued && html`<span class="mono">${clock(job.elapsed_ms)}</span>`}
+      ${job.queued && html`<button class="btn tonal small" onClick=${onCancel}>cancel</button>`}
       ${onView && html`<button class="btn text small" onClick=${onView}>view</button>`}
       ${!job.running && html`<button class="btn tonal small" onClick=${onDismiss}>dismiss</button>`}
     </div>
@@ -210,14 +257,18 @@ export function useProgress() {
 export function useJob(stage) {
   const { jobs, cancel, show, dismiss, setViewer } = useContext(JobContext);
   useEffect(() => show(stage), [stage]);
-  const job = [...jobs].reverse().find((j) => j.stage === stage) || null;
-  return { job, cancel: () => cancel(job && job.id), dismiss, setViewer };
+  // Jobs waiting their turn are listed apart: the stage's panel is for the one
+  // that is actually going.
+  const mine = jobs.filter((j) => j.stage === stage);
+  const job = [...mine].reverse().find((j) => !j.queued) || null;
+  const queued = mine.filter((j) => j.queued);
+  return { job, queued, cancel: (id) => cancel(typeof id === "string" ? id : job && job.id), dismiss, setViewer };
 }
 
 // The newest running job whichever stage started it, for the activity rail's live card.
 export function useLiveJob() {
   const { jobs, cancel } = useContext(JobContext);
-  const job = [...jobs].reverse().find((j) => j.running) || null;
+  const job = [...jobs].reverse().find((j) => j.running && !j.queued) || null;
   return { job, cancel: () => cancel(job && job.id) };
 }
 

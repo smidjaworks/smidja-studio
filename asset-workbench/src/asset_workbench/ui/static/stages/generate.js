@@ -39,7 +39,7 @@ function randomSeed() {
 
 export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const track = useProgress();
-  const { job, cancel } = useJob("generate");
+  const { job, queued, cancel } = useJob("generate");
   const showBanner = useBanner();
   const [preset, setPreset] = useState(null);
   const [size, setSize] = useState("");
@@ -51,7 +51,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   // Ids of the images the last render made; null until one runs this session.
   const [run, setRun] = useState(null);
   const [openAt, setOpenAt] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(0); // renders asked for and not yet over, waiting ones too
   // The "edit optional parameters" panel: the fields come from the loaded
   // workflow (and ComfyUI's node info), so they are specific to the pipeline.
   const [advanced, setAdvanced] = useState(false);
@@ -73,7 +73,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [stopped, setStopped] = useState(false);
   // A render this page did not start (it was reloaded mid-render): seen from the server.
   const [remote, setRemote] = useState(false);
-  const rendering = busy || !!job || remote;
+  const rendering = busy > 0 || !!job || remote;
   const runImages = run ? images.filter((i) => run.includes(i.id)) : [];
 
   useEffect(() => {
@@ -210,7 +210,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   // server folds the outcome into the last run: successes join it, a second
   // failure keeps its tile with the new error.
   const retry = (picked) => {
-    setBusy(true);
+    setBusy((n) => n + 1);
     const body = {
       workflow: pipeline,
       size: size.trim() || null,
@@ -218,15 +218,14 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     };
     if (sources.length) body.sources = sourceBody();
     addOverrides(body);
-    track("rendering", (id) => api.generate.retry(body, id), { stage: "generate" })
+    track("rendering", (id) => api.generate.retry(body, id), { stage: "generate", exclusive: "render" })
       .then(() => onChanged && onChanged())
-      .catch((e) => showBanner(e, true))
-      .finally(() => setBusy(false));
+      .catch((e) => e.cancelled || showBanner(e, true))
+      .finally(() => setBusy((n) => n - 1));
   };
 
   const queue = () => {
-    setBusy(true);
-    const before = images.length;
+    setBusy((n) => n + 1);
     const body = {
       workflow: pipeline,
       size: size.trim() || null,
@@ -237,22 +236,29 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     };
     addOverrides(body);
     if (sources.length) body.sources = sourceBody();
-    setFailed([]);
-    setStopped(false);
-    setRun(null);
-    track("rendering", (id) => api.generate.queue(body, id), {
+    // The body is fixed now; the page's view of "this run" is cleared only when
+    // the render starts, so one waiting its turn leaves the last run on screen.
+    track("rendering", (id) => {
+      setFailed([]);
+      setStopped(false);
+      setRun(null);
+      return api.generate.queue(body, id);
+    }, {
       stage: "generate",
-      outcome: (data) =>
-        data && data.failed && data.failed.length
-          ? `Rendered ${data.images.length - before} of ${data.images.length - before + data.failed.length}: ${data.failed.length} failed`
-          : null,
+      exclusive: "render",
+      outcome: (data) => {
+        const made = ((data && data.run_image_ids) || []).length;
+        return data && data.failed && data.failed.length
+          ? `Rendered ${made} of ${made + data.failed.length}: ${data.failed.length} failed`
+          : null;
+      },
     })
       .then((data) => {
         setSkipped(data.skipped || []);
         onChanged && onChanged();
       })
-      .catch((e) => showBanner(e, true))
-      .finally(() => setBusy(false));
+      .catch((e) => e.cancelled || showBanner(e, true))
+      .finally(() => setBusy((n) => n - 1));
   };
 
   const paramField = (f) => {
@@ -318,7 +324,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
             <p class="hint">change the pipeline in the pipeline step</p>
             ${sources.length > 0 && html`<div class="sources">
               ${sources.map((src) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
-                prompts=${prompts} images=${images} imageOf=${imageOf} disabled=${rendering}
+                prompts=${prompts} images=${images} imageOf=${imageOf} disabled=${false}
                 onMode=${(mode) => setMode(src.node, mode)}
                 onChoose=${() => setPicking({ node: src.node, index: null })}
                 onMany=${(many) => setMany(src.node, many)} />`)}
@@ -337,7 +343,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
                 onInput=${(e) => setPerPrompt(e.currentTarget.value)} />
               <${NumberField} label="base seed" min="0" stepper=${false} value=${seed}
                 title="the seed the first image starts from; the dice picks a random one"
-                action=${{ icon: IconDice, label: "random seed", disabled: rendering,
+                action=${{ icon: IconDice, label: "random seed", disabled: false,
                   onClick: () => setSeed(String(randomSeed())) }}
                 onInput=${(e) => setSeed(e.currentTarget.value)} />
               <${Select} label="seed strategy" value=${strategy} options=${STRATEGIES}
@@ -385,6 +391,13 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         <${RenderJob} job=${job} prompts=${prompts} onStop=${cancel} />
       </div>`}
 
+      ${queued.length > 0 &&
+      html`<div class="stage-body"><div class="empty-line">
+        <span><b>${queued.length} more ${queued.length === 1 ? "render" : "renders"}</b> waiting, each starts when the one before ends</span>
+        <span class="grow"></span>
+        <button class="btn tonal small" onClick=${() => queued.forEach((q) => cancel(q.id))}>cancel waiting</button>
+      </div></div>`}
+
       ${!job && (runImages.length > 0 || failed.length > 0) &&
       html`<div class="stage-head section">
           <span class="stage-title">this run</span>
@@ -405,7 +418,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         </div>
       </div>`}
       <${RenderBar} prompts=${prompts.length} per=${per} seconds=${seconds} blocker=${blocker}
-        rendering=${rendering} onRender=${queue} />
+        rendering=${rendering} waiting=${queued.length} onRender=${queue} />
       ${picking != null && html`<${ImagePicker} images=${images}
         title=${"choose " + (sources.find((s) => s.node === picking.node)?.label || "a source image") +
           (picking.index == null ? "" : " for prompt " + (picking.index + 1))}

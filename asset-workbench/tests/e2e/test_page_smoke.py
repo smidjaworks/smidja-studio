@@ -559,7 +559,8 @@ def test_a_page_opened_mid_render_waits_for_it_and_then_shows_its_result(workben
 
     page.goto(f"{workbench.base}/?stage=generate")
     expect(page.get_by_text("in progress for this project")).to_be_visible()
-    expect(page.get_by_role("button", name="rendering…")).to_be_disabled()
+    # Pressing render during a render queues another; the button says so.
+    expect(page.get_by_role("button", name="queue ")).to_be_enabled()
 
     release.set()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts", timeout=15000)
@@ -1405,4 +1406,62 @@ def test_a_render_from_a_prompt_row_keeps_the_list_and_shows_its_progress_on_gen
     expect(page.locator(".job-title")).to_be_visible()
     release.set()
     expect(page.locator(".jstrips .jstrip")).to_have_count(0)
+    assert page.problems == []
+
+
+# ---- refining a prompt -------------------------------------------------------
+
+
+class _Proposes:
+    """A writer that answers the improve step with a fixed proposal."""
+
+    def complete(self, messages):
+        import json
+
+        return json.dumps({"prompt": "a sprite variation 1, forest-green cloak", "reason": "the cloak was teal",
+                           "lines": [{"label": "palette", "verdict": "differs"}, {"label": "style", "verdict": "matches"}]})
+
+
+def open_refine(workbench, page):
+    rendered(workbench)
+    workbench.fakes.llm = _Proposes
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.get_by_role("button", name="refine this prompt").first.click()
+    panel = page.get_by_role("dialog", name="refine a prompt")
+    expect(panel.get_by_role("button", name="start round 1")).to_be_disabled()
+    panel.get_by_label("what you want").fill("a deer with a forest-green cloak")
+    return panel
+
+
+def test_a_round_renders_describes_and_proposes_and_the_proposal_can_be_used_on_the_row(workbench, page):
+    panel = open_refine(workbench, page)
+
+    panel.get_by_role("button", name="start round 1").click()
+
+    card = panel.get_by_label("round 1")
+    expect(card).to_contain_text("a sprite variation 1", timeout=15000)
+    expect(card).to_contain_text("a fox girl with orange hair")
+    # Two images a round, and the palette line was judged for each of them.
+    expect(card.locator(".rf-verdict.differs")).to_have_count(2)
+    expect(card.locator(".rf-w.add").filter(has_text="forest-green")).to_have_count(1)
+    expect(panel.get_by_role("button", name="accept and run round 2")).to_be_enabled()
+
+    panel.get_by_role("button", name="use this proposal without rendering it").click()
+    expect(panel).to_have_count(0)
+    expect(page.locator(".ptext").first).to_have_text("a sprite variation 1, forest-green cloak")
+    page.get_by_role("button", name="keep old").first.click()
+    expect(page.locator(".ptext").first).to_have_text("a sprite variation 1")
+    assert page.problems == []
+
+
+def test_auto_run_goes_round_again_and_stops_when_the_writer_has_nothing_new(workbench, page):
+    panel = open_refine(workbench, page)
+
+    panel.get_by_label("rounds to run unasked").select_option("3")
+    panel.get_by_role("button", name="auto-run 3").click()
+
+    # Round 1 proposes the forest-green prompt; round 2 renders it and gets the same proposal back,
+    # so there is nothing new and the third round is not run.
+    expect(panel.get_by_role("group", name="rounds").get_by_role("button")).to_have_count(2, timeout=20000)
+    expect(panel.get_by_role("button", name="accept and run round 3")).to_be_enabled()
     assert page.problems == []

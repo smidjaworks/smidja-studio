@@ -18,7 +18,8 @@ export function costLine(prompts, per, seconds) {
   return { line, note: `about ${span}, from the last images' ${Math.round(seconds)} s each`, total };
 }
 
-export function RenderBar({ prompts, per, seconds, blocker, rendering, onRender }) {
+// While a render runs the button stays live: another press waits its turn.
+export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting = 0, onRender }) {
   const { line, note, total } = costLine(prompts, per, seconds);
   return html`<div class="render-bar" role="region" aria-label="render">
     <div class="render-cost">
@@ -31,7 +32,9 @@ export function RenderBar({ prompts, per, seconds, blocker, rendering, onRender 
         ? html`<${IconAlert} size=${16} /> ${blocker}`
         : html`<${IconCheck} size=${16} /> ready`}
     </span>`}
-    <button class="btn filled" disabled=${rendering || !!blocker} onClick=${onRender}>
-      ${rendering ? "rendering…" : `render ${plural(total, "image")}`}</button>
+    ${!blocker && rendering && html`<span class="render-state ready"><${IconCheck} size=${16} />
+      rendering${waiting ? `, ${waiting} waiting` : ""}</span>`}
+    <button class="btn filled" disabled=${!!blocker} onClick=${onRender}>
+      ${rendering ? `queue ${plural(total, "image")}` : `render ${plural(total, "image")}`}</button>
   </div>`;
 }

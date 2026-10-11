@@ -7,6 +7,7 @@ from pydantic import BaseModel, model_validator
 
 from ...services.llm_service import LlmService
 from ...services.progress import ProgressBoard
+from ...services.refine_service import improve
 from ...studio import Studio
 from ..deps import get_llm, get_progress_board, get_studio, progress_id
 
@@ -92,6 +93,36 @@ def generate(
             on_partial=on_partial,
             on_phase=job.phase,
             should_stop=job.should_stop,
+        )
+    finally:
+        job.done()
+
+
+class RefineBody(BaseModel):
+    target: str = ""
+    prompt: str
+    # One list of {label, text} per described render, and the same for a picture to match.
+    seen: list[list[dict]]
+    reference: list[dict] | None = None
+    keep: list[str] = []
+    rules: str = ""
+
+
+@router.post("/prompts/refine")
+def refine(
+    body: RefineBody,
+    llm: LlmService = Depends(get_llm),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """The improve step of the refine loop: a better prompt from what the renders showed."""
+    completer = llm.completer()
+    job = board.job(watch, "improving the prompt", total=1)
+    job.phase("asking the writer")
+    try:
+        return improve(
+            completer, target=body.target, prompt=body.prompt, seen=body.seen,
+            keep=body.keep, rules=body.rules, reference=body.reference,
         )
     finally:
         job.done()
