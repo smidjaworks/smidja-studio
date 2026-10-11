@@ -992,7 +992,8 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .regen .field { margin: 0 0 10px; }
 .regen-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 /* The refine panel: what you want on the left, the round on the right. */
-.rf { max-width: 1120px; }
+.dialog.wide.rf { width: min(1120px, 94vw); }
+.rf-auto { width: auto; padding: 5px 8px; font-size: 11px; }
 .rf-body { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0; padding: 0; min-height: 420px; max-height: 70vh; overflow: auto; }
 .rf-want { padding: 16px 20px; border-right: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 10px; }
 .rf-round { padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -1009,10 +1010,11 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rf-step.done .rf-bar { background: var(--accent-ok); }
 .rf-card { display: flex; flex-direction: column; gap: 10px; }
 .rf-used { background: var(--bg-app, transparent); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 10px 12px; line-height: 1.5; }
-.rf-pair { display: flex; gap: 18px; align-items: flex-start; }
+.rf-pair { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-start; }
 .rf-thumbs { display: flex; flex-wrap: wrap; gap: 8px; max-width: 330px; }
 .rf-thumbs img { width: 150px; height: 150px; object-fit: contain; background: var(--bg-panel-raised); border-radius: 8px; }
-.rf-seenwrap { flex: 1; min-width: 0; }
+.rf-seenwrap { flex: 1 1 280px; min-width: 0; }
+.rf-want input.select { width: 100%; box-sizing: border-box; }
 .rf-line { display: grid; grid-template-columns: 84px minmax(0, 1fr) 64px auto; gap: 8px; align-items: center; padding: 3px 0; font-size: 13px; }
 .rf-key { color: var(--text-secondary); }
 .rf-verdict { font-size: 12px; font-weight: 600; }
@@ -1026,7 +1028,8 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rf-history { display: flex; flex-wrap: wrap; gap: 8px; }
 .rf-hist { font: inherit; font-size: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; background: none; color: var(--text-secondary); border: 1px solid var(--border-subtle); }
 .rf-hist.on { border-color: var(--accent-brand); color: var(--text-primary); }
-.rf-foot { flex-wrap: wrap; }
+.rf-foot { align-items: center; }
+.rf-foot .grow { min-width: 0; }
 .rf-picker { z-index: 1100; }
 @media (max-width: 900px) { .rf-body { grid-template-columns: 1fr; } .rf-want { border-right: 0; border-bottom: 1px solid var(--border-subtle); } .rf-pair { flex-direction: column; } }
 .chip.pick { cursor: pointer; font-family: inherit; font-size: 12px; border-radius: 999px; padding: 3px 10px; }

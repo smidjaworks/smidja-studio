@@ -234,18 +234,21 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
 
       <div class="dialog-footer rf-foot">
         ${busy
-          ? html`<button class="btn tonal" onClick=${loop.stop}>stop</button>
+          ? html`<button class="btn tonal small" onClick=${loop.stop}>stop</button>
               <span class="hint grow">stopping keeps what was rendered and described so far</span>`
-          : html`<button class="btn tonal" onClick=${close}>${rounds.length || target.trim() || picture ? "close" : "close, change nothing"}</button>
+          : html`<button class="btn tonal small" onClick=${close} title=${rounds.length || target.trim() || picture ? "close" : "close, change nothing"}>close</button>
               <span class="hint grow">${wanted ? "" : "say what you want, or choose a picture, to start"}</span>
-              <label class="hint">auto-run
-                <select class="select" aria-label="rounds to run unasked" value=${autoCount} onChange=${(e) => setAutoCount(Number(e.target.value))}>
-                  ${Array.from({ length: MAX_AUTO }, (_, k) => k + 1).map((n) => html`<option key=${n} value=${n} selected=${n === autoCount}>${n}</option>`)}
-                </select> rounds</label>
-              <button class="btn tonal" disabled=${!wanted} onClick=${goAuto}>auto-run ${autoCount}</button>
-              ${shown && html`<button class="btn tonal" onClick=${() => useText(shown.prompt)}>use round ${shown.n}'s prompt</button>`}
-              <button class="btn filled" disabled=${!wanted || (!!shown && !isLast)} onClick=${go}>
-                ${failure ? "try again" : starting ? "start round 1" : `accept and run round ${rounds.length + 1}`}</button>`}
+              <select class="select rf-auto" aria-label="rounds to run unasked" title="rounds to run unasked" value=${autoCount}
+                onChange=${(e) => setAutoCount(Number(e.target.value))}>
+                ${Array.from({ length: MAX_AUTO }, (_, k) => k + 1).map((n) => html`<option key=${n} value=${n} selected=${n === autoCount}>${n}×</option>`)}
+              </select>
+              <button class="btn tonal small" disabled=${!wanted} aria-label=${`auto-run ${autoCount}`}
+                title=${`run ${autoCount} round${autoCount === 1 ? "" : "s"} without asking`} onClick=${goAuto}>auto-run</button>
+              ${shown && html`<button class="btn tonal small"
+                title=${`put round ${shown.n}'s prompt on the row`} onClick=${() => useText(shown.prompt)}>use round ${shown.n}</button>`}
+              <button class="btn filled small" disabled=${!wanted || (!!shown && !isLast)} onClick=${go}
+                aria-label=${failure ? "try again" : starting ? "start round 1" : `accept and run round ${rounds.length + 1}`}>
+                ${failure ? "try again" : starting ? "start round 1" : `run round ${rounds.length + 1}`}</button>`}
       </div>
     </div>
     ${choosing && html`<div class="dialog-scrim rf-picker" onClick=${(e) => e.target === e.currentTarget && setChoosing(null)}>
