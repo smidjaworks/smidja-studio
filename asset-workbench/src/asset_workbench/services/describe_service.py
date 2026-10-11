@@ -26,8 +26,11 @@ SHAPES = ("labelled", "free")
 
 # Appended to a question in "labelled lines" mode, so the answer can be split.
 LABELLED_SUFFIX = (
-    "Answer with one line per item, in the form `label: text`, using short "
-    "lowercase labels. Add nothing before or after the lines."
+    # Written as a description of the label, not as the literal form `label: text`: a vision
+    # model on a real ComfyUI copied that form and answered "label: red", "label: black".
+    "Answer with one line per item, each starting with a short lowercase label that names "
+    "the item, then a colon, then the text (for example `size: small`). "
+    "Add nothing before or after the lines."
 )
 
 BUILTIN_PRESETS = (
@@ -96,7 +99,9 @@ def parse_characteristics(text: str) -> dict:
     items: list[dict] = []
     for raw in text.splitlines():
         line = raw.strip().strip("*").strip()
-        if not line:
+        # Models often wrap the answer in a code fence (seen from the Qwen3-VL starter on a
+        # real ComfyUI); the fence lines are not content and must not stick to a line's text.
+        if not line or line.startswith("```"):
             continue
         match = _LINE.match(raw)
         if match:

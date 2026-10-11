@@ -30,6 +30,13 @@ def test_an_unlabelled_line_after_an_item_continues_it():
     assert parsed["items"] == [{"label": "features", "text": "golden eyes and a white tail tip", "target": "anchor"}]
 
 
+def test_a_code_fence_around_the_answer_is_not_part_of_any_line():
+    parsed = parse_characteristics("```text\nsubject: a fox girl\nlighting: flat light\n```")
+
+    assert parsed["prose"] is False
+    assert [i["text"] for i in parsed["items"]] == ["a fox girl", "flat light"]
+
+
 def test_an_answer_with_no_labels_is_one_prose_block():
     parsed = parse_characteristics("A fox girl standing, drawn in pixel art.\nShe wears a scarf.")
 

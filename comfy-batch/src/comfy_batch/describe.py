@@ -88,5 +88,10 @@ def describe_image(
     entry = client.await_prompt(prompt_id, on_node=on_node)
     texts = collect_text(entry)
     if not texts:
-        raise ComfyError("ComfyUI finished but the workflow produced no text")
+        # Seen with Qwen3-VL on ComfyUI 0.38: with thinking off the node reports success and
+        # an empty answer for many questions, so the likely cause is worth naming.
+        raise ComfyError(
+            "ComfyUI finished but the workflow produced no text; if the Generate Text node has "
+            "a thinking option, turn it on (some vision models answer nothing without it)"
+        )
     return "\n".join(texts).strip()

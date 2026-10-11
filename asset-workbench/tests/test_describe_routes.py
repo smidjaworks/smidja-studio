@@ -27,6 +27,15 @@ def test_the_bundled_starter_is_offered_as_the_describe_pipeline(workbench):
     assert [p["id"] for p in state["presets"]][:2] == ["all", "style"]
 
 
+def test_the_bundled_starter_has_thinking_on_because_the_model_answers_nothing_without_it():
+    # Qwen3-VL on ComfyUI 0.38 returned an empty answer for most questions with it off.
+    starter = Path(__file__).parent.parent / "src" / "asset_workbench" / "starters" / "describe-qwen3vl.json"
+    graph = json.loads(starter.read_text(encoding="utf-8"))
+
+    texts = [n for n in graph.values() if n["class_type"] == "TextGenerate"]
+    assert [n["inputs"]["thinking"] for n in texts] == [True]
+
+
 def test_text_pipelines_are_called_text_and_left_out_of_the_render_choices_by_type(workbench):
     workflows = get_json(workbench.base, "/generate/workflows")["workflows"]
 
