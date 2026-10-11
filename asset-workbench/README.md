@@ -49,7 +49,8 @@ uv run asset-workbench my-sprites --stage generate --port 31288 --no-browser
 ```
 
 `--stage` is one of `open`, `pipeline`, `prompts`, `generate` or `gallery`
-(default `pipeline`), and `--port` defaults to a free one.
+(by default the page opens a project on its first unfinished step: pipeline until one is
+chosen, then prompts, generate and the gallery), and `--port` defaults to a free one.
 
 A **project** is a workspace folder: its `prompts.json` and its `renders/` live
 under it, and kept images are copied out to the library. Several projects can be

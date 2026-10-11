@@ -107,14 +107,14 @@ def serve_studio(
     *,
     port: int = 0,
     open_browser: bool = True,
-    start_stage: str = "pipeline",
+    start_stage: str | None = None,
     on_save: OnSave | None = None,
     projects_path: Path | None = None,
     gallery_path: Path | None = None,
     settings_path: Path | None = None,
 ) -> None:
     """Serve the workbench until Ctrl+C or a POST /quit, then return."""
-    if start_stage not in START_STAGES:
+    if start_stage is not None and start_stage not in START_STAGES:
         raise ValueError(f"stage must be one of {', '.join(START_STAGES)}")
     server = studio_server(
         studio,
@@ -124,6 +124,7 @@ def serve_studio(
         gallery_path=gallery_path,
         settings_path=settings_path,
     )
-    url = f"http://127.0.0.1:{server.server_address[1]}/?stage={start_stage}"
+    # With no stage the page resumes the project on its first unfinished step.
+    url = f"http://127.0.0.1:{server.server_address[1]}/" + (f"?stage={start_stage}" if start_stage else "")
     where = f" on {studio.folder}" if studio is not None else ""
     serve(server, f"serving{where} at {url}", url, open_browser=open_browser)

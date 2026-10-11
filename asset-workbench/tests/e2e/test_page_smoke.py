@@ -1596,3 +1596,51 @@ def test_the_gallery_key_hints_stay_in_view_however_many_images_there_are(workbe
 
     eventually(in_view)
     assert page.locator(".gallery-grid .gallery-tile").count() > 20
+
+
+# ---- reopening a project ------------------------------------------------------
+
+
+def current_step(page):
+    return page.locator(".step.on .step-name")
+
+
+def test_a_project_opens_on_its_first_unfinished_step(workbench, page):
+    page.goto(f"{workbench.base}/")
+    expect(current_step(page)).to_have_text("pipeline")
+
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    page.goto(f"{workbench.base}/")
+    expect(current_step(page)).to_have_text("prompts")
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    post_json(workbench.base, "/prompts/save", {})
+    page.goto(f"{workbench.base}/")
+    expect(current_step(page)).to_have_text("generate")
+
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    page.goto(f"{workbench.base}/")
+    expect(current_step(page)).to_have_text("gallery")
+    assert page.problems == []
+
+
+def test_a_stage_asked_for_in_the_address_wins_over_the_resumed_one(workbench, page):
+    rendered(workbench)
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+
+    page.goto(f"{workbench.base}/?stage=pipeline")
+
+    expect(current_step(page)).to_have_text("pipeline")
+    assert page.problems == []
+
+
+def test_the_page_does_not_move_on_by_itself_once_it_has_opened(workbench, page):
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    page.goto(f"{workbench.base}/")
+    expect(current_step(page)).to_have_text("prompts")
+
+    # Prompts are written from elsewhere; the open page keeps the step it is on.
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    post_json(workbench.base, "/prompts/save", {})
+    page.wait_for_timeout(800)
+    expect(current_step(page)).to_have_text("prompts")
