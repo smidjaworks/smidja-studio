@@ -66,6 +66,10 @@ export const browse = (path, pick) => getJson("/browse" + query({ path, pick }))
 
 export const projects = {
   list: () => getJson("/projects.json"),
+  // What each saved project holds, by id: counts, milestones and how many previews exist.
+  summaries: () => getJson("/projects/summaries.json"),
+  previewUrl: (id, index, w, v) =>
+    `/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`,
   open: (id) => postJson("/projects/open", { id }),
   add: (path) => postJson("/projects/add", { path }),
   remove: (id) => postJson("/projects/remove", { id }),
