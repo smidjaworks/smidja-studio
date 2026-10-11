@@ -12,7 +12,10 @@ import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowUp, IconFolder } from "../ui/icons.js";
 
-export function OpenStage({ onOpened, onOpenedForFrames }) {
+// `intent` is "frames" when the landing page's footage door led here: the primary
+// button then is the one that skips the make steps.
+export function OpenStage({ onOpened, onOpenedForFrames, intent }) {
+  const footage = intent === "frames" && Boolean(onOpenedForFrames);
   const [path, setPath] = useState("");
   const [parent, setParent] = useState(null);
   const [entries, setEntries] = useState([]);
@@ -80,10 +83,11 @@ export function OpenStage({ onOpened, onOpenedForFrames }) {
           ? html`<div class="path" title=${path}>${path}</div>`
           : html`<div class="path placeholder">choose a folder on the left</div>`}
         <p class="hint">prompts.json and renders/ live under the folder you open</p>
-        <button class="btn filled" disabled=${!path || busy} onClick=${() => openFolder()}>
+        <button class=${"btn " + (footage ? "tonal" : "filled")} disabled=${!path || busy}
+          onClick=${() => openFolder()}>
           ${busy ? "opening…" : "open folder"}
         </button>
-        ${onOpenedForFrames && html`<button class="btn tonal" disabled=${!path || busy}
+        ${onOpenedForFrames && html`<button class=${"btn " + (footage ? "filled" : "tonal")} disabled=${!path || busy}
           title="skip the make steps: bring in a folder of images or a video and work on those"
           onClick=${() => openFolder(onOpenedForFrames)}>open and start from frames or video</button>`}
       </div>

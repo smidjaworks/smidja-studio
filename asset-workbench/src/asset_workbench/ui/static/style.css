@@ -92,10 +92,54 @@ main { flex: 1; min-height: 0; display: flex; position: relative; }
 .work-main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .project, .stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .empty { padding: 32px; text-align: center; color: var(--text-secondary); font-size: 13px; }
-.empty-state {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 14px; color: var(--text-tertiary); font-size: 14px;
+
+/* Landing: the hero, then saved projects as cards with a dashed "new" card last. */
+.landing { width: min(100%, 880px); margin: 0 auto; padding: 48px 24px 32px; display: flex; flex-direction: column; gap: 16px; }
+.hero { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding-bottom: 16px; }
+.hero-mark { width: 44px; height: 44px; margin-bottom: 8px; }
+.hero h1 { margin: 0; font-size: 24px; font-weight: 600; color: var(--text-primary); }
+.hero p { margin: 0; font-size: 14px; color: var(--text-secondary); max-width: 46ch; }
+.landing-label { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+.proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.proj-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 16px; text-align: left; font: inherit;
+  background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel); color: var(--text-body); cursor: pointer; min-width: 0;
 }
+.proj-card:hover { background: var(--bg-panel-raised); border-color: var(--border-input); }
+.proj-card.first { border-color: var(--accent-brand); }
+.proj-card.first .proj-go { color: var(--accent-brand); }
+.proj-icon { color: var(--text-secondary); display: inline-flex; }
+.proj-name { font-size: 14px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj-path { font-size: 11px; color: var(--text-tertiary); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; font-size: 12px; }
+.proj-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; }
+.proj-tile { aspect-ratio: 1 / 1; border-radius: 4px; background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); overflow: hidden; }
+.proj-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.proj-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--border-subtle); border-radius: var(--radius-sm); overflow: hidden; margin: 4px 0; }
+.proj-counts div { display: flex; flex-direction: column; padding: 8px 10px; background: var(--bg-panel); }
+.proj-counts b { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+.proj-counts .none b { color: var(--text-tertiary); }
+.proj-counts span { font-size: 11px; color: var(--text-tertiary); }
+.proj-miles { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--text-faint); }
+.proj-miles span { display: inline-flex; align-items: center; gap: 4px; }
+.proj-miles i { width: 6px; height: 6px; border-radius: 3px; background: var(--border-input); }
+.proj-miles .done { color: var(--text-secondary); }
+.proj-miles .done i { background: var(--accent-ok); }
+.proj-miles .current { color: var(--accent-brand); }
+.proj-miles .current i { background: var(--accent-brand); }
+.proj-when { color: var(--text-tertiary); }
+.proj-go { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); font-weight: 600; }
+.proj-card.new { cursor: default; background: none; border-style: dashed; box-shadow: none; }
+.proj-card.new:hover { background: none; border-color: var(--border-strong); }
+.door {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; font: inherit; text-align: left;
+  background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  color: var(--text-body); cursor: pointer;
+}
+.door:hover { border-color: var(--accent-brand); }
+.door-text { display: flex; flex-direction: column; font-size: 12px; color: var(--text-tertiary); }
+.door-text b { font-size: 13px; color: var(--text-primary); }
 
 /* Title bar: app mark, name, actions. A full-bleed band at the top. */
 .title-bar {

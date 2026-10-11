@@ -16,6 +16,7 @@ import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";
 import { Settings } from "./panels/settings.js";
 import { OpenStage, SourceStage } from "./stages/open.js";
+import { Landing } from "./stages/landing.js";
 import { PipelineStage } from "./stages/pipeline.js";
 import { PromptsStage } from "./stages/prompts.js";
 import { GenerateStage } from "./stages/generate.js";
@@ -140,6 +141,7 @@ function App() {
   const [pinned, setPinned] = useState(() => stored(PIN_KEY) === "1");
   const [hasDraft, setHasDraft] = useState(false);
   const [draftActive, setDraftActive] = useState(false);
+  const [draftIntent, setDraftIntent] = useState("idea");
   const [events, setEvents] = useState([]);
   const [stageById, setStageById] = useState({});
   const [pipelineById, setPipelineById] = useState({});
@@ -296,7 +298,11 @@ function App() {
     else removeEntry(id);
   }
 
-  function addProject() { setLibraryOpen(false); setHasDraft(true); setDraftActive(true); }
+  // `intent` is "frames" when the landing page's footage door was used; the tab's "+" passes an event.
+  function addProject(intent) {
+    setDraftIntent(intent === "frames" ? "frames" : "idea");
+    setLibraryOpen(false); setHasDraft(true); setDraftActive(true);
+  }
 
   // A drive-root project has no folder name, so fall back to its path like the
   // CLI tab does -- the label should never render blank.
@@ -425,7 +431,7 @@ function App() {
           ? html`<${LibraryView} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`
           : showDraft
           ? html`<div class="project">
-              <${OpenStage} onOpened=${(data, id) => landOn(data, id, "pipeline")}
+              <${OpenStage} intent=${draftIntent} onOpened=${(data, id) => landOn(data, id, "pipeline")}
                 onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />
             </div>`
           : showProject
@@ -460,10 +466,7 @@ function App() {
                     }} />`}
             </div>`
           : showEmpty
-          ? html`<div class="empty-state">
-              <div>no project open</div>
-              <button class="btn filled" onClick=${addProject}>open project</button>
-            </div>`
+          ? html`<${Landing} entries=${entries} onOpen=${openEntry} onNew=${addProject} />`
           : html`<div class="empty">loading…</div>`}
         </div>
         ${showProject && !libraryOpen && shown && html`
