@@ -17,6 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from comfy_batch.client import ComfyError
 
 from ..generate_stage import Busy
+from ..services.llm_service import LlmError
 
 
 def _validation_message(errors: Sequence[dict]) -> str:
@@ -71,6 +72,11 @@ def install_handlers(app: FastAPI) -> None:
     async def _comfy_failed(request: Request, exc: ComfyError):
         # ComfyUI being down or rejecting the workflow is not this server's bug;
         # without this the page would only ever see "Internal Server Error".
+        return JSONResponse({"error": str(exc)}, status_code=502)
+
+    @app.exception_handler(LlmError)
+    async def _llm_failed(request: Request, exc: LlmError):
+        # The writer's model being unreachable or refusing the key is not this server's bug either.
         return JSONResponse({"error": str(exc)}, status_code=502)
 
     @app.exception_handler(OSError)

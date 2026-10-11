@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from contextlib import contextmanager
 
 from .. import providers
 from ..keystore import KeyStore
@@ -97,6 +98,18 @@ def describe_failure(
     return f"{type(exc).__name__}: {exc}", ""
 
 
+class LlmError(RuntimeError):
+    """The writer's model could not be used; the message says what was tried and what to check."""
+
+
+def _from_the_sdk(exc: BaseException) -> bool:
+    try:
+        import openai
+    except ImportError:
+        return False
+    return isinstance(exc, openai.OpenAIError)
+
+
 class LlmService:
     """Hands out a completer built from the current settings."""
 
@@ -116,6 +129,26 @@ class LlmService:
             raise ValueError("no LLM model set; choose one in settings")
         current["llm_api_key"] = self._key_store.get(current["llm_provider"]) or ""
         return self._factory(current)
+
+    @contextmanager
+    def explaining(self):
+        """Run a call to the model so that an SDK failure reaches the page as a sentence.
+
+        Without it a dead host is "internal error: APIConnectionError: Connection error." with
+        a 500; with it, the same words the settings test gives ("Couldn't reach ...", and what
+        to check). Anything that is not the SDK's (a bad request of ours) passes through as it was.
+        """
+        try:
+            yield
+        except Exception as exc:
+            if not _from_the_sdk(exc):
+                raise
+            current = self._settings.get()
+            error, hint = describe_failure(
+                exc, provider=current["llm_provider"], base_url=current["llm_base_url"],
+                model=current["llm_model"], timeout=current["llm_timeout"],
+            )
+            raise LlmError(f"{error}. {hint}" if hint else error) from exc
 
     def test(self, overrides: dict | None = None) -> dict:
         """Try one tiny completion against the given (or saved) settings.
