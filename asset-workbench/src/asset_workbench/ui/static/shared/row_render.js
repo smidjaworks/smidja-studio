@@ -52,7 +52,9 @@ export function useRowRender({ rows, apply, onChanged }) {
     if (slots.length === 0 || rendering) return Promise.resolve();
     setRendering(true);
     return apply()
-      .then(() => track("rendering", (id) => api.generate.prompts({ indices: slots, count: per }, id), { stage: "prompts" }))
+      // A render belongs to the generate stage, which draws its progress in full. Filed under
+      // "prompts" it would be taken for the prompt writer's job and hide the list while it ran.
+      .then(() => track("rendering", (id) => api.generate.prompts({ indices: slots, count: per }, id), { stage: "generate" }))
       .then((result) => {
         const made = (result.run_image_ids || []).length;
         const wanted = slots.length * per;

@@ -1372,3 +1372,37 @@ def test_the_frame_set_bar_offers_kept_renders_that_are_not_in_the_set_and_adds_
     expect(page.locator(PICK_THUMBS)).to_have_count(4)
     expect(page.locator(".newer-chip")).to_have_count(0)
     assert page.problems == []
+
+
+def test_a_render_from_a_prompt_row_keeps_the_list_and_shows_its_progress_on_generate(workbench, page):
+    import threading
+
+    from conftest import FakeComfyClient
+
+    rendered(workbench)
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    reached, release = threading.Event(), threading.Event()
+
+    def hold_the_first_image(n):
+        if n == 1:
+            reached.set()
+            release.wait(20)
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=hold_the_first_image)
+    page.goto(f"{workbench.base}/?stage=prompts")
+    rows = page.locator(".prow")
+    expect(rows.first.get_by_role("button", name=re.compile("render prompt 1"))).to_be_visible()
+    count = rows.count()
+    rows.first.get_by_role("button", name=re.compile("render prompt 1")).click()
+    assert reached.wait(10)
+
+    # The list stays while it renders, and the strip says a render is going.
+    expect(page.locator(".prow")).to_have_count(count)
+    expect(page.locator(".jstrips .jstrip")).to_have_count(1)
+
+    # Generate shows it in full, as it does for a render started there.
+    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^generate$"))).click()
+    expect(page.locator(".job-title")).to_be_visible()
+    release.set()
+    expect(page.locator(".jstrips .jstrip")).to_have_count(0)
+    assert page.problems == []
