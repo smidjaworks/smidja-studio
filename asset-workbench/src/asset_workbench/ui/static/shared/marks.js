@@ -163,13 +163,15 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
 }
 
 // Over the grid while tiles are selected: star them, tag them, untag them.
-export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport }) {
+export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport, onKeep, onDiscard }) {
   const [draft, setDraft] = useState("");
   const [untagging, setUntagging] = useState(false);
   return html`<div class="bulk" role="group" aria-label="selected images">
     <div class="bulk-row">
       <span>${count} selected</span>
       <span class="fbar-sep"></span>
+      ${onKeep && html`<button type="button" class="btn tonal small" onClick=${onKeep}>keep selected</button>`}
+      ${onDiscard && html`<button type="button" class="btn tonal small" onClick=${onDiscard}>discard selected</button>`}
       <button type="button" class="btn tonal small" onClick=${onStar}>
         <${IconStar} size=${12} filled=${allStarred} /> ${allStarred ? "unstar" : "star"}</button>
       <input class="tagedit-input bulk-input" aria-label=${"tag " + count + " images"} placeholder=${"tag " + count + " images"}
@@ -239,12 +241,14 @@ export function useMarked(list, setList, mark, showBanner) {
 // `onBuild`, when given, adds "build sprites" to the bulk bar and is called with
 // the selected items (the gallery passes it; the library's entries are not renders).
 // `onExport` does the same for "export" (the stage opens its export dialog). `searchable` turns on the search box.
-export function Marks({ marked, items, onBuild, onExport, searchable }) {
+export function Marks({ marked, items, onBuild, onExport, onKeep, onDiscard, searchable }) {
   return html`${items.length > 0 && html`<${FilterBar} items=${items} filter=${marked.filter}
       onChange=${marked.setFilter} shown=${marked.shown.length} searchable=${searchable} />`}
     ${marked.selected.size > 0 && html`<${BulkBar} ...${marked.bulk}
       onBuild=${onBuild ? () => onBuild(marked.bulk.items) : undefined}
-      onExport=${onExport ? () => onExport(marked.bulk.items) : undefined} />`}`;
+      onExport=${onExport ? () => onExport(marked.bulk.items) : undefined}
+      onKeep=${onKeep ? () => onKeep(marked.bulk.items) : undefined}
+      onDiscard=${onDiscard ? () => onDiscard(marked.bulk.items) : undefined} />`}`;
 }
 
 export function SelectBox({ on, onClick }) {

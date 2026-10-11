@@ -1012,6 +1012,14 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .star-btn.on { opacity: 1; background: var(--accent-brand); color: var(--accent-brand-text); }
 .sel-box.on { opacity: 1; background: var(--accent-info); border-color: var(--accent-info); }
 .gallery-tile.picked { border-color: var(--accent-info); box-shadow: 0 0 0 1px var(--accent-info); }
+/* The keyboard cursor: a ring outside the tile, apart from the kept and picked borders. */
+.gallery-tile.cursor { outline: 2px solid var(--accent-info); outline-offset: 3px; }
+.key-hints { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; font-size: 12px; color: var(--text-secondary); }
+.key-hints kbd {
+  display: inline-block; min-width: 18px; padding: 1px 6px; text-align: center;
+  background: var(--bg-panel-raised); border: 1px solid var(--border-input); border-radius: 4px;
+  color: var(--text-primary); font-family: var(--font-mono); font-size: 11px;
+}
 .star-btn:focus-visible, .sel-box:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 @media (hover: none) { .star-btn, .sel-box { opacity: .85; } }
 

@@ -5,7 +5,7 @@
 // renders can be starred and tagged, filtered by those marks, and marked in
 // bulk; a star is "I like this", separate from "keep", which means "save it".
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconCheck, IconExpand } from "../ui/icons.js";
@@ -16,6 +16,22 @@ import { ExportDialog } from "../shared/exportdialog.js";
 import { NO_SCOPE, ScopeBar, applyScope, isScoped } from "../shared/gallery_scope.js";
 import { saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
+
+const KEYS = [
+  ["← ↑ ↓ →", "move"],
+  ["k", "keep"],
+  ["s", "star"],
+  ["x", "select"],
+  ["enter", "details"],
+  ["esc", "clear selection"],
+];
+
+// What the keys do, under the grid; they work whenever nothing is being typed.
+function KeyHints() {
+  return html`<div class="key-hints" aria-label="keyboard shortcuts">
+    ${KEYS.map(([key, what]) => html`<span key=${key}><kbd>${key}</kbd> ${what}</span>`)}
+  </div>`;
+}
 
 export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const showBanner = useBanner();
@@ -35,7 +51,10 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
     api.library.list().then((d) => setLibraryCount(d.entries.length)).catch(() => {});
 
   useEffect(() => {
-    api.generate.images().then((d) => setImages(d.images)).catch((e) => showBanner(e, true));
+    // The server remembers what was kept, so a reload shows it too.
+    api.generate.images()
+      .then((d) => { setImages(d.images); setKept(new Set(d.kept || [])); })
+      .catch((e) => showBanner(e, true));
     loadLibraryCount();
   }, []);
 
@@ -53,10 +72,76 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       .catch((e) => showBanner(e, true));
   };
 
-  const keepAll = () => {
-    const ids = images.map((i) => i.id);
-    api.gallery.keepAll(ids).then(() => setKept(new Set(ids))).catch((e) => showBanner(e, true));
+  // Keep, or discard, a group in one call. "Keep shown" follows the filter, so
+  // starring a few and keeping only those is one click.
+  const setKeptFor = (items, keep) => {
+    const ids = items.map((i) => i.id);
+    api.gallery
+      .keepAll(ids, keep)
+      .then(() =>
+        setKept((set) => {
+          const copy = new Set(set);
+          for (const id of ids) keep ? copy.add(id) : copy.delete(id);
+          return copy;
+        })
+      )
+      .catch((e) => showBanner(e, true));
   };
+
+  // A cursor for the keyboard: arrows move it, k / s / x / Enter act on its tile.
+  const [cursor, setCursorState] = useState(null);
+  // The ref is current the moment a key is handled, so keys typed faster than a
+  // render (an arrow then k) still act on the tile the arrow moved to.
+  const cursorAt = useRef(null);
+  const setCursor = (next) => {
+    cursorAt.current = typeof next === "function" ? next(cursorAt.current) : next;
+    setCursorState(cursorAt.current);
+  };
+  const grid = useRef(null);
+  const dialogOpen = open !== null || building !== null || exporting !== null;
+  useEffect(() => {
+    if (dialogOpen) return undefined;
+    const onKey = (event) => {
+      const target = event.target;
+      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const shown = renders.shown;
+      if (event.key === "Escape") {
+        renders.bulk.onClear();
+        setCursor(null);
+        return;
+      }
+      if (shown.length === 0) return;
+      const columns = grid.current
+        ? Math.max(1, getComputedStyle(grid.current).gridTemplateColumns.split(" ").length)
+        : 1;
+      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];
+      if (step !== undefined) {
+        event.preventDefault();
+        setCursor((at) => (at === null ? 0 : Math.min(shown.length - 1, Math.max(0, at + step))));
+        return;
+      }
+      const at = cursorAt.current;
+      const img = at === null ? null : shown[Math.min(at, shown.length - 1)];
+      if (!img) return;
+      const key = event.key.toLowerCase();
+      // A focused button already handles Space and Enter itself.
+      const onButton = target && /^(BUTTON|A)$/.test(target.tagName);
+      if (key === "k" || (key === " " && !onButton)) { event.preventDefault(); toggle(img.id); }
+      else if (key === "s") renders.apply([img.id], { starred: !img.starred });
+      else if (key === "x") renders.toggleSelected(img.id);
+      else if (key === "enter" && !onButton) setOpen(Math.min(at, shown.length - 1));
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+
+  // Keep the cursor tile in view as it moves.
+  useEffect(() => {
+    if (cursor === null || !grid.current) return;
+    const tile = grid.current.children[cursor];
+    if (tile && tile.scrollIntoView) tile.scrollIntoView({ block: "nearest" });
+  }, [cursor]);
 
   const save = () =>
     api.gallery
@@ -108,7 +193,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         <span class="count">${kept.size} kept</span>
         <span class="grow"></span>
         <div class="actions">
-          <button class="btn tonal" onClick=${keepAll} disabled=${images.length === 0}>keep all</button>
+          <button class="btn tonal" onClick=${() => setKeptFor(renders.shown, true)}
+            disabled=${renders.shown.length === 0}>keep shown (${renders.shown.length})</button>
           <button class="btn filled" onClick=${save} disabled=${kept.size === 0}>save kept</button>
         </div>
       </div>
@@ -118,14 +204,16 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
           : html`<${ScopeBar} images=${images} kept=${kept} scope=${scope} onChange=${setScope} />
             <${Marks} marked=${renders} items=${scoped} searchable=${true}
               onExport=${setExporting}
+              onKeep=${(chosen) => setKeptFor(chosen, true)}
+              onDiscard=${(chosen) => setKeptFor(chosen, false)}
               onBuild=${onBuilt ? (chosen) => setBuilding(chosen) : undefined} />
             ${renders.shown.length === 0
               ? html`<${NoMatch} filter=${renders.filter} total=${images.length} narrowing=${isScoped(scope)}
                   onClear=${() => { renders.setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`
-              : html`<div class="gallery-grid">
+              : html`<div class="gallery-grid" ref=${grid}>
               ${renders.shown.map(
-                (img) => html`<div class=${"gallery-tile" + (kept.has(img.id) ? " kept" : "") +
-                    (renders.selected.has(img.id) ? " picked" : "")}
+                (img, at) => html`<div class=${"gallery-tile" + (kept.has(img.id) ? " kept" : "") +
+                    (renders.selected.has(img.id) ? " picked" : "") + (at === cursor ? " cursor" : "")}
                   onClick=${() => toggle(img.id)} key=${img.id}>
                   <div class="thumb">
                     <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
@@ -141,7 +229,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
                   <${TagChips} tags=${img.tags} />
                 </div>`
               )}
-            </div>`}`}
+            </div>
+            <${KeyHints} />`}`}
       </div>
 
       ${onOpenLibrary && libraryCount > 0 && html`<div class="gallery-foot">

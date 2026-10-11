@@ -1234,3 +1234,40 @@ def test_describing_a_picture_shows_in_the_activity_bar_as_what_was_read(workben
     open_activity(page)
     expect(page.locator(".rl-label").first).to_have_text(re.compile("^read 3 things off a picture"))
     assert page.problems == []
+
+
+def test_the_gallery_is_reviewed_from_the_keyboard_and_kept_marks_survive_a_reload(workbench, page):
+    rendered(workbench)
+    page.goto(f"{workbench.base}/?stage=gallery")
+    tiles = page.locator(".gallery-grid .gallery-tile")
+    expect(tiles.first).to_be_visible()
+
+    # Arrows move the cursor, k keeps, x selects, s stars.
+    page.keyboard.press("ArrowRight")
+    expect(tiles.nth(0)).to_have_class(re.compile(r"\bcursor\b"))
+    page.keyboard.press("k")
+    expect(tiles.nth(0)).to_have_class(re.compile(r"\bkept\b"))
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("k")
+    page.keyboard.press("x")
+    expect(tiles.nth(1)).to_have_class(re.compile(r"\bpicked\b"))
+    page.keyboard.press("s")
+    expect(tiles.nth(1).locator(".star-btn")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".stage-head .count")).to_have_text("2 kept")
+
+    # The selected tile can be discarded in bulk.
+    page.get_by_role("button", name="discard selected").click()
+    expect(tiles.nth(1)).not_to_have_class(re.compile(r"\bkept\b"))
+    expect(page.locator(".stage-head .count")).to_have_text("1 kept")
+
+    # Esc clears the selection; a reload still shows the one kept.
+    page.keyboard.press("Escape")
+    expect(page.locator(".bulk")).to_have_count(0)
+    page.reload()
+    expect(page.locator(".stage-head .count")).to_have_text("1 kept")
+    expect(page.locator(".gallery-grid .gallery-tile.kept")).to_have_count(1)
+
+    # "keep shown" keeps every tile the filter shows.
+    page.get_by_role("button", name=re.compile(r"keep shown \(\d+\)")).click()
+    expect(page.locator(".gallery-grid .gallery-tile.kept")).to_have_count(tiles.count())
+    assert page.problems == []

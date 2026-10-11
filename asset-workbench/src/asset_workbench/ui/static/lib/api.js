@@ -110,7 +110,8 @@ export const generate = {
 
 export const gallery = {
   keep: (id, keep) => postJson("/gallery/keep", { id, keep }),
-  keepAll: (ids) => postJson("/gallery/keep-all", { ids }),
+  // keep=false discards them all, so "discard selected" is one call too.
+  keepAll: (ids, keep = true) => postJson("/gallery/keep-all", { ids, keep }),
   save: () => postJson("/gallery/save", {}),
 };
 

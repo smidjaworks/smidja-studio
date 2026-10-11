@@ -23,3 +23,10 @@ def test_clear_empties_the_set():
     review.keep_all(["a", "b"])
     review.clear()
     assert review.count == 0
+
+
+def test_keep_all_with_keep_false_discards_just_those_ids():
+    review = ReviewStage()
+    review.keep_all(["a", "b", "c"])
+    review.keep_all(["a", "c", "unknown"], keep=False)
+    assert review.kept == {"b"}

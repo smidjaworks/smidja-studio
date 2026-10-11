@@ -71,3 +71,16 @@ def test_the_prompts_event_carries_the_first_prompt_for_the_activity_rail(workbe
     event = get_json(workbench.base, "/events.json")["events"][0]
 
     assert event["snippet"] == generated["prompts"][0]["prompt"][:160]
+
+
+def test_discarding_many_at_once_and_the_kept_ids_coming_back_with_the_images(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/prompts/save", {})
+    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    ids = [image["id"] for image in rendered["images"][:4]]
+
+    post_json(workbench.base, "/gallery/keep-all", {"ids": ids})
+    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:3], "keep": False})
+
+    # A reloaded page learns what was kept from the same call that lists the images.
+    assert get_json(workbench.base, "/generate/images.json")["kept"] == [ids[3]]
