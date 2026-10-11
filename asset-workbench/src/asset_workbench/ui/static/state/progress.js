@@ -171,6 +171,9 @@ export function ProgressProvider({ children }) {
 
   // A stage that draws its own panel says so, and the strip steps aside.
   const show = useCallback((stage) => {
+    // A panel inside a stage (the refine panel on the prompts stage) claims the slot while it is open
+    // and hands it back to the stage under it when it closes, instead of leaving it empty.
+    const under = visible.current;
     visible.current = stage;
     tick((n) => n + 1);
     // A finished job this stage was keeping a problem for is looked at now.
@@ -178,7 +181,7 @@ export function ProgressProvider({ children }) {
     for (const id of seen) live.current.delete(id);
     if (seen.length) setJobs((all) => all.filter((j) => !seen.includes(j.id)));
     return () => {
-      if (visible.current === stage) visible.current = null;
+      if (visible.current === stage) visible.current = under;
       tick((n) => n + 1);
     };
   }, []);
