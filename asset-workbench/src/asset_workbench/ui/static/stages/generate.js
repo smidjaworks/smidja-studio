@@ -218,7 +218,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     };
     if (sources.length) body.sources = sourceBody();
     addOverrides(body);
-    track("rendering", (id) => api.generate.retry(body, id), { stage: "generate", exclusive: "render" })
+    track("rendering", (id) => api.generate.retry(body, id),
+      { stage: "generate", exclusive: "render", again: { kind: "retry", body } })
       .then(() => onChanged && onChanged())
       .catch((e) => e.cancelled || showBanner(e, true))
       .finally(() => setBusy((n) => n - 1));
@@ -246,6 +247,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     }, {
       stage: "generate",
       exclusive: "render",
+      again: { kind: "queue", body },
       outcome: (data) => {
         const made = ((data && data.run_image_ids) || []).length;
         return data && data.failed && data.failed.length

@@ -109,6 +109,16 @@ export const generate = {
   coverage: () => getJson("/generate/coverage.json"),
   // Only some prompts, by number, rendered the way the last render was.
   prompts: (body, progressId) => postJson("/generate/prompts", body, watching(progressId)),
+  // The renders that were queued behind another and had not started when the page went away.
+  waiting: () => getJson("/generate/waiting"),
+  keepWaiting: (entry) => postJson("/generate/waiting", entry),
+  // One that started or was cancelled; with no id, all of them.
+  dropWaiting: (id) => sendJson("DELETE", `/generate/waiting${query({ id })}`),
+  // A kept render asked for again: `kind` is which of the calls above it was.
+  again: (kind, body, progressId) => {
+    if (!["prompts", "more", "retry", "queue"].includes(kind)) throw new Error(`cannot resume a ${kind} render`);
+    return generate[kind](body, progressId);
+  },
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/generate/image/${id}`,
   mark: (ids, change) => postJson("/generate/mark", { ids, ...change }),

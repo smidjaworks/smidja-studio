@@ -24,7 +24,7 @@ const SLOW_AFTER_MS = 20000;
 
 // Without a provider, tracking is just running.
 const ProgressContext = createContext((label, run) => run(undefined));
-const JobContext = createContext({ jobs: [], cancel() {}, show() {}, dismiss() {}, setViewer() {} });
+const JobContext = createContext({ jobs: [], cancel() {}, show() {}, dismiss() {}, setViewer() {}, isLive: () => false });
 
 function newId() {
   return typeof crypto.randomUUID === "function"
@@ -60,6 +60,9 @@ export function ProgressProvider({ children }) {
     const id = newId();
     live.current.add(id);
     const lane = opts.exclusive
+  // opts.again: {kind, body}, the request again as plain data. A job that has to wait is
+  // filed in the project with it, so a reload does not lose it (see state/waiting.js);
+  // the file entry goes when the job starts or is cancelled.
       ? (lanes.current[opts.exclusive] ||= { tail: Promise.resolve(), count: 0 })
       : null;
     const queued = !!lane && lane.count > 0;
@@ -67,6 +70,11 @@ export function ProgressProvider({ children }) {
       id, label, stage: opts.stage || null, running: true, queued, cancelling: false,
       phase: null, done: 0, total: null, items: [], elapsed_ms: 0, problem: null,
     }]);
+    const kept = queued && !!opts.again;
+    if (kept) {
+      api.generate.keepWaiting({ id, kind: opts.again.kind, body: opts.again.body, label }).catch(() => {});
+    }
+    const unkeep = () => { if (kept) api.generate.dropWaiting(id).catch(() => {}); };
 
     let timer = null;
     let misses = 0;
@@ -116,6 +124,7 @@ export function ProgressProvider({ children }) {
         promise = Promise.resolve(run(id));
       } catch (error) {
         settle();
+      unkeep();
         throw error;
       }
       promise.then(settle, () => settle());
@@ -144,6 +153,7 @@ export function ProgressProvider({ children }) {
     // The next job waits for this one's turn to be over, and for everything before it.
     lane.tail = Promise.all([prev, result.then(() => {}, () => {})]).then(() => { lane.count -= 1; });
     return result;
+        unkeep();
   }, []);
 
   const latest = useRef([]);
@@ -190,7 +200,7 @@ export function ProgressProvider({ children }) {
   const strips = jobs.filter((j) => j.stage !== visible.current);
 
   return html`<${ProgressContext.Provider} value=${track}>
-    <${JobContext.Provider} value=${{ jobs, cancel, show, dismiss, setViewer }}>
+    <${JobContext.Provider} value=${{ jobs, cancel, show, dismiss, setViewer, isLive }}>
       ${children}
       ${strips.length > 0 && html`<div class="jstrips">
         ${strips.map((j) => html`<${Strip} key=${j.id} job=${j}
@@ -204,6 +214,9 @@ export function ProgressProvider({ children }) {
 
 // What the strip says about a job, kept apart from the markup so it can be checked
 // without a running job. idleMs is how long the count has stood still.
+  // Whether this page is still following a job: how a render filed in the project is told from
+  // one this page is itself holding in line.
+  const isLive = useCallback((id) => live.current.has(id), []);
 export function stripDetail(job, idleMs) {
   const known = job.total != null && job.total > 0;
   const counted = job.running && known && job.items.length === 0;
@@ -285,3 +298,7 @@ export function useViewer(fn) {
   const { setViewer } = useContext(JobContext);
   useEffect(() => { setViewer(fn); });
 }
+export function useIsLive() {
+  return useContext(JobContext).isLive;
+}
+

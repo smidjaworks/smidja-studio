@@ -242,6 +242,19 @@ Under the stepper each step carries a one-line summary (the pipeline's name, "8 
 "3 kept", the frame count), and a step that needs a look is marked: after a run with failed images the
 generate step turns amber and reads "1 failed, retry" until they are retried.
 The step is two cards, **what** (the pipeline and any source images) and **how** (size, images
+
+**The render queue.** One render runs per project at a time, so a render asked for while
+another is running (more from Generate, one from a prompt row, **more like this**) waits
+behind it: the strip and the stage list it as *queued*, with a **cancel** on each, and it
+starts when the one before ends. A render that has to wait is also filed in the project
+(`waiting.json`), and comes off the file when it starts or is cancelled. If the page is
+closed or reloaded with renders still waiting, the next page offers them: **resume** runs
+them again in their order, **discard** forgets them. The one that was already running
+is not in that list; whether it finished is what the images show. A render from the refine
+panel is not kept, since the round that would have used its result is gone. If the server
+stops answering a running render, the job reads *Lost contact*, and **stop** (or two
+minutes of silence) gives up waiting so the next render is not stuck behind it; the server's
+own render, if it is still going, then refuses the next one with a message saying so.
 per prompt, seeds, optional parameters), over a bar pinned to the bottom. The bar says what a
 click costs, for example "8 prompts × 2 images = 16 renders", with a time guess from how long the
 last images took, and names what stands in the way ("prompt 04 still needs a source image")
@@ -409,7 +422,8 @@ stopped.
 Under each project folder: `prompts.json` (the saved batch), `renders/` (one
 `run-<time>/` folder per render, each with its images and `comfy-batch`'s
 `manifest.json`, plus `images.json`, the index that lets a reopened project show
-its images and their parameters again), and `events.json` (the
+its images and their parameters again), `waiting.json` (renders that were queued behind
+another and had not started; empty or absent when none are), and `events.json` (the
 activity log behind the rail — prompts saved, batches rendered, images kept).
 Kept images are copied into the library folder and indexed in
 `~/.asset-workbench/library.json`; saved prompts and styles are in
