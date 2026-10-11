@@ -1052,7 +1052,10 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .gallery-tile.picked { border-color: var(--accent-info); box-shadow: 0 0 0 1px var(--accent-info); }
 /* The keyboard cursor: a ring outside the tile, apart from the kept and picked borders. */
 .gallery-tile.cursor { outline: 2px solid var(--accent-info); outline-offset: 3px; }
-.key-hints { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 16px; font-size: 12px; color: var(--text-secondary); }
+/* Pinned to the bottom of the view like the render bar, so they are in sight however many images
+   there are; the negative margins stretch the bar over the stage body's padding. */
+.key-hints { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 16px -24px -24px;
+  padding: 10px 24px; font-size: 12px; color: var(--text-secondary); background: var(--bg-bar); border-top: 1px solid var(--border-strong); }
 .key-hints kbd {
   display: inline-block; min-width: 18px; padding: 1px 6px; text-align: center;
   background: var(--bg-panel-raised); border: 1px solid var(--border-input); border-radius: 4px;
