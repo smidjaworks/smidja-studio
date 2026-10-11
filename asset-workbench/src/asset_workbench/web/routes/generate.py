@@ -440,6 +440,11 @@ def coverage(studio: Studio = Depends(get_studio)) -> dict:
 class PromptsBody(BaseModel):
     indices: list[int] = Field(min_length=1, max_length=64)
     count: int = Field(1, ge=1, le=16)
+    # For one prompt only: render these words under its number instead of its saved text, so a
+    # refine round can try a proposal without rewriting the row. `seed` pins the first seed,
+    # so a change between rounds comes from the words and not the dice.
+    text: str | None = Field(None, max_length=4000)
+    seed: int | None = Field(None, ge=0, lt=2**31 - 64)
 
 
 @router.post("/generate/prompts")
@@ -463,10 +468,13 @@ def render_prompts(
     for index in wanted:
         if not 0 <= index < len(prompts):
             raise ValueError(f"prompt {index + 1} is not in the list")
-    base = secrets.randbelow(2**31 - len(wanted) * body.count)
+    if body.text is not None and (len(wanted) != 1 or not body.text.strip()):
+        raise ValueError("text replaces the words of exactly one prompt")
+    base = body.seed if body.seed is not None else secrets.randbelow(2**31 - len(wanted) * body.count)
     items = [
         {"prompt_index": index, "image_index": _MORE_IMAGE_INDEX + k,
-         "seed": base + at * body.count + k, "prompt": prompts[index]}
+         "seed": base + at * body.count + k,
+         "prompt": body.text.strip() if body.text is not None else prompts[index]}
         for at, index in enumerate(wanted)
         for k in range(body.count)
     ]

@@ -79,6 +79,15 @@ export function IconArrowUp({ size = 18 }) {
   <//>`;
 }
 
+// Lucide "target": aim a prompt at what you want.
+export function IconRefine({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="2" />
+  <//>`;
+}
+
 export function IconClock({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <circle cx="12" cy="12" r="10" />

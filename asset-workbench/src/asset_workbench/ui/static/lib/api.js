@@ -85,6 +85,8 @@ export const prompts = {
   // `image` is the picture the batch was made from; left undefined it is not sent, so the server keeps it.
   edit: (rows, image) => postJson("/prompts/edit", { prompts: rows, image }),
   save: () => postJson("/prompts/save", {}),
+  // The improve step of the refine loop: a better prompt from what its renders showed.
+  refine: (body, progressId) => postJson("/prompts/refine", body, watching(progressId)),
   // The copy of that picture kept in the project, by its `references/<name>` path.
   referenceUrl: (file, w) => `/prompts/reference/${encodeURIComponent(String(file).split("/").pop())}/thumb${query({ w })}`,
 };

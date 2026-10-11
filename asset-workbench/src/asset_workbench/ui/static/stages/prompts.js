@@ -9,11 +9,12 @@ import { useJob, useProgress } from "../state/progress.js";
 import { PromptsJob, PromptsOutcome } from "../shared/jobpanel.js";
 import { useBanner } from "../ui/banner.js";
 import { NumberField, Select, TARGET_MODELS, TextField } from "../ui/components.js";
-import { IconBookmark, IconCheck, IconCopy, IconImage, IconPencil, IconPlus, IconRefresh, IconTrash } from "../ui/icons.js";
+import { IconBookmark, IconCheck, IconCopy, IconImage, IconPencil, IconPlus, IconRefine, IconRefresh, IconTrash } from "../ui/icons.js";
 import { TagEditor } from "../shared/marks.js";
 import { RowRender, RowTakes, StaleNote, useRowRender } from "../shared/row_render.js";
 import { DescribeDialog } from "./describe_dialog.js";
 import { Composer, PasteDialog } from "./own_prompts.js";
+import { RefinePanel } from "./refine_panel.js";
 import { PromptLibrary, withStyle } from "./prompt_library.js";
 import * as api from "../lib/api.js";
 
@@ -26,6 +27,7 @@ const MODES = [
 ];
 const QUICK_NUDGES = ["shorter", "different pose", "more detail", "change the element"];
 const UNDO_MS = 30000;
+let rewriteSeq = 0;
 
 // The page's fields for a prompt, without the editing and culling it adds. Tags are
 // left out too: they belong to the prompt library, not to prompts.json.
@@ -63,6 +65,8 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
   // Writing prompts by hand: the composer at the end of the list, and the paste dialog.
   const [composerOpen, setComposerOpen] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
+  // The row being refined (see refine_panel.js), by its place in the list.
+  const [refineAt, setRefineAt] = useState(null);
   const anchorRef = useRef(null);
   const writing = busy || !!job;
 
@@ -154,15 +158,23 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
   // a stopped or failed rewrite loses nothing, and "keep old" puts it back.
   const rewrite = (index) => {
     const row = rows[index];
-    setRows((rs) => rs.map((r, i) => (i === index ? { ...r, regen: false, rewriting: true } : r)));
+    // The row is found again by this tag, not by position: it may be removed or
+    // moved while the writer works, and a position would then hit another row.
+    const uid = `rw${++rewriteSeq}`;
+    setRows((rs) => rs.map((r, i) => (i === index ? { ...r, uid, regen: false, editing: false, rewriting: true } : r)));
     write({
       asked: 1, keep: true, nudge: row.nudge, label: "rewriting a prompt",
-      place: (written, rs) => rs.map((r, i) =>
-        i !== index ? r : written.length
+      place: (written, rs) => rs.map((r) =>
+        r.uid !== uid ? r : written.length
           ? { ...written[0], fresh: true, rewritten: true, old: { ...plain(row), tags: row.tags }, tags: row.tags }
-          : { ...r, regen: false, rewriting: false }),
+          : { ...r, regen: false, editing: false, rewriting: false }),
     });
   };
+  // A prompt chosen in the refine panel goes in as a rewrite does, so "keep old" brings the old one back.
+  const useRefined = (index, text) =>
+    setRows((rs) => rs.map((r, i) => (i === index && r.prompt !== text
+      ? { ...r, prompt: text, fresh: true, rewritten: true, old: { ...plain(r), tags: r.tags } }
+      : r)));
   const keepOld = (index) =>
     setRows((rs) => rs.map((r, i) => (i === index ? { ...r.old } : r)));
   const undoReplace = () => {
@@ -483,6 +495,9 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
                     onClick=${() => saveToLibrary([row])}><${IconBookmark} size=${15} /></button>
                   <button class="icon-btn" title="rewrite this prompt" disabled=${writing}
                     onClick=${() => toggle(i, "regen")}><${IconRefresh} size=${15} /></button>
+                  <button class="icon-btn" title="refine this prompt: render it, see what came out, improve it"
+                    aria-label="refine this prompt" disabled=${writing || !rr.ready || rr.states[i].slot == null}
+                    onClick=${() => setRefineAt(i)}><${IconRefine} size=${15} /></button>
                   <button class=${"keep" + (row.culled ? " off" : "")} title="keep / cull"
                     onClick=${() => toggle(i, "culled")}>
                     <${IconCheck} size=${13} /><span>${row.culled ? "culled" : "keep"}</span></button>
@@ -503,6 +518,9 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
         onSaveStyle=${saveStyle} onAddToRules=${addToRules} onAppendToAll=${appendToAll} onRemoveStyle=${removeStyle}
         onInsert=${insertSaved} onReplace=${replaceSaved} onRemove=${removeSaved} onUntag=${untagSaved}
         onClose=${() => setLibraryOpen(false)} />`}
+
+      ${refineAt !== null && rows[refineAt] && html`<${RefinePanel} row=${rows[refineAt]} slot=${rr.states[refineAt].slot}
+        rules=${rules} apply=${apply} onUse=${(text) => useRefined(refineAt, text)} onClose=${() => setRefineAt(null)} />`}
 
       ${describeOpen && html`<${DescribeDialog} initial=${describeOpen === "again" ? reference : null}
         onInsert=${insertDescribed} onClose=${() => setDescribeOpen(null)} />`}

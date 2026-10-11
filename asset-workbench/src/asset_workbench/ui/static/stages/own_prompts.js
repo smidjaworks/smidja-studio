@@ -80,6 +80,8 @@ export function Composer({ nextLabel, onAdd, onPaste, onClose }) {
     setAdded((n) => n + 1);
     box.current && box.current.focus();
   };
+  // The button adds this one and is done; only Enter chains into the next.
+  const addAndClose = () => { if (text.trim()) { add(); onClose(); } };
   const keys = (event) => {
     if (event.key === "Escape") { event.stopPropagation(); onClose(); }
     else if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); add(); }
@@ -100,7 +102,7 @@ export function Composer({ nextLabel, onAdd, onPaste, onClose }) {
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick=${onPaste}>paste several at once →</button>
       <button type="button" class="btn tonal small" onClick=${onClose}>cancel</button>
-      <button type="button" class="btn filled small" disabled=${!text.trim()} onClick=${add}>add prompt</button>
+      <button type="button" class="btn filled small" disabled=${!text.trim()} onClick=${addAndClose}>add prompt</button>
     </div>
   </div>`;
 }
