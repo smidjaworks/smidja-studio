@@ -20,8 +20,12 @@ class ReviewStage:
         else:
             self.kept.discard(image_id)
 
-    def keep_all(self, image_ids: list[str]) -> None:
-        self.kept.update(image_ids)
+    def keep_all(self, image_ids: list[str], keep: bool = True) -> None:
+        """Keep, or with ``keep=False`` discard, every one of ``image_ids`` at once."""
+        if keep:
+            self.kept.update(image_ids)
+        else:
+            self.kept.difference_update(image_ids)
 
     def clear(self) -> None:
         self.kept.clear()

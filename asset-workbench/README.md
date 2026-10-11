@@ -178,7 +178,12 @@ how the full flow goes.
    workflow can't take is reported rather than dropped.
 5. **Gallery** — keep or discard each render, then save the keepers into the
    library folder with an index that survives the project. The library itself is
-   not a step; it has its own view (below).
+   not a step; it has its own view (below). It can be worked from the keyboard:
+   the arrows move a ring from tile to tile, **k** keeps, **s** stars, **x**
+   selects, **enter** opens the details and **esc** clears the selection (the
+   viewer takes **k** too). **keep shown** keeps whatever the filter shows, and a
+   selection can be kept or discarded in one go. What was kept is remembered by
+   the server, so a reload still shows it.
 
 The two long steps show what is happening, not just a bar. Writing prompts
 streams the model's reply, so each prompt appears the moment it is complete, under

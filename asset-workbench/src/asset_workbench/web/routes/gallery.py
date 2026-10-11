@@ -26,6 +26,8 @@ class KeepBody(BaseModel):
 
 class KeepAllBody(BaseModel):
     ids: list[str]
+    # False discards them all: the same call serves "keep selected" and "discard selected".
+    keep: bool = True
 
 
 # -- review (this session's generated images) --------------------------------
@@ -39,7 +41,7 @@ def keep(body: KeepBody, studio: Studio = Depends(get_studio)) -> dict:
 
 @router.post("/gallery/keep-all")
 def keep_all(body: KeepAllBody, studio: Studio = Depends(get_studio)) -> dict:
-    studio.review.keep_all(body.ids)
+    studio.review.keep_all(body.ids, body.keep)
     return {"kept": studio.review.count}
 
 

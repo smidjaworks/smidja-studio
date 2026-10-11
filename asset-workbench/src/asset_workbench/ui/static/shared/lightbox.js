@@ -71,12 +71,13 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       else if (event.key === "ArrowRight") go(1);
       // Enter on a focused button already presses it.
       else if (onUse && item && event.key === "Enter" && !(target && /^(BUTTON|A)$/.test(target.tagName))) onUse(item);
+      else if (onKeep && item && event.key.toLowerCase() === "k") onKeep(item);
       else if (onMark && item && event.key.toLowerCase() === "s") onMark(item, { starred: !item.starred });
       else if (onMark && event.key.toLowerCase() === "t") { event.preventDefault(); tagInput.current && tagInput.current.focus(); }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [index, items.length, onClose, item, onMark, onUse]);
+  }, [index, items.length, onClose, item, onMark, onUse, onKeep]);
 
   if (!item) return null;
   const copy = (text) => navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {});
@@ -89,7 +90,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       <img class="lbx-img" src=${item.fullSrc || item.src} alt=${item.prompt || ""} />
       <button class="btn tonal small lbx-nav next" aria-label="next image"
         disabled=${index === last} onClick=${() => go(1)}><${Chevron} dir=${1} /></button>
-      <div class="lbx-hint">left / right step · ${onMark ? "s stars · t adds a tag · " : ""}${onUse ? "enter uses it · " : ""}esc closes</div>
+      <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onUse ? "enter uses it · " : ""}esc closes</div>
     </div>
     <aside class="lbx-panel" aria-label="image details">
       <div class="lbx-head">

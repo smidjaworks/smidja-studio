@@ -192,7 +192,11 @@ def images(studio: Studio = Depends(get_studio)) -> dict:
     # Read the flag first: a render that ends in between then shows up as one more
     # poll, never as "not rendering" beside an image list from before it finished.
     rendering = studio.generate.running
-    return {**studio.generate.payload(), "rendering": rendering}
+    payload = studio.generate.payload()
+    held = {image["id"] for image in payload["images"]}
+    # The kept ids ride along so a reloaded page shows what was already kept.
+    kept = sorted(studio.review.kept & held)
+    return {**payload, "rendering": rendering, "kept": kept}
 
 
 @router.post("/generate/mark")
