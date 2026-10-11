@@ -1532,3 +1532,30 @@ def test_stopping_a_refine_round_that_is_waiting_for_the_queue_leaves_the_runnin
     release.set()
     eventually(lambda: len(get_json(workbench.base, "/generate/images.json")["images"]) == before + 8, seconds=20)
     assert page.problems == []
+
+
+def test_closing_the_refine_panel_hands_the_prompts_stage_its_jobs_back(workbench, page):
+    import threading
+
+    from conftest import StreamingCompleter
+
+    panel = open_refine(workbench, page)
+    panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    expect(panel).to_have_count(0)
+
+    release, reached = threading.Event(), threading.Event()
+
+    def hold_the_first_chunk(n):
+        if n == 0:
+            reached.set()
+            release.wait(20)
+
+    workbench.fakes.llm = lambda: StreamingCompleter(on_chunk=hold_the_first_chunk)
+    page.get_by_role("button", name=re.compile(r"add \d+ prompts")).click()
+    assert reached.wait(10)
+
+    # The stage is on screen, so its panel shows the job and the strip stays out of the way.
+    expect(page.locator(".job-title, .jobpanel").first).to_be_visible()
+    expect(page.locator(".jstrips .jstrip")).to_have_count(0)
+    release.set()
+    assert page.problems == []
