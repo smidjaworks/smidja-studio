@@ -28,6 +28,7 @@ const MODES = [
 const QUICK_NUDGES = ["shorter", "different pose", "more detail", "change the element"];
 const UNDO_MS = 30000;
 let rewriteSeq = 0;
+let rowSeq = 0;
 
 // The page's fields for a prompt, without the editing and culling it adds. Tags are
 // left out too: they belong to the prompt library, not to prompts.json.
@@ -66,8 +67,9 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
   // Writing prompts by hand: the composer at the end of the list, and the paste dialog.
   const [composerOpen, setComposerOpen] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
-  // The row being refined (see refine_panel.js), by its place in the list.
-  const [refineAt, setRefineAt] = useState(null);
+  // The row being refined (see refine_panel.js), by its `rid`: its place in the list moves when
+  // "apply" drops culled rows or a row is removed, and the panel must stay on the same prompt.
+  const [refineRid, setRefineRid] = useState(null);
   const anchorRef = useRef(null);
   const writing = busy || !!job;
 
@@ -96,6 +98,11 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
     const t = setTimeout(() => setUndo(null), UNDO_MS);
     return () => clearTimeout(t);
   }, [undo]);
+
+  // Every row has a stable `rid` for the page's own bookkeeping; it is not sent to the server.
+  useEffect(() => {
+    if (rows.some((r) => !r.rid)) setRows((rs) => rs.map((r) => (r.rid ? r : { ...r, rid: `r${++rowSeq}` })));
+  }, [rows]);
 
   const culledCount = rows.filter((r) => r.culled).length;
   // With nothing yet, or nothing culled to refill, the choice falls back to what
@@ -240,16 +247,24 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
   const apply = () =>
     api.prompts
       .edit(kept().map(plain), reference)
-      // The server keeps the order, so each row gets back the tags it had.
+      // The server keeps the order, so each row gets back the tags and the identity it had.
       .then((data) => {
         const sent = kept();
-        setRows(data.prompts.map((row, i) => ({ ...row, tags: tagsOf(sent[i] || {}) })));
+        setRows(data.prompts.map((row, i) => ({ ...row, tags: tagsOf(sent[i] || {}), rid: (sent[i] || {}).rid })));
         onChanged && onChanged();
       })
       .catch((e) => showBanner(e, true));
 
   // Render from the list: one row, or all that are behind their renders.
   const rr = useRowRender({ rows, apply, onChanged });
+
+  // The list is committed before the panel opens, so the slot it renders under is the one the page
+  // shows; nothing moves while a round runs.
+  const openRefine = (index) => {
+    const rid = rows[index].rid;
+    apply().then(() => setRefineRid(rid));
+  };
+  const refineAt = refineRid ? rows.findIndex((r) => r.rid === refineRid) : -1;
 
   const saveToLibrary = (chosen) =>
     api.promptLibrary
@@ -455,7 +470,7 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
                     ${row.yours && html`<button class="btn text small" disabled=${writing}
                       onClick=${() => variationsOf(i)}>write variations of this one</button>`}
                     ${row.refine && row.refine.rounds.length > 0 && html`<button class="btn text small"
-                      title="open the refine panel for this prompt" onClick=${() => setRefineAt(i)}>refined · ${row.refine.rounds.length} round${row.refine.rounds.length === 1 ? "" : "s"}</button>`}
+                      title="open the refine panel for this prompt" onClick=${() => openRefine(i)}>refined · ${row.refine.rounds.length} round${row.refine.rounds.length === 1 ? "" : "s"}</button>`}
                     ${row.rewriting && html`<span class="hint">rewriting…</span>`}
                     ${row.fresh && !row.rewriting && html`<span class="newtag">${row.rewritten ? "rewritten" : "new"}</span>`}
                     ${row.rewritten && row.old && html`<button class="btn text small"
@@ -507,7 +522,7 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
                     onClick=${() => toggle(i, "regen")}><${IconRefresh} size=${15} /></button>
                   <button class="icon-btn" title="refine this prompt: render it, see what came out, improve it"
                     aria-label="refine this prompt" disabled=${writing || !rr.ready || rr.states[i].slot == null}
-                    onClick=${() => setRefineAt(i)}><${IconRefine} size=${15} /></button>
+                    onClick=${() => openRefine(i)}><${IconRefine} size=${15} /></button>
                   <button class=${"keep" + (row.culled ? " off" : "")} title="keep / cull"
                     onClick=${() => toggle(i, "culled")}>
                     <${IconCheck} size=${13} /><span>${row.culled ? "culled" : "keep"}</span></button>
@@ -529,9 +544,9 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
         onInsert=${insertSaved} onReplace=${replaceSaved} onRemove=${removeSaved} onUntag=${untagSaved}
         onClose=${() => setLibraryOpen(false)} />`}
 
-      ${refineAt !== null && rows[refineAt] && html`<${RefinePanel} row=${rows[refineAt]} slot=${rr.states[refineAt].slot}
-        rules=${rules} apply=${apply} onUse=${(text, refine) => useRefined(refineAt, text, refine)}
-        onSave=${(refine) => saveRefine(refineAt, refine)} onClose=${() => setRefineAt(null)} />`}
+      ${refineAt >= 0 && html`<${RefinePanel} row=${rows[refineAt]} slot=${rr.states[refineAt].slot}
+        rules=${rules} onUse=${(text, refine) => useRefined(refineAt, text, refine)}
+        onSave=${(refine) => saveRefine(refineAt, refine)} onClose=${() => setRefineRid(null)} />`}
 
       ${describeOpen && html`<${DescribeDialog} initial=${describeOpen === "again" ? reference : null}
         onInsert=${insertDescribed} onClose=${() => setDescribeOpen(null)} />`}

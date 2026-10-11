@@ -36,13 +36,13 @@ export function worthAnotherRound(round, rounds) {
   return !rounds.some((r) => norm(r.prompt) === norm(round.proposal));
 }
 
-// `slot` is the prompt's number in the rendered list; `apply` commits the page's rows first
-// so that number means what the page shows.
+// `slot` is the prompt's number in the rendered list; the stage commits its rows before opening
+// the panel, so that number means what the page shows.
 export const pictureKey = (picture) => `${picture.kind}:${picture.id}`;
 
 // `initial` is what the row's refine history kept (see prompts_stage.clean_refine): the rounds
 // so far and the described picture, so reopening picks up where it stopped.
-export function useRefine({ slot, rules, apply, initial = null }) {
+export function useRefine({ slot, rules, initial = null }) {
   const track = useProgress();
   const { job, queued, cancel } = useJob("refine");
   const [rounds, setRounds] = useState(() => (initial ? initial.rounds.map((r, i) => ({ ...r, n: i + 1 })) : []));
@@ -57,7 +57,6 @@ export function useRefine({ slot, rules, apply, initial = null }) {
   const [stored, setStored] = useState(initial ? initial.picture : null);
   const question = useRef(null);
   const made = useRef(initial ? initial.rounds.length : 0); // rounds so far, for numbering
-  const applied = useRef(false); // the page's rows are committed once, before the first render
 
   const fail = (at, error) => {
     setFailure({ step: at, message: error && error.message ? error.message : String(error) });
@@ -77,7 +76,6 @@ export function useRefine({ slot, rules, apply, initial = null }) {
     setFailure(null);
     try {
       setStep("render");
-      if (!applied.current) { await apply(); applied.current = true; }
       if (!question.current) {
         const state = await api.describe.state();
         if (!state.workflow) throw new Error("no describe pipeline is set up; add one in settings, or use the bundled starter");
