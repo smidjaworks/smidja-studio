@@ -214,6 +214,7 @@ class GenerateStage:
         node_map_overrides: dict[str, str] | None,
         overrides: dict | None = None,
         prompt_overrides: list[dict | None] | None = None,
+        recipe: dict | None = None,
         on_progress=None,
         on_event=None,
         should_stop=None,
@@ -223,11 +224,15 @@ class GenerateStage:
         Each image is held, and given its id, the moment it is saved -- so the page
         can show it while the rest are still rendering, and a failure part-way
         leaves the finished ones in place. A generation that fails is reported
-        under ``failed`` and the rest carry on.
+        under ``failed`` and the rest carry on. ``recipe``, if given, is how this run is
+        rendered and is saved as the project's; it is saved here, once the render lock is
+        held, so a request refused as busy cannot overwrite the running render's recipe.
         """
         if not self._rendering.acquire(blocking=False):
             raise Busy("a render is already running for this project; wait for it or stop it")
         try:
+            if recipe is not None:
+                self.save_recipe(recipe)
             return self._queue(
                 client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
                 images_per_prompt, node_map_overrides, overrides, prompt_overrides,
@@ -307,6 +312,7 @@ class GenerateStage:
         node_map_overrides: dict[str, str] | None,
         overrides: dict | None = None,
         prompt_overrides: list[dict | None] | None = None,
+        recipe: dict | None = None,
         on_progress=None,
         on_event=None,
         should_stop=None,
@@ -316,11 +322,15 @@ class GenerateStage:
         ``items`` are ``{"prompt_index", "image_index", "prompt", "seed"}``. Every
         one is its own one-image batch so a failure stays with its tile; the held
         image keeps the prompt index it had in the original run, which is what the
-        page groups by.
+        page groups by. ``recipe`` is merged into the saved one, so a partial render keeps the
+        settings it did not touch (images per prompt, which only a full render states); like
+        ``queue`` it is saved under the render lock.
         """
         if not self._rendering.acquire(blocking=False):
             raise Busy("a render is already running for this project; wait for it or stop it")
         try:
+            if recipe is not None:
+                self.save_recipe({**(self.recipe or {}), **recipe})
             return self._retry(
                 client, workflow_path, items, size, node_map_overrides, overrides,
                 prompt_overrides, on_progress, on_event, should_stop,
