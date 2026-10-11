@@ -185,6 +185,13 @@ how the full flow goes.
    selection can be kept or discarded in one go. What was kept is remembered by
    the server, so a reload still shows it.
 
+   In the viewer, **more like this** renders 4, 8 or 16 more images from that
+   image's prompt with fresh seeds (**m** jumps to the button). They are rendered
+   the way the project was last rendered, so a project has to have been rendered
+   once from Generate first; its settings (workflow, size, overrides, source
+   images) are kept in `renders/recipe.json`. The new images land under the same
+   prompt, and the job strip shows the render while you carry on.
+
 The two long steps show what is happening, not just a bar. Writing prompts
 streams the model's reply, so each prompt appears the moment it is complete, under
 a phase line (connecting, waiting for the model, writing, parsing) and a timer.

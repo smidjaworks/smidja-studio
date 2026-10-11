@@ -1271,3 +1271,29 @@ def test_the_gallery_is_reviewed_from_the_keyboard_and_kept_marks_survive_a_relo
     page.get_by_role("button", name=re.compile(r"keep shown \(\d+\)")).click()
     expect(page.locator(".gallery-grid .gallery-tile.kept")).to_have_count(tiles.count())
     assert page.problems == []
+
+
+def test_more_like_this_in_the_viewer_adds_images_under_the_same_prompt(workbench, page):
+    rendered(workbench)
+    before = len(get_json(workbench.base, "/generate/images.json")["images"])
+    page.goto(f"{workbench.base}/?stage=gallery")
+    tiles = page.locator(".gallery-grid .gallery-tile")
+    expect(tiles).to_have_count(before)
+
+    # Open the first image; the viewer offers more like it, and m jumps to the button.
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    expect(page.locator(".lbx-more")).to_be_visible()
+    page.keyboard.press("m")
+    expect(page.get_by_role("button", name="render 8 more")).to_be_focused()
+
+    page.get_by_role("group", name="how many more").get_by_role("button", name="4").click()
+    page.get_by_role("button", name="render 4 more").click()
+
+    # The list is read again when the render ends: four more tiles, same prompt.
+    expect(tiles).to_have_count(before + 4)
+    images = get_json(workbench.base, "/generate/images.json")["images"]
+    first = images[0]
+    same = [i for i in images if i["prompt_index"] == first["prompt_index"]]
+    assert len(same) == 5
+    assert page.problems == []

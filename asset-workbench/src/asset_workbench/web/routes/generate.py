@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from pathlib import Path
 
 from comfy_batch.client import ComfyError
@@ -237,6 +238,11 @@ def queue(
 
     client = comfy.client()
     prompt_overrides = studio.generate.use_sources(client, workflow_path, body.sources, len(prompts))
+    # "More like this" later renders the way this run did.
+    studio.generate.save_recipe(
+        {"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
+         "overrides": body.overrides, "sources": body.sources}
+    )
     per = body.images_per_prompt
     job = board.job(watch, "rendering", total=len(prompts) * per)
     job.phase("rendering")
@@ -282,6 +288,68 @@ def queue(
         job.done()
 
 
+def _render_items(
+    studio: Studio, comfy: ComfyService, board: ProgressBoard, watch: str | None,
+    *, workflow: str, items: list[dict], size: str | None, node_map: dict | None,
+    overrides: dict | None, sources: dict | None,
+) -> dict:
+    """Render ``items`` one image at a time, each under the prompt it belongs to.
+
+    What a retry and "more like this" have in common: every item is its own
+    one-image batch, so a failure stays with its tile and the held image keeps
+    the prompt index it was asked for.
+    """
+    workflow_path = comfy.resolve_workflow(workflow, studio.folder)
+    parsed_size = _parse_size(size)
+
+    if studio.generate.running:  # before the job below, which would clobber the live one
+        raise Busy("a render is already running for this project; wait for it or stop it")
+
+    client = comfy.client()
+    prompt_overrides = studio.generate.use_sources(
+        client, workflow_path, sources, max(i["prompt_index"] for i in items) + 1, exact=False
+    )
+    studio.generate.save_recipe(
+        {"workflow": workflow, "size": size, "node_map": node_map,
+         "overrides": overrides, "sources": sources}
+    )
+    job = board.job(watch, "rendering", total=len(items))
+    job.phase("rendering")
+    job.set_items(
+        [
+            {"index": at, "prompt_index": item["prompt_index"], "image_index": item["image_index"],
+             "status": "queued", "step": None, "steps": None, "node": None, "image_id": None,
+             "error": None}
+            for at, item in enumerate(items)
+        ]
+    )
+    try:
+        result = studio.generate.retry(
+            client,
+            workflow_path=workflow_path,
+            items=items,
+            size=parsed_size,
+            node_map_overrides=node_map,
+            overrides=overrides,
+            prompt_overrides=prompt_overrides,
+            on_progress=lambda done, total: job.counts(done, total),
+            on_event=_track(job),
+            should_stop=job.should_stop,
+        )
+        # A render that failed again (or was stopped) made nothing worth a row.
+        if result["run_image_ids"]:
+            studio.events.record(
+                "rendered",
+                count=len(result["run_image_ids"]),
+                seed=items[0]["seed"],
+                workflow=workflow,
+                image_ids=result["run_image_ids"],
+            )
+        return result
+    finally:
+        job.done()
+
+
 @router.post("/generate/retry")
 def retry(
     body: RetryBody,
@@ -303,51 +371,52 @@ def retry(
                 raise ValueError(f"prompt {item.prompt_index + 1} is no longer in the list")
             text = prompts[item.prompt_index]
         items.append({**item.model_dump(), "prompt": text})
-    workflow_path = comfy.resolve_workflow(body.workflow, studio.folder)
-    size = _parse_size(body.size)
-
-    if studio.generate.running:  # before the job below, which would clobber the live one
-        raise Busy("a render is already running for this project; wait for it or stop it")
-
-    client = comfy.client()
-    prompt_overrides = studio.generate.use_sources(
-        client, workflow_path, body.sources, max(i["prompt_index"] for i in items) + 1, exact=False
+    return _render_items(
+        studio, comfy, board, watch, workflow=body.workflow, items=items, size=body.size,
+        node_map=body.node_map, overrides=body.overrides, sources=body.sources,
     )
-    job = board.job(watch, "rendering", total=len(items))
-    job.phase("rendering")
-    job.set_items(
-        [
-            {"index": at, "prompt_index": item["prompt_index"], "image_index": item["image_index"],
-             "status": "queued", "step": None, "steps": None, "node": None, "image_id": None,
-             "error": None}
-            for at, item in enumerate(items)
-        ]
+
+
+class MoreBody(BaseModel):
+    image_id: str
+    count: int = Field(8, ge=1, le=16)
+
+
+# Far above any images-per-prompt, so a new tile never shares an (prompt, image) slot
+# with a failed one from the original run that a later retry is waiting to fill.
+_MORE_IMAGE_INDEX = 1000
+
+
+@router.post("/generate/more")
+def more_like_this(
+    body: MoreBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """Render ``count`` more images from one image's prompt, with fresh seeds.
+
+    They are rendered the way the project was last rendered and held under the
+    source image's prompt, so they sit with it in the gallery.
+    """
+    recipe = studio.generate.recipe
+    if recipe is None:
+        raise ValueError("render once from the Generate step first; the settings it used are reused")
+    source = studio.generate.image(body.image_id)
+    if source.get("prompt_index") is None or not source.get("prompt"):
+        raise ValueError("this image does not say which prompt made it")
+    base = secrets.randbelow(2**31 - body.count)
+    items = [
+        {"prompt_index": source["prompt_index"], "image_index": _MORE_IMAGE_INDEX + k,
+         "seed": base + k, "prompt": source["prompt"]}
+        for k in range(body.count)
+    ]
+    return _render_items(
+        studio, comfy, board, watch, workflow=recipe["workflow"], items=items,
+        size=recipe.get("size"), node_map=recipe.get("node_map"),
+        overrides=recipe.get("overrides"), sources=recipe.get("sources"),
     )
-    try:
-        result = studio.generate.retry(
-            client,
-            workflow_path=workflow_path,
-            items=items,
-            size=size,
-            node_map_overrides=body.node_map,
-            overrides=body.overrides,
-            prompt_overrides=prompt_overrides,
-            on_progress=lambda done, total: job.counts(done, total),
-            on_event=_track(job),
-            should_stop=job.should_stop,
-        )
-        # A retry that failed again (or was stopped) made nothing worth a row.
-        if result["run_image_ids"]:
-            studio.events.record(
-                "rendered",
-                count=len(result["run_image_ids"]),
-                seed=items[0]["seed"],
-                workflow=body.workflow,
-                image_ids=result["run_image_ids"],
-            )
-        return result
-    finally:
-        job.done()
 
 
 @router.get("/generate/thumb/{image_id}")

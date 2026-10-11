@@ -15,6 +15,7 @@ import { BuildSheet } from "../shared/handoff.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { NO_SCOPE, ScopeBar, applyScope, isScoped } from "../shared/gallery_scope.js";
 import { saveBlob } from "../lib/download.js";
+import { useProgress } from "../state/progress.js";
 import * as api from "../lib/api.js";
 
 const KEYS = [
@@ -35,6 +36,7 @@ function KeyHints() {
 
 export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const showBanner = useBanner();
+  const track = useProgress();
   const [images, setImages] = useState([]);
   // The renders the "build sprites" sheet is open for, or null.
   const [building, setBuilding] = useState(null);
@@ -87,6 +89,19 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       )
       .catch((e) => showBanner(e, true));
   };
+
+  // More images from one image's prompt. The strip shows the render running; when it
+  // is done the list is read again so the new tiles are there under the old ones.
+  const moreLike = (img, count) =>
+    track("rendering", (id) => api.generate.more({ image_id: img.id, count }, id), { stage: "gallery" })
+      .then((result) => {
+        const made = (result.run_image_ids || []).length;
+        showBanner(made === count
+          ? `added ${made} more like seed ${img.seed}`
+          : `added ${made} of ${count} more like seed ${img.seed}`);
+        return api.generate.images().then((d) => setImages(d.images));
+      })
+      .catch((e) => showBanner(e, true));
 
   // A cursor for the keyboard: arrows move it, k / s / x / Enter act on its tile.
   const [cursor, setCursorState] = useState(null);
@@ -247,6 +262,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         items=${lightboxItems} index=${at}
         onIndex=${setOpen} onClose=${() => setOpen(null)}
         onKeep=${(img) => toggle(img.id)} kept=${kept.has(lightboxItems[at].id)}
+        onMore=${moreLike}
         onMark=${(item, change) => renders.apply([item.id], change)}
         knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
     </div>

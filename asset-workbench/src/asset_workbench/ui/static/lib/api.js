@@ -101,6 +101,8 @@ export const generate = {
   images: () => getJson("/generate/images.json"),
   queue: (body, progressId) => postJson("/generate/queue", body, watching(progressId)),
   retry: (body, progressId) => postJson("/generate/retry", body, watching(progressId)),
+  // More images from one image's prompt, with fresh seeds, rendered as the last render was.
+  more: (body, progressId) => postJson("/generate/more", body, watching(progressId)),
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/generate/image/${id}`,
   mark: (ids, change) => postJson("/generate/mark", { ids, ...change }),
