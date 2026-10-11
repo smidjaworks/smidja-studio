@@ -127,3 +127,27 @@ def test_replacement_words_need_exactly_one_prompt(workbench):
     status, data = post_json(workbench.base, "/generate/prompts", {"indices": [0, 1], "text": "x"})
 
     assert status == 400 and "exactly one prompt" in json.dumps(data)
+
+
+def test_a_seen_line_without_a_label_is_a_bad_request_and_not_a_missing_item(workbench):
+    status, data = post_json(workbench.base, "/prompts/refine",
+                             {"target": "x", "prompt": "a deer", "seen": [[{"text": "teal"}]]})
+
+    assert status == 400 and "label is required" in json.dumps(data)
+
+
+@pytest.mark.parametrize("fields, message", [
+    ({"seen": [[{"label": "a", "text": "b"}]] * 17}, "at most 16 described renders"),
+    ({"seen": [[{"label": "a", "text": "b" * 2001}]]}, "too long"),
+    ({"seen": [[{"label": "a", "text": "b"}] * 41]}, "at most 40 lines"),
+    ({"keep": ["k"] * 21}, "keep takes at most 20"),
+    ({"keep": ["k" * 501]}, "keep takes at most 20"),
+    ({"rules": "r" * 2001}, "rules are longer"),
+    ({"reference": [{"label": "a", "text": "b" * 2001}]}, "too long"),
+])
+def test_oversized_refine_inputs_are_refused_by_name(workbench, fields, message):
+    body = {"target": "x", "prompt": "a deer", "seen": SEEN, **fields}
+
+    status, data = post_json(workbench.base, "/prompts/refine", body)
+
+    assert status == 400 and message in json.dumps(data)
