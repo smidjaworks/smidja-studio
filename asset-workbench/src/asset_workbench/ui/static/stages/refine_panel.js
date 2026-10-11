@@ -5,7 +5,7 @@
 // when you press "use ... prompt", and the stage keeps the old one for "keep old".
 // The loop itself is state/refine.js; this is the drawing.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { MAX_AUTO, differing, useRefine } from "../state/refine.js";
 import { IconCheck, IconX } from "../ui/icons.js";
@@ -61,18 +61,29 @@ function Seen({ round, keep, onKeep }) {
   </div>`;
 }
 
-export function RefinePanel({ row, slot, rules, apply, onUse, onClose }) {
-  const loop = useRefine({ slot, rules, apply });
+// The stored copy of a picture, as a choice the describe step understands.
+const storedPicture = (p) => {
+  const id = p.file.split("/").pop();
+  return { kind: "reference", id, name: p.name, preview: api.prompts.referenceUrl(p.file, 160) };
+};
+
+// `row.refine` is what an earlier visit kept: the settings and the rounds. `onSave` hands the
+// stage the same shape back to keep on the row; `onUse(text, refine)` does that and sets the prompt.
+export function RefinePanel({ row, slot, rules, apply, onUse, onSave, onClose }) {
+  const initial = row.refine || null;
+  const loop = useRefine({ slot, rules, apply, initial });
   const { rounds, step, failure, auto, busy, job, waiting } = loop;
-  const [target, setTarget] = useState("");
-  const [picture, setPicture] = useState(null);
+  const [target, setTarget] = useState(initial ? initial.target : "");
+  const [picture, setPicture] = useState(initial && initial.picture ? storedPicture(initial.picture) : null);
   const [choosing, setChoosing] = useState(null); // the picker's pending choice while it is open
-  const [keep, setKeep] = useState([]);
+  const [keep, setKeep] = useState(initial ? initial.keep : []);
   const [typedKeep, setTypedKeep] = useState("");
-  const [per, setPer] = useState(2);
-  const [sameSeed, setSameSeed] = useState(true);
+  const [per, setPer] = useState(initial ? initial.per : 2);
+  const [sameSeed, setSameSeed] = useState(initial ? initial.same_seed : true);
   // Fixed for the whole session, so a change between rounds comes from the words.
-  const [seed] = useState(() => Math.floor(Math.random() * 1_000_000_000));
+  const [seed] = useState(() => (initial && initial.seed != null ? initial.seed : Math.floor(Math.random() * 1_000_000_000)));
+  // Rounds whose renders a restart did not keep; their thumbnails are replaced by one plain line.
+  const [gone, setGone] = useState({});
   const [autoCount, setAutoCount] = useState(3);
   const [viewed, setViewed] = useState(null);
   const [edit, setEdit] = useState(null);
@@ -85,13 +96,33 @@ export function RefinePanel({ row, slot, rules, apply, onUse, onClose }) {
   const proposalText = shown ? (edit && edit.key === key ? edit.text : shown.proposal) : "";
   const wanted = target.trim() || picture;
 
+  // What the row keeps: the settings, the picture's description, and every round so far.
+  const collect = () => ({
+    target: target.trim(), keep, per, same_seed: sameSeed, seed,
+    picture: picture ? loop.stored : null,
+    picture_items: picture ? loop.pictureItems() : [],
+    rounds: rounds.map(({ n, per: _per, seed: _seed, ...round }) => round),
+  });
+  // Saved when a round finishes (or the writer is asked again), and again on the way out, so the
+  // settings changed since then are not lost. An untouched panel leaves the row as it was.
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (mounted.current) onSave(collect());
+    mounted.current = true;
+  }, [rounds, loop.stored]);
+  const close = () => {
+    if (rounds.length > 0 || target.trim() || picture) onSave(collect());
+    onClose();
+  };
+  const useText = (text) => { onUse(text, collect()); onClose(); };
+
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === "Escape" && !busy && !choosing && !document.querySelector(".lbx-scrim")) onClose();
+      if (event.key === "Escape" && !busy && !choosing && !document.querySelector(".lbx-scrim")) close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, busy, choosing]);
+  });
 
   const settings = (prompt) => ({ prompt, target: target.trim(), picture, keep, per, seed: sameSeed ? seed : undefined });
   const nextPrompt = isLast && shown ? proposalText : row.prompt;
@@ -106,11 +137,11 @@ export function RefinePanel({ row, slot, rules, apply, onUse, onClose }) {
   const starting = rounds.length === 0;
   const diff = shown ? wordDiff(shown.prompt, proposalText) : [];
 
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && !busy && onClose()}>
+  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && !busy && close()}>
     <div class="dialog wide rf" role="dialog" aria-label="refine a prompt">
       <div class="dialog-header"><span>Refine “${row.label}”<span class="dsc-step">${
         starting ? "say what you want, then start" : `round ${rounds.length + (busy ? 1 : 0)}`}${auto ? ` · auto-run, ${auto} left` : ""}</span></span>
-        <button class="icon-btn" title="close" aria-label="close" disabled=${busy} onClick=${onClose}><${IconX} size=${15} /></button></div>
+        <button class="icon-btn" title="close" aria-label="close" disabled=${busy} onClick=${close}><${IconX} size=${15} /></button></div>
 
       <div class="dialog-body rf-body">
         <div class="rf-want">
@@ -168,7 +199,10 @@ export function RefinePanel({ row, slot, rules, apply, onUse, onClose }) {
             <div class="dsc-lbl">round ${shown.n} · prompt used</div>
             <div class="rf-used">${shown.prompt}</div>
             <div class="rf-pair">
-              <div class="rf-thumbs">${shown.ids.map((id) => html`<img key=${id} src=${api.generate.thumbUrl(id, 160)} alt="a render from round ${shown.n}" />`)}</div>
+              <div class="rf-thumbs">${shown && gone[shown.n]
+                ? html`<span class="hint">these renders are no longer held</span>`
+                : shown.ids.map((id) => html`<img key=${id} src=${api.generate.thumbUrl(id, 160)} alt="a render from round ${shown.n}"
+                    onError=${() => setGone((g) => ({ ...g, [shown.n]: true }))} />`)}</div>
               <div class="rf-seenwrap"><div class="dsc-lbl">what the model saw</div>
                 <${Seen} round=${shown} keep=${keep} onKeep=${toggleKeep} /></div>
             </div>
@@ -185,7 +219,7 @@ export function RefinePanel({ row, slot, rules, apply, onUse, onClose }) {
               <button type="button" class="btn tonal small" disabled=${busy}
                 onClick=${() => loop.improveAgain({ target: target.trim(), keep }, shown)}>ask again</button>
               <button type="button" class="btn text small" disabled=${busy}
-                onClick=${() => { onUse(proposalText); onClose(); }}>use this proposal without rendering it</button>
+                onClick=${() => useText(proposalText)}>use this proposal without rendering it</button>
             </div>`}
           </div>`}
 
@@ -202,14 +236,14 @@ export function RefinePanel({ row, slot, rules, apply, onUse, onClose }) {
         ${busy
           ? html`<button class="btn tonal" onClick=${loop.stop}>stop</button>
               <span class="hint grow">stopping keeps what was rendered and described so far</span>`
-          : html`<button class="btn tonal" onClick=${onClose}>close, change nothing</button>
+          : html`<button class="btn tonal" onClick=${close}>${rounds.length || target.trim() || picture ? "close" : "close, change nothing"}</button>
               <span class="hint grow">${wanted ? "" : "say what you want, or choose a picture, to start"}</span>
               <label class="hint">auto-run
                 <select class="select" aria-label="rounds to run unasked" value=${autoCount} onChange=${(e) => setAutoCount(Number(e.target.value))}>
                   ${Array.from({ length: MAX_AUTO }, (_, k) => k + 1).map((n) => html`<option key=${n} value=${n} selected=${n === autoCount}>${n}</option>`)}
                 </select> rounds</label>
               <button class="btn tonal" disabled=${!wanted} onClick=${goAuto}>auto-run ${autoCount}</button>
-              ${shown && html`<button class="btn tonal" onClick=${() => { onUse(shown.prompt); onClose(); }}>use round ${shown.n}'s prompt</button>`}
+              ${shown && html`<button class="btn tonal" onClick=${() => useText(shown.prompt)}>use round ${shown.n}'s prompt</button>`}
               <button class="btn filled" disabled=${!wanted || (!!shown && !isLast)} onClick=${go}>
                 ${failure ? "try again" : starting ? "start round 1" : `accept and run round ${rounds.length + 1}`}</button>`}
       </div>

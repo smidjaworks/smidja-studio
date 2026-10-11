@@ -38,17 +38,25 @@ export function worthAnotherRound(round, rounds) {
 
 // `slot` is the prompt's number in the rendered list; `apply` commits the page's rows first
 // so that number means what the page shows.
-export function useRefine({ slot, rules, apply }) {
+export const pictureKey = (picture) => `${picture.kind}:${picture.id}`;
+
+// `initial` is what the row's refine history kept (see prompts_stage.clean_refine): the rounds
+// so far and the described picture, so reopening picks up where it stopped.
+export function useRefine({ slot, rules, apply, initial = null }) {
   const track = useProgress();
   const { job, queued, cancel } = useJob("refine");
-  const [rounds, setRounds] = useState([]);
-  const [step, setStep] = useState("idle"); // idle | render | describe | improve | awaiting | failed
+  const [rounds, setRounds] = useState(() => (initial ? initial.rounds.map((r, i) => ({ ...r, n: i + 1 })) : []));
+  const [step, setStep] = useState(initial && initial.rounds.length ? "awaiting" : "idle"); // idle | render | describe | improve | awaiting | failed
   const [failure, setFailure] = useState(null);
   const [auto, setAuto] = useState(null); // rounds left to run unasked, or null
   const stopped = useRef(false);
-  const reference = useRef(null); // { key, items } of the picture to match, described once
+  // The picture to match, described once: { key, items }, and the stored copy the server made of it.
+  const reference = useRef(initial && initial.picture
+    ? { key: `reference:${initial.picture.file.split("/").pop()}`, items: initial.picture_items }
+    : null);
+  const [stored, setStored] = useState(initial ? initial.picture : null);
   const question = useRef(null);
-  const made = useRef(0); // rounds so far, for numbering
+  const made = useRef(initial ? initial.rounds.length : 0); // rounds so far, for numbering
   const applied = useRef(false); // the page's rows are committed once, before the first render
 
   const fail = (at, error) => {
@@ -59,7 +67,7 @@ export function useRefine({ slot, rules, apply }) {
 
   const describeOnce = async (body, label) => {
     const data = await track(label, (id) => api.describe.run({ ...body, question: question.current, shape: "labelled", detail: "normal", temperature: 0.2 }, id), { stage: "refine" });
-    return data.items.map(({ label: l, text }) => ({ label: l, text }));
+    return { items: data.items.map(({ label: l, text }) => ({ label: l, text })), reference: data.reference };
   };
 
   // One round with these words. Returns the finished round, or null if it stopped or failed.
@@ -84,14 +92,17 @@ export function useRefine({ slot, rules, apply }) {
       at = "describe";
       setStep("describe");
       // The picture to match is described once, and again only if a different one is chosen.
-      if (picture && (!reference.current || reference.current.key !== `${picture.kind}:${picture.id}`)) {
-        reference.current = { key: `${picture.kind}:${picture.id}`, items: await describeOnce(pictureBody(picture), "describing the picture to match") };
+      if (picture && (!reference.current || reference.current.key !== pictureKey(picture))) {
+        const described = await describeOnce(pictureBody(picture), "describing the picture to match");
+        reference.current = { key: pictureKey(picture), items: described.items };
+        // What is kept is the project's own copy of it, which outlives a render that is later discarded.
+        setStored(described.reference ? { file: described.reference, name: picture.name } : null);
       }
-      if (!picture) reference.current = null;
+      if (!picture) { reference.current = null; setStored(null); }
       const seen = [];
       for (const id of ids) {
         if (stopped.current) throw Object.assign(new Error("stopped"), { cancelled: true });
-        seen.push(await describeOnce({ render_id: id }, "describing a render"));
+        seen.push((await describeOnce({ render_id: id }, "describing a render")).items);
       }
 
       at = "improve";
@@ -155,7 +166,8 @@ export function useRefine({ slot, rules, apply }) {
   };
 
   return {
-    rounds, step, failure, auto, job, waiting: queued.length,
+    rounds, step, failure, auto, job, waiting: queued.length, stored,
+    pictureItems: () => (reference.current ? reference.current.items : []),
     busy: step === "render" || step === "describe" || step === "improve",
     runRound, runAuto, improveAgain, stop,
   };
