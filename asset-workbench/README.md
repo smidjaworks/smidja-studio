@@ -220,7 +220,8 @@ how the full flow goes.
    the negative prompt — read from its graph and from ComfyUI (so the sampler and
    scheduler lists are your install's), to override for the batch; a knob the
    workflow can't take is reported rather than dropped.
-5. **Gallery** — keep or discard each render, then save the keepers into the
+5. **Gallery** — keep or discard each render (the **keep** button under each tile; a click
+   on the tile itself selects it for the bulk bar), then save the keepers into the
    library folder with an index that survives the project. The library itself is
    not a step; it has its own view (below). It can be worked from the keyboard:
    the arrows move a ring from tile to tile, **k** keeps, **s** stars, **x**
@@ -387,7 +388,7 @@ joined at one seam: **make** (open, pipeline, prompts, generate, gallery) and
 pages, mounted in this one. They need a frame set, but not the make half: with
 none, each opens a start page with three doors (see **Import frames** below).
 
-**Build sprites.** Select renders in the gallery (the tile checkbox) and the bulk
+**Build sprites.** Select renders in the gallery (click a tile, or shift-click for a range) and the bulk
 bar offers **build sprites**. The sheet names the frame set, orders its frames
 (prompt order, seed, or as selected), lists what will arrive, notes frames of
 different sizes, and chooses where to land: pick, edit (cut out) or pack. A name

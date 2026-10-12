@@ -28,6 +28,8 @@ const KEYS = [
   ["k", "keep"],
   ["s", "star"],
   ["x", "select"],
+  ["click", "select"],
+  ["shift-click", "select a range"],
   ["enter", "details"],
   ["esc", "clear selection"],
 ];
@@ -279,10 +281,26 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       return next;
     });
 
+  // Clicking a tile selects it for the bulk bar, as its checkbox does, and shift-click takes
+  // the range from the tile clicked last; keeping is the caption's own button (and k), so
+  // a click never keeps something by surprise. The keyboard cursor follows the click.
+  const lastClicked = useRef(null);
+  const clickTile = (event, img, at) => {
+    const from = lastClicked.current === null ? -1 : ordered.findIndex((i) => i.id === lastClicked.current);
+    if (event.shiftKey && from >= 0) {
+      const [lo, hi] = from < at ? [from, at] : [at, from];
+      renders.selectMany(ordered.slice(lo, hi + 1).map((i) => i.id));
+    } else {
+      renders.toggleSelected(img.id);
+    }
+    lastClicked.current = img.id;
+    setCursor(at);
+  };
+
   // One render, with its place in what is on screen so the keyboard cursor and the viewer agree.
   const tile = (img, at) => html`<div class=${"gallery-tile" + (kept.has(img.id) ? " kept" : "") +
       (renders.selected.has(img.id) ? " picked" : "") + (at === cursor ? " cursor" : "")}
-    data-at=${at} onClick=${() => toggle(img.id)} key=${img.id}>
+    data-at=${at} onClick=${(e) => clickTile(e, img, at)} key=${img.id}>
     <div class="thumb">
       <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
       <${MediaBadge} item=${img} />
@@ -293,8 +311,10 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       <button class="btn text small" aria-label="enlarge and show details"
         onClick=${(e) => { e.stopPropagation(); setOpen(ordered.indexOf(img)); }}>
         <${IconExpand} size=${13} /> details</button>
-      <span class="kept-mark">
-        ${kept.has(img.id) ? html`<${IconCheck} size=${13} /> kept` : "keep"}</span></div>
+      <button type="button" class="kept-mark" aria-pressed=${kept.has(img.id)}
+        aria-label=${kept.has(img.id) ? "kept; click to stop keeping it" : "keep this render"}
+        onClick=${(e) => { e.stopPropagation(); toggle(img.id); }}>
+        ${kept.has(img.id) ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button></div>
     <${TagChips} tags=${img.tags} />
   </div>`;
 

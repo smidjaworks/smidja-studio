@@ -4,6 +4,7 @@ plain grid, in its layouts where each group starts a row, and on pick with frame
 from __future__ import annotations
 
 import json
+import re
 
 from playwright.sync_api import expect
 
@@ -88,4 +89,28 @@ def test_on_pick_the_arrows_step_over_frames_the_filter_hides(workbench, page):
     expect(shown.nth(1)).to_be_focused()
     page.keyboard.press("ArrowLeft")
     expect(shown.nth(0)).to_be_focused()
+    assert page.problems == []
+
+
+def test_clicking_a_tile_selects_it_shift_click_takes_a_range_and_keep_is_its_own_button(workbench, page):
+    rendered(workbench)
+    page.goto(f"{workbench.base}/?stage=gallery")
+    tiles = page.locator(".gallery-tile")
+    expect(tiles).to_have_count(8)
+
+    tiles.nth(1).locator(".thumb img").click()
+    expect(tiles.nth(1)).to_have_class(re.compile(r"\bpicked\b"))
+    expect(tiles.nth(1).locator(".sel-box")).to_have_attribute("aria-pressed", "true")
+    expect(tiles.nth(1)).not_to_have_class(re.compile(r"\bkept\b"))
+    bulk = page.get_by_role("group", name="selected images")
+    expect(bulk).to_contain_text("1 selected")
+
+    tiles.nth(4).locator(".thumb img").click(modifiers=["Shift"])
+    expect(bulk).to_contain_text("4 selected")
+    expect(page.locator(".stage-head .count")).to_have_text("0 kept")
+
+    tiles.nth(1).get_by_role("button", name="keep this render").click()
+    expect(tiles.nth(1)).to_have_class(re.compile(r"\bkept\b"))
+    expect(page.locator(".stage-head .count")).to_have_text("1 kept")
+    expect(bulk).to_contain_text("4 selected")  # keeping did not change the selection
     assert page.problems == []
