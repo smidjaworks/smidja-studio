@@ -253,3 +253,26 @@ def test_a_per_prompt_override_with_no_such_widget_is_reported_once(tmp_path):
 
     assert manifest["settings"]["overrides_skipped"] == ["10.nope"]
 
+
+
+class ClipAndTrackClient(FakeComfyClient):
+    """A workflow that saves a clip with VHS_VideoCombine and a track with SaveAudio."""
+
+    def await_prompt(self, prompt_id, on_progress=None):
+        return {"outputs": {
+            "12": {"gifs": [{"filename": f"{prompt_id}.mp4", "subfolder": "", "type": "output"}]},
+            "14": {"audio": [{"filename": f"{prompt_id}.flac", "subfolder": "audio", "type": "output"}]},
+        }}
+
+    def fetch_image(self, filename, subfolder, type):
+        return f"bytes of {filename}".encode()
+
+
+def test_a_batch_saves_clips_and_tracks_and_the_manifest_says_which_is_which(tmp_path):
+    out = tmp_path / "renders"
+
+    manifest = run_batch(graph=txt2img(), prompts=["a red fox"], client=ClipAndTrackClient(), output_dir=out)
+
+    assert sorted(p.name for p in out.iterdir()) == ["manifest.json", "prompt-000_0.mp4", "prompt-000_1.flac"]
+    assert (out / "prompt-000_0.mp4").read_bytes() == b"bytes of job-1.mp4"
+    assert [(e["media"], e["node_id"]) for e in manifest["images"]] == [("video", "12"), ("audio", "14")]

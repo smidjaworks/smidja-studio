@@ -112,3 +112,26 @@ def test_the_socket_reports_steps_and_nodes_for_this_job_only(monkeypatch):
 
     assert steps == [(5, 20)]
     assert nodes == ["3"]
+
+
+def test_collect_outputs_finds_clips_and_tracks_under_the_keys_comfyui_uses():
+    entry = {"outputs": {
+        "9": {"images": [{"filename": "still.png", "subfolder": "", "type": "output"}]},
+        # Video Helper Suite reports its clip under "gifs", whatever the format.
+        "12": {"gifs": [{"filename": "wan_00001.mp4", "subfolder": "video", "type": "output", "format": "video/h264-mp4"}]},
+        # ComfyUI's own SaveVideo reports under "images", with the animated flag beside it.
+        "13": {"images": [{"filename": "core_00001.webm", "subfolder": "", "type": "output"}], "animated": [True]},
+        "14": {"audio": [{"filename": "ComfyUI_00001_.flac", "subfolder": "audio", "type": "output"}]},
+        # A preview node that names the same file twice is listed once.
+        "15": {"images": [{"filename": "still.png", "subfolder": "", "type": "output"}],
+               "gifs": [{"filename": "still.png", "subfolder": "", "type": "output"}]},
+    }}
+
+    found = [(o["node_id"], o["filename"], o["media"]) for o in collect_outputs(entry)]
+
+    assert found == [
+        ("9", "still.png", "image"),
+        ("12", "wan_00001.mp4", "video"),
+        ("13", "core_00001.webm", "video"),
+        ("14", "ComfyUI_00001_.flac", "audio"),
+    ]

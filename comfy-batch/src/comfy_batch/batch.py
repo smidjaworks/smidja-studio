@@ -1,9 +1,10 @@
-"""Run a whole batch: patch the graph per prompt, queue it, collect the images.
+"""Run a whole batch: patch the graph per prompt, queue it, collect what it made.
 
 ``dry_run`` plans everything -- the auto-map, the per-prompt seeds, the sizes --
 and returns the manifest of what *would* be queued, without touching ComfyUI or
-writing a file. A real run writes each image as it arrives and the manifest at the
-end, and returns the same shape.
+writing a file. A real run writes each file as it arrives -- an image, a video clip
+or an audio track, each entry saying which under ``media`` -- and the manifest at the
+end, and returns the same shape. The manifest keeps the key ``images`` for all of them.
 """
 
 from __future__ import annotations
@@ -176,6 +177,7 @@ def run_batch(
                             "filename": out["filename"],
                             "subfolder": out["subfolder"],
                             "type": out["type"],
+                            "media": out["media"],
                             "saved_as": str(saved),
                             "queued_at": queued_at,
                             "completed_at": completed_at,
