@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconCheck, IconExpand } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
-import { Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked } from "../shared/marks.js";
+import { Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { NO_SCOPE, ScopeBar, applyScope, groupByPrompt, isScoped } from "../shared/gallery_scope.js";
@@ -58,7 +58,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const [layout, setLayout] = useState("grid");
   const byPrompt = layout === "prompt";
   const [unfolded, setUnfolded] = useState(() => new Set());
-  const looks = useLooks();
+  // A grouping tags renders; the tags it moved are merged in so tiles and filters show them.
+  const looks = useLooks((changed) => setImages((current) => merged(current, changed)));
   const groups = byPrompt ? groupByPrompt(renders.shown) : null;
   const laid = layout === "look" ? lookGroups(looks.looks, renders.shown) : null;
   const ordered = groups

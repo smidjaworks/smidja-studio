@@ -256,7 +256,12 @@ how the full flow goes.
    from these** and, after the first, **merge into A**. Pictures the model left out are
    a group of their own. The groups are kept in `<project>/looks.json`, so the layout is
    there after a reload, and renders that arrive later wait under "not grouped yet"
-   until **group again**.
+   until **group again**. Each group also tags its renders (`look-a`, `look-b`, …; the
+   pictures the model could not place get none), so a look is filtered and searched like
+   any tag and goes to the library with a kept render. Click a group's tag to rename it
+   (`POST /gallery/looks/rename`); merging and grouping again move the tags with the
+   renders, and a render that already has the most tags allowed (12) is left untagged and
+   named in the banner.
 
    **Kept renders not in the set.** On every build page the frame set bar shows
    "+N kept renders not in the set" when kept renders the open set was not built
