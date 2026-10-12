@@ -1,8 +1,8 @@
 # comfy-batch
 
 Render a batch of prompts through a running [ComfyUI](https://github.com/comfyanonymous/ComfyUI)
-and collect the images, with a manifest tying each file back to its prompt and
-seed. Hand it a workflow you exported from ComfyUI and a list of prompts — a
+and collect what it makes (images, and video clips and audio tracks too), with a
+manifest tying each file back to its prompt and seed. Hand it a workflow you exported from ComfyUI and a list of prompts — a
 `prompts.json` from [`prompt-forge`](../prompt-forge), or your own — and it queues
 each one, waits for it, and saves the results.
 
@@ -123,9 +123,21 @@ workflow, or refusing to overwrite; `1` when ComfyUI failed; `0` on success.
 
 ## Output
 
-A folder of images plus `manifest.json`, recording the workflow and settings, the
-detected node map, and one entry per image (prompt, seed, size, the ComfyUI prompt
-id and filename, and where it was saved):
+A folder of the rendered files plus `manifest.json`, recording the workflow and
+settings, the detected node map, and one entry per file (prompt, seed, size, the
+ComfyUI prompt id and filename, what it is, and where it was saved).
+
+A file is collected from wherever its node reports it: `images` (SaveImage, and
+ComfyUI's own SaveVideo), `gifs` (Video Helper Suite's VHS_VideoCombine, whatever
+format it writes), `audio` (SaveAudio) and `video` / `videos` (some custom nodes).
+Each entry's `media` says `image`, `video` or `audio`, from the file's extension; an
+animated GIF or WebP stays `image`, since it is shown like one. The key stays
+`images` for all of them, so an older reader keeps working. The summary counts them
+by kind:
+
+```
+2 videos, 2 audio tracks from 2 prompts
+```
 
 ```json
 {
@@ -141,7 +153,7 @@ id and filename, and where it was saved):
     { "index": 0, "prompt_index": 0, "prompt": "A 2D pixel art sprite of a fawn ...",
       "seed": 0, "width": null, "height": null, "prompt_id": "…",
       "node_id": "9", "filename": "ComfyUI_00001_.png", "subfolder": "", "type": "output",
-      "saved_as": "renders/prompt-000_0.png", "queued_at": "…", "completed_at": "…" }
+      "media": "image", "saved_as": "renders/prompt-000_0.png", "queued_at": "…", "completed_at": "…" }
   ]
 }
 ```
@@ -160,7 +172,10 @@ manifest = run_batch(graph=graph, prompts=["a red fox", "a blue fox"], client=cl
 ```
 
 Any object with `queue`, `await_prompt`, and `fetch_image` can stand in for
-`ComfyClient`, which is how the tests run without a server. `run_batch(...,
+`ComfyClient`, which is how the tests run without a server. `fetch_image` downloads
+any output file, whatever its media. `collect_outputs(history_entry)` lists what a
+finished job saved, each with its `media`, and `media_of(filename)` is the rule it
+uses. `run_batch(...,
 dry_run=True)` plans the batch without one.
 
 To watch a batch, pass `on_event`: it hears each generation queue, start a node

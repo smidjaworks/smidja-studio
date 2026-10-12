@@ -61,7 +61,7 @@ class UsageError(ValueError):
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="batch-comfy",
-        description="Render a batch of prompts through ComfyUI and collect the images.",
+        description="Render a batch of prompts through ComfyUI and collect what it makes.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=_EPILOG,
     )
@@ -366,14 +366,29 @@ def _summarize(
         return
 
     count = manifest["count"]
-    print(f"{count} images from {len(prompts)} prompts", file=sys.stderr)
+    print(f"{_made(manifest['images'])} from {len(prompts)} prompts", file=sys.stderr)
     print(f"written to {output}", file=sys.stderr)
     if count == 0:
         print(
-            "\nnote: no images came back. Check the workflow ends in a SaveImage node,\n"
-            "      or pin it with --node-map.",
+            "\nnote: nothing came back. Check the workflow ends in a node that saves a file\n"
+            "      (SaveImage, SaveVideo, VHS_VideoCombine, SaveAudio), or pin it with --node-map.",
             file=sys.stderr,
         )
+
+
+_WORDS = {"image": ("image", "images"), "video": ("video", "videos"), "audio": ("audio track", "audio tracks")}
+
+
+def _made(files: list[dict]) -> str:
+    """"4 images", or "2 videos, 1 audio track" when a batch made more than pictures."""
+    counts = {media: 0 for media in _WORDS}
+    for entry in files:
+        counts[entry.get("media", "image")] = counts.get(entry.get("media", "image"), 0) + 1
+    parts = [
+        f"{n} {_WORDS[media][0] if n == 1 else _WORDS[media][1]}"
+        for media, n in counts.items() if n and media in _WORDS
+    ]
+    return ", ".join(parts) or "0 images"
 
 
 if __name__ == "__main__":

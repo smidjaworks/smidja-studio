@@ -87,7 +87,7 @@ class ComfyClient:
         return data.get(prompt_id, {})
 
     def fetch_image(self, filename: str, subfolder: str, type: str) -> bytes:
-        """Download one output image."""
+        """Download one output file: ComfyUI's /view serves images, clips and tracks alike."""
         return self._get(
             "/view", {"filename": filename, "subfolder": subfolder, "type": type}
         )
@@ -224,20 +224,44 @@ def _build_opener(host: str) -> urllib.request.OpenerDirector:
     return urllib.request.build_opener()
 
 
+# Where a node reports the files it saved. SaveImage and ComfyUI's own SaveVideo use
+# "images" (a video there has an .mp4 name and an "animated" flag), Video Helper Suite's
+# VHS_VideoCombine uses "gifs" whatever the format, SaveAudio uses "audio", and some
+# custom nodes use "video" or "videos".
+OUTPUT_KEYS = ("images", "gifs", "video", "videos", "audio")
+
+
 def collect_outputs(history_entry: dict) -> list[dict]:
-    """The images named in a history entry, as ``{node_id, filename, subfolder, type}``."""
-    images: list[dict] = []
+    """The files named in a history entry, as ``{node_id, filename, subfolder, type, media}``.
+
+    ``media`` is ``image``, ``video`` or ``audio``, from the file's extension (a file
+    reported under ``audio`` is audio whatever its name). A file reported under two
+    keys is listed once.
+    """
+    from .images import media_of
+
+    found: list[dict] = []
+    seen: set[tuple[str, str, str]] = set()
     for node_id, output in history_entry.get("outputs", {}).items():
-        for image in output.get("images", []):
-            images.append(
-                {
-                    "node_id": node_id,
-                    "filename": image.get("filename", ""),
-                    "subfolder": image.get("subfolder", ""),
-                    "type": image.get("type", "output"),
-                }
-            )
-    return images
+        for key in OUTPUT_KEYS:
+            entries = output.get(key, [])
+            for item in entries if isinstance(entries, list) else []:
+                if not isinstance(item, dict) or not item.get("filename"):
+                    continue
+                where = (item["filename"], item.get("subfolder", ""), item.get("type", "output"))
+                if where in seen:
+                    continue
+                seen.add(where)
+                found.append(
+                    {
+                        "node_id": node_id,
+                        "filename": where[0],
+                        "subfolder": where[1],
+                        "type": where[2],
+                        "media": "audio" if key == "audio" else media_of(where[0]),
+                    }
+                )
+    return found
 
 
 def collect_text(history_entry: dict) -> list[str]:

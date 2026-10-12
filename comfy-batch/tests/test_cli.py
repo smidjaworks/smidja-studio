@@ -116,3 +116,18 @@ def test_cli_rejects_bad_values(tmp_path):
         result = run_cli(prompts, "--workflow", workflow, "--dry-run", *bad)
         assert result.returncode == 2, bad
         assert "error:" in result.stderr
+
+
+def test_cli_counts_clips_and_tracks_in_its_summary(comfy_server, tmp_path):
+    workflow, prompts = write_inputs(tmp_path)
+    out = tmp_path / "renders"
+    outputs = {
+        "12": {"gifs": [{"filename": "wan_00001.mp4", "subfolder": "", "type": "output"}]},
+        "14": {"audio": [{"filename": "ComfyUI_00001_.flac", "subfolder": "", "type": "output"}]},
+    }
+
+    result = run_cli(prompts, "--workflow", workflow, "--host", comfy_server(outputs=outputs), "-o", out)
+
+    assert result.returncode == 0, result.stderr
+    assert "2 videos, 2 audio tracks from 2 prompts" in result.stderr
+    assert sorted(p.suffix for p in out.glob("prompt-*")) == [".flac", ".flac", ".mp4", ".mp4"]
