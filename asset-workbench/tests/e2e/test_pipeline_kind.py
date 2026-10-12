@@ -144,3 +144,41 @@ def test_a_describe_pipeline_option_says_what_it_does_and_where_it_is_kept(workb
         "text · reads a picture, answers in words · this project")
     expect(page.get_by_role("option", name=re.compile("describe-qwen3vl.json"))).to_contain_text("bundled starter")
     assert page.problems == []
+
+
+def test_the_pipeline_step_says_what_one_render_is_read_from_the_graph(workbench, page, tmp_path):
+    path = _write(tmp_path, "wan-i2v.json", _video_graph())
+    post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:wan-i2v.json"}, method="PUT")
+    page.goto(f"{workbench.base}/?stage=pipeline")
+
+    shape = page.get_by_role("region", name="what one render is")
+    expect(shape.locator(".shape-title")).to_have_text("a video pipeline: a clip from a source image")
+    takes = shape.locator(".shape-fact").filter(has_text="takes")
+    expect(takes).to_contain_text("a prompt + 1 picture")
+    expect(takes).to_contain_text("start frame")
+    size = shape.locator(".shape-fact").filter(has_text="size")
+    expect(size).to_contain_text("512×512")
+    expect(size).to_contain_text("EmptyLatentImage")
+    expect(shape.locator(".shape-fact").filter(has_text="length")).to_contain_text("16 fps")
+    assert page.problems == []
+
+
+def test_the_dialog_shows_one_kind_at_a_time_and_dims_text_pipelines_among_all(workbench, page, tmp_path):
+    path = _write(tmp_path, "wan-i2v.json", _video_graph())
+    post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
+    page.goto(f"{workbench.base}/?stage=pipeline")
+    dialog = page.locator(".dialog[aria-label='choose a pipeline']")
+    show = dialog.get_by_role("group", name="show")
+
+    expect(show.get_by_role("button")).to_have_text([re.compile(r"all \d+"), "image 2", "video 1", "text 1"])
+    expect(dialog.get_by_role("button", name=re.compile("describe-qwen3vl.json"))).to_have_class(re.compile(r"\bdim\b"))
+
+    show.get_by_role("button", name="video 1").click()
+    expect(dialog.locator(".pcard")).to_have_count(1)
+    expect(dialog.locator(".pcard")).to_contain_text("wan-i2v.json")
+    expect(dialog.get_by_role("region", name="global")).to_have_count(0)
+
+    show.get_by_role("button", name=re.compile(r"^all")).click()
+    expect(dialog.locator(".pcard")).to_have_count(4)
+    assert page.problems == []

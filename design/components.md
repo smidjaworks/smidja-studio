@@ -241,6 +241,8 @@ light-theme value.
 | `.step-kind`          | the stepper note under *pipeline*: the kind's `.k-icon` before the preset's name                                                                                      |
 | `MediaBadge(props)`   | `.media-badge.k-<media>`: a clip's or a track's icon on its thumbnail, filled in its kind's colour; `item` (nothing for a picture)                                    |
 | `.lbx-audio`          | the viewer's player for a track: the audio icon over an `<audio>`; a clip plays in a `video.lbx-img`                                                                  |
+| `.shape`              | the pipeline step's "what one render is": a `.shape-icon` tile in the kind's colour, a `.shape-title`, and `.shape-fact`s (label, mono value, `.shape-source` node)   |
+| `.pkinds`             | the pipeline dialog's kind filter, a `.fseg` whose buttons take their kind's colour; `.pcard.dim` fades a text pipeline among all                                     |
 
 ## States
 

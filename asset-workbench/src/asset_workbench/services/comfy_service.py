@@ -92,6 +92,90 @@ def guess_kind(path: Path) -> tuple[str, str | None]:
     return "image", (savers[0] if savers else None)
 
 
+# What a saving node writes, when its class says so rather than a widget.
+_FORMAT_OF_SAVER = {
+    "saveimage": "png", "saveaudio": "flac", "saveaudiomp3": "mp3", "saveaudioopus": "opus",
+    "saveanimatedwebp": "webp (animated)", "saveanimatedpng": "png (animated)",
+}
+_FRAME_WIDGETS = ("length", "num_frames", "frames", "frame_count", "video_length")
+_FPS_WIDGETS = ("frame_rate", "fps")
+_SECONDS_WIDGETS = ("seconds", "duration")
+
+
+def _number(value) -> float | None:
+    """A literal widget value as a number; a wire (a list) or a bool is not one."""
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _nodes(path: Path) -> list[tuple[str, dict]]:
+    try:
+        graph = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(graph, dict):
+        return []
+    return [(n["class_type"], n.get("inputs") or {}) for _, n in sorted(graph.items())
+            if isinstance(n, dict) and isinstance(n.get("class_type"), str) and isinstance(n.get("inputs") or {}, dict)]
+
+
+def _first(nodes, widgets, prefer=lambda ct: True):
+    """The first literal number among ``widgets`` on a node, preferring nodes ``prefer`` likes."""
+    for wanted in (True, False):
+        for class_type, inputs in nodes:
+            if prefer(class_type) != wanted:
+                continue
+            for widget in widgets:
+                value = _number(inputs.get(widget))
+                if value is not None:
+                    return value, class_type
+    return None, None
+
+
+def read_shape(path: Path, kind: str) -> list[dict]:
+    """What one render of the workflow comes out as, read from its saved widgets:
+    ``[{"label", "value", "source"}]`` for size, length and format, each naming the
+    node it came from. Anything wired rather than typed in is left out, not guessed.
+    """
+    nodes = _nodes(path)
+    shape: list[dict] = []
+    latent = lambda ct: "latent" in ct.lower()  # noqa: E731 -- a one-line preference
+
+    width, from_w = _first(nodes, ("width",), latent)
+    height, _ = _first([n for n in nodes if n[0] == from_w], ("height",))
+    if width and height and kind in ("image", "video"):
+        shape.append({"label": "size", "value": f"{int(width)}×{int(height)}", "source": from_w})
+
+    if kind == "video":
+        frames, from_f = _first(nodes, _FRAME_WIDGETS, latent)
+        fps, from_r = _first(nodes, _FPS_WIDGETS)
+        if frames and fps:
+            shape.append({"label": "length", "source": f"{from_f}, {from_r}",
+                          "value": f"{int(frames)} frames at {fps:g} fps ≈ {frames / fps:.1f} s"})
+        elif frames:
+            shape.append({"label": "length", "value": f"{int(frames)} frames", "source": from_f})
+        elif fps:
+            shape.append({"label": "length", "value": f"{fps:g} fps", "source": from_r})
+    if kind == "audio":
+        seconds, from_s = _first(nodes, _SECONDS_WIDGETS, latent)
+        if seconds:
+            shape.append({"label": "length", "value": f"{seconds:g} s", "source": from_s})
+
+    for class_type, inputs in nodes:
+        low = class_type.lower()
+        fmt = inputs.get("format")
+        if isinstance(fmt, str) and ("save" in low or "combine" in low):
+            # VHS writes "video/h264-mp4": the container after the dash, the codec before it.
+            media, _, rest = fmt.partition("/")
+            codec, _, container = rest.rpartition("-")
+            value = f"{container} ({codec})" if codec and container else (rest or media)
+            shape.append({"label": "saves as", "value": value, "source": class_type})
+            break
+        if low in _FORMAT_OF_SAVER:
+            shape.append({"label": "saves as", "value": _FORMAT_OF_SAVER[low], "source": class_type})
+            break
+    return shape
+
+
 def pipeline_type(path: Path) -> str:
     """The kind :func:`guess_kind` reads off the graph, without the reason."""
     return guess_kind(path)[0]
@@ -162,6 +246,7 @@ class ComfyService:
             "name": path.name, "path": str(path), "scope": scope, "ref": f"{scope}:{path.name}",
             "type": by_hand or guessed, "guessed": guessed, "because": because,
             "set_by_hand": by_hand is not None,
+            "shape": read_shape(path, by_hand or guessed),
             # What the card says before it is chosen: pictures it needs and the
             # nodes it uses (compared with ComfyUI's in `compatibility`).
             "needs": _source_labels(path), "class_types": sorted(_class_types(path)),

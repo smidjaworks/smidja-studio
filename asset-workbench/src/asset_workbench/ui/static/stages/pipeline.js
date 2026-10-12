@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { IconAlert, IconArrowRight, IconCheck, IconComfy, IconPlus } from "../ui/icons.js";
-import { KindTag, PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
+import { KINDS, KindTag, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
 
 // What becomes of what a pipeline makes, step by step: [state, title, detail]. `ok` is a
@@ -40,6 +40,34 @@ const OUTCOME = {
     ["off", "not for rendering", "choose an image pipeline to render prompts"],
   ],
 };
+
+const ARTICLE = { image: "an", video: "a", audio: "an", text: "a" };
+
+// What one render of the chosen pipeline is: what it takes, and the size, length and
+// format its graph saves with, each naming the node it was read from. Only what the graph
+// holds as a typed-in value is shown; a wired one is left out rather than guessed.
+function Shape({ wf }) {
+  const kind = kindOf(wf.type);
+  const takes = wf.needs && wf.needs.length
+    ? `a prompt + ${wf.needs.length} picture${wf.needs.length === 1 ? "" : "s"}` : kind === "text" ? "a picture" : "a prompt";
+  const facts = [
+    { label: "takes", value: takes, source: wf.needs && wf.needs.length ? wf.needs.join(", ") : "" },
+    ...(wf.shape || []),
+  ];
+  return html`<section class="shape" aria-label="what one render is">
+    <span class=${"shape-icon k-" + kind}><${PipelineIcon} type=${kind} size=${28} /></span>
+    <div class="shape-main">
+      <div class="shape-title">${ARTICLE[kind]} ${kind} pipeline: ${makesLine(wf)}</div>
+      <dl class="shape-facts">
+        ${facts.map((f) => html`<div key=${f.label} class="shape-fact">
+          <dt>${f.label}</dt>
+          <dd>${f.value}</dd>
+          ${f.source && html`<dd class="shape-source">${f.source}</dd>`}
+        </div>`)}
+      </dl>
+    </div>
+  </section>`;
+}
 
 function Outcome({ type }) {
   const steps = OUTCOME[kindOf(type)];
@@ -126,6 +154,7 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onCha
                 <span class="p-check"><${IconCheck} size=${15} /></span>
               </div>
             </div>
+            ${current && html`<${Shape} wf=${current} />`}
             ${current && html`<${Outcome} type=${current.type} />`}`
           : html`<div class="muted">No pipeline chosen. Choose one of the imported presets, or import a
               ComfyUI workflow exported with "Save (API Format)".</div>`}

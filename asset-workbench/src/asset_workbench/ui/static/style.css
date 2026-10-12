@@ -453,6 +453,30 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .kind-fix .dd { min-width: 11em; }
 .kind-fix .dd-box { height: 28px; }
 .step-kind { display: inline-flex; align-items: center; gap: 4px; }
+/* The dialog's kind filter: each kind's button in its colour. A text pipeline's card is
+   dimmed while all are shown, since it describes pictures rather than rendering them. */
+.pkinds button[class*="k-"] { color: var(--kind); }
+.pkinds button.on[class*="k-"] { color: var(--kind); }
+.pcard.dim { opacity: .62; }
+.pcard.dim:hover, .pcard.dim.on { opacity: 1; }
+
+/* What one render of the chosen pipeline is, on the pipeline step. */
+.shape {
+  margin-top: 16px; display: flex; gap: 20px; align-items: flex-start; padding: 18px 20px;
+  background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+}
+.shape-icon {
+  flex: none; width: 56px; height: 56px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  color: var(--kind); background: color-mix(in srgb, var(--kind) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kind) 40%, transparent);
+}
+.shape-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.shape-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.shape-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.shape-fact { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.shape-fact dt { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-tertiary); }
+.shape-fact dd { margin: 0; font-size: 13px; color: var(--text-body); font-family: var(--font-mono); }
+.shape-fact dd.shape-source { font-family: var(--font-ui); font-size: 11.5px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A clip's or a track's mark on its thumbnail; the thumbnail is its first frame or its waveform. */
 .media-badge {
   position: absolute; left: 8px; bottom: 8px; z-index: 1; display: inline-flex; align-items: center;

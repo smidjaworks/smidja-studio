@@ -86,7 +86,13 @@ how the full flow goes.
    (`PUT /generate/workflows/kind`), and a starter is added to the project or globally
    before it can be changed. Importing a workflow says what kind it came in as, and the
    stepper's note under *pipeline* wears the kind's icon.
-   Under the chosen pipeline, **what happens to what it makes** follows its results: an
+   The dialog's **show** filter narrows the cards to one kind, with a count for each; a
+   text pipeline's card is dimmed among all of them, since it describes pictures rather
+   than rendering. Under the chosen pipeline, **what one render is** gives what it takes
+   and the size, length and format read from the graph's typed-in values, each naming the
+   node it came from ("832×480, EmptyHunyuanLatentVideo"); a wired value is left out
+   rather than guessed.
+   Under that, **what happens to what it makes** follows its results: an
    image pipeline's come back into the project, the gallery and the build half. A video
    pipeline's clips and an audio pipeline's tracks come back too (comfy-batch collects
    what a node reports under `gifs`, `audio` and `video` as well as `images`): each is
