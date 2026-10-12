@@ -14,7 +14,7 @@ from pydantic import BaseModel, field_validator
 
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService
-from ...services.likeness_service import MAX_FRAMES, MIN_FRAMES, compare
+from ...services.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each
 from ...services.llm_service import LlmService
 from ...services.progress import ProgressBoard
 from ...services.settings_service import SettingsService
@@ -153,11 +153,6 @@ def open_set(body: OpenBody, studio: Studio = Depends(get_studio)) -> dict:
     return {"sets": studio.sets(), "active": studio.active_set}
 
 
-# What each frame is asked: the lines a character is told apart by, one per line.
-LIKENESS_QUESTION = (
-    "Describe the character in this image so that someone could tell it apart from a similar one. "
-    "Cover, as separate lines where they apply: face, hair, outfit, accessories, palette, proportions and style."
-)
 
 
 @router.post("/likeness")
@@ -191,20 +186,11 @@ def likeness(
 
     job = board.job(watch, "checking likeness", total=len(indices))
     try:
-        described = []
-        client = comfy.client()
-        for done, index in enumerate(indices):
-            if job.should_stop():
-                return {"cancelled": True}
-            job.phase(f"describing frame {done + 1} of {len(indices)}")
-            job.counts(done, len(indices))
-            data, suffix = pick.frame_bytes(index)
-            result = describe.describe(
-                client, graph, data, f"asset-workbench-likeness{suffix or '.png'}", LIKENESS_QUESTION,
-                shape="labelled", detail="normal", temperature=0.2,
-            )
-            described.append([{"label": i["label"], "text": i["text"]} for i in result["items"]])
-        job.counts(len(indices), len(indices))
+        # A frame's file changes as it is edited, so frames are described afresh each time.
+        pictures = [(None, lambda i=index: pick.frame_bytes(i)) for index in indices]
+        described = describe_each(describe, comfy.client(), graph, pictures, job, "frame")
+        if described is None:
+            return {"cancelled": True}
         job.phase("comparing the frames")
         with llm.explaining():
             verdict = compare(completer, described)

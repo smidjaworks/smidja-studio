@@ -55,6 +55,11 @@ class Studio:
         self.events = EventLog(self.folder)
         self.waiting = WaitingRenders(self.folder)
         self.active_set: str | None = None
+        # What the describe pipeline said about a held render, by (render id, pipeline ref):
+        # the likeness checks describe each picture with a ComfyUI run, so a render checked
+        # in the hand-off sheet and grouped in the gallery is described once. Kept in memory;
+        # a render's file does not change under its id.
+        self.descriptions: dict[tuple[str, str], list[dict]] = {}
         self._benches: dict[str, object] = {}
         self._bench_lock = threading.RLock()
 
