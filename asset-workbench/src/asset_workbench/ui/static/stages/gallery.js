@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconCheck, IconExpand } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
-import { Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
+import { Marks, MarksBulk, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { NO_SCOPE, ScopeBar, applyScope, groupByPrompt, isScoped } from "../shared/gallery_scope.js";
@@ -19,6 +19,8 @@ import { useProgress } from "../state/progress.js";
 import { MediaBadge, isPicture } from "../shared/pipeline_kind.js";
 import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
 import { tileInRow } from "../lib/gridnav.js";
+import { useOutOfView } from "../lib/hooks.js";
+import { SlimFilters } from "./gallery_top.js";
 import * as api from "../lib/api.js";
 
 const KEYS = [
@@ -133,6 +135,15 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
     setCursorState(cursorAt.current);
   };
   const grid = useRef(null);
+  // The header stays at the top of the work area; once the filter bars have scrolled away
+  // under it, a slim row of the filters in force (and the selection bar) folds in below it.
+  const topRef = useRef(null);
+  const filtersRef = useRef(null);
+  const scrolledAway = useOutOfView(filtersRef, topRef, images.length > 0);
+  // Typing in the slim search can narrow the tiles until the page no longer scrolls and the
+  // full bars come back into view; the row stays while it has the focus, not to vanish mid-word.
+  const [slimFocus, setSlimFocus] = useState(false);
+  const folded = scrolledAway || slimFocus;
   const dialogOpen = open !== null || building !== null || exporting !== null;
   useEffect(() => {
     if (dialogOpen) return undefined;
@@ -266,8 +277,23 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
     <${TagChips} tags=${img.tags} />
   </div>`;
 
+  // The selection bar: in the fixed header while the filters are scrolled away, else under them.
+  const bulkBar = html`<${MarksBulk} marked=${renders}
+    onExport=${setExporting}
+    onKeep=${(chosen) => setKeptFor(chosen, true)}
+    onDiscard=${(chosen) => setKeptFor(chosen, false)}
+    onBuild=${onBuilt ? (chosen) => toBuild(chosen) : undefined} />`;
+  const backToFilters = () => {
+    // Back at the full bars the row folds away, so it lets go of the focus it was holding.
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    setSlimFocus(false);
+    const area = filtersRef.current && filtersRef.current.closest(".work-main");
+    if (area) area.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return html`
-    <div class="stage">
+    <div class="stage gallery-stage">
+      <div class=${"gallery-top" + (folded ? " stuck" : "")} ref=${topRef}>
       <div class="stage-head">
         <span class="stage-title">review renders</span>
         <span class="count">${kept.size} kept</span>
@@ -283,15 +309,22 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
           <button class="btn filled" onClick=${save} disabled=${kept.size === 0}>save kept</button>
         </div>
       </div>
+      ${folded && html`<div class="gallery-top-more"
+        onFocusIn=${() => setSlimFocus(true)}
+        onFocusOut=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSlimFocus(false); }}>
+        <${SlimFilters} scope=${scope} setScope=${setScope} filter=${renders.filter} setFilter=${renders.setFilter}
+          shown=${renders.shown.length} total=${images.length} onAll=${backToFilters} />
+        ${bulkBar}
+      </div>`}
+      </div>
       <div class="stage-body">
         ${images.length === 0
           ? html`<div class="muted">Nothing rendered yet. Generate some images first.</div>`
-          : html`<${ScopeBar} images=${images} kept=${kept} scope=${scope} onChange=${setScope} />
-            <${Marks} marked=${renders} items=${scoped} searchable=${true}
-              onExport=${setExporting}
-              onKeep=${(chosen) => setKeptFor(chosen, true)}
-              onDiscard=${(chosen) => setKeptFor(chosen, false)}
-              onBuild=${onBuilt ? (chosen) => toBuild(chosen) : undefined} />
+          : html`<div ref=${filtersRef}>
+              <${ScopeBar} images=${images} kept=${kept} scope=${scope} onChange=${setScope} />
+              <${Marks} marked=${renders} items=${scoped} searchable=${true} bulk=${false} />
+            </div>
+            ${!folded && bulkBar}
             ${renders.shown.length === 0
               ? html`<${NoMatch} filter=${renders.filter} total=${images.length} narrowing=${isScoped(scope)}
                   onClear=${() => { renders.setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`

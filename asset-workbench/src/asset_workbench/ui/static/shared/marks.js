@@ -241,14 +241,22 @@ export function useMarked(list, setList, mark, showBanner) {
 // `onBuild`, when given, adds "build sprites" to the bulk bar and is called with
 // the selected items (the gallery passes it; the library's entries are not renders).
 // `onExport` does the same for "export" (the stage opens its export dialog). `searchable` turns on the search box.
-export function Marks({ marked, items, onBuild, onExport, onKeep, onDiscard, searchable }) {
+// `bulk={false}` leaves the selection bar out, for a page that draws it elsewhere with
+// `MarksBulk` (the gallery keeps it in its fixed header while the tiles scroll).
+export function Marks({ marked, items, onBuild, onExport, onKeep, onDiscard, searchable, bulk = true }) {
   return html`${items.length > 0 && html`<${FilterBar} items=${items} filter=${marked.filter}
       onChange=${marked.setFilter} shown=${marked.shown.length} searchable=${searchable} />`}
-    ${marked.selected.size > 0 && html`<${BulkBar} ...${marked.bulk}
-      onBuild=${onBuild ? () => onBuild(marked.bulk.items) : undefined}
-      onExport=${onExport ? () => onExport(marked.bulk.items) : undefined}
-      onKeep=${onKeep ? () => onKeep(marked.bulk.items) : undefined}
-      onDiscard=${onDiscard ? () => onDiscard(marked.bulk.items) : undefined} />`}`;
+    ${bulk && html`<${MarksBulk} marked=${marked} onBuild=${onBuild} onExport=${onExport}
+      onKeep=${onKeep} onDiscard=${onDiscard} />`}`;
+}
+
+export function MarksBulk({ marked, onBuild, onExport, onKeep, onDiscard }) {
+  if (marked.selected.size === 0) return null;
+  return html`<${BulkBar} ...${marked.bulk}
+    onBuild=${onBuild ? () => onBuild(marked.bulk.items) : undefined}
+    onExport=${onExport ? () => onExport(marked.bulk.items) : undefined}
+    onKeep=${onKeep ? () => onKeep(marked.bulk.items) : undefined}
+    onDiscard=${onDiscard ? () => onDiscard(marked.bulk.items) : undefined} />`;
 }
 
 export function SelectBox({ on, onClick }) {
