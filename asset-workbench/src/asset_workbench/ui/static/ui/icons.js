@@ -150,11 +150,15 @@ export function IconFilm({ size = 18 }) {
   <//>`;
 }
 
-export function IconMusic({ size = 18 }) {
+// Lucide "audio-lines": any sound a pipeline makes (music, speech, effects), not only a song.
+export function IconAudio({ size = 18 }) {
   return html`<${Icon} size=${size}>
-    <path d="M9 18V5l12-2v13" />
-    <circle cx="6" cy="18" r="3" />
-    <circle cx="18" cy="16" r="3" />
+    <path d="M2 10v3" />
+    <path d="M6 6v11" />
+    <path d="M10 3v18" />
+    <path d="M14 8v7" />
+    <path d="M18 5v13" />
+    <path d="M22 10v3" />
   <//>`;
 }
 

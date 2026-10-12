@@ -28,6 +28,11 @@
   --accent-ok: #7fd18a;
   --accent-ok-bg: #2a3a2f;
   --accent-warn: #e0a93b;
+  /* What a pipeline makes (shared/pipeline_kind.js): each kind keeps its colour on every screen. */
+  --kind-image: #7fb0ff;
+  --kind-video: #c4a5ff;
+  --kind-audio: #5fd4c8;
+  --kind-text: #a3a6ae;
   --scrim: rgba(0, 0, 0, .7);
   --shadow-panel: none;
   --shadow-snackbar: 0 8px 20px rgba(0, 0, 0, .25);
@@ -62,6 +67,10 @@
   --accent-ok: #2f8a44;
   --accent-ok-bg: #e3f3e6;
   --accent-warn: #8a5a00;
+  --kind-image: #2a63c4;
+  --kind-video: #7240c9;
+  --kind-audio: #0d7a70;
+  --kind-text: #63666c;
   --scrim: rgba(0, 0, 0, .55);
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, .03);
   --shadow-snackbar: 0 10px 24px rgba(0, 0, 0, .12);
@@ -421,6 +430,29 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .facts dd { margin: 0; color: var(--text-body); }
 .facts .nodes.ok { color: var(--accent-ok); }
 .facts .nodes.warn { color: var(--accent-warn); }
+
+/* ---- shared/pipeline_kind ---- */
+.k-image { --kind: var(--kind-image); }
+.k-video { --kind: var(--kind-video); }
+.k-audio { --kind: var(--kind-audio); }
+.k-text { --kind: var(--kind-text); }
+.kind-tag {
+  display: inline-flex; align-items: center; gap: 4px; height: 20px; box-sizing: border-box; padding: 0 8px;
+  border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--kind); background: color-mix(in srgb, var(--kind) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--kind) 45%, transparent); white-space: nowrap; flex: none;
+}
+.pcard-head .p-icon[class*="k-"], .k-icon { color: var(--kind); }
+.k-icon { display: inline-flex; }
+.pcard-badges { align-items: center; }
+.pcard-makes { font-size: 12px; color: var(--text-secondary); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pside-head { display: flex; align-items: center; gap: 8px; }
+.pside-head .card-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.kind-line { display: flex; align-items: center; gap: 8px; }
+.kind-fix { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.kind-fix .dd { min-width: 11em; }
+.kind-fix .dd-box { height: 28px; }
+.step-kind { display: inline-flex; align-items: center; gap: 4px; }
 /* The generate form as two cards, and the bar pinned under it. */
 .recipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; align-items: start; }
 .recipe-card { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
@@ -580,6 +612,22 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .preset .p-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preset .p-type { font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .04em; }
 .preset .p-check { color: var(--accent-brand); display: inline-flex; flex: none; }
+
+/* What becomes of what the chosen pipeline makes, under it on the pipeline step. */
+.outcome { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.outcome-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.outcome-step {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: var(--radius-md);
+  background: var(--bg-panel); border: 1px solid var(--border-strong);
+}
+.outcome-title { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.outcome-detail { font-size: 12px; color: var(--text-secondary); }
+.outcome-step.ok .outcome-title { color: var(--accent-ok); }
+.outcome-step.warn { border-color: color-mix(in srgb, var(--accent-warn) 55%, transparent); background: color-mix(in srgb, var(--accent-warn) 8%, var(--bg-panel)); }
+.outcome-step.warn .outcome-title { color: var(--accent-warn); }
+.outcome-step.warn .outcome-detail { color: var(--text-body); }
+.outcome-step.off { border-style: dashed; background: none; }
+.outcome-step.off .outcome-title { color: var(--text-secondary); }
 
 /* What the long jobs are doing. The stage that started one shows it in full
    (.job and what sits under it); everywhere else a strip along the bottom says it

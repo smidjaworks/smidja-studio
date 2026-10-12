@@ -32,23 +32,24 @@ Before writing markup for a control, take it from this table. A hand-rolled
 version of something listed here is a bug, however small: it misses the keyboard,
 the theme, the clipping fix and the tests the shared one already has.
 
-| the page needs                                 | use                                        | not                                     |
-| ---------------------------------------------- | ------------------------------------------ | --------------------------------------- |
-| one value from a list                          | `Select` (with its label) / `SelectBox`    | `<select>`, a button with a popover     |
-| one value from a long list (runs, sets, files) | `SelectBox` (searches by itself past 8)    | a scrolling `<div>` of buttons          |
-| a list choice dressed as a filter chip         | `SelectBox variant="chip"`                 | a `.fchip` that opens a popover         |
-| free text with suggestions                     | `Combo` / `ComboBox`                       | `<input list>` with a `<datalist>`      |
-| a number                                       | `NumberField` (`stepper=${false}` for ids) | `<input type="number">`                 |
-| a short line of text                           | `TextField`                                | a bare `<input>` styled in place        |
-| on / off                                       | `Switch`                                   | `<input type="checkbox">`               |
-| two to four views of the same thing            | a `.fseg` group (see below)                | tabs, radio inputs                      |
-| a filter that is on or off                     | a `.fchip` button with `aria-pressed`      | a checkbox                              |
-| an icon                                        | an export of `ui/icons.js`                 | an inline `<svg>`, an icon font         |
-| telling the user anything                      | `useBanner()`                              | `alert()`, a stage-local message line   |
-| a request that takes a while                   | `useProgress()` / `useJob(stage)`          | a stage-local spinner and poll loop     |
-| an image looked at large                       | `Lightbox` / `RenderLightbox`              | a second viewer                         |
-| a prompt's images rendered from its row        | `useRowRender` with `RowRender`            | a render button wired to `api.generate` |
-| star, tags, a filter bar and bulk marks        | `Marks` with `useMarked`                   | a page's own selection and tag code     |
+| the page needs                                      | use                                                                  | not                                          |
+| --------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------- |
+| one value from a list                               | `Select` (with its label) / `SelectBox`                              | `<select>`, a button with a popover          |
+| one value from a long list (runs, sets, files)      | `SelectBox` (searches by itself past 8)                              | a scrolling `<div>` of buttons               |
+| a list choice dressed as a filter chip              | `SelectBox variant="chip"`                                           | a `.fchip` that opens a popover              |
+| free text with suggestions                          | `Combo` / `ComboBox`                                                 | `<input list>` with a `<datalist>`           |
+| a number                                            | `NumberField` (`stepper=${false}` for ids)                           | `<input type="number">`                      |
+| a short line of text                                | `TextField`                                                          | a bare `<input>` styled in place             |
+| on / off                                            | `Switch`                                                             | `<input type="checkbox">`                    |
+| two to four views of the same thing                 | a `.fseg` group (see below)                                          | tabs, radio inputs                           |
+| a filter that is on or off                          | a `.fchip` button with `aria-pressed`                                | a checkbox                                   |
+| an icon                                             | an export of `ui/icons.js`                                           | an inline `<svg>`, an icon font              |
+| telling the user anything                           | `useBanner()`                                                        | `alert()`, a stage-local message line        |
+| a request that takes a while                        | `useProgress()` / `useJob(stage)`                                    | a stage-local spinner and poll loop          |
+| what kind a pipeline is (image, video, audio, text) | `KindTag` / `PipelineIcon` / `makesLine` (`shared/pipeline_kind.js`) | a grey badge with the word, a local icon map |
+| an image looked at large                            | `Lightbox` / `RenderLightbox`                                        | a second viewer                              |
+| a prompt's images rendered from its row             | `useRowRender` with `RowRender`                                      | a render button wired to `api.generate`      |
+| star, tags, a filter bar and bulk marks             | `Marks` with `useMarked`                                             | a page's own selection and tag code          |
 
 Patterns without a component yet are written the same way everywhere. Copy an
 existing one rather than inventing a variant:

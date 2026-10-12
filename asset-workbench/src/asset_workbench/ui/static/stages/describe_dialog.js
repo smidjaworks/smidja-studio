@@ -11,6 +11,7 @@ import { useBanner } from "../ui/banner.js";
 import { Select } from "../ui/components.js";
 import { IconCheck, IconX } from "../ui/icons.js";
 import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
+import { describeOption } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 
 const SHAPES = [["labelled", "labelled lines"], ["free", "free text"]];
@@ -201,7 +202,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
               options=${TEMPERATURES.map((t) => [t, String(t)])} onChange=${setTemperature} />
           </div>
           ${config && config.workflows.length > 1 && html`<${Select} label="describe pipeline" value=${workflow}
-            options=${config.workflows.map((w) => [w.ref, w.name])} onChange=${(e) => setWorkflow(e.currentTarget.value)} />`}
+            options=${config.workflows.map(describeOption)} onChange=${(e) => setWorkflow(e.currentTarget.value)} />`}
           ${noPipeline && html`<p class="note-warn" role="alert">No describe pipeline is set up. Import a workflow with a
             Generate Text node from the pipeline step, or use the bundled starter.</p>`}
         </div>

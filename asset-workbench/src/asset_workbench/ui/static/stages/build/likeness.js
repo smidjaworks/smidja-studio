@@ -15,6 +15,7 @@ import { html } from "../../lib/html.js";
 import { useBanner } from "../../ui/banner.js";
 import { clock, useJob, useProgress } from "../../state/progress.js";
 import { Select } from "../../ui/components.js";
+import { describeOption } from "../../shared/pipeline_kind.js";
 import * as api from "../../lib/api.js";
 
 const MIN = 3;
@@ -89,7 +90,7 @@ export function LikenessBar({ frames, selected, setSelected }) {
         onClick=${() => like.run(indices, workflow)}>
         ${result ? "check again" : "check likeness"}${why ? "" : `${result ? " ·" : " of"} ${indices.length} ${usePicked ? "picked" : "frames"}`}</button>
       ${pipelines && pipelines.length > 1 && html`<${Select} label="describe pipeline" value=${workflow} disabled=${running}
-        options=${pipelines.map((w) => [w.ref, w.name])} onChange=${(e) => setWorkflow(e.currentTarget.value)} />`}
+        options=${pipelines.map(describeOption)} onChange=${(e) => setWorkflow(e.currentTarget.value)} />`}
       ${running && html`<span class="hint">${progress || "describing the frames…"}</span>
         <button type="button" class="btn text small" onClick=${() => cancel()}>stop</button>`}
       ${!running && result && html`
