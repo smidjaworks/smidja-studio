@@ -161,7 +161,7 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     page.goto(f"{workbench.base}/?stage=prompts")
     dialog = open_settings(page)
 
-    dialog.get_by_role("button", name="LLM provider").click()
+    dialog.get_by_role("combobox", name="LLM provider").click()
     page.get_by_role("option", name=re.compile("^OpenAI")).click()
     expect(dialog).to_contain_text("openai needs an API key; enter one above.")
     dialog.get_by_role("button", name="test connection").click()

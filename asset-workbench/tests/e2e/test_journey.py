@@ -53,7 +53,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         sheet.get_by_role("button", name="import", exact=True).click()
 
         # Pick: all three frames are there; carry on to pack through the stepper.
-        expect(page.locator(".setbar-select")).to_have_value("walk")
+        expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "walk")
         expect(page.locator('.build-scope img[src*="/build/pick/thumb/"]')).to_have_count(3)
         page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^pack$"))).click()
 
@@ -73,7 +73,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         page.locator(".gallery-grid .gallery-tile .thumb").click()
         expect(page.locator(".lib-drawer")).to_contain_text("walk")
         page.locator(".lib-drawer-actions .btn.filled").click()
-        expect(page.locator(".setbar-select")).to_have_value("walk")
+        expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "walk")
 
         assert problems == []
     finally:
@@ -138,7 +138,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     sheet.locator(".dialog-footer .btn.filled").click()
 
     expect(page.locator(".step.on .step-name")).to_have_text("pick")
-    expect(page.locator(".setbar-select")).to_have_value("deer-run")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-run")
     expect(page.locator('.build-scope img[src*="/build/pick/thumb/"]')).to_have_count(3)
     assert problems_beyond_no_project(page) == []
 

@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { useBanner } from "../../ui/banner.js";
 import { useProgress } from "../../state/progress.js";
-import { Switch } from "../../ui/components.js";
+import { SelectBox, Switch } from "../../ui/components.js";
 import * as api from "../../lib/api.js";
 import { ImportSheet } from "./framesource.js";
 import { LikenessBar, LikenessProvider, useLikeness } from "./likeness.js";
@@ -90,10 +90,9 @@ function SetBar({ state, replace, onReplace, onOpen, onNewSet, onImport, newer, 
   const active = state.sets.find((s) => s.name === state.active);
   return html`<div class="setbar">
     <span class="setbar-label">frame set</span>
-    <select class="setbar-select" aria-label="frame set" value=${state.active || ""}
-      onChange=${(e) => onOpen(e.currentTarget.value)}>
-      ${state.sets.map((s) => html`<option key=${s.name} value=${s.name}>${s.name} · ${s.count} frames</option>`)}
-    </select>
+    <${SelectBox} className="setbar-select" label="frame set" value=${state.active || ""}
+      options=${state.sets.map((s) => ({ value: s.name, label: `${s.name} · ${s.count} frames` }))}
+      onChange=${(e) => onOpen(e.currentTarget.value)} />
     ${active && active.external && html`<span class="setbar-note">a folder of frames, not built from renders</span>`}
     <${NewerRenders} ids=${newer} set=${state.active} onAdd=${onAddNewer} onChoose=${onNewSet} />
     <span class="grow"></span>

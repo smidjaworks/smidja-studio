@@ -33,6 +33,8 @@ in `conftest.py`), so the marker and the folder cannot drift apart.
   nothing open, the settings dialog (saving, the connection test, the API key) and the theme.
 - `test_writer.py`: the writer model through the page: rewriting one prompt, refilling culled
   ones, and a writer that cannot be reached (in the prompts step and in a refine round).
+- `test_controls.py`: the shared dropdown where it is hard on it: a long list (it stays in the
+  window, scrolls and can be searched), a list inside a dialog that scrolls, and closing it.
 - `test_journey.py`: whole paths. The build half, from a folder of images to a packed sheet in
   both themes, and the make half, from the landing page to renders kept and a frame set on pick.
 

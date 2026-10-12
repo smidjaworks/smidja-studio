@@ -9,7 +9,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { MAX_AUTO, differing, isBusy, recordOf, useRefineLoops } from "../state/refine.js";
 import { clock, stripDetail, useJob } from "../state/progress.js";
-import { Select } from "../ui/components.js";
+import { Select, SelectBox } from "../ui/components.js";
 import { IconCheck, IconX } from "../ui/icons.js";
 import { PicturePicker } from "../shared/picturepicker.js";
 import * as api from "../lib/api.js";
@@ -361,10 +361,9 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
               <button class="btn tonal small" onClick=${close}>close</button>`
           : html`<button class="btn tonal small" onClick=${close} title=${rounds.length || target.trim() || picture ? "close" : "close, change nothing"}>close</button>
               <span class="hint grow">${wanted || noPipeline ? "" : "say what you want, or choose a picture, to start"}</span>
-              <select class="select rf-auto" aria-label="rounds to run unasked" title="rounds to run unasked" value=${autoCount}
-                onChange=${(e) => setAutoCount(Number(e.target.value))}>
-                ${Array.from({ length: MAX_AUTO }, (_, k) => k + 1).map((n) => html`<option key=${n} value=${n} selected=${n === autoCount}>${n}×</option>`)}
-              </select>
+              <${SelectBox} className="rf-auto" label="rounds to run unasked" value=${String(autoCount)}
+                options=${Array.from({ length: MAX_AUTO }, (_, k) => [String(k + 1), `${k + 1}×`])}
+                onChange=${(e) => setAutoCount(Number(e.currentTarget.value))} />
               <button class="btn tonal small" disabled=${!wanted} aria-label=${`auto-run ${autoCount}`}
                 title=${`run ${autoCount} round${autoCount === 1 ? "" : "s"} without asking`} onClick=${goAuto}>auto-run</button>
               ${shown && html`<button class="btn tonal small"

@@ -4,8 +4,8 @@
 // they are kept, which pipeline made them, and which run. The pure functions
 // work on the image list the stage already holds; `ScopeBar` draws the controls.
 
-import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { SelectBox } from "../ui/components.js";
 
 export const NO_SCOPE = { kept: "all", pipelines: [], run: null };
 
@@ -97,11 +97,21 @@ export function groupByPrompt(images) {
     });
 }
 
-export function runLabel(id) {
-  const m = /^run-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(id || "");
+// `seconds` tells apart runs started in the same minute.
+export function runLabel(id, seconds = false) {
+  const m = /^run-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})?(?:-(\d+))?/.exec(id || "");
   if (!m) return id || "";
-  const when = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
-  return when.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  const when = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  const text = when.toLocaleString(undefined, {
+    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}),
+  });
+  return seconds && m[7] ? `${text} (${m[7]})` : text;
+}
+
+// Each run's label, with the seconds only where two would otherwise read the same.
+function runLabels(runs) {
+  const plain = runs.map((run) => runLabel(run.id));
+  return runs.map((run, i) => (plain.indexOf(plain[i]) !== plain.lastIndexOf(plain[i]) ? runLabel(run.id, true) : plain[i]));
 }
 
 const KEPT = [
@@ -112,10 +122,9 @@ const KEPT = [
 
 // `showKept` is off where the keep marks are not known (the picture picker).
 export function ScopeBar({ images, kept, scope, onChange, showKept = true }) {
-  const [listing, setListing] = useState(false);
   const pipelines = pipelinesOf(images);
   const runs = runsOf(images, kept);
-  const chosenRun = runs.find((run) => run.id === scope.run);
+  const labels = runLabels(runs);
   const togglePipeline = (name) =>
     onChange({
       ...scope,
@@ -139,23 +148,15 @@ export function ScopeBar({ images, kept, scope, onChange, showKept = true }) {
           aria-pressed=${scope.pipelines.includes(name)} onClick=${() => togglePipeline(name)}>
           ${name} <span class="mono">${count}</span></button>`)}`}
       ${runs.length > 1 && html`<span class="fbar-sep"></span><span class="hint">run</span>
-        <span class="runpick">
-          <button type="button" class=${"fchip" + (scope.run ? " on" : "")} aria-expanded=${listing}
-            onClick=${() => setListing(!listing)}>
-            ${chosenRun ? runLabel(chosenRun.id) : "any run"} ▾</button>
-          ${listing && html`<div class="runpop" role="listbox" aria-label="runs">
-            <button type="button" role="option" aria-selected=${scope.run === null}
-              class=${scope.run === null ? "on" : ""}
-              onClick=${() => { onChange({ ...scope, run: null }); setListing(false); }}>
-              <b>any run</b><span class="hint">${images.length} images</span></button>
-            ${runs.map((run) => html`<button type="button" role="option" key=${run.id}
-              aria-selected=${scope.run === run.id} class=${scope.run === run.id ? "on" : ""}
-              onClick=${() => { onChange({ ...scope, run: run.id }); setListing(false); }}>
-              <b>${runLabel(run.id)}</b>
-              <span class="hint">${[...run.pipelines].join(", ") || "unknown pipeline"} · ${run.count} images · ${run.keptCount} kept</span>
-            </button>`)}
-          </div>`}
-        </span>`}
+        <${SelectBox} variant="chip" searchable label="run" placeholder="any run" value=${scope.run || ""}
+          options=${[
+            { value: "", label: "any run", detail: `${images.length} images` },
+            ...runs.map((run, i) => ({
+              value: run.id, label: labels[i], search: run.id,
+              detail: `${[...run.pipelines].join(", ") || "unknown pipeline"} · ${run.count} images · ${run.keptCount} kept`,
+            })),
+          ]}
+          onChange=${(e) => onChange({ ...scope, run: e.currentTarget.value || null })} />`}
       <span class="grow"></span>
       ${isScoped(scope) && html`<button type="button" class="btn text small" onClick=${() => onChange(NO_SCOPE)}>clear</button>`}
     </div>
