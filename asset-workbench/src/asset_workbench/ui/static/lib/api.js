@@ -138,6 +138,7 @@ export const gallery = {
   looks: () => getJson("/gallery/looks"),
   group: (body, progressId) => postJson("/gallery/looks", body, watching(progressId)),
   merge: (group, into) => postJson("/gallery/looks/merge", { group, into }),
+  rename: (group, tag) => postJson("/gallery/looks/rename", { group, tag }),
 };
 
 export const library = {

@@ -100,3 +100,34 @@ def test_the_gallery_groups_renders_by_look_keeps_a_group_merges_and_remembers(w
     expect(page.get_by_role("region", name="look A").locator(".gallery-tile")).to_have_count(4)
     expect(page.get_by_role("region", name="by look")).to_contain_text("grouped with describe-qwen3vl.json")
     assert page.problems == []
+
+
+def test_each_look_tags_its_renders_which_can_be_filtered_renamed_and_merged(workbench, page):
+    ids = _rendered(workbench)
+    workbench.fakes.llm = _TwoLooks
+    page.goto(f"{workbench.base}/?stage=gallery")
+    page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
+    looks = page.get_by_role("region", name="by look")
+    looks.get_by_role("button", name=f"group {len(ids)} by look").click()
+
+    a = looks.get_by_role("region", name="look A")
+    expect(a.get_by_role("button", name="tag look-a, rename it")).to_be_visible()
+    expect(a.locator(".gallery-tile .tag-chip")).to_have_text(["look-a"] * 3)
+
+    # The tag is a tag like any other: the filter finds the look in the plain grid too.
+    page.get_by_role("group", name="layout").get_by_role("button", name="grid").click()
+    tags = page.get_by_role("group", name="filter by star and tag")
+    tags.get_by_role("button", name="look-a 3").click()
+    expect(page.locator(".gallery-tile")).to_have_count(3)
+    tags.get_by_role("button", name="look-a 3").click()
+
+    page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
+    a.get_by_role("button", name="tag look-a, rename it").click()
+    rename = a.get_by_label("the look's tag")
+    rename.fill("red-dress")
+    rename.press("Enter")
+    expect(a.locator(".gallery-tile .tag-chip")).to_have_text(["red-dress"] * 3)
+
+    looks.get_by_role("region", name="look B").get_by_role("button", name="merge into A").click()
+    expect(a.locator(".gallery-tile .tag-chip")).to_have_text(["red-dress"] * 4)
+    assert page.problems == []

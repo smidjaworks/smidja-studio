@@ -157,3 +157,78 @@ def test_looks_are_grouped_saved_read_back_and_merged(workbench):
 
 def test_no_looks_before_any_grouping(workbench):
     assert get_json(workbench.base, "/gallery/looks") == {"looks": None}
+
+
+# ---- looks as tags ---------------------------------------------------------------
+
+
+def _tags(workbench):
+    return {i["id"]: i["tags"] for i in get_json(workbench.base, "/generate/images.json")["images"]}
+
+
+def test_grouping_tags_each_render_with_its_groups_tag_and_the_unplaced_with_none(workbench):
+    ids = _renders(workbench, count=5)
+    workbench.fakes.llm = _TwoLooks  # 1 and 3 together, 2 alone, 4 alone; 5 left out
+
+    _, body = post_json(workbench.base, "/gallery/looks", {"ids": ids})
+
+    assert [g["tag"] for g in body["looks"]["groups"]] == ["look-a", "look-b", "look-c", None]
+    tags = _tags(workbench)
+    assert tags[ids[0]] == ["look-a"] and tags[ids[2]] == ["look-a"]
+    assert tags[ids[1]] == ["look-b"] and tags[ids[3]] == ["look-c"] and tags[ids[4]] == []
+    assert {i["id"] for i in body["images"]} == set(ids[:4]) and body["untagged"] == []
+
+
+def test_grouping_again_takes_the_old_look_tags_off_first(workbench):
+    ids = _renders(workbench)
+    workbench.fakes.llm = _TwoLooks
+    post_json(workbench.base, "/gallery/looks", {"ids": ids})
+    post_json(workbench.base, "/gallery/looks/rename", {"group": 1, "tag": "eyes-closed"})
+
+    class _OneLook(FakeCompleter):
+        def complete(self, messages):
+            return _groups(([1, 2, 3, 4], "all the same"))
+
+    workbench.fakes.llm = _OneLook
+    post_json(workbench.base, "/gallery/looks", {"ids": ids})
+
+    assert {tuple(t) for i, t in _tags(workbench).items() if i in ids} == {("look-a",)}
+
+
+def test_merge_moves_the_tag_and_rename_renames_it_on_the_renders(workbench):
+    ids = _renders(workbench)
+    workbench.fakes.llm = _TwoLooks
+    post_json(workbench.base, "/gallery/looks", {"ids": ids})
+
+    _, body = post_json(workbench.base, "/gallery/looks/merge", {"group": 1, "into": 0})
+    assert _tags(workbench)[ids[1]] == ["look-a"]
+    assert [i["id"] for i in body["images"]] == [ids[1]]
+
+    status, body = post_json(workbench.base, "/gallery/looks/rename", {"group": 0, "tag": "  Red Dress "})
+    assert status == 200 and body["looks"]["groups"][0]["tag"] == "red dress"
+    assert all(_tags(workbench)[i] == ["red dress"] for i in (ids[0], ids[1], ids[2]))
+
+    assert post_json(workbench.base, "/gallery/looks/rename", {"group": 1, "tag": "red dress"})[0] == 400
+    assert post_json(workbench.base, "/gallery/looks/rename", {"group": 1, "tag": "x" * 30})[0] == 400
+    assert post_json(workbench.base, "/gallery/looks/rename", {"group": 1, "tag": "   "})[0] == 400
+
+
+def test_a_render_with_the_most_tags_allowed_is_skipped_and_named(workbench):
+    ids = _renders(workbench)
+    post_json(workbench.base, "/generate/mark", {"ids": [ids[0]], "tags": [f"t{n}" for n in range(12)]})
+    workbench.fakes.llm = _TwoLooks
+
+    status, body = post_json(workbench.base, "/gallery/looks", {"ids": ids})
+
+    assert status == 200 and body["untagged"] == [ids[0]]
+    assert "look-a" not in _tags(workbench)[ids[0]] and _tags(workbench)[ids[2]] == ["look-a"]
+
+
+def test_looks_saved_before_tags_read_with_none(workbench):
+    ids = _renders(workbench)
+    (workbench.project / "looks.json").write_text(json.dumps(
+        {"workflow": "starter:describe-qwen3vl.json", "made": "2026-10-12T10:00:00+00:00",
+         "groups": [{"summary": "red dress", "ids": ids[:3]}]}), encoding="utf-8")
+
+    assert get_json(workbench.base, "/gallery/looks")["looks"]["groups"] == [
+        {"summary": "red dress", "ids": ids[:3], "tag": None}]

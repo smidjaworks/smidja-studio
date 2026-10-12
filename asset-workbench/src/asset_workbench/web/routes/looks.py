@@ -6,6 +6,11 @@ renders into groups that each show one character (the gallery's "by look" layout
 describe each render with the describe pipeline, the way the pick page's check does
 (``/build/likeness``), and both share the studio's description cache, so a render is
 described once however often it is checked.
+
+Grouping also tags each group's renders (``look-a`` unless renamed): every route that
+changes the groups -- group, merge, rename -- moves the tags with them, and answers with
+the renders whose marks changed (``images``) and any that could not take a tag because
+they already have the most allowed (``untagged``).
 """
 
 from __future__ import annotations
@@ -21,6 +26,7 @@ from ...services.describe_service import DescribeService
 from ...services.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each, group_looks
 from ...services.llm_service import LlmService
 from ...services.progress import ProgressBoard
+from ...services.likeness_service import UNPLACED as looks_unplaced
 from ...services.settings_service import SettingsService
 from ...studio import Studio
 from ..deps import get_comfy, get_describe, get_llm, get_progress_board, get_settings, get_studio, progress_id
@@ -41,6 +47,11 @@ class MergeBody(BaseModel):
     into: int
 
 
+class RenameBody(BaseModel):
+    group: int
+    tag: str
+
+
 def _held(studio: Studio) -> set[str]:
     return {image["id"] for image in studio.generate.snapshot()}
 
@@ -55,6 +66,31 @@ def _describe(studio, ids, why, comfy, settings, describe, workflow, job):
     ]
     described = describe_each(describe, comfy.client(), graph, pictures, job, "image", studio.descriptions)
     return described, chosen
+
+
+def _apply(studio: Studio, before: list[dict], after: list[dict]) -> tuple[list[dict], list[str]]:
+    """Move the look tags from the groups ``before`` to ``after`` on the renders themselves.
+
+    One render at a time: ``mark`` refuses a whole batch for one render that is full, and
+    one full render must not stop the rest being tagged. A render that cannot take its new
+    tag still loses its old one, and is named in the second list.
+    """
+    changed: list[dict] = []
+    untagged: list[str] = []
+    for render, (add, remove) in looks.retag(before, after).items():
+        try:
+            changed += studio.generate.mark([render], add_tags=add or None, remove_tags=remove or None)
+        except KeyError:
+            continue  # no longer held
+        except ValueError:
+            if remove:
+                changed += studio.generate.mark([render], remove_tags=remove)
+            untagged.append(render)
+    return changed, untagged
+
+
+def _answer(saved: dict, changed: list[dict], untagged: list[str]) -> dict:
+    return {"looks": saved, "images": changed, "untagged": untagged}
 
 
 def _ids(raw: list[str]) -> list[str]:
@@ -131,13 +167,39 @@ def group_by_look(
             grouped = group_looks(completer, described)
     finally:
         job.done()
-    saved = looks.save(studio.folder, chosen["ref"], [
-        {"summary": g["summary"], "ids": [ids[at] for at in g["pictures"]]} for g in grouped
-    ])
+    before = (looks.read(studio.folder, _held(studio)) or {"groups": []})["groups"]
+    after = [
+        {"summary": g["summary"], "ids": [ids[at] for at in g["pictures"]],
+         # The pictures the model could not place are not one character, so they get no tag.
+         "tag": None if g["summary"] == looks_unplaced else looks.default_tag(at)}
+        for at, g in enumerate(grouped)
+    ]
+    changed, untagged = _apply(studio, before, after)
+    saved = looks.save(studio.folder, chosen["ref"], after)
     studio.events.record("grouped", count=len(ids), groups=len(grouped), workflow=chosen["ref"])
-    return {"looks": saved}
+    return _answer(saved, changed, untagged)
+
+
+def _saved(studio: Studio) -> dict:
+    found = looks.read(studio.folder, _held(studio))
+    if found is None:
+        raise ValueError("nothing is grouped by look yet")
+    return found
 
 
 @router.post("/gallery/looks/merge")
 def merge_looks(body: MergeBody, studio: Studio = Depends(get_studio)) -> dict:
-    return {"looks": looks.merge(studio.folder, _held(studio), body.group, body.into)}
+    """Fold one group into another; its renders take the other group's tag."""
+    current = _saved(studio)
+    after = looks.merged(current, body.group, body.into)
+    changed, untagged = _apply(studio, current["groups"], after)
+    return _answer(looks.save(studio.folder, current["workflow"], after, current["made"]), changed, untagged)
+
+
+@router.post("/gallery/looks/rename")
+def rename_look(body: RenameBody, studio: Studio = Depends(get_studio)) -> dict:
+    """Give a group's tag another name, on the group and on its renders."""
+    current = _saved(studio)
+    after = looks.renamed(current, body.group, body.tag)
+    changed, untagged = _apply(studio, current["groups"], after)
+    return _answer(looks.save(studio.folder, current["workflow"], after, current["made"]), changed, untagged)
