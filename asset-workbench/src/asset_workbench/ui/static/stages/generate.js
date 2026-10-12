@@ -14,10 +14,9 @@ import { RenderBar } from "./generate_bar.js";
 import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { useBanner } from "../ui/banner.js";
 import { Combo, NumberField, Select, Switch, TextField } from "../ui/components.js";
-import { IconArrowRight, IconDice, IconFilm, IconImage, IconMusic } from "../ui/icons.js";
+import { IconArrowRight, IconDice } from "../ui/icons.js";
+import { KindTag, PipelineIcon } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
-
-const PIPELINE_ICON = { image: IconImage, video: IconFilm, music: IconMusic };
 
 // Suggestions only: the size box accepts any WxH.
 const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
@@ -284,8 +283,6 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       onInput=${(e) => setVal(key, e.currentTarget.value)} />`;
   };
 
-  const PipelineIcon = PIPELINE_ICON[preset?.type] || IconImage;
-
   // The bar under the form: the cost of pressing render, and what stops it.
   const per = Math.max(1, parseInt(perPrompt, 10) || 1);
   const timed = images.slice(-16).map((i) => i.params && i.params.render_seconds)
@@ -318,9 +315,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
                 <div class="recipe-label">what</div>
             <div class="preset-list">
               <div class="preset on static">
-                <span class="p-icon"><${PipelineIcon} size=${16} /></span>
+                <span class="p-icon"><${PipelineIcon} type=${preset?.type} size=${16} /></span>
                 <span class="p-name">${preset?.name || pipeline}</span>
-                <span class="p-type">${preset?.type || ""}</span>
+                ${preset && html`<${KindTag} type=${preset.type} />`}
               </div>
             </div>
             <p class="hint">change the pipeline in the pipeline step</p>
@@ -330,9 +327,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
                 onMode=${(mode) => setMode(src.node, mode)}
                 onChoose=${() => setPicking({ node: src.node, index: null })}
                 onMany=${(many) => setMany(src.node, many)} />`)}
-              ${missing.length > 0 && html`<p class="hint">this workflow starts from a picture; choose
-                ${missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one"}
-                from the gallery to render</p>`}
+              ${missing.length > 0 && html`<p class="hint">${"this workflow starts from a picture; choose "
+                + (missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one")
+                + " from the gallery to render"}</p>`}
             </div>`}
 
               </section>

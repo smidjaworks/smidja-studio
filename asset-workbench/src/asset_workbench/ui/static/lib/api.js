@@ -98,6 +98,7 @@ export const generate = {
   removeWorkflow: (ref) => sendJson("DELETE", `/generate/workflows${query({ ref })}`),
   pipeline: () => getJson("/generate/pipeline"),
   setPipeline: (pipeline) => sendJson("PUT", "/generate/pipeline", { pipeline }),
+  setKind: (ref, kind) => sendJson("PUT", "/generate/workflows/kind", { ref, kind }),
   params: (workflow) => getJson(`/generate/params${query({ workflow })}`),
   sources: (workflow) => getJson(`/generate/sources${query({ workflow })}`),
   images: () => getJson("/generate/images.json"),

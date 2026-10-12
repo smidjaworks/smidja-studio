@@ -12,6 +12,7 @@ import { clock, stripDetail, useJob } from "../state/progress.js";
 import { Select, SelectBox } from "../ui/components.js";
 import { IconCheck, IconX } from "../ui/icons.js";
 import { PicturePicker } from "../shared/picturepicker.js";
+import { describeOption } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 
 const COUNTS = [1, 2, 4];
@@ -301,7 +302,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
               </div></div>
             ${pipelines && pipelines.length > 1 && html`<${Select} label="describe pipeline" value=${workflow} disabled=${busy}
               title="the vision model that describes the renders and the picture to match"
-              options=${pipelines.map((w) => [w.ref, w.name])} onChange=${(e) => setWorkflow(e.currentTarget.value)} />`}
+              options=${pipelines.map(describeOption)} onChange=${(e) => setWorkflow(e.currentTarget.value)} />`}
           </div>
           <p class="hint">The same seed means a change in the picture comes from the prompt, not the dice.</p>
           ${noPipeline && html`<p class="note-warn" role="alert">No describe pipeline is set up. Import a workflow with a

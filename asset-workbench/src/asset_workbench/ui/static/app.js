@@ -12,6 +12,7 @@ import { BannerProvider, useBanner } from "./ui/banner.js";
 import { ProgressProvider, useLiveJob, useViewer } from "./state/progress.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
 import { useWaitingRenders } from "./state/waiting.js";
+import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
 import { Switch } from "./ui/components.js";
 import { IconCheck, IconClock, IconGear, IconLibrary, IconPlus, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
@@ -273,6 +274,16 @@ function App() {
     setStage(activeId, ASKED_STAGE || resumeStage({ studio, pipeline: activePipeline, buildOnly }));
   }, [resumeReady, activeId]);
 
+  // The chosen pipeline's kind, for the icon on its stepper note. Looked up again when the
+  // choice changes or anything is saved (a kind set by hand in the pipeline dialog bumps).
+  const [pipelineKind, setPipelineKind] = useState(null);
+  useEffect(() => {
+    if (!studio || !activePipeline) { setPipelineKind(null); return; }
+    api.generate.workflows()
+      .then((d) => setPipelineKind(d.workflows.find((w) => w.ref === activePipeline || w.name === activePipeline)?.type ?? null))
+      .catch(() => setPipelineKind(null));
+  }, [studio && studio.folder, activePipeline, version]);
+
   const setPipeline = (ref) => {
     setPipelineById((m) => ({ ...m, [activeId]: ref }));
     api.generate.setPipeline(ref).catch((error) => showBanner(error, true));
@@ -376,7 +387,10 @@ function App() {
   const activeFrames = studio?.build?.sets?.find((x) => x.name === studio.build.active);
   const notes = {
     open: studio ? folderName(studio.folder) : "",
-    pipeline: activePipeline ? String(activePipeline).split(":").pop().replace(/\.json$/, "") : "choose one",
+    pipeline: activePipeline
+      ? html`<span class="step-kind">${pipelineKind && html`<span class=${"k-icon k-" + kindOf(pipelineKind)} title=${kindOf(pipelineKind) + " pipeline"}>
+          <${PipelineIcon} type=${pipelineKind} size=${11} /></span>`}${String(activePipeline).split(":").pop().replace(/\.json$/, "")}</span>`
+      : "choose one",
     prompts: (s.prompts?.count || 0) > 0 ? plural(s.prompts.count, "prompt") : "none yet",
     generate: failedImages > 0 ? `${failedImages} failed, retry`
       : (s.generate?.count || 0) > 0 ? plural(s.generate.count, "image") : "",
@@ -497,7 +511,7 @@ function App() {
                 ? html`<${SourceStage} state=${studio} onNewProject=${addProject} />`
                 : stage === "pipeline"
                 ? html`<${PipelineStage} selected=${activePipeline} onSelect=${setPipeline}
-                    comfyHost=${settings?.comfy_host}
+                    comfyHost=${settings?.comfy_host} onChanged=${bump}
                     onContinue=${() => setStage(activeId, "prompts")} />`
                 : stage === "prompts"
                 ? html`<${PromptsStage} onChanged=${bump}

@@ -801,14 +801,14 @@ def test_pipeline_cards_say_what_a_preset_needs_and_what_comfyui_lacks(workbench
     page.goto(f"{workbench.base}/?stage=pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
     card = dialog.get_by_role("button", name=re.compile("img2img.json"))
-    expect(card).to_contain_text("needs a source image")
+    expect(card).to_contain_text("a picture from a source image")
     expect(card).to_contain_text("missing VAEDecode")
     expect(dialog.get_by_role("button", name=re.compile("sdxl-txt2img.json"))).to_contain_text("missing")
 
     card.click()
     facts = dialog.locator(".facts")
     expect(facts).to_contain_text("1 source image (the character)")
-    expect(facts).to_contain_text("one image per prompt")
+    expect(facts).to_contain_text("a picture per prompt")
     expect(facts).to_contain_text("this ComfyUI lacks VAEDecode")
     assert page.problems == []
 

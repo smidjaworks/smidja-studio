@@ -223,6 +223,23 @@ Components: `PromptsJob`, `PromptsOutcome` and `RenderJob` in `jobpanel.js`;
 outcome}`), `useJob(stage)` and `useViewer(fn)` in `progress.js`. State colours
 are fixed; see [Status and progress](README.md#status-and-progress).
 
+## Pipeline kinds (asset-workbench)
+
+What a ComfyUI pipeline makes, the same on every screen. `shared/pipeline_kind.js` holds
+the words and icons; `style.css` holds one colour token per kind, `--kind-image` (blue),
+`--kind-video` (violet), `--kind-audio` (teal) and `--kind-text` (grey), each with a
+light-theme value.
+
+| component / class     | what it is                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KindTag(props)`      | `.kind-tag.k-<kind>`: the kind as a small uppercase pill in its colour, with its icon; `type, title`                                                      |
+| `PipelineIcon(props)` | the kind's icon (image, film, audio lines, text lines) in `currentColor`; `type, size`                                                                    |
+| `.k-<kind>`           | sets `--kind` for anything inside, so `.k-icon` and a card's `.p-icon` take the kind's colour                                                             |
+| `.pcard-makes`        | the card's line of what one render makes, beside its tag                                                                                                  |
+| `.kind-fix`           | the side panel's "not right? treat it as" `SelectBox`                                                                                                     |
+| `.outcome`            | the pipeline step's "what happens to what it makes": `.outcome-step` with `.ok` (done, green), `.warn` (not yet, amber) or `.off` (dashed, cannot follow) |
+| `.step-kind`          | the stepper note under *pipeline*: the kind's `.k-icon` before the preset's name                                                                          |
+
 ## States
 
 | class          | what it is                                                  |

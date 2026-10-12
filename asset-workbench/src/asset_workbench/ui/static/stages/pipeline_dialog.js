@@ -3,14 +3,17 @@
 // The pipeline dialog: every ComfyUI preset already imported -- this project's,
 // the global ones, and the bundled starters -- in one list, with import for a
 // new one into either place. Picking a row and pressing "use" hands its ref
-// (scope:name) up; the page saves it with the project.
+// (scope:name) up; the page saves it with the project. Every card wears its kind
+// (shared/pipeline_kind.js); the side panel says which node decided it and lets a
+// wrong guess be set by hand.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
+import { SelectBox } from "../ui/components.js";
 import { IconArrowUp, IconCheck, IconFolder, IconImage, IconPlus } from "../ui/icons.js";
-import { PipelineIcon } from "./pipeline.js";
+import { KINDS, KindTag, PipelineIcon, becauseLine, kindOf, makesLine } from "../shared/pipeline_kind.js";
 
 const GROUPS = [
   { scope: "project", title: "this project", empty: "nothing imported for this project yet" },
@@ -24,11 +27,14 @@ const SCOPE_HINT = {
   starter: "bundled with the app; import it to make it yours",
 };
 
-const MAKES = {
-  image: "one image per prompt", video: "a clip per prompt", music: "a track per prompt",
-  text: "words about a picture (for describe, not for rendering)",
-};
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// "imported wan.json into this project: a video pipeline, since it saves with VHS_VideoCombine"
+function importedLine(wf, into) {
+  const kind = kindOf(wf.type);
+  const where = into === "project" ? "into this project" : "globally";
+  return `imported ${wf.name} ${where}: ${kind === "image" || kind === "audio" ? "an" : "a"} ${kind} pipeline, since it ${becauseLine(wf)}`;
+}
 
 // What the node check says about one preset: a warning, an all-clear, or that it was not checked.
 function nodeState(compat, wf) {
@@ -40,7 +46,7 @@ function nodeState(compat, wf) {
     : { kind: "ok", text: `all ${wf.class_types.length} are installed in this ComfyUI` };
 }
 
-export function PipelineDialog({ current, onUse, onClose, onCleared }) {
+export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useState([]);
   // Which presets use a node ComfyUI lacks; null until asked, and `live` false offline.
@@ -85,7 +91,7 @@ export function PipelineDialog({ current, onUse, onClose, onCleared }) {
         setWorkflows(data.workflows);
         setPicked(data.imported.ref);
         setImporting(false);
-        showBanner(`imported ${data.imported.name} ${into === "project" ? "into this project" : "globally"}`);
+        showBanner(importedLine(data.imported, into));
       })
       .catch((error) => showBanner(error, true));
 
@@ -97,6 +103,15 @@ export function PipelineDialog({ current, onUse, onClose, onCleared }) {
         // The server drops the project's choice when it was this one.
         if (current && data.pipeline == null && onCleared) onCleared();
         showBanner(`removed ${wf.name}`);
+      })
+      .catch((error) => showBanner(error, true));
+
+  const setKind = (wf, kind) =>
+    api.generate.setKind(wf.ref, kind || null)
+      .then((data) => {
+        setWorkflows(data.workflows);
+        if (onChanged) onChanged();
+        showBanner(kind ? `${wf.name} is treated as ${kind} now` : `${wf.name} is back to its guess, ${data.workflow.type}`);
       })
       .catch((error) => showBanner(error, true));
 
@@ -123,13 +138,13 @@ export function PipelineDialog({ current, onUse, onClose, onCleared }) {
                           onClick=${() => setPicked(wf.ref)}
                           onDblClick=${() => wf.type !== "text" && onUse(wf.ref)}>
                           <span class="pcard-head">
-                            <span class="p-icon"><${PipelineIcon} type=${wf.type} /></span>
+                            <span class=${"p-icon k-" + kindOf(wf.type)}><${PipelineIcon} type=${wf.type} /></span>
                             <span class="p-name">${wf.name}</span>
                             ${wf.ref === current && html`<span class="p-check" title="in use"><${IconCheck} size=${15} /></span>`}
                           </span>
                           <span class="pcard-badges">
-                            <span class="badge">${wf.type}</span>
-                            ${wf.needs.length > 0 && html`<span class="badge info">needs a source image</span>`}
+                            <${KindTag} type=${wf.type} />
+                            <span class="pcard-makes">${makesLine(wf)}</span>
                             ${gone.length > 0 && html`<span class="badge warn">missing ${gone[0]}${gone.length > 1 ? ` +${gone.length - 1}` : ""}</span>`}
                           </span>
                         </button>`;
@@ -142,12 +157,15 @@ export function PipelineDialog({ current, onUse, onClose, onCleared }) {
           <div class="handoff-side">
             ${chosen
               ? html`<div class="handoff-field">
-                  <div class="card-label">${chosen.name}</div>
-                  <span class="hint">${chosen.type} pipeline · ${chosen.scope}</span>
-                  <span class="hint">${SCOPE_HINT[chosen.scope]}</span>
+                  <div class="pside-head">
+                    <span class="card-label">${chosen.name}</span>
+                    ${chosen.scope !== "starter" && html`<button class="btn small text" onClick=${() => remove(chosen)}>remove</button>`}
+                  </div>
+                  <span class="hint kind-line"><${KindTag} type=${chosen.type} /> ${SCOPE_HINT[chosen.scope]}</span>
                   <dl class="facts">
                     <dt>needs</dt><dd>${chosen.needs.length ? plural(chosen.needs.length, "source image") + " (" + chosen.needs.join(", ") + ")" : "nothing but prompts"}</dd>
-                    <dt>makes</dt><dd>${MAKES[chosen.type] || "one image per prompt"}</dd>
+                    <dt>makes</dt><dd>${KINDS[kindOf(chosen.type)].makes}</dd>
+                    <dt>kind</dt><dd>${kindOf(chosen.type)}, because it ${becauseLine(chosen)}</dd>
                     <dt>nodes</dt><dd class=${"nodes " + nodeState(compat, chosen).kind}>${nodeState(compat, chosen).text}</dd>
                   </dl>
                   ${chosen.scope === "starter"
@@ -155,8 +173,11 @@ export function PipelineDialog({ current, onUse, onClose, onCleared }) {
                         <button class="btn small tonal" onClick=${() => importFile(chosen.path, "project")}>add to this project</button>
                         <button class="btn small tonal" onClick=${() => importFile(chosen.path, "global")}>add globally</button>
                       </div>`
-                    : html`<div class="handoff-choices">
-                        <button class="btn small text" onClick=${() => remove(chosen)}>remove</button>
+                    : html`<div class="kind-fix">
+                        <span class="hint">not right? treat it as</span>
+                        <${SelectBox} label="treat it as" value=${chosen.set_by_hand ? chosen.type : ""}
+                          options=${[["", `${chosen.guessed} (the guess)`], ...Object.keys(KINDS).map((k) => [k, k])]}
+                          onChange=${(e) => setKind(chosen, e.currentTarget.value)} />
                       </div>`}
                 </div>`
               : html`<p class="hint">pick a pipeline on the left, or import one</p>`}

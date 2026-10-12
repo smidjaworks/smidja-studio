@@ -63,8 +63,8 @@ how the full flow goes.
 
 1. **Open** — browse to a workspace folder and open it as a project.
 2. **Pipeline** — import ComfyUI "Save (API Format)" workflows as presets and
-   pick the one the project renders with. Each preset wears an icon for its kind
-   (image, video or music), inferred from the workflow's own output nodes. An
+   pick the one the project renders with. Each preset wears its kind (image, video,
+   audio or text) as a coloured tag, inferred from the workflow's own output nodes. An
    **open in ComfyUI** button opens the ComfyUI host in a tab and copies the chosen
    preset's path, ready for ComfyUI's `Workflow ▸ Open` (ComfyUI can't be told to
    preload one from outside).
@@ -76,11 +76,20 @@ how the full flow goes.
    either the project or all projects, and a starter can be added to either. The
    choice is saved in `<project>/pipeline.json` as `scope:name`, so it survives a
    restart.
-   Each preset is a card that says what it is before it is picked: its type, **needs a
-   source image** when it has a `LoadImage` node, and **missing <node>** when it uses a node
-   this ComfyUI does not have (asked once from ComfyUI's node list; nothing is claimed while
-   ComfyUI cannot be reached). The chosen card's panel lists what it needs, what it makes and
-   whether every node is installed.
+   Each preset is a card that says what it is before it is picked: its kind and what one
+   render makes (*a clip from a source image* when it has a `LoadImage` node), and **missing
+   <node>** when it uses a node this ComfyUI does not have (asked once from ComfyUI's node
+   list; nothing is claimed while ComfyUI cannot be reached). The chosen card's panel lists
+   what it needs, what it makes, the node that decided its kind ("video, because it saves
+   with VHS_VideoCombine") and whether every node is installed. When the guess is wrong,
+   **treat it as** sets the kind by hand; it is kept in `<preset>.kind` beside the preset
+   (`PUT /generate/workflows/kind`), and a starter is added to the project or globally
+   before it can be changed. Importing a workflow says what kind it came in as, and the
+   stepper's note under *pipeline* wears the kind's icon.
+   Under the chosen pipeline, **what happens to what it makes** follows its results: an
+   image pipeline's come back into the project, the gallery and the build half. This app
+   brings back pictures only, so a video or audio pipeline renders into ComfyUI's output
+   folder and stops there, and the step says so before the first render.
 3. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
    target model (`qwen` or `h3`), and the LLM writes that many variation prompts.
    **Rules for the writer** is optional free text under the anchor — length,
@@ -114,7 +123,7 @@ how the full flow goes.
    **replace anchor** swaps the anchor instead, and **save style as** keeps the rule
    lines as a style in the prompt library. An answer with no labels is shown as one block
    with a note. **Undo insert** puts the anchor and rules back as they were. Text pipelines
-   are a fourth kind beside image, video and music, are never offered for rendering, and
+   are a fourth kind beside image, video and audio, are never offered for rendering, and
    are chosen in the dialog when there is more than one; it starts on the `describe_workflow`
    setting (the first one found if unset). The run shows
    as a job and is logged as *described* in the activity bar. What the anchor was made

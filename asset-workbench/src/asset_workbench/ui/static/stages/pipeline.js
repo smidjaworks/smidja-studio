@@ -1,33 +1,65 @@
 "use strict";
 
 // The pipeline stage: import ComfyUI presets and pick the one this project
-// renders with. Each preset wears an icon for its kind -- image, video or
-// music -- inferred from the workflow's own output nodes on the server.
+// renders with. The chosen one wears its kind -- image, video, audio or text --
+// and a card under it says what becomes of what it makes: this app brings back
+// pictures only, so a video or audio pipeline renders into ComfyUI's output
+// folder and stops there, and the card says so before the first render.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import {
-  IconArrowRight,
-  IconCheck,
-  IconComfy,
-  IconFilm,
-  IconImage,
-  IconText,
-  IconMusic,
-  IconPlus,
-} from "../ui/icons.js";
+import { IconAlert, IconArrowRight, IconCheck, IconComfy, IconPlus } from "../ui/icons.js";
+import { KindTag, PipelineIcon, kindOf } from "../shared/pipeline_kind.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
 
-const PIPELINE_ICON = { image: IconImage, video: IconFilm, music: IconMusic, text: IconText };
+// What becomes of what a pipeline makes, step by step: [state, title, detail]. `ok` is a
+// step that happens, `warn` one that does not yet, `off` one that cannot follow from it.
+const OUTCOME = {
+  image: [
+    ["ok", "ComfyUI renders it", "a picture per prompt"],
+    ["ok", "brought back", "into this project, as each one finishes"],
+    ["ok", "gallery", "keep the good ones, tag and compare them"],
+    ["ok", "build", "kept pictures become frames to pick, edit, pack and animate"],
+  ],
+  video: [
+    ["ok", "ComfyUI renders it", "a clip per prompt, into ComfyUI's output folder"],
+    ["warn", "not brought back yet", "this app fetches pictures only, so the clips stay in ComfyUI's output folder"],
+    ["off", "gallery", "no clips to show until they are brought back"],
+    ["off", "build", "nothing to make frames from"],
+  ],
+  audio: [
+    ["ok", "ComfyUI renders it", "a track per prompt, into ComfyUI's output folder"],
+    ["warn", "not brought back yet", "this app fetches pictures only, so the tracks stay in ComfyUI's output folder"],
+    ["off", "gallery", "no tracks to play until they are brought back"],
+    ["off", "build", "sound has no frames to build from"],
+  ],
+  text: [
+    ["ok", "reads a picture", "and answers in words"],
+    ["ok", "describe and refine", "chosen in the describe dialog and the refine panel"],
+    ["off", "not for rendering", "choose an image pipeline to render prompts"],
+  ],
+};
 
-export function PipelineIcon({ type, size = 16 }) {
-  const Icon = PIPELINE_ICON[type] || IconImage;
-  return html`<${Icon} size=${size} />`;
+function Outcome({ type }) {
+  const steps = OUTCOME[kindOf(type)];
+  return html`<section class="outcome" aria-label="what happens to what it makes">
+    <div class="card-label">what happens to what it makes</div>
+    <ol class="outcome-steps">
+      ${steps.map(([state, title, detail]) => html`<li key=${title} class=${"outcome-step " + state}>
+        <span class="outcome-title">
+          ${state === "ok" && html`<${IconCheck} size=${13} />`}
+          ${state === "warn" && html`<${IconAlert} size=${13} />`}
+          ${title}
+        </span>
+        <span class="outcome-detail">${detail}</span>
+      </li>`)}
+    </ol>
+  </section>`;
 }
 
-export function PipelineStage({ selected, onSelect, onContinue, comfyHost }) {
+export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onChanged }) {
   const showBanner = useBanner();
   const [workflows, setWorkflows] = useState([]);
   const [choosing, setChoosing] = useState(false);
@@ -90,15 +122,17 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost }) {
               <div class="preset on static">
                 <span class="p-icon"><${PipelineIcon} type=${current?.type} /></span>
                 <span class="p-name">${current?.name || selected}</span>
-                <span class="p-type">${current ? current.scope + " · " + current.type : ""}</span>
+                <span class="p-type">${current ? current.scope : ""}</span>
+                ${current && html`<${KindTag} type=${current.type} />`}
                 <span class="p-check"><${IconCheck} size=${15} /></span>
               </div>
-            </div>`
+            </div>
+            ${current && html`<${Outcome} type=${current.type} />`}`
           : html`<div class="muted">No pipeline chosen. Choose one of the imported presets, or import a
               ComfyUI workflow exported with "Save (API Format)".</div>`}
       </div>
 
-      ${choosing && html`<${PipelineDialog} current=${selected}
+      ${choosing && html`<${PipelineDialog} current=${selected} onChanged=${onChanged}
         onClose=${() => setChoosing(false)} onCleared=${() => onSelect(null)}
         onUse=${(ref) => { onSelect(ref); setChoosing(false); }} />`}
     </div>
