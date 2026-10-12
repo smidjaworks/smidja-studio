@@ -57,6 +57,8 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
   const [path, setPath] = useState("");
   const [parent, setParent] = useState(null);
   const [entries, setEntries] = useState([]);
+  // Which kind the cards show: "all", or one of the kinds the presets come in.
+  const [only, setOnly] = useState("all");
 
   useEffect(() => {
     api.generate.workflows().then((d) => {
@@ -116,16 +118,31 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
       .catch((error) => showBanner(error, true));
 
   const chosen = workflows.find((w) => w.ref === picked) || null;
+  const kindCounts = Object.keys(KINDS)
+    .map((k) => [k, workflows.filter((w) => kindOf(w.type) === k).length])
+    .filter(([, n]) => n > 0);
+  const showing = (wf) => only === "all" || kindOf(wf.type) === only;
 
   return html`
     <div class="dialog-scrim" onClick=${(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div class="dialog wide" role="dialog" aria-label="choose a pipeline">
-        <div class="dialog-header"><span>choose a pipeline</span></div>
+        <div class="dialog-header">
+          <span>choose a pipeline</span>
+          <span class="grow"></span>
+          ${kindCounts.length > 1 && html`<div class="fseg pkinds" role="group" aria-label="show">
+            ${[["all", workflows.length], ...kindCounts].map(([k, n]) => html`<button type="button" key=${k}
+              class=${(only === k ? "on " : "") + (k === "all" ? "" : "k-" + k)} aria-pressed=${only === k}
+              onClick=${() => setOnly(k)}>${k} <span class="mono">${n}</span></button>`)}
+          </div>`}
+        </div>
         <div class="dialog-body handoff">
           <div class="handoff-main">
             ${GROUPS.map((group) => {
-              const rows = workflows.filter((w) => w.scope === group.scope);
+              const inScope = workflows.filter((w) => w.scope === group.scope);
+              const rows = inScope.filter(showing);
               if (group.scope === "starter" && rows.length === 0) return null;
+              // Filtered to a kind, a group with none of it is left out rather than said empty.
+              if (only !== "all" && rows.length === 0) return null;
               return html`<section key=${group.scope} aria-label=${group.title}>
                 <div class="card-label">${group.title}</div>
                 ${rows.length === 0
@@ -134,7 +151,7 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
                       ${rows.map((wf) => {
                         const gone = (compat && compat.missing[wf.ref]) || [];
                         return html`<button key=${wf.ref}
-                          class=${"pcard" + (wf.ref === picked ? " on" : "")}
+                          class=${"pcard" + (wf.ref === picked ? " on" : "") + (kindOf(wf.type) === "text" && only === "all" ? " dim" : "")}
                           onClick=${() => setPicked(wf.ref)}
                           onDblClick=${() => wf.type !== "text" && onUse(wf.ref)}>
                           <span class="pcard-head">

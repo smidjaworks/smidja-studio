@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from asset_workbench.services.comfy_service import ComfyService, guess_kind, pipeline_type
+from asset_workbench.services.comfy_service import ComfyService, guess_kind, pipeline_type, read_shape
 from asset_workbench.services.settings_service import SettingsService
 
 IMAGE_GRAPH = {
@@ -215,3 +215,26 @@ def test_removing_a_preset_takes_its_kind_with_it(tmp_path):
     (workflows / "odd.json.kind").write_text("audio", encoding="utf-8")
     entry = service.import_workflow(_write(tmp_path / "odd.json", IMAGE_GRAPH))
     assert (entry["type"], entry["set_by_hand"]) == ("image", False)
+
+
+def test_the_shape_of_a_render_is_read_off_the_graph_naming_each_node(tmp_path):
+    video = {
+        "5": {"class_type": "EmptyHunyuanLatentVideo", "inputs": {"width": 832, "height": 480, "length": 81}},
+        "12": {"class_type": "VHS_VideoCombine", "inputs": {"frame_rate": 16, "format": "video/h264-mp4"}},
+    }
+    shape = read_shape(_write(tmp_path / "v.json", video), "video")
+    assert shape == [
+        {"label": "size", "value": "832×480", "source": "EmptyHunyuanLatentVideo"},
+        {"label": "length", "value": "81 frames at 16 fps ≈ 5.1 s", "source": "EmptyHunyuanLatentVideo, VHS_VideoCombine"},
+        {"label": "saves as", "value": "mp4 (h264)", "source": "VHS_VideoCombine"},
+    ]
+    assert read_shape(_write(tmp_path / "m.json", AUDIO_GRAPH), "audio") == [
+        {"label": "length", "value": "10 s", "source": "EmptyLatentAudio"},
+        {"label": "saves as", "value": "flac", "source": "SaveAudio"},
+    ]
+
+
+def test_a_wired_value_is_left_out_of_the_shape_rather_than_guessed(tmp_path):
+    wired = {**IMAGE_GRAPH, "5": {"class_type": "EmptyLatentImage", "inputs": {"width": ["20", 0], "height": 512}}}
+    assert read_shape(_write(tmp_path / "w.json", wired), "image") == [
+        {"label": "saves as", "value": "png", "source": "SaveImage"}]
