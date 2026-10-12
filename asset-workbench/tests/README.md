@@ -29,9 +29,16 @@ in `conftest.py`), so the marker and the folder cannot drift apart.
 
 - `test_page_smoke.py`: one behaviour per test (select renders, build a set, the pipeline dialog,
   the generate page's latest run, retry, jobs that overlap).
-- `test_journey.py`: one whole path from a folder of images to a packed sheet, in both themes.
+- `test_shell.py`: what is around the steps: the landing page and project tabs, the library with
+  nothing open, the settings dialog (saving, the connection test, the API key) and the theme.
+- `test_writer.py`: the writer model through the page: rewriting one prompt, refilling culled
+  ones, and a writer that cannot be reached (in the prompts step and in a refine round).
+- `test_journey.py`: whole paths. The build half, from a folder of images to a packed sheet in
+  both themes, and the make half, from the landing page to renders kept and a frame set on pick.
 
-Both use the shared fixtures in `tests/conftest.py`: `workbench` (the running app with fakes),
+All use the shared fixtures in `tests/conftest.py`: `workbench` (the running app with fakes),
+`bare_workbench` (the same with no project open, so the page starts on the landing page; check
+`problems_beyond_no_project(page)` there, since the page learns it has no project from a 409),
 `page` (Playwright's page plus `page.problems`: console errors, uncaught exceptions and failed
 requests). The browser is the Chrome or Edge already installed (`CHROME` picks one); the e2e
 tests skip when there is none.

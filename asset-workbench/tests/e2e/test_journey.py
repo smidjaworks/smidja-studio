@@ -1,10 +1,14 @@
-"""One whole journey through the real page, in both themes.
+"""Whole journeys through the real page.
 
-Folder of images -> frame set -> pack -> a sheet in the library -> back to its
-frame set. Each step is a click a person makes; nothing is seeded through the
-API except the images on disk. The page tests in test_page_smoke.py (same folder) cover the
-parts one at a time; this checks they hold together, and that the page reads
-the same in the light and the dark theme (dark is the default; light is a saved choice).
+The build half: folder of images -> frame set -> pack -> a sheet in the library -> back to
+its frame set, in both themes (dark is the default; light is a saved choice).
+
+The make half: nothing open -> a new project from an idea -> a pipeline -> prompts the
+writer wrote -> renders -> kept ones in the gallery -> a frame set on pick.
+
+Each step is a click a person makes; nothing is seeded through the API except files on
+disk. The page tests in test_page_smoke.py (same folder) cover the parts one at a time;
+these check they hold together.
 """
 
 from __future__ import annotations
@@ -15,7 +19,11 @@ import pytest
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import get_json
+from conftest import get_json, problems_beyond_no_project
+
+
+def step(page, name):
+    return page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(rf"^{name}$")))
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -74,3 +82,67 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
     entries = get_json(workbench.base, "/library.json")["entries"]
     assert [e["kind"] for e in entries] == ["sheet"]
     assert entries[0]["provenance"]["set"] == "walk"
+
+
+def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, page):
+    wb = bare_workbench
+    page.goto(f"{wb.base}/")
+
+    # Nothing is open: the landing page offers the two ways in.
+    expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
+    page.get_by_role("button", name=re.compile("from an idea")).click()
+
+    # A folder becomes the project.
+    path = page.get_by_title("type or paste a path, then press Enter")
+    # The browser opens on the drives (or home); typing before that listing arrives would be overwritten.
+    expect(page.locator(".browse-list li").first).to_be_visible()
+    path.fill(str(wb.project))
+    path.press("Enter")
+    expect(page.locator(".card .path")).to_have_text(str(wb.project))
+    page.get_by_role("button", name="open folder").click()
+
+    # A new project starts on the pipeline, with the chooser already open.
+    expect(page.locator(".step.on .step-name")).to_have_text("pipeline")
+    dialog = page.locator(".dialog[aria-label='choose a pipeline']")
+    dialog.get_by_role("button", name=re.compile("flux.json")).click()
+    dialog.get_by_role("button", name="use this pipeline").click()
+    expect(step(page, "generate")).to_be_disabled()
+    page.get_by_role("button", name=re.compile("continue to prompts")).click()
+
+    # The writer turns the anchor into a batch, which is saved.
+    expect(page.locator(".step.on .step-name")).to_have_text("prompts")
+    page.get_by_label("anchor prompt (or a rough idea)").fill("a 2D pixel art deer, side view")
+    page.get_by_role("button", name="generate", exact=True).click()
+    expect(page.locator(".prow")).to_have_count(8)
+    expect(page.locator(".ptext").first).to_have_text("a sprite variation 1")
+    page.get_by_role("button", name="save prompts.json").click()
+    expect(step(page, "generate")).to_be_enabled()
+    step(page, "generate").click()
+
+    # Every prompt renders once.
+    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
+    expect(page.locator(".rbox img")).to_have_count(8)
+    step(page, "gallery").click()
+
+    # Keep three, then build a frame set from them.
+    tiles = page.locator(".gallery-grid .gallery-tile")
+    expect(tiles).to_have_count(8)
+    for index in range(3):
+        tiles.nth(index).locator(".sel-box").click()
+    page.locator(".bulk-build").click()
+    sheet = page.locator(".dialog.wide")
+    expect(sheet).to_contain_text("build sprites from 3 images")
+    expect(sheet.locator(".handoff-free")).to_have_text("free")
+    sheet.get_by_label("frame set name").fill("deer-run")
+    sheet.locator(".dialog-footer .btn.filled").click()
+
+    expect(page.locator(".step.on .step-name")).to_have_text("pick")
+    expect(page.locator(".setbar-select")).to_have_value("deer-run")
+    expect(page.locator('.build-scope img[src*="/build/pick/thumb/"]')).to_have_count(3)
+    assert problems_beyond_no_project(page) == []
+
+    # The project is on the list, and prompts.json and the renders are in its folder.
+    assert [e["path"] for e in get_json(wb.base, "/projects.json")["entries"]] == [str(wb.project)]
+    assert (wb.project / "prompts.json").is_file()
+    assert len(get_json(wb.base, "/generate/images.json")["images"]) == 8
