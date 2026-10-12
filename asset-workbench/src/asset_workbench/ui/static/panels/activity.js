@@ -94,6 +94,14 @@ const SHAPES = {
     stage: "pick",
     open: "open pick",
   }),
+  likeness: (e) => ({
+    icon: IconImage,
+    tint: "build",
+    label: e.odd ? `${e.odd} of ${e.checked} frames looked odd` : `${e.checked} frames look alike`,
+    chips: [e.set, e.workflow].filter(Boolean),
+    stage: "pick",
+    open: "open pick",
+  }),
   picked: (e) => ({
     icon: IconCheck,
     tint: "build",

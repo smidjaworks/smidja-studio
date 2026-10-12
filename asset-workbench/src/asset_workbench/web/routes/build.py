@@ -12,9 +12,15 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
+from ...services.comfy_service import ComfyService
+from ...services.describe_service import DescribeService
+from ...services.likeness_service import MAX_FRAMES, MIN_FRAMES, compare
+from ...services.llm_service import LlmService
 from ...services.progress import ProgressBoard
+from ...services.settings_service import SettingsService
 from ...studio import Stopped, Studio
-from ..deps import get_progress_board, get_studio, progress_id
+from ..deps import get_comfy, get_describe, get_llm, get_progress_board, get_settings, get_studio, progress_id
+from .describe import describe_pipeline
 
 router = APIRouter(prefix="/build")
 
@@ -59,6 +65,13 @@ class ImportBody(BaseModel):
 
 class OpenBody(BaseModel):
     name: str
+
+
+class LikenessBody(BaseModel):
+    # Frames of the open set by their number on the pick page; absent checks them all.
+    indices: list[int] | None = None
+    # A describe pipeline's ref to use instead of the saved one.
+    workflow: str | None = None
 
 
 @router.get("/state.json")
@@ -138,3 +151,66 @@ def import_frames(
 def open_set(body: OpenBody, studio: Studio = Depends(get_studio)) -> dict:
     studio.open_set(body.name)
     return {"sets": studio.sets(), "active": studio.active_set}
+
+
+# What each frame is asked: the lines a character is told apart by, one per line.
+LIKENESS_QUESTION = (
+    "Describe the character in this image so that someone could tell it apart from a similar one. "
+    "Cover, as separate lines where they apply: face, hair, outfit, accessories, palette, proportions and style."
+)
+
+
+@router.post("/likeness")
+def likeness(
+    body: LikenessBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+    settings: SettingsService = Depends(get_settings),
+    describe: DescribeService = Depends(get_describe),
+    llm: LlmService = Depends(get_llm),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """Which frames of the open set do not look like the same character as the rest.
+
+    Each frame is described by the describe pipeline, then the writer's model compares the
+    descriptions. Watchable and stoppable between frames; a stop answers ``{"cancelled": true}``.
+    """
+    if studio.active_set is None:
+        raise ValueError("open a frame set first")
+    pick = studio.bench().pick
+    listed = pick.payload()["frames"]
+    indices = sorted(set(body.indices)) if body.indices else list(range(len(listed)))
+    if any(not 0 <= i < len(listed) for i in indices):
+        raise ValueError("a frame asked for is not in the set")
+    if not MIN_FRAMES <= len(indices) <= MAX_FRAMES:
+        raise ValueError(f"check between {MIN_FRAMES} and {MAX_FRAMES} frames at a time; "
+                         "pick the ones to check first")
+    chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
+    completer = llm.completer()
+
+    job = board.job(watch, "checking likeness", total=len(indices))
+    try:
+        described = []
+        client = comfy.client()
+        for done, index in enumerate(indices):
+            if job.should_stop():
+                return {"cancelled": True}
+            job.phase(f"describing frame {done + 1} of {len(indices)}")
+            job.counts(done, len(indices))
+            data, suffix = pick.frame_bytes(index)
+            result = describe.describe(
+                client, graph, data, f"asset-workbench-likeness{suffix or '.png'}", LIKENESS_QUESTION,
+                shape="labelled", detail="normal", temperature=0.2,
+            )
+            described.append([{"label": i["label"], "text": i["text"]} for i in result["items"]])
+        job.counts(len(indices), len(indices))
+        job.phase("comparing the frames")
+        with llm.explaining():
+            verdict = compare(completer, described)
+    finally:
+        job.done()
+    odd = [{"index": indices[o["frame"]], "name": listed[indices[o["frame"]]]["name"], "reason": o["reason"]}
+           for o in verdict["odd"]]
+    studio.events.record("likeness", set=studio.active_set, checked=len(indices), odd=len(odd), workflow=chosen["ref"])
+    return {"checked": indices, "odd": odd, "agree": verdict["agree"], "workflow": chosen["ref"]}

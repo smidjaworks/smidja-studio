@@ -180,4 +180,6 @@ export const build = {
   // The kept renders the open set was not built from.
   newer: () => getJson("/build/frames/newer"),
   importFrames: (body, progressId) => postJson("/build/frames/import", body, watching(progressId)),
+  // Which frames of the open set do not look like the same character as the rest.
+  likeness: (body, progressId) => postJson("/build/likeness", body, watching(progressId)),
 };

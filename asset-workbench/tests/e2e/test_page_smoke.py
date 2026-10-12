@@ -96,6 +96,74 @@ def test_with_no_frame_set_the_build_steps_open_a_start_page(workbench, page):
     assert page.problems == []
 
 
+class _SecondLooksOdd:
+    """A writer that answers the likeness check: the second frame is not like the rest."""
+
+    def complete(self, messages):
+        import json
+
+        return json.dumps({"odd": [{"frame": 2, "reason": "eyes closed, no hair ornament"}], "agree": "face and outfit"})
+
+
+def test_the_likeness_check_on_pick_tags_the_odd_frame_and_offers_to_unpick_it(workbench, page):
+    ids = rendered(workbench)
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:4], "name": "deer-walk"})
+    workbench.fakes.llm = _SecondLooksOdd
+    page.goto(f"{workbench.base}/?stage=pick")
+    expect(page.locator(PICK_THUMBS)).to_have_count(4)
+    shown = page.locator(".grid .cell:not(.hidden)")
+
+    likeness = page.get_by_role("region", name="likeness")
+    likeness.get_by_role("button", name="check likeness of 4 frames").click()
+
+    # The filter lands on the odd one: the grid shows it alone, tagged, with the reason beside it.
+    odd_filter = likeness.get_by_role("button", name="odd ones out 1")
+    expect(odd_filter).to_have_attribute("aria-pressed", "true", timeout=15000)
+    expect(shown).to_have_count(1)
+    expect(shown.locator(".flag")).to_have_text("odd")
+    card = likeness.get_by_role("group", name="frame 2")
+    expect(card).to_contain_text("#2 looks different from the rest")
+    expect(card).to_contain_text("eyes closed, no hair ornament")
+    expect(likeness).to_contain_text("they agree on face and outfit")
+
+    # Picked, then unpicked from the card.
+    expect(card.get_by_role("button", name="not picked")).to_be_disabled()
+    shown.first.click()
+    expect(shown.first).to_have_class(re.compile(r"\bselected\b"))
+    card.get_by_role("button", name="unpick it").click()
+    expect(shown.first).not_to_have_class(re.compile(r"\bselected\b"))
+
+    likeness.get_by_role("button", name="all 4").click()
+    expect(shown).to_have_count(4)
+
+    # Said to be fine, it is no longer odd.
+    likeness.get_by_role("button", name="odd ones out 1").click()
+    card.get_by_role("button", name="it is fine").click()
+    expect(shown).to_have_count(4)
+    expect(page.locator(".grid .flag")).to_have_count(0)
+    expect(likeness.get_by_role("button", name="odd ones out 0")).to_be_disabled()
+    assert page.problems == []
+
+
+def test_with_three_or_more_picked_the_likeness_check_compares_only_those(workbench, page):
+    ids = rendered(workbench)
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:5], "name": "deer-walk"})
+    workbench.fakes.llm = _SecondLooksOdd
+    page.goto(f"{workbench.base}/?stage=pick")
+    cells = page.locator(".grid .cell")
+    expect(cells).to_have_count(5)
+    for at in (0, 2, 4):
+        cells.nth(at).click()
+
+    page.get_by_role("button", name="check likeness of 3 picked").click()
+
+    # The second of the three checked is frame 3.
+    card = page.get_by_role("region", name="likeness").get_by_role("group", name="frame 3")
+    expect(card).to_contain_text("#3 looks different from the rest", timeout=15000)
+    expect(card.get_by_role("button", name="unpick it")).to_be_enabled()
+    assert page.problems == []
+
+
 # ---- the hand-off ----------------------------------------------------------
 
 
@@ -1091,9 +1159,9 @@ def test_prompts_are_written_by_hand_one_after_another_and_saved_as_yours(workbe
     box.press("Escape")
     expect(page.get_by_role("group", name="write your own prompt")).to_have_count(0)
     page.get_by_role("button", name="apply edits").click()
-    saved = get_json(workbench.base, "/prompts.json")["prompts"]
-    assert [(p["prompt"], p.get("yours")) for p in saved] == [
-        ("a deer with a lantern", True), ("a deer asleep", True)]
+    # The click returns before the edit reaches the server.
+    eventually(lambda: [(p["prompt"], p.get("yours")) for p in get_json(workbench.base, "/prompts.json")["prompts"]] == [
+        ("a deer with a lantern", True), ("a deer asleep", True)])
     assert page.problems == []
 
 

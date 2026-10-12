@@ -24,15 +24,22 @@ function fmt(sharp) {
   return sharp >= 1000 ? (sharp / 1000).toFixed(1) + "k" : String(Math.round(sharp));
 }
 
-function cellClass(frame, isSelected) {
+function cellClass(frame, isSelected, flagged, hidden) {
   return (
     "cell" +
     (isSelected ? " selected" : "") +
-    (frame.suggested ? " suggested" : "")
+    (frame.suggested ? " suggested" : "") +
+    (flagged ? " flagged" : "") +
+    (hidden ? " hidden" : "")
   );
 }
 
-export function PickStage({ stage, onSaved }) {
+// A host page that embeds this stage may add to it; none of these is set when
+// this is the whole page. `marks` puts a tag on frames ({index: {text, title}}),
+// `only` shows just the frames listed (an array of indices, or null for all),
+// and `Toolbar` is drawn between the knobs and the grid, handed the frames and
+// the selection so it can change it.
+export function PickStage({ stage, onSaved, marks = null, only = null, Toolbar = null }) {
   const [frames, setFrames] = useState([]);
   const [selected, setSelected] = useState(() => new Set());
   const [zoom, setZoom] = useState(120);
@@ -198,13 +205,15 @@ export function PickStage({ stage, onSaved }) {
       <${Slider} label="size" title="thumbnail size" min="80" max="320"
         value=${zoom} onInput=${(e) => setZoom(Number(e.currentTarget.value))} />
     </div>
+    ${Toolbar && html`<${Toolbar} frames=${frames} selected=${selected} setSelected=${setSelected} />`}
     <p class="hint">arrows move · space or click picks · shift-click
       takes a range · l or double-click enlarges</p>
     ${frames.length
       ? html`<div class="grid" ref=${grid} tabIndex="0" onKeyDown=${onGridKey}
                    style=${`--cell: ${zoom}px`}>
           ${frames.map(
-            (frame, i) => html`<div key=${i} class=${cellClass(frame, selected.has(i))}
+            (frame, i) => html`<div key=${i}
+              class=${cellClass(frame, selected.has(i), !!(marks && marks[i]), !!only && !only.includes(i))}
               tabIndex="-1"
               title=${frame.name + " - sharpness " + frame.sharpness}
               onClick=${(event) => onClick(event, i)}
@@ -218,6 +227,7 @@ export function PickStage({ stage, onSaved }) {
                 #${frame.group} x${frame.group_size} ${fmt(frame.sharpness)}
               </span>
               <span class="mark">auto</span>
+              ${marks && marks[i] && html`<span class="flag" title=${marks[i].title || ""}>${marks[i].text}</span>`}
             </div>`
           )}
         </div>`
