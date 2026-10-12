@@ -248,7 +248,15 @@ how the full flow goes.
    chosen prompts are rendered, under their own numbers, and the settings the other
    prompts were made with are left alone. The gallery has a **by prompt** layout
    beside the grid: the renders sit under their prompt, and the images made from the
-   words a prompt had before an edit are folded under "earlier take".
+   words a prompt had before an edit are folded under "earlier take". **By look**
+   groups the pictures shown (3 to 32, so narrow with the filters first) into the
+   characters they show: the describe pipeline reads each one and the writer's model
+   sorts them by face, hair, outfit and palette, not pose (`POST /gallery/looks`). Each
+   group ("look A · 5 images · red dress, eyes open") has **keep all**, **build sprites
+   from these** and, after the first, **merge into A**. Pictures the model left out are
+   a group of their own. The groups are kept in `<project>/looks.json`, so the layout is
+   there after a reload, and renders that arrive later wait under "not grouped yet"
+   until **group again**.
 
    **Kept renders not in the set.** On every build page the frame set bar shows
    "+N kept renders not in the set" when kept renders the open set was not built
