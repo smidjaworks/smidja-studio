@@ -70,6 +70,11 @@ class ImportBody(BaseModel):
     scope: str = "global"
 
 
+class KindBody(BaseModel):
+    ref: str
+    kind: str | None = None
+
+
 class ChoiceBody(BaseModel):
     pipeline: str | None = None
 
@@ -118,6 +123,17 @@ def import_workflow(
 ) -> dict:
     entry = comfy.import_workflow(Path(body.path), body.scope, studio.folder)
     return {"imported": entry, "workflows": comfy.workflows(studio.folder)}
+
+
+@router.put("/generate/workflows/kind")
+def set_workflow_kind(
+    body: KindBody,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+) -> dict:
+    """Correct a preset's guessed kind (image, video, audio, text); a null kind clears it."""
+    entry = comfy.set_kind(body.ref, body.kind, studio.folder)
+    return {"workflow": entry, "workflows": comfy.workflows(studio.folder)}
 
 
 @router.delete("/generate/workflows")
