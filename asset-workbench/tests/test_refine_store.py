@@ -10,14 +10,16 @@ def _round(n=1, **extra):
     return {
         "prompt": f"a deer {n}", "proposal": f"a deer {n}, green cloak", "reason": "cloak was teal",
         "ids": ["a1"], "seen": [[{"label": "palette", "text": "teal"}]],
-        "lines": [{"label": "palette", "verdict": "differs"}], "unchanged": False, "note": "", **extra,
+        "lines": [{"label": "palette", "verdict": "differs"}], "unchanged": False, "note": "",
+        "workflow": "starter:describe-qwen3vl.json", **extra,
     }
 
 
 def _refine(**extra):
     return {"target": "green cloak", "keep": ["side view"], "per": 2, "same_seed": True, "seed": 41,
             "picture": {"file": "references/fox.png", "name": "fox.png"},
-            "picture_items": [{"label": "palette", "text": "green"}], "rounds": [_round()], **extra}
+            "picture_items": [{"label": "palette", "text": "green"}], "workflow": "project:describe.json",
+            "rounds": [_round()], **extra}
 
 
 def test_a_valid_history_comes_through_unchanged():
@@ -25,9 +27,10 @@ def test_a_valid_history_comes_through_unchanged():
 
 
 def test_unknown_fields_and_wrong_types_are_dropped():
-    cleaned = clean_refine({"target": 5, "per": True, "seed": "x", "evil": 1, "keep": "no", "rounds": [7, {"prompt": "x"}]})
+    cleaned = clean_refine({"target": 5, "per": True, "seed": "x", "evil": 1, "keep": "no", "workflow": 3,
+                            "rounds": [7, {"prompt": "x"}]})
 
-    assert cleaned["target"] == "" and cleaned["per"] == 2 and cleaned["seed"] is None
+    assert cleaned["target"] == "" and cleaned["per"] == 2 and cleaned["seed"] is None and cleaned["workflow"] is None
     assert cleaned["keep"] == [] and cleaned["rounds"] == [] and "evil" not in cleaned
     assert clean_refine("nope") is None
 

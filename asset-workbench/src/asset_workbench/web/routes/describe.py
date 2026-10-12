@@ -154,6 +154,9 @@ def describe_image(
     data, filename = _picture(body, studio, gallery)
     chosen = _chosen(comfy, settings, studio, body.workflow)
     if chosen is None:
+        wanted = body.workflow or settings.get().get("describe_workflow")
+        if wanted:
+            raise ValueError(f"no describe pipeline named {wanted} is set up any more; choose another")
         raise ValueError("no describe pipeline is set up; add one in settings")
     graph = load_workflow(chosen["path"])
     problem = describe_workflow_ok(graph)

@@ -1580,6 +1580,34 @@ def test_refining_a_row_below_a_culled_one_stays_on_that_row(workbench, page):
     assert page.problems == []
 
 
+def test_refine_describes_with_the_pipeline_chosen_in_its_panel_and_remembers_it(workbench, page, tmp_path):
+    from pathlib import Path
+
+    # A second describe pipeline in the project, which lists first and so is the default.
+    starter = Path(__file__).parents[2] / "src/asset_workbench/starters/describe-qwen3vl.json"
+    copy = tmp_path / "describe-copy.json"
+    copy.write_text(starter.read_text(encoding="utf-8"), encoding="utf-8")
+    post_json(workbench.base, "/generate/import", {"path": str(copy), "scope": "project"})
+    panel = open_refine(workbench, page)
+
+    picker = panel.get_by_role("button", name="describe pipeline")
+    expect(picker).to_have_text("describe-copy.json")
+    picker.click()
+    page.get_by_role("option", name="describe-qwen3vl.json").click()
+    expect(picker).to_have_text("describe-qwen3vl.json")
+    panel.get_by_role("button", name="start round 1").click()
+    expect(panel.get_by_label("round 1")).to_contain_text("a fox girl with orange hair", timeout=15000)
+
+    # Both renders were described, and by the pipeline chosen, not the default.
+    described = [e for e in get_json(workbench.base, "/events.json")["events"] if e["kind"] == "described"]
+    assert [e["workflow"] for e in described] == ["starter:describe-qwen3vl.json"] * 2
+
+    panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    page.get_by_role("button", name="refined · 1 round").click()
+    reopened = page.get_by_role("dialog", name="refine a prompt")
+    expect(reopened.get_by_role("button", name="describe pipeline")).to_have_text("describe-qwen3vl.json")
+    assert page.problems == []
+
 
 def test_the_gallery_key_hints_stay_in_view_however_many_images_there_are(workbench, page):
     rendered(workbench)

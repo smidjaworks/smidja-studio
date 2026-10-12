@@ -127,6 +127,32 @@ def test_a_saved_pipeline_that_is_gone_says_no_pipeline_is_set_up(workbench):
     assert status == 400 and "no describe pipeline" in data["error"]
 
 
+def _second_pipeline(workbench, tmp_path, name="describe-copy.json"):
+    """A copy of the starter imported into the project, which lists ahead of the starter."""
+    path = tmp_path / name
+    path.write_text((Path(__file__).parents[1] / "src/asset_workbench/starters/describe-qwen3vl.json").read_text(),
+                    encoding="utf-8")
+    post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
+    return f"project:{name}"
+
+
+def test_a_pipeline_named_in_the_request_wins_over_the_saved_one_and_the_first_found(workbench, tmp_path):
+    copy = _second_pipeline(workbench, tmp_path)
+    assert get_json(workbench.base, "/describe.json")["workflow"] == copy
+    post_json(workbench.base, "/settings", {"describe_workflow": copy})
+
+    status, data = _ask(workbench, workflow="starter:describe-qwen3vl.json")
+
+    assert status == 200 and data["workflow"] == "starter:describe-qwen3vl.json"
+    assert get_json(workbench.base, "/events.json")["events"][0]["workflow"] == "starter:describe-qwen3vl.json"
+
+
+def test_a_pipeline_named_in_the_request_that_is_gone_is_refused_by_name(workbench):
+    status, data = _ask(workbench, workflow="project:gone.json")
+
+    assert status == 400 and "project:gone.json" in data["error"]
+
+
 def test_a_pipeline_without_a_picture_slot_is_refused_with_the_reason(workbench, tmp_path):
     graph = json.loads((Path(__file__).parents[1] / "src/asset_workbench/starters/describe-qwen3vl.json").read_text())
     del graph["8"]

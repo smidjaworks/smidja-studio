@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { MAX_AUTO, differing, useRefine } from "../state/refine.js";
 import { clock, stripDetail } from "../state/progress.js";
+import { Select } from "../ui/components.js";
 import { IconCheck, IconX } from "../ui/icons.js";
 import { PicturePicker } from "../shared/picturepicker.js";
 import * as api from "../lib/api.js";
@@ -96,17 +97,28 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
   const [viewed, setViewed] = useState(null);
   const [edit, setEdit] = useState(null);
   const [editing, setEditing] = useState(false);
+  // The describe pipelines on offer, and the one this panel uses; chosen the way the describe dialog
+  // chooses: the one used before if it is still there, else the server's default.
+  const [pipelines, setPipelines] = useState(null);
+  const [workflow, setWorkflow] = useState(initial ? initial.workflow || "" : "");
+  useEffect(() => {
+    api.describe.state().then((d) => {
+      setPipelines(d.workflows);
+      setWorkflow((now) => (now && d.workflows.some((w) => w.ref === now) ? now : d.workflow || ""));
+    }).catch(() => setPipelines([]));
+  }, []);
+  const noPipeline = pipelines !== null && pipelines.length === 0;
 
   const last = rounds[rounds.length - 1] || null;
   const shown = rounds.find((r) => r.n === viewed) || last;
   const isLast = !!shown && shown === last;
   const key = shown ? `${shown.n}:${shown.proposal}` : "";
   const proposalText = shown ? (edit && edit.key === key ? edit.text : shown.proposal) : "";
-  const wanted = target.trim() || picture;
+  const wanted = (target.trim() || picture) && !noPipeline;
 
   // What the row keeps: the settings, the picture's description, and every round so far.
   const collect = () => ({
-    target: target.trim(), keep, per, same_seed: sameSeed, seed,
+    target: target.trim(), keep, per, same_seed: sameSeed, seed, workflow: workflow || null,
     picture: picture ? loop.stored : null,
     picture_items: picture ? loop.pictureItems() : [],
     rounds: rounds.map(({ n, per: _per, seed: _seed, ...round }) => round),
@@ -132,7 +144,9 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const settings = (prompt) => ({ prompt, target: target.trim(), picture, keep, per, seed: sameSeed ? seed : undefined });
+  const settings = (prompt) => ({
+    prompt, target: target.trim(), picture, keep, per, seed: sameSeed ? seed : undefined, workflow: workflow || null,
+  });
   const nextPrompt = isLast && shown ? proposalText : row.prompt;
   const go = () => { setViewed(null); setEditing(false); return loop.runRound(settings(nextPrompt)); };
   const goAuto = () => { setViewed(null); setEditing(false); return loop.runAuto(settings(nextPrompt), autoCount); };
@@ -184,8 +198,13 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
                 <button type="button" class=${sameSeed ? "on" : ""} aria-pressed=${sameSeed} disabled=${busy} onClick=${() => setSameSeed(true)}>same every round</button>
                 <button type="button" class=${sameSeed ? "" : "on"} aria-pressed=${!sameSeed} disabled=${busy} onClick=${() => setSameSeed(false)}>new each round</button>
               </div></div>
+            ${pipelines && pipelines.length > 1 && html`<${Select} label="describe pipeline" value=${workflow} disabled=${busy}
+              title="the vision model that describes the renders and the picture to match"
+              options=${pipelines.map((w) => [w.ref, w.name])} onChange=${(e) => setWorkflow(e.currentTarget.value)} />`}
           </div>
           <p class="hint">The same seed means a change in the picture comes from the prompt, not the dice.</p>
+          ${noPipeline && html`<p class="note-warn" role="alert">No describe pipeline is set up. Import a workflow with a
+            Generate Text node from the pipeline step, or use the bundled starter.</p>`}
         </div>
 
         <div class="rf-round">
@@ -245,7 +264,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
           ? html`<button class="btn tonal small" onClick=${loop.stop}>stop</button>
               <span class="hint grow">stopping keeps what was rendered and described so far</span>`
           : html`<button class="btn tonal small" onClick=${close} title=${rounds.length || target.trim() || picture ? "close" : "close, change nothing"}>close</button>
-              <span class="hint grow">${wanted ? "" : "say what you want, or choose a picture, to start"}</span>
+              <span class="hint grow">${wanted || noPipeline ? "" : "say what you want, or choose a picture, to start"}</span>
               <select class="select rf-auto" aria-label="rounds to run unasked" title="rounds to run unasked" value=${autoCount}
                 onChange=${(e) => setAutoCount(Number(e.target.value))}>
                 ${Array.from({ length: MAX_AUTO }, (_, k) => k + 1).map((n) => html`<option key=${n} value=${n} selected=${n === autoCount}>${n}×</option>`)}
