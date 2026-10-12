@@ -10,6 +10,7 @@ import { html } from "./lib/html.js";
 import { useTheme } from "./lib/hooks.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
 import { ProgressProvider, useLiveJob, useViewer } from "./state/progress.js";
+import { RefineProvider, useRefineLoops } from "./state/refine.js";
 import { useWaitingRenders } from "./state/waiting.js";
 import { Switch } from "./ui/components.js";
 import { IconCheck, IconClock, IconGear, IconLibrary, IconPlus, IconX } from "./ui/icons.js";
@@ -229,7 +230,11 @@ function App() {
   const stage = stageById[activeId] ?? null;
   const setStage = (id, name) => setStageById((m) => ({ ...m, [id]: name }));
   // The status strip's "view" takes you back to the stage that owns the job.
-  useViewer((name) => setStage(activeId, name));
+  // A refine loop's job belongs to the prompts step, where its row shows it.
+  useViewer((name) => setStage(activeId, name === "refine" ? "prompts" : name));
+  const loops = useRefineLoops();
+  loops.setOpener(() => { setLibraryOpen(false); setStage(activeId, "prompts"); });
+  useEffect(() => loops.reset(), [activeId]);
   const activePipeline = activeId ? pipelineById[activeId] ?? null : null;
   const [checkedById, setCheckedById] = useState({}); // projects whose saved pipeline has been looked up
   // Renders that were waiting behind another when the page last went away. A resumed one that
@@ -529,6 +534,6 @@ function App() {
 }
 
 render(
-  html`<${BannerProvider}><${ProgressProvider}><${App} /><//><//>`,
+  html`<${BannerProvider}><${ProgressProvider}><${RefineProvider}><${App} /><//><//><//>`,
   document.getElementById("app")
 );

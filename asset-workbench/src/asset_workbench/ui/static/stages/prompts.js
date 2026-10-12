@@ -14,7 +14,8 @@ import { TagEditor } from "../shared/marks.js";
 import { RowRender, RowTakes, StaleNote, useRowRender } from "../shared/row_render.js";
 import { DescribeDialog } from "./describe_dialog.js";
 import { Composer, PasteDialog } from "./own_prompts.js";
-import { RefinePanel } from "./refine_panel.js";
+import { RefineOnRow, RefinePanel } from "./refine_panel.js";
+import { isBusy, recordOf, useRefineLoops } from "../state/refine.js";
 import { PromptLibrary, withStyle } from "./prompt_library.js";
 import * as api from "../lib/api.js";
 
@@ -70,6 +71,8 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
   // The row being refined (see refine_panel.js), by its `rid`: its place in the list moves when
   // "apply" drops culled rows or a row is removed, and the panel must stay on the same prompt.
   const [refineRid, setRefineRid] = useState(null);
+  // The refine loops, which carry on with their panel shut and outlive this page (state/refine.js).
+  const loops = useRefineLoops();
   const anchorRef = useRef(null);
   const writing = busy || !!job;
 
@@ -185,11 +188,34 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
       : { ...r, prompt: text, refine, fresh: true, rewritten: true, old: { ...plain(r), tags: r.tags } })));
   // The panel's history goes onto its row and to the server with the other edits; it is written
   // to prompts.json by "save prompts.json", like every other change to a row.
-  const saveRefine = (index, refine) => {
-    const next = rows.map((r, i) => (i === index ? { ...r, refine } : r));
+  const saveRefines = (updates) => {
+    const next = rows.map((r, i) => (updates.has(i) ? { ...r, refine: updates.get(i) } : r));
     setRows(next);
     api.prompts.edit(next.filter((r) => !r.culled).map(plain), reference).catch((e) => showBanner(e, true));
   };
+  const saveRefine = (index, refine) => saveRefines(new Map([[index, refine]]));
+  // A loop's rounds go onto its row as they finish, whether its panel is open or not, and when
+  // this page is built again after a round ended elsewhere.
+  useEffect(() => {
+    if (rows.length === 0 || rows.some((r) => !r.rid)) return;
+    const updates = new Map();
+    for (const s of loops.sessions) {
+      if (s.changed <= s.synced) continue;
+      const at = rows.findIndex((r) => r.label === s.label && !r.culled);
+      if (at < 0) continue;
+      s.synced = s.changed;
+      updates.set(at, recordOf(s));
+    }
+    if (updates.size) saveRefines(updates);
+  });
+  // "show" on a loop's notice brings this page up; the panel opens once its row is here.
+  useEffect(() => {
+    const s = loops.sessions.find((x) => x.wantsOpen);
+    if (!s || refineRid || rows.length === 0 || rows.some((r) => !r.rid)) return;
+    const row = rows.find((r) => r.label === s.label && !r.culled);
+    if (row) setRefineRid(row.rid);
+    else loops.update(s, { wantsOpen: false });
+  });
   const keepOld = (index) =>
     setRows((rs) => rs.map((r, i) => (i === index ? { ...r.old } : r)));
   const undoReplace = () => {
@@ -265,6 +291,15 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
     apply().then(() => setRefineRid(rid));
   };
   const refineAt = refineRid ? rows.findIndex((r) => r.rid === refineRid) : -1;
+  // Each row's loop, if one was started since the page loaded.
+  const refining = rows.map((r, i) => (r.culled ? null : loops.find(r.label, rr.states[i].slot)));
+  // "use it" on a row: the proposal goes in as the panel's "use" does, with the loop's history.
+  const useLoopProposal = (index, text) => {
+    const s = refining[index];
+    useRefined(index, text, recordOf(s));
+    s.synced = s.changed;
+    loops.update(s, { unseen: false });
+  };
 
   const saveToLibrary = (chosen) =>
     api.promptLibrary
@@ -469,7 +504,7 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
                     ${row.yours && html`<span class="yourtag">yours</span>`}
                     ${row.yours && html`<button class="btn text small" disabled=${writing}
                       onClick=${() => variationsOf(i)}>write variations of this one</button>`}
-                    ${row.refine && row.refine.rounds.length > 0 && html`<button class="btn text small"
+                    ${!(refining[i] && (isBusy(refining[i]) || refining[i].unseen)) && row.refine && row.refine.rounds.length > 0 && html`<button class="btn text small"
                       title="open the refine panel for this prompt" onClick=${() => openRefine(i)}>refined · ${row.refine.rounds.length} round${row.refine.rounds.length === 1 ? "" : "s"}</button>`}
                     ${row.rewriting && html`<span class="hint">rewriting…</span>`}
                     ${row.fresh && !row.rewriting && html`<span class="newtag">${row.rewritten ? "rewritten" : "new"}</span>`}
@@ -478,6 +513,10 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
                   <div class="ptext" onClick=${() => !row.culled && toggle(i, "editing")}>${row.prompt}</div>
                   ${!row.editing && tagsOf(row).length > 0 && html`<div class="tag-row">
                     ${tagsOf(row).map((tag) => html`<span class="tag-chip" key=${tag}>${tag}</span>`)}</div>`}
+                  ${refining[i] && !row.editing && html`<${RefineOnRow} s=${refining[i]} job=${loops.jobOf(refining[i])}
+                    onOpen=${() => openRefine(i)} onStop=${() => loops.stop(refining[i])}
+                    onDismiss=${() => loops.update(refining[i], { unseen: false })}
+                    onUse=${(text) => useLoopProposal(i, text)} />`}
                   ${!row.editing && html`<${RowTakes} rr=${rr} at=${i} onOpen=${onGallery} />`}
                   <div class="peditor">
                     <textarea value=${row.prompt} onInput=${(e) => editRow(i, e.target.value)}></textarea>
@@ -544,7 +583,7 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
         onInsert=${insertSaved} onReplace=${replaceSaved} onRemove=${removeSaved} onUntag=${untagSaved}
         onClose=${() => setLibraryOpen(false)} />`}
 
-      ${refineAt >= 0 && html`<${RefinePanel} row=${rows[refineAt]} slot=${rr.states[refineAt].slot}
+      ${refineAt >= 0 && html`<${RefinePanel} key=${refineRid} row=${rows[refineAt]} slot=${rr.states[refineAt].slot}
         rules=${rules} onUse=${(text, refine) => useRefined(refineAt, text, refine)}
         onSave=${(refine) => saveRefine(refineAt, refine)} onClose=${() => setRefineRid(null)} />`}
 

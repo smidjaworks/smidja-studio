@@ -3,12 +3,12 @@
 // The refine panel, opened from a prompt row: say what you want, then go round (render,
 // describe, improve) until the render matches. It only proposes. The row's prompt changes
 // when you press "use ... prompt", and the stage keeps the old one for "keep old".
-// The loop itself is state/refine.js; this is the drawing.
+// The loop itself is state/refine.js, and carries on with the panel closed; this is the drawing.
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { MAX_AUTO, differing, useRefine } from "../state/refine.js";
-import { clock, stripDetail } from "../state/progress.js";
+import { MAX_AUTO, differing, isBusy, recordOf, useRefineLoops } from "../state/refine.js";
+import { clock, stripDetail, useJob } from "../state/progress.js";
 import { Select } from "../ui/components.js";
 import { IconCheck, IconX } from "../ui/icons.js";
 import { PicturePicker } from "../shared/picturepicker.js";
@@ -114,6 +114,47 @@ function Seen({ round, keep, onKeep }) {
   </div>`;
 }
 
+// How a refine loop is getting on, shown on its prompt row: the steps while a round runs, and,
+// when one ends with the panel shut, its proposal (or why it stopped) until it is looked at.
+export function RefineOnRow({ s, job, onOpen, onStop, onUse, onDismiss }) {
+  const last = s.rounds[s.rounds.length - 1] || null;
+  if (isBusy(s)) {
+    const at = STEPS.findIndex(([x]) => x === s.step);
+    return html`<div class="rf-onrow" role="status" aria-label="refining">
+      <span class="rf-chip live"><span class="rf-dot"></span>refining · round ${s.rounds.length + 1}${s.auto ? ` · auto-run, ${s.auto} left` : ""}</span>
+      <div class="rf-onrow-bar">
+        <span class="rf-mini" aria-hidden="true">${STEPS.map(([id], k) => html`<span key=${id} class=${k < at ? "done" : k === at ? "now" : ""}></span>`)}</span>
+        <span class="hint grow">${job && job.queued ? "waiting for the render queue" : (job && job.phase) || STEP_TEXT[s.step] + "…"}${progressOf(job)}</span>
+        <button type="button" class="btn text small" disabled=${s.stopped} onClick=${onStop}>${s.stopped ? "stopping…" : "stop"}</button>
+        <button type="button" class="btn tonal small" onClick=${onOpen}>open</button>
+      </div>
+    </div>`;
+  }
+  if (!s.unseen) return null;
+  if (s.step === "failed" && s.failure) {
+    return html`<div class="rf-onrow" role="status" aria-label="refine stopped">
+      <div class="rf-onrow-bar warn">
+        <span class="grow">Refine stopped at <b>${s.failure.step}</b>: ${s.failure.message}</span>
+        <button type="button" class="btn text small" onClick=${onDismiss}>dismiss</button>
+        <button type="button" class="btn tonal small" onClick=${onOpen}>open</button>
+      </div>
+    </div>`;
+  }
+  const n = s.rounds.length;
+  const ready = last && last.proposal && !last.unchanged;
+  return html`<div class="rf-onrow" role="status" aria-label=${ready ? "refine proposal" : "refine finished"}>
+    <span class="rf-chip ok"><span class="rf-dot"></span>${ready ? "proposal ready" : "nothing to change"} · ${n} round${n === 1 ? "" : "s"}</span>
+    ${ready && html`<div class="rf-onrow-bar">
+      <span class="hint">proposed</span>
+      <span class="grow rf-onrow-text">${wordDiff(last.prompt, last.proposal).map((d, i) => html`<span key=${i} class=${"rf-w " + d.kind}>${d.text} </span>`)}</span>
+      <button type="button" class="btn text small" onClick=${onDismiss}>dismiss</button>
+      <button type="button" class="btn tonal small" onClick=${onOpen}>review</button>
+      <button type="button" class="btn filled small" onClick=${() => onUse(last.proposal)}>use it</button>
+    </div>`}
+    ${!ready && html`<button type="button" class="btn text small" onClick=${onDismiss}>dismiss</button>`}
+  </div>`;
+}
+
 // The stored copy of a picture, as a choice the describe step understands.
 const storedPicture = (p) => {
   const id = p.file.split("/").pop();
@@ -123,18 +164,23 @@ const storedPicture = (p) => {
 // `row.refine` is what an earlier visit kept: the settings and the rounds. `onSave` hands the
 // stage the same shape back to keep on the row; `onUse(text, refine)` does that and sets the prompt.
 export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
-  const initial = row.refine || null;
-  const loop = useRefine({ slot, rules, initial });
-  const { rounds, step, failure, auto, busy, job, waiting } = loop;
-  const [target, setTarget] = useState(initial ? initial.target : "");
-  const [picture, setPicture] = useState(initial && initial.picture ? storedPicture(initial.picture) : null);
+  const loops = useRefineLoops();
+  // The loop for this prompt, started now or still going from an earlier visit.
+  const [s] = useState(() => loops.ensure(row.label, slot, row.refine || null));
+  useJob("refine"); // the strip steps aside while the panel shows the loop's progress itself
+  const job = loops.jobOf(s);
+  const { rounds, step, failure, auto } = s;
+  const busy = isBusy(s);
+  const waiting = !!job && job.queued;
+  const start = s.form;
+  const [target, setTarget] = useState(start.target);
+  const [picture, setPicture] = useState(start.picture ? (start.picture.kind ? start.picture : storedPicture(start.picture)) : null);
   const [choosing, setChoosing] = useState(null); // the picker's pending choice while it is open
-  const [keep, setKeep] = useState(initial ? initial.keep : []);
+  const [keep, setKeep] = useState(start.keep);
   const [typedKeep, setTypedKeep] = useState("");
-  const [per, setPer] = useState(initial ? initial.per : 2);
-  const [sameSeed, setSameSeed] = useState(initial ? initial.same_seed : true);
-  // Fixed for the whole session, so a change between rounds comes from the words.
-  const [seed] = useState(() => (initial && initial.seed != null ? initial.seed : Math.floor(Math.random() * 1_000_000_000)));
+  const [per, setPer] = useState(start.per);
+  const [sameSeed, setSameSeed] = useState(start.same_seed);
+  const seed = start.seed;
   // Rounds whose renders a restart did not keep; their thumbnails are replaced by one plain line.
   const [gone, setGone] = useState({});
   const [autoCount, setAutoCount] = useState(3);
@@ -144,7 +190,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
   // The describe pipelines on offer, and the one this panel uses; chosen the way the describe dialog
   // chooses: the one used before if it is still there, else the server's default.
   const [pipelines, setPipelines] = useState(null);
-  const [workflow, setWorkflow] = useState(initial ? initial.workflow || "" : "");
+  const [workflow, setWorkflow] = useState(start.workflow || "");
   useEffect(() => {
     api.describe.state().then((d) => {
       setPipelines(d.workflows);
@@ -152,6 +198,11 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
     }).catch(() => setPipelines([]));
   }, []);
   const noPipeline = pipelines !== null && pipelines.length === 0;
+  // While it is open the loop is watched here, so what it ends with is not news for the row.
+  useEffect(() => {
+    loops.update(s, { open: true, unseen: false, wantsOpen: false });
+    return () => loops.update(s, { open: false });
+  }, []);
 
   const last = rounds[rounds.length - 1] || null;
   const shown = rounds.find((r) => r.n === viewed) || last;
@@ -160,40 +211,37 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
   const proposalText = shown ? (edit && edit.key === key ? edit.text : shown.proposal) : "";
   const wanted = (target.trim() || picture) && !noPipeline;
 
+  // The panel's fields, handed to the loop with each run so a round that ends with the panel shut
+  // is kept with the settings it ran with.
+  const form = () => ({ target, keep, per, same_seed: sameSeed, seed, workflow, picture });
   // What the row keeps: the settings, the picture's description, and every round so far.
-  const collect = () => ({
-    target: target.trim(), keep, per, same_seed: sameSeed, seed, workflow: workflow || null,
-    picture: picture ? loop.stored : null,
-    picture_items: picture ? loop.pictureItems() : [],
-    rounds: rounds.map(({ n, per: _per, seed: _seed, ...round }) => round),
-  });
-  // Saved when a round finishes (or the writer is asked again), and again on the way out, so the
-  // settings changed since then are not lost. An untouched panel leaves the row as it was.
-  const mounted = useRef(false);
-  useEffect(() => {
-    if (mounted.current) onSave(collect());
-    mounted.current = true;
-  }, [rounds, loop.stored]);
+  const collect = () => recordOf(s, form());
+  // The rounds are kept on the row by the prompts step as they finish (see stages/prompts.js);
+  // the way out keeps the settings changed since. An untouched panel leaves the row as it was.
   const close = () => {
-    if (rounds.length > 0 || target.trim() || picture) onSave(collect());
+    s.form = form();
+    if (rounds.length > 0 || target.trim() || picture) {
+      onSave(collect());
+      s.synced = s.changed;
+    }
     onClose();
   };
-  const useText = (text) => { onUse(text, collect()); onClose(); };
+  const useText = (text) => { onUse(text, collect()); s.synced = s.changed; onClose(); };
 
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === "Escape" && !busy && !choosing && !document.querySelector(".lbx-scrim")) close();
+      if (event.key === "Escape" && !choosing && !document.querySelector(".lbx-scrim")) close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
   const settings = (prompt) => ({
-    prompt, target: target.trim(), picture, keep, per, seed: sameSeed ? seed : undefined, workflow: workflow || null,
+    prompt, target: target.trim(), picture, keep, per, seed: sameSeed ? seed : undefined, workflow: workflow || null, rules,
   });
   const nextPrompt = isLast && shown ? proposalText : row.prompt;
-  const go = () => { setViewed(null); setEditing(false); return loop.runRound(settings(nextPrompt)); };
-  const goAuto = () => { setViewed(null); setEditing(false); return loop.runAuto(settings(nextPrompt), autoCount); };
+  const go = () => { setViewed(null); setEditing(false); return loops.run(s, form(), settings(nextPrompt), 1); };
+  const goAuto = () => { setViewed(null); setEditing(false); return loops.run(s, form(), settings(nextPrompt), autoCount); };
   const toggleKeep = (line) => setKeep((now) => (now.includes(line) ? now.filter((k) => k !== line) : [...now, line]));
   const addKeep = () => {
     const text = typedKeep.trim();
@@ -203,7 +251,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
   const starting = rounds.length === 0;
   const diff = shown ? wordDiff(shown.prompt, proposalText) : [];
 
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && !busy && close()}>
+  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && close()}>
     <div class="dialog wide rf" role="dialog" aria-label="refine a prompt">
       <div class="dialog-header"><span>Refine “${row.label}”<span class="dsc-step">${
         starting ? "say what you want, then start" : `round ${rounds.length + (busy ? 1 : 0)}`}${auto ? ` · auto-run, ${auto} left` : ""}</span></span>
@@ -215,7 +263,8 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
             !last.lines.length ? "" : stillOff(last).length ? `${stillOff(last).slice(0, 2).join(", ")} still off` : "everything matches"}</span>`}
         </div>`}
         <span class="grow"></span>
-        <button class="icon-btn" title="close" aria-label="close" disabled=${busy} onClick=${close}><${IconX} size=${15} /></button></div>
+        <button class="icon-btn" title=${busy ? "close; the round carries on, and shows on the row" : "close"} aria-label="close"
+          onClick=${close}><${IconX} size=${15} /></button></div>
 
       <div class="dialog-body rf-body">
         <div class="rf-want">
@@ -265,7 +314,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
             Nothing on the row changes until you use a prompt.</p>`}
 
           ${busy && html`<div class="rf-steps" role="status">
-            ${STEPS.map(([id, text]) => html`<div key=${id} class=${"rf-step" + (step === id ? " now" : STEPS.findIndex(([s]) => s === step) > STEPS.findIndex(([s]) => s === id) ? " done" : "")}>
+            ${STEPS.map(([id, text]) => html`<div key=${id} class=${"rf-step" + (step === id ? " now" : STEPS.findIndex(([x]) => x === step) > STEPS.findIndex(([x]) => x === id) ? " done" : "")}>
               <span class="rf-bar"></span><span>${text}</span>
               ${step === id && html`<span class="hint">${waiting && id === "render" ? "waiting for the render queue" : job && job.phase ? job.phase : STEP_TEXT[id] + "…"}${progressOf(job)}</span>`}
             </div>`)}
@@ -296,7 +345,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
             ${isLast && html`<div class="actions">
               <button type="button" class="btn tonal small" disabled=${busy} onClick=${() => setEditing(!editing)}>${editing ? "done editing" : "edit the proposal"}</button>
               <button type="button" class="btn tonal small" disabled=${busy}
-                onClick=${() => loop.improveAgain({ target: target.trim(), keep }, shown)}>ask again</button>
+                onClick=${() => { s.form = form(); loops.improveAgain(s, { target: target.trim(), keep, rules }, shown); }}>ask again</button>
               <button type="button" class="btn text small" disabled=${busy}
                 onClick=${() => useText(proposalText)}>use this proposal without rendering it</button>
             </div>`}
@@ -307,8 +356,9 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
 
       <div class="dialog-footer rf-foot">
         ${busy
-          ? html`<button class="btn tonal small" onClick=${loop.stop}>stop</button>
-              <span class="hint grow">stopping keeps what was rendered and described so far</span>`
+          ? html`<button class="btn tonal small" onClick=${() => loops.stop(s)}>stop</button>
+              <span class="hint grow">stopping keeps what was rendered and described so far; closing leaves it running, on the row</span>
+              <button class="btn tonal small" onClick=${close}>close</button>`
           : html`<button class="btn tonal small" onClick=${close} title=${rounds.length || target.trim() || picture ? "close" : "close, change nothing"}>close</button>
               <span class="hint grow">${wanted || noPipeline ? "" : "say what you want, or choose a picture, to start"}</span>
               <select class="select rf-auto" aria-label="rounds to run unasked" title="rounds to run unasked" value=${autoCount}

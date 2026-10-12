@@ -1602,6 +1602,94 @@ def test_closing_the_refine_panel_hands_the_prompts_stage_its_jobs_back(workbenc
     assert page.problems == []
 
 
+def hold_the_refine_render(workbench):
+    """Hold the first render a refine round makes until released; describing is left alone."""
+    import threading
+
+    from conftest import FakeComfyClient
+
+    reached, release = threading.Event(), threading.Event()
+
+    def hold_once(n):
+        if not reached.is_set():
+            reached.set()
+            release.wait(20)
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=hold_once)
+    return reached, release
+
+
+def test_a_refine_round_carries_on_with_its_panel_closed_and_its_proposal_waits_on_the_row(workbench, page):
+    panel = open_refine(workbench, page)
+    reached, release = hold_the_refine_render(workbench)
+    panel.get_by_role("button", name="start round 1").click()
+    assert reached.wait(10)
+
+    panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    expect(panel).to_have_count(0)
+    row = page.locator(".prow").first
+    expect(row.get_by_role("status", name="refining")).to_contain_text("refining · round 1")
+
+    release.set()
+    waiting = row.get_by_role("status", name="refine proposal")
+    expect(waiting).to_contain_text("proposal ready · 1 round", timeout=15000)
+    expect(waiting.locator(".rf-w.add").filter(has_text="forest-green")).to_have_count(1)
+    expect(page.locator(".rf-notice")).to_contain_text("V1: the writer has a new prompt")
+
+    waiting.get_by_role("button", name="use it").click()
+    expect(row.locator(".ptext")).to_have_text("a sprite variation 1, forest-green cloak")
+    expect(row.get_by_role("button", name="keep old")).to_be_visible()
+    expect(row.get_by_role("status")).to_have_count(0)
+    # The round went onto the row with the prompt, as one used from the panel does.
+    expect(row.get_by_role("button", name="refined · 1 round")).to_be_visible()
+    assert page.problems == []
+
+
+def test_show_on_a_refine_notice_brings_back_the_prompts_step_with_the_round_open(workbench, page):
+    panel = open_refine(workbench, page)
+    reached, release = hold_the_refine_render(workbench)
+    panel.get_by_role("button", name="start round 1").click()
+    assert reached.wait(10)
+    panel.get_by_role("button", name="close", exact=True).first.click()
+    expect(panel).to_have_count(0)
+
+    # Off to another step while it runs; the round ends there.
+    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^gallery$"))).click()
+    expect(page.locator(".prow")).to_have_count(0)
+    release.set()
+    notice = page.locator(".rf-notice")
+    expect(notice).to_contain_text("V1: the writer has a new prompt", timeout=15000)
+
+    notice.get_by_role("button", name="show").click()
+    reopened = page.get_by_role("dialog", name="refine a prompt")
+    expect(reopened.get_by_label("round 1")).to_contain_text("a fox girl with orange hair")
+    expect(reopened.get_by_label("what you want")).to_have_value("a deer with a forest-green cloak")
+    reopened.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+    # Looked at in the panel, so the row no longer holds it out; its history is on the row.
+    expect(page.locator(".prow").first.get_by_role("status")).to_have_count(0)
+    expect(page.get_by_role("button", name="refined · 1 round")).to_be_visible()
+    assert page.problems == []
+
+
+def test_a_refine_round_stopped_from_its_row_leaves_the_row_as_it_was(workbench, page):
+    panel = open_refine(workbench, page)
+    reached, release = hold_the_refine_render(workbench)
+    panel.get_by_role("button", name="start round 1").click()
+    assert reached.wait(10)
+    panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
+
+    row = page.locator(".prow").first
+    status = row.get_by_role("status", name="refining")
+    status.get_by_role("button", name="stop").click()
+    expect(status.get_by_role("button", name="stopping…")).to_be_disabled()
+    release.set()
+    expect(row.get_by_role("status")).to_have_count(0, timeout=15000)
+    expect(row.locator(".ptext")).to_have_text("a sprite variation 1")
+    expect(page.locator(".rf-notice")).to_have_count(0)
+    expect(row.get_by_role("button", name=re.compile("^refined"))).to_have_count(0)
+    assert page.problems == []
+
+
 def test_refining_a_row_below_a_culled_one_stays_on_that_row(workbench, page):
     rendered(workbench)
     workbench.fakes.llm = _Proposes
