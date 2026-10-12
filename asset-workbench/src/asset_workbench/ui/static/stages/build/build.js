@@ -15,6 +15,7 @@ import { useProgress } from "../../state/progress.js";
 import { Switch } from "../../ui/components.js";
 import * as api from "../../lib/api.js";
 import { ImportSheet } from "./framesource.js";
+import { LikenessBar, LikenessProvider, useLikeness } from "./likeness.js";
 
 const PAGES = {
   pick: ["/build-ui/stages/pick.js", "PickStage"],
@@ -116,6 +117,8 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   const [importing, setImporting] = useState(null);
   // A save the server refused because it would overwrite, waiting on the person.
   const [asking, setAsking] = useState(null);
+  // The likeness check on pick, kept here so the page being made again does not lose it.
+  const like = useLikeness(state && state.active);
 
   useEffect(() => {
     let current = true;
@@ -229,6 +232,11 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
     <div class="project build-scope">
       ${!stages || !(stages.pick.count || stages.pack.count)
         ? html`<div class="empty">no frames in this set</div>`
+        : Page && name === "pick"
+        ? html`<${LikenessProvider} value=${like}><${Page} key=${name + ":" + input + ":" + added} stage=${stages[name]}
+            marks=${like.marks} only=${like.only} Toolbar=${LikenessBar}
+            onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
+            onContinue=${onContinue} /><//>`
         : Page
         ? html`<${Page} key=${name + ":" + input + ":" + added} stage=${stages[name]}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}

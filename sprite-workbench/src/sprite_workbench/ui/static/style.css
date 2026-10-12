@@ -974,6 +974,22 @@ canvas.pixels {
   display: none;
 }
 .cell.suggested .mark { display: block; }
+/* A host's tag on a frame (PickStage's `marks`), and a frame its `only` leaves out. */
+.cell.hidden { display: none; }
+.cell.flagged { border-color: var(--accent-warn, #e0a93b); }
+.cell.flagged.selected { border-color: var(--accent-info); box-shadow: 0 0 0 2px var(--accent-warn, #e0a93b); }
+.flag {
+  position: absolute;
+  top: 4px;
+  left: 24px;
+  z-index: 1;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--accent-warn, #e0a93b);
+  color: #17181c;
+  font-size: 10px;
+  font-weight: 700;
+}
 
 .hint {
   margin: 0;

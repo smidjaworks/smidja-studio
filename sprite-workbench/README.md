@@ -222,7 +222,10 @@ output without restarting with `--force`. A host page can also set
 `window.SPRITE_ON_EXISTS(message)`, which `ui/static/api.js` calls when a save is
 refused with "already exists": resolve it true and the same save is sent again
 with `X-Overwrite: 1`, false and the refusal stands. Neither is set when this is
-the whole page.
+the whole page. A host can also hand the pick page three optional props: `marks`
+(a tag on given frames, `{index: {text, title}}`), `only` (show just these
+frames), and `Toolbar`, a component drawn above the grid that is given the
+frames and the selection.
 
 Each file is written by the tool whose page asked for it, so every manifest
 is byte-for-byte what `extract-frames`, `pick-frames`, `pack-sprites` or

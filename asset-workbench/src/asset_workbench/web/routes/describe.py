@@ -71,6 +71,23 @@ def _chosen(comfy: ComfyService, settings: SettingsService, studio: Studio, over
     return found[0] if found else None
 
 
+def describe_pipeline(
+    comfy: ComfyService, settings: SettingsService, studio: Studio, override: str | None
+) -> tuple[dict, dict]:
+    """The describe pipeline to run and its graph, or a ValueError saying why there is none."""
+    chosen = _chosen(comfy, settings, studio, override)
+    if chosen is None:
+        wanted = override or settings.get().get("describe_workflow")
+        if wanted:
+            raise ValueError(f"no describe pipeline named {wanted} is set up any more; choose another")
+        raise ValueError("no describe pipeline is set up; add one in settings")
+    graph = load_workflow(chosen["path"])
+    problem = describe_workflow_ok(graph)
+    if problem:
+        raise ValueError(f"{chosen['name']} cannot describe a picture: {problem}")
+    return chosen, graph
+
+
 @router.get("/describe.json")
 def describe_state(
     studio: Studio = Depends(get_studio),
@@ -152,16 +169,7 @@ def describe_image(
     watch: str | None = Depends(progress_id),
 ) -> dict:
     data, filename = _picture(body, studio, gallery)
-    chosen = _chosen(comfy, settings, studio, body.workflow)
-    if chosen is None:
-        wanted = body.workflow or settings.get().get("describe_workflow")
-        if wanted:
-            raise ValueError(f"no describe pipeline named {wanted} is set up any more; choose another")
-        raise ValueError("no describe pipeline is set up; add one in settings")
-    graph = load_workflow(chosen["path"])
-    problem = describe_workflow_ok(graph)
-    if problem:
-        raise ValueError(f"{chosen['name']} cannot describe a picture: {problem}")
+    chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
 
     job = board.job(watch, "describing image", total=1)
     job.phase("uploading")

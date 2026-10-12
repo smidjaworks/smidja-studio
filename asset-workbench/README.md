@@ -376,6 +376,15 @@ The **replace without asking** switch in the set bar skips the question.
 Saving a sheet or an animation records it in the library, and every build save
 lands in the activity rail (blue rows, with a **build** filter).
 
+**Check likeness** on pick asks whether the frames show the same character. The
+describe pipeline describes each frame (the picked ones when three or more are picked,
+else all of them, up to 32), and the writer's model compares the descriptions, letting
+pose and expression change but not face, hair, outfit, palette or style. Frames that do
+not look like the rest are tagged **odd**, and the **odd ones out** filter beside pick's
+knobs shows just those, each with what differs, **it is fine** and **unpick it**. A
+reply not in the format asked for is refused, not guessed at. `POST /build/likeness`
+takes `indices` and `workflow`, both optional; the check is recorded in the activity log.
+
 **The library** holds every kind: stills, sheets and animations, with a filter and
 a badge for each. Click a tile to see how it was made (the renders and seeds, the
 frame set, the steps taken), with **open the frame set** and **the renders** to go
