@@ -185,7 +185,11 @@ how the full flow goes.
    image said. The rounds sit in the panel's header, each with how many lines still differ.
    **keep** on a line the vision model saw (or a line typed in the panel) tells the writer
    not to change it; **auto-run** goes round up to 5 times without asking. A render for a
-   round waits its turn in the render queue like any other. The rounds and the settings are
+   round waits its turn in the render queue like any other. Closing the panel mid-round
+   leaves the round running: the row shows its step, with **stop** and **open**, and when
+   it ends the proposal waits on the row (**use it**, **review**, **dismiss**), with a
+   notice on whichever step you are on whose **show** brings the panel back. Switching to
+   another project stops a running round; a reload loses one in flight. The rounds and the settings are
    kept on the prompt, so reopening the panel resumes where it stopped, and they are written
    into `prompts.json` under that prompt's `refine` key by **save prompts.json**.
 4. **Generate** — take the pipeline's workflow and set the render knobs

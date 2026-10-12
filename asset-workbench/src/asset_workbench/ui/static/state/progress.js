@@ -63,9 +63,11 @@ export function ProgressProvider({ children }) {
   // opts.again: {kind, body}, the request again as plain data. A job that has to wait is
   // filed in the project with it, so a reload does not lose it (see state/waiting.js);
   // the file entry goes when the job starts or is cancelled.
+  // opts.onId(id): told the job's id at once, so a caller can stop it before its `run` is called.
   const track = useCallback((label, run, opts = {}) => {
     const id = newId();
     live.current.add(id);
+    if (opts.onId) opts.onId(id);
     const lane = opts.exclusive
       ? (lanes.current[opts.exclusive] ||= { tail: Promise.resolve(), count: 0 })
       : null;
@@ -309,6 +311,13 @@ export function useLiveJob() {
   const { jobs, cancel } = useContext(JobContext);
   const job = [...jobs].reverse().find((j) => j.running && !j.queued) || null;
   return { job, cancel: () => cancel(job && job.id) };
+}
+
+// Every job and how to stop one, for something outside the stages that follows its own jobs
+// by id (the refine loops, which carry on with their panel closed).
+export function useJobs() {
+  const { jobs, cancel } = useContext(JobContext);
+  return { jobs, cancel };
 }
 
 export function useIsLive() {
