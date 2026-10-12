@@ -23,6 +23,13 @@ def preview(body: KnobBody, workbench: Workbench = Depends(get_workbench)) -> Re
     return Response(png, media_type="image/png")
 
 
+@router.post("/pack/snap-preview")
+def snap_preview(body: KnobBody, workbench: Workbench = Depends(get_workbench)) -> Response:
+    knobs = body.knobs()
+    png = workbench.pack.snap_preview(knobs, int(knobs.get("index") or 0))
+    return Response(png, media_type="image/png")
+
+
 @router.post("/pack/save")
 def save(
     body: KnobBody,

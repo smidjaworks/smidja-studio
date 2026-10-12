@@ -124,6 +124,7 @@ export const edit = {
 export const pack = {
   layout: (body) => postJson(BUILD + "/pack/layout", body),
   preview: (body) => postImage(BUILD + "/pack/preview", body),
+  snapPreview: (body) => postImage(BUILD + "/pack/snap-preview", body),
   save: (body) => postJson(BUILD + "/pack/save", body),
 };
 

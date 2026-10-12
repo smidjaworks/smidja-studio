@@ -37,6 +37,14 @@ trimming
   registered -- each one is placed back at the offset it was cropped from, so
   the animation does not jitter -- and the atlas records the original size.
 
+pixel snap
+  An image model's "pixel art" is painted in soft blocks of N screen pixels.
+  --pixel-snap finds N from where the colour changes and takes one colour per
+  block, giving each frame at its true size (--pixel-snap 8 skips the guess).
+  --colors N then gives every frame one shared palette of at most N colours,
+  so they do not flicker between frames; it works without --pixel-snap too.
+  --keep-size scales the clean pixels back up to about the old size.
+
 engine exports
   --export godot|aseprite|unity (repeat it for several) also writes what that
   engine loads directly, beside the sheet: a Godot 4 SpriteFrames (.tres),
@@ -47,6 +55,7 @@ engine exports
 examples
   pack-sprites frames/run
   pack-sprites frames/run --export godot --fps 10
+  pack-sprites cutouts/run --pixel-snap --colors 16
   pack-sprites frames/run -c 8 --padding 2
   pack-sprites frames/run --dry-run --trim
   pack-sprites icons --layout packed --trim --pot -o out/icons.png
@@ -124,6 +133,21 @@ def _add_layout_arguments(parser: argparse.ArgumentParser) -> None:
         help="round the sheet up to a power of two",
     )
     parser.add_argument("--square", action="store_true", help="make the sheet square")
+    parser.add_argument(
+        "--pixel-snap",
+        nargs="?",
+        const="auto",
+        metavar="N",
+        help="put pixel art back on its own grid: N-pixel blocks, or found when N is left out",
+    )
+    parser.add_argument(
+        "--colors", type=int, help="share one palette of at most N colours between the frames"
+    )
+    parser.add_argument(
+        "--keep-size",
+        action="store_true",
+        help="scale snapped frames back up to about their old size",
+    )
     parser.add_argument(
         "--background",
         default="none",
@@ -277,6 +301,9 @@ def main(argv: list[str] | None = None) -> int:
             animation=args.animation,
             fps=args.fps,
             loop=args.loop,
+            pixel_size=args.pixel_snap,
+            colors=args.colors,
+            keep_size=args.keep_size,
             mode=args.mode,
             columns=args.columns,
             rows=args.rows,
@@ -312,6 +339,13 @@ def _validate(args: argparse.Namespace) -> None:
             raise UsageError(f"--{name} must be >= 0")
     if not args.fps > 0:
         raise UsageError("--fps must be above 0")
+    if args.pixel_snap not in (None, "auto"):
+        if not args.pixel_snap.isdigit() or int(args.pixel_snap) < 1:
+            raise UsageError(f"--pixel-snap takes a block size of 1 or more, not {args.pixel_snap!r}")
+    if args.colors is not None and not 1 <= args.colors <= 256:
+        raise UsageError("--colors must be between 1 and 256")
+    if args.keep_size and args.pixel_snap is None:
+        raise UsageError("--keep-size only means something with --pixel-snap")
 
 
 def _require_directory(path: Path, what: str = "directory") -> None:
@@ -351,6 +385,17 @@ def _summarize(
         file=sys.stderr,
     )
 
+    snapped = atlas.get("pixel_snap")
+    if snapped:
+        print(_snap_line(snapped), file=sys.stderr)
+        if snapped["detected"] and snapped["size"] <= 1:
+            print(
+                "note: no grid showed in these frames. If they are pixel art, give the\n"
+                "      block size the model painted at:\n"
+                "        pack-sprites <folder> --pixel-snap 8",
+                file=sys.stderr,
+            )
+
     if dry_run:
         print("dry run: nothing written", file=sys.stderr)
     else:
@@ -372,6 +417,17 @@ def _summarize(
             "      Packing by size instead would use the space:\n" + advice,
             file=sys.stderr,
         )
+
+
+def _snap_line(snapped: dict) -> str:
+    before = "x".join(map(str, snapped["from"]))
+    after = "x".join(map(str, snapped["to"]))
+    colours = f", {len(snapped['palette'])} colours shared" if snapped["colors"] else ""
+    if snapped["size"] <= 1:
+        how = "no pixel grid found" if snapped["detected"] else "a block size of 1"
+        return f"pixel snap: {how}, frames left at {before}{colours}"
+    how = "found" if snapped["detected"] else "given"
+    return f"pixel snap: {snapped['size']}px blocks ({how}), {before} frames now {after}{colours}"
 
 
 def _wasteful(atlas: dict) -> bool:

@@ -15,8 +15,9 @@ from pathlib import Path
 from PIL import Image
 
 from .engines import DEFAULT_FPS, ENGINES, export_path, write_exports
-from .images import Source, find_images, load
+from .images import Source, find_images, load, trim_transparent
 from .layout import DEFAULT_MAX_WIDTH, Layout, Sprite, expand, grid_layout, shelf_layout
+from .pixelsnap import snap_frames
 
 MODES = ("grid", "packed")
 
@@ -91,6 +92,41 @@ def compose(
     return sheet
 
 
+def snap_sources(
+    sources: list[Source],
+    *,
+    pixel_size: int | str | None = None,
+    colors: int | None = None,
+    keep_size: bool = False,
+    trim: bool = False,
+) -> tuple[list[Source], dict | None]:
+    """Put untrimmed sources back on their pixel grid, then trim if asked.
+
+    ``pixel_size`` is the block size, ``"auto"`` to detect it, or None to leave
+    the grid alone; ``colors`` gives every frame one shared palette of at most
+    that many. Returns the sources and what was done (None when nothing was).
+    Snapping comes before trimming so the crop lands on whole new pixels.
+    """
+    if pixel_size is None and not colors:
+        if trim:
+            return [_trimmed(s) for s in sources], None
+        return sources, None
+    size = None if pixel_size == "auto" else (int(pixel_size) if pixel_size else 1)
+    frames, info = snap_frames([s.image for s in sources], size=size, colors=colors, keep_size=keep_size)
+    snapped = [
+        Source(path=s.path, image=frame, source_size=frame.size, offset=(0, 0))
+        for s, frame in zip(sources, frames)
+    ]
+    if trim:
+        snapped = [_trimmed(s) for s in snapped]
+    return snapped, info
+
+
+def _trimmed(source: Source) -> Source:
+    image, offset = trim_transparent(source.image)
+    return Source(path=source.path, image=image, source_size=source.source_size, offset=offset)
+
+
 def build_atlas(
     sources: list[Source],
     layout: Layout,
@@ -158,6 +194,9 @@ def write_sheet(
     animation: str | None = None,
     fps: float = DEFAULT_FPS,
     loop: bool = True,
+    pixel_size: int | str | None = None,
+    colors: int | None = None,
+    keep_size: bool = False,
     **pack_kwargs,
 ) -> dict:
     """Pack ``input_dir`` into ``output`` and return the atlas.
@@ -170,6 +209,10 @@ def write_sheet(
     description of the sheet is written beside it, as one animation called
     ``animation`` (default: the sheet's stem) playing at ``fps``. The atlas
     lists them under ``exports``; a dry run lists what it would have written.
+
+    ``pixel_size`` (a block size, or ``"auto"``) and ``colors`` put the frames
+    back on their own pixel grid and share a palette between them first (see
+    :mod:`sprite_packer.pixelsnap`); the atlas records it under ``pixel_snap``.
     """
     input_dir = Path(input_dir)
     output = Path(output)
@@ -183,11 +226,18 @@ def write_sheet(
     if not paths:
         raise ValueError(f"no images found in {input_dir}")
 
+    snapping = pixel_size is not None or bool(colors)
     sources = []
     for path in paths:
-        sources.append(load(path, trim=trim))
+        # A snapped frame is trimmed after snapping, on its new pixels.
+        sources.append(load(path, trim=trim and not snapping))
         if on_progress is not None:
             on_progress(len(sources), len(paths))
+    snapped = None
+    if snapping:
+        sources, snapped = snap_sources(
+            sources, pixel_size=pixel_size, colors=colors, keep_size=keep_size, trim=trim
+        )
 
     layout = pack(sources, **pack_kwargs)
 
@@ -211,6 +261,9 @@ def write_sheet(
         input_dir=input_dir,
         settings=settings,
     )
+
+    if snapped is not None:
+        manifest["pixel_snap"] = snapped
 
     if exports:
         manifest["exports"] = [
