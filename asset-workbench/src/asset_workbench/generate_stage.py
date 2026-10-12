@@ -3,6 +3,9 @@
 It drives the ``comfy-batch`` library with whatever client the caller hands
 it, rendering into ``<folder>/renders/`` and holding the produced images so
 the gallery can show and cull them. Each image gets an id the page addresses.
+A render may be a video clip or an audio track rather than a picture (``media``);
+those are held and shown the same way, but :meth:`GenerateStage.picture` refuses
+them wherever a picture is needed.
 """
 
 from __future__ import annotations
@@ -13,13 +16,17 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-from comfy_batch import auto_map, find_source_images, load_workflow, param_fields, run_batch
+from comfy_batch import auto_map, find_source_images, load_workflow, media_of, param_fields, run_batch
 from workbench_core.jsonstore import read_list, write_atomic, write_list
 
 from .marks import apply_marks, marks_of
 
 # The index keeps the newest this many images; older run folders stay on disk.
 MAX_IMAGES = 500
+
+
+# How a render that is not a picture is named when it is refused as one.
+MEDIA_WORDS = {"video": "a video clip", "audio": "an audio track"}
 
 
 def _is_entry(entry) -> bool:
@@ -183,7 +190,7 @@ class GenerateStage:
 
         def upload(image_id: str) -> str:
             if image_id not in uploaded:
-                file = Path(self.image(image_id)["file"])
+                file = Path(self.picture(image_id, "a source image has to be a picture")["file"])
                 uploaded[image_id] = client.upload_image(
                     file.read_bytes(), f"asset-workbench-{image_id}{file.suffix}"
                 )
@@ -463,6 +470,7 @@ class GenerateStage:
             "prompt": image.get("prompt", ""),
             "seed": image.get("seed"),
             "file": image.get("saved_as", ""),
+            "media": image.get("media") or media_of(image.get("saved_as", "")),
             "params": params,
             "starred": False,
             "tags": [],
@@ -491,8 +499,10 @@ class GenerateStage:
             if not path.is_absolute():
                 path = self.folder / path
             if path.is_file():
-                # Entries from before marks existed read as unmarked.
-                restored.append({**entry, **marks_of(entry), "file": str(path)})
+                # Entries from before marks existed read as unmarked, and ones from
+                # before clips and tracks were collected say what they are by their name.
+                restored.append({**entry, **marks_of(entry), "file": str(path),
+                                 "media": entry.get("media") or media_of(path.name)})
         return restored[-MAX_IMAGES:]
 
     def image(self, image_id: str) -> dict:
@@ -500,6 +510,15 @@ class GenerateStage:
             if image["id"] == image_id:
                 return image
         raise KeyError(image_id)
+
+    def picture(self, image_id: str, why: str) -> dict:
+        """The held render ``image_id`` when it is a picture; a clip or a track is refused
+        with ``why`` (what needed the picture), since it cannot be used as one."""
+        image = self.image(image_id)
+        media = image.get("media") or media_of(image["file"])
+        if media != "image":
+            raise ValueError(f"that render is {MEDIA_WORDS.get(media, media)}, not a picture; {why}")
+        return image
 
     def mark(self, image_ids: list[str], **change) -> list[dict]:
         """Star and tag images (see ``marks.apply_marks``), and keep it on disk.

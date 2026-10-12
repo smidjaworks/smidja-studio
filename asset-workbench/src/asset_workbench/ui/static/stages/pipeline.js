@@ -2,9 +2,8 @@
 
 // The pipeline stage: import ComfyUI presets and pick the one this project
 // renders with. The chosen one wears its kind -- image, video, audio or text --
-// and a card under it says what becomes of what it makes: this app brings back
-// pictures only, so a video or audio pipeline renders into ComfyUI's output
-// folder and stops there, and the card says so before the first render.
+// and a card under it says what becomes of what it makes: every kind comes back
+// into the project and the gallery, but only pictures become frames to build with.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -24,15 +23,15 @@ const OUTCOME = {
     ["ok", "build", "kept pictures become frames to pick, edit, pack and animate"],
   ],
   video: [
-    ["ok", "ComfyUI renders it", "a clip per prompt, into ComfyUI's output folder"],
-    ["warn", "not brought back yet", "this app fetches pictures only, so the clips stay in ComfyUI's output folder"],
-    ["off", "gallery", "no clips to show until they are brought back"],
-    ["off", "build", "nothing to make frames from"],
+    ["ok", "ComfyUI renders it", "a clip per prompt"],
+    ["ok", "brought back", "into this project, each with its first frame as a thumbnail"],
+    ["ok", "gallery", "plays in the viewer; keep the good ones, tag and compare them"],
+    ["warn", "build", "not straight from the gallery: open a kept clip with build's from a video to get frames"],
   ],
   audio: [
-    ["ok", "ComfyUI renders it", "a track per prompt, into ComfyUI's output folder"],
-    ["warn", "not brought back yet", "this app fetches pictures only, so the tracks stay in ComfyUI's output folder"],
-    ["off", "gallery", "no tracks to play until they are brought back"],
+    ["ok", "ComfyUI renders it", "a track per prompt"],
+    ["ok", "brought back", "into this project, each with its waveform as a thumbnail"],
+    ["ok", "gallery", "plays in the viewer; keep the good ones, tag and compare them"],
     ["off", "build", "sound has no frames to build from"],
   ],
   text: [

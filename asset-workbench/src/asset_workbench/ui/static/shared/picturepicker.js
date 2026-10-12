@@ -14,6 +14,7 @@ import { IconExpand, IconStar } from "../ui/icons.js";
 import { Lightbox } from "./lightbox.js";
 import { FilterBar, NO_FILTER, NoMatch, applyFilter } from "./marks.js";
 import { NO_SCOPE, ScopeBar, applyScope, groupByRun, isScoped, pipelineOf, pipelinesOf, runLabel, runOf, runsOf } from "./gallery_scope.js";
+import { isPicture } from "./pipeline_kind.js";
 import * as api from "../lib/api.js";
 
 const TABS = [["renders", "renders"], ["library", "library"], ["disk", "from disk"]];
@@ -108,10 +109,11 @@ export function PicturePicker({ picked, onPick, onUse }) {
   const [open, setOpen] = useState(null);
 
   useEffect(() => {
-    api.generate.images().then((d) => setRenders(d.images)).catch(() => setRenders([]));
+    // Only pictures: a clip or a track is not something the workflow can load as one.
+    api.generate.images().then((d) => setRenders(d.images.filter(isPicture))).catch(() => setRenders([]));
     // Sheets are fine to describe; an animation is not a single picture the workflow can load.
     api.library.list().then((d) => setLibrary(d.entries
-      .filter((e) => e.exists !== false && e.kind !== "animation")
+      .filter((e) => e.exists !== false && e.kind !== "animation" && isPicture(e))
       .sort((a, b) => String(b.created || "").localeCompare(String(a.created || ""))))).catch(() => setLibrary([]));
   }, []);
   // Open on whichever side has something, unless the user already chose.

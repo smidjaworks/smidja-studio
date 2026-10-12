@@ -157,6 +157,70 @@ class FakeComfyClient:
         }
 
 
+# ---- clips and tracks ------------------------------------------------------
+
+def write_clip(path, colour=(200, 40, 40), frames=3, size=(64, 48), codec="libx264"):
+    """A tiny real video, every frame one colour, encoded on the fly."""
+    import av
+    from PIL import Image
+
+    with av.open(str(path), "w") as container:
+        stream = container.add_stream(codec, rate=8)
+        stream.width, stream.height = size
+        stream.pix_fmt = "yuv420p"
+        for _ in range(frames):
+            for packet in stream.encode(av.VideoFrame.from_image(Image.new("RGB", size, colour))):
+                container.mux(packet)
+        for packet in stream.encode():
+            container.mux(packet)
+    return Path(path)
+
+
+def write_track(path, seconds=0.5, rate=8000):
+    """A tiny real WAV: a tone that swells, so its waveform is not flat."""
+    import math
+    import struct
+    import wave
+
+    count = int(seconds * rate)
+    with wave.open(str(path), "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes(b"".join(
+            struct.pack("<h", int(12000 * math.sin(2 * math.pi * 440 * i / rate) * i / count))
+            for i in range(count)
+        ))
+    return Path(path)
+
+
+class MediaComfyClient(FakeComfyClient):
+    """Renders a video clip (VHS_VideoCombine, reported under "gifs") or an audio track
+    (SaveAudio, under "audio") instead of a picture."""
+
+    media = "video"
+    _bytes: dict = {}
+
+    def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+        super().await_prompt(prompt_id, on_progress=on_progress, on_node=on_node)
+        if self.media == "video":
+            return {"outputs": {"12": {"gifs": [{"filename": "wan_00001.mp4", "subfolder": "", "type": "output"}]}}}
+        return {"outputs": {"14": {"audio": [{"filename": "ComfyUI_00001_.wav", "subfolder": "audio", "type": "output"}]}}}
+
+    def fetch_image(self, filename, subfolder, type):
+        import tempfile
+
+        if self.media not in MediaComfyClient._bytes:
+            with tempfile.TemporaryDirectory() as folder:
+                made = write_clip(Path(folder) / "c.mp4") if self.media == "video" else write_track(Path(folder) / "t.wav")
+                MediaComfyClient._bytes[self.media] = made.read_bytes()
+        return MediaComfyClient._bytes[self.media]
+
+
+class TrackComfyClient(MediaComfyClient):
+    media = "audio"
+
+
 # ---- HTTP helpers ----------------------------------------------------------
 
 

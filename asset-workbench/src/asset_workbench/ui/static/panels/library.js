@@ -36,11 +36,14 @@ function sorted(list, how) {
   return copy.sort(byCreated);
 }
 
-// What a library entry is, for the filter and the badge: stills are the kept
-// renders; sheets and animations come out of the build steps.
+// What a library entry is, for the filter and the badge: stills, clips and tracks are
+// the kept renders; sheets and animations come out of the build steps.
 const KINDS = [
   { id: "all", label: "all" },
   { id: "still", label: "stills" },
+  // Only offered once the library holds one: most libraries are pictures.
+  { id: "clip", label: "clips", ifAny: true },
+  { id: "track", label: "tracks", ifAny: true },
   { id: "sheet", label: "sheets" },
   { id: "animation", label: "animations" },
 ];
@@ -192,7 +195,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
           </div>`
         : html`
           <div class="lib-kinds" role="group" aria-label="kind">
-            ${KINDS.map((k) => html`<button type="button" key=${k.id}
+            ${KINDS.filter((k) => !k.ifAny || kindCount(k.id) > 0 || kind === k.id).map((k) => html`<button type="button" key=${k.id}
               class=${"fchip" + (kind === k.id ? " on" : "")} aria-pressed=${kind === k.id}
               onClick=${() => setKind(k.id)}>${k.label} <span class="mono">${kindCount(k.id)}</span></button>`)}
           </div>

@@ -1,26 +1,30 @@
 "use strict";
 
 // The bar pinned under the generate step: what pressing render will cost, and the
-// one thing standing in the way when it cannot be pressed.
+// one thing standing in the way when it cannot be pressed. Counts use the pipeline's
+// own word -- images, clips or tracks (`unit`, [one, many]) -- so a video pipeline's
+// button says "render 8 clips".
 
 import { html } from "../lib/html.js";
 import { IconAlert, IconCheck } from "../ui/icons.js";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const IMAGES = ["image", "images"];
+const count = (n, unit) => `${n} ${unit[n === 1 ? 0 : 1]}`;
 
-// The sum the bar shows, and a time guess from how long earlier images took.
-export function costLine(prompts, per, seconds) {
+// The sum the bar shows, and a time guess from how long earlier renders took.
+export function costLine(prompts, per, seconds, unit = IMAGES) {
   const total = prompts * per;
-  const line = `${plural(prompts, "prompt")} × ${plural(per, "image")} = ${plural(total, "render")}`;
+  const line = `${plural(prompts, "prompt")} × ${count(per, unit)} = ${plural(total, "render")}`;
   if (!seconds || !total) return { line, note: "", total };
   const guess = total * seconds;
   const span = guess < 90 ? `${Math.max(1, Math.round(guess))} s` : `${Math.round(guess / 60)} min`;
-  return { line, note: `about ${span}, from the last images' ${Math.round(seconds)} s each`, total };
+  return { line, note: `about ${span}, from the last ${unit[1]}' ${Math.round(seconds)} s each`, total };
 }
 
 // While a render runs the button stays live: another press waits its turn.
-export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting = 0, onRender }) {
-  const { line, note, total } = costLine(prompts, per, seconds);
+export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting = 0, unit = IMAGES, onRender }) {
+  const { line, note, total } = costLine(prompts, per, seconds, unit);
   return html`<div class="render-bar" role="region" aria-label="render">
     <div class="render-cost">
       <span class="render-line">${line}</span>
@@ -35,6 +39,6 @@ export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting =
     ${!blocker && rendering && html`<span class="render-state ready"><${IconCheck} size=${16} />
       rendering${waiting ? `, ${waiting} waiting` : ""}</span>`}
     <button class="btn filled" disabled=${!!blocker} onClick=${onRender}>
-      ${rendering ? `queue ${plural(total, "image")}` : `render ${plural(total, "image")}`}</button>
+      ${rendering ? `queue ${count(total, unit)}` : `render ${count(total, unit)}`}</button>
   </div>`;
 }

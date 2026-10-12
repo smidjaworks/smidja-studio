@@ -16,6 +16,7 @@ import { ExportDialog } from "../shared/exportdialog.js";
 import { NO_SCOPE, ScopeBar, applyScope, groupByPrompt, isScoped } from "../shared/gallery_scope.js";
 import { saveBlob } from "../lib/download.js";
 import { useProgress } from "../state/progress.js";
+import { MediaBadge, isPicture } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 
 const KEYS = [
@@ -205,6 +206,17 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       })
       .catch((e) => { showBanner(e, true); return false; });
 
+  // A frame set is made of pictures: clips and tracks are left out, and the banner says so.
+  const toBuild = (chosen) => {
+    const pictures = chosen.filter(isPicture);
+    const left = chosen.length - pictures.length;
+    if (left) showBanner(pictures.length
+      ? `${left} left out: a frame set is made of pictures; open a clip with build's from a video`
+      : "a frame set is made of pictures; open a clip with build's from a video");
+    if (pictures.length) setBuilding(pictures);
+    return pictures.length > 0;
+  };
+
   // The viewer steps through what the filter shows, so a starred-only view
   // opens onto starred images only.
   const lightboxItems = open === null
@@ -225,6 +237,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
     data-at=${at} onClick=${() => toggle(img.id)} key=${img.id}>
     <div class="thumb">
       <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
+      <${MediaBadge} item=${img} />
       <${SelectBox} on=${renders.selected.has(img.id)} onClick=${() => renders.toggleSelected(img.id)} />
       <${StarButton} on=${img.starred} onClick=${() => renders.apply([img.id], { starred: !img.starred })} />
     </div>
@@ -263,7 +276,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
               onExport=${setExporting}
               onKeep=${(chosen) => setKeptFor(chosen, true)}
               onDiscard=${(chosen) => setKeptFor(chosen, false)}
-              onBuild=${onBuilt ? (chosen) => setBuilding(chosen) : undefined} />
+              onBuild=${onBuilt ? (chosen) => toBuild(chosen) : undefined} />
             ${renders.shown.length === 0
               ? html`<${NoMatch} filter=${renders.filter} total=${images.length} narrowing=${isScoped(scope)}
                   onClear=${() => { renders.setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`
@@ -297,7 +310,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       </div>`}
       ${exporting && html`<${ExportDialog} count=${exporting.length} onClose=${() => setExporting(null)}
         onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)}
-        onBuild=${onBuilt ? () => { setBuilding(exporting); return true; } : undefined} />`}
+        onBuild=${onBuilt ? () => toBuild(exporting) : undefined} />`}
       ${building && html`<${BuildSheet} images=${building} onClose=${() => setBuilding(null)}
         onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
       ${open !== null && lightboxItems.length > 0 && html`<${Lightbox}

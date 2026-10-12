@@ -93,7 +93,10 @@ def _track(job):
             job.update_item(at, step=event["step"], steps=event["steps"])
         elif kind == "done":
             ids = event.get("image_ids") or [None]
-            job.update_item(at, status="done", image_id=ids[0], step=None, steps=None)
+            # What it made, so the live tile marks a clip or a track as one.
+            made = (event.get("images") or [{}])[0]
+            job.update_item(at, status="done", image_id=ids[0], media=made.get("media", "image"),
+                            step=None, steps=None)
         elif kind == "failed":
             job.update_item(at, status="failed", error=event["error"], step=None, steps=None)
 

@@ -9,6 +9,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { RenderLightbox } from "./lightbox.js";
 import { clock } from "../state/progress.js";
+import { MediaBadge } from "./pipeline_kind.js";
 import * as api from "../lib/api.js";
 
 // Shown when the server has stopped answering the progress poll, so a frozen bar
@@ -116,7 +117,7 @@ function Tile({ item, prompt, skipping, onOpen }) {
   const cls = "rbox " + (item.status === "queued" && skipping ? "skip" : item.status);
   let body = html`<span class="rbox-note">${skipping && item.status === "queued" ? "skipped" : "queued"}</span>`;
   if (item.status === "done" && item.image_id)
-    body = html`<img src=${api.generate.thumbUrl(item.image_id, 260)} alt=${prompt} />`;
+    body = html`<img src=${api.generate.thumbUrl(item.image_id, 260)} alt=${prompt} /><${MediaBadge} item=${item} />`;
   else if (item.status === "running")
     body = html`<div class="rrun">
       <span class="rnode">${item.node || "starting"}</span>
@@ -185,7 +186,7 @@ export function RenderResult({ images, prompts, failed, stopped, onOpen, onRetry
             <div class="rbox done lbx-open" role="button" tabindex="0" aria-label="enlarge image"
               onClick=${() => onOpen(img.id)}
               onKeyDown=${(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(img.id))}>
-              <img src=${api.generate.thumbUrl(img.id, 260)} alt=${img.prompt} /></div>
+              <img src=${api.generate.thumbUrl(img.id, 260)} alt=${img.prompt} /><${MediaBadge} item=${img} /></div>
             <div class="rcap">seed ${img.seed}</div>
           </div>`)}
           ${lost.map((f) => html`<div class="rtile" key=${"f" + f.index}>
