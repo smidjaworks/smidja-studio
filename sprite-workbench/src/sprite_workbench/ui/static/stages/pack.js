@@ -3,7 +3,8 @@
 // The pack stage: pack-sprites' knobs in a settings card, the sheet drawn
 // in a preview card beside it. The layout is recomputed as the knobs turn;
 // Save runs the real writer, so the sheet and atlas land exactly as the
-// command would have written them.
+// command would have written them -- and, when an engine is ticked, the
+// file that engine loads directly beside them (pack-sprites --export).
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
@@ -25,7 +26,18 @@ const DEFAULTS = {
   pot: false,
   square: false,
   background: "none",
+  exports: [],
+  animation: "",
+  fps: 12,
+  loop: true,
 };
+
+// What each engine export writes beside the sheet, as pack-sprites names it.
+const ENGINES = [
+  ["godot", "Godot", ".tres", "a Godot 4 SpriteFrames: AtlasTexture regions of the sheet, one animation"],
+  ["aseprite", "Aseprite", ".aseprite.json", "Aseprite's JSON export, which most engine loaders read"],
+  ["unity", "Unity", ".png.meta", "Unity's importer settings: the sheet as named sprites"],
+];
 
 function payload(knobs) {
   return {
@@ -35,6 +47,7 @@ function payload(knobs) {
     padding: Number(knobs.padding),
     margin: Number(knobs.margin),
     max_width: Number(knobs.max_width),
+    fps: knobs.fps === "" ? null : Number(knobs.fps),
   };
 }
 
@@ -70,12 +83,20 @@ export function PackStage({ stage, onSaved }) {
   const save = async () => {
     try {
       const data = await api.pack.save(payload(knobs));
-      showBanner(`written to ${data.output} and ${data.atlas}`);
+      const also = (data.exports || []).map((e) => e.file);
+      showBanner(`written to ${data.output} and ${data.atlas}` +
+        (also.length ? `, with ${also.join(", ")}` : ""));
       if (onSaved) onSaved();
     } catch (error) {
       showBanner(error, true);
     }
   };
+
+  const toggleExport = (engine, on) =>
+    set("exports", on ? [...knobs.exports.filter((e) => e !== engine), engine]
+      : knobs.exports.filter((e) => e !== engine));
+  const exporting = knobs.exports.length;
+  const name = (stage.input || "").split(/[\\/]/).filter(Boolean).pop() || "sheet";
 
   const sheet = layout && layout.sheet;
   const used = layout ? Math.round(layout.occupancy * 100) : 0;
@@ -130,8 +151,26 @@ export function PackStage({ stage, onSaved }) {
             checked=${knobs.trim}
             onChange=${(e) => set("trim", e.currentTarget.checked)} />
         </div>
+        <div class="card-label sub" id="pack-exports">also write, for</div>
+        <div class="fields exports" role="group" aria-labelledby="pack-exports">
+          ${ENGINES.map(([engine, label, suffix, title]) => html`<${Switch} key=${engine}
+            label=${`${label} ${suffix}`} title=${title}
+            checked=${knobs.exports.includes(engine)}
+            onChange=${(e) => toggleExport(engine, e.currentTarget.checked)} />`)}
+        </div>
+        ${exporting > 0 && html`<div class="fields">
+          <${TextField} label="animation" title="the exported animation's name; empty takes the sheet's"
+            value=${knobs.animation} placeholder=${name}
+            onInput=${(e) => set("animation", e.currentTarget.value)} />
+          <${NumberField} label="fps" title="the exported animation's frame rate"
+            min="1" value=${knobs.fps}
+            onInput=${(e) => set("fps", e.currentTarget.value)} />
+          <${Switch} label="loop" title="off plays the exported animation once"
+            checked=${knobs.loop}
+            onChange=${(e) => set("loop", e.currentTarget.checked)} />
+        </div>`}
         <button class="btn filled" disabled=${!layout} onClick=${save}>
-          save sheet
+          ${exporting ? `save sheet + ${exporting} export${exporting > 1 ? "s" : ""}` : "save sheet"}
         </button>
       </div>
       <div class="card wide">

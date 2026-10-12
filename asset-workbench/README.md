@@ -428,6 +428,12 @@ The **replace without asking** switch in the set bar skips the question.
 Saving a sheet or an animation records it in the library, and every build save
 lands in the activity rail (blue rows, with a **build** filter).
 
+**Engine exports** on pack: ticking Godot, Aseprite or Unity under **also write, for**
+writes that engine's file beside the sheet (`<set>.tres`, `<set>.aseprite.json`,
+`<set>.png.meta`; see sprite-packer's README), as one animation whose name, fps and
+loop sit under the switches. The save button counts them ("save sheet + 2 exports"),
+the banner names them, and the library's copy gets them written again for its own name.
+
 **Check likeness** on pick asks whether the frames show the same character. The
 describe pipeline describes each frame (the picked ones when three or more are picked,
 else all of them, up to 32), and the writer's model compares the descriptions, letting

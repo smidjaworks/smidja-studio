@@ -107,3 +107,37 @@ def test_forced_save_writes_over_the_earlier_sheet(sprites, tmp_path):
 
     with Image.open(output) as sheet:
         assert sheet.size == (32, 192)
+
+
+def test_a_save_also_writes_the_engine_exports_it_is_asked_for(sprites, tmp_path):
+    output = tmp_path / "sheet.png"
+    atlas = PackStage(sprites).save(
+        {"exports": ["godot", "unity"], "animation": "walk", "fps": 8, "loop": False}, output
+    )
+
+    assert [e["file"] for e in atlas["exports"]] == ["sheet.tres", "sheet.png.meta"]
+    tres = (tmp_path / "sheet.tres").read_text(encoding="utf-8")
+    assert '"name": &"walk"' in tres and '"speed": 8.0' in tres and '"loop": false' in tres
+    assert (tmp_path / "sheet.png.meta").is_file()
+    assert not (tmp_path / "sheet.aseprite.json").exists()
+
+
+def test_an_export_already_on_disk_refuses_the_save_before_anything_is_written(sprites, tmp_path):
+    output = tmp_path / "sheet.png"
+    (tmp_path / "sheet.tres").write_text("mine", encoding="utf-8")
+
+    with pytest.raises(FileExistsError, match="sheet.tres"):
+        PackStage(sprites).save({"exports": ["godot"]}, output)
+    assert not output.exists()
+    PackStage(sprites, force=True).save({"exports": ["godot"]}, output)
+    assert (tmp_path / "sheet.tres").read_text(encoding="utf-8") != "mine"
+
+
+def test_bad_export_knobs_are_refused(sprites):
+    with pytest.raises(ValueError, match="exports must be among"):
+        pack_settings({"exports": ["flash"]})
+    with pytest.raises(TypeError, match="exports must be a list"):
+        pack_settings({"exports": "godot"})
+    with pytest.raises(ValueError, match="fps must be above 0"):
+        pack_settings({"exports": ["godot"], "fps": 0})
+    assert pack_settings({"fps": ""}).fps == 12.0

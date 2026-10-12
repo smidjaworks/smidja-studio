@@ -65,7 +65,10 @@ that has left something on disk shows a tick instead of its number.
 - **pack** — the layout knobs of `pack-sprites` — grid or shelf, columns,
   cell, padding, margin, trim, pot, square, background — with the sheet
   recomposed for every setting, an occupancy bar, and Save writing the sheet
-  and its atlas.
+  and its atlas. Ticking Godot, Aseprite or Unity under **also write, for**
+  writes that engine's own file beside them (`pack-sprites --export`), as one
+  animation with a name, fps and loop of its own; a library copy gets its
+  exports written again for its new name.
 - **animate** — the timing knobs of `build-animation` — fps, durations,
   holds, repeats, loop, reverse, boomerang, scale, resample, format — with
   the frames played in the page at the durations the file will store. Under

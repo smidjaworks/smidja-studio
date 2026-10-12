@@ -104,3 +104,23 @@ def test_the_event_log_lists_newest_first_and_stays_bounded(tmp_path):
     ]
     assert len(log.recent(MAX_EVENTS * 2)) == MAX_EVENTS
     assert recent[0]["at"]
+
+
+def test_a_pack_save_reports_its_exports_and_writes_them_again_beside_the_library_copy(workbench, tmp_path):
+    flow = make_flow(tmp_path)
+    library = tmp_path / "library"
+    library.mkdir()
+    flow._settings.update({"library_path": str(library)})
+
+    result = flow.pack(workbench, {"exports": ["godot", "aseprite"], "fps": 10})
+
+    output = Path(result["output"])
+    assert [Path(e["file"]).name for e in result["exports"]] == [
+        output.stem + ".tres",
+        output.stem + ".aseprite.json",
+    ]
+    copy = Path(result["library_copy"])
+    tres = copy.with_suffix(".tres").read_text(encoding="utf-8")
+    # The copy is renamed <project>-<sheet>, and its export names that file.
+    assert f'path="{copy.name}"' in tres
+    assert copy.with_suffix(".aseprite.json").is_file()

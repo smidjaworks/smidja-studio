@@ -16,9 +16,11 @@ from pathlib import Path
 
 from PIL import Image, ImageColor
 from sprite_packer import (
+    ENGINES,
     Source,
     build_atlas,
     compose,
+    export_path,
     find_images,
     load,
     pack,
@@ -104,6 +106,33 @@ class PackSettings:
     layout: dict  # kwargs for sprite_packer.pack
     trim: bool
     background: tuple[int, int, int, int] | None
+    # What a save also writes for game engines (sprite_packer.engines), and
+    # the one animation those files describe.
+    exports: tuple[str, ...] = ()
+    animation: str | None = None
+    fps: float = 12.0
+    loop: bool = True
+
+
+def _exports(knobs: dict) -> tuple[str, ...]:
+    chosen = knobs.get("exports") or []
+    if not isinstance(chosen, list) or not all(isinstance(e, str) for e in chosen):
+        raise TypeError("exports must be a list of engine names")
+    for engine in chosen:
+        if engine not in ENGINES:
+            raise ValueError(f"exports must be among {', '.join(ENGINES)}, not {engine!r}")
+    return tuple(dict.fromkeys(chosen))
+
+
+def _fps(knobs: dict) -> float:
+    value = knobs.get("fps", 12)
+    if value in (None, ""):
+        return 12.0
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise TypeError("fps must be a number")
+    if not value > 0:
+        raise ValueError("fps must be above 0")
+    return float(value)
 
 
 def pack_settings(knobs: dict) -> PackSettings:
@@ -129,6 +158,10 @@ def pack_settings(knobs: dict) -> PackSettings:
         },
         trim=bool(knobs.get("trim")),
         background=parse_color(str(knobs.get("background") or "none")),
+        exports=_exports(knobs),
+        animation=str(knobs.get("animation") or "").strip() or None,
+        fps=_fps(knobs),
+        loop=knobs.get("loop", True) is not False,
     )
 
 
@@ -197,10 +230,12 @@ class PackStage:
         settings = pack_settings(knobs)
         output = Path(output)
         force = self.force if force is None else force
-        if not force and output.exists():
-            raise FileExistsError(
-                f"{output} already exists; restart with --force to overwrite it"
-            )
+        if not force:
+            for path in [output, *(export_path(output, e) for e in settings.exports)]:
+                if path.exists():
+                    raise FileExistsError(
+                        f"{path} already exists; restart with --force to overwrite it"
+                    )
         return write_sheet(
             self.folder,
             output,
@@ -208,5 +243,9 @@ class PackStage:
             sort=self.sort,
             trim=settings.trim,
             background=settings.background,
+            exports=settings.exports,
+            animation=settings.animation,
+            fps=settings.fps,
+            loop=settings.loop,
             **settings.layout,
         )

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from PIL import ImageColor
 
+from .engines import DEFAULT_FPS, ENGINES, export_path
 from .images import SORTS
 from .layout import DEFAULT_MAX_WIDTH
 from .sheet import write_sheet
@@ -36,8 +37,16 @@ trimming
   registered -- each one is placed back at the offset it was cropped from, so
   the animation does not jitter -- and the atlas records the original size.
 
+engine exports
+  --export godot|aseprite|unity (repeat it for several) also writes what that
+  engine loads directly, beside the sheet: a Godot 4 SpriteFrames (.tres),
+  Aseprite's JSON (.aseprite.json) or Unity's importer settings (.png.meta).
+  Each describes one animation, named by --animation (default: the sheet's
+  name) and played at --fps; --no-loop plays it once.
+
 examples
   pack-sprites frames/run
+  pack-sprites frames/run --export godot --fps 10
   pack-sprites frames/run -c 8 --padding 2
   pack-sprites frames/run --dry-run --trim
   pack-sprites icons --layout packed --trim --pot -o out/icons.png
@@ -144,6 +153,29 @@ def _add_atlas_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_false",
         help="write the sheet only",
     )
+    parser.add_argument(
+        "--export",
+        dest="exports",
+        action="append",
+        choices=ENGINES,
+        default=[],
+        help="also write this engine's file beside the sheet; repeat for several",
+    )
+    parser.add_argument(
+        "--animation", help="the exported animation's name (default: the sheet's name)"
+    )
+    parser.add_argument(
+        "--fps",
+        type=float,
+        default=DEFAULT_FPS,
+        help=f"the exported animation's frame rate (default: {DEFAULT_FPS:g})",
+    )
+    parser.add_argument(
+        "--no-loop",
+        dest="loop",
+        action="store_false",
+        help="the exported animation plays once instead of looping",
+    )
 
 
 def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
@@ -223,6 +255,8 @@ def main(argv: list[str] | None = None) -> int:
         background = parse_color(args.background)
         output = args.output or Path("sheets") / f"{args.input.resolve().name}.png"
         _refuse_existing(output, dry_run=args.dry_run, force=args.force)
+        for engine in args.exports:
+            _refuse_existing(export_path(output, engine), dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError is one
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -239,6 +273,10 @@ def main(argv: list[str] | None = None) -> int:
             atlas=args.atlas,
             write_atlas=args.write_atlas,
             on_progress=_make_progress(args.quiet),
+            exports=args.exports,
+            animation=args.animation,
+            fps=args.fps,
+            loop=args.loop,
             mode=args.mode,
             columns=args.columns,
             rows=args.rows,
@@ -272,6 +310,8 @@ def _validate(args: argparse.Namespace) -> None:
     for name in ("padding", "margin"):
         if getattr(args, name) < 0:
             raise UsageError(f"--{name} must be >= 0")
+    if not args.fps > 0:
+        raise UsageError("--fps must be above 0")
 
 
 def _require_directory(path: Path, what: str = "directory") -> None:
@@ -316,6 +356,9 @@ def _summarize(
     else:
         also = f" and {atlas_path}" if atlas_path else ""
         print(f"written to {output}{also}", file=sys.stderr)
+    for export in atlas.get("exports", []):
+        verb = "would write" if dry_run else "wrote"
+        print(f"{export['engine']}: {verb} {output.with_name(export['file'])}", file=sys.stderr)
 
     if _wasteful(atlas):
         advice = (

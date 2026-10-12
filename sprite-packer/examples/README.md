@@ -124,3 +124,34 @@ Seven columns is one row, which is what `hframes` wants. The padding keeps a
 neighbouring frame's edge pixels from bleeding in under bilinear filtering, and
 `--pot` rounds 908 up to 1024 for hardware that still cares about powers of two.
 The 12% unused is that rounding.
+
+## 5. What an engine loads
+
+```powershell
+uv run pack-sprites examples/input -o examples/out/fox-walk.png --export godot --export aseprite --export unity --animation walk --fps 10
+```
+
+```
+7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
+written to examples\outox-walk.png and examples\outox-walk.json
+godot: wrote examples\outox-walk.tres
+aseprite: wrote examples\outox-walk.aseprite.json
+unity: wrote examples\outox-walk.png.meta
+```
+
+Each file describes the same seven rectangles in its engine's own terms, as one
+animation called `walk` at 10 fps. Dropped beside the sheet in a Godot project,
+`fox-walk.tres` is a `SpriteFrames` an `AnimatedSprite2D` plays as it is:
+
+```
+[ext_resource type="Texture2D" path="fox-walk.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0"]
+atlas = ExtResource("1")
+region = Rect2(0, 0, 128, 128)
+```
+
+The sheet is named by a path relative to the `.tres`, so the two travel
+together. `fox-walk.aseprite.json` is Aseprite's own export format, which most
+engine loaders read, and `fox-walk.png.meta` makes Unity import the sheet as
+seven named sprites.

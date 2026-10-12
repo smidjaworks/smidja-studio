@@ -14,6 +14,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from .engines import DEFAULT_FPS, ENGINES, export_path, write_exports
 from .images import Source, find_images, load
 from .layout import DEFAULT_MAX_WIDTH, Layout, Sprite, expand, grid_layout, shelf_layout
 
@@ -153,6 +154,10 @@ def write_sheet(
     atlas: str | Path | None = None,
     write_atlas: bool = True,
     on_progress: Callable[[int, int], None] | None = None,
+    exports: list[str] | tuple[str, ...] = (),
+    animation: str | None = None,
+    fps: float = DEFAULT_FPS,
+    loop: bool = True,
     **pack_kwargs,
 ) -> dict:
     """Pack ``input_dir`` into ``output`` and return the atlas.
@@ -160,9 +165,19 @@ def write_sheet(
     With ``dry_run`` the images are still read and placed, but no sheet is
     composited and nothing is written -- enough to report the sheet size and
     how much of it would be used.
+
+    ``exports`` names engines (see :mod:`sprite_packer.engines`) whose own
+    description of the sheet is written beside it, as one animation called
+    ``animation`` (default: the sheet's stem) playing at ``fps``. The atlas
+    lists them under ``exports``; a dry run lists what it would have written.
     """
     input_dir = Path(input_dir)
     output = Path(output)
+    unknown = [e for e in exports if e not in ENGINES]
+    if unknown:
+        raise ValueError(f"engine must be one of {', '.join(ENGINES)}, not {unknown[0]!r}")
+    if exports and not fps > 0:
+        raise ValueError("fps must be above 0")
 
     paths = find_images(input_dir, recursive=recursive, sort=sort)
     if not paths:
@@ -197,11 +212,20 @@ def write_sheet(
         settings=settings,
     )
 
+    if exports:
+        manifest["exports"] = [
+            {"engine": engine, "file": export_path(output, engine).name}
+            for engine in dict.fromkeys(exports)
+        ]
+        manifest["animation"] = {"name": animation or output.stem, "fps": fps, "loop": loop}
+
     if dry_run:
         return manifest
 
     output.parent.mkdir(parents=True, exist_ok=True)
     compose(sources, layout, background=background).save(output)
+    if exports:
+        write_exports(manifest, output, exports, animation=animation, fps=fps, loop=loop)
 
     if write_atlas:
         atlas_path = Path(atlas) if atlas else output.with_suffix(".json")

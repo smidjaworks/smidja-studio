@@ -106,11 +106,14 @@ class BuildFlow(SaveFlow):
         # Every build event says which frame set it belongs to.
         super()._log(workbench, kind, set=workbench.folder.name, **detail)
 
-    def _copy_to_library(self, workbench: Workbench, stage: str, output: Path) -> dict:
+    def _copy_to_library(
+        self, workbench: Workbench, stage: str, output: Path, manifest: dict | None = None
+    ) -> dict:
         """Copy the finished file and its manifest into the library folder.
 
         As sprite-workbench does, with the same remarks: no library folder,
         a name already taken (the project's own copy stands) or a refusing disk.
+        A sheet's engine exports are written again for the copy's name.
         """
         extra = {"library_copy": None, "note": None}
         root = self._settings.library_root()
@@ -134,6 +137,7 @@ class BuildFlow(SaveFlow):
             sidecar = output.with_suffix(".json")
             if sidecar.is_file():
                 shutil.copy2(sidecar, destination.with_suffix(".json"))
+            self._export_copy(manifest, destination)
         except OSError as exc:
             extra["note"] = f"could not copy into the library: {exc}"
             return extra
