@@ -246,11 +246,13 @@ light-theme value.
 
 ## Likeness on renders (asset-workbench)
 
-| class                      | what it is                                                                                                             |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `.lk-check`                | the build hand-off sheet's "do they match" row: check button, describe pipeline `Select`, progress and stop            |
-| `.lk-same` / `.lk-differs` | a frame's verdict pill: same (ok green) or differs (warn amber), the latter followed by `.lk-reason` and **leave out** |
-| `.lk-summary` / `.lk-out`  | the summary line ("3 of 4 look like the same character · they agree on …") and the "N left out · put back" line        |
+| class                      | what it is                                                                                                                                                                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `.lk-check`                | the build hand-off sheet's "do they match" row: check button, describe pipeline `Select`, progress and stop                                                                                                                          |
+| `.lk-same` / `.lk-differs` | a frame's verdict pill: same (ok green) or differs (warn amber), the latter followed by `.lk-reason` and **leave out**                                                                                                               |
+| `.lk-summary` / `.lk-out`  | the summary line ("3 of 4 look like the same character · they agree on …") and the "N left out · put back" line                                                                                                                      |
+| `.looks` / `.look-group`   | the gallery's "by look" layout: a `.looks-tools` bar (pipeline, group again), then a section per group with a `.look-head` (`.look-name`, `.look-summary`, its actions) over the gallery's own tiles; `.later` for "not grouped yet" |
+| `.looks-empty`             | the by-look layout before anything is grouped: what it does and **group N by look**                                                                                                                                                  |
 
 ## States
 

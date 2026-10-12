@@ -470,6 +470,18 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .lk-summary { margin: 4px 0 0; }
 .lk-out { display: inline-flex; align-items: center; gap: 4px; }
 
+/* The gallery's "by look" layout: one section per group, with its own actions. */
+.looks { display: flex; flex-direction: column; gap: 18px; }
+.looks-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.looks-empty { display: flex; flex-direction: column; gap: 12px; max-width: 720px; padding: 18px 20px;
+  background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+.looks-empty p { margin: 0; color: var(--text-body); }
+.look-group { display: flex; flex-direction: column; gap: 10px; }
+.look-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.look-name { font-weight: 600; color: var(--text-primary); }
+.look-summary { min-width: 0; }
+.look-group.later .look-name { color: var(--text-secondary); }
+
 /* What one render of the chosen pipeline is, on the pipeline step. */
 .shape {
   margin-top: 16px; display: flex; gap: 20px; align-items: flex-start; padding: 18px 20px;

@@ -17,6 +17,7 @@ import { NO_SCOPE, ScopeBar, applyScope, groupByPrompt, isScoped } from "../shar
 import { saveBlob } from "../lib/download.js";
 import { useProgress } from "../state/progress.js";
 import { MediaBadge, isPicture } from "../shared/pipeline_kind.js";
+import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
 import * as api from "../lib/api.js";
 
 const KEYS = [
@@ -51,12 +52,18 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const renders = useMarked(scoped, setImages, api.generate.mark, showBanner);
   // "By prompt" lays the same renders out under the prompt that made them. Earlier takes
   // (from words the prompt had before an edit) stay folded until asked for, and only the
-  // tiles on screen are in the order the keyboard and the viewer step through.
-  const [byPrompt, setByPrompt] = useState(false);
+  // tiles on screen are in the order the keyboard and the viewer step through. "By look"
+  // lays them out in the groups the describe pipeline sorted them into (gallery_looks.js).
+  const [layout, setLayout] = useState("grid");
+  const byPrompt = layout === "prompt";
   const [unfolded, setUnfolded] = useState(() => new Set());
+  const looks = useLooks();
   const groups = byPrompt ? groupByPrompt(renders.shown) : null;
+  const laid = layout === "look" ? lookGroups(looks.looks, renders.shown) : null;
   const ordered = groups
     ? groups.flatMap((g) => (unfolded.has(g.index) ? [...g.items, ...g.earlier] : g.items))
+    : laid
+    ? [...laid.groups.flatMap((g) => g.items), ...laid.ungrouped]
     : renders.shown;
 
   const loadLibraryCount = () =>
@@ -258,10 +265,9 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         <span class="grow"></span>
         <div class="actions">
           <div class="fseg" role="group" aria-label="layout">
-            <button type="button" class=${byPrompt ? "" : "on"} aria-pressed=${!byPrompt}
-              onClick=${() => setByPrompt(false)}>grid</button>
-            <button type="button" class=${byPrompt ? "on" : ""} aria-pressed=${byPrompt}
-              onClick=${() => setByPrompt(true)}>by prompt</button>
+            ${[["grid", "grid"], ["prompt", "by prompt"], ["look", "by look"]].map(([id, label]) => html`<button
+              type="button" key=${id} class=${layout === id ? "on" : ""} aria-pressed=${layout === id}
+              onClick=${() => setLayout(id)}>${label}</button>`)}
           </div>
           <button class="btn tonal" onClick=${() => setKeptFor(renders.shown, true)}
             disabled=${renders.shown.length === 0}>keep shown (${renders.shown.length})</button>
@@ -281,7 +287,10 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
               ? html`<${NoMatch} filter=${renders.filter} total=${images.length} narrowing=${isScoped(scope)}
                   onClear=${() => { renders.setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`
               : html`<div ref=${grid}>
-              ${groups
+              ${laid
+                ? html`<${LookGroups} state=${looks} shown=${renders.shown} laid=${laid} tile=${tile} ordered=${ordered}
+                    onKeep=${(items) => setKeptFor(items, true)} onBuild=${onBuilt ? toBuild : undefined} />`
+                : groups
                 ? groups.map((g) => html`<section class="prompt-group" key=${g.index ?? "none"}>
                     <div class="group-head">
                       <span class="group-num">${g.index === null ? "no prompt" : `prompt ${g.index + 1}`}</span>
