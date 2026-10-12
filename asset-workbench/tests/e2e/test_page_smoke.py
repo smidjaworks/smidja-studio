@@ -186,7 +186,7 @@ def test_a_person_can_select_renders_build_a_set_and_land_on_pick(workbench, pag
     # It lands on pick, with the new set in the bar and its three frames.
     expect(page.locator(".build-scope .stage-title")).to_be_visible()
     expect(page.get_by_text("pick candidates")).to_be_visible()
-    expect(page.locator(".setbar-select")).to_have_value("deer-walk")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-walk")
     expect(page.locator(f".build-scope {PICK_THUMBS}")).to_have_count(3)
     expect(page.locator(".step.on .step-name")).to_have_text("pick")
     assert page.problems == []
@@ -265,7 +265,7 @@ def test_the_library_filters_by_kind_and_a_sheet_leads_back_to_its_frame_set(wor
 
     page.locator(".lib-drawer-actions .btn.filled").click()
     expect(page.locator(".build-scope .stage-title")).to_be_visible()
-    expect(page.locator(".setbar-select")).to_have_value("deer-walk")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-walk")
     assert page.problems == []
 
 
@@ -397,7 +397,7 @@ def test_a_person_can_start_the_build_half_from_a_folder_of_images(workbench, pa
     sheet.locator(".dialog-footer .btn.filled").click()
 
     expect(page.locator(".build-scope .stage-title")).to_be_visible()
-    expect(page.locator(".setbar-select")).to_have_value("pics")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "pics")
     expect(page.locator(f".build-scope {PICK_THUMBS}")).to_have_count(3)
     assert page.problems == []
     assert [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]] == ["pics"]
@@ -416,7 +416,7 @@ def test_a_video_imports_from_the_page(workbench, page, tmp_path):
     sheet.locator(".dialog-footer .btn.filled").click()
 
     expect(page.locator(".build-scope .stage-title")).to_be_visible()
-    expect(page.locator(".setbar-select")).to_have_value("clip")
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "clip")
     assert page.problems == []
 
 
@@ -902,7 +902,9 @@ def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_
 
     page.get_by_role("button", name=re.compile(r"^other\.json\s*8$")).click()
     expect(tiles).to_have_count(8)
-    page.get_by_role("button", name="any run ▾").click()
+    run = page.get_by_role("combobox", name="run")
+    expect(run).to_have_text("any run")
+    run.click()
     expect(page.get_by_role("option")).to_have_count(3)  # any run, and the two runs
     page.get_by_role("option").nth(1).click()
     expect(tiles).to_have_count(8)
@@ -1384,7 +1386,8 @@ def test_a_prompt_is_edited_and_rendered_from_its_row_without_leaving_the_list(w
     expect(page.locator(".stale-note")).to_contain_text("1 prompt changed")
 
     # One click renders that prompt only, with the last run's settings.
-    page.get_by_role("combobox", name="images for each prompt").select_option("2")
+    page.get_by_role("combobox", name="images for each prompt").click()
+    page.get_by_role("option", name="2", exact=True).click()
     first.get_by_role("button", name=re.compile(r"render prompt 1")).click()
     expect(first.locator(".render-state")).to_have_text("rendered")
     expect(first.locator(".row-takes img")).to_have_count(2)
@@ -1566,7 +1569,8 @@ def test_a_line_the_images_disagree_on_lists_what_each_said_and_rounds_sit_in_th
 def test_auto_run_goes_round_again_and_stops_when_the_writer_has_nothing_new(workbench, page):
     panel = open_refine(workbench, page)
 
-    panel.get_by_label("rounds to run unasked").select_option("3")
+    panel.get_by_role("combobox", name="rounds to run unasked").click()
+    page.get_by_role("option", name="3×").click()
     panel.get_by_role("button", name="auto-run 3").click()
 
     # Round 1 proposes the forest-green prompt; round 2 renders it and gets the same proposal back,
@@ -1787,7 +1791,7 @@ def test_refine_describes_with_the_pipeline_chosen_in_its_panel_and_remembers_it
     post_json(workbench.base, "/generate/import", {"path": str(copy), "scope": "project"})
     panel = open_refine(workbench, page)
 
-    picker = panel.get_by_role("button", name="describe pipeline")
+    picker = panel.get_by_role("combobox", name="describe pipeline")
     expect(picker).to_have_text("describe-copy.json")
     picker.click()
     page.get_by_role("option", name="describe-qwen3vl.json").click()
@@ -1802,7 +1806,7 @@ def test_refine_describes_with_the_pipeline_chosen_in_its_panel_and_remembers_it
     panel.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
     page.get_by_role("button", name="refined · 1 round").click()
     reopened = page.get_by_role("dialog", name="refine a prompt")
-    expect(reopened.get_by_role("button", name="describe pipeline")).to_have_text("describe-qwen3vl.json")
+    expect(reopened.get_by_role("combobox", name="describe pipeline")).to_have_text("describe-qwen3vl.json")
     assert page.problems == []
 
 

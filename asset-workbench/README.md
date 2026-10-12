@@ -304,8 +304,11 @@ narrows to images that have all of them), and the checkbox on a tile selects it 
 a bulk star, tag or untag. The gallery's bar also has a search box: every word typed
 has to appear in an image's prompt, label, seed or tags. Above the stars and tags, the gallery has a second bar: **all / kept / not kept**, a
 chip per **pipeline** (only when the renders came from more than one) and a **run**
-picker listing each run with its time, pipeline, image count and how many are kept.
-Pipelines are alternatives; kept, pipeline and run narrow each other, and **clear**
+picker listing each run with its time, pipeline, image count and how many are kept
+(with the seconds when two started in the same minute); type in it to find a run by its
+time or pipeline. Every dropdown in the page works this way: its list stays inside the
+window, scrolling when long and opening upward near the bottom, a long one opens with a
+search field, and arrows, Enter and Escape work in it. Pipelines are alternatives; kept, pipeline and run narrow each other, and **clear**
 resets them. The counts on those chips are the whole project's, not narrowed by the
 other filters.
 

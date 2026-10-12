@@ -6,7 +6,7 @@
 // deliberately small -- add a widget here when a second stage needs it, not
 // before.
 
-import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { IconCheck, IconChevronDown, IconMinus, IconPlus } from "./icons.js";
 
@@ -36,13 +36,14 @@ export const TARGET_MODELS = [
 
 const changed = (value) => ({ currentTarget: { value }, target: { value } });
 
-// An option is "a", ["a", "Label", "description"], or { value, label, desc }.
+// An option is "a", ["a", "Label", "description"], or { value, label, desc, detail, search }:
+// `detail` is a second line under the label, `search` more words it is found by.
 function normalize(options) {
   return (options || []).map((o) =>
     Array.isArray(o)
       ? { value: String(o[0]), label: o[1] ?? String(o[0]), desc: o[2] || "" }
       : typeof o === "object" && o !== null
-      ? { value: String(o.value), label: o.label ?? String(o.value), desc: o.desc || "" }
+      ? { value: String(o.value), label: o.label ?? String(o.value), desc: o.desc || "", detail: o.detail || "", search: o.search || "" }
       : { value: String(o), label: String(o), desc: "" }
   );
 }
@@ -56,82 +57,185 @@ function useScrollToHighlight(listRef, open, hi) {
   }, [open, hi]);
 }
 
-function Options({ listRef, rows, hi, isOn, onPick, onHover, hit }) {
-  return html`<div class="dd-list" role="listbox" ref=${listRef}>
-    ${rows.map((row, i) => {
-      const at = hit ? row.label.toLowerCase().indexOf(hit) : -1;
-      return html`<div key=${row.value}
-        class=${"dd-opt" + (i === hi ? " dd-hi" : "") + (isOn(row) ? " on" : "")}
-        role="option" aria-selected=${isOn(row)}
-        onMouseMove=${() => i !== hi && onHover(i)}
-        onMouseDown=${(e) => { e.preventDefault(); onPick(row); }}>
-        <span class="dd-label">${at >= 0
-          ? html`${row.label.slice(0, at)}<b>${row.label.slice(at, at + hit.length)}</b>${row.label.slice(at + hit.length)}`
-          : row.label}</span>
-        ${row.desc && html`<span class="dd-desc">${row.desc}</span>`}
-        ${isOn(row) && html`<span class="dd-check"><${IconCheck} size=${13} /></span>`}
-      </div>`;
-    })}
+const LIST_MAX = 320; // tallest a list grows before it scrolls
+const LIST_GAP = 4;
+const EDGE = 8; // kept clear of the window's edges
+const SEARCH_AFTER = 8; // a list longer than this opens with a search field
+
+// Where an open list goes. It is fixed to the window rather than placed under its box in
+// the page, so a dialog that scrolls (the refine panel) cannot clip it. It opens under the
+// box, or over it when there is more room above, as tall as that room allows, and is placed
+// again whenever anything scrolls or the window changes size. Until it is measured it is
+// drawn transparent, so it never flashes in the wrong place.
+function useAnchoredList(boxRef, listRef, open) {
+  const [style, setStyle] = useState(null);
+  // Before the browser paints, so the list is never seen, or found, where it was not put.
+  useLayoutEffect(() => {
+    if (!open) { setStyle(null); return undefined; }
+    const place = () => {
+      const box = boxRef.current;
+      if (!box) return;
+      const r = box.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const below = vh - r.bottom - LIST_GAP - EDGE;
+      const above = r.top - LIST_GAP - EDGE;
+      const up = below < Math.min(LIST_MAX, 180) && above > below;
+      const room = Math.max(60, Math.min(LIST_MAX, up ? above : below));
+      const maxWidth = Math.min(420, vw - 2 * EDGE);
+      const width = listRef.current ? Math.min(listRef.current.offsetWidth, maxWidth) : r.width;
+      const left = Math.max(EDGE, Math.min(r.left, vw - EDGE - width));
+      setStyle({
+        left: `${left}px`, minWidth: `${Math.min(r.width, maxWidth)}px`, maxWidth: `${maxWidth}px`,
+        maxHeight: `${room}px`,
+        ...(up ? { bottom: `${vh - r.top + LIST_GAP}px` } : { top: `${r.bottom + LIST_GAP}px` }),
+      });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open]);
+  // Transparent rather than hidden, so the search field in it can take focus at once.
+  return style || { opacity: 0, pointerEvents: "none", left: "0px", top: "0px" };
+}
+
+let listSeq = 0;
+
+// An option matches a search when its label, its description or its second line holds it.
+const matches = (row, needle) =>
+  !needle || [row.label, row.desc, row.detail, row.search].some((t) => t && t.toLowerCase().includes(needle));
+
+function Options({ listRef, id, style, rows, hi, isOn, onPick, onHover, hit, search, empty }) {
+  return html`<div class="dd-list" ref=${listRef} id=${id} style=${style} tabindex="-1">
+    ${search}
+    <div role="listbox">
+      ${rows.map((row, i) => {
+        const at = hit ? row.label.toLowerCase().indexOf(hit) : -1;
+        return html`<div key=${row.value}
+          class=${"dd-opt" + (row.detail ? " two" : "") + (i === hi ? " dd-hi" : "") + (isOn(row) ? " on" : "")}
+          role="option" aria-selected=${isOn(row)}
+          onMouseMove=${() => i !== hi && onHover(i)}
+          onMouseDown=${(e) => { e.preventDefault(); onPick(row); }}>
+          <span class="dd-main">
+            <span class="dd-label">${at >= 0
+              ? html`${row.label.slice(0, at)}<b>${row.label.slice(at, at + hit.length)}</b>${row.label.slice(at + hit.length)}`
+              : row.label}</span>
+            ${row.desc && html`<span class="dd-desc">${row.desc}</span>`}
+            ${isOn(row) && html`<span class="dd-check"><${IconCheck} size=${13} /></span>`}
+          </span>
+          ${row.detail && html`<span class="dd-detail">${row.detail}</span>`}
+        </div>`;
+      })}
+      ${rows.length === 0 && html`<div class="dd-empty">${empty}</div>`}
+    </div>
   </div>`;
 }
 
-// The bare select, for forms that lay out their own label (the settings dialog).
-export function SelectBox({ value, options, onChange, label, disabled }) {
+// The bare select, for forms that lay out their own label (the settings dialog). An option
+// may carry a second line (`detail`) and words it is found by (`search`). A long list opens
+// with a search field (`searchable` forces it either way). `variant="chip"` draws the box as
+// a filter-bar chip, lit when a value other than "" is chosen; `placeholder` names "".
+export function SelectBox({
+  value, options, onChange, label, disabled, searchable, variant = "box", placeholder = "", className = "",
+}) {
   const rows = normalize(options);
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
+  const [query, setQuery] = useState("");
+  const [id] = useState(() => `dd-list-${++listSeq}`);
+  const wrapRef = useRef(null);
+  const boxRef = useRef(null);
   const listRef = useRef(null);
+  const searchRef = useRef(null);
   const typed = useRef({ text: "", at: 0 });
+  const withSearch = searchable ?? rows.length > SEARCH_AFTER;
+  const needle = query.trim().toLowerCase();
+  const shown = withSearch ? rows.filter((r) => matches(r, needle)) : rows;
   useScrollToHighlight(listRef, open, hi);
+  const style = useAnchoredList(boxRef, listRef, open);
 
   const current = rows.findIndex((r) => r.value === String(value));
-  const show = () => { setHi(Math.max(0, current)); setOpen(true); };
-  const pick = (row) => { onChange(changed(row.value)); setOpen(false); };
+  const show = (start = "") => {
+    setQuery(start);
+    const from = start ? rows.filter((r) => matches(r, start.toLowerCase())) : rows;
+    setHi(Math.max(0, start ? 0 : from.findIndex((r) => r.value === String(value))));
+    setOpen(true);
+  };
+  const close = (refocus) => {
+    setOpen(false);
+    setQuery("");
+    if (refocus && boxRef.current) boxRef.current.focus();
+  };
+  const pick = (row) => { onChange(changed(row.value)); close(true); };
+  useEffect(() => { if (open && withSearch && searchRef.current) searchRef.current.focus(); }, [open]);
 
   const keys = (e) => {
     if (disabled) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       if (!open) return show();
-      setHi((h) => (h + (e.key === "ArrowDown" ? 1 : -1) + rows.length) % rows.length);
-    } else if (e.key === "Home" || e.key === "End") {
-      if (open) { e.preventDefault(); setHi(e.key === "Home" ? 0 : rows.length - 1); }
-    } else if ((e.key === "Enter" || e.key === " ") && open) {
+      if (shown.length) setHi((h) => (h + (e.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length);
+    } else if ((e.key === "Home" || e.key === "End") && open && !withSearch) {
       e.preventDefault();
-      if (rows[hi]) pick(rows[hi]);
+      setHi(e.key === "Home" ? 0 : shown.length - 1);
+    } else if (e.key === "Enter" && open) {
+      e.preventDefault();
+      if (shown[hi]) pick(shown[hi]);
+    } else if (e.key === " " && open && !withSearch) {
+      e.preventDefault();
+      if (shown[hi]) pick(shown[hi]);
     } else if (e.key === "Escape" && open) {
       e.preventDefault();
-      setOpen(false);
-    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && e.key !== " ") {
+      e.stopPropagation(); // a dialog under it closes on Escape too
+      close(true);
+    } else if (e.key === "Tab" && open) {
+      close(false);
+    } else if (!open && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== " ") {
+      if (withSearch) { e.preventDefault(); return show(e.key); }
       // Typing jumps to the next row starting with what was typed, like a native select.
       const now = Date.now();
       const t = typed.current;
       t.text = now - t.at < 700 ? t.text + e.key.toLowerCase() : e.key.toLowerCase();
       t.at = now;
       const found = rows.findIndex((r) => r.label.toLowerCase().startsWith(t.text));
-      if (found >= 0) { setHi(found); if (!open) onChange(changed(rows[found].value)); }
+      if (found >= 0) onChange(changed(rows[found].value));
     }
   };
 
-  return html`<div class="dd">
-    <button type="button" class=${"dd-box" + (open ? " open" : "")} disabled=${disabled}
-      aria-haspopup="listbox" aria-expanded=${open} aria-label=${label}
-      onClick=${() => (open ? setOpen(false) : show())}
-      onKeyDown=${keys} onBlur=${() => setOpen(false)}>
-      <span class="dd-value">${current >= 0 ? rows[current].label : String(value ?? "")}</span>
-      <span class=${"dd-chev" + (open ? " up" : "")}><${IconChevronDown} size=${14} /></span>
+  const chip = variant === "chip";
+  const text = current >= 0 ? rows[current].label : String(value ?? "") || placeholder;
+  const search = withSearch && html`<input ref=${searchRef} type="text" class="dd-search" value=${query}
+    placeholder="search" aria-label=${`search ${label || "options"}`} aria-controls=${id}
+    onInput=${(e) => { setQuery(e.currentTarget.value); setHi(0); }} />`;
+
+  // Focus leaving the whole control (a click elsewhere, Tab) closes the list; the list itself
+  // takes focus when its scrollbar is used, so that does not.
+  return html`<div class=${"dd" + (chip ? " chip" : "") + (className ? " " + className : "")} ref=${wrapRef}
+      onKeyDown=${keys}
+      onFocusOut=${(e) => { if (open && !(wrapRef.current && wrapRef.current.contains(e.relatedTarget))) close(false); }}>
+    <button type="button" ref=${boxRef} disabled=${disabled} role="combobox"
+      class=${chip ? "fchip dd-chipbox" + (value ? " on" : "") + (open ? " open" : "") : "dd-box" + (open ? " open" : "")}
+      aria-haspopup="listbox" aria-expanded=${open} aria-controls=${id} aria-label=${label} data-value=${String(value ?? "")}
+      onClick=${() => (open ? close(false) : show())}>
+      <span class="dd-value">${text}</span>
+      <span class=${"dd-chev" + (open ? " up" : "")}><${IconChevronDown} size=${chip ? 12 : 14} /></span>
     </button>
     ${open && rows.length > 0 &&
-    html`<${Options} listRef=${listRef} rows=${rows} hi=${hi} onPick=${pick} onHover=${setHi}
+    html`<${Options} listRef=${listRef} id=${id} style=${style} rows=${shown} hi=${hi} onPick=${pick} onHover=${setHi}
+      hit=${needle} search=${search} empty=${`nothing matches “${query.trim()}”`}
       isOn=${(r) => r.value === String(value)} />`}
   </div>`;
 }
 
-export function Select({ label, title, value, options, onChange, disabled }) {
+export function Select({ label, title, value, options, onChange, disabled, searchable }) {
   return html`<div class="knob" title=${title}>
     <span class="knob-label">${label}</span>
     <${SelectBox} value=${value} options=${options} onChange=${onChange}
-      label=${label} disabled=${disabled} />
+      label=${label} disabled=${disabled} searchable=${searchable} />
   </div>`;
 }
 
@@ -144,8 +248,12 @@ export function ComboBox({ value, options, onInput, placeholder, label }) {
   const [hi, setHi] = useState(-1);
   // Opened by the chevron (or arrow key) lists everything; typing narrows it.
   const [all, setAll] = useState(false);
+  const [id] = useState(() => `dd-list-${++listSeq}`);
+  const wrapRef = useRef(null);
+  const boxRef = useRef(null);
   const listRef = useRef(null);
   useScrollToHighlight(listRef, open, hi);
+  const style = useAnchoredList(boxRef, listRef, open);
 
   const needle = all ? "" : text.trim().toLowerCase();
   const shown = needle ? rows.filter((r) => r.label.toLowerCase().includes(needle)) : rows;
@@ -162,16 +270,18 @@ export function ComboBox({ value, options, onInput, placeholder, label }) {
       else setOpen(false);
     } else if (e.key === "Escape" && open) {
       e.preventDefault();
+      e.stopPropagation();
       setOpen(false);
     }
   };
 
-  return html`<div class="dd">
-    <div class=${"dd-box combo" + (open ? " open" : "")}>
+  return html`<div class="dd" ref=${wrapRef}
+      onFocusOut=${(e) => { if (!(wrapRef.current && wrapRef.current.contains(e.relatedTarget))) { setOpen(false); setAll(false); } }}>
+    <div class=${"dd-box combo" + (open ? " open" : "")} ref=${boxRef}>
       <input type="text" class="dd-input" value=${text} placeholder=${placeholder}
-        role="combobox" aria-expanded=${open} aria-label=${label}
+        role="combobox" aria-expanded=${open} aria-controls=${id} aria-label=${label}
         onInput=${(e) => { onInput(changed(e.currentTarget.value)); setAll(false); setHi(-1); setOpen(rows.length > 0); }}
-        onKeyDown=${keys} onBlur=${() => { setOpen(false); setAll(false); }} />
+        onKeyDown=${keys} />
       ${text && !known && !open && rows.length > 0 && html`<span class="dd-tag">custom</span>`}
       ${rows.length > 0 &&
       html`<button type="button" class=${"dd-chev split" + (open ? " up" : "")} tabindex="-1"
@@ -180,7 +290,7 @@ export function ComboBox({ value, options, onInput, placeholder, label }) {
         <${IconChevronDown} size=${14} /></button>`}
     </div>
     ${open && shown.length > 0 &&
-    html`<${Options} listRef=${listRef} rows=${shown} hi=${hi} onPick=${pick} onHover=${setHi}
+    html`<${Options} listRef=${listRef} id=${id} style=${style} rows=${shown} hi=${hi} onPick=${pick} onHover=${setHi}
       hit=${needle} isOn=${(r) => r.value === text} />`}
   </div>`;
 }

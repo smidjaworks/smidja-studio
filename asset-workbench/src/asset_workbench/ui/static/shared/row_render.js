@@ -8,6 +8,7 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
+import { SelectBox } from "../ui/components.js";
 import * as api from "../lib/api.js";
 
 export const COUNTS = [1, 2, 4, 8];
@@ -96,10 +97,9 @@ export function StaleNote({ rr }) {
       ${rr.coverage.moved && html`<span class="hint">some prompts moved to another number; a set built from these would be ordered differently.</span>`}
     </span>
     <span class="grow"></span>
-    <label class="hint">images each
-      <select class="select" aria-label="images for each prompt" value=${rr.per} onChange=${(e) => rr.setPer(Number(e.target.value))}>
-        ${COUNTS.map((n) => html`<option key=${n} value=${n} selected=${n === rr.per}>${n}</option>`)}
-      </select></label>
+    <span class="hint rr-per">images each
+      <${SelectBox} label="images for each prompt" value=${String(rr.per)} options=${COUNTS.map(String)}
+        onChange=${(e) => rr.setPer(Number(e.currentTarget.value))} /></span>
     <button type="button" class="btn filled small" disabled=${rr.rendering || rr.todo.length === 0}
       onClick=${rr.renderTodo}>render the ${rr.todo.length}</button>
   </div>`;

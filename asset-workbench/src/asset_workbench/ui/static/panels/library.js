@@ -10,6 +10,8 @@ import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconExpand, IconTrash, IconX } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
+// Named apart from marks.js's SelectBox, which is a tile's selection tick.
+import { SelectBox as Dropdown } from "../ui/components.js";
 import {
   Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked,
 } from "../shared/marks.js";
@@ -200,15 +202,12 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                 placeholder="search prompts, tags, projects" value=${query}
                 onInput=${(e) => setQuery(e.currentTarget.value)} />
             </label>
-            <label class="lib-pick"><span>project</span>
-              <select aria-label="project" value=${project} onChange=${(e) => setProject(e.currentTarget.value)}>
-                <option value="all">all projects</option>
-                ${projects.map((p) => html`<option key=${p} value=${p}>${p}</option>`)}
-              </select></label>
-            <label class="lib-pick"><span>sort</span>
-              <select aria-label="sort" value=${sort} onChange=${(e) => setSort(e.currentTarget.value)}>
-                ${SORTS.map((s) => html`<option key=${s.id} value=${s.id}>${s.label}</option>`)}
-              </select></label>
+            <div class="lib-pick"><span>project</span>
+              <${Dropdown} label="project" value=${project} onChange=${(e) => setProject(e.currentTarget.value)}
+                options=${[["all", "all projects"], ...projects.map((p) => [p, p])]} /></div>
+            <div class="lib-pick"><span>sort</span>
+              <${Dropdown} label="sort" value=${sort} onChange=${(e) => setSort(e.currentTarget.value)}
+                options=${SORTS.map((s) => [s.id, s.label])} /></div>
             ${missing > 0 && html`<button type="button" class=${"fchip" + (missingOnly ? " on" : "")}
               aria-pressed=${missingOnly} onClick=${() => setMissingOnly(!missingOnly)}>
               file missing <span class="mono">${missing}</span></button>`}
