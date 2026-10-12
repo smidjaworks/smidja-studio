@@ -48,6 +48,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | a request that takes a while                        | `useProgress()` / `useJob(stage)`                                    | a stage-local spinner and poll loop          |
 | what kind a pipeline is (image, video, audio, text) | `KindTag` / `PipelineIcon` / `makesLine` (`shared/pipeline_kind.js`) | a grey badge with the word, a local icon map |
 | an image looked at large                            | `Lightbox` / `RenderLightbox`                                        | a second viewer                              |
+| two to four renders weighed against each other      | `CompareView` (`stages/gallery_compare.js`)                          | a lightbox per render, a page's own columns  |
 | a prompt's images rendered from its row             | `useRowRender` with `RowRender`                                      | a render button wired to `api.generate`      |
 | star, tags, a filter bar and bulk marks             | `Marks` with `useMarked`                                             | a page's own selection and tag code          |
 

@@ -21,6 +21,7 @@ import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
 import { tileInRow } from "../lib/gridnav.js";
 import { useOutOfView, useProgressive } from "../lib/hooks.js";
 import { SlimFilters } from "./gallery_top.js";
+import { CompareView } from "./gallery_compare.js";
 import * as api from "../lib/api.js";
 
 const KEYS = [
@@ -62,6 +63,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const [open, setOpen] = useState(null); // index into the shown renders
   // The renders the export dialog is open for, or null.
   const [exporting, setExporting] = useState(null);
+  // The ids of the renders being compared, or null.
+  const [comparing, setComparing] = useState(null);
   const [scope, setScope] = useState(NO_SCOPE);
   const scoped = applyScope(images, scope, kept);
   const renders = useMarked(scoped, setImages, api.generate.mark, showBanner);
@@ -161,7 +164,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   // full bars come back into view; the row stays while it has the focus, not to vanish mid-word.
   const [slimFocus, setSlimFocus] = useState(false);
   const folded = scrolledAway || slimFocus;
-  const dialogOpen = open !== null || building !== null || exporting !== null;
+  const dialogOpen = open !== null || building !== null || exporting !== null || comparing !== null;
   useEffect(() => {
     if (dialogOpen) return undefined;
     const onKey = (event) => {
@@ -321,6 +324,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   // The selection bar: in the fixed header while the filters are scrolled away, else under them.
   const bulkBar = html`<${MarksBulk} marked=${renders}
     onExport=${setExporting}
+    onCompare=${(chosen) => setComparing(chosen.map((img) => img.id))}
     onKeep=${(chosen) => setKeptFor(chosen, true)}
     onDiscard=${(chosen) => setKeptFor(chosen, false)}
     onBuild=${onBuilt ? (chosen) => toBuild(chosen) : undefined} />`;
@@ -407,6 +411,10 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       ${exporting && html`<${ExportDialog} count=${exporting.length} onClose=${() => setExporting(null)}
         onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)}
         onBuild=${onBuilt ? () => toBuild(exporting) : undefined} />`}
+      ${comparing && html`<${CompareView} items=${images.filter((img) => comparing.includes(img.id))}
+        kept=${kept} onClose=${() => setComparing(null)}
+        onKeep=${(img, keep) => setKeptFor([img], keep)}
+        onStar=${(img) => renders.apply([img.id], { starred: !img.starred })} />`}
       ${building && html`<${BuildSheet} images=${building} onClose=${() => setBuilding(null)}
         onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
       ${open !== null && lightboxItems.length > 0 && html`<${Lightbox}

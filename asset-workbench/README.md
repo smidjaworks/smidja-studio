@@ -355,6 +355,16 @@ search field, and arrows, Enter and Escape work in it. Pipelines are alternative
 resets them. The counts on those chips are the whole project's, not narrowed by the
 other filters.
 
+**Compare N** in the gallery's bulk bar, while two to four renders are selected, opens
+them over the gallery. **Side by side** gives each a column with keep, discard, star and
+its seed, and its prompt with the words the others lack marked; the arrow keys move
+between columns, `k` keeps, `d` discards, `s` stars and `x` drops one from the
+comparison. **Overlaid** lays two pictures over each other: a **slider** (drag the line,
+or the split control), a **flicker** that swaps them twice a second (space pauses) and
+their **difference**, where only what changed is lit; **keep A** and **keep B** keep from
+there, and **next B** steps B through the rest of the selection. Escape goes back with
+the selection as it was.
+
 **Export N...** in the bulk bar (in the gallery and in the library) opens a dialog with
 three ways out. **Download a zip** gives the selected images numbered so two runs'
 `prompt-000_0.png` do not collide, with a `manifest.json` giving each one's prompt,

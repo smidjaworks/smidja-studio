@@ -163,7 +163,7 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
 }
 
 // Over the grid while tiles are selected: star them, tag them, untag them.
-export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport, onKeep, onDiscard }) {
+export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport, onKeep, onDiscard, onCompare }) {
   const [draft, setDraft] = useState("");
   const [untagging, setUntagging] = useState(false);
   return html`<div class="bulk" role="group" aria-label="selected images">
@@ -185,6 +185,9 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
         aria-expanded=${untagging} onClick=${() => setUntagging(!untagging)}>untag…</button>
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick=${onClear}>clear selection</button>
+      ${onCompare && count >= 2 && html`<button type="button" class="btn tonal small bulk-compare"
+        disabled=${count > 4} title=${count > 4 ? "compare takes 2 to 4 renders" : "see them side by side"}
+        onClick=${onCompare}>compare ${count}</button>`}
       ${onExport && html`<button type="button" class="btn tonal small" onClick=${onExport}>
         export ${count}…</button>`}
       ${onBuild && html`<button type="button" class="btn filled small bulk-build" onClick=${onBuild}>
@@ -242,7 +245,8 @@ export function useMarked(list, setList, mark, showBanner) {
 
 // `onBuild`, when given, adds "build sprites" to the bulk bar and is called with
 // the selected items (the gallery passes it; the library's entries are not renders).
-// `onExport` does the same for "export" (the stage opens its export dialog). `searchable` turns on the search box.
+// `onExport` does the same for "export" (the stage opens its export dialog), and `onCompare`
+// for "compare", offered while 2 to 4 are selected. `searchable` turns on the search box.
 // `bulk={false}` leaves the selection bar out, for a page that draws it elsewhere with
 // `MarksBulk` (the gallery keeps it in its fixed header while the tiles scroll).
 export function Marks({ marked, items, onBuild, onExport, onKeep, onDiscard, searchable, bulk = true }) {
@@ -252,9 +256,10 @@ export function Marks({ marked, items, onBuild, onExport, onKeep, onDiscard, sea
       onKeep=${onKeep} onDiscard=${onDiscard} />`}`;
 }
 
-export function MarksBulk({ marked, onBuild, onExport, onKeep, onDiscard }) {
+export function MarksBulk({ marked, onBuild, onExport, onKeep, onDiscard, onCompare }) {
   if (marked.selected.size === 0) return null;
   return html`<${BulkBar} ...${marked.bulk}
+    onCompare=${onCompare ? () => onCompare(marked.bulk.items) : undefined}
     onBuild=${onBuild ? () => onBuild(marked.bulk.items) : undefined}
     onExport=${onExport ? () => onExport(marked.bulk.items) : undefined}
     onKeep=${onKeep ? () => onKeep(marked.bulk.items) : undefined}
