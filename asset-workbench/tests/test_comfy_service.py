@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from asset_workbench.services.comfy_service import ComfyService, pipeline_type
+from asset_workbench.services.comfy_service import ComfyService, guess_kind, pipeline_type
 from asset_workbench.services.settings_service import SettingsService
 
 IMAGE_GRAPH = {
@@ -12,7 +12,7 @@ IMAGE_GRAPH = {
     "9": {"class_type": "SaveImage", "inputs": {"images": ["3", 0]}},
 }
 VIDEO_GRAPH = {**IMAGE_GRAPH, "10": {"class_type": "VHS_VideoCombine", "inputs": {"images": ["3", 0]}}}
-MUSIC_GRAPH = {
+AUDIO_GRAPH = {
     "1": {"class_type": "KSampler", "inputs": {"seed": 0, "positive": ["2", 0], "latent_image": ["3", 0]}},
     "2": {"class_type": "CLIPTextEncode", "inputs": {"text": "x"}},
     "3": {"class_type": "EmptyLatentAudio", "inputs": {"seconds": 10}},
@@ -28,7 +28,17 @@ def _write(path, graph):
 def test_pipeline_type_reads_the_kind_off_the_output_nodes(tmp_path):
     assert pipeline_type(_write(tmp_path / "i.json", IMAGE_GRAPH)) == "image"
     assert pipeline_type(_write(tmp_path / "v.json", VIDEO_GRAPH)) == "video"
-    assert pipeline_type(_write(tmp_path / "m.json", MUSIC_GRAPH)) == "music"
+    assert pipeline_type(_write(tmp_path / "m.json", AUDIO_GRAPH)) == "audio"
+
+
+def test_the_guess_names_the_node_that_decided_it(tmp_path):
+    assert guess_kind(_write(tmp_path / "i.json", IMAGE_GRAPH)) == ("image", "SaveImage")
+    assert guess_kind(_write(tmp_path / "v.json", VIDEO_GRAPH)) == ("video", "VHS_VideoCombine")
+    assert guess_kind(_write(tmp_path / "m.json", AUDIO_GRAPH)) == ("audio", "SaveAudio")
+    reader = {"1": {"class_type": "LoadImage", "inputs": {}}, "2": {"class_type": "TextGenerate", "inputs": {}}}
+    assert guess_kind(_write(tmp_path / "t.json", reader)) == ("text", "TextGenerate")
+    nothing_saves = {"3": IMAGE_GRAPH["3"]}
+    assert guess_kind(_write(tmp_path / "n.json", nothing_saves)) == ("image", None)
 
 
 def test_pipeline_type_of_an_unreadable_file_is_image(tmp_path):
@@ -160,3 +170,48 @@ def test_importing_into_a_project_needs_a_project(tmp_path):
     service = _service(tmp_path / "settings.json", tmp_path)
     with pytest.raises(ValueError, match="open a project"):
         service.import_workflow(_write(tmp_path / "x.json", IMAGE_GRAPH), "project")
+
+
+def test_a_kind_set_by_hand_wins_over_the_guess_and_can_be_cleared(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    _write(workflows / "odd.json", IMAGE_GRAPH)
+    service = _service(tmp_path / "settings.json", workflows)
+
+    entry = service.set_kind("global:odd.json", "video")
+    assert (entry["type"], entry["guessed"], entry["because"], entry["set_by_hand"]) == ("video", "image", "SaveImage", True)
+    assert (workflows / "odd.json.kind").read_text(encoding="utf-8").strip() == "video"
+    # The marker is not a preset of its own.
+    assert [w["name"] for w in service.workflows() if w["scope"] == "global"] == ["odd.json"]
+
+    entry = service.set_kind("global:odd.json", None)
+    assert (entry["type"], entry["set_by_hand"]) == ("image", False)
+    assert not (workflows / "odd.json.kind").exists()
+
+
+def test_a_kind_is_refused_for_a_starter_and_when_it_is_not_one_of_the_four(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    _write(workflows / "odd.json", IMAGE_GRAPH)
+    service = _service(tmp_path / "settings.json", workflows)
+
+    with pytest.raises(ValueError, match="starter"):
+        service.set_kind("starter:sdxl-txt2img.json", "video")
+    with pytest.raises(ValueError, match="image, video, audio, text"):
+        service.set_kind("global:odd.json", "music")
+
+
+def test_removing_a_preset_takes_its_kind_with_it(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    _write(workflows / "odd.json", IMAGE_GRAPH)
+    service = _service(tmp_path / "settings.json", workflows)
+    service.set_kind("global:odd.json", "audio")
+
+    service.remove_workflow("global:odd.json")
+    assert list(workflows.iterdir()) == []
+
+    # A new preset of the same name starts from its own guess, not the old kind.
+    (workflows / "odd.json.kind").write_text("audio", encoding="utf-8")
+    entry = service.import_workflow(_write(tmp_path / "odd.json", IMAGE_GRAPH))
+    assert (entry["type"], entry["set_by_hand"]) == ("image", False)

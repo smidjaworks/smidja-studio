@@ -2,8 +2,9 @@
 
 A factory rather than a held client, so a changed ComfyUI host takes effect on
 the next render. Tests pass their own factory to keep off the network. A
-workflow's pipeline type (image / video / music / text) is read off the graph's node
-class_types, so the page can tell presets apart at a glance.
+workflow's pipeline type (image / video / audio / text) is read off the graph's node
+class_types, so the page can tell presets apart at a glance, and says which node gave it
+away. A wrong guess is corrected with a kind set by hand, kept beside the preset.
 """
 
 from __future__ import annotations
@@ -24,9 +25,14 @@ STARTER_DIR = Path(__file__).resolve().parent.parent / "starters"
 # Workflows are exported as .json; only files count as templates.
 _WORKFLOW_SUFFIX = ".json"
 
-# Output-node signatures that give a workflow away as video or music; anything
+# Output-node signatures that give a workflow away as video or audio; anything
 # else is taken as image, the common case.
 _VIDEO_MARKERS = ("videocombine", "savevideo", "createvideo")
+
+KINDS = ("image", "video", "audio", "text")
+# A kind set by hand lives in `<preset>.kind` beside the preset: not a .json, so it is never
+# listed as a preset, and the graph itself stays exactly what ComfyUI exported.
+_KIND_SUFFIX = ".kind"
 
 
 def _default_factory(settings: dict):
@@ -61,24 +67,47 @@ def _source_labels(path: Path) -> list[str]:
         return []
 
 
-def pipeline_type(path: Path) -> str:
-    """image / video / music / text, inferred from the workflow's output nodes.
+def guess_kind(path: Path) -> tuple[str, str | None]:
+    """image / video / audio / text, inferred from the workflow's output nodes, and the
+    class_type that decided it (None when nothing did and image is the fallback).
 
     ``text`` is a workflow that reads a picture and answers in words (a Generate
     Text node and nothing that saves a file); it is never offered for rendering.
 
     Tolerant: a file that will not parse is called ``image`` rather than an
-    error, since this only decides which icon a preset wears.
+    error, since this only decides which kind a preset wears.
     """
-    types = {ct.lower() for ct in _class_types(path)}
-    if any(any(m in t for m in _VIDEO_MARKERS) for t in types):
-        return "video"
-    if any("saveaudio" in t or ("audio" in t and "save" in t) for t in types):
-        return "music"
-    makes_a_file = any("save" in t or t == "previewimage" for t in types)
-    if "textgenerate" in types and not makes_a_file:
-        return "text"
-    return "image"
+    types = sorted(_class_types(path))
+    for t in types:
+        if any(m in t.lower() for m in _VIDEO_MARKERS):
+            return "video", t
+    for t in types:
+        low = t.lower()
+        if "saveaudio" in low or ("audio" in low and "save" in low):
+            return "audio", t
+    savers = [t for t in types if "save" in t.lower() or t.lower() == "previewimage"]
+    readers = [t for t in types if t.lower() == "textgenerate"]
+    if readers and not savers:
+        return "text", readers[0]
+    return "image", (savers[0] if savers else None)
+
+
+def pipeline_type(path: Path) -> str:
+    """The kind :func:`guess_kind` reads off the graph, without the reason."""
+    return guess_kind(path)[0]
+
+
+def _kind_file(path: Path) -> Path:
+    return path.with_name(path.name + _KIND_SUFFIX)
+
+
+def _kind_set_by_hand(path: Path) -> str | None:
+    """The kind set by hand for a preset, or None; an unreadable or unknown one is ignored."""
+    try:
+        kind = _kind_file(path).read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return kind if kind in KINDS else None
 
 
 def _dedupe(path: Path) -> Path:
@@ -111,8 +140,10 @@ class ComfyService:
     def workflows(self, project: Path | None = None) -> list[dict]:
         """Every preset the dialog can offer: project, global, then bundled starters.
 
-        Each entry has ``ref`` (``scope:name``, what the rest of the API takes),
-        the bare ``name``, its ``path``, pipeline ``type`` and ``scope``.
+        Each entry has ``ref`` (``scope:name``, what the rest of the API takes), the
+        bare ``name``, its ``path`` and ``scope``, and its kind: ``type`` (the one in
+        force), ``guessed`` (read off the graph), ``because`` (the node that decided the
+        guess, or None) and ``set_by_hand``.
         """
         found: list[dict] = []
         for scope in SCOPES:
@@ -120,14 +151,39 @@ class ComfyService:
             if directory is None or not directory.is_dir():
                 continue
             for path in sorted(directory.glob(f"*{_WORKFLOW_SUFFIX}"), key=lambda p: p.name.lower()):
-                found.append({
-                    "name": path.name, "path": str(path), "type": pipeline_type(path),
-                    "scope": scope, "ref": f"{scope}:{path.name}",
-                    # What the card says before it is chosen: pictures it needs and the
-                    # nodes it uses (compared with ComfyUI's in `compatibility`).
-                    "needs": _source_labels(path), "class_types": sorted(_class_types(path)),
-                })
+                found.append(self._entry(path, scope))
         return found
+
+    @staticmethod
+    def _entry(path: Path, scope: str) -> dict:
+        guessed, because = guess_kind(path)
+        by_hand = _kind_set_by_hand(path) if scope != "starter" else None
+        return {
+            "name": path.name, "path": str(path), "scope": scope, "ref": f"{scope}:{path.name}",
+            "type": by_hand or guessed, "guessed": guessed, "because": because,
+            "set_by_hand": by_hand is not None,
+            # What the card says before it is chosen: pictures it needs and the
+            # nodes it uses (compared with ComfyUI's in `compatibility`).
+            "needs": _source_labels(path), "class_types": sorted(_class_types(path)),
+        }
+
+    def set_kind(self, ref: str, kind: str | None, project: Path | None = None) -> dict:
+        """Say what kind a preset is when the guess is wrong; None goes back to the guess.
+
+        A starter is the app's own file and is not changed: import it first.
+        """
+        if ref.partition(":")[0] == "starter":
+            raise ValueError("a starter's kind cannot be changed; add it to this project or globally first")
+        if kind is not None and kind not in KINDS:
+            raise ValueError(f"a kind is one of {', '.join(KINDS)}")
+        path = self.resolve_workflow(ref, project)
+        marker = _kind_file(path)
+        if kind is None:
+            marker.unlink(missing_ok=True)
+        else:
+            marker.write_text(kind + "\n", encoding="utf-8")
+        # Listed rather than built here, so a bare (pre-scope) ref still comes back with its scope.
+        return next(w for w in self.workflows(project) if w["path"] == str(path))
 
     def compatibility(self, project: Path | None = None) -> dict:
         """Which presets use a node this ComfyUI does not have, by ref.
@@ -182,7 +238,9 @@ class ComfyService:
         """Delete a project or global preset; the bundled starters stay."""
         if ref.partition(":")[0] == "starter":
             raise ValueError("the bundled starters cannot be removed")
-        self.resolve_workflow(ref, project).unlink()
+        path = self.resolve_workflow(ref, project)
+        path.unlink()
+        _kind_file(path).unlink(missing_ok=True)
 
     def import_workflow(
         self, src: Path, scope: str = "global", project: Path | None = None
@@ -217,7 +275,5 @@ class ComfyService:
 
         dest = _dedupe(directory / src.name)
         shutil.copyfile(src, dest)
-        return {
-            "name": dest.name, "path": str(dest), "type": pipeline_type(dest),
-            "scope": scope, "ref": f"{scope}:{dest.name}",
-        }
+        _kind_file(dest).unlink(missing_ok=True)  # a kind left by a preset once of this name
+        return self._entry(dest, scope)

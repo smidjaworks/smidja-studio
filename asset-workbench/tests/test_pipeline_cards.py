@@ -1,7 +1,7 @@
 """What a pipeline card can say before it is chosen: the pictures it needs, and
 whether this ComfyUI has every node it uses."""
 
-from conftest import WORKFLOW, FakeComfyClient, get_json
+from conftest import WORKFLOW, FakeComfyClient, get_json, post_json
 from test_source_images import _img2img
 
 
@@ -44,3 +44,16 @@ def test_when_comfyui_cannot_be_asked_nothing_is_claimed_missing(workbench):
     workbench.fakes.comfy = lambda: Down()
 
     assert get_json(workbench.base, "/generate/compat") == {"live": False, "missing": {}}
+
+
+def test_a_presets_kind_can_be_set_by_hand_and_the_list_says_so(workbench):
+    status, body = post_json(workbench.base, "/generate/workflows/kind",
+                             {"ref": "global:flux.json", "kind": "video"}, method="PUT")
+    assert status == 200
+    assert (body["workflow"]["type"], body["workflow"]["guessed"]) == ("video", "image")
+    by_ref = {w["ref"]: w for w in get_json(workbench.base, "/generate/workflows")["workflows"]}
+    assert by_ref["global:flux.json"]["set_by_hand"] is True
+
+    status, body = post_json(workbench.base, "/generate/workflows/kind",
+                             {"ref": "starter:sdxl-txt2img.json", "kind": "video"}, method="PUT")
+    assert status == 400 and "starter" in body["error"]
