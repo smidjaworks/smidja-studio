@@ -10,6 +10,7 @@ import { useBanner } from "../banner.js";
 import { useKnobs } from "../hooks.js";
 import { StageHead } from "../chrome.js";
 import { Lightbox, Select, Slider, Switch } from "../components.js";
+import { tileInRow } from "../gridnav.js";
 
 const EMPTY_KNOBS = {
   unique: true,
@@ -119,19 +120,30 @@ export function PickStage({ stage, onSaved, marks = null, only = null, Toolbar =
     setFocus(i);
   };
 
+  // A frame the filter hides is not drawn, so the keys step over it.
+  const drawn = (i) => !only || only.includes(i);
   const onGridKey = (event) => {
     if (enlarged) return; // the lightbox has the keys
-    const columns = getComputedStyle(grid.current).gridTemplateColumns.split(" ")
-      .length;
-    const moves = {
-      ArrowLeft: -1,
-      ArrowRight: 1,
-      ArrowUp: -columns,
-      ArrowDown: columns,
-    };
-    if (event.key in moves) {
+    const cells = grid.current.children;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      setFocus((f) => Math.max(0, Math.min(frames.length - 1, f + moves[event.key])));
+      const step = event.key === "ArrowLeft" ? -1 : 1;
+      setFocus((f) => {
+        for (let i = f + step; i >= 0 && i < frames.length; i += step) if (drawn(i)) return i;
+        return f;
+      });
+    } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      // The frame drawn above or below, which is not a column count away once some are hidden.
+      if (!drawn(focus)) {
+        // The filter hid the frame the cursor was on: start from the first one shown.
+        const first = frames.findIndex((_, i) => drawn(i));
+        if (first >= 0) setFocus(first);
+        return;
+      }
+      const from = cells[focus];
+      const to = from && tileInRow(cells, from, event.key === "ArrowUp" ? -1 : 1);
+      if (to) setFocus(Array.prototype.indexOf.call(cells, to));
     } else if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       toggle(focus);

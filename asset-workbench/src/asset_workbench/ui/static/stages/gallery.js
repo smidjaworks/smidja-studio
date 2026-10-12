@@ -18,6 +18,7 @@ import { saveBlob } from "../lib/download.js";
 import { useProgress } from "../state/progress.js";
 import { MediaBadge, isPicture } from "../shared/pipeline_kind.js";
 import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
+import { tileInRow } from "../lib/gridnav.js";
 import * as api from "../lib/api.js";
 
 const KEYS = [
@@ -145,14 +146,21 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         return;
       }
       if (shown.length === 0) return;
-      const columns = grid.current
-        ? Math.max(1, getComputedStyle(grid.current.querySelector(".gallery-grid") || grid.current)
-            .gridTemplateColumns.split(" ").length)
-        : 1;
-      const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[event.key];
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
       if (step !== undefined) {
         event.preventDefault();
         setCursor((at) => (at === null ? 0 : Math.min(shown.length - 1, Math.max(0, at + step))));
+        return;
+      }
+      // Up and down go to the tile drawn above or below, since a group starts its own row.
+      const dir = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+      if (dir !== undefined) {
+        event.preventDefault();
+        const from = cursorAt.current === null || !grid.current ? null
+          : grid.current.querySelector(`[data-at="${cursorAt.current}"]`);
+        if (!from) { setCursor(0); return; }
+        const to = tileInRow(grid.current.querySelectorAll("[data-at]"), from, dir);
+        if (to) setCursor(Number(to.dataset.at));
         return;
       }
       const at = cursorAt.current;
