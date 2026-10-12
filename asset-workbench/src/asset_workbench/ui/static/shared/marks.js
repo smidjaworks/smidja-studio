@@ -225,6 +225,8 @@ export function useMarked(list, setList, mark, showBanner) {
       copy.has(id) ? copy.delete(id) : copy.add(id);
       return copy;
     });
+  // Shift-click: every id between the last one clicked and this one joins the selection.
+  const selectMany = (ids) => setSelected((set) => new Set([...set, ...ids]));
   const bulk = {
     items: chosen,
     count: chosen.length,
@@ -235,7 +237,7 @@ export function useMarked(list, setList, mark, showBanner) {
     onUntag: (tag) => apply(chosen.map((i) => i.id), { remove_tags: [tag] }),
     onClear: () => setSelected(new Set()),
   };
-  return { filter, setFilter, shown, selected, toggleSelected, bulk, apply };
+  return { filter, setFilter, shown, selected, toggleSelected, selectMany, bulk, apply };
 }
 
 // `onBuild`, when given, adds "build sprites" to the bulk bar and is called with

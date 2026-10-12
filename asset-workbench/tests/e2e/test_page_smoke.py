@@ -911,8 +911,8 @@ def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_
     page.get_by_role("button", name="clear", exact=True).first.click()
     expect(tiles).to_have_count(16)
 
-    tiles.nth(0).locator(".thumb").click()
-    tiles.nth(1).locator(".thumb").click()
+    tiles.nth(0).get_by_role("button", name="keep this render").click()
+    tiles.nth(1).get_by_role("button", name="keep this render").click()
     page.get_by_role("button", name=re.compile(r"^kept\s*2$")).click()
     expect(tiles).to_have_count(2)
 
