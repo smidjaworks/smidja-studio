@@ -188,9 +188,8 @@ def put_json(base, path, payload):
     return post_json(base, path, payload, method="PUT")
 
 
-@pytest.fixture
-def workbench(tmp_path, monkeypatch):
-    """A running server with fakes, an open project, and configured settings."""
+def _serve(tmp_path, monkeypatch, open_project: bool):
+    """Start the app with fakes and configured settings; yields what the tests reach for."""
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("ASSET_WORKBENCH_HOME", str(home))
@@ -219,7 +218,7 @@ def workbench(tmp_path, monkeypatch):
     # failing backend for one request.
     fakes = SimpleNamespace(llm=FakeCompleter, comfy=FakeComfyClient)
     server = studio_server(
-        Studio(project),
+        Studio(project) if open_project else None,
         port=0,
         llm_factory=lambda s: fakes.llm(),
         comfy_factory=lambda s: fakes.comfy(),
@@ -245,6 +244,27 @@ def workbench(tmp_path, monkeypatch):
     server.request_stop()
     thread.join(timeout=5)
     server.server_close()
+
+
+@pytest.fixture
+def workbench(tmp_path, monkeypatch):
+    """A running server with fakes, an open project, and configured settings."""
+    yield from _serve(tmp_path, monkeypatch, open_project=True)
+
+
+@pytest.fixture
+def bare_workbench(tmp_path, monkeypatch):
+    """The same, with no project open: the page starts on the landing page.
+
+    ``project`` is an empty folder that is not yet a project, for a test to open.
+    """
+    yield from _serve(tmp_path, monkeypatch, open_project=False)
+
+
+def problems_beyond_no_project(page) -> list[str]:
+    """`page.problems` less the 409 `/state.json` answers with no project open: that is how
+    the page learns it should show the landing page, not something going wrong."""
+    return [p for p in page.problems if not (p.startswith("409 ") and p.endswith("/state.json"))]
 
 
 # ---- the browser, for the e2e tests (tests/e2e/, pytest-playwright) ---------
