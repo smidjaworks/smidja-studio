@@ -120,6 +120,8 @@ export const generate = {
     if (!["prompts", "more", "retry", "queue"].includes(kind)) throw new Error(`cannot resume a ${kind} render`);
     return generate[kind](body, progressId);
   },
+  // Which of these renders do not look like the same character as the rest.
+  likeness: (body, progressId) => postJson("/generate/likeness", body, watching(progressId)),
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/generate/image/${id}`,
   mark: (ids, change) => postJson("/generate/mark", { ids, ...change }),
@@ -132,6 +134,10 @@ export const gallery = {
   // keep=false discards them all, so "discard selected" is one call too.
   keepAll: (ids, keep = true) => postJson("/gallery/keep-all", { ids, keep }),
   save: () => postJson("/gallery/save", {}),
+  // The "by look" groups: read the saved ones, group renders afresh, fold one into another.
+  looks: () => getJson("/gallery/looks"),
+  group: (body, progressId) => postJson("/gallery/looks", body, watching(progressId)),
+  merge: (group, into) => postJson("/gallery/looks/merge", { group, into }),
 };
 
 export const library = {

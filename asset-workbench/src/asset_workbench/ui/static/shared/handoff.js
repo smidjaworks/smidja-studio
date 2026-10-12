@@ -4,13 +4,45 @@
 // renders chosen in the gallery are copied into a frame set (the renders
 // themselves are never touched), and the build page opens on it. This sheet
 // names the set, orders its frames, says what will arrive, and chooses where
-// to land.
+// to land. "Check they match" asks the describe pipeline whether the renders show
+// the same character, and an odd one can be left out before it becomes a frame.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
-import { IconStar, IconX } from "../ui/icons.js";
+import { clock, useJob, useProgress } from "../state/progress.js";
+import { IconCheck, IconStar, IconX } from "../ui/icons.js";
+import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "./describe_pick.js";
 import * as api from "../lib/api.js";
+
+const CHECK_MIN = 3;
+const CHECK_MAX = 32;
+
+// The likeness check of the renders in the sheet: run it, what it found, and its progress.
+function useMatchCheck(ids) {
+  const track = useProgress();
+  const showBanner = useBanner();
+  const pick = useDescribePipelines();
+  const { job, cancel } = useJob("likeness-renders");
+  const [result, setResult] = useState(null); // { checked, odd: [{id, reason}], agree, workflow }
+  const [running, setRunning] = useState(false);
+  const why = pick.none ? "no describe pipeline is set up; add one in settings"
+    : ids.length < CHECK_MIN ? `there must be at least ${CHECK_MIN} images to compare`
+    : ids.length > CHECK_MAX ? `check at most ${CHECK_MAX} images at a time` : "";
+  const run = () => {
+    setRunning(true);
+    track("checking likeness", (id) => api.generate.likeness({ ids, workflow: pick.workflow || null }, id),
+      { stage: "likeness-renders" })
+      .then((data) => { if (!data.cancelled) setResult(data); })
+      .catch((e) => { if (!e.cancelled) showBanner(e, true); })
+      .finally(() => setRunning(false));
+  };
+  const progress = job && job.running
+    ? [job.phase, job.elapsed_ms ? clock(job.elapsed_ms) : ""].filter(Boolean).join(" · ") : "";
+  const oddOf = (id) => (result ? result.odd.find((o) => o.id === id) : null);
+  const checked = (id) => !!result && result.checked.includes(id);
+  return { pick, result, running, why, run, stop: () => cancel(), progress, oddOf, checked };
+}
 
 const ORDERS = [
   { id: "prompt", label: "prompt order", hint: "the order the prompts were written in" },
@@ -60,6 +92,25 @@ function suggestion(taken) {
   for (let n = 2; ; n += 1) if (!taken.has(`frames-${n}`)) return `frames-${n}`;
 }
 
+// One frame's verdict: the same character as the rest, or what differs and a way to leave it out.
+function Verdict({ odd, onLeaveOut }) {
+  if (!odd) return html`<span class="lk-same"><${IconCheck} size=${11} /> same</span>`;
+  return html`<span class="lk-differs-wrap">
+    <span class="lk-differs" title=${odd.reason}>differs</span>
+    <span class="lk-reason" title=${odd.reason}>${odd.reason || "the model did not say why"}</span>
+    <button type="button" class="btn text small" onClick=${onLeaveOut}>leave out</button>
+  </span>`;
+}
+
+function MatchSummary({ result }) {
+  const same = result.checked.length - result.odd.length;
+  return html`<p class="hint lk-summary" role="status">
+    ${result.odd.length
+      ? `${same} of ${result.checked.length} look like the same character`
+      : `all ${result.checked.length} look like the same character`}${
+      result.agree ? ` · they agree on ${result.agree}` : ""} · checked with ${pipelineName(result.workflow)}</p>`;
+}
+
 export function BuildSheet({ images, onClose, onBuilt }) {
   const showBanner = useBanner();
   const [sets, setSets] = useState(null);
@@ -81,11 +132,15 @@ export function BuildSheet({ images, onClose, onBuilt }) {
       .catch((e) => { setSets(new Set()); setName("frames"); showBanner(e, true); });
   }, []);
 
-  const frames = ordered(images, order);
+  // Renders the check found odd and the person chose to leave out of the set.
+  const [out, setOut] = useState(() => new Set());
+  const staying = images.filter((image) => !out.has(image.id));
+  const match = useMatchCheck(staying.map((image) => image.id));
+  const frames = ordered(staying, order);
   const clean = name.trim();
   const taken = sets !== null && sets.has(clean);
   const note = sizeNote(images);
-  const blocked = busy || !clean || (taken && mode === "new");
+  const blocked = busy || !clean || (taken && mode === "new") || frames.length === 0;
 
   const submit = () => {
     setBusy(true);
@@ -99,7 +154,7 @@ export function BuildSheet({ images, onClose, onBuilt }) {
   return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
     <div class="dialog wide" role="dialog" aria-label="build sprites">
       <div class="dialog-header">
-        <span>build sprites from ${images.length} image${images.length === 1 ? "" : "s"}</span>
+        <span>build sprites from ${frames.length} image${frames.length === 1 ? "" : "s"}</span>
         <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
       </div>
       <div class="dialog-body handoff">
@@ -118,6 +173,20 @@ export function BuildSheet({ images, onClose, onBuilt }) {
             </div>
           </div>
 
+          <div class="handoff-field lk-check" role="region" aria-label="do they match">
+            <span class="cap">do they match</span>
+            <div class="handoff-choices">
+              <button type="button" class="btn tonal small" disabled=${match.running || !!match.why} title=${match.why}
+                onClick=${match.run}>${match.result ? "check again" : "check they match"}</button>
+              <${DescribePipelineSelect} pick=${match.pick} disabled=${match.running} />
+              ${match.running && html`<span class="hint">${match.progress || "describing the images…"}</span>
+                <button type="button" class="btn text small" onClick=${match.stop}>stop</button>`}
+              ${!match.running && !match.result && html`<span class="hint">${match.why ||
+                "the describe pipeline reads each image and says whether they show the same character"}</span>`}
+            </div>
+            ${match.result && !match.running && html`<${MatchSummary} result=${match.result} />`}
+          </div>
+
           <div class="handoff-field"><span class="cap">arrives as frames</span>
             <ol class="handoff-frames">
               ${frames.map((image, i) => html`<li key=${image.id}>
@@ -128,8 +197,12 @@ export function BuildSheet({ images, onClose, onBuilt }) {
                 </div>
                 <span class="mono hint">seed ${image.seed}</span>
                 ${image.starred ? html`<${IconStar} size=${12} filled=${true} />` : html`<span class="handoff-nostar"></span>`}
+                ${match.checked(image.id) && html`<${Verdict} odd=${match.oddOf(image.id)}
+                  onLeaveOut=${() => setOut((now) => new Set([...now, image.id]))} />`}
               </li>`)}
             </ol>
+            ${out.size > 0 && html`<span class="hint lk-out">${out.size} left out ·
+              <button type="button" class="btn text small" onClick=${() => setOut(new Set())}>put back</button></span>`}
           </div>
 
           ${note && html`<div class="handoff-note"><b>note</b> ${note}</div>`}

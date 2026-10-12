@@ -374,6 +374,12 @@ holds are skipped) or replace it (the old set stays until the new one is
 complete). The set is a copy in `<project>/frames/<name>/` (`frame_000.png`, ...
 plus `frameset.json`, which records each frame's render id, seed, prompt, size
 and marks); the renders themselves are never touched.
+**Check they match** asks the describe pipeline about each render (3 to 32 at a time)
+and the writer's model whether they show the same character, the way pick's likeness
+check does for frames (`POST /generate/likeness`). Each frame gets **same** or
+**differs** with what differs; **leave out** drops a render from the set before it is
+built, and **put back** returns them. Descriptions are cached per render and pipeline, so
+a render checked again (or grouped by look in the gallery) is not described twice.
 
 **Import frames.** The build half works on its own. A frame set can also come from
 **a folder of images** (copied in natural order, `frame_2` before `frame_10`) or
