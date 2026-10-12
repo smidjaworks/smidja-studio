@@ -1,0 +1,269 @@
+# Reusable UI components
+
+When to reach for a shared component, what contract a general one keeps, and how to
+add or change one. [`preact-conventions.md`](preact-conventions.md) says how a module is
+written and [`preact-structure.md`](preact-structure.md) where it lives; this says how
+the pieces many pages share are used and built. The catalogue of every class and its
+look is [`../design/components.md`](../design/components.md).
+
+The rules are drawn from asset-workbench's `src/asset_workbench/ui/static/`, which has
+the most shared widgets. sprite-workbench follows the same contract with fewer of them
+(it keeps native `<select>`s, see [Where the browser tools differ](#where-the-browser-tools-differ)).
+
+## Two kinds of shared component
+
+| kind        | lives in  | knows about                      | examples                                                      |
+| ----------- | --------- | -------------------------------- | ------------------------------------------------------------- |
+| **general** | `ui/`     | nothing but values and callbacks | `SelectBox`, `ComboBox`, `NumberField`, `Switch`, icons       |
+| **shared**  | `shared/` | renders, prompts, images, jobs   | `Lightbox`, `ScopeBar`, `Marks`, `RenderJob`, `PicturePicker` |
+
+A general component could be dropped into any page of any tool unchanged. It takes
+values and callbacks, imports nothing from `lib/api.js`, `state/` or `shared/`, and
+never names a render, a prompt or a project in its markup. `tests/test_ui_layers.py`
+fails when a `ui/` module imports upward.
+
+A shared component is domain-aware and used by two or more stages or panels. It is
+built from general components, never beside them: the gallery's run picker is a
+`SelectBox` with run options, not a list of its own.
+
+## Use what exists
+
+Before writing markup for a control, take it from this table. A hand-rolled
+version of something listed here is a bug, however small: it misses the keyboard,
+the theme, the clipping fix and the tests the shared one already has.
+
+| the page needs                                 | use                                        | not                                     |
+| ---------------------------------------------- | ------------------------------------------ | --------------------------------------- |
+| one value from a list                          | `Select` (with its label) / `SelectBox`    | `<select>`, a button with a popover     |
+| one value from a long list (runs, sets, files) | `SelectBox` (searches by itself past 8)    | a scrolling `<div>` of buttons          |
+| a list choice dressed as a filter chip         | `SelectBox variant="chip"`                 | a `.fchip` that opens a popover         |
+| free text with suggestions                     | `Combo` / `ComboBox`                       | `<input list>` with a `<datalist>`      |
+| a number                                       | `NumberField` (`stepper=${false}` for ids) | `<input type="number">`                 |
+| a short line of text                           | `TextField`                                | a bare `<input>` styled in place        |
+| on / off                                       | `Switch`                                   | `<input type="checkbox">`               |
+| two to four views of the same thing            | a `.fseg` group (see below)                | tabs, radio inputs                      |
+| a filter that is on or off                     | a `.fchip` button with `aria-pressed`      | a checkbox                              |
+| an icon                                        | an export of `ui/icons.js`                 | an inline `<svg>`, an icon font         |
+| telling the user anything                      | `useBanner()`                              | `alert()`, a stage-local message line   |
+| a request that takes a while                   | `useProgress()` / `useJob(stage)`          | a stage-local spinner and poll loop     |
+| an image looked at large                       | `Lightbox` / `RenderLightbox`              | a second viewer                         |
+| a prompt's images rendered from its row        | `useRowRender` with `RowRender`            | a render button wired to `api.generate` |
+| star, tags, a filter bar and bulk marks        | `Marks` with `useMarked`                   | a page's own selection and tag code     |
+
+Patterns without a component yet are written the same way everywhere. Copy an
+existing one rather than inventing a variant:
+
+- **Segmented choice**: `<div class="fseg" role="group" aria-label="…">` holding
+  `<button type="button">`s, each with `class="on"` and `aria-pressed` on the chosen
+  one (`stages/gallery.js`, the layout switch).
+- **Filter chip**: `<button type="button" class="fchip on" aria-pressed>`, with its
+  count in a `<span class="mono">` when it filters a list (`shared/gallery_scope.js`).
+- **Dialog**: `.dialog-scrim` (a click on the scrim itself closes it) holding
+  `.dialog[role=dialog][aria-label]` with `.dialog-header` (title and a close
+  `.icon-btn`), `.dialog-body`, and `.dialog-footer` (`.btn.tonal` cancel, one
+  `.btn.filled`) (`shared/exportdialog.js`). Escape closes it, see
+  [Escape and layers](#escape-and-layers).
+
+## The contract a general component keeps
+
+### Props
+
+- **One props object, destructured in the signature**, like every component.
+- **Drop-in for the element it replaces.** A control calls `onChange` (a choice) or
+  `onInput` (typing) with `{ currentTarget: { value }, target: { value } }`, so a
+  stage reads `e.currentTarget.value` whether it is native or not, and switching
+  between them changes one line. Values are strings, as a DOM element's are. The
+  caller converts: `Number(e.currentTarget.value)`.
+- **`label` is the accessible name.** It becomes the control's `aria-label`, and it
+  is the name tests find it by. Every instance has one, even when a caption beside
+  it says the same.
+- **A bare control and a captioned one.** A control used both inline in a knob row
+  and inside a form that lays out its own labels comes as a pair: `SelectBox`
+  (bare) and `Select` (a `.knob` with its `.knob-label`), likewise `ComboBox` and
+  `Combo`. The captioned one only wraps the bare one, and passes every prop through.
+- **Optional props never change what the old call sites see.** `searchable`,
+  `variant`, `placeholder`, `className`, `disabled` all default to how the control
+  behaved before they existed.
+- **Variants are a prop, not a new component.** One look that differs (the chip
+  trigger) is `variant="chip"`. A second component is warranted only when the
+  behaviour differs (`ComboBox` accepts a value off the list, `SelectBox` does not).
+
+### Options
+
+A list control takes `options` in any of three spellings, normalised once inside:
+
+```js
+["qwen", "h3"]                                   // value is the label
+[["all", "all projects"], ["p1", "p1"]]          // [value, label, description]
+[{ value: "", label: "any run", detail: "40 images", search: "2026-10-12" }]
+```
+
+`desc` is a short mono note on the right; `detail` is a second line under the label;
+`search` is extra words the search field matches that are not shown. Callers build
+option arrays in render: they are cheap, and the component keeps no copy of them.
+
+### Look
+
+- **Tokens only.** Colours, radii and shadows come from the custom properties in
+  `style.css`, so both themes work without a second rule. A raw hex in a component's
+  CSS is a bug.
+- **A component owns its class prefix** (`.dd-*` for the dropdowns, `.num-*` for the
+  number field). Callers never restyle those globally.
+- **A caller sizes it through `className` or its own wrapper**, scoped to that place:
+  `.setbar-select .dd-box { height: 30px; }`, `.lib-pick .dd { min-width: 10em; }`.
+- CSS sits in `style.css` under the section banner of the module it belongs to.
+
+### Keyboard and focus
+
+Every control works without a pointer, the way its native counterpart does:
+
+| key                          | a list control                                                          |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| ↓ / ↑                        | open the list; then move the highlight, wrapping at the ends            |
+| Home / End                   | first / last row (when the list has no search field)                    |
+| Enter (Space without search) | pick the highlighted row and close                                      |
+| Escape                       | close, keep the value, focus back on the trigger                        |
+| Tab, or a click elsewhere    | close, keep the value                                                   |
+| a letter, list closed        | jump to the next row starting with it, or open the search with it typed |
+
+- The pointer and the keyboard share one highlight (`.dd-hi`), and the highlighted
+  row is scrolled into view.
+- Rows are picked on `mousedown` with `preventDefault()`, so focus does not leave
+  the control before the pick lands.
+- The list closes on `focusout` from the whole control (checked against
+  `relatedTarget`), not on the trigger's `blur`, because focus moves into the search
+  field and the list's scrollbar.
+
+### Popovers and placement
+
+A list, menu or tooltip that floats over the page:
+
+- is `position: fixed` and placed from its trigger's `getBoundingClientRect()`
+  (`useAnchoredList` in `ui/components.js`), so a parent with `overflow: auto`, like
+  a dialog body, cannot clip it;
+- opens under the trigger, or over it when there is more room above, and is capped
+  to the room on that side (at most 320px) so it scrolls rather than leaving the
+  window;
+- is kept 8px inside the window's edges, horizontally as well;
+- is placed again on `resize` and on any `scroll` (capture phase), so it follows a
+  dialog that scrolls under it;
+- is measured in `useLayoutEffect` and drawn transparent until placed, so it never
+  flashes in the wrong spot, and tests never find it there;
+- sits at `z-index: 1300`, above dialogs and the lightbox.
+
+`position: absolute` under the trigger is not enough anywhere a scrolling container
+might hold the control. The next popover reuses `useAnchoredList` rather than
+repeating its arithmetic.
+
+### Roles
+
+Tests find controls by role and name, so the roles are part of the API:
+
+| control            | roles                                                                                                           |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `SelectBox`        | trigger `button[role=combobox]` with `aria-expanded`, `aria-controls`; `listbox`, `option` with `aria-selected` |
+| `ComboBox`         | the `input[role=combobox]`; the same list                                                                       |
+| its search field   | a text input labelled `search {label}`                                                                          |
+| a toggle button    | `aria-pressed`                                                                                                  |
+| a dialog           | `role=dialog` with an `aria-label`                                                                              |
+| a group of toggles | `role=group` with an `aria-label`                                                                               |
+
+## Escape and layers
+
+Several things close on Escape and can be open at once: a dropdown inside the refine
+panel, over the gallery, with the lightbox opened from the panel. One press closes
+one layer, the innermost.
+
+- **A control's own popover** handles Escape on its element, calls
+  `stopPropagation()` and `preventDefault()`, and the layers under it never see the
+  key.
+- **A dialog** listens on `window` in a `useEffect` and removes the listener on
+  unmount. When something can open over it that also listens on `window` (the
+  lightbox), the dialog checks for it before closing:
+  `if (event.key === "Escape" && !document.querySelector(".lbx-scrim")) onClose();`
+  (`stages/refine_panel.js`, `stages/describe_dialog.js`).
+- **A dialog busy with a job** does not close on Escape (`!running`); its stop button
+  says how to end it.
+
+The `.lbx-scrim` check is a known stopgap. When a third overlay needs it, replace it
+with a shared layer stack (see [What is not a component yet](#what-is-not-a-component-yet)).
+
+## Names
+
+- **An export is named for what it is.** A second meaning gets its own name. Today
+  `shared/marks.js` exports `SelectBox` for a tile's selection tick, which collides
+  with the dropdown; a module needing both imports the dropdown as
+  `import { SelectBox as Dropdown } from "../ui/components.js"` with a comment saying
+  why (`panels/library.js`). New exports must not add collisions like it; renaming
+  the tick (to `PickTick`) is welcome in a change that touches it.
+- Hooks a component needs and nothing else uses stay private in its module
+  (`useAnchoredList`, `useScrollToHighlight`). They are exported when a second
+  component outside the module needs them.
+
+## Adding a general component
+
+Add one when a **second** page needs the same control, not before (the rule
+`ui/components.js` opens with). The first page keeps its own until then; when the
+second arrives, the change that adds the component moves the first page onto it.
+
+1. **Check it is general**: describable without the words render, prompt, image,
+   project or job. If not, it is a shared component and goes in `shared/`.
+2. **Put it in `ui/components.js`**, or in its own `ui/<name>.js` once it is a
+   concern of its own. `components.js` is already past the 300 lines
+   `preact-structure.md` asks for, so a large newcomer gets its own file.
+3. **Keep the contract above**: the props shape, the change event, `label`, tokens
+   only, the keyboard, the roles, fixed popovers.
+4. **Convert every hand-rolled copy in the same change.** Search for the native
+   element or the class pattern it replaces (`grep -rn "<select"`), and leave none
+   behind unless the reason is written next to it.
+5. **Catalogue it** in `design/components.md`: class, props, states, where it is used.
+6. **Test it** (below).
+
+## Changing a general component
+
+It is used everywhere, so a change ripples further than it looks.
+
+- New behaviour comes in behind an optional prop or a threshold (the search field
+  appears past 8 options), so call sites that did not ask for it look the same.
+- Never change the change-event shape, a role or `label`'s meaning. Those are what
+  stages and tests depend on.
+- Run the **whole** e2e suite, not the stage you had in mind.
+- Update the row in `design/components.md` in the same commit.
+
+## Tests
+
+- **The hard cases for the general controls live in `tests/e2e/test_controls.py`**:
+  a long list that must stay in the window and scroll, a list inside a scrolling
+  dialog, Escape and outside clicks. A new general control adds its cases there.
+- **Pages test through roles and names**:
+  `page.get_by_role("combobox", name="run").click()`, then
+  `page.get_by_role("option", name="5×").click()`. Never select by `.dd-*` class
+  except to measure the list's box, and never `select_option`, since the control is
+  not a `<select>`.
+- A page test ends with `assert page.problems == []` (or
+  `problems_beyond_no_project(page)` from `tests/conftest.py` before a project is
+  open), so a console error the control raised fails the test that caused it.
+- A layout claim ("the list is not clipped") is checked with `elementFromPoint` at
+  the element's middle, not with `to_be_visible`, which passes for a clipped element.
+
+## Where the browser tools differ
+
+sprite-workbench's `components.js` is smaller: its knob row keeps the native
+`<select>` and number input. Its pages are embedded in asset-workbench's build half,
+so a prop a sprite-workbench page grows for asset-workbench (`marks`, `only`,
+`Toolbar` on pick) follows the same rule as an optional prop here: the page looks the
+same when it is not passed. Moving sprite-workbench onto the themed controls means
+copying them into its own `ui/`, since the tools share no package and only
+workbench-core's server scaffolding is common.
+
+## What is not a component yet
+
+Patterns written by hand in several places, to extract the next time a change touches
+two of them. Each extraction converts every copy, as in [Adding a general component](#adding-a-general-component).
+
+| pattern                | copies today                                         | what the component would own                                     |
+| ---------------------- | ---------------------------------------------------- | ---------------------------------------------------------------- |
+| a dialog               | about a dozen (`.dialog-scrim` users)                | scrim click, Escape, focus on open and back on close, the layers |
+| a segmented choice     | `.fseg` in about seven modules                       | the buttons, `on` / `aria-pressed`, arrow keys within the group  |
+| a native checkbox      | `stages/describe_dialog.js`, `stages/own_prompts.js` | should be `Switch`, or a `Check` like sprite-workbench's own     |
+| Escape across overlays | the `.lbx-scrim` check in two dialogs                | a stack: the top layer takes Escape, the rest wait               |

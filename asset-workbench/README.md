@@ -511,6 +511,8 @@ the build hand-off, used by more than one stage), `stages/` (one per step; `stag
 holds the build pages' shell) and `panels/` (activity, library, settings), under `app.js`.
 [`spec/preact-structure.md`](../spec/preact-structure.md) explains the layout and where a
 new file goes; `tests/test_ui_layers.py` fails on an import that points the wrong way.
+[`spec/ui-components.md`](../spec/ui-components.md) says which shared component a control
+should be, and the contract a reusable one keeps (props, keyboard, roles, placement).
 
 ## Tests
 

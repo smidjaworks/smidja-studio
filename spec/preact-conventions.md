@@ -8,7 +8,9 @@ extend this file rather than diverging from it.
 
 The design language the pages wear — tokens, components, classes — lives in
 [`../design/`](../design/README.md). This file is about the JavaScript: how a
-page is wired, where state lives, and how it talks to the server.
+page is wired, where state lives, and how it talks to the server. Which shared
+component to use for a control, and the contract a reusable one keeps, is
+[`ui-components.md`](ui-components.md).
 
 ## The stack, and the no-build rule
 

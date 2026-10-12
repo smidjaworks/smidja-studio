@@ -26,7 +26,9 @@ asset-workbench  -> serves prompt-forge and comfy-batch the same way
 ```
 
 design/ is the design system the two browser tools share. spec/ holds the
-conventions CONTRIBUTING.md delegates to.
+conventions CONTRIBUTING.md delegates to; spec/ui-components.md says which
+shared component a page's control must be, so never hand-roll a dropdown,
+number field or switch.
 
 `README.md` is the tour. `CONTRIBUTING.md` is the spec for how a tool is built
 and is the authority when this file is vaguer. Read the tool's own README before

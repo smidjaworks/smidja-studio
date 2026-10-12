@@ -61,7 +61,8 @@ first one has, it moves down to `shared/`.
 1. Does it know about renders, prompts, projects or jobs? **No** → `ui/` if it draws
    something, `lib/` if it doesn't.
 2. Is it app-wide state with a provider? → `state/`.
-3. Do two or more stages use it? → `shared/`.
+3. Do two or more stages use it? → `shared/`. Before writing a control at all, check
+   [`ui-components.md`](ui-components.md) for the one that already exists.
 4. Otherwise it belongs to the one stage or panel that uses it. Keep it beside that
    stage; when a stage passes about 300 lines or three parts, make it a folder
    (`stages/generate/index.js` plus its parts) and let the folder's `index.js` be
