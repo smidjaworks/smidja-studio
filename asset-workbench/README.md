@@ -438,6 +438,13 @@ The **replace without asking** switch in the set bar skips the question.
 Saving a sheet or an animation records it in the library, and every build save
 lands in the activity rail (blue rows, with a **build** filter).
 
+**Pixel snap** on pack: a render asked for pixel art is painted in soft blocks of
+several screen pixels. **snap to the art's grid** finds the block size (or takes the
+one typed in **pixel size**), takes one colour per block and packs the frames at their
+true size; **colours** shares one palette between them, shown as swatches, and **keep
+size** scales the clean pixels back up. The first frame is shown before and after, and
+the small sheet is drawn larger with its pixels square (`pack-sprites --pixel-snap`).
+
 **Engine exports** on pack: ticking Godot, Aseprite or Unity under **also write, for**
 writes that engine's file beside the sheet (`<set>.tres`, `<set>.aseprite.json`,
 `<set>.png.meta`; see sprite-packer's README), as one animation whose name, fps and

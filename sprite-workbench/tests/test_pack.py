@@ -141,3 +141,69 @@ def test_bad_export_knobs_are_refused(sprites):
     with pytest.raises(ValueError, match="fps must be above 0"):
         pack_settings({"exports": ["godot"], "fps": 0})
     assert pack_settings({"fps": ""}).fps == 12.0
+
+
+def painted(folder, count=2, block=8):
+    """Pixel art the way an image model paints it: 8x8 blocks, soft at the edges."""
+    from PIL import ImageFilter
+
+    folder.mkdir()
+    for n in range(count):
+        art = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+        for y in range(4, 20):
+            for x in range(5, 19):
+                art.putpixel((x, y), [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)][(x * 7 + y * 3 + n) % 3])
+        big = art.resize((24 * block, 24 * block), Image.NEAREST)
+        big.filter(ImageFilter.GaussianBlur(0.8)).save(folder / f"walk_{n}.png")
+    return folder
+
+
+def test_pixel_snap_lays_out_the_frames_at_their_true_size(tmp_path):
+    stage = PackStage(painted(tmp_path / "painted"))
+    plain = stage.layout({})
+    snapped = stage.layout({"pixel_snap": True, "colors": 3})
+
+    assert plain["frames"][0]["w"] == 192
+    assert snapped["frames"][0]["w"] <= 24
+    assert snapped["pixel_snap"]["size"] == 8 and snapped["pixel_snap"]["detected"] is True
+    assert len(snapped["pixel_snap"]["palette"]) <= 3
+    assert "pixel_snap" not in plain
+    # Colours without snapping on are not applied: the switch governs the section.
+    assert "pixel_snap" not in stage.layout({"colors": 3})
+
+
+def test_the_snap_preview_shows_one_frame_before_and_after(tmp_path):
+    stage = PackStage(painted(tmp_path / "painted"))
+    with Image.open(BytesIO(stage.snap_preview({"pixel_snap": True, "pixel_size": 8}, 1, height=96))) as pair:
+        # Both halves 96 tall and square, with an 8 px gap between them.
+        assert pair.size == (96 + 8 + 96, 96)
+
+
+def test_a_snapped_save_writes_the_small_sheet(tmp_path):
+    stage = PackStage(painted(tmp_path / "painted"))
+    output = tmp_path / "sheet.png"
+    atlas = stage.save({"pixel_snap": True, "keep_size": True, "trim": True, "mode": "packed"}, output)
+    assert atlas["pixel_snap"]["keep_size"] is True
+    with Image.open(output) as sheet:
+        assert sheet.width < 2 * 192  # trimmed on the clean pixels
+
+
+def test_bad_pixel_snap_knobs_are_refused():
+    with pytest.raises(ValueError, match="pixel size must be >= 1"):
+        pack_settings({"pixel_snap": True, "pixel_size": 0})
+    with pytest.raises(ValueError, match="colors must be 256 or fewer"):
+        pack_settings({"pixel_snap": True, "colors": 999})
+    assert pack_settings({"pixel_snap": True, "pixel_size": ""}).pixel_size == "auto"
+    assert pack_settings({"pixel_size": 8}).pixel_size is None  # off unless switched on
+
+
+def test_only_the_latest_snapped_sets_are_kept_in_memory(tmp_path):
+    from sprite_workbench.pack import SNAPPED_KEPT
+
+    stage = PackStage(painted(tmp_path / "painted"))
+    for colors in (2, 3, 4, 5):
+        stage.layout({"pixel_snap": True, "pixel_size": 8, "colors": colors})
+    snapped = [key for key, info in stage._snapped.items() if info is not None]
+    assert len(snapped) == SNAPPED_KEPT
+    assert snapped[-1] == (False, 8, 5, False)
+    assert (False, None, None, False) in stage._sources  # the plain frames stay

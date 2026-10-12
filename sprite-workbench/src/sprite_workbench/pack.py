@@ -24,6 +24,7 @@ from sprite_packer import (
     find_images,
     load,
     pack,
+    snap_sources,
     write_sheet,
 )
 from sprite_packer.layout import DEFAULT_MAX_WIDTH
@@ -31,6 +32,10 @@ from sprite_packer.layout import DEFAULT_MAX_WIDTH
 # The preview is a picture to look at, not pixels to ship, so it never needs
 # to be wider than a screen comfortably shows.
 PREVIEW_MAX_WIDTH = 1280
+
+# Snapped source sets kept at once. Every pixel size or colour count typed makes a new
+# one; the layout and the before/after preview want the latest two, nothing older.
+SNAPPED_KEPT = 2
 
 MODES = ("grid", "packed")
 
@@ -112,6 +117,14 @@ class PackSettings:
     animation: str | None = None
     fps: float = 12.0
     loop: bool = True
+    # Pixel snap (sprite_packer.pixelsnap): None leaves the frames as they are.
+    pixel_size: int | str | None = None
+    colors: int | None = None
+    keep_size: bool = False
+
+    @property
+    def snap_key(self) -> tuple:
+        return (self.pixel_size, self.colors, self.keep_size)
 
 
 def _exports(knobs: dict) -> tuple[str, ...]:
@@ -133,6 +146,24 @@ def _fps(knobs: dict) -> float:
     if not value > 0:
         raise ValueError("fps must be above 0")
     return float(value)
+
+
+def _pixel_size(knobs: dict) -> int | str | None:
+    if not knobs.get("pixel_snap"):
+        return None
+    value = knobs.get("pixel_size", "auto")
+    if value in (None, "", "auto"):
+        return "auto"
+    return _whole(value, "pixel size", minimum=1)
+
+
+def _colors(knobs: dict) -> int | None:
+    if knobs.get("colors") in (None, ""):
+        return None
+    number = _whole(knobs["colors"], "colors", minimum=1)
+    if number > 256:
+        raise ValueError("colors must be 256 or fewer")
+    return number
 
 
 def pack_settings(knobs: dict) -> PackSettings:
@@ -162,6 +193,9 @@ def pack_settings(knobs: dict) -> PackSettings:
         animation=str(knobs.get("animation") or "").strip() or None,
         fps=_fps(knobs),
         loop=knobs.get("loop", True) is not False,
+        pixel_size=_pixel_size(knobs),
+        colors=_colors(knobs) if knobs.get("pixel_snap") else None,
+        keep_size=bool(knobs.get("keep_size")) and bool(knobs.get("pixel_snap")),
     )
 
 
@@ -181,38 +215,63 @@ class PackStage:
         self.sort = sort
         self.force = force
         self.paths = find_images(folder, recursive=recursive, sort=sort)
-        self._sources: dict[bool, list[Source]] = {}
+        self._sources: dict[tuple, list[Source]] = {}
+        self._snapped: dict[tuple, dict | None] = {}
 
     @property
     def count(self) -> int:
         """How many images the stage will pack."""
         return len(self.paths)
 
-    def sources(self, *, trim: bool) -> list[Source]:
-        """Every image loaded once, cached per trim setting."""
-        cached = self._sources.get(trim)
+    def sources(self, *, trim: bool, snap: tuple = (None, None, False)) -> list[Source]:
+        """Every image loaded once, cached per trim and pixel-snap setting."""
+        key = (trim, *snap)
+        cached = self._sources.get(key)
         if cached is None:
-            cached = [load(path, trim=trim) for path in self.paths]
-            self._sources[trim] = cached
+            pixel_size, colors, keep_size = snap
+            if pixel_size is None and not colors:
+                cached, info = [load(path, trim=trim) for path in self.paths], None
+            else:
+                # Snapped from the untrimmed frames; trimming comes after, on the new pixels.
+                plain = self.sources(trim=False)
+                cached, info = snap_sources(
+                    plain, pixel_size=pixel_size, colors=colors, keep_size=keep_size, trim=trim
+                )
+            self._sources[key] = cached
+            self._snapped[key] = info
+            if info is not None:
+                self._forget_old_snaps(key)
         return cached
+
+    def _forget_old_snaps(self, newest: tuple) -> None:
+        snapped = [k for k in self._sources if self._snapped.get(k) is not None and k != newest]
+        for key in snapped[: max(0, len(snapped) - (SNAPPED_KEPT - 1))]:
+            del self._sources[key]
+            del self._snapped[key]
+
+    def _settled(self, knobs: dict) -> tuple[PackSettings, list[Source], dict | None]:
+        settings = pack_settings(knobs)
+        sources = self.sources(trim=settings.trim, snap=settings.snap_key)
+        return settings, sources, self._snapped.get((settings.trim, *settings.snap_key))
 
     def layout(self, knobs: dict) -> dict:
         """The atlas as the page sees it: the shape, and every frame's box."""
-        settings = pack_settings(knobs)
-        sources = self.sources(trim=settings.trim)
+        settings, sources, snapped = self._settled(knobs)
         placed = pack(sources, **settings.layout)
-        return build_atlas(
+        atlas = build_atlas(
             sources,
             placed,
             sheet_file=self.folder.name + ".png",
             input_dir=self.folder,
             settings={"knobs": knobs},
         )
+        if snapped is not None:
+            atlas["pixel_snap"] = snapped
+        return atlas
 
     def preview(self, knobs: dict) -> bytes:
         """The composed sheet as PNG, downscaled to fit the page."""
-        settings = pack_settings(knobs)
-        sources = self.sources(trim=settings.trim)
+        settings, sources, _ = self._settled(knobs)
         placed = pack(sources, **settings.layout)
         sheet = compose(sources, placed, background=settings.background)
         if sheet.width > PREVIEW_MAX_WIDTH:
@@ -221,6 +280,30 @@ class PackStage:
         buffer = BytesIO()
         # PNG keeps transparency, so the page shows the sheet as it will be.
         sheet.save(buffer, "PNG")
+        return buffer.getvalue()
+
+    def snap_preview(self, knobs: dict, index: int = 0, *, height: int = 256) -> bytes:
+        """One frame before and after pixel snap, side by side, as PNG.
+
+        Both halves are drawn ``height`` tall, the snapped one with nearest
+        neighbour so its new pixels show as the squares they are.
+        """
+        settings = pack_settings(knobs)
+        if not self.paths:
+            raise ValueError("there are no frames to preview")
+        index = max(0, min(int(index), len(self.paths) - 1))
+        before = self.sources(trim=False)[index].image
+        after = self.sources(trim=False, snap=settings.snap_key)[index].image
+        scale_b = height / max(1, before.height)
+        scale_a = height / max(1, after.height)
+        left = before.resize((max(1, round(before.width * scale_b)), height), Image.BILINEAR)
+        right = after.resize((max(1, round(after.width * scale_a)), height), Image.NEAREST)
+        gap = 8
+        pair = Image.new("RGBA", (left.width + gap + right.width, height), (0, 0, 0, 0))
+        pair.alpha_composite(left, (0, 0))
+        pair.alpha_composite(right, (left.width + gap, 0))
+        buffer = BytesIO()
+        pair.save(buffer, "PNG")
         return buffer.getvalue()
 
     def save(
@@ -247,5 +330,8 @@ class PackStage:
             animation=settings.animation,
             fps=settings.fps,
             loop=settings.loop,
+            pixel_size=settings.pixel_size,
+            colors=settings.colors,
+            keep_size=settings.keep_size,
             **settings.layout,
         )

@@ -377,6 +377,11 @@ main {
 /* Pack's engine exports: a label over a row of switches, one per engine. */
 .card-label.sub { margin-top: 4px; }
 .fields.exports { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+/* Pixel snap: what was found, the shared palette, and the frames drawn as squares. */
+.snap-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
+.swatches { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.swatch { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--border-strong); }
+.checker.pixelated img, .snap-pair img { image-rendering: pixelated; }
 
 /* The shared "small tag" typographic language for short, fixed-vocabulary
    labels rather than sentences -- the gallery's classification chip

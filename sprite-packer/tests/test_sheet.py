@@ -365,3 +365,69 @@ def test_the_hint_fires_on_a_grid_of_mismatched_frames(tmp_path):
 
     assert "--layout packed" in wasteful.stderr
     assert "note:" not in tidy.stderr
+
+
+# --- pixel snap -----------------------------------------------------------------
+
+
+def _painted_frames(folder, count=3, block=8):
+    """Pixel art as an image model paints it: blocks of `block`, soft at the edges."""
+    from PIL import ImageFilter
+
+    folder.mkdir()
+    for n in range(count):
+        art = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+        for y in range(4, 20):
+            for x in range(5, 19):
+                art.putpixel((x, y), [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)][(x * 7 + y * 3 + n) % 3])
+        big = art.resize((24 * block, 24 * block), Image.Resampling.NEAREST)
+        big.filter(ImageFilter.GaussianBlur(0.8)).save(folder / f"walk_{n}.png")
+    return folder
+
+
+def test_pixel_snap_packs_the_frames_at_their_true_size(tmp_path):
+    frames = _painted_frames(tmp_path / "painted")
+    atlas = write_sheet(frames, tmp_path / "s.png", pixel_size="auto", colors=3)
+
+    assert atlas["pixel_snap"]["size"] == 8
+    assert atlas["pixel_snap"]["from"] == [192, 192]
+    assert atlas["frames"][0]["source"]["w"] <= 24
+    assert len(atlas["pixel_snap"]["palette"]) <= 3
+    assert json.loads((tmp_path / "s.json").read_text(encoding="utf-8"))["pixel_snap"] == atlas["pixel_snap"]
+
+
+def test_pixel_snap_then_trim_crops_on_the_new_pixels(tmp_path):
+    frames = _painted_frames(tmp_path / "painted")
+    atlas = write_sheet(frames, tmp_path / "s.png", pixel_size=8, trim=True, mode="packed")
+    frame = atlas["frames"][0]
+    assert frame["source"]["w"] <= 24 and frame["w"] <= 15
+    assert atlas["pixel_snap"]["detected"] is False
+
+
+def test_without_pixel_snap_the_atlas_has_no_such_key(frames, tmp_path):
+    assert "pixel_snap" not in write_sheet(frames, tmp_path / "s.png")
+
+
+def test_cli_pixel_snap_says_what_it_did(tmp_path):
+    frames = _painted_frames(tmp_path / "painted")
+    result = run_cli(frames, "-o", tmp_path / "s.png", "--pixel-snap", "--colors", "4")
+    assert result.returncode == 0, result.stderr
+    assert "pixel snap: 8px blocks (found), 192x192 frames now" in result.stderr
+    assert "colours shared" in result.stderr
+
+
+def test_cli_pixel_snap_notes_a_grid_it_could_not_find(frames, tmp_path):
+    result = run_cli(frames, "-o", tmp_path / "s.png", "--pixel-snap")
+    assert result.returncode == 0
+    assert "no pixel grid found" in result.stderr
+    assert "--pixel-snap 8" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [["--pixel-snap", "zero"], ["--pixel-snap", "0"], ["--colors", "0"], ["--colors", "300"], ["--keep-size"]],
+)
+def test_cli_rejects_bad_pixel_snap_values(frames, tmp_path, bad):
+    result = run_cli(frames, "-o", tmp_path / "s.png", *bad)
+    assert result.returncode == 2
+    assert "error" in result.stderr

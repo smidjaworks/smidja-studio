@@ -1427,11 +1427,16 @@ name = "sprite-packer"
 version = "0.1.0"
 source = { editable = "../sprite-packer" }
 dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pillow" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pillow", specifier = ">=11.0.0" }]
+requires-dist = [
+    { name = "numpy", specifier = ">=2.1.0" },
+    { name = "pillow", specifier = ">=11.0.0" },
+]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]

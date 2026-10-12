@@ -102,6 +102,25 @@ Frames are laid out in **natural** order by default: `frame_2` comes before
 that plain order, `--sort mtime` uses modification time, and `--sort none`
 takes the directory as it comes.
 
+## Pixel snap
+
+An image model asked for pixel art paints blocks of about N x N screen pixels,
+soft at the edges, with a few more colours than the art has. `--pixel-snap`
+puts it back on its own grid: it finds N from where colour changes (edges in
+pixel art fall on block boundaries, so their spacing repeats every N), then
+takes each block's median colour, leaving its soft rim out, so a 1024x1024
+frame painted in 8 px blocks comes out 128x128. `--pixel-snap 8` gives the
+size instead of finding it; when none shows, the frames are left as they are
+and a note says so. Alpha is made fully on or off.
+
+`--colors N` reduces every frame to one shared palette of at most N colours,
+without dithering, so the colours do not flicker from frame to frame; it works
+without `--pixel-snap` too. `--keep-size` scales the snapped frames back up by
+the block size, for a sheet at the old scale with clean square pixels.
+Snapping comes before `--trim`, so the crop lands on whole new pixels. The
+atlas records what was done under `pixel_snap`: the block size, whether it was
+found, the sizes before and after, and the palette.
+
 ## Engine exports
 
 The atlas is this tool's own format. `--export` also writes what an engine
@@ -144,6 +163,9 @@ GUID is derived from the sheet's name, so writing it again keeps references.
 | `--recursive`   | off                   | include subfolders                                   |
 | `--atlas`       | `<sheet>.json`        | atlas path                                           |
 | `--no-atlas`    | off                   | write the sheet only                                 |
+| `--pixel-snap`  | off                   | snap pixel art to its grid; `N` gives the block size |
+| `--colors`      | all                   | share one palette of at most N colours               |
+| `--keep-size`   | off                   | scale snapped frames back up to their old size       |
 | `--export`      | none                  | `godot`, `aseprite`, `unity`; repeat for several     |
 | `--animation`   | the sheet's name      | the exported animation's name                        |
 | `--fps`         | `12`                  | the exported animation's frame rate                  |
@@ -206,6 +228,10 @@ compose(sources, layout).save("sheet.png")
 for box in layout.boxes:
     print(box.index, box.x, box.y, box.width, box.height)
 ```
+
+`write_sheet(..., pixel_size="auto", colors=16)` snaps while packing;
+`snap_frames(images)` does it to a list of images and says what it found, and
+`detect_grid(image)` only looks.
 
 `write_sheet(..., exports=["godot"], fps=10)` writes the exports with the
 sheet; `write_exports(atlas, "sheet.png", ["aseprite"])` writes them later from

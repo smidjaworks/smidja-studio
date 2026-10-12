@@ -30,6 +30,10 @@ const DEFAULTS = {
   animation: "",
   fps: 12,
   loop: true,
+  pixel_snap: false,
+  pixel_size: "",
+  colors: "",
+  keep_size: false,
 };
 
 // What each engine export writes beside the sheet, as pack-sprites names it.
@@ -48,12 +52,16 @@ function payload(knobs) {
     margin: Number(knobs.margin),
     max_width: Number(knobs.max_width),
     fps: knobs.fps === "" ? null : Number(knobs.fps),
+    pixel_size: knobs.pixel_size === "" || knobs.pixel_size === "auto" ? "auto" : Number(knobs.pixel_size),
+    colors: knobs.colors === "" ? null : Number(knobs.colors),
   };
 }
 
 export function PackStage({ stage, onSaved }) {
   const [layout, setLayout] = useState(null);
   const [preview, setPreview] = useState(null);
+  // One frame before and after pixel snap, while it is on.
+  const [snapPair, setSnapPair] = useState(null);
   const showBanner = useBanner();
 
   const { knobs, set } = useKnobs(
@@ -70,6 +78,16 @@ export function PackStage({ stage, onSaved }) {
       try {
         const url = await api.pack.preview(body);
         setPreview((old) => {
+          if (old) URL.revokeObjectURL(old);
+          return url;
+        });
+      } catch (error) {
+        showBanner(error, true);
+      }
+      if (!next.pixel_snap) { setSnapPair(null); return; }
+      try {
+        const url = await api.pack.snapPreview(body);
+        setSnapPair((old) => {
           if (old) URL.revokeObjectURL(old);
           return url;
         });
@@ -98,7 +116,12 @@ export function PackStage({ stage, onSaved }) {
   const exporting = knobs.exports.length;
   const name = (stage.input || "").split(/[\\/]/).filter(Boolean).pop() || "sheet";
 
+  const snapped = layout && layout.pixel_snap;
+
   const sheet = layout && layout.sheet;
+  // A snapped sheet is small; it is drawn a whole number of times larger, so its pixels show.
+  const zoom = snapped && snapped.size > 1 && sheet
+    ? Math.max(1, Math.floor(Math.min(600 / sheet.width, 240 / sheet.height))) : 1;
   const used = layout ? Math.round(layout.occupancy * 100) : 0;
   const count = layout ? layout.source.count : stage.count;
 
@@ -151,6 +174,30 @@ export function PackStage({ stage, onSaved }) {
             checked=${knobs.trim}
             onChange=${(e) => set("trim", e.currentTarget.checked)} />
         </div>
+        <div class="card-label sub">pixel snap</div>
+        <div class="fields">
+          <${Switch} label="snap to the art's grid"
+            title="put pixel art back on its own pixels: one colour per block, at its true size"
+            checked=${knobs.pixel_snap}
+            onChange=${(e) => set("pixel_snap", e.currentTarget.checked)} />
+          ${knobs.pixel_snap && html`<${TextField} label="pixel size"
+              title="the block size the art was painted at; empty finds it"
+              value=${knobs.pixel_size} placeholder="auto"
+              onInput=${(e) => set("pixel_size", e.currentTarget.value)} />
+            <${NumberField} label="colours" title="share one palette of at most this many colours; empty keeps them all"
+              min="1" max="256" value=${knobs.colors} placeholder="all"
+              onInput=${(e) => set("colors", e.currentTarget.value)} />
+            <${Switch} label="keep size" title="scale the clean pixels back up to about the old size"
+              checked=${knobs.keep_size}
+              onChange=${(e) => set("keep_size", e.currentTarget.checked)} />`}
+        </div>
+        ${snapped && html`<div class="snap-info">
+          ${snapped.size > 1
+            ? `${snapped.detected ? "found" : "given"} ${snapped.size} px blocks · ${snapped.from.join("×")} → ${snapped.to.join("×")}`
+            : "no pixel grid found; frames left as they are (give a pixel size if they have one)"}
+          ${snapped.palette.length > 0 && html`<span class="swatches" aria-label=${`${snapped.palette.length} colours`}>
+            ${snapped.palette.map((c) => html`<span key=${c} class="swatch" title=${c} style=${`background: ${c}`}></span>`)}</span>`}
+        </div>`}
         <div class="card-label sub" id="pack-exports">also write, for</div>
         <div class="fields exports" role="group" aria-labelledby="pack-exports">
           ${ENGINES.map(([engine, label, suffix, title]) => html`<${Switch} key=${engine}
@@ -189,11 +236,15 @@ export function PackStage({ stage, onSaved }) {
               ${used}% used
             </div>`
           : html`<div class="stats">turn the knobs to see a sheet</div>`}
-        <div class="checker">
+        <div class=${"checker" + (snapped && snapped.size > 1 ? " pixelated" : "")}>
           ${preview
-            ? html`<img src=${preview} alt="sheet preview" />`
+            ? html`<img src=${preview} alt="sheet preview"
+                style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />`
             : html`<span class="placeholder">sheet preview</span>`}
         </div>
+        ${zoom > 1 && html`<div class="stats">drawn ${zoom}× larger</div>`}
+        ${snapPair && html`<div class="card-label sub">first frame · before and after</div>
+          <div class="checker snap-pair"><img src=${snapPair} alt="the first frame before and after pixel snap" /></div>`}
       </div>
     </div>
   </div>`;
