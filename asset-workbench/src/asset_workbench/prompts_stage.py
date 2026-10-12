@@ -78,6 +78,8 @@ def _round(value) -> dict | None:
         "reason": _text(value.get("reason")) or "",
         "note": _text(value.get("note")) or "",
         "unchanged": value.get("unchanged") is True,
+        # The describe pipeline that saw this round's renders.
+        "workflow": _text(value.get("workflow")) or None,
         "ids": [i for i in value.get("ids", []) if isinstance(i, str)][:MAX_IDS]
         if isinstance(value.get("ids"), list) else [],
         "seen": [_items(group) for group in seen[:MAX_IDS]],
@@ -115,6 +117,8 @@ def clean_refine(value) -> dict | None:
         "seed": seed if isinstance(seed, int) and not isinstance(seed, bool) and 0 <= seed < 2**31 else None,
         "picture": picture,
         "picture_items": _items(value.get("picture_items")),
+        # The describe pipeline chosen in the panel, as a preset ref; None means the default one.
+        "workflow": _text(value.get("workflow")) or None,
         "rounds": rounds,
     }
 

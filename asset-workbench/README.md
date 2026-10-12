@@ -115,7 +115,8 @@ how the full flow goes.
    lines as a style in the prompt library. An answer with no labels is shown as one block
    with a note. **Undo insert** puts the anchor and rules back as they were. Text pipelines
    are a fourth kind beside image, video and music, are never offered for rendering, and
-   are chosen by the `describe_workflow` setting (the first one found if unset). The run shows
+   are chosen in the dialog when there is more than one; it starts on the `describe_workflow`
+   setting (the first one found if unset). The run shows
    as a job and is logged as *described* in the activity bar. What the anchor was made
    from stays with the batch: once a describe has answered, a copy of the picture goes into
    `<project>/references/` (named by its content, so the same picture is stored once; a
@@ -174,8 +175,8 @@ how the full flow goes.
    **Refine a prompt.** The target icon on a row opens a panel that works one prompt
    toward what you want. Say what that is, in words, with a picture to match, or both, and
    a **round** does three things: it renders a few images of the row's prompt (1, 2 or 4),
-   has the vision model describe each one (the *describe* pipeline, as for **from an
-   image**), and asks the writer's model for a changed prompt, with a verdict per line
+   has the vision model describe each one (the *describe* pipeline, chosen in the panel
+   when there is more than one, and kept with the rounds), and asks the writer's model for a changed prompt, with a verdict per line
    (*matches* or *differs*) and a sentence on what it changed. The panel only proposes. **Use
    round N** puts that prompt on the row; **run round N** renders the proposal as the next
    round, under the same row and with the row's own prompt left alone until you use one.
@@ -408,7 +409,7 @@ marker in the home stops it happening twice.
 | `target_model`        | default formatting rules: `qwen` or `h3`                                                    |
 | `workflow_dir`        | folder of API-format workflow templates                                                     |
 | `library_path`        | folder kept images are copied into                                                          |
-| `describe_workflow`   | the text pipeline that reads a picture for **from an image** (a preset ref; unset = first)  |
+| `describe_workflow`   | the text pipeline describe and refine start on (a preset ref; unset = first)                |
 | `open_browser`        | whether a launched workbench opens a tab                                                    |
 
 The LLM key is **not** a setting: it lives in the operating system's credential

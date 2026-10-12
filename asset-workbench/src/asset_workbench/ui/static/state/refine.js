@@ -38,7 +38,8 @@ export function worthAnotherRound(round, rounds) {
 
 // `slot` is the prompt's number in the rendered list; the stage commits its rows before opening
 // the panel, so that number means what the page shows.
-export const pictureKey = (picture) => `${picture.kind}:${picture.id}`;
+// The pipeline is part of it: another model's description of the same picture is not the same answer.
+export const pictureKey = (picture, workflow) => `${picture.kind}:${picture.id}|${workflow || ""}`;
 
 // `initial` is what the row's refine history kept (see prompts_stage.clean_refine): the rounds
 // so far and the described picture, so reopening picks up where it stopped.
@@ -52,7 +53,7 @@ export function useRefine({ slot, rules, initial = null }) {
   const stopped = useRef(false);
   // The picture to match, described once: { key, items }, and the stored copy the server made of it.
   const reference = useRef(initial && initial.picture
-    ? { key: `reference:${initial.picture.file.split("/").pop()}`, items: initial.picture_items }
+    ? { key: `reference:${initial.picture.file.split("/").pop()}|${initial.workflow || ""}`, items: initial.picture_items }
     : null);
   const [stored, setStored] = useState(initial ? initial.picture : null);
   const question = useRef(null);
@@ -64,13 +65,16 @@ export function useRefine({ slot, rules, initial = null }) {
   };
   const aborted = (error) => stopped.current || (error && error.cancelled);
 
-  const describeOnce = async (body, label) => {
-    const data = await track(label, (id) => api.describe.run({ ...body, question: question.current, shape: "labelled", detail: "normal", temperature: 0.2 }, id), { stage: "refine" });
+  // `workflow` is the pipeline chosen in the panel; null leaves the choice to the server's default.
+  const describeOnce = async (body, label, workflow) => {
+    const data = await track(label, (id) => api.describe.run({
+      ...body, question: question.current, shape: "labelled", detail: "normal", temperature: 0.2, workflow: workflow || null,
+    }, id), { stage: "refine" });
     return { items: data.items.map(({ label: l, text }) => ({ label: l, text })), reference: data.reference };
   };
 
   // One round with these words. Returns the finished round, or null if it stopped or failed.
-  const runRound = async ({ prompt, target, picture, keep, per, seed }) => {
+  const runRound = async ({ prompt, target, picture, keep, per, seed, workflow }) => {
     let at = "render";
     stopped.current = false;
     setFailure(null);
@@ -92,9 +96,9 @@ export function useRefine({ slot, rules, initial = null }) {
       at = "describe";
       setStep("describe");
       // The picture to match is described once, and again only if a different one is chosen.
-      if (picture && (!reference.current || reference.current.key !== pictureKey(picture))) {
-        const described = await describeOnce(pictureBody(picture), "describing the picture to match");
-        reference.current = { key: pictureKey(picture), items: described.items };
+      if (picture && (!reference.current || reference.current.key !== pictureKey(picture, workflow))) {
+        const described = await describeOnce(pictureBody(picture), "describing the picture to match", workflow);
+        reference.current = { key: pictureKey(picture, workflow), items: described.items };
         // What is kept is the project's own copy of it, which outlives a render that is later discarded.
         setStored(described.reference ? { file: described.reference, name: picture.name } : null);
       }
@@ -102,7 +106,7 @@ export function useRefine({ slot, rules, initial = null }) {
       const seen = [];
       for (const id of ids) {
         if (stopped.current) throw Object.assign(new Error("stopped"), { cancelled: true });
-        seen.push((await describeOnce({ render_id: id }, "describing a render")).items);
+        seen.push((await describeOnce({ render_id: id }, "describing a render", workflow)).items);
       }
 
       at = "improve";
@@ -112,7 +116,7 @@ export function useRefine({ slot, rules, initial = null }) {
       }, id), { stage: "refine" });
 
       const round = {
-        n: ++made.current, prompt, ids, seen, per, seed,
+        n: ++made.current, prompt, ids, seen, per, seed, workflow: workflow || null,
         proposal: improved.prompt, reason: improved.reason, lines: improved.lines,
         unchanged: improved.unchanged, note: improved.note,
       };
