@@ -23,6 +23,9 @@ try {
 
     Step "4  one padded strip, rounded to a power of two"
     uv run pack-sprites examples/input -c 7 --padding 2 --pot -o examples/out/strip.png --force
+
+    Step "5  the grid, with what Godot, Aseprite and Unity load"
+    uv run pack-sprites examples/input -o examples/out/fox-walk.png --export godot --export aseprite --export unity --animation walk --fps 10 --force
 }
 finally {
     Pop-Location

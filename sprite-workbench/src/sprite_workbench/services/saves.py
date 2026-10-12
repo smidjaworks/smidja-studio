@@ -15,6 +15,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
+from sprite_packer import export_path, write_exports
+
 from .. import gallery
 from ..chain import Workbench
 from .gallery_service import GalleryService
@@ -93,7 +95,7 @@ class SaveFlow:
     ) -> dict:
         output = workbench.sheet_output()
         manifest = workbench.pack.save(knobs, output, force=True if overwrite else None)
-        extra = self._copy_to_library(workbench, "pack", output)
+        extra = self._copy_to_library(workbench, "pack", output, manifest)
         self._record(workbench, "pack", manifest, output, extra)
         self._report("pack", manifest, output, extra)
         self._log(workbench, "packed", name=output.name)
@@ -102,6 +104,10 @@ class SaveFlow:
             "atlas": str(output.with_suffix(".json")),
             "sheet": manifest["sheet"],
             "occupancy": manifest["occupancy"],
+            "exports": [
+                {"engine": e["engine"], "file": str(output.with_name(e["file"]))}
+                for e in manifest.get("exports", [])
+            ],
             "library_copy": extra["library_copy"],
             "note": extra["note"],
         }
@@ -125,7 +131,7 @@ class SaveFlow:
         }
 
     def _copy_to_library(
-        self, workbench: Workbench, stage: str, output: Path
+        self, workbench: Workbench, stage: str, output: Path, manifest: dict | None = None
     ) -> dict:
         """Copy the finished file and its manifest into the library, if any.
 
@@ -156,11 +162,35 @@ class SaveFlow:
             sidecar = output.with_suffix(".json")
             if sidecar.is_file():
                 shutil.copy2(sidecar, destination.with_suffix(".json"))
+            self._export_copy(manifest, destination)
         except OSError as exc:
             extra["note"] = f"could not copy into the library: {exc}"
             return extra
         extra["library_copy"] = str(destination)
         return extra
+
+    @staticmethod
+    def _export_copy(manifest: dict | None, destination: Path) -> None:
+        """Write a sheet's engine exports again beside its library copy.
+
+        Copied as they are, they would name the project's sheet; the copy is
+        renamed `<project>-<sheet>`, so each is written again for that name.
+        """
+        if not manifest or not manifest.get("exports"):
+            return
+        engines = [e["engine"] for e in manifest["exports"]]
+        if any(export_path(destination, e).exists() for e in engines):
+            return
+        renamed = {**manifest, "sheet": {**manifest["sheet"], "file": destination.name}}
+        animation = manifest.get("animation") or {}
+        write_exports(
+            renamed,
+            destination,
+            engines,
+            animation=animation.get("name"),
+            fps=animation.get("fps", 12.0),
+            loop=animation.get("loop", True),
+        )
 
     def _record(
         self,

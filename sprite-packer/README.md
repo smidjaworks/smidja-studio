@@ -102,6 +102,27 @@ Frames are laid out in **natural** order by default: `frame_2` comes before
 that plain order, `--sort mtime` uses modification time, and `--sort none`
 takes the directory as it comes.
 
+## Engine exports
+
+The atlas is this tool's own format. `--export` also writes what an engine
+loads directly, beside the sheet, describing the frames as one animation:
+
+| `--export` | file                    | what it is                                                      |
+| ---------- | ----------------------- | --------------------------------------------------------------- |
+| `godot`    | `<sheet>.tres`          | a Godot 4 `SpriteFrames`: `AtlasTexture` regions of the sheet   |
+| `aseprite` | `<sheet>.aseprite.json` | Aseprite's JSON export (array form) with one frame tag          |
+| `unity`    | `<sheet>.png.meta`      | Unity's importer settings: a multiple-sprite sheet, rects named |
+
+Repeat the flag for several. `--animation` names the animation (default: the
+sheet's name), `--fps` sets its rate (default 12) and `--no-loop` plays it
+once. A trimmed frame stays registered in each: Godot pads it back out with
+the atlas texture's margin, Aseprite records `spriteSourceSize`, and Unity's
+pivot sits where the untrimmed frame's centre was. The Godot file names the
+sheet by a path relative to itself, so keep the two together. The Unity
+`.meta` carries only the slicing (point filtering, no mipmaps); Unity fills in
+the rest of its importer settings the first time it imports the sheet, and its
+GUID is derived from the sheet's name, so writing it again keeps references.
+
 ## Options
 
 | flag            | default               |                                                      |
@@ -123,6 +144,10 @@ takes the directory as it comes.
 | `--recursive`   | off                   | include subfolders                                   |
 | `--atlas`       | `<sheet>.json`        | atlas path                                           |
 | `--no-atlas`    | off                   | write the sheet only                                 |
+| `--export`      | none                  | `godot`, `aseprite`, `unity`; repeat for several     |
+| `--animation`   | the sheet's name      | the exported animation's name                        |
+| `--fps`         | `12`                  | the exported animation's frame rate                  |
+| `--no-loop`     | off                   | the exported animation plays once                    |
 | `--dry-run`     | off                   | report the sheet, write nothing                      |
 | `--force`       | off                   | overwrite an existing sheet                          |
 | `-q, --quiet`   | off                   | no progress or summary output                        |
@@ -161,6 +186,14 @@ its full size, and where the kept pixels sat inside it. Without `--trim` those
 are always the whole image; with it, they are what an engine needs to place the
 sprite as if it had never been cropped.
 
+With `--export`, the atlas also lists what was written beside it, and the
+animation the files describe:
+
+```json
+"exports": [{ "engine": "godot", "file": "run.tres" }],
+"animation": { "name": "run", "fps": 12.0, "loop": true }
+```
+
 ## As a library
 
 ```python
@@ -173,6 +206,11 @@ compose(sources, layout).save("sheet.png")
 for box in layout.boxes:
     print(box.index, box.x, box.y, box.width, box.height)
 ```
+
+`write_sheet(..., exports=["godot"], fps=10)` writes the exports with the
+sheet; `write_exports(atlas, "sheet.png", ["aseprite"])` writes them later from
+an atlas already on disk, and `godot_sprite_frames`, `aseprite_json` and
+`unity_meta` return the text without writing anything.
 
 `grid_layout` and `shelf_layout` take plain `Sprite(width, height, ...)` records
 and return rectangles, so a different source of images — or a different notion

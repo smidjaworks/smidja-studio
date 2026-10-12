@@ -374,6 +374,9 @@ main {
   padding-bottom: 8px;
 }
 .fields .switch-label { font-size: 11px; }
+/* Pack's engine exports: a label over a row of switches, one per engine. */
+.card-label.sub { margin-top: 4px; }
+.fields.exports { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 
 /* The shared "small tag" typographic language for short, fixed-vocabulary
    labels rather than sentences -- the gallery's classification chip
