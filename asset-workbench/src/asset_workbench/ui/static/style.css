@@ -470,6 +470,26 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .lk-summary { margin: 4px 0 0; }
 .lk-out { display: inline-flex; align-items: center; gap: 4px; }
 
+/* The gallery's header stays at the top of the work area while the tiles scroll. Its stage
+   grows with the tiles (a stage may otherwise be shorter than its content), or the header
+   would let go after one screen. What folds in below it once the filters have scrolled
+   away is laid over the tiles, not in the flow, so its coming and going moves nothing. */
+.stage.gallery-stage { flex: 1 0 auto; }
+.gallery-top { position: sticky; top: 0; z-index: 6; background: var(--bg-app); }
+.gallery-top.stuck { border-bottom: 1px solid var(--border-subtle); }
+/* A tile the keyboard moves to is scrolled clear of the header and the folded row. */
+.gallery-stage .gallery-tile { scroll-margin-top: 150px; scroll-margin-bottom: 60px; }
+.gallery-top-more {
+  position: absolute; left: 0; right: 0; top: 100%; padding: 8px 24px; display: flex; flex-direction: column; gap: 8px;
+  background: var(--bg-app); border-bottom: 1px solid var(--border-subtle); box-shadow: var(--shadow-snackbar);
+}
+.gallery-top-more .fbar, .gallery-top-more .bulk { margin-bottom: 0; }
+.slim-filters { padding: 6px 10px; }
+.slim-search { width: 260px; max-width: 40%; height: 28px; margin-bottom: 0; }
+.slim-chip { display: inline-flex; align-items: center; gap: 4px; cursor: default; }
+.slim-chip button { display: inline-flex; padding: 2px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 3px; }
+.slim-chip button:hover { background: var(--bg-panel-hover); }
+
 /* The gallery's "by look" layout: one section per group, with its own actions. */
 .looks { display: flex; flex-direction: column; gap: 18px; }
 .looks-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

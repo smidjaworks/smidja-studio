@@ -246,7 +246,12 @@ how the full flow goes.
    current words, so an edit, a new prompt and a prompt that moved are all noticed
    (a moved one is called out, since it would reorder a later frame set). Only the
    chosen prompts are rendered, under their own numbers, and the settings the other
-   prompts were made with are left alone. The gallery has a **by prompt** layout
+   prompts were made with are left alone. The gallery's header (layout, keep shown,
+   save kept) stays at the top while the renders scroll; once the filter bars have
+   scrolled away, one slim row folds in under it with the search, a chip for each
+   filter in force (each clears with its ×), how many are shown, and **all filters**
+   to go back up. While renders are selected, the selection bar stays there too. The
+   gallery has a **by prompt** layout
    beside the grid: the renders sit under their prompt, and the images made from the
    words a prompt had before an edit are folded under "earlier take". **By look**
    groups the pictures shown (3 to 32, so narrow with the filters first) into the
