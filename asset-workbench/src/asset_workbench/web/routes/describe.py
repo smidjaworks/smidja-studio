@@ -6,7 +6,7 @@ import base64
 import binascii
 from pathlib import Path
 
-from comfy_batch import describe_workflow_ok, load_workflow
+from comfy_batch import describe_workflow_ok, load_workflow, media_of
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -152,6 +152,8 @@ def _picture(body: DescribeBody, studio: Studio, gallery: GalleryService) -> tup
         if entry is None:
             raise HTTPException(status_code=404, detail="no such image in the library")
         file = Path(entry["file"])
+    if media_of(file.name) != "image":
+        raise ValueError("describe reads a picture, and that is a video clip or an audio track")
     if not file.is_file():
         raise ValueError("that image's file is gone")
     return file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}"

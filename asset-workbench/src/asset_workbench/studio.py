@@ -137,7 +137,10 @@ class Studio:
         becomes the active one, and any build stages held for an earlier set
         of that name are dropped, because their frames have changed.
         """
-        renders = [self.generate.image(render_id) for render_id in render_ids]
+        renders = [
+            self.generate.picture(render_id, "a frame set is made of pictures; open a clip with build's from a video")
+            for render_id in render_ids
+        ]
         built = frameset.build_set(self.folder, renders, name, order=order, mode=mode)
         with self._bench_lock:
             self._benches.pop(built["name"], None)

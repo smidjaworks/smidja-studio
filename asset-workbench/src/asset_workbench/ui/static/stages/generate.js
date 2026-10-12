@@ -15,7 +15,7 @@ import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { useBanner } from "../ui/banner.js";
 import { Combo, NumberField, Select, Switch, TextField } from "../ui/components.js";
 import { IconArrowRight, IconDice } from "../ui/icons.js";
-import { KindTag, PipelineIcon } from "../shared/pipeline_kind.js";
+import { KindTag, PipelineIcon, UNITS, isPicture, kindOf } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 
 // Suggestions only: the size box accepts any WxH.
@@ -47,6 +47,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [scope, setScope] = useState("image");
   const [perPrompt, setPerPrompt] = useState(1);
   const [images, setImages] = useState([]);
+  // Only pictures can be a source image; a clip or a track from an earlier render cannot.
+  const pictures = images.filter(isPicture);
   // Ids of the images the last render made; null until one runs this session.
   const [run, setRun] = useState(null);
   const [openAt, setOpenAt] = useState(null);
@@ -283,6 +285,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       onInput=${(e) => setVal(key, e.currentTarget.value)} />`;
   };
 
+  // What one render makes, in the pipeline's word: images, clips or tracks.
+  const unit = UNITS[kindOf(preset?.type)];
+
   // The bar under the form: the cost of pressing render, and what stops it.
   const per = Math.max(1, parseInt(perPrompt, 10) || 1);
   const timed = images.slice(-16).map((i) => i.params && i.params.render_seconds)
@@ -323,7 +328,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
             <p class="hint">change the pipeline in the pipeline step</p>
             ${sources.length > 0 && html`<div class="sources">
               ${sources.map((src) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
-                prompts=${prompts} images=${images} imageOf=${imageOf} disabled=${false}
+                prompts=${prompts} images=${pictures} imageOf=${imageOf} disabled=${false}
                 onMode=${(mode) => setMode(src.node, mode)}
                 onChoose=${() => setPicking({ node: src.node, index: null })}
                 onMany=${(many) => setMany(src.node, many)} />`)}
@@ -338,7 +343,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
             <div class="fields">
               <${Combo} label="size (optional, WxH)" value=${size} placeholder="768x768"
                 options=${SIZES} onInput=${(e) => setSize(e.currentTarget.value)} />
-              <${NumberField} label="images per prompt" min="1" max="64" unit="images" value=${perPrompt}
+              <${NumberField} label=${unit[1] + " per prompt"} min="1" max="64" unit=${unit[1]} value=${perPrompt}
                 onInput=${(e) => setPerPrompt(e.currentTarget.value)} />
               <${NumberField} label="base seed" min="0" stepper=${false} value=${seed}
                 title="the seed the first image starts from; the dice picks a random one"
@@ -416,9 +421,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
           <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size=${14} /></button>
         </div>
       </div>`}
-      <${RenderBar} prompts=${prompts.length} per=${per} seconds=${seconds} blocker=${blocker}
+      <${RenderBar} prompts=${prompts.length} per=${per} seconds=${seconds} blocker=${blocker} unit=${unit}
         rendering=${rendering} waiting=${queued.length} onRender=${queue} />
-      ${picking != null && html`<${ImagePicker} images=${images}
+      ${picking != null && html`<${ImagePicker} images=${pictures}
         title=${"choose " + (sources.find((s) => s.node === picking.node)?.label || "a source image") +
           (picking.index == null ? "" : " for prompt " + (picking.index + 1))}
         current=${(() => { const c = slot(picking.node); return picking.index == null ? c.one : c.many[picking.index]; })()}

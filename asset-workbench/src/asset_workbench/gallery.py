@@ -11,6 +11,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
+from comfy_batch import media_of
 from workbench_core.jsonstore import read_list, write_list
 
 from .marks import marks_of
@@ -22,12 +23,17 @@ def default_path() -> Path:
     return settings.home() / "library.json"
 
 
+# What a kept render is in the library, by what it is: a picture is a still.
+KIND_OF_MEDIA = {"image": "still", "video": "clip", "audio": "track"}
+
+
 def make_entry(image: dict, file: Path, *, project_label: str) -> dict:
-    """A library entry for one kept image."""
+    """A library entry for one kept render: a still, a clip or a track."""
+    media = image.get("media") or media_of(str(file))
     return {
         "id": uuid.uuid4().hex[:8],
         "file": str(Path(file).resolve()),
-        "kind": "still",
+        "kind": KIND_OF_MEDIA.get(media, "still"),
         "prompt": image.get("prompt", ""),
         "label": image.get("label", ""),
         "seed": image.get("seed"),

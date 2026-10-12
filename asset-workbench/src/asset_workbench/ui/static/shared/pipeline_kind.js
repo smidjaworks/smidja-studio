@@ -3,7 +3,8 @@
 // What kind of thing a ComfyUI pipeline makes -- image, video, audio or text -- in the
 // words, icon and colour every screen uses for it. The server reads the kind off the
 // workflow's output nodes (`type`, with `because` naming the node that decided it) or
-// takes the one set by hand; this module only says it.
+// takes the one set by hand; this module only says it. A render says what it is the
+// same way (`media`: image, video or audio), so its badge and its viewer come from here.
 
 import { html } from "../lib/html.js";
 import { IconAudio, IconFilm, IconImage, IconText } from "../ui/icons.js";
@@ -14,6 +15,25 @@ export const KINDS = {
   audio: { icon: IconAudio, makes: "a track per prompt", fromPicture: "a track from a source image", unit: "track" },
   text: { icon: IconText, makes: "reads a picture, answers in words", fromPicture: "reads a picture, answers in words", unit: "answer" },
 };
+
+// The word for one and for many of what a kind makes, for counts and buttons.
+export const UNITS = {
+  image: ["image", "images"], video: ["clip", "clips"], audio: ["track", "tracks"], text: ["answer", "answers"],
+};
+export const unitOf = (type, n) => UNITS[kindOf(type)][n === 1 ? 0 : 1];
+
+// What a render or a library entry is: its own `media`, or a library entry's kind.
+const MEDIA_OF_KIND = { clip: "video", track: "audio" };
+export const mediaOf = (item) => (item && (item.media || MEDIA_OF_KIND[item.kind])) || "image";
+export const isPicture = (item) => mediaOf(item) === "image";
+
+// A clip's or a track's mark on its thumbnail; a picture needs none.
+export function MediaBadge({ item }) {
+  const media = mediaOf(item);
+  if (media === "image") return null;
+  return html`<span class=${"media-badge k-" + media} title=${media === "video" ? "a video clip" : "an audio track"}>
+    <${PipelineIcon} type=${media} size=${12} /></span>`;
+}
 
 // An unknown kind (an older server, a typo in a hand-set one) is drawn as an image, the common case.
 export const kindOf = (type) => (KINDS[type] ? type : "image");

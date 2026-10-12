@@ -1,15 +1,29 @@
 """Shrinking images into the JPEG thumbnails the page shows.
 
 The generated grid and the library grid want the same thing -- a small flat
-picture -- so the flattening and the shrinking live here once.
+picture -- so the flattening and the shrinking live here once. A video clip's
+thumbnail is its first frame and an audio track's is its waveform, so every grid,
+strip and picker that shows renders shows clips and tracks without a case of its own.
+PyAV (``av``) decodes both; it comes with frame-extractor, which the build half uses.
 """
 
 from __future__ import annotations
 
+from array import array
 from io import BytesIO
 from pathlib import Path
 
-from PIL import Image
+from comfy_batch import media_of
+from PIL import Image, ImageDraw, UnidentifiedImageError
+
+# A waveform is drawn this size, then shrunk like any picture; the colours are the
+# audio kind's teal on the dark panel, so a track reads as sound in either theme.
+WAVE_SIZE = (640, 360)
+WAVE_BARS = 96
+WAVE_BACKGROUND = (27, 30, 36)
+WAVE_COLOUR = (95, 212, 200)
+# Decoded at a low rate: only the loudness of each bar is wanted.
+WAVE_RATE = 8000
 
 
 def flatten_over_white(image: Image.Image) -> Image.Image:
@@ -34,7 +48,58 @@ def jpeg_thumbnail(image: Image.Image, width: int) -> bytes:
 
 
 def thumbnail_of_file(path: Path, width: int) -> bytes:
-    """A JPEG thumbnail of an image file, animated formats using their first frame."""
+    """A JPEG thumbnail of a render: an image (animated formats use their first
+    frame), a video clip's first frame, or an audio track's waveform."""
+    media = media_of(Path(path).name)
+    if media == "video":
+        return jpeg_thumbnail(video_poster(path), width)
+    if media == "audio":
+        return jpeg_thumbnail(waveform(path), width)
     with Image.open(path) as opened:
         opened.seek(0)
         return jpeg_thumbnail(flatten_over_white(opened), width)
+
+
+def video_poster(path: Path) -> Image.Image:
+    """A clip's first frame, as an RGB picture."""
+    import av
+
+    try:
+        with av.open(str(path)) as container:
+            for frame in container.decode(video=0):
+                return frame.to_image().convert("RGB")
+    except (av.error.FFmpegError, IndexError, OSError) as exc:
+        raise UnidentifiedImageError(f"cannot read the video {Path(path).name}") from exc
+    raise UnidentifiedImageError(f"the video {Path(path).name} has no frames")
+
+
+def waveform(path: Path) -> Image.Image:
+    """A track's loudness over time, drawn as bars mirrored about the middle."""
+    import av
+
+    samples = array("h")
+    try:
+        with av.open(str(path)) as container:
+            resampler = av.AudioResampler(format="s16", layout="mono", rate=WAVE_RATE)
+            for frame in container.decode(audio=0):
+                for out in resampler.resample(frame):
+                    samples.frombytes(bytes(out.planes[0])[: out.samples * 2])
+    except (av.error.FFmpegError, IndexError, OSError) as exc:
+        raise UnidentifiedImageError(f"cannot read the audio {Path(path).name}") from exc
+    width, height = WAVE_SIZE
+    picture = Image.new("RGB", WAVE_SIZE, WAVE_BACKGROUND)
+    draw = ImageDraw.Draw(picture)
+    middle = height // 2
+    if not samples:
+        draw.line([(0, middle), (width, middle)], fill=WAVE_COLOUR, width=2)
+        return picture
+    step = max(1, len(samples) // WAVE_BARS)
+    peaks = [max((abs(v) for v in samples[i:i + step]), default=0) for i in range(0, len(samples), step)][:WAVE_BARS]
+    loudest = max(peaks) or 1
+    pitch = width / len(peaks)
+    for k, peak in enumerate(peaks):
+        half = max(1, round(peak / loudest * (height * 0.42)))
+        left = round(k * pitch + pitch * 0.2)
+        draw.rectangle([left, middle - half, max(left + 1, round((k + 1) * pitch - pitch * 0.2)), middle + half],
+                       fill=WAVE_COLOUR)
+    return picture

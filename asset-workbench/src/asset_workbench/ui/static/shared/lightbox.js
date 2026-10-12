@@ -1,6 +1,7 @@
 "use strict";
 
-// The enlarge view: one image at full size beside what it was rendered with.
+// The enlarge view: one render at full size beside what it was rendered with. A clip
+// plays in a <video> and a track in an <audio>, with the same panel beside them.
 // `Lightbox` takes ready items; `RenderLightbox` looks a render's items up by id,
 // for the places that only know ids (the job panel).
 
@@ -8,6 +9,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { IconCheck, IconCopy, IconStar, IconX } from "../ui/icons.js";
 import { TagEditor, tagsOf } from "./marks.js";
+import { PipelineIcon, mediaOf, unitOf } from "./pipeline_kind.js";
 import * as api from "../lib/api.js";
 
 // [key in params, label shown]; a value the render did not record reads "not recorded".
@@ -89,14 +91,14 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
     <div class="lbx-stage" onClick=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <button class="btn tonal small lbx-nav prev" aria-label="previous image"
         disabled=${index === 0} onClick=${() => go(-1)}><${Chevron} dir=${-1} /></button>
-      <img class="lbx-img" src=${item.fullSrc || item.src} alt=${item.prompt || ""} />
+      <${Media} item=${item} />
       <button class="btn tonal small lbx-nav next" aria-label="next image"
         disabled=${index === last} onClick=${() => go(1)}><${Chevron} dir=${1} /></button>
       <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onUse ? "enter uses it · " : ""}esc closes</div>
     </div>
     <aside class="lbx-panel" aria-label="image details">
       <div class="lbx-head">
-        <span class="lbx-title">image ${index + 1} of ${items.length}</span>
+        <span class="lbx-title">${unitOf(mediaOf(item), 1)} ${index + 1} of ${items.length}</span>
         <span class="grow"></span>
         <button class="icon-btn" aria-label="close" onClick=${onClose}><${IconX} size=${14} /></button>
       </div>
@@ -135,6 +137,21 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       </div>
     </aside>
   </div>`;
+}
+
+// The render itself: a picture, a clip that plays, or a track with its player.
+function Media({ item }) {
+  const src = item.fullSrc || item.src;
+  const media = mediaOf(item);
+  if (media === "video")
+    return html`<video key=${src} class="lbx-img" src=${src} controls loop preload="metadata"
+      aria-label=${item.prompt || "a video clip"}></video>`;
+  if (media === "audio")
+    return html`<div class="lbx-audio k-audio">
+      <span class="lbx-audio-icon"><${PipelineIcon} type="audio" size=${48} /></span>
+      <audio key=${src} src=${src} controls preload="metadata" aria-label=${item.prompt || "an audio track"}></audio>
+    </div>`;
+  return html`<img class="lbx-img" src=${src} alt=${item.prompt || ""} />`;
 }
 
 // Render more images from this one's prompt: the count, and the button that starts it.

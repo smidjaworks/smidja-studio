@@ -87,9 +87,14 @@ how the full flow goes.
    before it can be changed. Importing a workflow says what kind it came in as, and the
    stepper's note under *pipeline* wears the kind's icon.
    Under the chosen pipeline, **what happens to what it makes** follows its results: an
-   image pipeline's come back into the project, the gallery and the build half. This app
-   brings back pictures only, so a video or audio pipeline renders into ComfyUI's output
-   folder and stops there, and the step says so before the first render.
+   image pipeline's come back into the project, the gallery and the build half. A video
+   pipeline's clips and an audio pipeline's tracks come back too (comfy-batch collects
+   what a node reports under `gifs`, `audio` and `video` as well as `images`): each is
+   thumbnailed by its first frame or its waveform, badged in the gallery, and played in
+   the viewer. Only pictures become frames, so a clip reaches the build half through
+   build's **from a video**, and a clip or a track is refused, with the reason, as a
+   source image, a picture to describe, or a frame. Generate counts in the pipeline's own
+   word: *clips per prompt*, **render 8 clips**.
 3. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
    target model (`qwen` or `h3`), and the LLM writes that many variation prompts.
    **Rules for the writer** is optional free text under the anchor — length,
@@ -397,7 +402,7 @@ knobs shows just those, each with what differs, **it is fine** and **unpick it**
 reply not in the format asked for is refused, not guessed at. `POST /build/likeness`
 takes `indices` and `workflow`, both optional; the check is recorded in the activity log.
 
-**The library** holds every kind: stills, sheets and animations, with a filter and
+**The library** holds every kind: stills, clips, tracks, sheets and animations, with a filter and
 a badge for each. Click a tile to see how it was made (the renders and seeds, the
 frame set, the steps taken), with **open the frame set** and **the renders** to go
 back to the project that made it. Tags and stars set on the renders carry onto a
