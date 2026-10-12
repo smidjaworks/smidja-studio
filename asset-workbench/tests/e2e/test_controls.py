@@ -7,7 +7,7 @@ import shutil
 
 from playwright.sync_api import expect
 
-from conftest import post_json
+from conftest import get_json, post_json
 from test_page_smoke import open_refine
 
 # Whether the middle of an element is really what the page shows there: false when a
@@ -38,7 +38,8 @@ def test_a_long_run_list_stays_inside_the_window_scrolls_and_can_be_searched(wor
     page.goto(f"{workbench.base}/?stage=gallery")
     tiles = page.locator(".gallery-tile")
     expect(tiles.first).to_be_visible()
-    per_run = tiles.count() // 14
+    # From the server: the page draws a long gallery a batch at a time.
+    per_run = len(get_json(workbench.base, "/generate/images.json")["images"]) // 14
 
     page.get_by_role("combobox", name="run").click()
     options = page.get_by_role("option")

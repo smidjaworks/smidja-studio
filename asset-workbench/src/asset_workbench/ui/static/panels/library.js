@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { useProgressive } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconExpand, IconTrash, IconX } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
@@ -114,7 +115,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   const [project, setProject] = useState("all");
   const [sort, setSort] = useState("newest");
   const [missingOnly, setMissingOnly] = useState(false);
-  const [limit, setLimit] = useState(PAGE);
+
   const [open, setOpen] = useState(null); // index into what is shown
   const [exporting, setExporting] = useState(null); // the entries the export dialog is open for
 
@@ -172,7 +173,9 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
       .catch((e) => { showBanner(e, true); return false; });
 
   const shown = marked.shown;
-  const visible = shown.slice(0, limit);
+  // Drawn a batch at a time, the next coming as the end is scrolled near.
+  const batches = useProgressive(shown.length, PAGE);
+  const visible = shown.slice(0, batches.limit);
   const lightboxItems = open === null ? [] : shown.map((e) => ({ ...e, src: api.library.imageUrl(e.id) }));
 
   return html`<div class="stage library">
@@ -243,8 +246,9 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                   <${TagChips} tags=${entry.tags} />
                 </div>`)}
               </div>
-              ${shown.length > visible.length && html`<div class="lib-more">
-                <button class="btn tonal" onClick=${() => setLimit(limit + PAGE)}>
+              ${shown.length > visible.length && html`<div class="lib-more" ref=${batches.sentinelRef}>
+                <span class="hint">showing ${visible.length} of ${shown.length}</span>
+                <button class="btn tonal" onClick=${batches.more}>
                   show ${Math.min(PAGE, shown.length - visible.length)} more</button>
               </div>`}`}`}
     </div>
