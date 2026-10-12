@@ -250,7 +250,11 @@ how the full flow goes.
    save kept) stays at the top while the renders scroll; once the filter bars have
    scrolled away, one slim row folds in under it with the search, a chip for each
    filter in force (each clears with its ×), how many are shown, and **all filters**
-   to go back up. While renders are selected, the selection bar stays there too. The
+   to go back up. While renders are selected, the selection bar stays there too. A long
+   gallery is drawn 96 tiles at a time, and the library 120 at a time; the next batch
+   comes as you scroll near the end (or with **show N more**), and the arrow keys draw it
+   when they reach the end. Filters, counts and **keep shown** always cover everything.
+   The
    gallery has a **by prompt** layout
    beside the grid: the renders sit under their prompt, and the images made from the
    words a prompt had before an edit are folded under "earlier take". **By look**

@@ -19,7 +19,7 @@ import { useProgress } from "../state/progress.js";
 import { MediaBadge, isPicture } from "../shared/pipeline_kind.js";
 import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
 import { tileInRow } from "../lib/gridnav.js";
-import { useOutOfView } from "../lib/hooks.js";
+import { useOutOfView, useProgressive } from "../lib/hooks.js";
 import { SlimFilters } from "./gallery_top.js";
 import * as api from "../lib/api.js";
 
@@ -37,6 +37,16 @@ function KeyHints() {
   return html`<div class="key-hints" aria-label="keyboard shortcuts">
     ${KEYS.map(([key, what]) => html`<span key=${key}><kbd>${key}</kbd> ${what}</span>`)}
   </div>`;
+}
+
+const BATCH = 96;
+
+// The look groups with only the drawn renders in them; a group with none drawn yet waits.
+function drawnLooks(laid, isDrawn) {
+  return {
+    groups: laid.groups.map((g) => ({ ...g, items: g.items.filter(isDrawn) })),
+    ungrouped: laid.ungrouped.filter(isDrawn),
+  };
 }
 
 export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
@@ -135,6 +145,11 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
     setCursorState(cursorAt.current);
   };
   const grid = useRef(null);
+  // Drawn a batch at a time in the order the layout shows them; the filters, the counts and
+  // "keep shown" still have every render, and the keys and the viewer reach past the batch.
+  const batches = useProgressive(ordered.length, BATCH);
+  const drawn = new Set(ordered.slice(0, batches.limit).map((img) => img.id));
+  const isDrawn = (img) => drawn.has(img.id);
   // The header stays at the top of the work area; once the filter bars have scrolled away
   // under it, a slim row of the filters in force (and the selection bar) folds in below it.
   const topRef = useRef(null);
@@ -173,6 +188,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         if (!from) { setCursor(0); return; }
         const to = tileInRow(grid.current.querySelectorAll("[data-at]"), from, dir);
         if (to) setCursor(Number(to.dataset.at));
+        else if (dir > 0 && batches.held > 0) batches.more(); // past the last row drawn: draw the next batch
         return;
       }
       const at = cursorAt.current;
@@ -189,6 +205,11 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   });
+
+  // A cursor moved past the tiles drawn (right along the last row) draws the next batch.
+  useEffect(() => {
+    if (cursor !== null && cursor >= batches.limit) batches.more();
+  }, [cursor, batches.limit]);
 
   // Keep the cursor tile in view as it moves.
   useEffect(() => {
@@ -330,10 +351,10 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
                   onClear=${() => { renders.setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`
               : html`<div ref=${grid}>
               ${laid
-                ? html`<${LookGroups} state=${looks} shown=${renders.shown} laid=${laid} tile=${tile} ordered=${ordered}
+                ? html`<${LookGroups} state=${looks} shown=${renders.shown} laid=${drawnLooks(laid, isDrawn)} tile=${tile} ordered=${ordered}
                     onKeep=${(items) => setKeptFor(items, true)} onBuild=${onBuilt ? toBuild : undefined} />`
                 : groups
-                ? groups.map((g) => html`<section class="prompt-group" key=${g.index ?? "none"}>
+                ? groups.filter((g) => g.items.some(isDrawn) || g.earlier.some(isDrawn)).map((g) => html`<section class="prompt-group" key=${g.index ?? "none"}>
                     <div class="group-head">
                       <span class="group-num">${g.index === null ? "no prompt" : `prompt ${g.index + 1}`}</span>
                       <span class="group-text">${g.prompt}</span>
@@ -341,15 +362,19 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
                       ${g.index !== null && html`<button type="button" class="btn text small"
                         onClick=${() => moreLike(g.items[g.items.length - 1], 4)}>render 4 more</button>`}
                     </div>
-                    <div class="gallery-grid">${g.items.map((img) => tile(img, ordered.indexOf(img)))}</div>
+                    <div class="gallery-grid">${g.items.filter(isDrawn).map((img) => tile(img, ordered.indexOf(img)))}</div>
                     ${g.earlier.length > 0 && html`<button type="button" class="group-earlier"
                       aria-expanded=${unfolded.has(g.index)} onClick=${() => toggleEarlier(g.index)}>
                       ${unfolded.has(g.index) ? "▾" : "▸"} earlier take, before the prompt was edited · ${g.earlier.length}
                       image${g.earlier.length === 1 ? "" : "s"}</button>`}
                     ${unfolded.has(g.index) && g.earlier.length > 0 &&
-                      html`<div class="gallery-grid">${g.earlier.map((img) => tile(img, ordered.indexOf(img)))}</div>`}
+                      html`<div class="gallery-grid">${g.earlier.filter(isDrawn).map((img) => tile(img, ordered.indexOf(img)))}</div>`}
                   </section>`)
-                : html`<div class="gallery-grid">${renders.shown.map((img, at) => tile(img, at))}</div>`}
+                : html`<div class="gallery-grid">${renders.shown.filter(isDrawn).map((img, at) => tile(img, at))}</div>`}
+              ${batches.held > 0 && html`<div class="lib-more" ref=${batches.sentinelRef}>
+                <span class="hint">showing ${drawn.size} of ${ordered.length}</span>
+                <button class="btn tonal" onClick=${batches.more}>show ${Math.min(BATCH, batches.held)} more</button>
+              </div>`}
             </div>
             <${KeyHints} />`}`}
       </div>

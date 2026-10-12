@@ -1,7 +1,7 @@
 "use strict";
 
-// Small shared hooks: a debounce, the theme toggle, and whether something has scrolled
-// away under a fixed header.
+// Small shared hooks: a debounce, the theme toggle, whether something has scrolled away
+// under a fixed header, and a long list drawn a batch at a time.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 
@@ -26,8 +26,7 @@ export function useOutOfView(ref, coverRef, ready = true) {
   useEffect(() => {
     const el = ref.current;
     if (!ready || !el || typeof IntersectionObserver === "undefined") { setOut(false); return undefined; }
-    let root = el.parentElement;
-    while (root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
+    const root = scroller(el);
     const cover = coverRef && coverRef.current ? coverRef.current.offsetHeight : 0;
     const watch = new IntersectionObserver(([entry]) => {
       const top = (entry.rootBounds ? entry.rootBounds.top : 0);
@@ -38,6 +37,32 @@ export function useOutOfView(ref, coverRef, ready = true) {
     return () => watch.disconnect();
   }, [ready]);
   return out;
+}
+
+// The nearest ancestor that scrolls, which an IntersectionObserver watches against.
+function scroller(el) {
+  let root = el && el.parentElement;
+  while (root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
+  return root || null;
+}
+
+// A long list drawn `step` at a time: `limit` is how many to draw, `more()` adds a batch,
+// and the element `sentinelRef` is put on (after the last one drawn) adds the next batch
+// on its own when it scrolls near the bottom of the view. Everything that works on the
+// whole list -- filters, counts, keep shown -- still has it; only drawing is held back.
+export function useProgressive(count, step = 96) {
+  const [limit, setLimit] = useState(step);
+  const sentinelRef = useRef(null);
+  const more = () => setLimit((now) => now + step);
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || limit >= count || typeof IntersectionObserver === "undefined") return undefined;
+    const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) more(); },
+      { root: scroller(el), rootMargin: "0px 0px 600px 0px" });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [limit, count]);
+  return { limit, more, sentinelRef, held: Math.max(0, count - limit) };
 }
 
 const THEME_KEY = "asset-workbench:theme";
