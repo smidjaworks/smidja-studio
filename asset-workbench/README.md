@@ -180,6 +180,9 @@ how the full flow goes.
    (*matches* or *differs*) and a sentence on what it changed. The panel only proposes. **Use
    round N** puts that prompt on the row; **run round N** renders the proposal as the next
    round, under the same row and with the row's own prompt left alone until you use one.
+   What the model saw is one table, a row per line: a line the images agree on is shown
+   once, one only some of them mention says which, and one they disagree on lists what each
+   image said. The rounds sit in the panel's header, each with how many lines still differ.
    **keep** on a line the vision model saw (or a line typed in the panel) tells the writer
    not to change it; **auto-run** goes round up to 5 times without asking. A render for a
    round waits its turn in the render queue like any other. The rounds and the settings are
