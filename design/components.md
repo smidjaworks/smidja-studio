@@ -244,6 +244,14 @@ light-theme value.
 | `.shape`              | the pipeline step's "what one render is": a `.shape-icon` tile in the kind's colour, a `.shape-title`, and `.shape-fact`s (label, mono value, `.shape-source` node)   |
 | `.pkinds`             | the pipeline dialog's kind filter, a `.fseg` whose buttons take their kind's colour; `.pcard.dim` fades a text pipeline among all                                     |
 
+## Likeness on renders (asset-workbench)
+
+| class                      | what it is                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `.lk-check`                | the build hand-off sheet's "do they match" row: check button, describe pipeline `Select`, progress and stop            |
+| `.lk-same` / `.lk-differs` | a frame's verdict pill: same (ok green) or differs (warn amber), the latter followed by `.lk-reason` and **leave out** |
+| `.lk-summary` / `.lk-out`  | the summary line ("3 of 4 look like the same character · they agree on …") and the "N left out · put back" line        |
+
 ## States
 
 | class          | what it is                                                  |

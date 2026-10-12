@@ -94,13 +94,24 @@ const SHAPES = {
     stage: "pick",
     open: "open pick",
   }),
-  likeness: (e) => ({
+  // A frame set's frames on pick, or held renders in the build hand-off sheet.
+  likeness: (e) => {
+    const what = e.scope === "renders" ? "renders" : "frames";
+    return {
+      icon: IconImage,
+      tint: e.scope === "renders" ? undefined : "build",
+      label: e.odd ? `${e.odd} of ${e.checked} ${what} looked odd` : `${e.checked} ${what} look alike`,
+      chips: [e.set, e.workflow].filter(Boolean),
+      stage: e.scope === "renders" ? "gallery" : "pick",
+      open: e.scope === "renders" ? "open gallery" : "open pick",
+    };
+  },
+  grouped: (e) => ({
     icon: IconImage,
-    tint: "build",
-    label: e.odd ? `${e.odd} of ${e.checked} frames looked odd` : `${e.checked} frames look alike`,
-    chips: [e.set, e.workflow].filter(Boolean),
-    stage: "pick",
-    open: "open pick",
+    label: `grouped ${e.count} renders into ${e.groups} look${e.groups === 1 ? "" : "s"}`,
+    chips: [e.workflow].filter(Boolean),
+    stage: "gallery",
+    open: "open gallery",
   }),
   picked: (e) => ({
     icon: IconCheck,
