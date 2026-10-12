@@ -1441,8 +1441,9 @@ def test_a_round_renders_describes_and_proposes_and_the_proposal_can_be_used_on_
     card = panel.get_by_label("round 1")
     expect(card).to_contain_text("a sprite variation 1", timeout=15000)
     expect(card).to_contain_text("a fox girl with orange hair")
-    # Two images a round, and the palette line was judged for each of them.
-    expect(card.locator(".rf-verdict.differs")).to_have_count(2)
+    # Two images a round that say the same, so each line is shown once, for both.
+    expect(card.locator(".rf-verdict.differs")).to_have_count(1)
+    expect(card.get_by_role("row").filter(has_text="palette")).to_contain_text("both")
     expect(card.locator(".rf-w.add").filter(has_text="forest-green")).to_have_count(1)
     expect(panel.get_by_role("button", name="accept and run round 2")).to_be_enabled()
 
@@ -1451,6 +1452,46 @@ def test_a_round_renders_describes_and_proposes_and_the_proposal_can_be_used_on_
     expect(page.locator(".ptext").first).to_have_text("a sprite variation 1, forest-green cloak")
     page.get_by_role("button", name="keep old").first.click()
     expect(page.locator(".ptext").first).to_have_text("a sprite variation 1")
+    assert page.problems == []
+
+
+def test_a_line_the_images_disagree_on_lists_what_each_said_and_rounds_sit_in_the_header(workbench, page):
+    import itertools
+
+    from conftest import FakeComfyClient
+
+    said = itertools.count()
+
+    class Disagrees(FakeComfyClient):
+        # Every other description puts her sitting, and only the first image mentions a lantern.
+        @property
+        def answer(self):
+            n = next(said)
+            pose = "standing" if n % 2 == 0 else "sitting"
+            return FakeComfyClient.answer + f"\npose: {pose}" + ("\nprop: a lantern" if n % 2 == 0 else "")
+
+    panel = open_refine(workbench, page)
+    workbench.fakes.comfy = Disagrees
+    panel.get_by_role("button", name="start round 1").click()
+
+    card = panel.get_by_label("round 1")
+    expect(card).to_contain_text("a fox girl with orange hair", timeout=15000)
+    pose = card.get_by_role("rowgroup").filter(has=page.get_by_text("pose", exact=True))
+    expect(pose).to_contain_text("they differ")
+    expect(pose).to_contain_text("image 1")
+    expect(pose).to_contain_text("sitting")
+    expect(card.get_by_role("row").filter(has_text="prop")).to_contain_text("image 1 only")
+
+    # Keeping one image's version keeps that line as the image said it.
+    pose.get_by_role("row").filter(has_text="sitting").get_by_role("button", name="keep").click()
+    expect(panel.locator('[aria-label="lines to keep"]')).to_contain_text("pose: sitting")
+
+    # The rounds are in the header, with what is still off, and no strip under the card.
+    rounds = panel.locator(".dialog-header").get_by_role("group", name="rounds")
+    expect(rounds.get_by_role("button")).to_have_count(1)
+    expect(rounds).to_contain_text("1 of 2 differ")
+    expect(rounds).to_contain_text("palette still off")
+    expect(panel).not_to_contain_text("rounds so far")
     assert page.problems == []
 
 

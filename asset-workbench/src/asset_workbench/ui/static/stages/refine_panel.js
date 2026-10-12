@@ -46,27 +46,71 @@ const progressOf = (job) => {
   return [detail, job.elapsed_ms ? clock(job.elapsed_ms) : ""].filter(Boolean).map((x) => " · " + x).join("");
 };
 
+// The labels the writer still judged wrong in a round, for the header.
+const stillOff = (round) => round.lines.filter((l) => l.verdict === "differs").map((l) => l.label);
+
 const verdictOf = (lines, label) => {
   const found = lines.find((l) => l.label.toLowerCase() === label.toLowerCase());
   return found ? found.verdict : null;
 };
 
+// The lines of every image in a round, one row per label: where the images say the same, the
+// line is shown once; where they disagree, the row lists what each one said.
+export function mergeSeen(seen) {
+  const rows = [];
+  seen.forEach((items, at) => items.forEach(({ label, text }) => {
+    let row = rows.find((r) => r.label.toLowerCase() === label.toLowerCase());
+    if (!row) rows.push(row = { label, said: [] });
+    row.said.push({ at, text });
+  }));
+  const norm = (t) => t.toLowerCase().replace(/\s+/g, " ").trim();
+  return rows.map((row) => ({
+    ...row,
+    agree: row.said.every((s) => norm(s.text) === norm(row.said[0].text)),
+    everywhere: row.said.length === seen.length,
+  }));
+}
+
+// Which images a line came from, said the short way.
+const whereSaid = (row, total) => {
+  if (total === 1) return "";
+  if (!row.agree) return "they differ";
+  if (row.everywhere) return total === 2 ? "both" : `all ${total}`;
+  return row.said.length === 1 ? `image ${row.said[0].at + 1} only` : `images ${row.said.map((s) => s.at + 1).join(", ")}`;
+};
+
+function KeepButton({ line, keep, onKeep }) {
+  const on = keep.includes(line);
+  return html`<button type="button" class=${"btn text small" + (on ? " on" : "")} aria-pressed=${on}
+    title="tell the writer this is right" onClick=${() => onKeep(line)}>${on ? "kept" : "keep"}</button>`;
+}
+
 function Seen({ round, keep, onKeep }) {
-  return html`<div class="rf-seen">
-    ${round.seen.map((items, at) => html`<div key=${at}>
-      ${round.seen.length > 1 && html`<div class="hint">image ${at + 1}</div>`}
-      ${items.map((it) => {
-        const line = `${it.label}: ${it.text}`;
-        const verdict = verdictOf(round.lines, it.label);
-        return html`<div class="rf-line" key=${it.label}>
-          <span class="rf-key">${it.label}</span>
-          <span class="rf-text">${it.text}</span>
-          <span class=${"rf-verdict " + (verdict || "")}>${verdict || ""}</span>
-          <button type="button" class=${"btn text small" + (keep.includes(line) ? " on" : "")} aria-pressed=${keep.includes(line)}
-            title="tell the writer this is right" onClick=${() => onKeep(line)}>${keep.includes(line) ? "kept" : "keep"}</button>
-        </div>`;
-      })}
-    </div>`)}
+  const total = round.seen.length;
+  const merged = mergeSeen(round.seen);
+  return html`<div class=${"rf-seen" + (total === 1 ? " one" : "")} role="table" aria-label="what the model saw">
+    <div class="rf-line rf-th" role="row">
+      <span role="columnheader">line</span><span role="columnheader">what the model saw</span>
+      ${total > 1 && html`<span role="columnheader">in images</span>`}<span role="columnheader">verdict</span><span></span>
+    </div>
+    ${merged.map((row) => {
+      const verdict = verdictOf(round.lines, row.label);
+      const first = row.said[0].text;
+      return html`<div class="rf-group" key=${row.label} role="rowgroup">
+        <div class="rf-line" role="row">
+          <span class="rf-key">${row.label}</span>
+          <span class="rf-text">${row.agree ? first : html`<span class="hint">each image says something else</span>`}</span>
+          ${total > 1 && html`<span class=${"rf-where" + (row.agree && row.everywhere ? "" : " part")}>${whereSaid(row, total)}</span>`}
+          <span class=${"rf-verdict " + (verdict || "none")}>${verdict || "no verdict"}</span>
+          ${row.agree ? html`<${KeepButton} line=${`${row.label}: ${first}`} keep=${keep} onKeep=${onKeep} />` : html`<span></span>`}
+        </div>
+        ${!row.agree && row.said.map((s) => html`<div class="rf-line rf-sub" role="row" key=${s.at}>
+          <span class="rf-key">image ${s.at + 1}</span><span class="rf-text">${s.text}</span>
+          ${total > 1 && html`<span></span>`}<span></span>
+          <${KeepButton} line=${`${row.label}: ${s.text}`} keep=${keep} onKeep=${onKeep} />
+        </div>`)}
+      </div>`;
+    })}
   </div>`;
 }
 
@@ -163,6 +207,14 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
     <div class="dialog wide rf" role="dialog" aria-label="refine a prompt">
       <div class="dialog-header"><span>Refine “${row.label}”<span class="dsc-step">${
         starting ? "say what you want, then start" : `round ${rounds.length + (busy ? 1 : 0)}`}${auto ? ` · auto-run, ${auto} left` : ""}</span></span>
+        ${rounds.length > 0 && html`<div class="rf-rounds" role="group" aria-label="rounds">
+          ${rounds.map((r) => html`<button type="button" key=${r.n} class=${"rf-hist" + (shown && shown.n === r.n ? " on" : "")}
+            aria-pressed=${!!shown && shown.n === r.n} title=${`show round ${r.n}`} onClick=${() => setViewed(r.n)}>
+            <span class="rf-n">${r.n}</span>${r.lines.length ? `${differing(r.lines)} of ${r.lines.length} differ` : "no verdicts"}</button>`)}
+          ${last && html`<span class=${"rf-still" + (stillOff(last).length ? "" : " ok")}>${
+            !last.lines.length ? "" : stillOff(last).length ? `${stillOff(last).slice(0, 2).join(", ")} still off` : "everything matches"}</span>`}
+        </div>`}
+        <span class="grow"></span>
         <button class="icon-btn" title="close" aria-label="close" disabled=${busy} onClick=${close}><${IconX} size=${15} /></button></div>
 
       <div class="dialog-body rf-body">
@@ -230,7 +282,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
                 ? html`<span class="hint">these renders are no longer held</span>`
                 : shown.ids.map((id) => html`<img key=${id} src=${api.generate.thumbUrl(id, 160)} alt="a render from round ${shown.n}"
                     onError=${() => setGone((g) => ({ ...g, [shown.n]: true }))} />`)}</div>
-              <div class="rf-seenwrap"><div class="dsc-lbl">what the model saw</div>
+              <div class="rf-seenwrap">
                 <${Seen} round=${shown} keep=${keep} onKeep=${toggleKeep} /></div>
             </div>
             ${shown.note && html`<p class="note-warn" role="note">note: ${shown.note}.</p>`}
@@ -250,12 +302,6 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
             </div>`}
           </div>`}
 
-          ${rounds.length > 0 && html`<div><div class="dsc-lbl">rounds so far</div>
-            <div class="rf-history" role="group" aria-label="rounds">
-              ${rounds.map((r) => html`<button type="button" key=${r.n} class=${"rf-hist" + (shown && shown.n === r.n ? " on" : "")}
-                aria-pressed=${!!shown && shown.n === r.n} onClick=${() => setViewed(r.n)}>
-                ${r.n} · ${r.lines.length ? `${differing(r.lines)} of ${r.lines.length} differ` : "no verdicts"}</button>`)}
-            </div></div>`}
         </div>
       </div>
 
