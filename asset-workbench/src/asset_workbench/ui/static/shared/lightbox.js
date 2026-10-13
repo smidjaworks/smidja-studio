@@ -113,7 +113,6 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
         <${TagEditor} key=${item.id} tags=${tagsOf(item)} suggestions=${knownTags} inputRef=${tagInput}
           onAdd=${(tag) => onMark(item, { add_tags: [tag] })}
           onRemove=${(tag) => onMark(item, { remove_tags: [tag] })} />`}
-        ${onMore && html`<${MoreCard} item=${item} onMore=${onMore} buttonRef=${moreButton} />`}
         <${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
         <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />
         <section class="lbx-block">
@@ -127,6 +126,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
           </dl>
           ${!p && html`<p class="hint">this image has no recorded parameters; only the prompt and seed were kept.</p>`}
         </section>
+        ${onMore && html`<${MoreCard} item=${item} onMore=${onMore} buttonRef=${moreButton} />`}
       </div>
       <div class="lbx-foot">
         <a class="btn tonal" href=${item.fullSrc || item.src} target="_blank" rel="noopener">open full file</a>

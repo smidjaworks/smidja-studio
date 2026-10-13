@@ -329,7 +329,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const tile = (img, at) => html`<div class=${"gallery-tile" + (kept.has(img.id) ? " kept" : "") +
       (renders.selected.has(img.id) ? " picked" : "") + (at === cursor ? " cursor" : "")}
     data-at=${at} onClick=${(e) => clickTile(e, img, at)} key=${img.id}>
-    <div class="thumb">
+    <div class="thumb" onDblClick=${(e) => { if (!e.target.closest("button, [role=checkbox], input")) setOpen(ordered.indexOf(img)); }}>
       <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
       <${MediaBadge} item=${img} />
       ${busy.has(img.id) && html`<span class="busy-badge"
