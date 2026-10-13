@@ -30,6 +30,7 @@ from background_remover import (
     remove_background,
     sample_background,
 )
+from background_remover.cutout import DEFAULT_DEFRINGE
 from background_remover.mask import DEFAULT_TOLERANCE
 from frame_picker.images import find_images
 from PIL import Image
@@ -52,13 +53,14 @@ class EditSettings:
     tolerance: int
     soft: int
     despill: bool
+    defringe: int
     edges: bool
     border: int
 
     @property
     def key(self) -> tuple:
         """What a cached preview was made under."""
-        return (self.color, self.tolerance, self.soft, self.despill, self.edges, self.border)
+        return (self.color, self.tolerance, self.soft, self.despill, self.defringe, self.edges, self.border)
 
     def as_knobs(self) -> dict:
         """The settings in the page's own words, for a summary."""
@@ -67,6 +69,7 @@ class EditSettings:
             "tolerance": self.tolerance,
             "soft": self.soft,
             "despill": self.despill,
+            "defringe": self.defringe,
             "everywhere": not self.edges,
             "border": self.border,
         }
@@ -81,6 +84,7 @@ def edit_settings(knobs: dict) -> EditSettings:
         tolerance=_whole(knobs.get("tolerance", DEFAULT_TOLERANCE), "tolerance", minimum=0),
         soft=_whole(knobs.get("soft", 0), "soft", minimum=0),
         despill=bool(knobs.get("despill")),
+        defringe=_whole(knobs.get("defringe", DEFAULT_DEFRINGE), "defringe", minimum=0),
         edges=not bool(knobs.get("everywhere")),
         border=_whole(knobs.get("border", 1), "border", minimum=1),
     )
@@ -206,6 +210,7 @@ class EditStage:
             tolerance=settings.tolerance,
             soft=settings.soft,
             despill=settings.despill,
+            defringe=settings.defringe,
             edges=settings.edges,
         )
         cutout.path = self.paths[index]

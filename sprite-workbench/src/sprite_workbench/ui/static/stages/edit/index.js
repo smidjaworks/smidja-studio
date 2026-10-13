@@ -273,12 +273,22 @@ export function EditStage({ stage, onSaved, onContinue }) {
     finishOps(changed);
   }
 
+  const startPan = (event) => {
+    drag.current = { pointerId: event.pointerId, from: viewportPoint(event), pan: live.current.pan };
+    viewport.current.setPointerCapture(event.pointerId);
+  };
+
   const onPointerDown = (event) => {
+    // The middle button pans under any tool, as in Figma.
+    if (event.button === 1) {
+      event.preventDefault();
+      startPan(event);
+      return;
+    }
     if (event.button !== 0) return;
     const which = effectiveTool();
     if (which === "hand") {
-      drag.current = { pointerId: event.pointerId, from: viewportPoint(event), pan: live.current.pan };
-      viewport.current.setPointerCapture(event.pointerId);
+      startPan(event);
       return;
     }
     if (!store.frames.get(live.current.active)) return;
@@ -518,6 +528,7 @@ export function EditStage({ stage, onSaved, onContinue }) {
         class=${"edit-viewport" + (current === "hand" ? " hand" : "")}
         ref=${viewport}
         onPointerDown=${onPointerDown}
+        onMouseDown=${(event) => event.button === 1 && event.preventDefault()}
         onPointerMove=${onPointerMove}
         onPointerUp=${onPointerUp}
         onPointerCancel=${onPointerUp}

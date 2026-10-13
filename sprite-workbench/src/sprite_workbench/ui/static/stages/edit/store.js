@@ -37,7 +37,7 @@ export const SETTINGS = {
   colour: "#ff3b30",
   tolerance: 30,
   contiguous: true,
-  bg: { mode: "auto", colour: "#ffffff", tolerance: 12, soft: 0, despill: false, everywhere: false, border: 1 },
+  bg: { mode: "auto", colour: "#ffffff", tolerance: 12, soft: 0, despill: false, defringe: 2, everywhere: false, border: 1 },
 };
 
 export function storeFor(folder) {
@@ -56,6 +56,7 @@ export function bgKnobs(bg) {
     tolerance: bg.tolerance,
     soft: bg.soft,
     despill: bg.despill,
+    defringe: bg.defringe,
     everywhere: bg.everywhere,
     border: bg.border,
   };

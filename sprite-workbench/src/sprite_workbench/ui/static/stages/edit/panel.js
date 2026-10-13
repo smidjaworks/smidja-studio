@@ -42,6 +42,11 @@ function BackgroundSection({ bg, setBg, busy, hasFrame, target, previewMask, onT
         <input type="range" min="0" max="64" value=${bg.soft}
                onInput=${(e) => setBg({ soft: Number(e.currentTarget.value) })} />
       </div>
+      <div class="field" title="clears the pale rim of background colour left on kept edge pixels">
+        <span class="field-label">defringe <b>${bg.defringe}px</b></span>
+        <input type="range" min="0" max="8" value=${bg.defringe}
+               onInput=${(e) => setBg({ defringe: Number(e.currentTarget.value) })} />
+      </div>
       <${Check} label="despill faded edges" checked=${bg.despill}
         onChange=${(e) => setBg({ despill: e.currentTarget.checked })} />
       <${Check} label="everywhere, not just from the edge" checked=${bg.everywhere}

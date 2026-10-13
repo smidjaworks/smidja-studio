@@ -104,6 +104,7 @@ def test_the_defaults_sample_the_border_and_key_from_the_edge():
     assert settings.tolerance == 12
     assert settings.soft == 0
     assert settings.despill is False
+    assert settings.defringe == 2
     assert settings.edges is True
     assert settings.border == 1
 
@@ -270,3 +271,8 @@ def test_forced_save_writes_over_the_earlier_cutouts(frames, tmp_path):
     with Image.open(output / "frame_000000.png") as cutout:
         assert cutout.getpixel((26, 26))[3] == 0  # the eye went this time
     assert (output / "frame_000000.png").stat().st_mtime_ns >= before
+
+
+def test_a_negative_defringe_is_refused():
+    with pytest.raises(ValueError):
+        edit_settings({"defringe": -1})
