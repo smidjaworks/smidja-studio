@@ -2,10 +2,10 @@
 
 The build steps are sprite-workbench's own pages (pick, edit, pack, animate).
 Their modules stay where they live, in its package, and are served from there
-rather than copied, so there is one version of them. Two things differ from
-serving them in their own app: the stylesheet is scoped to the build pages (see
-``scopecss``), and the page's import map remaps the few modules that must be one
-instance with this app's (Preact, htm, the banner) onto this app's own copies.
+rather than copied, so there is one version of them. Two things are this
+app's doing: the stylesheet is scoped to the build pages (see ``scopecss``),
+and the page's import map remaps the few modules that must be one instance
+with this app's (Preact, htm, the banner) onto this app's own copies.
 
 As with the app's own static files, the path is never URL-decoded and must
 resolve inside the folder, so a URL cannot name anything outside it.

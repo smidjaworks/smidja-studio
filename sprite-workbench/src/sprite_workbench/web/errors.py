@@ -17,7 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
 def _validation_message(errors: Sequence[dict]) -> str:
-    """The first problem pydantic found, in the words the old server used."""
+    """The first problem pydantic found, in words the page can show."""
     first = errors[0]
     kind = first["type"]
     msg = first["msg"]
@@ -70,7 +70,3 @@ def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(IndexError)
     async def _no_frame(request: Request, exc: IndexError):
         return JSONResponse({"error": "no such frame"}, status_code=404)
-
-    @app.exception_handler(KeyError)
-    async def _no_project(request: Request, exc: KeyError):
-        return JSONResponse({"error": "no such project"}, status_code=404)

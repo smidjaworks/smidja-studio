@@ -1,7 +1,7 @@
 [project]
 name = "workbench-core"
 version = "0.1.0"
-description = "The localhost server scaffolding asset-workbench and sprite-workbench share"
+description = "The localhost server scaffolding asset-workbench serves on"
 readme = "README.md"
 authors = [
     { name = "ppincak", email = "peter.pincak@hotmail.com" }

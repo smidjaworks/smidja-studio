@@ -1,6 +1,6 @@
 "use strict";
 
-// Hooks the pages share: a debounce, the theme, and the knob pattern every
+// Hooks the stages share: a debounce, and the knob pattern every
 // settings-driven stage follows.
 
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
@@ -35,25 +35,4 @@ export function useKnobs(defaults, onChange, { ms = 250, initial = false } = {})
     notify(next);
   };
   return { knobs, set, setKnobs, notify };
-}
-
-const THEME_KEY = "sprite-workbench:theme";
-
-// index.html sets data-theme on <html> before the page paints, so the
-// initial read here just picks up what is already there.
-export function useTheme() {
-  const [theme, setTheme] = useState(
-    () => (document.documentElement.dataset.theme === "light" ? "light" : "dark")
-  );
-  const toggle = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch (error) {
-      /* storage can be blocked; the switch still applies for this load */
-    }
-    setTheme(next);
-  };
-  return [theme, toggle];
 }

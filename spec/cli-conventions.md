@@ -167,7 +167,7 @@ def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:
 cover the phrasings the tools use. The other refusal is
 `_refuse_dirty_dir(output, dry_run=..., force=...)` for the folder tools that
 only refuse a non-empty destination (minus `dry_run` where the tool has no
-such flag, as `sprite-workbench` does not). Checks that appear once — one
+such flag). Checks that appear once — one
 range, one combination — stay inline in `_validate` as a plain
 `raise UsageError(...)`; a helper earns a name by being used twice or being
 the same shape across tools.
@@ -205,23 +205,23 @@ def main(argv: list[str] | None = None) -> int:
   If a fifth of `main` is argument plumbing, the plumbing moves into a
   helper; if a helper would exist only to shorten `main`, it doesn't.
 - The aim move is the output default plus the refusal. One line and a
-  `_refuse_*` call stays in `main`; `sprite-workbench`'s video prelude —
-  extract before the chain opens — is the helper case.
+  `_refuse_*` call stays in `main`; a prelude that must run before anything
+  opens is the helper case.
 - The run move keeps its own `try`: `ValueError` from the library is still a
   `2` where the tool already said so, everything else a `1`, both printed
   with the `\r` that clears the progress line where there was one.
-- Workbench `main`s end by serving; the five moves still hold, with *run*
-  split into the prelude helpers and `serve_workbench(...)` last.
+- asset-workbench's `main` ends by serving; the five moves still hold, with
+  *run* split into the prelude helpers and the server last.
 
 ## Reporting: `_summarize` and `_advise`
 
 The summary says what happened, on stderr, in the tool's own words; the
 advisory `note:` hints fire when a result looks wrong and name the exact
 command that would fix it. Both stay as they are — refactoring arrangement,
-never wording. `sprite-workbench`'s `_report` answers for four stages: one
-function per stage (`_report_pick`, `_report_edit`, ...) dispatched by name
-through a table, so a stage's report sits next to its own logic and a new
-stage is a new entry, not another `elif`.
+never wording. A command that reports for several stages keeps one function
+per stage (`_report_pick`, `_report_edit`, ...) dispatched by name through a
+table, so a stage's report sits next to its own logic and a new stage is a new
+entry, not another `elif`.
 
 ## Helpers that are copied, never shared
 

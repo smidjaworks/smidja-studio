@@ -1,8 +1,9 @@
 """Carrying sprite-workbench's saved state into this app, once.
 
-sprite-workbench keeps a projects list, a library of sheets and animations and
-a few settings under ``~/.sprite-workbench``. The build half now lives here, so
-the first start after the merge copies what is there: its projects become
+sprite-workbench, while it was an app of its own, kept a projects list, a
+library of sheets and animations and a few settings under
+``~/.sprite-workbench``. The build half now lives here, so the first start
+after the merge copies what is there: its projects become
 projects (a project that is a frame folder keeps that folder as its one frame
 set), its library entries become entries of kind ``sheet`` or ``animation``,
 and a library folder it had set is adopted when this app has none.

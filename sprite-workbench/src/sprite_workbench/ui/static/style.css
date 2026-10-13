@@ -1,9 +1,8 @@
-/* Workbench UI: dark/light chrome for extracting, picking, keying, packing
-   and animating frames. Tokens and component shapes come from
-   spec/new_partial_design.html -- this file is its live implementation.
-   Theme is chosen by app.js, which sets document.documentElement.dataset.theme
-   and persists it to localStorage; index.html sets that attribute before
-   first paint to avoid a flash. */
+/* The build stages' look: dark/light, for picking, keying, packing and
+   animating frames. Tokens and component shapes come from
+   spec/new_partial_design.html. The host page chooses the theme by setting
+   document.documentElement.dataset.theme, and scopes these rules to the box
+   the stages live in. */
 
 :root {
   --bg-app: #14161a;
@@ -79,203 +78,17 @@ body {
 
 .grow { flex: 1; }
 
-/* The page shell: title bar, project tabs, then whatever is being looked
-   at -- a project's stepper and stage, or the library -- scrolling under
-   the two fixed bars. */
-.shell {
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-main {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-}
-.project, .stage {
+/* A stage fills whatever box the host page gives it. */
+.stage {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
-}
-
-/* Title bar: app mark, name, the open folder, the theme switch. */
-.title-bar {
-  height: 44px;
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 16px;
-  background: var(--bg-bar);
-  border-bottom: 1px solid var(--border-subtle);
-}
-.app-mark {
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-  background: linear-gradient(135deg, #e2793f, #c85a2a);
-  flex: none;
-}
-.title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
-  white-space: nowrap;
 }
 .subtitle {
   font-size: 12px;
   color: var(--text-tertiary);
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Project tabs: one per known folder, the current one on a panel with a
-   brand underline; a "+" starts a new project; the library sits apart at
-   the right end of the strip. */
-.tabs-bar {
-  flex: none;
-  display: flex;
-  align-items: stretch;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-app);
-}
-.tabs {
-  display: flex;
-  align-items: stretch;
-  min-width: 0;
-  overflow-x: auto;
-}
-.tab {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 10px 8px 14px;
-  border-right: 1px solid var(--border-subtle);
-  border-bottom: 2px solid transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  white-space: nowrap;
-  outline: none;
-  transition: background .15s, color .15s;
-}
-.tab:hover, .tab:focus-visible { color: var(--text-primary); }
-.tab:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-info); }
-.tab.on {
-  background: var(--bg-panel);
-  border-bottom-color: var(--accent-brand);
-  color: var(--text-primary);
-}
-.tab .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent-brand);
-  flex: none;
-  opacity: 0;
-}
-.tab.on .dot { opacity: 1; }
-.tab .label {
-  max-width: 24ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.tab .close {
-  display: inline-flex;
-  padding: 2px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-tertiary);
-  cursor: pointer;
-}
-.tab .close:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
-.tab-add {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 14px;
-  border: none;
-  background: none;
-  color: var(--text-tertiary);
-  cursor: pointer;
-}
-.tab-add:hover { color: var(--text-primary); }
-.library-btn {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 20px;
-  border: none;
-  border-left: 1px solid var(--border-subtle);
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background .15s, color .15s;
-}
-.library-btn:hover { color: var(--text-primary); }
-.library-btn.on { background: var(--bg-panel); color: var(--text-primary); }
-
-/* The stepper: the chain as numbered steps joined by hairlines. The
-   current step sits on a panel with a filled brand dot; a done step's dot
-   is a check on green; the rest are numbers on a raised disc. */
-.stepper {
-  flex: none;
-  display: flex;
-  align-items: center;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-.step-slot { display: flex; align-items: center; }
-.step {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background .15s, color .15s;
-}
-.step:hover:not(:disabled) { color: var(--text-primary); }
-.step.on { background: var(--bg-panel); color: var(--text-primary); }
-.step:disabled { opacity: .4; cursor: default; }
-.step-dot {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  background: var(--bg-panel-raised);
-  color: var(--text-tertiary);
-  flex: none;
-}
-.step.done .step-dot { background: var(--accent-ok-bg); color: var(--accent-ok); }
-.step.on .step-dot { background: var(--accent-brand); color: var(--accent-brand-text); }
-.step-link {
-  width: 28px;
-  height: 1px;
-  background: var(--border-strong);
-  margin: 0 4px;
-}
-.step-trailing {
-  font-size: 12px;
-  color: var(--text-tertiary);
-  max-width: 32ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -401,33 +214,6 @@ main {
   display: inline-flex;
 }
 .icon-btn:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
-
-/* A pill-shaped mode toggle -- the extract stage's "from video" /
-   "open folder" choice. */
-.view-switch {
-  display: inline-flex;
-  gap: 6px;
-  padding: 4px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-}
-.view-switch .opt {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 7px 16px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.view-switch .opt.on { background: var(--bg-panel-hover); color: var(--text-primary); }
 
 /* Buttons: filled for the one action that matters, tonal and text for the
    rest. */
@@ -1167,174 +953,8 @@ canvas.pixels {
 .lightbox img { max-width: 92vw; max-height: 84vh; border-radius: var(--radius-md); }
 .lightbox .cap { color: #fff; padding: 8px; font-size: 12.5px; }
 
-/* Dialogs (the gallery preview): a scrim behind a centered card. */
-.dialog-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 25;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--scrim);
-}
-.dialog {
-  width: min(480px, 90vw);
-  max-height: 80vh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-snackbar);
-}
-.dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border-subtle);
-  font-weight: 600;
-}
-.dialog-body {
-  padding: 12px 14px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.dialog-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 12px 14px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-/* The extract stage's folder browser: a path field, then the folders and
-   videos under it, inside a card. */
-.browse-bar { display: flex; gap: 8px; }
-.browse-bar .knob { flex: 1; }
-.browse-bar .select.text { width: 100%; }
-
-/* The library page's settings dialog borrows the folder browser; inside a
-   dialog it has to stop somewhere rather than push the buttons away. */
-.settings-dialog .browse-list { max-height: 180px; overflow-y: auto; }
-.settings-dialog .hint { margin: 0; }
-
-.browse-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  max-height: 360px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.browse-list button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  background: none;
-  border: none;
-  color: var(--text-body);
-  text-align: left;
-  font: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-}
-.browse-list button:hover { background: var(--bg-panel-raised); color: var(--text-primary); }
-.browse-list button.selected { background: var(--bg-panel-raised); color: var(--accent-brand); }
 .card .hint { padding: 0; }
 .card .empty { padding: 12px; }
-
-/* The library page: a heading, a sort/filter toolbar, a tile grid. */
-.gallery-grid {
-  display: grid;
-  gap: 16px;
-  padding: 18px 24px 24px;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-}
-.gallery-tile {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-panel);
-  overflow: hidden;
-  cursor: pointer;
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  transition: border-color .15s;
-}
-.gallery-tile:hover:not(:disabled) { border-color: var(--border-input); }
-.gallery-tile:disabled { cursor: default; opacity: .5; }
-.gallery-tile .thumb {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 120px;
-  background: repeating-conic-gradient(
-      var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%)
-    0 0 / 16px 16px;
-}
-.gallery-tile .thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.gallery-tile .kind-badge {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  z-index: 1;
-  padding: 2px 6px;
-  border-radius: 3px;
-  background: rgba(0, 0, 0, .45);
-  color: #e6e6e8;
-  font-size: 10px;
-}
-.gallery-tile.missing .kind-badge { background: rgba(226, 83, 77, .2); color: var(--accent-danger); }
-.gallery-tile .cap { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
-.gallery-tile .name {
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.gallery-tile .meta {
-  display: flex;
-  justify-content: space-between;
-  color: var(--text-tertiary);
-  font-size: 11px;
-}
-
-/* The gallery preview overlay: the dialog shape, plus a checkered art area
-   and a metadata table. */
-.gallery-preview { width: min(420px, 90vw); }
-.gallery-preview .preview-art {
-  height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: repeating-conic-gradient(
-      var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%)
-    0 0 / 20px 20px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-.gallery-preview .preview-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.gallery-preview .meta-table { gap: 0; }
-.meta-row {
-  display: flex;
-  justify-content: space-between;
-  padding: 5px 0;
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 12.5px;
-}
-.meta-row span:first-child { color: var(--text-tertiary); }
-.gallery-preview .dialog-footer { justify-content: space-between; }
 
 /* Snackbar for save results and errors. */
 .snackbar {
@@ -1353,44 +973,6 @@ canvas.pixels {
   box-shadow: var(--shadow-snackbar);
 }
 .snackbar.error { background: var(--accent-danger); border-color: var(--accent-danger); color: #fff; }
-
-/* Progress bar under the title bar: opening a project, decoding a video. */
-.progress {
-  position: fixed;
-  top: 44px; /* the title bar's height */
-  left: 0;
-  right: 0;
-  height: 3px;
-  z-index: 30;
-  background: var(--bg-app);
-  overflow: hidden;
-}
-.progress-fill {
-  display: block;
-  height: 100%;
-  background: var(--accent-brand);
-}
-.progress-fill.indeterminate {
-  width: 30%;
-  animation: progress-slide 1.2s ease-in-out infinite;
-}
-@keyframes progress-slide {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(333%); }
-}
-.progress-label {
-  position: fixed;
-  top: 53px;
-  right: 16px;
-  z-index: 30;
-  padding: 4px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-panel-raised);
-  border: 1px solid var(--border-strong);
-  color: var(--text-secondary);
-  font-size: 12px;
-  box-shadow: var(--shadow-snackbar);
-}
 
 /* Animate's loop seam: a mark after the strip's last tile, and a card saying what to do. */
 .seam-mark { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 2px;

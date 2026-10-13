@@ -290,7 +290,7 @@ class EditStage:
         output = self.output
         force = self.force if force is None else force
         if not force and output.is_dir() and any(output.iterdir()):
-            raise FileExistsError(f"{output} is not empty; restart with --force")
+            raise FileExistsError(f"{output} is not empty; save with overwrite on to replace it")
         edits = self.decode_edits(frames)
 
         output.mkdir(parents=True, exist_ok=True)

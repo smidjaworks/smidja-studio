@@ -2,8 +2,8 @@
 
 // The open stage: where a project begins. A folder browser on the left; the
 // folder chosen and the one action that opens it on the right. Adapted from
-// sprite-workbench's extract stage, without the "from video" half -- an
-// asset-workbench project is just a workspace folder. The second button opens
+// the extract stage sprite-workbench's own app had, without the "from video"
+// half -- an asset-workbench project is just a workspace folder. The second button opens
 // it straight onto the build steps, whose start page imports a folder or a video.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";

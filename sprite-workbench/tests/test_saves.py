@@ -1,4 +1,4 @@
-"""The save flow on its own: repeatable saves and the activity log."""
+"""The save flow on its own: repeatable saves, the library copy and the log."""
 
 from __future__ import annotations
 
@@ -6,11 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from sprite_workbench import EventLog, SaveFlow, Workbench
-from sprite_workbench.events import MAX_EVENTS
-from sprite_workbench.services.gallery_service import GalleryService
-from sprite_workbench.services.registry import Registry
-from sprite_workbench.services.settings_service import SettingsService
+from sprite_workbench import SaveFlow, Workbench
 
 from conftest import runs_of_frames
 
@@ -33,11 +29,8 @@ def workbench(tmp_path: Path) -> Workbench:
     return Workbench(folder, output_root=tmp_path / "out")
 
 
-def make_flow(tmp_path: Path, events=None) -> SaveFlow:
-    settings = SettingsService(tmp_path / "settings.json")
-    registry = Registry(tmp_path / "projects.json")
-    gallery = GalleryService(settings, tmp_path / "library.json")
-    return SaveFlow(registry, gallery, settings, None, events=events)
+def make_flow(tmp_path: Path, events=None, library: Path | None = None) -> SaveFlow:
+    return SaveFlow(library_root=lambda: library, events=events)
 
 
 def test_a_second_pick_save_is_refused_unless_it_says_to_overwrite(workbench, tmp_path):
@@ -90,27 +83,9 @@ def test_without_a_log_saves_still_work(workbench, tmp_path):
     assert flow.pick(workbench, [0])["written"] == 1
 
 
-def test_the_event_log_lists_newest_first_and_stays_bounded(tmp_path):
-    log = EventLog(tmp_path)
-
-    for count in range(MAX_EVENTS + 5):
-        log.record("picked", count=count)
-
-    recent = log.recent(3)
-    assert [event["count"] for event in recent] == [
-        MAX_EVENTS + 4,
-        MAX_EVENTS + 3,
-        MAX_EVENTS + 2,
-    ]
-    assert len(log.recent(MAX_EVENTS * 2)) == MAX_EVENTS
-    assert recent[0]["at"]
-
-
 def test_a_pack_save_reports_its_exports_and_writes_them_again_beside_the_library_copy(workbench, tmp_path):
-    flow = make_flow(tmp_path)
     library = tmp_path / "library"
-    library.mkdir()
-    flow._settings.update({"library_path": str(library)})
+    flow = make_flow(tmp_path, library=library)
 
     result = flow.pack(workbench, {"exports": ["godot", "aseprite"], "fps": 10})
 
@@ -124,3 +99,20 @@ def test_a_pack_save_reports_its_exports_and_writes_them_again_beside_the_librar
     # The copy is renamed <project>-<sheet>, and its export names that file.
     assert f'path="{copy.name}"' in tres
     assert copy.with_suffix(".aseprite.json").is_file()
+
+
+def test_a_host_names_the_library_copy_and_keeps_the_record(workbench, tmp_path):
+    recorded = []
+
+    class Host(SaveFlow):
+        def _record(self, workbench, stage, manifest, output, extra):
+            recorded.append((stage, extra["library_copy"]))
+
+    library = tmp_path / "library"
+    flow = Host(library_root=lambda: library, label=lambda _workbench: 'deer: walk/1')
+
+    result = flow.animate(workbench, {})
+
+    # Whatever a label holds that a file name cannot is made safe.
+    assert Path(result["library_copy"]).name == "deer_ walk_1-capture.gif"
+    assert recorded == [("animate", result["library_copy"])]

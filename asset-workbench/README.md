@@ -7,11 +7,13 @@ LLM, render them all through ComfyUI, and keep the ones worth keeping — five
 stages on one localhost page, the same work the `prompt-forge` and `comfy-batch`
 command-line tools do, driven by eye.
 
-It is the generation counterpart of `sprite-workbench`: where that one turns a
-video into a sprite sheet, this one turns an idea into a folder of rendered
-assets. Like it, it is a FastAPI app bound to `127.0.0.1` with a vendored
-Preact/htm front end and no build step, and it is the one project here (besides
-`sprite-workbench`) that consumes sibling tools as libraries.
+It also turns those renders, a video or a folder of frames into a sprite sheet
+and an animation: its build half runs `sprite-workbench`'s pick, edit, pack and
+animate pages, which were an app of their own until this one took over. It is a
+FastAPI app bound to `127.0.0.1` with a vendored Preact/htm front end and no
+build step, and it is the one app here that consumes sibling tools as
+libraries (`sprite-workbench`, the library of its build stages, is the other
+project that does).
 
 ## Setup
 
@@ -516,8 +518,9 @@ two copies of a mapped file ever differ.
 Not yet: building from library stills, reordering frames by hand in the sheet,
 and the build pages' own "extract a video" step (the import above replaces it).
 
-On the first start after this arrived, sprite-workbench's saved state
-(`~/.sprite-workbench`, or `SPRITE_WORKBENCH_HOME`) is copied in: its projects
+sprite-workbench no longer runs on its own (its last standalone version is tagged
+`sprite-workbench-standalone`). On the first start after the build half arrived,
+its saved state (`~/.sprite-workbench`, or `SPRITE_WORKBENCH_HOME`) is copied in: its projects
 (each keeps its frame folder as its one frame set), its library entries, and its
 library folder when this app has none. The old files are not touched, and a
 marker in the home stops it happening twice.

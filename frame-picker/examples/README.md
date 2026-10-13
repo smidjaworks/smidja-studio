@@ -117,13 +117,14 @@ count on anything that does not move at a constant rate.
 
 ## 5. Picking by hand
 
-The by-hand run of this folder lives in
-[`sprite-workbench/examples`](../../sprite-workbench/examples/README.md). Its
-pick page shows the same thumbnails, the same runs, the same suggestions, and
-its runner keeps frames 0, 2, 3 and 15 — the two mid-move moments, and the
-last of the still stretch where example 2 took the first. The manifest it
-writes is the one this tool reads: `"mode": "manual"`, the grouping recorded
-under `suggestions`, honest that the grouping advised and the clicks decided.
+Picking by hand is a page rather than a command: import this folder into
+[asset-workbench](../../asset-workbench/README.md) as a frame set and its pick
+step (sprite-workbench's pick page) shows the same thumbnails, the same runs
+and the same suggestions. Keeping frames 0, 2, 3 and 15 there takes the two
+mid-move moments and the last of the still stretch where example 2 took the
+first. The manifest it writes is the one this tool reads: `"mode": "manual"`,
+the grouping recorded under `suggestions`, honest that the grouping advised
+and the clicks decided.
 
 ## Next
 

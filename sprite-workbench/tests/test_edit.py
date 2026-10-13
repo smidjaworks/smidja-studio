@@ -190,7 +190,7 @@ def test_save_writes_every_frame_keyed_ones_as_remove_background_would(stage):
     # No manifest: remove-background writes none, so neither does the stage.
     assert not (stage.output / "manifest.json").exists()
 
-    with pytest.raises(FileExistsError, match="restart with --force"):
+    with pytest.raises(FileExistsError, match="save with overwrite on"):
         stage.save({})
 
 

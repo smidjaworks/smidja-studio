@@ -1,10 +1,10 @@
-"""What every save does once its stage has written: re-aim, record, report.
+"""What every save does once its stage has written: re-aim, copy, record, report.
 
-The stage's own `save` does the writing; this is everything after it -- the
-steps the old routes inlined -- so a save behaves the same however it is
-reached. For the two endings, pack and animate, that includes the library:
-when the settings point at one, the finished file and its manifest are
-copied into it and the library entry records the copy.
+The stage's own `save` does the writing; this is everything after it, so a
+save behaves the same however it is reached. For the two endings, pack and
+animate, that includes the library: when the host names a library folder,
+the finished file and its manifest are copied into it, and `_record` is
+handed the result for the host to keep however it keeps its library.
 """
 
 from __future__ import annotations
@@ -17,22 +17,14 @@ from typing import Protocol
 
 from sprite_packer import export_path, write_exports
 
-from .. import gallery
 from ..chain import Workbench
-from .gallery_service import GalleryService
-from .registry import Registry
-from .settings_service import SettingsService
-
-# Save reporting: the stage, its manifest, where it landed, and what the
-# library made of it -- `library_copy` the file the copy wrote (or None),
-# `note` a remark when the copy could not happen.
-OnSave = Callable[[str, dict, Path, dict], None]
 
 
 class EventSink(Protocol):
-    """Anything saves can be recorded in: sprite's own log, or a host's."""
+    """Anything saves can be recorded in: a host's activity log."""
 
     def record(self, kind: str, **detail: object) -> object: ...
+
 
 # Nothing a label can contain that a filename cannot, cross-platform.
 _UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
@@ -42,23 +34,22 @@ class SaveFlow:
     """The steps after a stage's `save`, one method per stage.
 
     Every method takes `overwrite`, off by default: a host that has decided a
-    save may replace earlier output says so for that one call, instead of the
-    whole process being restarted with `--force`. `events`, when given, turns
-    a workbench into the log its saves are recorded in.
+    save may replace earlier output says so for that one call. The rest is
+    the host's to say, each part optional: `library_root` where finished
+    sheets and animations are copied (None for nowhere), `label` the name a
+    copy is filed under (the frame folder's by default), and `events` the log
+    a workbench's saves are recorded in.
     """
 
     def __init__(
         self,
-        registry: Registry,
-        gallery_service: GalleryService,
-        settings: SettingsService,
-        on_save: OnSave | None,
+        *,
+        library_root: Callable[[], Path | None] | None = None,
+        label: Callable[[Workbench], str] | None = None,
         events: Callable[[Workbench], EventSink] | None = None,
     ) -> None:
-        self._registry = registry
-        self._gallery = gallery_service
-        self._settings = settings
-        self._on_save = on_save
+        self._library_root = library_root or (lambda: None)
+        self._label = label or (lambda workbench: workbench.folder.name)
         self._events = events
 
     def pick(
@@ -67,7 +58,6 @@ class SaveFlow:
         manifest = workbench.pick.save(indices, force=True if overwrite else None)
         # New picks mean new inputs for everything downstream.
         workbench.note_saved_picks()
-        self._report("pick", manifest, workbench.pick.output, {})
         self._log(workbench, "picked", count=manifest["frames_picked"])
         return {
             "written": manifest["frames_picked"],
@@ -80,7 +70,6 @@ class SaveFlow:
         summary = workbench.edit.save(frames, force=True if overwrite else None)
         # New cutouts mean new inputs for both endings.
         workbench.note_saved_edit()
-        self._report("edit", summary, workbench.edit.output, {})
         self._log(workbench, "cutout", count=summary["images"])
         return {
             "output": str(workbench.edit.output),
@@ -97,7 +86,6 @@ class SaveFlow:
         manifest = workbench.pack.save(knobs, output, force=True if overwrite else None)
         extra = self._copy_to_library(workbench, "pack", output, manifest)
         self._record(workbench, "pack", manifest, output, extra)
-        self._report("pack", manifest, output, extra)
         self._log(workbench, "packed", name=output.name)
         return {
             "output": str(output),
@@ -121,7 +109,6 @@ class SaveFlow:
         )
         extra = self._copy_to_library(workbench, "animate", output)
         self._record(workbench, "animate", manifest, output, extra)
-        self._report("animate", manifest, output, extra)
         self._log(workbench, "animated", name=output.name)
         return {
             "output": str(output),
@@ -137,18 +124,17 @@ class SaveFlow:
 
         Returns what the caller should say about it: `library_copy` where
         the copy landed, or a `note` when it did not happen -- no library
-        set, a file of that name already there, or the disk refusing. A
+        named, a file of that name already there, or the disk refusing. A
         collision skips rather than refuses: the project's own output is
         already written, and undoing it now would leave a half-told story.
         """
         extra = {"library_copy": None, "note": None}
-        root = self._settings.library_root()
+        root = self._library_root()
         if root is None:
             return extra
 
         subfolder = "sheets" if stage == "pack" else "anims"
-        _, label = self._registry.project_identity(workbench.folder.name)
-        name = f"{_UNSAFE_IN_NAMES.sub('_', label)}-{output.name}"
+        name = f"{_UNSAFE_IN_NAMES.sub('_', self._label(workbench))}-{output.name}"
         destination = root / subfolder / name
         if destination.exists():
             extra["note"] = (
@@ -158,7 +144,10 @@ class SaveFlow:
             return extra
         try:
             destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(output, destination)
+            # Copied under another name first, so a library never holds half a sheet.
+            partial = destination.with_name(destination.name + ".part")
+            shutil.copy2(output, partial)
+            partial.replace(destination)
             sidecar = output.with_suffix(".json")
             if sidecar.is_file():
                 shutil.copy2(sidecar, destination.with_suffix(".json"))
@@ -200,37 +189,13 @@ class SaveFlow:
         output: Path,
         extra: dict,
     ) -> None:
-        """Append a library entry for a finished pack or animate save.
+        """Keep a finished pack or animate save in the host's library.
 
-        The entry records the library copy when one was made -- the durable
-        location, which survives the project folder being deleted -- with
-        its paths relative to the library root, and the project's own file
-        otherwise.
+        Nothing here: a host with a library overrides this. `extra` says
+        where the library copy landed (`library_copy`), or why there is none.
         """
-        project_id, project_label = self._registry.project_identity(workbench.folder.name)
-        library_root = self._settings.library_root()
-        recorded = (
-            Path(extra["library_copy"])
-            if extra["library_copy"]
-            else output
-        )
-        entry = gallery.make_entry(
-            stage,
-            manifest,
-            recorded,
-            project_path=workbench.folder,
-            project_output_root=workbench.output_root,
-            project_label=project_label,
-            project_id=project_id,
-            library_root=library_root if extra["library_copy"] else None,
-        )
-        self._gallery.append(entry)
 
     def _log(self, workbench: Workbench, kind: str, **detail: object) -> None:
         """Note the save in the activity log, when the host keeps one."""
         if self._events is not None:
             self._events(workbench).record(kind, **detail)
-
-    def _report(self, stage: str, manifest: dict, output: Path, extra: dict) -> None:
-        if self._on_save is not None:
-            self._on_save(stage, manifest, output, extra)

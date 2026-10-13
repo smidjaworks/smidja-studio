@@ -52,8 +52,9 @@ uv run pick-frames frames/capture --every 5
 ### Picking by hand
 
 The pipeline decides by arithmetic; a person with eyes on the frames decides
-better. [`sprite-workbench`](../sprite-workbench/README.md) serves the same
-grouping as a page — every frame as a thumbnail, the run it falls into, and
+better. asset-workbench's pick step (the page
+[`sprite-workbench`](../sprite-workbench/README.md) provides) serves the same
+grouping — every frame as a thumbnail, the run it falls into, and
 the frame each run would give up — with the grouping knobs in the page,
 regrouping while you look. Click frames to keep them, or start from the
 suggestions with one button and take away from there. Save writes the picks
@@ -61,8 +62,10 @@ and their manifest exactly as the pipeline would, with the grouping recorded
 as advice rather than the deciding hand:
 
 ```powershell
-uv run --project ../sprite-workbench sprite-workbench frames/capture
+uv run --project ../asset-workbench asset-workbench
 ```
+
+then **open and start from frames or video** with `frames/capture`.
 
 ## Examples
 
@@ -167,7 +170,8 @@ exactly how its picks were reached. It is `null` when nothing grouped.
 
 A hand-picked run records its settings differently, because the grouping was
 advice rather than the deciding hand. It comes out of
-[sprite-workbench](../sprite-workbench/README.md)'s pick page:
+the pick page ([sprite-workbench](../sprite-workbench/README.md)'s, run by
+asset-workbench):
 
 ```json
 {

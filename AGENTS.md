@@ -1,17 +1,19 @@
 # Working in this repo
 
-Ten tools in two lanes, plus workbench-core, a library the two browser
-tools share. Six turn a video into a sprite sheet, or into an
-animation: five command-line tools, plus sprite-workbench, which drives all
-five from a browser. The other four start from an idea instead of footage:
-prompt-forge expands one sprite prompt into a batch of variation prompts
-with an LLM, comfy-batch renders them through a running ComfyUI,
-contact-sheet lays a folder of renders out on one page with their prompts
-and seeds, and asset-workbench drives all three from a browser in its turn.
-All ten are
-separate uv projects that happen to share a repository. There is no
-workspace, no root environment, and no shared package among the
-command-line tools.
+Nine tools in two lanes, plus two libraries the browser tool is built on.
+Five command-line tools turn a video into a sprite sheet, or into an
+animation. Three more start from an idea instead of footage: prompt-forge
+expands one sprite prompt into a batch of variation prompts with an LLM,
+comfy-batch renders them through a running ComfyUI, and contact-sheet lays a
+folder of renders out on one page with their prompts and seeds. The ninth,
+asset-workbench, drives all eight from a browser. Its two libraries are
+sprite-workbench, the pick, edit, pack and animate stages (pages, routes and
+the code under them) it runs for the build half of its flow, and
+workbench-core, its localhost server scaffolding. sprite-workbench was an app
+of its own until it was retired in favour of asset-workbench; the last such
+version is tagged `sprite-workbench-standalone`. All eleven are separate uv
+projects that happen to share a repository. There is no workspace, no root
+environment, and no shared package among the command-line tools.
 
 ```
 frame-extractor -> frame-picker -> background-remover -> cutouts/
@@ -20,17 +22,17 @@ frame-extractor -> frame-picker -> background-remover -> cutouts/
 
 prompt-forge -> comfy-batch -> renders/ -> contact-sheet
 
-sprite-workbench -> serves frame-extractor, frame-picker, background-remover,
-                    sprite-packer and animation-builder as one set of pages,
-                    saving what the commands would
-
-asset-workbench  -> serves prompt-forge, comfy-batch and contact-sheet the same way
+asset-workbench  -> serves prompt-forge, comfy-batch and contact-sheet as one set
+                    of pages, and, through sprite-workbench's build stages,
+                    frame-extractor, frame-picker, background-remover,
+                    sprite-packer and animation-builder, saving what the
+                    commands would
 ```
 
-design/ is the design system the two browser tools share. spec/ holds the
-conventions CONTRIBUTING.md delegates to; spec/ui-components.md says which
-shared component a page's control must be, so never hand-roll a dropdown,
-number field or switch.
+design/ is the design system asset-workbench and sprite-workbench's pages
+share. spec/ holds the conventions CONTRIBUTING.md delegates to;
+spec/ui-components.md says which shared component a page's control must be, so
+never hand-roll a dropdown, number field or switch.
 
 `README.md` is the tour. `CONTRIBUTING.md` is the spec for how a tool is built
 and is the authority when this file is vaguer. Read the tool's own README before
@@ -92,11 +94,13 @@ consumes prompt-forge, comfy-batch and contact-sheet, each through uv path sourc
 `pyproject.toml`. asset-workbench also consumes sprite-workbench, whose
 pick, edit, pack and animate stages and routes it runs for the build half of
 its flow (it repeats sprite-workbench's own path sources, since uv reads those
-from the root project only); sprite-workbench knows nothing of it. Both also
-consume workbench-core, the localhost server scaffolding they share (server,
-loopback-only middleware, atomic JSON writes); nothing else may depend on it.
-The tools they consume know nothing about them, and no other cross-dependency
-is wanted.
+from the root project only); sprite-workbench knows nothing of it, and gives
+any host the same two seams (its routers' dependencies and `SaveFlow`).
+asset-workbench also consumes workbench-core, its localhost server scaffolding
+(server, loopback-only middleware, atomic JSON writes); nothing else may
+depend on it. The tools they consume know nothing about them, and no other
+cross-dependency is wanted. sprite-workbench has no command and no examples/
+of its own: it is a library, and asset-workbench's tests/e2e/ drive its pages.
 
 `[tool.uv] native-tls = true` is in every `pyproject.toml` with a comment
 explaining it. This machine sits behind a TLS-inspecting proxy. Do not remove it.

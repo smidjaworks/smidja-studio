@@ -1,11 +1,11 @@
 # scripts
 
-Six tools that turn a video into a sprite sheet, or into an animation. Five
-are command-line tools, each useful on its own and built to chain: every
-stage writes a folder the next stage reads, plus a manifest recording what it
-did and why. The last two are alternative endings rather than consecutive
-steps. The sixth, `sprite-workbench`, serves all five of them as pages in a
-browser.
+Five command-line tools that turn a video into a sprite sheet, or into an
+animation, each useful on its own and built to chain: every stage writes a
+folder the next stage reads, plus a manifest recording what it did and why.
+The last two are alternative endings rather than consecutive steps.
+`asset-workbench` runs all five as pages in a browser, through
+`sprite-workbench`, the library of its build stages.
 
 ```
 capture.mp4
@@ -25,10 +25,10 @@ cutouts/
 sheets/  sheet.png + sheet.json        anims/  cutouts.gif + cutouts.json
 ```
 
-`sprite-workbench` wraps the extract, pick and background-removal stages
-and both endings in one browser session: the knobs of each page can be
-turned with the result drawn on screen, and every Save writes exactly what
-the command would.
+In asset-workbench a video or a folder of frames opens straight into the
+pick, edit, pack and animate pages (sprite-workbench's): the knobs of each
+page can be turned with the result drawn on screen, and every save writes
+exactly what the command would.
 
 ## The tools
 
@@ -39,10 +39,11 @@ the command would.
 | [`background-remover`](background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges                                                   |
 | [`sprite-packer`](sprite-packer/README.md)           | `pack-sprites`      | pack a folder of images into a sprite sheet plus an atlas                                                             |
 | [`animation-builder`](animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp                                                          |
-| [`sprite-workbench`](sprite-workbench/README.md)     | `sprite-workbench`  | extract, pick, key, pack and animate the chain in a browser, with the cutouts, the sheet and the animation drawn live |
 
 Each README covers its own tool in full: every flag, what the output looks like,
-and how to call it as a library instead.
+and how to call it as a library instead. [`sprite-workbench`](sprite-workbench/README.md)
+is not a tool of its own any more but the pick, edit, pack and animate pages
+asset-workbench runs, with the cutouts, the sheet and the animation drawn live.
 
 Each tool also has an `examples/` folder: sample frames, every documented command
 run against them, and the output each one printed. They are meant to be run —
@@ -101,12 +102,13 @@ The last two stages both read `cutouts/` and neither feeds the other. The sheet
 is what an engine slices; the GIF is what you look at to check the animation
 moves the way you meant.
 
-The five stages the workbench covers — extract, pick, remove the
-background, pack, animate — can also be driven from the browser, with the
-cutouts, the sheet and the animation drawn as the knobs turn:
+The same five stages can also be driven from the browser, with the cutouts,
+the sheet and the animation drawn as the knobs turn: start asset-workbench,
+open a project, and choose **open and start from frames or video** with
+`frames/fox-girl` or the clip itself.
 
 ```powershell
-uv run --project ../sprite-workbench sprite-workbench frames/fox-girl
+uv run --project ../asset-workbench asset-workbench
 ```
 
 `uv run --project ../<tool>` runs a sibling tool in its own environment without
@@ -140,12 +142,12 @@ sheets/<folder>-contact.png
 | [`contact-sheet`](contact-sheet/README.md)     | `contact-sheet`   | lay a folder of images out on one page, each with its prompt and seed      |
 | [`asset-workbench`](asset-workbench/README.md) | `asset-workbench` | write prompts, render them, and keep the best — the two above in a browser |
 
-`asset-workbench` is to this lane what `sprite-workbench` is to the chain: the
-same work with the results on screen. A `prompts.json` or `renders/` folder is
-handed between the two command-line tools by file. The two lanes meet inside
-`asset-workbench`, which also runs `sprite-workbench`'s pick, edit, pack and
-animate pages: renders chosen in its gallery become a frame set, and that goes
-on to a sheet and an animation without leaving the page.
+`asset-workbench` does this lane's work with the results on screen. A
+`prompts.json` or `renders/` folder is handed between the command-line tools
+by file. The two lanes meet inside `asset-workbench`, which also runs
+`sprite-workbench`'s pick, edit, pack and animate pages: renders chosen in its
+gallery become a frame set, as does a video or a folder of frames, and that
+goes on to a sheet and an animation without leaving the page.
 
 ## Layout
 
@@ -160,12 +162,12 @@ background-remover/     numpy, pillow
 frame-extractor/        av, pillow
 frame-picker/           numpy, pillow
 sprite-packer/          pillow
-sprite-workbench/       frame-extractor, frame-picker, background-remover, sprite-packer, animation-builder, workbench-core (path deps)
+sprite-workbench/       frame-extractor, frame-picker, background-remover, sprite-packer, animation-builder (path deps); the build stages, a library
 prompt-forge/           openai
 comfy-batch/            websocket-client
 contact-sheet/          pillow
 asset-workbench/        fastapi, uvicorn, pydantic, pillow, prompt-forge, comfy-batch, contact-sheet, sprite-workbench, workbench-core (path deps)
-workbench-core/         fastapi, uvicorn (the server scaffolding the two workbenches share)
+workbench-core/         fastapi, uvicorn (asset-workbench's server scaffolding)
 samples/                a clip to try the chain on
 ```
 
@@ -173,8 +175,8 @@ Nothing is installed globally. `uv run` builds the environment on first use.
 The chain and generation tools stay standalone; `sprite-workbench` and
 `asset-workbench` are the two projects allowed to depend on siblings, each only
 on the tools it drives (asset-workbench drives `sprite-workbench` too, for the
-build half of its flow) and on `workbench-core`, a library only the two of
-them use.
+build half of its flow). `workbench-core` is a library only asset-workbench
+uses.
 
 ## Requirements
 
