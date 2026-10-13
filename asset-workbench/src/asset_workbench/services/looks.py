@@ -87,6 +87,49 @@ def retag(before: list[dict], after: list[dict]) -> dict[str, tuple[list[str], l
     return changes
 
 
+def added(looks: dict, into: dict[int, list[str]], new: list[dict], left: list[str], unplaced: str) -> list[dict]:
+    """The groups with new renders filed in, the existing groups keeping their place and tag.
+
+    ``into`` maps a group (by place, from 0) to the renders it takes; ``new`` is groups
+    of renders for characters no look shows (``{summary, ids}``), which take the first
+    ``look-x`` tag no group has and sit before the group of unplaced renders; ``left`` are
+    renders the model placed nowhere, which join that unplaced group (made if need be). A
+    render that was in the unplaced group and is now filed leaves it.
+    """
+    groups = [dict(g, ids=list(g["ids"])) for g in looks["groups"]]
+    moving = {i for ids in into.values() for i in ids} | {i for g in new for i in g["ids"]}
+
+    def is_unplaced(g: dict) -> bool:
+        return g.get("tag") is None and g["summary"] == unplaced
+
+    for g in groups:
+        if is_unplaced(g):
+            g["ids"] = [i for i in g["ids"] if i not in moving]
+    for at, ids in into.items():
+        if not 0 <= at < len(groups):
+            raise ValueError("no such group")
+        groups[at]["ids"] += [i for i in ids if i not in groups[at]["ids"]]
+
+    used = {g.get("tag") for g in groups}
+    count = 0
+    fresh = []
+    for g in new:
+        while default_tag(count) in used:
+            count += 1
+        used.add(default_tag(count))
+        fresh.append({"summary": g["summary"], "ids": list(g["ids"]), "tag": default_tag(count)})
+
+    unplaced_at = next((at for at, g in enumerate(groups) if is_unplaced(g)), None)
+    if left:
+        if unplaced_at is None:
+            groups.append({"summary": unplaced, "ids": [], "tag": None})
+            unplaced_at = len(groups) - 1
+        groups[unplaced_at]["ids"] += [i for i in left if i not in groups[unplaced_at]["ids"]]
+    at = len(groups) if unplaced_at is None else unplaced_at
+    groups[at:at] = fresh
+    return [g for g in groups if g["ids"]]
+
+
 def merged(looks: dict, group: int, into: int) -> list[dict]:
     """The groups with group ``group`` folded into group ``into`` (both counted from 0)."""
     groups = [dict(g, ids=list(g["ids"])) for g in looks["groups"]]

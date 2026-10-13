@@ -261,14 +261,18 @@ how the full flow goes.
    gallery has a **by prompt** layout
    beside the grid: the renders sit under their prompt, and the images made from the
    words a prompt had before an edit are folded under "earlier take". **By look**
-   groups the pictures shown (3 to 32, so narrow with the filters first) into the
-   characters they show: the describe pipeline reads each one and the writer's model
-   sorts them by face, hair, outfit and palette, not pose (`POST /gallery/looks`). Each
+   groups pictures (3 to 32 at a time) into the characters they show: the describe
+   pipeline reads each one and the writer's model sorts them by face, hair, outfit and
+   palette, not pose (`POST /gallery/looks`). Before anything is grouped the renders are
+   shown as tiles under a bar: the ones you tick are what gets grouped, and with none
+   ticked it takes the first 32 shown. Each
    group ("look A · 5 images · red dress, eyes open") has **keep all**, **build sprites
    from these** and, after the first, **merge into A**. Pictures the model left out are
    a group of their own. The groups are kept in `<project>/.asset-workbench/looks.json`, so the layout is
    there after a reload, and renders that arrive later wait under "not grouped yet"
-   until **group again**. Each group also tags its renders (`look-a`, `look-b`, …; the
+   until **group again**, or until **add these to the looks** files them under the looks
+   that exist (`POST /gallery/looks` with `add`): the old looks keep their place, tag and
+   name, and a new look is made only for a character none of them shows. Each group also tags its renders (`look-a`, `look-b`, …; the
    pictures the model could not place get none), so a look is filtered and searched like
    any tag and goes to the library with a kept render. Click a group's tag to rename it
    (`POST /gallery/looks/rename`); merging and grouping again move the tags with the

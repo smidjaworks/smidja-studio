@@ -261,7 +261,7 @@ light-theme value.
 | `.busy-badge`              | on a render's thumb when its border is not one flat colour, warn-coloured, its title the share off the main colour; `.busy-chip` filters to them                                                                                     |
 | `.exp-contact`             | the export dialog's contact-sheet settings: columns and tile `NumberField`s and an "under each" `.fseg` (`.exp-caption`)                                                                                                             |
 | `.looks` / `.look-group`   | the gallery's "by look" layout: a `.looks-tools` bar (pipeline, group again), then a section per group with a `.look-head` (`.look-name`, `.look-summary`, its actions) over the gallery's own tiles; `.later` for "not grouped yet" |
-| `.looks-empty`             | the by-look layout before anything is grouped: what it does and **group N by look**                                                                                                                                                  |
+| `.looks-bar`               | the by-look layout before anything is grouped: a bar saying what one run will take (the ticked renders, else the first 32 shown) and its button, over the gallery's own tiles so the ticked ones can be seen and changed |
 | `.look-tag`                | a group's tag in its `.look-head`, a `.tag-chip` button ("# look-a"); clicked, it becomes a `.look-tag-input` that renames the tag on Enter                                                                                          |
 
 ## States

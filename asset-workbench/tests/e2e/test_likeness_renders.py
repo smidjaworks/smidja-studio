@@ -131,3 +131,99 @@ def test_each_look_tags_its_renders_which_can_be_filtered_renamed_and_merged(wor
     looks.get_by_role("region", name="look B").get_by_role("button", name="merge into A").click()
     expect(a.locator(".gallery-tile .tag-chip")).to_have_text(["red-dress"] * 4)
     assert page.problems == []
+
+
+def _rendered_many(workbench, rounds):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/prompts/save", {})
+    for _ in range(rounds):
+        post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+
+
+def _asked_ids(request):
+    return json.loads(request.post_data)["ids"]
+
+
+def test_the_renders_are_shown_before_grouping_and_the_ticked_ones_are_what_is_grouped(workbench, page):
+    _rendered_many(workbench, 1)
+    workbench.fakes.llm = _TwoLooks
+    page.goto(f"{workbench.base}/?stage=gallery")
+    page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
+    looks = page.get_by_role("region", name="by look")
+    expect(looks.locator(".gallery-tile")).to_have_count(8)
+    expect(looks.get_by_role("button", name="group 8 by look")).to_be_enabled()
+
+    for k in range(4):
+        looks.locator(".gallery-tile").nth(k).get_by_role("button", name="select for bulk marks").click()
+    expect(looks.locator(".gallery-tile.picked")).to_have_count(4)
+    ticked = [t.get_attribute("data-at") for t in looks.locator(".gallery-tile.picked").all()]
+    assert ticked == ["0", "1", "2", "3"]
+    expect(looks).to_contain_text("8 shown, 4 ticked")
+
+    with page.expect_request(lambda r: r.url.endswith("/gallery/looks") and r.method == "POST") as asked:
+        looks.get_by_role("button", name="group the 4 selected by look").click()
+    assert len(_asked_ids(asked.value)) == 4
+    expect(page.get_by_role("region", name="look A")).to_be_visible()
+    assert page.problems == []
+
+
+def test_one_or_two_ticked_renders_cannot_be_grouped_and_say_how_to_go_on(workbench, page):
+    _rendered_many(workbench, 1)
+    page.goto(f"{workbench.base}/?stage=gallery")
+    page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
+    looks = page.get_by_role("region", name="by look")
+    for k in range(2):
+        looks.locator(".gallery-tile").nth(k).get_by_role("button", name="select for bulk marks").click()
+
+    expect(looks.get_by_role("button", name="group the 2 selected by look")).to_be_disabled()
+    expect(looks).to_contain_text("tick 1 more, or clear the selection")
+    looks.get_by_role("button", name="clear selection").click()
+    expect(looks.get_by_role("button", name="group 8 by look")).to_be_enabled()
+    assert page.problems == []
+
+
+def test_more_than_32_shown_groups_the_first_32_instead_of_being_disabled(workbench, page):
+    _rendered_many(workbench, 5)
+    workbench.fakes.llm = _TwoLooks
+    page.goto(f"{workbench.base}/?stage=gallery")
+    page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
+    looks = page.get_by_role("region", name="by look")
+    expect(looks).to_contain_text("40 shown")
+    expect(looks).to_contain_text("8 are left for the next run")
+
+    with page.expect_request(lambda r: r.url.endswith("/gallery/looks") and r.method == "POST") as asked:
+        looks.get_by_role("button", name="group the first 32 by look").click()
+    assert len(_asked_ids(asked.value)) == 32
+    expect(page.get_by_role("region", name="not grouped yet")).to_contain_text("8 images")
+    assert page.problems == []
+
+
+class _FilesTheNew(FakeCompleter):
+    def complete(self, messages):
+        if "The new pictures" in messages[1]["content"]:
+            return json.dumps({"groups": [{"look": 2, "pictures": [1, 2], "summary": ""}]})
+        return _TwoLooks.complete(self, messages)
+
+
+def test_renders_not_grouped_yet_are_added_to_the_looks_that_exist(workbench, page):
+    _rendered_many(workbench, 1)
+    workbench.fakes.llm = _FilesTheNew
+    page.goto(f"{workbench.base}/?stage=gallery")
+    page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
+    looks = page.get_by_role("region", name="by look")
+    for k in range(4):
+        looks.locator(".gallery-tile").nth(k).get_by_role("button", name="select for bulk marks").click()
+    looks.get_by_role("button", name="group the 4 selected by look").click()
+    expect(page.get_by_role("region", name="look A")).to_be_visible()
+    later = page.get_by_role("region", name="not grouped yet")
+    expect(later).to_contain_text("4 images")
+
+    with page.expect_request(lambda r: r.url.endswith("/gallery/looks") and r.method == "POST") as asked:
+        later.get_by_role("button", name="add these 4 to the looks").click()
+    assert json.loads(asked.value.post_data)["add"] is True
+    # Two of the four went under look 2 (which had one); the two the model placed nowhere are
+    # kept in view as the group it could not place, not left in "not grouped yet".
+    expect(page.get_by_role("region", name="look B")).to_contain_text("3 images")
+    expect(page.get_by_role("region", name="look C")).to_contain_text("not placed by the model")
+    expect(page.get_by_role("region", name="not grouped yet")).to_have_count(0)
+    assert page.problems == []

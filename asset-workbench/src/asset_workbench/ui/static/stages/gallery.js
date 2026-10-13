@@ -405,6 +405,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
               : html`<div ref=${grid}>
               ${laid
                 ? html`<${LookGroups} state=${looks} shown=${renders.shown} laid=${drawnLooks(laid, isDrawn)} tile=${tile} ordered=${ordered}
+                    selected=${renders.selected} onClear=${renders.bulk.onClear}
                     onKeep=${(items) => setKeptFor(items, true)} onBuild=${onBuilt ? toBuild : undefined} />`
                 : groups
                 ? groups.filter((g) => g.items.some(isDrawn) || g.earlier.some(isDrawn)).map((g) => html`<section class="prompt-group" key=${g.index ?? "none"}>

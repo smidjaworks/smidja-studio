@@ -6,7 +6,10 @@ import json
 import pytest
 from conftest import FakeComfyClient, FakeCompleter, MediaComfyClient, get_json, post_json
 
-from asset_workbench.services.likeness_service import UNPLACED, build_group_messages, group_looks
+from asset_workbench.services import looks as looks_store
+from asset_workbench.services.likeness_service import (
+    UNPLACED, add_to_looks, build_add_messages, build_group_messages, group_looks,
+)
 
 PICTURE = [{"label": "hair", "text": "orange, with an ornament"}, {"label": "outfit", "text": "red dress"}]
 
@@ -233,3 +236,105 @@ def test_looks_saved_before_tags_read_with_none(workbench):
 
     assert get_json(workbench.base, "/gallery/looks")["looks"]["groups"] == [
         {"summary": "red dress", "ids": ids[:3], "tag": None}]
+
+
+# ---- adding to the looks already made --------------------------------------------
+
+KNOWN = [{"summary": "red dress", "sample": PICTURE}, {"summary": "eyes closed", "sample": []}]
+
+
+def _adds(*groups):
+    return json.dumps({"groups": [{"look": look, "pictures": p, "summary": s} for look, p, s in groups]})
+
+
+def test_new_pictures_are_filed_under_a_look_or_into_a_new_one_counted_from_zero():
+    answers = _Answers(_adds((2, [1], ""), (None, [3, 2], "blue cape"), (1, [4], "")))
+
+    assert add_to_looks(answers, KNOWN, [PICTURE] * 4) == {
+        "into": {0: [3], 1: [0]}, "new": [{"pictures": [1, 2], "summary": "blue cape"}], "left": [],
+    }
+    text = build_add_messages(KNOWN, [PICTURE])[1]["content"]
+    assert "look 1: red dress\nhair: orange" in text and "look 2: eyes closed" in text
+
+
+def test_a_made_up_look_or_picture_is_dropped_and_what_is_not_placed_is_left():
+    answers = _Answers(_adds((9, [1], ""), (1, [2, 2, 9], ""), (None, [2], "dup")))
+
+    assert add_to_looks(answers, KNOWN, [PICTURE] * 3) == {"into": {0: [1]}, "new": [], "left": [0, 2]}
+
+
+@pytest.mark.parametrize("reply", ["not json", json.dumps({"groups": "x"}), _adds((1, [9], ""))])
+def test_a_reply_that_files_nothing_is_refused(reply):
+    with pytest.raises(ValueError, match="writer's model"):
+        add_to_looks(_Answers(reply), KNOWN, [PICTURE])
+
+
+def test_there_must_be_looks_and_a_picture_to_add():
+    with pytest.raises(ValueError, match="no looks"):
+        add_to_looks(_Answers(_adds((1, [1], ""))), [], [PICTURE])
+    with pytest.raises(ValueError, match="between 1 and 32"):
+        add_to_looks(_Answers(_adds((1, [1], ""))), KNOWN, [])
+
+
+def test_added_keeps_the_old_groups_in_place_and_tags_new_ones_with_a_free_tag():
+    saved = {"groups": [
+        {"summary": "red dress", "ids": ["a", "b"], "tag": "look-a"},
+        {"summary": "renamed", "ids": ["c"], "tag": "look-c"},
+        {"summary": UNPLACED, "ids": ["d", "e"], "tag": None},
+    ]}
+
+    groups = looks_store.added(saved, {1: ["d"]}, [{"summary": "cape", "ids": ["f"]}, {"summary": "hat", "ids": ["g"]}],
+                               ["h"], UNPLACED)
+
+    assert [(g["tag"], g["ids"]) for g in groups] == [
+        ("look-a", ["a", "b"]), ("look-c", ["c", "d"]), ("look-b", ["f"]), ("look-d", ["g"]), (None, ["e", "h"]),
+    ]
+    assert saved["groups"][2]["ids"] == ["d", "e"]  # the input is not changed
+
+
+def test_added_makes_the_unplaced_group_when_there_was_none_and_drops_it_when_emptied():
+    saved = {"groups": [{"summary": "a", "ids": ["a"], "tag": "look-a"}, {"summary": UNPLACED, "ids": ["b"], "tag": None}]}
+
+    assert looks_store.added(saved, {0: ["b"]}, [], [], UNPLACED) == [
+        {"summary": "a", "ids": ["a", "b"], "tag": "look-a"}]
+    made = looks_store.added({"groups": saved["groups"][:1]}, {}, [], ["x"], UNPLACED)
+    assert made[-1] == {"summary": UNPLACED, "ids": ["x"], "tag": None}
+
+
+class _FilesThem(FakeCompleter):
+    """Answers a grouping with three looks, and an adding with one render under look 2, one new look."""
+
+    def complete(self, messages):
+        if "The new pictures" in messages[1]["content"]:
+            return _adds((2, [1], ""), (None, [2], "blue cape"))
+        return _TwoLooks.complete(self, messages)
+
+
+def test_renders_are_added_to_the_looks_without_regrouping_and_tagged(workbench):
+    ids = _renders(workbench, count=8)
+    workbench.fakes.llm = _FilesThem
+    _, first = post_json(workbench.base, "/gallery/looks", {"ids": ids[:4]})
+    before = first["looks"]["groups"]
+
+    status, body = post_json(workbench.base, "/gallery/looks", {"ids": ids[4:6], "add": True})
+
+    assert status == 200, body
+    groups = body["looks"]["groups"]
+    assert [g["ids"] for g in groups] == [before[0]["ids"], before[1]["ids"] + [ids[4]], before[2]["ids"], [ids[5]]]
+    assert [g["tag"] for g in groups] == ["look-a", "look-b", "look-c", "look-d"]
+    assert groups[3]["summary"] == "blue cape" and body["looks"]["made"] == first["looks"]["made"]
+    assert {i["id"] for i in body["images"]} == {ids[4], ids[5]}
+    tags = _tags(workbench)
+    assert tags[ids[4]] == ["look-b"] and tags[ids[5]] == ["look-d"] and tags[ids[0]] == ["look-a"]
+
+
+def test_adding_needs_looks_and_renders_not_in_one_already(workbench):
+    ids = _renders(workbench, count=4)
+    workbench.fakes.llm = _FilesThem
+
+    status, body = post_json(workbench.base, "/gallery/looks", {"ids": ids[:2], "add": True})
+    assert status == 400 and "nothing is grouped" in body["error"]
+
+    post_json(workbench.base, "/gallery/looks", {"ids": ids})
+    status, body = post_json(workbench.base, "/gallery/looks", {"ids": ids[:3], "add": True})
+    assert status == 400 and "in a look already" in body["error"]

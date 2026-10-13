@@ -87,9 +87,9 @@ def describe_each(describe, client, graph: dict, pictures: list, job, noun: str 
     return described
 
 
-def _check_described(frames: list[list[dict]]) -> None:
-    if not isinstance(frames, list) or not MIN_FRAMES <= len(frames) <= MAX_FRAMES:
-        raise ValueError(f"check between {MIN_FRAMES} and {MAX_FRAMES} pictures at a time")
+def _check_described(frames: list[list[dict]], minimum: int = MIN_FRAMES) -> None:
+    if not isinstance(frames, list) or not minimum <= len(frames) <= MAX_FRAMES:
+        raise ValueError(f"check between {minimum} and {MAX_FRAMES} pictures at a time")
     for items in frames:
         if not isinstance(items, list) or len(items) > MAX_LINES:
             raise ValueError(f"each picture's description must be a list of at most {MAX_LINES} lines")
@@ -189,3 +189,78 @@ def group_looks(completer, pictures: list[list[dict]]) -> list[dict]:
         groups.append({"pictures": left, "summary": UNPLACED})
     return groups
 
+
+ADD_SYSTEM = (
+    "You file new pictures of game characters under the looks already sorted. Each look is one "
+    "character, given as a number, a short summary and, where there is one, the vision model's "
+    "description of a picture already in it. You are then given a vision model's description of each "
+    "new picture. Poses, expressions and small movements do not make a different character; what does "
+    "is face, hair, outfit, accessories, colour palette, proportions and drawing style.\n"
+    "Put each new picture under the look it shows. Pictures that show a character none of the looks "
+    "show go together in a group with \"look\": null and a short summary of what they share. "
+    "Answer with one JSON object and nothing else: "
+    '{"groups": [{"look": <the look number, or null for a new character>, "pictures": [<the new picture '
+    'numbers>], "summary": "<for a new character: what its pictures share, in a few words>"}]}'
+)
+
+
+def build_add_messages(known: list[dict], pictures: list[list[dict]]) -> list[dict[str, str]]:
+    looks = []
+    for at, look in enumerate(known, start=1):
+        lines = "\n".join(f"{i['label']}: {i['text']}" for i in look.get("sample") or [])
+        looks.append(f"look {at}: {look['summary'] or '(no summary)'}" + (f"\n{lines}" if lines else ""))
+    blocks = []
+    for at, items in enumerate(pictures, start=1):
+        lines = "\n".join(f"{i['label']}: {i['text']}" for i in items) or "(nothing)"
+        blocks.append(f"new picture {at}:\n{lines}")
+    text = "The looks:\n\n" + "\n\n".join(looks) + "\n\nThe new pictures:\n\n" + "\n\n".join(blocks)
+    return [{"role": "system", "content": ADD_SYSTEM}, {"role": "user", "content": text}]
+
+
+def add_to_looks(completer, known: list[dict], pictures: list[list[dict]]) -> dict:
+    """File new ``pictures`` under the ``known`` looks (``[{summary, sample}]``, ``sample`` being
+    one picture's description lines or nothing), without regrouping the ones already filed.
+
+    ``{into: {look: [i...]}, new: [{pictures: [i...], summary}], left: [i...]}``, the indices
+    counted from 0 (looks in ``known``'s order, pictures in ``pictures``'). A picture named twice
+    stays in the first place; a look or picture number the model made up is dropped; pictures it
+    placed nowhere are ``left``, for the caller to keep in view.
+    """
+    _check_described(pictures, minimum=1)
+    if not known:
+        raise ValueError("there are no looks to add to; group the renders first")
+    loaded = _object(completer.complete(build_add_messages(known, pictures)))
+    if not loaded or not isinstance(loaded.get("groups"), list):
+        raise ValueError("the writer's model did not answer in the requested format; try again")
+    placed: set[int] = set()
+    into: dict[int, list[int]] = {}
+    new: list[dict] = []
+    for entry in loaded["groups"]:
+        if not isinstance(entry, dict) or not isinstance(entry.get("pictures"), list):
+            continue
+        look = None
+        if entry.get("look") is not None:
+            look = _number(entry["look"], len(known))
+            if look is None:
+                continue  # a look that does not exist: its pictures are left, not guessed at
+        members = []
+        for value in entry["pictures"]:
+            at = _number(value, len(pictures))
+            if at is not None and at not in placed:
+                placed.add(at)
+                members.append(at)
+        if not members:
+            continue
+        if look is not None:
+            into.setdefault(look, []).extend(members)
+        else:
+            summary = " ".join(str(entry.get("summary") or "").split())[:MAX_REASON]
+            new.append({"pictures": sorted(members), "summary": summary})
+    if not placed:
+        raise ValueError("the writer's model put no picture in any look; try again")
+    new.sort(key=lambda g: (-len(g["pictures"]), g["pictures"][0]))
+    return {
+        "into": {look: sorted(members) for look, members in sorted(into.items())},
+        "new": new,
+        "left": [at for at in range(len(pictures)) if at not in placed],
+    }

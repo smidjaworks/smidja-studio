@@ -23,7 +23,9 @@ from pydantic import BaseModel
 from ...services import looks
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService
-from ...services.likeness_service import MAX_FRAMES, MIN_FRAMES, compare, describe_each, group_looks
+from ...services.likeness_service import (
+    MAX_FRAMES, MIN_FRAMES, add_to_looks, compare, describe_each, group_looks,
+)
 from ...services.llm_service import LlmService
 from ...services.progress import ProgressBoard
 from ...services.likeness_service import UNPLACED as looks_unplaced
@@ -39,6 +41,11 @@ class RendersBody(BaseModel):
     ids: list[str]
     # A describe pipeline's ref to use instead of the saved one.
     workflow: str | None = None
+
+
+class GroupBody(RendersBody):
+    # File the renders under the looks already made instead of grouping them afresh.
+    add: bool = False
 
 
 class MergeBody(BaseModel):
@@ -93,10 +100,10 @@ def _answer(saved: dict, changed: list[dict], untagged: list[str]) -> dict:
     return {"looks": saved, "images": changed, "untagged": untagged}
 
 
-def _ids(raw: list[str]) -> list[str]:
+def _ids(raw: list[str], minimum: int = MIN_FRAMES) -> list[str]:
     ids = list(dict.fromkeys(raw))  # in the order given, each once
-    if not MIN_FRAMES <= len(ids) <= MAX_FRAMES:
-        raise ValueError(f"check between {MIN_FRAMES} and {MAX_FRAMES} images at a time")
+    if not minimum <= len(ids) <= MAX_FRAMES:
+        raise ValueError(f"check between {minimum} and {MAX_FRAMES} images at a time")
     return ids
 
 
@@ -140,7 +147,7 @@ def saved_looks(studio: Studio = Depends(get_studio)) -> dict:
 
 @router.post("/gallery/looks")
 def group_by_look(
-    body: RendersBody,
+    body: GroupBody,
     studio: Studio = Depends(get_studio),
     comfy: ComfyService = Depends(get_comfy),
     settings: SettingsService = Depends(get_settings),
@@ -152,8 +159,12 @@ def group_by_look(
     """Sort these renders into groups that each show one character, and keep the result.
 
     Watchable and stoppable between images; a stop answers ``{"cancelled": true}`` and
-    leaves the saved groups as they were.
+    leaves the saved groups as they were. With ``add`` the renders are filed under the looks
+    already made (a new look only for a character none shows) and those looks keep their
+    place, tag and name.
     """
+    if body.add:
+        return _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch)
     ids = _ids(body.ids)
     completer = llm.completer()
     job = board.job(watch, "grouping by look", total=len(ids))
@@ -177,6 +188,48 @@ def group_by_look(
     changed, untagged = _apply(studio, before, after)
     saved = looks.save(studio.folder, chosen["ref"], after)
     studio.events.record("grouped", count=len(ids), groups=len(grouped), workflow=chosen["ref"])
+    return _answer(saved, changed, untagged)
+
+
+def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) -> dict:
+    current = _saved(studio)
+    groups = current["groups"]
+    is_unplaced = [g.get("tag") is None and g["summary"] == looks_unplaced for g in groups]
+    filed = {i for g, no in zip(groups, is_unplaced) if not no for i in g["ids"]}
+    ids = [i for i in dict.fromkeys(body.ids) if i not in filed]
+    if not ids:
+        raise ValueError("these renders are all in a look already")
+    ids = _ids(ids, minimum=1)
+    # The unplaced group is not a character, so it is not offered as a look to file under.
+    offered = [at for at, no in enumerate(is_unplaced) if not no]
+    completer = llm.completer()
+    job = board.job(watch, "adding to the looks", total=len(ids))
+    try:
+        described, chosen = _describe(studio, ids, "adding to the looks reads pictures",
+                                      comfy, settings, describe, body.workflow, job)
+        if described is None:
+            return {"cancelled": True}
+        known = []
+        for at in offered:
+            # One picture per look is enough to show what its summary means, when it was described.
+            sample = next((studio.descriptions[(i, chosen["ref"])] for i in groups[at]["ids"]
+                           if (i, chosen["ref"]) in studio.descriptions), [])
+            known.append({"summary": groups[at]["summary"], "sample": sample})
+        job.phase("filing the images")
+        with llm.explaining():
+            filing = add_to_looks(completer, known, described)
+    finally:
+        job.done()
+    after = looks.added(
+        current,
+        {offered[look]: [ids[i] for i in members] for look, members in filing["into"].items()},
+        [{"summary": g["summary"], "ids": [ids[i] for i in g["pictures"]]} for g in filing["new"]],
+        [ids[i] for i in filing["left"]],
+        looks_unplaced,
+    )
+    changed, untagged = _apply(studio, groups, after)
+    saved = looks.save(studio.folder, current["workflow"], after, current["made"])
+    studio.events.record("grouped", count=len(ids), groups=len(after), workflow=chosen["ref"], added=True)
     return _answer(saved, changed, untagged)
 
 

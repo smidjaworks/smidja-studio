@@ -375,6 +375,8 @@ components:
       $ref: './components/schemas/looks.yaml#/LooksAnswer'
     RendersBody:
       $ref: './components/schemas/looks.yaml#/RendersBody'
+    GroupBody:
+      $ref: './components/schemas/looks.yaml#/GroupBody'
     MergeBody:
       $ref: './components/schemas/looks.yaml#/MergeBody'
     RenameBody:
