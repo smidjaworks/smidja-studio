@@ -13,6 +13,7 @@ import { useBanner } from "../banner.js";
 import { useKnobs } from "../hooks.js";
 import { StageHead } from "../chrome.js";
 import { NumberField, Select, Switch, TextField } from "../components.js";
+import { SheetPlayer } from "./pack_play.js";
 
 const DEFAULTS = {
   mode: "grid",
@@ -60,6 +61,8 @@ function payload(knobs) {
 export function PackStage({ stage, onSaved }) {
   const [layout, setLayout] = useState(null);
   const [preview, setPreview] = useState(null);
+  // The preview card shows the sheet, or plays it through its atlas.
+  const [view, setView] = useState("sheet");
   // One frame before and after pixel snap, while it is on.
   const [snapPair, setSnapPair] = useState(null);
   const showBanner = useBanner();
@@ -221,8 +224,16 @@ export function PackStage({ stage, onSaved }) {
         </button>
       </div>
       <div class="card wide">
-        <div class="card-label">
-          sheet preview${sheet ? ` · ${sheet.width}×${sheet.height}` : ""}
+        <div class="card-head">
+          <div class="card-label">
+            sheet preview${sheet ? ` · ${sheet.width}×${sheet.height}` : ""}
+          </div>
+          <div class="fseg" role="group" aria-label="preview">
+            ${[["sheet", "sheet"], ["play", "play"]].map(([id, label]) => html`<button type="button" key=${id}
+              class=${view === id ? "on" : ""} aria-pressed=${view === id} disabled=${id === "play" && !(preview && layout)}
+              title=${id === "play" ? "play the sheet through the atlas the save would write" : ""}
+              onClick=${() => setView(id)}>${label}</button>`)}
+          </div>
         </div>
         ${sheet
           ? html`<div class="stats">
@@ -236,13 +247,16 @@ export function PackStage({ stage, onSaved }) {
               ${used}% used
             </div>`
           : html`<div class="stats">turn the knobs to see a sheet</div>`}
-        <div class=${"checker" + (snapped && snapped.size > 1 ? " pixelated" : "")}>
-          ${preview
-            ? html`<img src=${preview} alt="sheet preview"
-                style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />`
-            : html`<span class="placeholder">sheet preview</span>`}
-        </div>
-        ${zoom > 1 && html`<div class="stats">drawn ${zoom}× larger</div>`}
+        ${view === "play" && preview && layout
+          ? html`<${SheetPlayer} src=${preview} layout=${layout} fps=${Number(knobs.fps) || 12}
+              pixelated=${!!(snapped && snapped.size > 1)} />`
+          : html`<div class=${"checker" + (snapped && snapped.size > 1 ? " pixelated" : "")}>
+              ${preview
+                ? html`<img src=${preview} alt="sheet preview"
+                    style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />`
+                : html`<span class="placeholder">sheet preview</span>`}
+            </div>
+            ${zoom > 1 && html`<div class="stats">drawn ${zoom}× larger</div>`}`}
         ${snapPair && html`<div class="card-label sub">first frame · before and after</div>
           <div class="checker snap-pair"><img src=${snapPair} alt="the first frame before and after pixel snap" /></div>`}
       </div>
