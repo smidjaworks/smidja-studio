@@ -1,0 +1,19 @@
+get:
+  tags:
+  - Describe
+  summary: A picture an earlier describe kept
+  operationId: getReference
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ReferenceName
+  responses:
+    '200':
+      description: The picture as it was kept.
+      content:
+        image/*:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -1,0 +1,233 @@
+LookGroup:
+  type: object
+  description: Renders that show one character.
+  properties:
+    summary:
+      type: string
+      description: >
+        What the character is, in the model's words. The group of pictures the model
+        could not place is summarised `not placed by the model` and has no tag.
+    ids:
+      type: array
+      items:
+        type: string
+    tag:
+      type: [string, 'null']
+      description: The tag its renders carry, `look-a`, `look-b`, ... unless renamed.
+  required:
+    - summary
+    - ids
+    - tag
+
+Looks:
+  type: object
+  description: >
+    The project's renders grouped by look, as last saved. Only renders still held are
+    listed, and a group left with none is dropped.
+  properties:
+    workflow:
+      type: [string, 'null']
+      description: The describe preset that saw the pictures.
+    made:
+      type: [string, 'null']
+      format: date-time
+    groups:
+      type: array
+      items:
+        $ref: '#/LookGroup'
+  required:
+    - workflow
+    - made
+    - groups
+
+SavedLooks:
+  type: object
+  properties:
+    looks:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Looks'
+      description: Null when nothing is grouped.
+  required:
+    - looks
+
+LooksAnswer:
+  type: object
+  description: >
+    The groups as saved now, and the renders whose tags moved with them. A render that
+    already has the most tags allowed loses its old look tag but cannot take the new
+    one, and is named in `untagged`.
+  properties:
+    looks:
+      $ref: '#/Looks'
+    images:
+      type: array
+      items:
+        $ref: './renders.yaml#/Render'
+    untagged:
+      type: array
+      items:
+        type: string
+  required:
+    - looks
+    - images
+    - untagged
+
+RendersBody:
+  type: object
+  properties:
+    ids:
+      type: array
+      description: Between 3 and 32 renders; repeats are dropped.
+      items:
+        type: string
+    workflow:
+      type: [string, 'null']
+      description: A describe preset to use instead of the saved one.
+  required:
+    - ids
+
+MergeBody:
+  type: object
+  properties:
+    group:
+      type: integer
+      minimum: 0
+      description: The group to fold in, by its place in the saved list.
+    into:
+      type: integer
+      minimum: 0
+  required:
+    - group
+    - into
+
+RenameBody:
+  type: object
+  properties:
+    group:
+      type: integer
+      minimum: 0
+    tag:
+      type: string
+  required:
+    - group
+    - tag
+
+RenderLikeness:
+  type: object
+  description: Which of the renders do not look like the same character as the rest, and why.
+  properties:
+    checked:
+      type: array
+      items:
+        type: string
+    odd:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          reason:
+            type: string
+        required:
+          - id
+          - reason
+    agree:
+      type: string
+      description: What the others have in common, in the model's words.
+    workflow:
+      type: string
+      description: The describe preset that saw the pictures.
+  required:
+    - checked
+    - odd
+    - agree
+    - workflow
+
+FrameLikeness:
+  type: object
+  description: Which frames of the open set do not look like the same character as the rest.
+  properties:
+    checked:
+      type: array
+      items:
+        type: integer
+    odd:
+      type: array
+      items:
+        type: object
+        properties:
+          index:
+            type: integer
+          name:
+            type: string
+          reason:
+            type: string
+        required:
+          - index
+          - name
+          - reason
+    agree:
+      type: string
+    workflow:
+      type: string
+  required:
+    - checked
+    - odd
+    - agree
+    - workflow
+
+LikenessBody:
+  type: object
+  properties:
+    indices:
+      type: [array, 'null']
+      description: Frames by their number on the pick page; all of them when left out. 3 to 32.
+      items:
+        type: integer
+        minimum: 0
+    workflow:
+      type: [string, 'null']
+
+Event:
+  type: object
+  description: >
+    One thing that happened in the project, for the activity rail. Every event has a
+    kind and a time; the rest depends on the kind.
+  additionalProperties: true
+  properties:
+    kind:
+      type: string
+      enum: [prompts, rendered, kept, described, likeness, grouped, built, picked, cutout, packed, animated]
+    at:
+      type: string
+      format: date-time
+    count:
+      type: integer
+    set:
+      type: string
+      description: The frame set a build event belongs to.
+    workflow:
+      type: string
+    image_ids:
+      type: array
+      items:
+        type: string
+    snippet:
+      type: string
+  required:
+    - kind
+    - at
+
+Events:
+  type: object
+  properties:
+    events:
+      type: array
+      description: The 50 most recent, newest first.
+      maxItems: 50
+      items:
+        $ref: '#/Event'
+  required:
+    - events

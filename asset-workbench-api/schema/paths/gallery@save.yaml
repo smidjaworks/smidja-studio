@@ -1,0 +1,16 @@
+post:
+  tags:
+  - Gallery
+  summary: Add the kept renders to the library
+  operationId: saveKeeps
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/SavedKeeps
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

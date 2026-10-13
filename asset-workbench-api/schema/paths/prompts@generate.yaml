@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Prompts
+  summary: Write a batch of variation prompts
+  description: >-
+    The LLM writer (prompt-forge) writes them; with `X-Progress-Id` each prompt shows in the
+    job as it is written, and a stop keeps the ones finished.
+  operationId: writePrompts
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompts.yaml#/GenerateBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompts.yaml#/WrittenBatch
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

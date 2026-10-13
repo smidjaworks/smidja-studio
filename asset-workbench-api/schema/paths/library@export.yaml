@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Library
+  summary: Download library entries as a zip
+  operationId: exportLibrary
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdsBody
+  responses:
+    '200':
+      description: '`library.zip`.'
+      content:
+        application/zip:
+          schema:
+            type: string
+            format: binary
+      headers:
+        Content-Disposition:
+          description: '`attachment; filename="library.zip"`, so the browser saves it.'
+          schema:
+            type: string
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

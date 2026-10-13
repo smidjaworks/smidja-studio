@@ -1,0 +1,153 @@
+LibraryPrompt:
+  type: object
+  description: A prompt saved from one project, ready to insert into another.
+  properties:
+    id:
+      type: string
+    prompt:
+      type: string
+    label:
+      type: string
+    project:
+      type: string
+      description: The label of the project it was saved from.
+    tags:
+      type: array
+      items:
+        type: string
+    created:
+      type: string
+      format: date-time
+  required:
+    - id
+    - prompt
+    - label
+    - project
+    - tags
+    - created
+
+LibraryPrompts:
+  type: object
+  properties:
+    entries:
+      type: array
+      description: Newest first.
+      items:
+        $ref: '#/LibraryPrompt'
+  required:
+    - entries
+
+AddPromptsBody:
+  type: object
+  properties:
+    prompts:
+      type: array
+      description: Each `{prompt, label, tags}`; tags are optional.
+      items:
+        type: object
+        properties:
+          prompt:
+            type: string
+          label:
+            type: string
+          tags:
+            type: array
+            items:
+              type: string
+        required:
+          - prompt
+        additionalProperties: true
+  required:
+    - prompts
+
+AddedPrompts:
+  type: object
+  description: >
+    What was saved. A prompt already in the library (ignoring case and spacing) is
+    not saved twice, but still takes any new tags it came with.
+  properties:
+    added:
+      type: array
+      items:
+        $ref: '#/LibraryPrompt'
+    already:
+      type: integer
+      minimum: 0
+      description: How many of those were already there.
+  required:
+    - added
+    - already
+
+TagPromptBody:
+  type: object
+  properties:
+    id:
+      type: string
+    add_tags:
+      type: [array, 'null']
+      items:
+        type: string
+    remove_tags:
+      type: [array, 'null']
+      items:
+        type: string
+  required:
+    - id
+
+PromptStyle:
+  type: object
+  description: >
+    Rules text kept under a name ("pixel art, front view, flat white background"), so
+    it does not have to be typed again.
+  properties:
+    id:
+      type: string
+    name:
+      type: string
+    line:
+      type: string
+    project:
+      type: string
+    created:
+      type: string
+      format: date-time
+  required:
+    - id
+    - name
+    - line
+    - project
+    - created
+
+PromptStyles:
+  type: object
+  properties:
+    styles:
+      type: array
+      items:
+        $ref: '#/PromptStyle'
+  required:
+    - styles
+
+StyleBody:
+  type: object
+  properties:
+    name:
+      type: string
+      description: Saving under a name already used (ignoring case) replaces that style's line.
+    line:
+      type: string
+  required:
+    - name
+    - line
+
+SavedStyle:
+  type: object
+  properties:
+    style:
+      $ref: '#/PromptStyle'
+    replaced:
+      type: boolean
+      description: True when a style of that name was replaced.
+  required:
+    - style
+    - replaced

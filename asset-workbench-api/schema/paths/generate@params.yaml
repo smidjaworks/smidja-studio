@@ -1,0 +1,22 @@
+get:
+  tags:
+  - Workflows
+  summary: A preset's render knobs
+  description: >-
+    The fields the "edit optional parameters" panel offers, prefilled from the graph. ComfyUI
+    is asked for the real choices of enum fields; offline, they are free text and `live` is
+    false.
+  operationId: getRenderFields
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/WorkflowRef
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/RenderFields
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

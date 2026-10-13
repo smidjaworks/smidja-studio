@@ -1,0 +1,32 @@
+post:
+  tags:
+  - Frame sets
+  summary: Which frames are not the same character
+  description: >-
+    Each frame of the open set is described afresh by the describe preset, and the writer's
+    LLM compares the descriptions. Stoppable between frames; a stop answers `{"cancelled":
+    true}`.
+  operationId: checkFrameLikeness
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/looks.yaml#/LikenessBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - $ref: ../components/schemas/looks.yaml#/FrameLikeness
+            - $ref: ../components/schemas/common.yaml#/Cancelled
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

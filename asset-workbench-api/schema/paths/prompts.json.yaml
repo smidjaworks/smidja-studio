@@ -1,0 +1,14 @@
+get:
+  tags:
+  - Prompts
+  summary: The project's prompts
+  operationId: getPrompts
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompts.yaml#/PromptsState
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

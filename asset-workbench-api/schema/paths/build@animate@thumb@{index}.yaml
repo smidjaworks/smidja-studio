@@ -1,0 +1,20 @@
+get:
+  tags:
+  - Animate
+  summary: A frame's thumbnail
+  operationId: getAnimateThumb
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameIndex
+  - $ref: ../components/parameters/parameters.yaml#/FrameWidth
+  responses:
+    '200':
+      description: A JPEG thumbnail, flattened over white.
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

@@ -1,0 +1,22 @@
+post:
+  tags:
+  - Gallery
+  summary: Mark a render to keep, or not
+  operationId: keepRender
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/gallery.yaml#/KeepBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/KeptCount
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

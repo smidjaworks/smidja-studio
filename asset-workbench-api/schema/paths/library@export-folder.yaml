@@ -1,0 +1,22 @@
+post:
+  tags:
+  - Library
+  summary: Copy library entries into a folder
+  operationId: exportLibraryToFolder
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/FolderExportBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/ExportedFolder
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

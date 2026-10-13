@@ -1,0 +1,22 @@
+post:
+  tags:
+  - Prompt library
+  summary: Tag a saved prompt
+  operationId: tagLibraryPrompt
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompt-library.yaml#/TagPromptBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/LibraryPrompt
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

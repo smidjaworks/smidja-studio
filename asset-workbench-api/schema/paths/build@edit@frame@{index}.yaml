@@ -1,0 +1,66 @@
+get:
+  tags:
+  - Edit
+  summary: A frame with its background keyed out
+  description: background-remover's key with the knobs in the query; one picture per request.
+  operationId: getKeyedFrame
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameIndex
+  - name: color
+    in: query
+    required: false
+    description: The colour to key out; sampled off the border when empty.
+    schema:
+      type: string
+      default: ''
+  - name: tolerance
+    in: query
+    required: false
+    description: How far from the colour still counts as background.
+    schema:
+      type: integer
+      default: 12
+      minimum: 0
+  - name: soft
+    in: query
+    required: false
+    description: A soft edge, in colour distance.
+    schema:
+      type: integer
+      default: 0
+      minimum: 0
+  - name: despill
+    in: query
+    required: false
+    description: Take the background's tint off the edges.
+    schema:
+      type: boolean
+      default: false
+  - name: everywhere
+    in: query
+    required: false
+    description: Key every matching pixel, not only those joined to the border.
+    schema:
+      type: boolean
+      default: false
+  - name: border
+    in: query
+    required: false
+    description: How many pixels of border to sample the colour from.
+    schema:
+      type: integer
+      default: 1
+  responses:
+    '200':
+      description: A PNG.
+      content:
+        image/png:
+          schema:
+            type: string
+            format: binary
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

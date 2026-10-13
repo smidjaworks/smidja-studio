@@ -1,0 +1,289 @@
+FrameSetSummary:
+  type: object
+  description: One frame set of the project, for the set bar.
+  properties:
+    name:
+      type: string
+    path:
+      type: string
+    count:
+      type: integer
+      minimum: 0
+    created:
+      type: [string, 'null']
+      format: date-time
+    updated:
+      type: [string, 'null']
+      format: date-time
+  required:
+    - name
+    - path
+    - count
+    - created
+    - updated
+
+FrameSetList:
+  type: object
+  description: The project's frame sets, most recently changed first, and the open one.
+  properties:
+    sets:
+      type: array
+      items:
+        $ref: '#/FrameSetSummary'
+    active:
+      type: [string, 'null']
+      description: The open set's name; the build stages answer for it.
+  required:
+    - sets
+    - active
+
+SetMode:
+  type: string
+  enum: [new, add, replace]
+  default: new
+  description: >
+    `new` refuses a name already taken (409); `add` appends to that set, skipping
+    frames it already has; `replace` starts it again.
+
+FrameSetFrame:
+  type: object
+  description: >
+    One frame of a set and where it came from: a render (`render_id`, `seed`,
+    `prompt`), an imported file (`source_file`), or another set's frame flipped
+    (`mirrored_from`).
+  properties:
+    file:
+      type: string
+      description: Its file name inside the set's folder.
+    render_id:
+      type: [string, 'null']
+    prompt_index:
+      type: [integer, 'null']
+    prompt:
+      type: [string, 'null']
+    seed:
+      type: [integer, 'null']
+    size:
+      type: array
+      description: '`[width, height]`.'
+      minItems: 2
+      maxItems: 2
+      items:
+        type: integer
+    starred:
+      type: boolean
+    tags:
+      type: array
+      items:
+        type: string
+    source_file:
+      type: string
+    mirrored_from:
+      type: string
+  required:
+    - file
+    - size
+
+FrameSet:
+  type: object
+  description: A frame set's manifest (`frameset.json`) as written, plus where it is and what to say about it.
+  properties:
+    name:
+      type: string
+    path:
+      type: string
+    order:
+      type: string
+      enum: [given, prompt, seed]
+    created:
+      type: string
+      format: date-time
+    updated:
+      type: string
+      format: date-time
+    frames:
+      type: array
+      items:
+        $ref: '#/FrameSetFrame'
+    source:
+      type: object
+      description: What an imported or mirrored set was made from.
+      additionalProperties: true
+      properties:
+        kind:
+          type: string
+          enum: [folder, video, mirror]
+        path:
+          type: string
+        set:
+          type: string
+        flip:
+          type: string
+          enum: [horizontal, vertical]
+      required:
+        - kind
+    notes:
+      type: array
+      description: Remarks about what was done, e.g. frames skipped as already in the set.
+      items:
+        type: string
+  required:
+    - name
+    - path
+    - order
+    - created
+    - updated
+    - frames
+    - notes
+
+BuildBody:
+  type: object
+  description: A frame set made from held renders, copied into the project's frames folder and opened.
+  properties:
+    render_ids:
+      type: array
+      minItems: 1
+      items:
+        type: string
+    name:
+      type: string
+    order:
+      type: string
+      enum: [given, prompt, seed]
+      default: given
+    mode:
+      $ref: '#/SetMode'
+  required:
+    - render_ids
+    - name
+
+FrameImportBody:
+  type: object
+  description: A frame set from a folder of images or a video, no renders needed.
+  properties:
+    source:
+      type: string
+      enum: [folder, video]
+    path:
+      type: string
+      minLength: 1
+    name:
+      type: string
+    mode:
+      $ref: '#/SetMode'
+    start:
+      type: [number, 'null']
+      description: Video only; seconds to skip.
+    end:
+      type: [number, 'null']
+      description: Video only; seconds to stop at.
+    max_frames:
+      type: [integer, 'null']
+      description: Video only; stop after this many frames.
+  required:
+    - source
+    - path
+    - name
+
+OpenBody:
+  type: object
+  properties:
+    name:
+      type: string
+  required:
+    - name
+
+MirrorBody:
+  type: object
+  properties:
+    name:
+      type: string
+      description: The new set's name.
+    flip:
+      type: string
+      enum: [horizontal, vertical]
+      default: horizontal
+    mode:
+      $ref: '#/SetMode'
+    source:
+      type: [string, 'null']
+      description: The set to mirror; the open one when left out.
+  required:
+    - name
+
+NewerRenders:
+  type: object
+  description: Kept renders the open set does not have yet, for the set bar's "add them".
+  properties:
+    set:
+      type: [string, 'null']
+    ids:
+      type: array
+      items:
+        type: string
+    count:
+      type: integer
+      minimum: 0
+  required:
+    - set
+    - ids
+    - count
+
+StageState:
+  type: object
+  description: What each build stage reads and writes, for the open frame set.
+  properties:
+    pick:
+      $ref: '#/StageFolders'
+    edit:
+      $ref: '#/StageFolders'
+    pack:
+      $ref: '#/StageFolders'
+    animate:
+      type: object
+      properties:
+        input:
+          type: string
+        count:
+          type: integer
+      required: [input, count]
+  required:
+    - pick
+    - edit
+    - pack
+    - animate
+
+StageFolders:
+  type: object
+  properties:
+    input:
+      type: string
+      description: >
+        The folder it reads: pick reads the set, edit the picks once there are any,
+        pack and animate the cutouts, else the picks, else the set.
+    output:
+      type: string
+    count:
+      type: integer
+      minimum: 0
+  required:
+    - input
+    - output
+    - count
+
+BuildState:
+  allOf:
+    - $ref: '#/FrameSetList'
+    - type: object
+      properties:
+        stages:
+          description: Null when no set is open.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/StageState'
+        input:
+          type: [string, 'null']
+          description: The open set's folder.
+      required:
+        - stages
+        - input

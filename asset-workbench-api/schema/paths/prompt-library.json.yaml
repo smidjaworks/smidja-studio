@@ -1,0 +1,12 @@
+get:
+  tags:
+  - Prompt library
+  summary: The saved prompts
+  operationId: listLibraryPrompts
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/LibraryPrompts

@@ -1,0 +1,17 @@
+get:
+  tags:
+  - Describe
+  summary: Describe presets and pipelines
+  description: >-
+    The questions to ask, the text presets that can answer them, and which one a describe
+    uses now.
+  operationId: getDescribeState
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/describe.yaml#/DescribeState
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

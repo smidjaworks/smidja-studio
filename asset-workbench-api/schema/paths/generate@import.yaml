@@ -1,0 +1,22 @@
+post:
+  tags:
+  - Workflows
+  summary: Import a workflow file as a preset
+  operationId: importWorkflow
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/workflows.yaml#/WorkflowImportBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/ImportedWorkflow
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

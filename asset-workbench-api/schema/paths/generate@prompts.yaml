@@ -1,0 +1,31 @@
+post:
+  tags:
+  - Renders
+  summary: Render some of the prompts again
+  description: >-
+    Only the prompts named, the way the project was last rendered, so the others' renders
+    are left alone. Needs a render from the Generate step first.
+  operationId: renderPrompts
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/renders.yaml#/PromptsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/renders.yaml#/RetryRun
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

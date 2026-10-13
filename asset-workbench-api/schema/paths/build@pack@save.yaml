@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Pack
+  summary: Write the sheet
+  description: >-
+    The sheet, its atlas and any engine exports, as `pack-sprites` would write them, then
+    a copy into the library folder and a library entry.
+  operationId: saveSheet
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/Overwrite
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/PackKnobs
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/PackSaved
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

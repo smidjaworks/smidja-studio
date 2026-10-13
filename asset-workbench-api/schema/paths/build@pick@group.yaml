@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Pick
+  summary: Group the frames again under other knobs
+  description: Every knob must be sent; the frames were measured once, so this is quick.
+  operationId: regroupFrames
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/PickKnobs
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/PickFrames
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

@@ -1,0 +1,33 @@
+post:
+  tags:
+  - Renders
+  summary: Render the batch
+  description: >-
+    Renders every non-blank prompt through the preset in ComfyUI and holds the files in the
+    project's `renders/run-<time>/`. Answers when the run ends; watch it with `X-Progress-Id`
+    (one item per image) and stop it with `POST /progress/{id}/cancel`. One render at a time
+    per project: another is a 409.
+  operationId: render
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/renders.yaml#/QueueBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/renders.yaml#/RenderRun
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

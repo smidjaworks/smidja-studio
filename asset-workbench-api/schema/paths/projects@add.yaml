@@ -1,0 +1,20 @@
+post:
+  tags:
+  - Projects
+  summary: Add a folder to the saved projects
+  operationId: addProject
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/projects.yaml#/AddProjectBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/ProjectEntry
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

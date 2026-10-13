@@ -1,0 +1,36 @@
+get:
+  tags:
+  - Workflows
+  summary: The project's chosen preset
+  operationId: getPipeline
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/Pipeline
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+put:
+  tags:
+  - Workflows
+  summary: Choose the project's preset
+  operationId: setPipeline
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/workflows.yaml#/ChoiceBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/Pipeline
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

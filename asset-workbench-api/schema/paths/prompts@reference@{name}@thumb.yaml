@@ -1,0 +1,20 @@
+get:
+  tags:
+  - Describe
+  summary: A kept picture's thumbnail
+  operationId: getReferenceThumb
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ReferenceName
+  - $ref: ../components/parameters/parameters.yaml#/SmallThumbWidth
+  responses:
+    '200':
+      description: A JPEG thumbnail, flattened over white.
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

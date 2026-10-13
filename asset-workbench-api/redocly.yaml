@@ -1,0 +1,8 @@
+# Lint rules for schema/. The recommended set, minus what this API is on purpose.
+extends:
+  - recommended
+rules:
+  # A loopback app: no auth, and the server is wherever it was started.
+  security-defined: off
+  # Each operation names only the failures it can give, and a list or a quit has none.
+  operation-4xx-response: off

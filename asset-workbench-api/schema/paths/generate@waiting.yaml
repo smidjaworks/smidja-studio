@@ -1,0 +1,60 @@
+get:
+  tags:
+  - Workflows
+  summary: Renders waiting their turn
+  operationId: listWaiting
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/WaitingRenders
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+post:
+  tags:
+  - Workflows
+  summary: Keep a render waiting its turn
+  description: Asking again with the same id replaces it.
+  operationId: addWaiting
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/workflows.yaml#/WaitingBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/WaitingRenders
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+delete:
+  tags:
+  - Workflows
+  summary: Drop a waiting render, or all of them
+  operationId: dropWaiting
+  parameters:
+  - name: id
+    in: query
+    required: false
+    description: The one to drop; every one when left out.
+    schema:
+      type:
+      - string
+      - 'null'
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/WaitingRenders
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

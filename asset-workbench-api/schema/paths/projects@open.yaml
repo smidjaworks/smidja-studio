@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Projects
+  summary: Open a saved project
+  description: Makes it the active project, the one every project route answers for.
+  operationId: openProject
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/ProjectState
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

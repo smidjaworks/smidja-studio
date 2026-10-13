@@ -9,6 +9,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- `asset-workbench-api`: asset-workbench's HTTP API as an OpenAPI 3.1 schema,
+  split under `schema/` and bundled with Redocly into a package
+  (`get_schema_path`, `get_schema_content`) and a Redoc page. Written from the
+  routes and checked against 2,482 recorded answers; its tests run the real app
+  and fail when a route, a body or an answer no longer matches.
 - `spec/cli-conventions.md`: the shape every `cli.py` keeps — the parser
   split, the `UsageError` idiom, the five moves of `main` — written down as
   a spec, with the seven grown CLIs split along it.

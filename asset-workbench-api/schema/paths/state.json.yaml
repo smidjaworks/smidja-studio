@@ -1,0 +1,14 @@
+get:
+  tags:
+  - Projects
+  summary: The open project
+  operationId: getProjectState
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/ProjectState
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

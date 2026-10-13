@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Pack
+  summary: One frame before and after pixel snap
+  operationId: previewPixelSnap
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/PackKnobs
+  responses:
+    '200':
+      description: A PNG.
+      content:
+        image/png:
+          schema:
+            type: string
+            format: binary
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

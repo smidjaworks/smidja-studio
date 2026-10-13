@@ -1,0 +1,134 @@
+Job:
+  type: object
+  description: >
+    How far a watched request has got. A long request (writing prompts, rendering,
+    describing, decoding a video, measuring frames) files its progress under the id
+    the page sent in `X-Progress-Id`, and the page polls this while it waits. An id
+    nobody is using answers the empty shape: nothing done, no label.
+  properties:
+    label:
+      type: [string, 'null']
+      description: What the job is, e.g. `rendering`, `writing prompts`, `decoding video`.
+    phase:
+      type: [string, 'null']
+      description: The step it is on now, e.g. `asking the writer`, `running KSampler`.
+    done:
+      type: integer
+      minimum: 0
+    total:
+      type: [integer, 'null']
+      description: Null while the total is not known, e.g. frames kept from a video with no cap.
+    items:
+      type: array
+      description: >
+        One entry per prompt being written or per image being rendered, so the page
+        can fill rows and tiles in as they finish. Empty for jobs with no parts.
+      items:
+        $ref: '#/JobItem'
+    error:
+      type: [string, 'null']
+    cancelled:
+      type: boolean
+      description: Whether the job was asked to stop.
+    elapsed_ms:
+      type: integer
+      minimum: 0
+  required:
+    - label
+    - phase
+    - done
+    - total
+    - items
+    - error
+    - cancelled
+    - elapsed_ms
+
+JobItem:
+  type: object
+  description: >
+    One part of a job. Prompt writing reports `label`, `prompt`, `axes`; a render
+    reports which prompt and image it is, its seed, the node running and the
+    sampler's step, and the image it made.
+  properties:
+    index:
+      type: integer
+      minimum: 0
+    status:
+      type: string
+      enum: [queued, running, writing, done, failed]
+    label:
+      type: string
+    prompt:
+      type: string
+    axes:
+      type: array
+      items:
+        type: string
+    prompt_index:
+      type: integer
+      minimum: 0
+    image_index:
+      type: integer
+      minimum: 0
+    seed:
+      type: integer
+    node:
+      type: [string, 'null']
+      description: The ComfyUI node running now, by class type.
+    step:
+      type: [integer, 'null']
+    steps:
+      type: [integer, 'null']
+    image_id:
+      type: [string, 'null']
+      description: The render this part made, once it is done.
+    media:
+      $ref: './renders.yaml#/Media'
+    error:
+      type: [string, 'null']
+  required:
+    - index
+    - status
+
+CancelAnswer:
+  type: object
+  properties:
+    cancelled:
+      type: boolean
+      description: False when no job is running under that id.
+  required:
+    - cancelled
+
+Listing:
+  type: object
+  description: >
+    One folder's subfolders, plus the files the pick mode is after. With no path, the
+    drives (on Windows) or the home folder.
+  properties:
+    path:
+      type: [string, 'null']
+      description: The folder listed; null for the list of drives.
+    parent:
+      type: [string, 'null']
+      description: The folder above it; null at a root.
+    entries:
+      type: array
+      description: Folders first, then files, each by name.
+      items:
+        type: object
+        properties:
+          name:
+            type: string
+          path:
+            type: string
+          kind:
+            type: string
+            enum: [dir, file]
+        required:
+          - name
+          - path
+          - kind
+  required:
+    - path
+    - parent
+    - entries

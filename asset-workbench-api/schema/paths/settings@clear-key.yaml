@@ -1,0 +1,21 @@
+post:
+  tags:
+  - Settings
+  summary: Forget a provider's stored key
+  description: A blank key in `POST /settings` keeps the stored one; this is how one is removed.
+  operationId: clearProviderKey
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/settings.yaml#/ClearKeyBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/Settings
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

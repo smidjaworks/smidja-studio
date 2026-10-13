@@ -1,0 +1,208 @@
+KeepBody:
+  type: object
+  properties:
+    id:
+      type: string
+    keep:
+      type: boolean
+      default: true
+      description: False takes the mark off.
+  required:
+    - id
+
+KeepAllBody:
+  type: object
+  properties:
+    ids:
+      type: array
+      items:
+        type: string
+    keep:
+      type: boolean
+      default: true
+      description: False discards them all; one call serves both "keep" and "discard selected".
+  required:
+    - ids
+
+KeptCount:
+  type: object
+  properties:
+    kept:
+      type: integer
+      minimum: 0
+      description: How many renders are marked to keep now.
+  required:
+    - kept
+
+SavedKeeps:
+  type: object
+  description: >
+    The renders marked to keep, added to the library. With a library folder set, each
+    file is copied into it as `<project>-<run>-<file>` and the entry records the copy;
+    one whose name is already there, or whose copy failed, is not added and is named
+    in `notes`. Without a library folder the entries point at the project's own files.
+    Nothing marked to keep is a 400.
+  properties:
+    saved:
+      type: integer
+      minimum: 0
+    library:
+      type: [string, 'null']
+      description: The library folder the files were copied into, if one is set.
+    notes:
+      type: array
+      items:
+        type: string
+  required:
+    - saved
+    - library
+    - notes
+
+LibraryKind:
+  type: string
+  enum: [still, clip, track, sheet, animation]
+  description: >
+    A kept render is a `still`, `clip` or `track` by its media; the build half adds
+    `sheet` and `animation`. Entries saved before kinds existed read as `still`.
+
+LibraryEntry:
+  type: object
+  description: >
+    One thing in the library, across every project. Entries carried over from
+    sprite-workbench, and the build half's, carry more fields than a kept render does.
+  properties:
+    id:
+      type: string
+    kind:
+      $ref: '#/LibraryKind'
+    file:
+      type: string
+    exists:
+      type: boolean
+      description: Whether the file is still on disk.
+    prompt:
+      type: string
+      description: A sheet's or animation's is the first frame's prompt, so it is found by what it shows.
+    label:
+      type: string
+      description: A sheet's or animation's is its frame set's name.
+    seed:
+      type: [integer, 'null']
+    project:
+      type: string
+      description: The label of the project it came from.
+    created:
+      type: string
+      format: date-time
+    starred:
+      type: boolean
+    tags:
+      type: array
+      items:
+        type: string
+    manifest_file:
+      type: string
+      description: Sheets and animations; the manifest beside the file.
+    format:
+      type: string
+      enum: [gif, apng, webp]
+      description: Animations only.
+    width:
+      type: integer
+    height:
+      type: integer
+    count:
+      type: integer
+      description: Sheets and animations; how many frames.
+    file_size:
+      type: integer
+    provenance:
+      $ref: '#/Provenance'
+  required:
+    - id
+    - kind
+    - file
+    - exists
+    - prompt
+    - label
+    - seed
+    - project
+    - created
+    - starred
+    - tags
+
+Provenance:
+  type: object
+  description: How a sheet or animation was made, so the library can lead back to it.
+  properties:
+    set:
+      type: string
+      description: The frame set it was built from.
+    frames:
+      type: array
+      description: That set's frames and the renders they were copied from.
+      items:
+        type: object
+        properties:
+          render_id:
+            type: [string, 'null']
+          seed:
+            type: [integer, 'null']
+          prompt:
+            type: [string, 'null']
+          tags:
+            type: [array, 'null']
+            items:
+              type: string
+    steps:
+      type: array
+      description: 'The steps it went through, e.g. `[render, build, pick, pack]`.'
+      items:
+        type: string
+        enum: [render, build, pick, edit, pack, animate]
+    project_id:
+      type: [string, 'null']
+    project_path:
+      type: string
+      description: The project folder, to add it again when it has no id.
+  required:
+    - set
+    - frames
+    - steps
+    - project_id
+    - project_path
+
+LibraryEntries:
+  type: object
+  properties:
+    entries:
+      type: array
+      items:
+        $ref: '#/LibraryEntry'
+  required:
+    - entries
+
+MarkedEntries:
+  type: object
+  properties:
+    items:
+      type: array
+      description: The entries as they are after the change.
+      items:
+        type: object
+        additionalProperties: true
+        properties:
+          id:
+            type: string
+          starred:
+            type: boolean
+          tags:
+            type: array
+            items:
+              type: string
+        required:
+          - id
+          - starred
+          - tags
+  required:
+    - items

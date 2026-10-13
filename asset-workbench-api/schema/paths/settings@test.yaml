@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Settings
+  summary: Try the prompt writer's LLM
+  description: >-
+    One tiny completion against the posted settings, falling back to the saved ones, so a
+    key or model can be tried before it is saved.
+  operationId: testWriter
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/settings.yaml#/TestBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/ConnectionTest
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

@@ -1,0 +1,32 @@
+post:
+  tags:
+  - Renders
+  summary: Download renders as a zip
+  description: The files numbered in the order given, with a `manifest.json` of their prompts
+    and seeds.
+  operationId: exportRenders
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdsBody
+  responses:
+    '200':
+      description: '`renders.zip`.'
+      content:
+        application/zip:
+          schema:
+            type: string
+            format: binary
+      headers:
+        Content-Disposition:
+          description: '`attachment; filename="renders.zip"`, so the browser saves it.'
+          schema:
+            type: string
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -1,0 +1,19 @@
+get:
+  tags:
+  - Frame sets
+  summary: What the build pages are mounted with
+  description: >-
+    The frame sets, the open one, and what each build stage reads and writes for it. The first
+    look at a set measures every frame, the long wait on a big one; watch it with `X-Progress-Id`.
+  operationId: getBuildState
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/BuildState
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

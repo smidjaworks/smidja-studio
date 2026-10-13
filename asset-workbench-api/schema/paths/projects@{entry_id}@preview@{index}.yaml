@@ -1,0 +1,29 @@
+get:
+  tags:
+  - Projects
+  summary: A preview picture of a project
+  description: >-
+    One of the project's pictures as a thumbnail, for its card; `previews` in its summary
+    says how many there are.
+  operationId: getProjectPreview
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProjectId
+  - name: index
+    in: path
+    required: true
+    schema:
+      type: integer
+      minimum: 0
+  - $ref: ../components/parameters/parameters.yaml#/SmallThumbWidth
+  responses:
+    '200':
+      description: A JPEG thumbnail, flattened over white.
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

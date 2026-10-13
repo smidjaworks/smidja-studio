@@ -1,0 +1,46 @@
+get:
+  tags:
+  - Library
+  summary: A library entry's file
+  operationId: getLibraryFile
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/EntryId
+  - name: Range
+    in: header
+    required: false
+    description: A byte range, as a browser's media player asks for one.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: The file, by its own type.
+      content:
+        image/*:
+          schema:
+            type: string
+            format: binary
+        video/*:
+          schema:
+            type: string
+            format: binary
+        audio/*:
+          schema:
+            type: string
+            format: binary
+    '206':
+      description: The byte range asked for in `Range`.
+      content:
+        image/*:
+          schema:
+            type: string
+            format: binary
+        video/*:
+          schema:
+            type: string
+            format: binary
+        audio/*:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

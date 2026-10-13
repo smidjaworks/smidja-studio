@@ -1,0 +1,306 @@
+Kind:
+  type: string
+  enum: [image, video, audio, text]
+  description: >
+    What a preset makes: pictures, clips, tracks, or (a describe pipeline) text about
+    a picture.
+
+Workflow:
+  type: object
+  description: >
+    One ComfyUI workflow preset. Presets come from three places, in this order: the
+    project's own, the shared folder in settings (`workflow_dir`), and the starters
+    bundled with the app. Everything else in the API names a preset by `ref`.
+  properties:
+    ref:
+      type: string
+      description: '`scope:name`, what every other route takes.'
+      examples:
+        - starter:sdxl-txt2img.json
+    name:
+      type: string
+    path:
+      type: string
+    scope:
+      type: string
+      enum: [project, global, starter]
+    type:
+      $ref: '#/Kind'
+      description: The kind in force (set by hand, else guessed).
+    guessed:
+      $ref: '#/Kind'
+    because:
+      type: [string, 'null']
+      description: The node that decided the guess.
+    set_by_hand:
+      type: boolean
+    shape:
+      type: array
+      description: What it makes, for the card (size, length, format), each naming the node it came from.
+      items:
+        type: object
+        properties:
+          label:
+            type: string
+          value:
+            type: string
+          source:
+            type: string
+        required: [label, value, source]
+    needs:
+      type: array
+      description: The source pictures it asks for, by label.
+      items:
+        type: string
+    class_types:
+      type: array
+      description: The node classes it uses.
+      items:
+        type: string
+  required:
+    - ref
+    - name
+    - path
+    - scope
+    - type
+    - guessed
+    - because
+    - set_by_hand
+    - shape
+    - needs
+    - class_types
+
+Workflows:
+  type: object
+  properties:
+    workflows:
+      type: array
+      items:
+        $ref: '#/Workflow'
+  required:
+    - workflows
+
+WorkflowImportBody:
+  type: object
+  properties:
+    path:
+      type: string
+      description: A workflow `.json` on the server's disk, in ComfyUI's API format.
+    scope:
+      type: string
+      enum: [global, project]
+      default: global
+  required:
+    - path
+
+ImportedWorkflow:
+  allOf:
+    - $ref: '#/Workflows'
+    - type: object
+      properties:
+        imported:
+          $ref: '#/Workflow'
+      required:
+        - imported
+
+KindBody:
+  type: object
+  properties:
+    ref:
+      type: string
+      description: A project or global preset; a starter must be imported first.
+    kind:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Kind'
+      description: Null goes back to the guess.
+  required:
+    - ref
+
+KindChanged:
+  allOf:
+    - $ref: '#/Workflows'
+    - type: object
+      properties:
+        workflow:
+          $ref: '#/Workflow'
+      required:
+        - workflow
+
+RemovedWorkflow:
+  allOf:
+    - $ref: '#/Workflows'
+    - $ref: '#/Pipeline'
+
+Pipeline:
+  type: object
+  description: The preset the project renders with.
+  properties:
+    pipeline:
+      type: [string, 'null']
+      description: A preset `ref`, or null when none is chosen (or the chosen one is gone).
+  required:
+    - pipeline
+
+ChoiceBody:
+  type: object
+  properties:
+    pipeline:
+      type: [string, 'null']
+      description: A preset `ref`, which must exist; null clears the choice.
+
+Compatibility:
+  type: object
+  description: Presets that use a node this ComfyUI does not have.
+  properties:
+    live:
+      type: boolean
+      description: >
+        False when ComfyUI could not be asked; then nothing is claimed missing, so an
+        offline server does not make every preset look broken.
+    missing:
+      type: object
+      description: The missing node classes, by preset `ref`. Presets with none are left out.
+      additionalProperties:
+        type: array
+        items:
+          type: string
+  required:
+    - live
+    - missing
+
+RenderField:
+  type: object
+  description: One render knob of a preset that can be overridden for a render.
+  properties:
+    node:
+      type: string
+      description: The node id it belongs to.
+    widget:
+      type: string
+      description: The input's name on the node.
+    label:
+      type: string
+    kind:
+      type: string
+      enum: [int, float, bool, string, enum, text]
+    options:
+      type: [array, 'null']
+      description: An enum's choices, from ComfyUI; null when ComfyUI could not be asked.
+      items:
+        type: string
+    value:
+      description: The value in the preset's graph.
+  required:
+    - node
+    - widget
+    - label
+    - kind
+    - options
+    - value
+
+RenderFields:
+  type: object
+  properties:
+    fields:
+      type: array
+      description: The sampler's literal inputs (not the seed), then the negative prompt.
+      items:
+        $ref: '#/RenderField'
+    live:
+      type: boolean
+      description: Whether ComfyUI was asked for its node info; false means free-text fields.
+  required:
+    - fields
+    - live
+
+SourceField:
+  type: object
+  description: A `LoadImage` node the preset starts from (img2img and the like).
+  properties:
+    node:
+      type: string
+    widget:
+      type: string
+      const: image
+    label:
+      type: string
+      description: The node's title, else `source image <node>`.
+    value:
+      type: string
+      description: The file name the preset was saved with.
+  required:
+    - node
+    - widget
+    - label
+    - value
+
+SourceFields:
+  type: object
+  properties:
+    sources:
+      type: array
+      items:
+        $ref: '#/SourceField'
+  required:
+    - sources
+
+WaitingRender:
+  type: object
+  description: >
+    A render the page queued behind a running one and had not started, kept so a
+    reload can carry on with it. `kind` and `body` are the call to make when its
+    turn comes.
+  properties:
+    id:
+      type: string
+    kind:
+      type: string
+      enum: [queue, retry, more, prompts]
+      description: Which render call, `POST /generate/{kind}`.
+    body:
+      type: object
+      additionalProperties: true
+      description: That call's body, as the page will send it.
+    label:
+      type: string
+      maxLength: 80
+    at:
+      type: string
+      format: date-time
+  required:
+    - id
+    - kind
+    - body
+    - label
+    - at
+
+WaitingRenders:
+  type: object
+  properties:
+    waiting:
+      type: array
+      items:
+        $ref: '#/WaitingRender'
+  required:
+    - waiting
+
+WaitingBody:
+  type: object
+  properties:
+    id:
+      type: string
+      maxLength: 80
+    kind:
+      type: string
+      enum: [queue, retry, more, prompts]
+    body:
+      type: object
+      additionalProperties: true
+    label:
+      type: string
+      default: ''
+  required:
+    - id
+    - kind
+    - body

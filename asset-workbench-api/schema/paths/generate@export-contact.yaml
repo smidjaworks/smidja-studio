@@ -1,0 +1,34 @@
+post:
+  tags:
+  - Renders
+  summary: Download renders as one contact sheet
+  description: >-
+    The chosen pictures laid out on one PNG by contact-sheet, each with its prompt and seed
+    under it. The manifest is in the PNG's `manifest` text chunk; clips, tracks and missing
+    files are left out and named there.
+  operationId: exportContactSheet
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/renders.yaml#/ContactBody
+  responses:
+    '200':
+      description: '`contact-sheet.png`.'
+      content:
+        image/png:
+          schema:
+            type: string
+            format: binary
+      headers:
+        Content-Disposition:
+          description: '`attachment; filename="contact-sheet.png"`, so the browser saves it.'
+          schema:
+            type: string
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

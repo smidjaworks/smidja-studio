@@ -1,0 +1,50 @@
+BadRequest:
+  description: >
+    The request was refused: a body that does not fit, a missing field, a bad value,
+    or something the current state does not allow. Nothing was changed.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
+NotFound:
+  description: What the request names is not there (an id, a frame, a file, a folder).
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
+NoProject:
+  description: No project is open (`no project open`); open one with `POST /projects/open`.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
+ProjectConflict:
+  description: >
+    No project is open, or the request would clash with what is there: a render
+    already running for the project, or output that would be overwritten.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
+StageConflict:
+  description: >
+    No project is open (`no project open`), no frame set is open (`no frame set is
+    open`), or the save would overwrite earlier output and `X-Overwrite: 1` was not
+    sent.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
+Upstream:
+  description: >
+    ComfyUI or the prompt writer's LLM failed: unreachable, refused the key, or
+    rejected the workflow. The message says which.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
