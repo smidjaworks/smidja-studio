@@ -7,10 +7,11 @@ from pathlib import Path
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
+from ...services.prompt_library import PromptLibrary
 from ...services.registry import Registry
 from ...services.thumbs_cache import ThumbCache
-from ...summary import preview_files, summarize
-from ..deps import get_registry, get_thumb_cache
+from ...summary import preview_files, saved_prompts, summarize
+from ..deps import get_prompt_library, get_registry, get_thumb_cache
 from ..imaging import thumb_response
 from ..wire import IdBody
 
@@ -43,6 +44,40 @@ def summaries(registry: Registry = Depends(get_registry)) -> dict:
         entry["id"]: summarize(Path(entry["path"]), entry.get("output_root"))
         for entry in registry.entries()
     }
+
+
+@router.get("/projects/{entry_id}/prompts.json")
+def project_prompts(entry_id: str, registry: Registry = Depends(get_registry)) -> dict:
+    """The prompts a saved project holds, for the prompts place; read from its folder, so
+    the project need not be open."""
+    entry = next((e for e in registry.entries() if e["id"] == entry_id), None)
+    if entry is None:
+        raise KeyError(entry_id)  # reaches the page as a 404
+    prompts = saved_prompts(Path(entry["path"]))
+    return {"project": entry["label"], "count": len(prompts), "prompts": prompts}
+
+
+class LibraryBody(BaseModel):
+    # Each {prompt, label, tags}; tags are optional.
+    prompts: list[dict]
+
+
+@router.post("/projects/{entry_id}/prompts/save-to-library")
+def save_project_prompts(
+    entry_id: str,
+    body: LibraryBody,
+    registry: Registry = Depends(get_registry),
+    library: PromptLibrary = Depends(get_prompt_library),
+) -> dict:
+    """Save some of a project's prompts to the shared library, filed under that project.
+
+    The prompts place can do this for a project that is not open, which
+    /prompt-library/add (the open project's own bookmark) cannot.
+    """
+    entry = next((e for e in registry.entries() if e["id"] == entry_id), None)
+    if entry is None:
+        raise KeyError(entry_id)  # reaches the page as a 404
+    return library.add(body.prompts, project=entry["label"])
 
 
 @router.get("/projects/{entry_id}/preview/{index}")

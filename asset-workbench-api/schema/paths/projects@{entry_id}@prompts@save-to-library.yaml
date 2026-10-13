@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Projects
+  summary: Save a project's prompts to the library
+  description: >-
+    Like `/prompt-library/add`, but filed under the project in the path and needing no open
+    project, so the prompts place can save from any saved project.
+  operationId: saveProjectPromptsToLibrary
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProjectId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompt-library.yaml#/AddPromptsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/AddedPrompts
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

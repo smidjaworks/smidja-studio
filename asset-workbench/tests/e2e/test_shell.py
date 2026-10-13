@@ -124,7 +124,7 @@ def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(wo
         {"prompt": "a deer in a misty forest", "label": "deer", "tags": ["animals"]},
         {"prompt": "a stone bridge at dawn", "label": "bridge", "tags": []},
     ]})
-    page.goto(f"{workbench.base}/")
+    page.goto(f"{workbench.base}/?stage=prompts")
     page.locator(".place-prompts").click()
 
     items = page.locator(".plib-page .plib-item")
@@ -134,6 +134,46 @@ def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(wo
     items.filter(has_text="stone bridge").get_by_role("button", name=re.compile("remove from the library")).click()
     expect(items).to_have_count(1)
     expect(items.first).to_contain_text("misty forest")
+    assert page.problems == []
+
+
+def test_the_prompts_place_lists_a_projects_prompts_and_saves_them_to_the_library(bare_workbench, page, tmp_path):
+    wb = bare_workbench
+    add_project(wb, tmp_path / "forest", prompts=True)
+    page.goto(f"{wb.base}/")
+    # The project has no pipeline, so it opens with the chooser up; put it aside to reach the rail.
+    page.locator(".dialog[aria-label='choose a pipeline']").get_by_role("button", name="cancel").click()
+    page.locator(".place-prompts").click()
+    # Nothing is saved globally yet.
+    expect(page.locator(".plib-page .plib-item")).to_have_count(0)
+
+    page.get_by_role("group", name="whose prompts").get_by_role("button", name="project").click()
+    items = page.locator(".plib-page .plib-item")
+    expect(items).to_have_count(8)
+    expect(page.get_by_text("8 saved in forest")).to_be_visible()
+    expect(page.get_by_role("button", name="insert")).to_have_count(0)
+
+    items.first.get_by_role("button", name="save to library").click()
+    expect(items.first.locator(".plib-saved")).to_have_text("in the library")
+    page.get_by_role("button", name="save 7 to the library").click()
+    expect(page.locator(".plib-saved")).to_have_count(8)
+    expect(page.get_by_role("button", name="save 0 to the library")).to_be_disabled()
+
+    # Back to global: all eight are there, filed under the project they came from.
+    page.get_by_role("group", name="whose prompts").get_by_role("button", name="global").click()
+    expect(items).to_have_count(8)
+    expect(items.first).to_contain_text("forest")
+    assert [e["project"] for e in get_json(wb.base, "/prompt-library.json")["entries"]] == ["forest"] * 8
+    assert problems_beyond_no_project(page) == []
+
+
+def test_the_prompts_place_remembers_which_scope_it_was_left_on(workbench, page):
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.locator(".place-prompts").click()
+    page.get_by_role("group", name="whose prompts").get_by_role("button", name="project").click()
+    page.reload()
+    page.locator(".place-prompts").click()
+    expect(page.get_by_role("group", name="whose prompts").get_by_role("button", name="project")).to_have_attribute("aria-pressed", "true")
     assert page.problems == []
 
 
