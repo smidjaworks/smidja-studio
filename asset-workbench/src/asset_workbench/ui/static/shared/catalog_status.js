@@ -1,7 +1,9 @@
 "use strict";
 
-// How the catalog says a status: one word and one colour, shared by every view that shows one.
-// The colour is never the only signal: each status also has its word, and a mark in front.
+// How the catalog says a status, who something belongs to, and how much of it is done: one word with a
+// mark in front, a round mark with initials, a ring. Every view that shows one uses these, so a status
+// looks the same in the matrix, a drawer and the gap list. The colour is never the only signal: each
+// status also has its word, and planned and in progress have their own shape of mark.
 
 import { html } from "../lib/html.js";
 
@@ -22,16 +24,43 @@ export const statusMeta = (id) => STATUSES.find((s) => s.id === id) || STATUSES[
 
 export const directionLabel = (name) => (name ? name.replace(/_/g, " ") : "");
 
-// A status as a tag; `none` draws a requirement that does not apply ("not required").
-export function StatusTag({ status, none = false, title, full = false }) {
-  if (none) return html`<span class="st none" title=${title}>not required</span>`;
+// A status as a word with its mark; `none` draws a requirement that does not apply.
+export function StatusTag({ status, none = false, title }) {
+  if (none) return html`<span class="st none" title=${title}>-</span>`;
   const meta = statusMeta(status);
-  return html`<span class=${"st " + meta.cls + (full ? " full" : "")} title=${title}>${meta.label}</span>`;
+  return html`<span class=${"st " + meta.cls} title=${title}>${meta.label}</span>`;
 }
 
-// One small square per direction, coloured by that direction's status.
-export function DirectionDots({ slots }) {
-  return html`<span class="dir" aria-hidden="true">
-    ${slots.map((slot) => html`<i key=${slot.direction} class=${statusMeta(slot.status).cls} title=${directionLabel(slot.direction) + ": " + statusMeta(slot.status).label}></i>`)}
+// One square per direction, coloured by that direction's status. A single-direction cell still draws
+// its one square, so every cell is the same height.
+export function DirectionSquares({ slots }) {
+  return html`<span class="sq" aria-hidden="true">
+    ${slots.map((slot, i) => html`<i key=${slot.direction || i} class=${statusMeta(slot.status).cls}
+      title=${(directionLabel(slot.direction) || "single direction") + ": " + statusMeta(slot.status).label}></i>`)}
   </span>`;
+}
+
+// The round mark of a character, area or asset: its initials on one of six identity colours, chosen
+// from the name so it never changes. (A linked portrait would replace it.)
+const IDENTITIES = 6;
+
+function identity(name) {
+  let sum = 0;
+  for (const ch of String(name)) sum = (sum * 31 + ch.charCodeAt(0)) % 997;
+  return sum % IDENTITIES;
+}
+
+export function initials(name) {
+  const words = String(name).split(/[\s-]+/).filter(Boolean);
+  return ((words[0] || "?")[0] + (words.length > 1 ? words[1][0] : "")).toUpperCase();
+}
+
+export function Avatar({ name, size = "m" }) {
+  return html`<span class=${`av av-${identity(name)} ${size}`} aria-hidden="true">${initials(name)}</span>`;
+}
+
+// How much of a row is approved, as a ring.
+export function Ring({ percent, label }) {
+  return html`<span class="ring" style=${`--p:${Math.max(0, Math.min(100, percent))}`} role="img"
+    aria-label=${label || `${percent}% approved`}></span>`;
 }

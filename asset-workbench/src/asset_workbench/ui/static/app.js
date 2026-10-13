@@ -29,6 +29,8 @@ import { PlacesRail } from "./panels/places.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
 import { BuildStage } from "./stages/build/build.js";
 import { CatalogView } from "./stages/catalog/catalog.js";
+import { CatalogTabs, ViewSwitch } from "./stages/catalog/row.js";
+import { useCatalog } from "./stages/catalog/state.js";
 
 // The chain has two halves, joined at one seam: make (prompts to renders) and
 // build (frames to sheet and animation, sprite-workbench's own pages).
@@ -115,7 +117,7 @@ function folderName(path) {
 // The chain as numbered steps joined by hairlines: the current one filled, a
 // step that has left evidence ticked, the rest numbers. `disabled` names steps
 // that cannot be visited yet (a draft can only be on "open").
-function Stepper({ active, done, disabled, onStep, why, notes = {}, attention = new Set() }) {
+function Stepper({ active, done, disabled, onStep, why, notes = {}, attention = new Set(), lead = null }) {
   const group = (steps, first) =>
     steps.map(
       (s, i) => html`<div class="step-slot" key=${s.id}>
@@ -135,6 +137,7 @@ function Stepper({ active, done, disabled, onStep, why, notes = {}, attention = 
       </div>`
     );
   return html`<nav class="stepper" aria-label="stages">
+    ${lead && html`${lead}<span class="step-lead-sep" role="separator"></span>`}
     <span class="step-group make"><i></i>make</span>
     ${group(MAKE_STEPS, 0)}
     <span class="step-seam" role="separator"></span>
@@ -241,6 +244,8 @@ function App() {
   const stage = stageById[activeId] ?? null;
   const view = viewById[activeId] === "catalog" ? "catalog" : "workflow";
   const setView = (name) => setViewById((m) => ({ ...m, [activeId]: name }));
+  // The catalog's data and tab, held here because the steps row shows its tabs.
+  const catalog = useCatalog(activeId, inProjects && view === "catalog" && !!studio && !!activeId);
   const setStage = (id, name) => setStageById((m) => ({ ...m, [id]: name }));
   // The status strip's "view" takes you back to the stage that owns the job.
   // A refine loop's job belongs to the prompts step, where its row shows it.
@@ -475,22 +480,19 @@ function App() {
             <${IconPlus} size=${14} /> new
           </button>
         </div>
-        ${showProject && !showDraft && html`<div class="view-switch fseg" role="group" aria-label="view"
-          title="the steps that make and build the assets, or what the game needs and what is missing">
-          <button type="button" class=${view === "workflow" ? "on" : ""} aria-pressed=${view === "workflow"}
-            onClick=${() => setView("workflow")}>Workflow</button>
-          <button type="button" class=${view === "catalog" ? "on" : ""} aria-pressed=${view === "catalog"}
-            onClick=${() => setView("catalog")}>Catalog</button>
-        </div>`}
       </div>
       `}
 
       ${inProjects && showDraft &&
       html`<${Stepper} active="open" done=${new Set()}
         disabled=${new Set(STEP_NAMES.filter((n) => n !== "open"))} onStep=${() => {}} />`}
-      ${inProjects && !showDraft && showProject && view === "workflow" &&
-      html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
-        onStep=${(name) => setStage(activeId, name)} />`}
+      ${inProjects && !showDraft && showProject && (view === "workflow"
+        ? html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
+            lead=${html`<${ViewSwitch} view=${view} onView=${setView} />`} onStep=${(name) => setStage(activeId, name)} />`
+        : html`<nav class="stepper cat-nav" aria-label="catalog">
+            <${ViewSwitch} view=${view} onView=${setView} /><span class="step-lead-sep" role="separator"></span>
+            <${CatalogTabs} catalog=${catalog} />
+          </nav>`)}
 
       ${inProjects && !showDraft && showProject && view === "workflow" && waiting.left.length > 0 &&
       html`<div class="waiting-note" role="status">
@@ -514,7 +516,7 @@ function App() {
                 onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />
             </div>`
           : showProject && view === "catalog"
-          ? html`<div class="project"><${CatalogView} project=${activeId} /></div>`
+          ? html`<div class="project"><${CatalogView} catalog=${catalog} /></div>`
           : showProject
           ? html`<div class="project" key=${renewed}>
               ${stage === null

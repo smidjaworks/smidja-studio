@@ -10,6 +10,7 @@ import { html } from "../../lib/html.js";
 import { SelectBox, TextField } from "../../ui/components.js";
 import { IconPlus, IconX } from "../../ui/icons.js";
 import { TagEditor } from "../../shared/marks.js";
+import { Avatar, Ring } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";
 
@@ -52,7 +53,7 @@ function Requirements({ data, character, act }) {
   </div>`;
 }
 
-function CharacterForm({ data, start, act, onSaved, onVariant }) {
+function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
   const [draft, setDraft] = useState(start);
   const [confirming, setConfirming] = useState(false);
   const tagBox = useRef(null);
@@ -70,11 +71,12 @@ function CharacterForm({ data, start, act, onSaved, onVariant }) {
     act(api.catalog.characters.save(body()), fresh ? `added ${draft.name}` : `saved ${draft.name}`).then((saved) => saved && onSaved(saved.id));
   const remove = () => act(api.catalog.characters.remove(draft.id), `removed ${draft.name}`).then((ok) => ok && onSaved(null));
 
+  const row = matrix.rows.find((r) => r.character_id === draft.id);
   return html`<div class="panel cat-form">
-    <div class="cat-row">
-      <h2>${fresh ? (draft.variant_of ? "New variant" : "New character") : draft.name || "Character"}</h2>
-      ${!fresh && draft.role && html`<span class="hint">${draft.role}</span>`}
-      <span class="grow"></span>
+    <div class="cat-row head">
+      <${Avatar} name=${draft.name || "?"} size="l" />
+      <div class="grow"><h2>${fresh ? (draft.variant_of ? "New variant" : "New character") : draft.name || "Character"}</h2>
+        ${!fresh && html`<div class="hint">${draft.role} · ${draft.directions === 1 ? "1 direction" : draft.directions + " directions"}${row && row.total ? ` · ${row.done} of ${row.total} approved` : ""}</div>`}</div>
       ${!fresh && !draft.variant_of && html`<button type="button" class="btn tonal" onClick=${() => onVariant(draft.id)}>make a variant</button>`}
       ${!fresh && (confirming
         ? html`<button type="button" class="btn filled danger" onClick=${remove}>delete it and its animations</button>
@@ -83,11 +85,11 @@ function CharacterForm({ data, start, act, onSaved, onVariant }) {
       <button type="button" class="btn filled" disabled=${!draft.name.trim()} onClick=${save}>${fresh ? "add" : "save"}</button>
     </div>
     <div class="cat-grid3">
-      <${TextField} label="name" value=${draft.name} placeholder="Goblin" onInput=${(e) => set({ name: e.currentTarget.value })} />
+      <${TextField} label="name" value=${draft.name} placeholder="Fox Girl" onInput=${(e) => set({ name: e.currentTarget.value })} />
       <div class="knob cat-field"><span class="knob-label">role</span>
         <${SelectBox} label="role" value=${draft.role} options=${ROLES} onChange=${(e) => set({ role: e.currentTarget.value })} /></div>
       <div class="knob cat-field"><span class="knob-label">directions</span>
-        <div class="fseg" role="group" aria-label="directions">
+        <div class="fseg wide" role="group" aria-label="directions">
           ${DIRECTIONS.map((n) => html`<button type="button" key=${n} class=${draft.directions === n ? "on" : ""}
             aria-pressed=${draft.directions === n} onClick=${() => set({ directions: n })}>${n}</button>`)}
         </div></div>
@@ -121,7 +123,7 @@ function CharacterForm({ data, start, act, onSaved, onVariant }) {
   </div>`;
 }
 
-export function CharactersTab({ data, act }) {
+export function CharactersTab({ data, matrix, act }) {
   const [chosen, setChosen] = useState(data.characters[0]?.id ?? "new");
   const [variantOf, setVariantOf] = useState("");
   const selected = data.characters.find((c) => c.id === chosen);
@@ -139,10 +141,12 @@ export function CharactersTab({ data, act }) {
       ${order.length === 0 ? html`<p class="hint">No characters yet. Fill in the form and add the first.</p>` : html`<div class="panel">
         ${order.map((c) => html`<button type="button" key=${c.id} class=${"cat-item" + (c.id === chosen ? " on" : "") + (c.variant_of ? " variant" : "")}
           aria-pressed=${c.id === chosen} onClick=${() => { setVariantOf(""); setChosen(c.id); }}>
-          <span><b>${c.name}</b><span class="hint">${c.variant_of ? "variant · " : ""}${c.role} · ${c.directions === 1 ? "1 direction" : c.directions + " directions"}${c.template_id ? " · " + (data.templates.find((t) => t.id === c.template_id)?.name || "") : ""}</span></span>
+          <${Avatar} name=${c.name} />
+          <span class="grow"><b>${c.name}</b><span class="hint">${c.variant_of ? "variant" : c.role} · ${c.directions === 1 ? "1 direction" : c.directions + " directions"}${c.template_id ? " · " + (data.templates.find((t) => t.id === c.template_id)?.name || "") : ""}</span></span>
+          <${Ring} percent=${matrix.rows.find((r) => r.character_id === c.id)?.percent ?? 0} />
         </button>`)}</div>`}
     </div>
-    <${CharacterForm} key=${chosen + variantOf + (selected ? selected.updated : "")} data=${data} start=${start} act=${act}
+    <${CharacterForm} key=${chosen + variantOf + (selected ? selected.updated : "")} data=${data} matrix=${matrix} start=${start} act=${act}
       onSaved=${(id) => { setVariantOf(""); setChosen(id || data.characters.find((c) => c.id !== chosen)?.id || "new"); }}
       onVariant=${(id) => { setVariantOf(id); setChosen("new"); }} />
   </div>`;

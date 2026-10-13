@@ -1,32 +1,47 @@
 "use strict";
 
 // The editor for one cell of the matrix: one animation of one character (or of an asset), every
-// direction it has. Directions are picked first and what is typed applies to the picked ones, so a
-// whole cell is set at once and a single direction by itself. Nothing is written until save.
+// direction it has. The directions are a compass around the character: pick the ones this change is
+// for, and what is typed applies to those, so a whole cell is set at once and one direction by itself.
+// Nothing is written until save.
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { NumberField, SelectBox } from "../../ui/components.js";
 import { IconX } from "../../ui/icons.js";
-import { PRIORITIES, STATUS_OPTIONS, StatusTag, directionLabel } from "../../shared/catalog_status.js";
+import { Avatar, PRIORITIES, STATUS_OPTIONS, directionLabel, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";
 
-const DIRECTION_NAMES = {
-  1: [""],
-  2: ["left", "right"],
-  4: ["up", "down", "left", "right"],
-  8: ["up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"],
+// Compass order, clockwise from up (the server's order); the layout puts each one where it points.
+const COMPASS = {
+  1: [[""]],
+  2: [["left", null, "right"]],
+  4: [[null, "up", null], ["left", null, "right"], [null, "down", null]],
+  8: [["up_left", "up", "up_right"], ["left", null, "right"], ["down_left", "down", "down_right"]],
 };
+const ORDER = ["", "up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"];
 
 const text = (value) => (value == null ? "" : String(value));
 const whole = (value) => (String(value).trim() === "" ? null : Number(value));
+
+function Compass({ name, layout, rows, picked, onToggle }) {
+  return html`<div class=${"cat-compass n" + layout.flat().filter(Boolean).length} role="group" aria-label="directions">
+    ${layout.flat().map((d, i) => d === null
+      ? html`<span key=${i} class="center">${i === 4 && html`<${Avatar} name=${name} size="s" />`}</span>`
+      : html`<button type="button" key=${d} class=${"cat-dir" + (picked.includes(d) ? " on" : "")}
+          aria-pressed=${picked.includes(d)} onClick=${() => onToggle(d)}>
+          <span>${directionLabel(d) || "single direction"}</span>
+          <i class=${"dot " + statusMeta(rows[d] ? rows[d].status : "missing").cls}></i></button>`)}
+  </div>`;
+}
 
 export function CellDrawer({ data, drawer, act, onClose }) {
   const isAsset = drawer.kind === "assetAnim";
   const owner = isAsset ? data.assets.find((a) => a.id === drawer.ownerId) : data.characters.find((c) => c.id === drawer.ownerId);
   const type = data.anim_types.find((a) => a.id === drawer.typeId);
-  const directions = isAsset ? [""] : DIRECTION_NAMES[owner?.directions] || [""];
+  const layout = COMPASS[isAsset ? 1 : owner?.directions] || COMPASS[1];
+  const directions = layout.flat().filter((d) => d !== null).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   const rows = Object.fromEntries(
     data.animations.filter((a) => a.anim_type_id === drawer.typeId && (isAsset ? a.asset_id : a.character_id) === drawer.ownerId)
       .map((a) => [a.direction, a])
@@ -65,11 +80,12 @@ export function CellDrawer({ data, drawer, act, onClose }) {
   const reset = () =>
     act(Promise.all(picked.filter((d) => rows[d]).map((d) => api.catalog.animations.remove(rows[d].id))),
       "set back to missing").then((ok) => { if (ok) onClose(); });
-  const word = (d) => directionLabel(d) || "single direction";
+  const notApproved = directions.filter((d) => !rows[d] || rows[d].status !== "approved");
 
   return html`<aside class="cat-drawer" role="dialog" aria-label=${`${owner.name} ${type.name}`}>
     <div class="cat-drawer-head">
-      <div><h2>${owner.name} · ${type.name}</h2>
+      <${Avatar} name=${owner.name} />
+      <div class="grow"><h2>${owner.name} · ${type.name}</h2>
         <div class="hint">${isAsset ? "asset" : owner.role} · ${type.loops ? "loops" : "plays once"}${type.frames ? ` · suggested ${type.frames} frames` : ""}${type.fps ? ` at ${type.fps} fps` : ""}</div>
       </div>
       <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
@@ -77,21 +93,22 @@ export function CellDrawer({ data, drawer, act, onClose }) {
     <div class="cat-drawer-body">
       ${directions.length > 1 && html`<div class="knob cat-field">
         <span class="knob-label">directions <span class="hint">pick the ones this change is for</span></span>
-        <div class="cat-dirs">
-          ${directions.map((d) => html`<button type="button" key=${d} class=${"cat-dir" + (picked.includes(d) ? " on" : "")}
-            aria-pressed=${picked.includes(d)} onClick=${() => toggle(d)}>
-            <span>${word(d)}</span><${StatusTag} status=${rows[d] ? rows[d].status : "missing"} /></button>`)}
-        </div>
-        <div class="cat-row">
-          <button type="button" class="fchip" onClick=${() => setPicked(directions)}>all</button>
-          <button type="button" class="fchip" onClick=${() => setPicked([])}>none</button>
+        <div class="cat-compass-row">
+          <${Compass} name=${owner.name} layout=${layout} rows=${rows} picked=${picked} onToggle=${toggle} />
+          <div class="cat-quick">
+            <button type="button" class="fchip" onClick=${() => setPicked(directions)}>all ${directions.length}</button>
+            <button type="button" class=${"fchip" + (notApproved.length === picked.length && notApproved.every((d) => picked.includes(d)) ? " on" : "")}
+              disabled=${notApproved.length === 0} onClick=${() => setPicked(notApproved)}>not approved</button>
+            <button type="button" class="fchip" onClick=${() => setPicked([])}>none</button>
+            <span class="hint"><b>${picked.length}</b> of ${directions.length} picked</span>
+          </div>
         </div>
       </div>`}
       <div class="cat-grid2">
         <div class="knob cat-field"><span class="knob-label">status</span>
           <${SelectBox} label="status" value=${form.status} options=${STATUS_OPTIONS} onChange=${(e) => set({ status: e.currentTarget.value })} /></div>
         <div class="knob cat-field"><span class="knob-label">priority</span>
-          <div class="fseg" role="group" aria-label="priority">
+          <div class="fseg wide" role="group" aria-label="priority">
             ${PRIORITIES.map((p) => html`<button type="button" key=${p.id} class=${form.priority === p.id ? "on" : ""}
               aria-pressed=${form.priority === p.id} onClick=${() => set({ priority: p.id })}>${p.label}</button>`)}
           </div></div>
@@ -104,8 +121,7 @@ export function CellDrawer({ data, drawer, act, onClose }) {
       <label class="knob cat-field"><span class="knob-label">notes</span>
         <textarea class="cat-notes" rows="3" aria-label="notes" value=${form.notes}
           onInput=${(e) => set({ notes: e.currentTarget.value })}></textarea></label>
-      ${history.length > 0 && html`<div class="cat-history"><span class="knob-label">history</span>
-        ${history.slice(0, 5).map((h) => html`<div key=${h.id} class="hint">${h.at.slice(0, 10)} · ${h.from_status.replace("_", " ")} to ${h.to_status.replace("_", " ")}</div>`)}</div>`}
+      ${history.length > 0 && html`<div class="hint">history · ${history.slice(0, 4).map((h) => `${h.at.slice(5, 10)} ${statusMeta(h.from_status).label} to ${statusMeta(h.to_status).label}`).join(" · ")}</div>`}
     </div>
     <div class="cat-drawer-foot">
       <button type="button" class="btn tonal" disabled=${!picked.some((d) => rows[d])} onClick=${reset}>reset to missing</button>

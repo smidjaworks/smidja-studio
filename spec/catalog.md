@@ -22,7 +22,7 @@ ids), frame sets (the source of an animation) and library entries of
 | Question           | Decision                                                                                   |
 |--------------------|--------------------------------------------------------------------------------------------|
 | Where in the app   | The other view of an open project. Projects, Library and Prompts stay the only places.     |
-| How it is reached  | A `Workflow \| Catalog` switch at the right end of the project tabs row.                   |
+| How it is reached  | A `Workflow \| Catalog` switch at the left of the project's steps row; in the catalog the tabs take the steps' place. |
 | Storage            | One SQLite file per project: `<project>/.asset-workbench/catalog.sqlite3`.                 |
 | How it is built    | SQLModel entities, a repository over a session, Alembic migrations (as `novel-codex-service`). |
 | Link to real files | Manual. The user attaches a library entry or frame set. Status is set by hand.             |
@@ -52,7 +52,7 @@ changes a percentage.
 
 Name, description, role (`player`, `npc`, `enemy`, `boss`, `other`), tags, notes, artist,
 licence, an optional portrait link, an optional `variant_of` (a skin or palette swap, such
-as "Goblin - Red"), and `directions`: 1, 2, 4 or 8. A variant of a variant is refused; the
+as "Fox Girl - Ember"), and `directions`: 1, 2, 4 or 8. A variant of a variant is refused; the
 variant points at the original.
 
 Direction names are fixed per count, so a cell means the same thing everywhere:
@@ -119,7 +119,7 @@ hand.
 Asset types are a tree you edit (`Sprite › Prop › Furniture`), each with the status a new
 asset of that type starts as. An asset is anything that is not a character or a background:
 name, type, status, priority, size, source, tags, notes, and optional animations, which are
-`animations` rows with an `asset_id` (a chest opening is the `open` animation of "Chest").
+`animations` rows with an `asset_id` (a chest opening is the `open` animation of "Lantern").
 A type cannot sit under itself or under one of its own children; deleting a type deletes the
 ones under it and leaves its assets untyped.
 
@@ -243,9 +243,9 @@ app through them.
 Markdown, grouped by character, is the hand-off to an artist:
 
 ```markdown
-# Hand-off: forest-quest
+# Hand-off: fox-quest
 
-## Goblin (enemy, 4 directions)
+## Moss Imp (enemy, 4 directions)
 
 | Asset | Direction | Status  | Priority | Notes      |
 |-------|-----------|---------|----------|------------|
@@ -258,16 +258,22 @@ same columns plus the owner.
 
 ## The page
 
-`app.js` keeps a per-project view, `workflow | catalog`. The switch is a `.fseg` at the
-right end of `.tabs-bar`, shown for an open project. In the catalog the stepper, the activity
-bar and the waiting-renders note are not drawn; anything that jumps to a step switches back
-to the workflow first.
+`app.js` keeps a per-project view, `workflow | catalog`. The switch (`ViewSwitch`, a `.fseg`) is the first thing in
+the project's steps row, with a hairline after it, and is in the same place in both views. In the catalog the
+row shows the catalog's tabs (`CatalogTabs`, with counts and a "to do" chip that opens Gaps) where the steps
+were, so there is never a second row of tabs. The activity bar and the waiting-renders note belong to the
+workflow and are not drawn in the catalog; anything that jumps to a step switches back to the workflow first.
+
+Every row in the matrix is 68px and every cell 48px with its direction squares always drawn; every form
+control is 36px with its label above; directions read in compass order (clockwise from up) everywhere.
 
 `stages/catalog/` (the modules do not import `panels/`; the layer test enforces it):
 
 | Module            | Holds                                                                |
 |-------------------|----------------------------------------------------------------------|
-| `catalog.js`      | the view: the six tabs, the data, the drawer; every change then reads it all again |
+| `state.js`        | `useCatalog`: the data and the tab, held in the app because the row shows the tabs; every change reads it all again |
+| `row.js`          | `ViewSwitch` and `CatalogTabs`, what the steps row holds in each view |
+| `catalog.js`      | the page under the row: the tab on show and the drawer being edited |
 | `coverage.js`     | the matrix, with role, must-only and hide-complete filters           |
 | `cell_drawer.js`  | one cell: pick directions, set status, priority, frames, source, notes |
 | `characters.js`   | the list and the form, requirements as chips, make a variant         |
