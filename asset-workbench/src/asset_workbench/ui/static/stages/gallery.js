@@ -272,6 +272,18 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       })
       .catch((e) => { showBanner(e, true); return false; });
 
+  const exportContact = (chosen, knobs) =>
+    api.generate
+      .exportContact(chosen.map((img) => img.id), knobs)
+      .then((blob) => {
+        saveBlob(blob, "contact-sheet.png");
+        const pictures = chosen.filter(isPicture).length;
+        const left = chosen.length - pictures;
+        showBanner(`saved contact-sheet.png with ${noun(pictures)}` + (left ? ` · ${left} clips or tracks left out` : ""));
+        return true;
+      })
+      .catch((e) => { showBanner(e, true); return false; });
+
   // A frame set is made of pictures: clips and tracks are left out, and the banner says so.
   const toBuild = (chosen) => {
     const pictures = chosen.filter(isPicture);
@@ -427,6 +439,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       </div>`}
       ${exporting && html`<${ExportDialog} count=${exporting.length} onClose=${() => setExporting(null)}
         onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)}
+        onContact=${(knobs) => exportContact(exporting, knobs)}
         onBuild=${onBuilt ? () => toBuild(exporting) : undefined} />`}
       ${comparing && html`<${CompareView} items=${images.filter((img) => comparing.includes(img.id))}
         kept=${kept} onClose=${() => setComparing(null)}

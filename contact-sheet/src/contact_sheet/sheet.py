@@ -1,0 +1,255 @@
+"""Lay images out on one page, each with what made it written underneath.
+
+A contact sheet is for looking, not for an engine: every image is scaled to fit
+one square tile on a light ground, in a grid, with its prompt (wrapped to the
+tile, at most three lines) and seed below -- or just the seed, its file name, or
+nothing. ``compose`` does the drawing from records already in hand;
+``write_contact_sheet`` reads a folder and writes the sheet and its manifest.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont, UnidentifiedImageError
+
+from .captions import find_manifest, read_captions
+from .images import find_images
+
+CAPTIONS = ("auto", "prompt", "seed", "name", "none")
+MAX_COLUMNS = 12
+TILE_RANGE = (64, 1024)
+DEFAULT_COLUMNS = 4
+DEFAULT_TILE = 256
+
+GAP = 16
+PROMPT_LINES = 3
+PAPER = (251, 250, 247)
+INK = (40, 40, 40)
+FAINT = (110, 110, 110)
+FRAME = (221, 216, 204)
+
+
+@dataclass
+class Tile:
+    """One image to lay out, and what to say about it."""
+
+    file: Path
+    prompt: str | None = None
+    seed: int | None = None
+
+    @property
+    def name(self) -> str:
+        return self.file.name
+
+
+def check_settings(columns: int, tile: int, caption: str) -> None:
+    if not 1 <= columns <= MAX_COLUMNS:
+        raise ValueError(f"columns must be 1 to {MAX_COLUMNS}")
+    if not TILE_RANGE[0] <= tile <= TILE_RANGE[1]:
+        raise ValueError(f"tile must be {TILE_RANGE[0]} to {TILE_RANGE[1]} pixels")
+    if caption not in CAPTIONS:
+        raise ValueError(f"caption must be one of {', '.join(CAPTIONS)}")
+
+
+def resolve_caption(caption: str, tiles: list[Tile]) -> str:
+    """``auto`` is the prompt when any image has one, else the file name."""
+    if caption != "auto":
+        return caption
+    return "prompt" if any(t.prompt for t in tiles) else "name"
+
+
+def _fonts(tile: int):
+    size = max(11, tile // 20)
+    return ImageFont.load_default(size=size), ImageFont.load_default(size=max(10, size - 2)), size + 4
+
+
+def _text_rows(caption: str) -> int:
+    return {"prompt": PROMPT_LINES + 1, "seed": 1, "name": 1, "none": 0}[caption]
+
+
+def _cell_height(tile: int, caption: str) -> int:
+    """A tile and the caption lines under it."""
+    _, _, line = _fonts(tile)
+    rows_text = _text_rows(caption)
+    return tile + (8 + rows_text * line if rows_text else 0)
+
+
+def sheet_size(count: int, *, columns: int, tile: int, caption: str) -> tuple[int, int]:
+    """How big the sheet for ``count`` images is, without drawing it."""
+    cell_h = _cell_height(tile, caption)
+    cols = min(columns, max(1, count))
+    rows = -(-count // cols) if count else 0
+    return GAP + cols * (tile + GAP), GAP + rows * (cell_h + GAP)
+
+
+def wrapped(text: str, font, width: int, lines: int) -> list[str]:
+    """``text`` broken into at most ``lines`` lines no wider than ``width``; the
+    last ends in an ellipsis when the text runs on."""
+    words, out, line = text.split(), [], ""
+    for word in words:
+        trial = f"{line} {word}".strip()
+        if font.getlength(trial) <= width:
+            line = trial
+            continue
+        if line:
+            out.append(line)
+        line = word
+        if len(out) == lines:
+            break
+    if line and len(out) < lines:
+        out.append(line)
+    if len(out) == lines and " ".join(out) != " ".join(words):
+        last = out[-1]
+        while last and font.getlength(last + "…") > width:
+            last = last[:-1]
+        out[-1] = last.rstrip() + "…"
+    return out
+
+
+def readable(tiles: list[Tile]) -> tuple[list[Tile], list[str]]:
+    """The tiles whose file loads as an image, and the names of those that do not.
+
+    Each is loaded, not just verified: ``verify`` also refuses a PNG whose chunk
+    checksum is off, which loads and shows everywhere else.
+    """
+    good, bad = [], []
+    for tile in tiles:
+        try:
+            with Image.open(tile.file) as opened:
+                opened.load()
+            good.append(tile)
+        # Pillow reports a broken file as any of these, depending on where it breaks.
+        except (OSError, SyntaxError, ValueError, UnidentifiedImageError):
+            bad.append(tile.name)
+    return good, bad
+
+
+def compose(
+    tiles: list[Tile],
+    *,
+    columns: int = DEFAULT_COLUMNS,
+    tile: int = DEFAULT_TILE,
+    caption: str = "auto",
+    on_progress: Callable[[int, int], None] | None = None,
+) -> Image.Image:
+    """The sheet for ``tiles``, which must all open as images (see ``readable``)."""
+    check_settings(columns, tile, caption)
+    if not tiles:
+        raise ValueError("there are no images to lay out")
+    caption = resolve_caption(caption, tiles)
+    font, small, line = _fonts(tile)
+    width, height = sheet_size(len(tiles), columns=columns, tile=tile, caption=caption)
+    cols = min(columns, len(tiles))
+    cell_h = _cell_height(tile, caption)
+    sheet = Image.new("RGB", (width, height), PAPER)
+    draw = ImageDraw.Draw(sheet)
+    for i, item in enumerate(tiles):
+        x = GAP + (i % cols) * (tile + GAP)
+        y = GAP + (i // cols) * (cell_h + GAP)
+        with Image.open(item.file) as opened:
+            picture = opened.convert("RGBA")
+        picture.thumbnail((tile, tile))
+        # Transparency is drawn on the paper, so a cutout reads as the shape it is.
+        backing = Image.new("RGBA", (tile, tile), (*PAPER, 255))
+        backing.alpha_composite(picture, ((tile - picture.width) // 2, (tile - picture.height) // 2))
+        sheet.paste(backing.convert("RGB"), (x, y))
+        draw.rectangle((x - 1, y - 1, x + tile, y + tile), outline=FRAME)
+        ty = y + tile + 8
+        if caption == "prompt":
+            for text in wrapped(item.prompt or "no prompt recorded", font, tile, PROMPT_LINES):
+                draw.text((x, ty), text, font=font, fill=INK)
+                ty += line
+        if caption in ("prompt", "seed"):
+            draw.text((x, ty), f"seed {item.seed}" if item.seed is not None else "no seed", font=small, fill=FAINT)
+        if caption == "name":
+            draw.text((x, ty), wrapped(item.name, small, tile, 1)[0], font=small, fill=FAINT)
+        if on_progress is not None:
+            on_progress(i + 1, len(tiles))
+    return sheet
+
+
+def build_manifest(
+    tiles: list[Tile],
+    skipped: list[str],
+    *,
+    sheet_file: str,
+    size: tuple[int, int],
+    source: str | None,
+    settings: dict,
+) -> dict:
+    """What the sheet shows, in order, and what was left out."""
+    return {
+        "sheet": {"file": sheet_file, "width": size[0], "height": size[1]},
+        "source": source,
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "settings": settings,
+        "count": len(tiles),
+        "skipped": skipped,
+        "images": [
+            {"tile": i + 1, "file": t.name, "prompt": t.prompt, "seed": t.seed} for i, t in enumerate(tiles)
+        ],
+    }
+
+
+def tiles_from_folder(
+    folder: str | Path,
+    *,
+    manifest: str | Path | None = None,
+    recursive: bool = False,
+    sort: str = "natural",
+) -> tuple[list[Tile], Path | None]:
+    """Every image in ``folder`` with its caption, and the manifest the captions came from."""
+    paths = find_images(folder, recursive=recursive, sort=sort)
+    source = Path(manifest) if manifest else find_manifest(folder)
+    captions = read_captions(source) if source else {}
+    tiles = [Tile(path, **captions.get(path.name, {})) for path in paths]
+    return tiles, source
+
+
+def write_contact_sheet(
+    folder: str | Path,
+    output: str | Path,
+    *,
+    columns: int = DEFAULT_COLUMNS,
+    tile: int = DEFAULT_TILE,
+    caption: str = "auto",
+    manifest: str | Path | None = None,
+    recursive: bool = False,
+    sort: str = "natural",
+    dry_run: bool = False,
+    on_progress: Callable[[int, int], None] | None = None,
+) -> dict:
+    """Lay ``folder`` out on one sheet at ``output``, with a ``.json`` sidecar.
+
+    A dry run reads the folder and the manifest and works out the sheet's size,
+    and draws and writes nothing.
+    """
+    check_settings(columns, tile, caption)
+    tiles, source = tiles_from_folder(folder, manifest=manifest, recursive=recursive, sort=sort)
+    if not tiles:
+        raise ValueError(f"no images found in {folder}")
+    tiles, skipped = readable(tiles)
+    if not tiles:
+        raise ValueError(f"none of the images in {folder} could be read")
+    shown = resolve_caption(caption, tiles)
+    output = Path(output)
+    size = sheet_size(len(tiles), columns=columns, tile=tile, caption=shown)
+    result = build_manifest(
+        tiles, skipped, sheet_file=output.name, size=size,
+        source=str(Path(folder).resolve()),
+        settings={"columns": columns, "tile": tile, "caption": shown,
+                  "captions_from": str(source) if source else None, "sort": sort,
+                  "recursive": recursive, "dry_run": dry_run},
+    )
+    if dry_run:
+        return result
+    sheet = compose(tiles, columns=columns, tile=tile, caption=shown, on_progress=on_progress)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(output)
+    output.with_suffix(".json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    return result

@@ -128,12 +128,16 @@ prompts.json
     |  comfy-batch       render every prompt through ComfyUI
     v
 renders/  images + manifest.json
+    |  contact-sheet     lay them out on one page, each with its prompt and seed
+    v
+sheets/<folder>-contact.png
 ```
 
 | folder                                         | command           |                                                                            |
 | ---------------------------------------------- | ----------------- | -------------------------------------------------------------------------- |
 | [`prompt-forge`](prompt-forge/README.md)       | `forge-prompts`   | expand one sprite prompt into a batch of variation prompts with an LLM     |
 | [`comfy-batch`](comfy-batch/README.md)         | `batch-comfy`     | render a batch of prompts through ComfyUI and collect the images           |
+| [`contact-sheet`](contact-sheet/README.md)     | `contact-sheet`   | lay a folder of images out on one page, each with its prompt and seed      |
 | [`asset-workbench`](asset-workbench/README.md) | `asset-workbench` | write prompts, render them, and keep the best — the two above in a browser |
 
 `asset-workbench` is to this lane what `sprite-workbench` is to the chain: the
@@ -159,7 +163,8 @@ sprite-packer/          pillow
 sprite-workbench/       frame-extractor, frame-picker, background-remover, sprite-packer, animation-builder, workbench-core (path deps)
 prompt-forge/           openai
 comfy-batch/            websocket-client
-asset-workbench/        fastapi, uvicorn, pydantic, pillow, prompt-forge, comfy-batch, sprite-workbench, workbench-core (path deps)
+contact-sheet/          pillow
+asset-workbench/        fastapi, uvicorn, pydantic, pillow, prompt-forge, comfy-batch, contact-sheet, sprite-workbench, workbench-core (path deps)
 workbench-core/         fastapi, uvicorn (the server scaffolding the two workbenches share)
 samples/                a clip to try the chain on
 ```
