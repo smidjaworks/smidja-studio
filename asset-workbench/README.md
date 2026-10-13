@@ -459,6 +459,12 @@ the seam after its last tile, and a card shows the two frames with **show the se
 (stand on the last frame, so ▶ is the jump), **play there and back** (turns boomerang on)
 and **it is fine**.
 
+**Play from the sheet** on pack: **play** beside the preview animates the packed sheet itself,
+each frame cut from it at the box the atlas gives and put back at its offset (as an engine
+reading the atlas would), at the fps under the exports. A small copy of the sheet marks the
+cell playing, and a line says whether every box lies inside the sheet in packing order and
+how many trimmed frames were put back.
+
 **Engine exports** on pack: ticking Godot, Aseprite or Unity under **also write, for**
 writes that engine's file beside the sheet (`<set>.tres`, `<set>.aseprite.json`,
 `<set>.png.meta`; see sprite-packer's README), as one animation whose name, fps and

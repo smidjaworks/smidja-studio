@@ -69,6 +69,10 @@ that has left something on disk shows a tick instead of its number.
   (`pack-sprites --pixel-snap`): the block size found or given, an optional
   shared palette (swatches shown) and keep size, with the first frame drawn
   before and after and the sheet drawn a whole number of times larger.
+  **play** beside the preview plays the packed sheet through the atlas the
+  save would write (each frame cut at its box and put back at its offset),
+  marks the cell playing on a small copy of the sheet and says whether every
+  box lies inside it, in packing order.
   Ticking Godot, Aseprite or Unity under **also write, for**
   writes that engine's own file beside them (`pack-sprites --export`), as one
   animation with a name, fps and loop of its own; a library copy gets its
