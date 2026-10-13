@@ -11,12 +11,13 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from ...generate_stage import Busy
+from ...services.backgrounds import BackgroundCheck
 from ...services.comfy_service import ComfyService
 from ...services.exporter import export_folder, export_zip
 from ...services.progress import ProgressBoard
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
-from ..deps import get_comfy, get_progress_board, get_studio, get_thumb_cache, progress_id
+from ..deps import get_backgrounds, get_comfy, get_progress_board, get_studio, get_thumb_cache, progress_id
 from ..imaging import image_response, thumb_response
 from ..wire import FolderExportBody, IdsBody, MarkBody, zip_response
 
@@ -246,6 +247,14 @@ def images(studio: Studio = Depends(get_studio)) -> dict:
     # The kept ids ride along so a reloaded page shows what was already kept.
     kept = sorted(studio.review.kept & held)
     return {**payload, "rendering": rendering, "kept": kept}
+
+
+@router.get("/generate/backgrounds.json")
+def backgrounds(
+    studio: Studio = Depends(get_studio), check: BackgroundCheck = Depends(get_backgrounds)
+) -> dict:
+    """Each picture's border: how much is off its main colour, and whether that is busy."""
+    return {"backgrounds": check.check(studio.generate.snapshot())}
 
 
 @router.post("/generate/mark")

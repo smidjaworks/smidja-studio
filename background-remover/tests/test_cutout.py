@@ -165,3 +165,36 @@ def test_cli_says_when_the_key_matched_nothing(tmp_path, capsys):
 
     assert main([str(tmp_path / "a.png"), "black", "-o", str(tmp_path / "o.png")]) == 0
     assert "almost nothing matched" in capsys.readouterr().err
+
+
+def _busy(path):
+    from PIL import ImageDraw
+
+    image = Image.new("RGBA", (64, 64), (255, 255, 255, 255))
+    ImageDraw.Draw(image).rectangle((0, 40, 63, 63), fill=(60, 120, 40, 255))
+    ImageDraw.Draw(image).ellipse((20, 10, 44, 34), fill=(200, 60, 40, 255))
+    image.save(path)
+
+
+def test_cli_notes_a_border_that_is_not_one_flat_colour(tmp_path, capsys):
+    _busy(tmp_path / "a.png")
+    assert main([str(tmp_path / "a.png"), "-o", str(tmp_path / "o.png")]) == 0
+    err = capsys.readouterr().err
+    assert "note: the border of 1 of 1 image is not one flat colour (a.png:" in err
+    assert "remove-background <input> --color '#ffffff' --tolerance 40" in err
+
+
+def test_cli_says_nothing_of_the_border_when_the_colour_is_named_or_flat(tmp_path, capsys):
+    _busy(tmp_path / "a.png")
+    assert main([str(tmp_path / "a.png"), "white", "-o", str(tmp_path / "o.png")]) == 0
+    sprite_on().save(tmp_path / "b.png")
+    assert main([str(tmp_path / "b.png"), "-o", str(tmp_path / "p.png")]) == 0
+    assert "not one flat colour" not in capsys.readouterr().err
+
+
+def test_a_sampled_cutout_records_how_busy_its_border_was(tmp_path):
+    _busy(tmp_path / "a.png")
+    [cutout] = cut_out(tmp_path / "a.png", tmp_path / "o.png")
+    assert cutout.border_off > 0.25
+    [named] = cut_out(tmp_path / "a.png", tmp_path / "p.png", color=(255, 255, 255))
+    assert named.border_off is None

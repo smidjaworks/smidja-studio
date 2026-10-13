@@ -7,10 +7,11 @@
 import { html } from "../lib/html.js";
 import { SelectBox } from "../ui/components.js";
 
-export const NO_SCOPE = { kept: "all", pipelines: [], run: null };
+// `busy` narrows to renders whose border is not one flat colour (they key badly in edit).
+export const NO_SCOPE = { kept: "all", pipelines: [], run: null, busy: false };
 
 export function isScoped(scope) {
-  return scope.kept !== "all" || scope.pipelines.length > 0 || scope.run !== null;
+  return scope.kept !== "all" || scope.pipelines.length > 0 || scope.run !== null || !!scope.busy;
 }
 
 // The run folder an image was rendered into (``run-20251008-162200``), from its file path.
@@ -25,13 +26,40 @@ export function pipelineOf(image) {
 
 // Picked pipelines are alternatives (an image has one pipeline), while kept and
 // run narrow further, so the three together read as "kept AND from flux OR sdxl AND this run".
-export function applyScope(images, scope, kept) {
+export function applyScope(images, scope, kept, busy = NO_BUSY) {
   return images.filter(
     (image) =>
       (scope.kept === "all" || (scope.kept === "kept") === kept.has(image.id)) &&
       (scope.pipelines.length === 0 || scope.pipelines.includes(pipelineOf(image))) &&
-      (scope.run === null || runOf(image) === scope.run)
+      (scope.run === null || runOf(image) === scope.run) &&
+      (!scope.busy || busy.has(image.id))
   );
+}
+
+const NO_BUSY = new Set();
+
+// The orders the gallery can show its renders in. "as rendered" is the order they came in.
+export const SORTS = [
+  ["rendered", "as rendered"],
+  ["newest", "newest first"],
+  ["seed", "seed"],
+  ["prompt", "prompt"],
+  ["starred", "starred first"],
+  ["kept", "kept first"],
+];
+
+// The images in the order `sort` names; ties keep the order they came in.
+export function sortImages(images, sort, kept) {
+  const at = new Map(images.map((image, i) => [image.id, i]));
+  const by = {
+    newest: (a, b) => at.get(b.id) - at.get(a.id),
+    seed: (a, b) => (a.seed ?? Infinity) - (b.seed ?? Infinity),
+    prompt: (a, b) => (a.prompt || "").localeCompare(b.prompt || ""),
+    starred: (a, b) => Number(!!b.starred) - Number(!!a.starred),
+    kept: (a, b) => Number(kept.has(b.id)) - Number(kept.has(a.id)),
+  }[sort];
+  if (!by) return images;
+  return [...images].sort((a, b) => by(a, b) || at.get(a.id) - at.get(b.id));
 }
 
 // [name, count] pairs, most used first.
@@ -121,7 +149,8 @@ const KEPT = [
 ];
 
 // `showKept` is off where the keep marks are not known (the picture picker).
-export function ScopeBar({ images, kept, scope, onChange, showKept = true }) {
+// `busy` is the ids of renders with a busy background; with any, a chip narrows to them.
+export function ScopeBar({ images, kept, scope, onChange, showKept = true, busy = NO_BUSY }) {
   const pipelines = pipelinesOf(images);
   const runs = runsOf(images, kept);
   const labels = runLabels(runs);
@@ -157,6 +186,11 @@ export function ScopeBar({ images, kept, scope, onChange, showKept = true }) {
             })),
           ]}
           onChange=${(e) => onChange({ ...scope, run: e.currentTarget.value || null })} />`}
+      ${busy.size > 0 && html`<span class="fbar-sep"></span>
+        <button type="button" class=${"fchip busy-chip" + (scope.busy ? " on" : "")} aria-pressed=${!!scope.busy}
+          title="renders whose border is not one flat colour; edit's sampled key will leave some of it"
+          onClick=${() => onChange({ ...scope, busy: !scope.busy })}>
+          busy background <span class="mono">${images.filter((image) => busy.has(image.id)).length}</span></button>`}
       <span class="grow"></span>
       ${isScoped(scope) && html`<button type="button" class="btn text small" onClick=${() => onChange(NO_SCOPE)}>clear</button>`}
     </div>

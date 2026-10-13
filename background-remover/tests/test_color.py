@@ -40,3 +40,40 @@ def test_the_subject_does_not_win_by_covering_the_middle():
 def test_a_transparent_border_has_nothing_to_sample():
     with pytest.raises(ValueError):
         sample_background(Image.new("RGBA", (8, 8), (255, 255, 255, 0)))
+
+
+def _noisy_white(size=64, seed=0):
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    pixels = np.full((size, size, 4), 255, np.int16)
+    pixels[..., :3] -= rng.integers(0, 10, (size, size, 3)).astype(np.int16)
+    return Image.fromarray(pixels.astype("uint8"), "RGBA")
+
+
+def test_a_flat_but_noisy_border_counts_as_flat():
+    from background_remover.color import border_flatness, is_busy
+
+    share, colour = border_flatness(_noisy_white())
+    assert share > 0.98
+    assert all(c > 240 for c in colour)
+    assert not is_busy(_noisy_white())
+
+
+def test_a_border_half_covered_by_scenery_is_busy():
+    from PIL import ImageDraw
+
+    from background_remover.color import border_flatness, is_busy
+
+    image = _noisy_white()
+    ImageDraw.Draw(image).rectangle((0, 32, 63, 63), fill=(60, 120, 40, 255))  # grass along the bottom
+    share, _ = border_flatness(image)
+    assert 0.4 < share < 0.75
+    assert is_busy(image)
+
+
+def test_a_transparent_border_has_nothing_left_to_key():
+    from background_remover.color import border_flatness, is_busy
+
+    assert border_flatness(Image.new("RGBA", (16, 16), (0, 0, 0, 0))) == (1.0, None)
+    assert not is_busy(Image.new("RGBA", (16, 16), (0, 0, 0, 0)))

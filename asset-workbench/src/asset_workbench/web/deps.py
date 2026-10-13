@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import HTTPException, Request
 
 from ..keystore import KeyStore
+from ..services.backgrounds import BackgroundCheck
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
 from ..services.gallery_service import GalleryService
@@ -44,6 +45,10 @@ def get_save_flow(request: Request) -> SaveFlow:
 
 def get_thumb_cache(request: Request) -> ThumbCache:
     return request.app.state.thumb_cache
+
+
+def get_backgrounds(request: Request) -> BackgroundCheck:
+    return request.app.state.backgrounds
 
 
 def get_progress_board(request: Request) -> ProgressBoard:

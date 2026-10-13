@@ -13,7 +13,9 @@ import { Lightbox } from "../shared/lightbox.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { ExportDialog } from "../shared/exportdialog.js";
-import { NO_SCOPE, ScopeBar, applyScope, groupByPrompt, isScoped } from "../shared/gallery_scope.js";
+import { NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages } from "../shared/gallery_scope.js";
+// Named apart from marks.js's SelectBox, which is a tile's selection tick.
+import { SelectBox as Dropdown } from "../ui/components.js";
 import { saveBlob } from "../lib/download.js";
 import { useProgress } from "../state/progress.js";
 import { MediaBadge, isPicture } from "../shared/pipeline_kind.js";
@@ -66,7 +68,11 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   // The ids of the renders being compared, or null.
   const [comparing, setComparing] = useState(null);
   const [scope, setScope] = useState(NO_SCOPE);
-  const scoped = applyScope(images, scope, kept);
+  // Each picture's border check (services/backgrounds.py), by id, and the busy ones.
+  const [backgrounds, setBackgrounds] = useState({});
+  const busy = new Set(Object.keys(backgrounds).filter((id) => backgrounds[id].busy));
+  const [sort, setSort] = useState("rendered");
+  const scoped = sortImages(applyScope(images, scope, kept, busy), sort, kept);
   const renders = useMarked(scoped, setImages, api.generate.mark, showBanner);
   // "By prompt" lays the same renders out under the prompt that made them. Earlier takes
   // (from words the prompt had before an edit) stay folded until asked for, and only the
@@ -87,6 +93,13 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
 
   const loadLibraryCount = () =>
     api.library.list().then((d) => setLibraryCount(d.entries.length)).catch(() => {});
+
+  // The borders are measured once per render on the server; asked again when the renders change.
+  const imageIds = images.map((img) => img.id).join(",");
+  useEffect(() => {
+    if (!imageIds) return;
+    api.generate.backgrounds().then((d) => setBackgrounds(d.backgrounds)).catch(() => {});
+  }, [imageIds]);
 
   useEffect(() => {
     // The server remembers what was kept, so a reload shows it too.
@@ -307,6 +320,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
     <div class="thumb">
       <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
       <${MediaBadge} item=${img} />
+      ${busy.has(img.id) && html`<span class="busy-badge"
+        title=${`busy background: ${Math.round(backgrounds[img.id].off * 100)}% of the border is off its main colour, so edit's sampled key will leave some of it`}>busy bg</span>`}
       <${SelectBox} on=${renders.selected.has(img.id)} onClick=${() => renders.toggleSelected(img.id)} />
       <${StarButton} on=${img.starred} onClick=${() => renders.apply([img.id], { starred: !img.starred })} />
     </div>
@@ -344,6 +359,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         <span class="count">${kept.size} kept</span>
         <span class="grow"></span>
         <div class="actions">
+          <div class="gallery-sort"><span class="hint">sort</span>
+            <${Dropdown} label="sort" value=${sort} onChange=${(e) => setSort(e.currentTarget.value)} options=${SORTS} /></div>
           <div class="fseg" role="group" aria-label="layout">
             ${[["grid", "grid"], ["prompt", "by prompt"], ["look", "by look"]].map(([id, label]) => html`<button
               type="button" key=${id} class=${layout === id ? "on" : ""} aria-pressed=${layout === id}
@@ -366,7 +383,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         ${images.length === 0
           ? html`<div class="muted">Nothing rendered yet. Generate some images first.</div>`
           : html`<div ref=${filtersRef}>
-              <${ScopeBar} images=${images} kept=${kept} scope=${scope} onChange=${setScope} />
+              <${ScopeBar} images=${images} kept=${kept} scope=${scope} onChange=${setScope} busy=${busy} />
               <${Marks} marked=${renders} items=${scoped} searchable=${true} bulk=${false} />
             </div>
             ${!folded && bulkBar}

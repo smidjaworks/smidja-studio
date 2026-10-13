@@ -9,6 +9,7 @@ from sprite_workbench.web import deps as sprite_deps
 from sprite_workbench.web.routes import animate, edit, pack, pick
 
 from ..keystore import KeyStore
+from ..services.backgrounds import BackgroundCheck
 from ..services.build_flow import BuildFlow
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
@@ -87,6 +88,7 @@ def create_app(
     app.state.save_flow = save_flow
     app.state.settings = settings_service
     app.state.thumb_cache = thumb_cache
+    app.state.backgrounds = BackgroundCheck()
     app.state.progress = progress_board
     app.state.llm = llm_service
     app.state.comfy = comfy_service
