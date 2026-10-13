@@ -445,6 +445,12 @@ true size; **colours** shares one palette between them, shown as swatches, and *
 size** scales the clean pixels back up. The first frame is shown before and after, and
 the small sheet is drawn larger with its pixels square (`pack-sprites --pixel-snap`).
 
+**The loop seam** on animate: when the step from the last played frame back to the first
+is much bigger than the steps between the others, the loop jumps there. The strip marks
+the seam after its last tile, and a card shows the two frames with **show the seam**
+(stand on the last frame, so ▶ is the jump), **play there and back** (turns boomerang on)
+and **it is fine**.
+
 **Engine exports** on pack: ticking Godot, Aseprite or Unity under **also write, for**
 writes that engine's file beside the sheet (`<set>.tres`, `<set>.aseprite.json`,
 `<set>.png.meta`; see sprite-packer's README), as one animation whose name, fps and

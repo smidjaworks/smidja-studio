@@ -18,6 +18,7 @@
     "duration": null,
     "durations": null,
     "holds": [],
+    "repeats": [],
     "sort": "natural",
     "recursive": false,
     "reverse": false,
@@ -97,5 +98,12 @@
       "effective_ms": 80,
       "start_ms": 480
     }
-  ]
+  ],
+  "loop_seam": {
+    "from": 6,
+    "to": 0,
+    "difference": 0.1485,
+    "typical": 0.0833,
+    "jumps": false
+  }
 }

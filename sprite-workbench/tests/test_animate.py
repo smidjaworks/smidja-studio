@@ -158,3 +158,30 @@ def test_the_format_names_the_output_it_wants(frames):
     assert stage.format_of({"format": "apng"}) == "apng"
     with pytest.raises(ValueError, match="format must be one of"):
         stage.format_of({"format": "mp4"})
+
+
+def _dots(folder: Path, xs: list[int]) -> Path:
+    from PIL import Image, ImageDraw
+
+    folder.mkdir()
+    for i, x in enumerate(xs):
+        image = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+        ImageDraw.Draw(image).ellipse((x - 12, 36, x + 12, 60), fill=(220, 80, 40, 255))
+        image.save(folder / f"f_{i}.png")
+    return folder
+
+
+def test_the_plan_says_when_the_loop_jumps_where_it_starts_again(tmp_path):
+    stage = AnimateStage(_dots(tmp_path / "slide", [14 + 9 * i for i in range(8)]))
+    seam = stage.plan({})["seam"]
+    assert seam["jumps"] is True
+    assert (seam["from"], seam["to"]) == (7, 0)
+    # Played there and back, the loop closes.
+    assert stage.plan({"boomerang": True})["seam"]["jumps"] is False
+
+
+def test_a_loop_that_closes_does_not_jump_and_reversing_moves_the_seam(tmp_path):
+    xs = [48, 56, 64, 56, 48, 40, 32, 40]  # out and back: the last is one step from the first
+    stage = AnimateStage(_dots(tmp_path / "sway", xs))
+    assert stage.plan({})["seam"]["jumps"] is False
+    assert (stage.plan({"reverse": True})["seam"]["from"], stage.plan({"reverse": True})["seam"]["to"]) == (0, 7)

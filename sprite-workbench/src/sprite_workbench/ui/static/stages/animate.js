@@ -68,7 +68,7 @@ function playerStyle(plan, resample) {
 
 // One tile per played position. The stepper acts on the tile's source frame,
 // so bumping any copy of a repeated frame changes it everywhere at once.
-function SequenceStrip({ plan, position, repeats, onSeek, onCount }) {
+function SequenceStrip({ plan, position, repeats, onSeek, onCount, seam }) {
   const strip = useRef(null);
 
   useEffect(() => {
@@ -105,6 +105,29 @@ function SequenceStrip({ plan, position, repeats, onSeek, onCount }) {
         </div>
       </div>`
     )}
+    ${seam && html`<div class="seam-mark" title="the loop jumps here, back to the first frame">
+      <span>seam</span><span>#${seam.from} → #${seam.to}</span></div>`}
+  </div>`;
+}
+
+// When the loop jumps where it starts again: the two frames, how far apart they are
+// against a typical step, and what would close it.
+function SeamCard({ seam, onShow, onBoomerang, onFine }) {
+  return html`<div class="seam-card" role="group" aria-label="loop seam">
+    <div class="seam-pair">
+      <img src=${api.animate.thumbUrl(seam.from, 96)} alt=${"frame " + seam.from} />
+      <span aria-hidden="true">→</span>
+      <img src=${api.animate.thumbUrl(seam.to, 96)} alt=${"frame " + seam.to} />
+    </div>
+    <div class="seam-text">
+      <b>The loop jumps where it starts again</b>
+      <span>#${seam.from} to #${seam.to} differs by ${seam.difference.toFixed(2)}; a typical step
+        is ${seam.typical.toFixed(2)}. #${seam.from} may be a frame too many (unpick it on pick),
+        or the cycle may need to play there and back.</span>
+    </div>
+    <button class="btn tonal" onClick=${onShow}>show the seam</button>
+    <button class="btn tonal" onClick=${onBoomerang}>play there and back</button>
+    <button class="btn text" onClick=${onFine}>it is fine</button>
   </div>`;
 }
 
@@ -113,6 +136,8 @@ export function AnimateStage({ stage, onSaved }) {
   const [plan, setPlan] = useState(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
+  // Seams waved through with "it is fine", by where they are and how big.
+  const [fine, setFine] = useState(() => new Set());
   const showBanner = useBanner();
 
   // The repeats are a knob of their own; a change to them re-plans with
@@ -163,6 +188,12 @@ export function AnimateStage({ stage, onSaved }) {
     setPlaying(false);
     setPosition(i);
   };
+
+  const seam = plan && plan.seam && plan.seam.jumps ? plan.seam : null;
+  const seamKey = seam ? `${seam.from}-${seam.to}-${seam.difference}` : null;
+  const showSeam = seam && !fine.has(seamKey);
+  // Stand on the last frame, paused: the next step is the jump.
+  const toSeam = () => seek(order.length - 1);
 
   const save = async () => {
     try {
@@ -272,7 +303,13 @@ export function AnimateStage({ stage, onSaved }) {
             </div>
             ${order.length
               ? html`<${SequenceStrip} plan=${plan} position=${position}
-                  repeats=${repeats} onSeek=${seek} onCount=${setCount} />`
+                  repeats=${repeats} onSeek=${seek} onCount=${setCount}
+                  seam=${showSeam ? seam : null} />`
+              : null}
+            ${showSeam
+              ? html`<${SeamCard} seam=${seam} onShow=${toSeam}
+                  onBoomerang=${() => set("boomerang", true)}
+                  onFine=${() => setFine((now) => new Set([...now, seamKey]))} />`
               : null}
             ${plan.notes.length
               ? html`<div class="notes">

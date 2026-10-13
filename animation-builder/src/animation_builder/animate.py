@@ -25,6 +25,7 @@ from .frames import (
     target_size,
 )
 from .images import find_images
+from .seam import loop_seam
 from .timing import Hold, Repeat, frame_durations, quantize_gif, timeline
 
 FORMATS = ("gif", "apng", "webp")
@@ -386,6 +387,11 @@ def write_animation(
             "loop": loop,
             "dry_run": dry_run,
         },
+    )
+
+    # Does the loop jump where it starts again? Measured on what is played.
+    manifest["loop_seam"] = loop_seam(
+        [frame.image for frame in loaded], [frame.source_index for frame in loaded]
     )
 
     if not dry_run:

@@ -19,6 +19,7 @@ from .frames import (
     target_size,
 )
 from .images import find_images, natural_key, sort_paths
+from .seam import loop_seam
 from .timing import (
     Hold,
     Repeat,
@@ -42,6 +43,7 @@ __all__ = [
     "flatten",
     "frame_durations",
     "load",
+    "loop_seam",
     "natural_key",
     "parse_durations",
     "parse_hold",

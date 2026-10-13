@@ -406,6 +406,19 @@ def _advise(manifest: dict) -> None:
             file=sys.stderr,
         )
 
+    seam = manifest.get("loop_seam")
+    if seam and seam["jumps"]:
+        names = {f["source_index"]: f["name"] for f in frames}
+        print(
+            f"\nnote: the loop jumps from {names.get(seam['from'])} back to "
+            f"{names.get(seam['to'])} ({seam['difference']:.2f} against\n"
+            f"      {seam['typical']:.2f} for a typical step). Leave the last frame "
+            f"out of the folder if it is\n"
+            f"      a step too many, or play it there and back so it closes:\n"
+            f"        build-animation <folder> --boomerang",
+            file=sys.stderr,
+        )
+
     scale = settings["scale"]
     if scale is not None and scale < 1 and settings["resample"] == "nearest":
         print(

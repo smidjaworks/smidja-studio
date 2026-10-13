@@ -78,7 +78,10 @@ that has left something on disk shows a tick instead of its number.
   the frames played in the page at the durations the file will store. Under
   the player, the sequence strip shows one tile per played position with a
   `−`/`+` stepper setting how many times each frame plays; Save is the only
-  thing that encodes.
+  thing that encodes. When the loop jumps where it starts again (the
+  `build-animation` loop-seam check), the strip marks the seam and a card
+  offers **show the seam**, **play there and back** (boomerang) and **it is
+  fine**.
 
 Saving picks re-aims the edit, pack and animate pages at the new folder,
 and saving cutouts re-aims pack and animate again, so the chain moves forward
