@@ -61,7 +61,7 @@ def test_the_library_draws_its_next_batch_on_its_own(workbench, page):
     assert post_json(workbench.base, "/gallery/save", {})[1]["saved"] == len(ids)
     page.set_viewport_size({"width": 1300, "height": 800})
     page.goto(f"{workbench.base}/?stage=gallery")
-    page.locator(".library-tab").click()
+    page.locator(".place-library").click()
 
     tiles = page.locator(".gallery-grid .gallery-tile")
     expect(tiles).to_have_count(120)

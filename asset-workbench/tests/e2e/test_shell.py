@@ -93,11 +93,48 @@ def test_the_library_opens_with_no_project_open(bare_workbench, page):
     page.goto(f"{bare_workbench.base}/")
     expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
 
-    page.locator(".library-tab").click()
-    expect(page.locator(".library-tab")).to_have_attribute("aria-pressed", "true")
+    page.locator(".place-library").click()
+    expect(page.locator(".place-library")).to_have_attribute("aria-current", "page")
     expect(page.get_by_text("nothing saved yet")).to_be_visible()
     expect(page.locator(".stepper")).to_have_count(0)
     assert problems_beyond_no_project(page) == []
+
+
+def test_only_the_projects_place_has_tabs_and_steps_and_going_back_finds_them_as_left(workbench, page):
+    page.goto(f"{workbench.base}/?stage=prompts")
+    expect(page.locator(".tabs-bar")).to_be_visible()
+    expect(page.locator(".place-projects")).to_have_attribute("aria-current", "page")
+
+    page.locator(".place-library").click()
+    expect(page.locator(".tabs-bar")).to_have_count(0)
+    expect(page.locator(".stepper")).to_have_count(0)
+
+    page.locator(".place-prompts").click()
+    expect(page.locator(".tabs-bar")).to_have_count(0)
+    expect(page.locator(".place-prompts")).to_have_attribute("aria-current", "page")
+
+    page.locator(".place-projects").click()
+    expect(page.locator(".tabs-bar")).to_be_visible()
+    expect(page.locator(".step.on .step-name")).to_have_text("prompts")
+    assert page.problems == []
+
+
+def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(workbench, page):
+    post_json(workbench.base, "/prompt-library/add", {"prompts": [
+        {"prompt": "a deer in a misty forest", "label": "deer", "tags": ["animals"]},
+        {"prompt": "a stone bridge at dawn", "label": "bridge", "tags": []},
+    ]})
+    page.goto(f"{workbench.base}/")
+    page.locator(".place-prompts").click()
+
+    items = page.locator(".plib-page .plib-item")
+    expect(items).to_have_count(2)
+    expect(page.get_by_role("button", name="insert")).to_have_count(0)
+    expect(page.get_by_role("button", name="replace")).to_have_count(0)
+    items.filter(has_text="stone bridge").get_by_role("button", name=re.compile("remove from the library")).click()
+    expect(items).to_have_count(1)
+    expect(items.first).to_contain_text("misty forest")
+    assert page.problems == []
 
 
 # ---- settings ----------------------------------------------------------------

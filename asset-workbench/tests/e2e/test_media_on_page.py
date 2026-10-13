@@ -76,7 +76,7 @@ def test_a_kept_clip_is_a_clip_in_the_library(workbench, page):
     post_json(workbench.base, "/gallery/keep-all", {"ids": [clip]})
     post_json(workbench.base, "/gallery/save", {})
     page.goto(f"{workbench.base}/?stage=gallery")
-    page.locator(".library-tab").click()
+    page.locator(".place-library").click()
 
     clips = page.locator(".lib-kinds .fchip", has_text="clips")
     expect(clips).to_contain_text("1")
