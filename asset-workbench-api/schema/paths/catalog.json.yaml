@@ -1,0 +1,18 @@
+get:
+  tags:
+  - Catalog
+  summary: The whole catalog
+  description: >-
+    Every list the catalog holds, with each link told whether its target still exists. A
+    project that has added nothing answers the seeded lists and `exists: false`, and no file
+    is made until the first write.
+  operationId: getCatalog
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Catalog
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

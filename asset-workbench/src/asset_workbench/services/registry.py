@@ -71,9 +71,17 @@ class Registry:
         with self._lock:
             entries = [e for e in projects.load(self.projects_path) if e["id"] != entry_id]
             projects.save(entries, self.projects_path)
-            self._open.pop(entry_id, None)
+            closed = self._open.pop(entry_id, None)
+            if closed is not None:
+                closed.close()
             if self.active_id == entry_id:
                 self.active_id = None
+
+    def close_all(self) -> None:
+        """The server is stopping: every open project lets go of its files."""
+        with self._lock:
+            for studio in self._open.values():
+                studio.close()
 
     def open(self, entry_id: str) -> Studio:
         """Open the entry, building its studio the first time."""

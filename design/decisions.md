@@ -8,6 +8,44 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-10-13 · The catalog is a view of the project, not a place or a step
+
+The catalog tracks what a game needs (characters and their animations, backgrounds by area, assets)
+against what exists. It is project-level data, so it could not sit beside Projects, Library and Prompts
+in the rail, which are places; and it has no order, so it could not be a third stepper group.
+
+Eight placements were drawn on a Claude Design canvas and one was picked:
+
+| placement | why not |
+| --- | --- |
+| a switch at the right of the stepper row | shares a row with the stepper and crowds it |
+| a third stepper group ("track", step 10) | implies an order and gating that do not apply; earlier steps still look selectable |
+| **a switch in the project tabs row (chosen)** | the switch is a property of the open project, sits where projects open and close, and leaves the stepper its full width in both views |
+| a second strip under the tabs | costs every view 36px, and leaves the catalog with two stacked tab rows |
+| sub-items under Projects in the rail | the rail is 64px wide, so the labels are tiny, and library and prompts are pushed down |
+| a workspace switcher in the title bar | global, so it has to remember a mode per project, and it is far from the stepper |
+| a dock beside the work | too narrow for the matrix; it could summarise, but editing a cell needs the full view |
+| a project group in the rail | grows the rail by a block whenever a project is open |
+
+The switch stays in the same place in both views, and the view is remembered per project for the
+session. The activity bar, the stepper and the waiting-renders note belong to the workflow and are not
+drawn in the catalog; anything that jumps to a step (the activity rail, the status strip's "view")
+switches back to the workflow first.
+
+**A cell is the lowest status among its directions**, shown as one status with a square per direction
+under it, so "three of four approved" reads without opening it. The row's percentage counts direction
+slots, not cells. A requirement that does not apply reads "not required", never an empty cell.
+
+**Editing a cell is a drawer, not a dialog**, the pattern the render lightbox uses: the matrix stays
+visible beside it. Directions are picked first, and what is typed applies to the picked ones.
+
+**Status is colour and a word and a mark.** Five statuses (missing, planned, in progress, review,
+approved) take the existing accent tokens; planned is a hollow dot and in progress a half-filled one, so
+no two differ by hue alone. The one new token is `--accent-warn-bg`.
+
+Mockups: the Claude Design canvas "Catalog design" (private). The shipped page is the truth where the two
+differ; the boards drew the dark theme only.
+
 ## 2026-10-05 · Consistency pass
 
 An audit of every stage in both themes, against the CSS. What was inconsistent,

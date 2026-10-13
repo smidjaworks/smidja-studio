@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Catalog
+  summary: The catalog as JSON
+  description: >-
+    Every table, for a backup that can be read and compared.
+  operationId: dumpCatalog
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Dump
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

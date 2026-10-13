@@ -1,0 +1,24 @@
+post:
+  tags:
+  - Catalog
+  summary: Put the animation types in order
+  description: >-
+    The body names every animation type once.
+  operationId: reorderAnimationTypes
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/ReorderedTypes
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -1,0 +1,43 @@
+get:
+  tags:
+  - Catalog
+  summary: What is not approved
+  description: >-
+    Slots, backgrounds and assets that are not approved, must before nice and missing before
+    planned. `scope` is `project`, `character:<id>`, `area:<id>` or `assets`; a scope the
+    route does not know is a 400.
+  operationId: getGaps
+  parameters:
+  - name: scope
+    in: query
+    required: false
+    description: What to list.
+    schema:
+      type: string
+      default: project
+  - name: priority
+    in: query
+    required: false
+    description: Only this priority.
+    schema:
+      type: string
+      enum: [must, nice]
+  - name: status
+    in: query
+    required: false
+    description: Only these statuses (repeat it).
+    schema:
+      type: array
+      items:
+        $ref: ../components/schemas/catalog.yaml#/Status
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Gaps
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

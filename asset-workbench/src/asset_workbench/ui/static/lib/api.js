@@ -209,3 +209,37 @@ export const build = {
   // Which frames of the open set do not look like the same character as the rest.
   likeness: (body, progressId) => postJson("/build/likeness", body, watching(progressId)),
 };
+
+// The catalog: what the game needs and which of it exists. Each kind of thing has a save (an id
+// updates it, none creates it) and a remove.
+const entity = (path) => ({
+  save: (body) => postJson(`/catalog/${path}/save`, body),
+  remove: (id) => postJson(`/catalog/${path}/remove`, { id }),
+});
+
+export const catalog = {
+  read: () => getJson("/catalog.json"),
+  // The matrix: a row per character, a cell per animation type.
+  coverage: () => getJson("/catalog/coverage.json"),
+  // `status` may be several; `scope` is project, character:<id>, area:<id> or assets.
+  gaps: ({ scope, priority, status = [] } = {}) =>
+    getJson("/catalog/gaps.json" + query({ scope, priority }) +
+      status.map((name, i) => `${i || scope || priority ? "&" : "?"}status=${encodeURIComponent(name)}`).join("")),
+  history: (kind, id) => getJson("/catalog/history.json" + query({ kind, id })),
+  // The hand-off as a file: format md|csv, group character|area|none, include gaps|all.
+  exportFile: (params) => getBlob("/catalog/export" + query(params)),
+  dump: () => getJson("/catalog/dump"),
+  restore: (document, overwrite = false) =>
+    postJson("/catalog/restore", document, overwrite ? { "X-Overwrite": "1" } : undefined),
+  animTypes: { ...entity("anim-types"), reorder: (ids) => postJson("/catalog/anim-types/reorder", { ids }) },
+  templates: entity("templates"),
+  characters: entity("characters"),
+  applyTemplate: (body) => postJson("/catalog/apply-template", body),
+  setRequirement: (body) => postJson("/catalog/requirements/set", body),
+  animations: entity("animations"),
+  areas: entity("areas"),
+  layerPresets: { ...entity("layer-presets"), apply: (body) => postJson("/catalog/layer-presets/apply", body) },
+  backgrounds: entity("backgrounds"),
+  assetTypes: entity("asset-types"),
+  assets: entity("assets"),
+};

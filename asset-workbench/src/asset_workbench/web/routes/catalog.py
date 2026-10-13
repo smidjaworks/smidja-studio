@@ -1,0 +1,367 @@
+"""The catalog: what the game needs and which of it exists.
+
+Reads answer the whole catalog, the coverage matrix or the gap list; writes are one
+``save`` and one ``remove`` per kind of thing. A save with an ``id`` updates and keeps
+every field it does not mention; without one it creates. The catalog is the open
+project's own file (``.asset-workbench/catalog.sqlite3``), made on the first write.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response
+from pydantic import BaseModel
+
+from ...services.catalog_service import CatalogService
+from ...services.gallery_service import GalleryService
+from ...studio import Studio
+from ..deps import get_gallery, get_studio
+from ..wire import IdBody, IdsBody
+
+router = APIRouter()
+
+
+def get_catalog(studio: Studio = Depends(get_studio)) -> CatalogService:
+    return studio.catalog
+
+
+class Link(BaseModel):
+    kind: str
+    ref: str
+
+
+class AnimTypeBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    category: str | None = None
+    loops: bool | None = None
+    frames: int | None = None
+    fps: int | None = None
+
+
+class TemplateBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    notes: str | None = None
+    anim_type_ids: list[str] | None = None
+
+
+class CharacterBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    description: str | None = None
+    role: str | None = None
+    directions: int | None = None
+    template_id: str | None = None
+    variant_of: str | None = None
+    portrait: Link | None = None
+    artist: str | None = None
+    license: str | None = None
+    notes: str | None = None
+    tags: list[str] | None = None
+
+
+class ApplyTemplateBody(BaseModel):
+    character_id: str
+    template_id: str | None = None
+    clear_overrides: bool = False
+
+
+class RequirementBody(BaseModel):
+    character_id: str
+    anim_type_id: str
+    # add or remove against the template, or default to go back to what it says.
+    mode: str
+
+
+class AnimationBody(BaseModel):
+    id: str | None = None
+    character_id: str | None = None
+    asset_id: str | None = None
+    anim_type_id: str | None = None
+    direction: str | None = None
+    # Several directions at once: the same change for each (a whole cell).
+    directions: list[str] | None = None
+    status: str | None = None
+    priority: str | None = None
+    source: Link | None = None
+    frames: int | None = None
+    fps: int | None = None
+    frame_w: int | None = None
+    frame_h: int | None = None
+    notes: str | None = None
+
+
+class AreaBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    kind: str | None = None
+    notes: str | None = None
+
+
+class LayerBody(BaseModel):
+    name: str
+    type: str = "parallax"
+
+
+class LayerPresetBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    layers: list[LayerBody] | None = None
+
+
+class ApplyPresetBody(BaseModel):
+    area_id: str
+    preset_id: str
+
+
+class BackgroundBody(BaseModel):
+    id: str | None = None
+    area_id: str | None = None
+    name: str | None = None
+    type: str | None = None
+    depth: int | None = None
+    w: int | None = None
+    h: int | None = None
+    tileable: bool | None = None
+    variant: str | None = None
+    status: str | None = None
+    priority: str | None = None
+    source: Link | None = None
+    artist: str | None = None
+    license: str | None = None
+    notes: str | None = None
+    tags: list[str] | None = None
+
+
+class AssetTypeBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    parent_id: str | None = None
+    default_status: str | None = None
+
+
+class AssetBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    type_id: str | None = None
+    status: str | None = None
+    priority: str | None = None
+    w: int | None = None
+    h: int | None = None
+    source: Link | None = None
+    artist: str | None = None
+    license: str | None = None
+    notes: str | None = None
+    tags: list[str] | None = None
+
+
+class DumpBody(BaseModel):
+    format: str
+    version: int
+    tables: dict
+
+
+def _sent(body: BaseModel) -> dict:
+    """Only what the page sent, so an update keeps every field it did not mention."""
+    return body.model_dump(exclude_unset=True)
+
+
+def _link_check(studio: Studio, gallery: GalleryService):
+    """Whether a link's target still exists: a library entry on disk, or a frame set of the project."""
+    entries = {e["id"]: e["exists"] for e in gallery.annotated_entries()}
+    sets = {s["name"] for s in studio.sets()}
+
+    def check(kind: str, ref: str) -> bool:
+        return entries.get(ref, False) if kind == "library" else ref in sets
+
+    return check
+
+
+# ---- reads -----------------------------------------------------------------------------
+
+
+@router.get("/catalog.json")
+def catalog(studio: Studio = Depends(get_studio), gallery: GalleryService = Depends(get_gallery)) -> dict:
+    service = studio.catalog
+    return {**service.snapshot(_link_check(studio, gallery)), "exists": service.exists(), "summary": service.summary()}
+
+
+@router.get("/catalog/coverage.json")
+def coverage(service: CatalogService = Depends(get_catalog)) -> dict:
+    return service.coverage()
+
+
+@router.get("/catalog/gaps.json")
+def gaps(
+    scope: str = "project",
+    priority: str | None = None,
+    status: list[str] = Query(default=[]),
+    service: CatalogService = Depends(get_catalog),
+) -> dict:
+    return service.gaps(scope, priority, status)
+
+
+@router.get("/catalog/history.json")
+def history(kind: str, id: str, service: CatalogService = Depends(get_catalog)) -> dict:
+    return {"history": service.history(kind, id)}
+
+
+@router.get("/catalog/export")
+def export(
+    format: str = "md",
+    group: str = "character",
+    include: str = "gaps",
+    scope: str = "project",
+    studio: Studio = Depends(get_studio),
+) -> Response:
+    text, extension = studio.catalog.export(Path(studio.folder).name, format, group, include, scope)
+    media = "text/markdown; charset=utf-8" if extension == "md" else "text/csv; charset=utf-8"
+    return Response(
+        text, media_type=media, headers={"Content-Disposition": f'attachment; filename="hand-off.{extension}"'},
+    )
+
+
+@router.get("/catalog/dump")
+def dump(service: CatalogService = Depends(get_catalog)) -> dict:
+    return service.dump()
+
+
+# ---- writes ----------------------------------------------------------------------------
+
+
+@router.post("/catalog/restore")
+def restore(body: DumpBody, request: Request, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.restore(body.model_dump(), overwrite=request.headers.get("x-overwrite") == "1")
+    return {"restored": True}
+
+
+@router.post("/catalog/anim-types/save")
+def save_anim_type(body: AnimTypeBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    return service.write(lambda repo: repo.save_anim_type(_sent(body)))
+
+
+@router.post("/catalog/anim-types/remove")
+def remove_anim_type(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.remove_anim_type(body.id))
+    return {"removed": body.id}
+
+
+@router.post("/catalog/anim-types/reorder")
+def reorder_anim_types(body: IdsBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.reorder_anim_types(body.ids))
+    return {"ids": body.ids}
+
+
+@router.post("/catalog/templates/save")
+def save_template(body: TemplateBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    return service.write(lambda repo: repo.save_template(_sent(body)))
+
+
+@router.post("/catalog/templates/remove")
+def remove_template(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.remove_template(body.id))
+    return {"removed": body.id}
+
+
+@router.post("/catalog/characters/save")
+def save_character(body: CharacterBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    return service.write(lambda repo: repo.save_character(_sent(body)))
+
+
+@router.post("/catalog/characters/remove")
+def remove_character(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.remove_character(body.id))
+    return {"removed": body.id}
+
+
+@router.post("/catalog/apply-template")
+def apply_template(body: ApplyTemplateBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.apply_template(body.character_id, body.template_id, body.clear_overrides))
+    return {"character_id": body.character_id, "template_id": body.template_id}
+
+
+@router.post("/catalog/requirements/set")
+def set_requirement(body: RequirementBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.set_requirement(body.character_id, body.anim_type_id, body.mode))
+    return {"character_id": body.character_id, "anim_type_id": body.anim_type_id, "mode": body.mode}
+
+
+@router.post("/catalog/animations/save")
+def save_animation(body: AnimationBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    data = _sent(body)
+    directions = data.pop("directions", None)
+    if directions:
+        return {"animations": service.write(lambda repo: repo.save_animations(data, directions))}
+    return {"animations": [service.write(lambda repo: repo.save_animation(data))]}
+
+
+@router.post("/catalog/animations/remove")
+def remove_animation(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.remove_animation(body.id))
+    return {"removed": body.id}
+
+
+@router.post("/catalog/areas/save")
+def save_area(body: AreaBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    return service.write(lambda repo: repo.save_area(_sent(body)))
+
+
+@router.post("/catalog/areas/remove")
+def remove_area(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.remove_area(body.id))
+    return {"removed": body.id}
+
+
+@router.post("/catalog/layer-presets/save")
+def save_layer_preset(body: LayerPresetBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    data = _sent(body)
+    if body.layers is not None:
+        data["layers"] = [layer.model_dump() for layer in body.layers]
+    return service.write(lambda repo: repo.save_layer_preset(data))
+
+
+@router.post("/catalog/layer-presets/remove")
+def remove_layer_preset(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.remove_layer_preset(body.id))
+    return {"removed": body.id}
+
+
+@router.post("/catalog/layer-presets/apply")
+def apply_layer_preset(body: ApplyPresetBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    return {"backgrounds": service.write(lambda repo: repo.apply_layer_preset(body.area_id, body.preset_id))}
+
+
+@router.post("/catalog/backgrounds/save")
+def save_background(body: BackgroundBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    return service.write(lambda repo: repo.save_background(_sent(body)))
+
+
+@router.post("/catalog/backgrounds/remove")
+def remove_background(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.remove_background(body.id))
+    return {"removed": body.id}
+
+
+@router.post("/catalog/asset-types/save")
+def save_asset_type(body: AssetTypeBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    return service.write(lambda repo: repo.save_asset_type(_sent(body)))
+
+
+@router.post("/catalog/asset-types/remove")
+def remove_asset_type(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.remove_asset_type(body.id))
+    return {"removed": body.id}
+
+
+@router.post("/catalog/assets/save")
+def save_asset(body: AssetBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    return service.write(lambda repo: repo.save_asset(_sent(body)))
+
+
+@router.post("/catalog/assets/remove")
+def remove_asset(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+    service.write(lambda repo: repo.remove_asset(body.id))
+    return {"removed": body.id}

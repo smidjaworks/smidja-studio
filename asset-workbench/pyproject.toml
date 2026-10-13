@@ -24,6 +24,10 @@ dependencies = [
     "sprite-workbench>=0.1.0",
     # The gallery's "contact sheet" export draws with it.
     "contact-sheet>=0.1.0",
+    # The catalog (coverage of characters, backgrounds and assets) is a per-project
+    # SQLite file: SQLModel entities, with Alembic migrations that run when it opens.
+    "sqlmodel>=0.0.22",
+    "alembic>=1.13",
 ]
 
 [project.scripts]

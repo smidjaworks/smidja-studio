@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Catalog
+  summary: Set one slot, or a whole cell
+  description: >-
+    A slot is found by id or by owner, animation type and direction, and made if it is not
+    there. `directions` makes the same change for each. A change of status is kept in the
+    slot's history.
+  operationId: saveCatalogAnimation
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/AnimationBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/AnimationsAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

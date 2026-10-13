@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Catalog
+  summary: Remove an animation type
+  description: >-
+    What belongs to it goes with it where it would mean nothing alone (a character's
+    animations, an area's backgrounds); what only points at it keeps its place without it.
+  operationId: removeAnimationType
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Removed
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

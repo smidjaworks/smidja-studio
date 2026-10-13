@@ -1,0 +1,145 @@
+"""Characters, what they require on top of their template, and the animation rows."""
+
+from __future__ import annotations
+
+from sqlalchemy import CheckConstraint, Column, ForeignKey, Index, Integer, VARCHAR
+from sqlmodel import Field, SQLModel, UniqueConstraint
+
+from .base import new_id, now
+
+
+class Character(SQLModel, table=True):
+    __tablename__ = "characters"
+    __table_args__ = (
+        CheckConstraint("directions IN (1, 2, 4, 8)", name="directions"),
+        Index("ix_characters_template_id", "template_id"),
+    )
+
+    id: str = Field(
+        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
+    )
+    name: str = Field(sa_column=Column(VARCHAR(64), nullable=False))
+    description: str = Field(
+        default="", sa_column=Column(VARCHAR(2048), nullable=False)
+    )
+    role: str = Field(default="other", sa_column=Column(VARCHAR(16), nullable=False))
+    directions: int = Field(default=1, sa_column=Column(Integer, nullable=False))
+    template_id: str | None = Field(
+        default=None,
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("templates.id", ondelete="SET NULL"), nullable=True
+        ),
+    )
+    # A skin or palette swap points at the character it varies.
+    variant_of: str | None = Field(
+        default=None,
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("characters.id", ondelete="SET NULL"), nullable=True
+        ),
+    )
+    portrait_kind: str | None = Field(
+        default=None, sa_column=Column(VARCHAR(16), nullable=True)
+    )
+    portrait_ref: str | None = Field(
+        default=None, sa_column=Column(VARCHAR(1024), nullable=True)
+    )
+    artist: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
+    license: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
+    notes: str = Field(default="", sa_column=Column(VARCHAR(2048), nullable=False))
+    created: str = Field(
+        default_factory=now, sa_column=Column(VARCHAR(20), nullable=False)
+    )
+    updated: str = Field(
+        default_factory=now, sa_column=Column(VARCHAR(20), nullable=False)
+    )
+
+
+class CharacterReq(SQLModel, table=True):
+    """One animation a character adds to, or removes from, what its template requires."""
+
+    __tablename__ = "character_req"
+    __table_args__ = (CheckConstraint("mode IN ('add', 'remove')", name="mode"),)
+
+    character_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8),
+            ForeignKey("characters.id", ondelete="CASCADE"),
+            primary_key=True,
+        )
+    )
+    anim_type_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8),
+            ForeignKey("anim_types.id", ondelete="CASCADE"),
+            primary_key=True,
+        )
+    )
+    mode: str = Field(sa_column=Column(VARCHAR(8), nullable=False))
+
+
+class Animation(SQLModel, table=True):
+    """One slot: an animation type for one direction of a character or an asset.
+
+    A required slot with no row is ``missing``; a row exists once someone sets it.
+    """
+
+    __tablename__ = "animations"
+    __table_args__ = (
+        UniqueConstraint(
+            "character_id",
+            "anim_type_id",
+            "direction",
+            name="uq_animations_character_slot",
+        ),
+        UniqueConstraint(
+            "asset_id", "anim_type_id", "direction", name="uq_animations_asset_slot"
+        ),
+        CheckConstraint(
+            "(character_id IS NULL) != (asset_id IS NULL)", name="one_owner"
+        ),
+        Index("ix_animations_character_id", "character_id"),
+        Index("ix_animations_asset_id", "asset_id"),
+    )
+
+    id: str = Field(
+        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
+    )
+    character_id: str | None = Field(
+        default=None,
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("characters.id", ondelete="CASCADE"), nullable=True
+        ),
+    )
+    asset_id: str | None = Field(
+        default=None,
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("assets.id", ondelete="CASCADE"), nullable=True
+        ),
+    )
+    anim_type_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("anim_types.id", ondelete="CASCADE"), nullable=False
+        )
+    )
+    direction: str = Field(default="", sa_column=Column(VARCHAR(16), nullable=False))
+    status: str = Field(
+        default="planned", sa_column=Column(VARCHAR(16), nullable=False)
+    )
+    priority: str = Field(default="must", sa_column=Column(VARCHAR(8), nullable=False))
+    source_kind: str | None = Field(
+        default=None, sa_column=Column(VARCHAR(16), nullable=True)
+    )
+    source_ref: str | None = Field(
+        default=None, sa_column=Column(VARCHAR(1024), nullable=True)
+    )
+    frames: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    fps: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    frame_w: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    frame_h: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    notes: str = Field(default="", sa_column=Column(VARCHAR(2048), nullable=False))
+    created: str = Field(
+        default_factory=now, sa_column=Column(VARCHAR(20), nullable=False)
+    )
+    updated: str = Field(
+        default_factory=now, sa_column=Column(VARCHAR(20), nullable=False)
+    )

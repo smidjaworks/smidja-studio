@@ -85,6 +85,7 @@ def session(s: Session, root: Path) -> None:
     walk = frames(root / "walk")
 
     s.call("GET", "/state.json")  # 409: nothing open yet
+    s.call("GET", "/catalog.json")  # 409: nothing open yet
     s.call("POST", "/settings", body={"comfy_host": NOWHERE, "llm_provider": "local", "llm_base_url": NOWHERE + "/v1"})
     s.call("GET", "/settings.json")
     s.call("POST", "/settings", body={"no_such_setting": 1})  # 400
@@ -184,6 +185,67 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/build/frames/open", body={"name": "nope"})  # 404
     s.call("GET", "/library.json")
     s.call("GET", "/events.json")
+
+    # The catalog: what the game needs and which of it exists.
+    s.call("GET", "/catalog.json")  # nothing added yet: the seeded lists, no file
+    seeded = s.call("GET", "/catalog.json")
+    kinds = {a["name"]: a["id"] for a in seeded["anim_types"]}
+    template = s.call("POST", "/catalog/templates/save", body={"name": "Basic Enemy", "anim_type_ids": [kinds["idle"], kinds["attack"]]})
+    s.call("POST", "/catalog/templates/save", body={"name": "Basic Enemy"})  # 400: the name is taken
+    goblin = s.call("POST", "/catalog/characters/save", body={
+        "name": "Goblin", "role": "enemy", "directions": 2, "template_id": template["id"], "tags": ["forest"],
+        "portrait": {"kind": "library", "ref": "nothing"}})
+    s.call("POST", "/catalog/characters/save", body={"name": "Goblin - Red", "variant_of": goblin["id"]})
+    s.call("POST", "/catalog/characters/save", body={"name": "Wizard", "role": "wizard"})  # 400
+    s.call("POST", "/catalog/characters/save", body={"id": "nobody", "notes": "x"})  # 404
+    s.call("POST", "/catalog/apply-template", body={"character_id": goblin["id"], "template_id": template["id"], "clear_overrides": True})
+    s.call("POST", "/catalog/apply-template", body={"template_id": None})  # 400: no character
+    s.call("POST", "/catalog/requirements/set", body={"character_id": goblin["id"], "anim_type_id": kinds["run"], "mode": "add"})
+    s.call("POST", "/catalog/requirements/set", body={"character_id": goblin["id"], "anim_type_id": kinds["run"], "mode": "sometimes"})  # 400
+    cell = s.call("POST", "/catalog/animations/save", body={
+        "character_id": goblin["id"], "anim_type_id": kinds["idle"], "directions": ["left", "right"], "status": "in_progress",
+        "source": {"kind": "frameset", "ref": "walk"}, "frames": 6, "fps": 8, "notes": "club swing"})
+    s.call("POST", "/catalog/animations/save", body={"id": cell["animations"][0]["id"], "status": "approved"})
+    s.call("POST", "/catalog/animations/save", body={"character_id": goblin["id"], "anim_type_id": kinds["idle"], "status": "done"})  # 400
+    s.call("POST", "/catalog/animations/remove", body={"id": cell["animations"][1]["id"]})
+    s.call("POST", "/catalog/animations/remove", body={"id": "nope"})  # 404
+    made = s.call("POST", "/catalog/anim-types/save", body={"name": "block", "category": "combat", "loops": False, "frames": 4, "fps": 12})
+    s.call("POST", "/catalog/anim-types/save", body={"id": made["id"], "fps": 10})
+    s.call("POST", "/catalog/anim-types/reorder", body={"ids": [made["id"]]})  # 400: it must name every type
+    order = [a["id"] for a in s.call("GET", "/catalog.json")["anim_types"]]
+    s.call("POST", "/catalog/anim-types/reorder", body={"ids": list(reversed(order))})
+    s.call("POST", "/catalog/anim-types/remove", body={"id": made["id"]})
+    area = s.call("POST", "/catalog/areas/save", body={"name": "Forest", "kind": "biome"})
+    preset = s.call("POST", "/catalog/layer-presets/save", body={"name": "Cave", "layers": [{"name": "wall", "type": "scene"}, {"name": "mist", "type": "overlay"}]})
+    s.call("POST", "/catalog/layer-presets/apply", body={"area_id": area["id"], "preset_id": preset["id"]})
+    s.call("POST", "/catalog/layer-presets/apply", body={"area_id": "nope", "preset_id": preset["id"]})  # 404
+    background = s.call("POST", "/catalog/backgrounds/save", body={"area_id": area["id"], "name": "sky", "type": "skybox", "w": 640, "h": 360, "tileable": True, "variant": "night", "tags": ["sky"]})
+    s.call("POST", "/catalog/backgrounds/save", body={"name": "sky"})  # 400: an area is needed
+    s.call("POST", "/catalog/backgrounds/remove", body={"id": background["id"]})
+    s.call("POST", "/catalog/layer-presets/remove", body={"id": preset["id"]})
+    kind = s.call("POST", "/catalog/asset-types/save", body={"name": "Furniture", "default_status": "planned"})
+    s.call("POST", "/catalog/asset-types/remove", body={"id": kind["id"]})
+    chest = s.call("POST", "/catalog/assets/save", body={"name": "Chest", "w": 32, "h": 32, "tags": ["loot"]})
+    s.call("POST", "/catalog/animations/save", body={"asset_id": chest["id"], "anim_type_id": kinds["idle"], "status": "planned"})
+    s.call("POST", "/catalog/assets/remove", body={"id": "nope"})  # 404
+    s.call("GET", "/catalog/coverage.json")
+    s.call("GET", "/catalog/gaps.json")
+    s.call("GET", "/catalog/gaps.json", f"/catalog/gaps.json?scope=character:{goblin['id']}&priority=must&status=missing&status=planned")
+    s.call("GET", "/catalog/gaps.json", "/catalog/gaps.json?scope=everything")  # 400
+    s.call("GET", "/catalog/history.json", f"/catalog/history.json?kind=animation&id={cell['animations'][0]['id']}")
+    s.call("GET", "/catalog/export", "/catalog/export?format=md&group=character")
+    s.call("GET", "/catalog/export", "/catalog/export?format=csv&group=none&include=all")
+    s.call("GET", "/catalog/export", "/catalog/export?format=pdf")  # 400
+    dump = s.call("GET", "/catalog/dump")
+    s.call("POST", "/catalog/restore", body=dump)  # 409: there is content to lose
+    s.call("POST", "/catalog/restore", body={"format": "something else", "version": 1, "tables": {}})  # 409 too: checked after content
+    s.call("POST", "/catalog/restore", body={"format": "asset-workbench-catalog"})  # 400: no tables
+    s.call("POST", "/catalog/characters/remove", body={"id": goblin["id"]})
+    s.call("POST", "/catalog/characters/remove", body={"id": "nobody"})  # 404
+    s.call("POST", "/catalog/templates/remove", body={"id": template["id"]})
+    s.call("POST", "/catalog/areas/remove", body={"id": area["id"]})
+    s.call("POST", "/catalog/assets/remove", body={"id": chest["id"]})
+
     s.call("POST", "/projects/remove", body={"id": entry["id"]})
 
 

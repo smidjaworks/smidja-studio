@@ -28,6 +28,7 @@ import { LibraryView } from "./panels/library.js";
 import { PlacesRail } from "./panels/places.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
 import { BuildStage } from "./stages/build/build.js";
+import { CatalogView } from "./stages/catalog/catalog.js";
 
 // The chain has two halves, joined at one seam: make (prompts to renders) and
 // build (frames to sheet and animation, sprite-workbench's own pages).
@@ -165,6 +166,8 @@ function App() {
   const [draftIntent, setDraftIntent] = useState("idea");
   const [events, setEvents] = useState([]);
   const [stageById, setStageById] = useState({});
+  // Each project's other view: the make and build steps ("workflow"), or what the game needs and what is missing ("catalog").
+  const [viewById, setViewById] = useState({});
   const [pipelineById, setPipelineById] = useState({});
   // Bumped after a save, so state (the step ticks) and the tabs re-fetch.
   const [version, setVersion] = useState(0);
@@ -236,10 +239,12 @@ function App() {
   const buildOnly = buildSets > 0 && !((studio?.stages?.prompts?.count || 0) > 0);
   // Null until the project's pipeline is known and the resume effect below has picked its step.
   const stage = stageById[activeId] ?? null;
+  const view = viewById[activeId] === "catalog" ? "catalog" : "workflow";
+  const setView = (name) => setViewById((m) => ({ ...m, [activeId]: name }));
   const setStage = (id, name) => setStageById((m) => ({ ...m, [id]: name }));
   // The status strip's "view" takes you back to the stage that owns the job.
   // A refine loop's job belongs to the prompts step, where its row shows it.
-  useViewer((name) => setStage(activeId, name === "refine" ? "prompts" : name));
+  useViewer((name) => { setView("workflow"); setStage(activeId, name === "refine" ? "prompts" : name); });
   const loops = useRefineLoops();
   loops.setOpener(() => { setLibraryOpen(false); setStage(activeId, "prompts"); });
   useEffect(() => loops.reset(), [activeId]);
@@ -428,7 +433,7 @@ function App() {
         ${showProject && studio &&
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
         <span class="grow"></span>
-        ${showProject && inProjects &&
+        ${showProject && inProjects && view === "workflow" &&
         html`<button class=${"activity-btn" + (shown ? " on" : "")} aria-pressed=${shown}
           title=${pinned ? "unpin the activity bar" : "recent activity"}
           aria-label=${"activity" + (unseen ? `, ${unseen} new` : "") + (liveJob ? ", a job is running" : "")}
@@ -470,17 +475,24 @@ function App() {
             <${IconPlus} size=${14} /> new
           </button>
         </div>
+        ${showProject && !showDraft && html`<div class="view-switch fseg" role="group" aria-label="view"
+          title="the steps that make and build the assets, or what the game needs and what is missing">
+          <button type="button" class=${view === "workflow" ? "on" : ""} aria-pressed=${view === "workflow"}
+            onClick=${() => setView("workflow")}>Workflow</button>
+          <button type="button" class=${view === "catalog" ? "on" : ""} aria-pressed=${view === "catalog"}
+            onClick=${() => setView("catalog")}>Catalog</button>
+        </div>`}
       </div>
       `}
 
       ${inProjects && showDraft &&
       html`<${Stepper} active="open" done=${new Set()}
         disabled=${new Set(STEP_NAMES.filter((n) => n !== "open"))} onStep=${() => {}} />`}
-      ${inProjects && !showDraft && showProject &&
+      ${inProjects && !showDraft && showProject && view === "workflow" &&
       html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
         onStep=${(name) => setStage(activeId, name)} />`}
 
-      ${inProjects && !showDraft && showProject && waiting.left.length > 0 &&
+      ${inProjects && !showDraft && showProject && view === "workflow" && waiting.left.length > 0 &&
       html`<div class="waiting-note" role="status">
         <span><b>${waiting.left.length} ${waiting.left.length === 1 ? "render was" : "renders were"}</b> waiting
           when this page closed.</span>
@@ -501,6 +513,8 @@ function App() {
               <${OpenStage} intent=${draftIntent} onOpened=${(data, id) => landOn(data, id, null)}
                 onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />
             </div>`
+          : showProject && view === "catalog"
+          ? html`<div class="project"><${CatalogView} project=${activeId} /></div>`
           : showProject
           ? html`<div class="project" key=${renewed}>
               ${stage === null
@@ -539,14 +553,14 @@ function App() {
           ? html`<${Landing} entries=${entries} onOpen=${openEntry} onNew=${addProject} />`
           : html`<div class="empty">loading…</div>`}
         </div>
-        ${showProject && inProjects && shown && html`
+        ${showProject && inProjects && view === "workflow" && shown && html`
           ${!pinned && html`<div class="rail-scrim" onClick=${closeActivity}></div>`}
           <${ActivityRail} version=${version} pinned=${pinned}
             onPin=${() => { setPin(!pinned); setActivityOpen(false); }} onClose=${closeActivity}
             onJump=${(stageName) => {
               if (!pinned) setActivityOpen(false);
               if (stageName === "library") setLibraryOpen(true);
-              else setStage(activeId, stageName);
+              else { setView("workflow"); setStage(activeId, stageName); }
             }} />`}
       </main>
       </div>

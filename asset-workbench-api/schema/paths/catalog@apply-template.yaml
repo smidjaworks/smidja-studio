@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Catalog
+  summary: Give a character a template
+  description: >-
+    Null takes it away; `clear_overrides` forgets the animations the character added or
+    removed.
+  operationId: applyTemplate
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/ApplyTemplateBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/AppliedTemplate
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

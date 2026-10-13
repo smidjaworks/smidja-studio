@@ -1,0 +1,55 @@
+get:
+  tags:
+  - Catalog
+  summary: The hand-off for an artist
+  description: >-
+    The work items as a file the browser saves (`hand-off.md` or `hand-off.csv`). `group`
+    orders Markdown by character or by area (`none` is one table); `include=all` adds finished
+    work.
+  operationId: exportCatalog
+  parameters:
+  - name: format
+    in: query
+    required: false
+    description: The file's format.
+    schema:
+      type: string
+      enum: [md, csv]
+      default: md
+  - name: group
+    in: query
+    required: false
+    description: How Markdown is grouped.
+    schema:
+      type: string
+      enum: [character, area, none]
+      default: character
+  - name: include
+    in: query
+    required: false
+    description: Only what is not approved, or everything.
+    schema:
+      type: string
+      enum: [gaps, all]
+      default: gaps
+  - name: scope
+    in: query
+    required: false
+    description: As for the gap list.
+    schema:
+      type: string
+      default: project
+  responses:
+    '200':
+      description: OK.
+      content:
+        text/markdown:
+          schema:
+            type: string
+        text/csv:
+          schema:
+            type: string
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

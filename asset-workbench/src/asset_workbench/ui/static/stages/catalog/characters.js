@@ -1,0 +1,149 @@
+"use strict";
+
+// The characters the game needs: a list, and a form for the one chosen. What a character requires
+// is its template's animations, plus the ones added and minus the ones removed here; a template is
+// live, so editing it in Setup changes every character that uses it. Template and requirement
+// changes are written at once; the other fields are written by save.
+
+import { useRef, useState } from "../../vendor/hooks.module.js";
+import { html } from "../../lib/html.js";
+import { SelectBox, TextField } from "../../ui/components.js";
+import { IconPlus, IconX } from "../../ui/icons.js";
+import { TagEditor } from "../../shared/marks.js";
+import { LinkField } from "./link_field.js";
+import * as api from "../../lib/api.js";
+
+const ROLES = ["player", "npc", "enemy", "boss", "other"];
+const DIRECTIONS = [1, 2, 4, 8];
+const NO_TEMPLATE = "";
+
+function blank(variantOf) {
+  return { id: null, name: "", description: "", role: "other", directions: 1, template_id: NO_TEMPLATE,
+    variant_of: variantOf || "", portrait: null, artist: "", license: "", notes: "", tags: [], extras: {} };
+}
+
+function Requirements({ data, character, act }) {
+  const types = new Map(data.anim_types.map((a) => [a.id, a]));
+  const template = data.templates.find((t) => t.id === character.template_id);
+  const base = new Set(template ? template.anim_type_ids : []);
+  const extras = character.extras || {};
+  const set = (typeId, mode) => act(api.catalog.setRequirement({ character_id: character.id, anim_type_id: typeId, mode }));
+  const added = Object.keys(extras).filter((id) => extras[id] === "add" && !base.has(id));
+  const addable = data.anim_types.filter((a) => !(base.has(a.id) && extras[a.id] !== "remove") && extras[a.id] !== "add");
+  const chip = (typeId, text, cls, onClick, label) => html`<button type="button" key=${typeId + cls} class=${"fchip cat-req " + cls}
+    title=${label} aria-label=${label} onClick=${onClick}>${text}${cls === "" || cls === "added" ? html` <${IconX} size=${11} />` : ""}</button>`;
+  return html`<div class="cat-section">
+    <div class="cat-row"><h3>Requires</h3>
+      <${SelectBox} label="template" value=${character.template_id || NO_TEMPLATE} placeholder="no template"
+        options=${[{ value: NO_TEMPLATE, label: "no template" }, ...data.templates.map((t) => ({ value: t.id, label: t.name, detail: `${t.anim_type_ids.length} animations` }))]}
+        onChange=${(e) => act(api.catalog.applyTemplate({ character_id: character.id, template_id: e.currentTarget.value || null, clear_overrides: false }))} />
+      <span class="hint">${template ? "a template is live: changing it in Setup changes every character that uses it" : "pick a template, or add animations one by one"}</span>
+    </div>
+    <div class="cat-chips">
+      ${[...base].map((id) => types.get(id)).filter(Boolean).map((a) => extras[a.id] === "remove"
+        ? chip(a.id, a.name + " (removed)", "removed", () => set(a.id, "default"), `bring back ${a.name}`)
+        : chip(a.id, a.name, "", () => set(a.id, "remove"), `stop requiring ${a.name}`))}
+      ${added.map((id) => types.get(id)).filter(Boolean).map((a) =>
+        chip(a.id, a.name + " (added)", "added", () => set(a.id, "default"), `drop the added ${a.name}`))}
+      ${addable.length > 0 && html`<${SelectBox} label="add an animation" placeholder="add an animation…" value=""
+        options=${addable.map((a) => ({ value: a.id, label: a.name }))} onChange=${(e) => set(e.currentTarget.value, "add")} />`}
+    </div>
+    <p class="hint">A removed requirement keeps any work already done: that row stays in the matrix, marked extra.</p>
+  </div>`;
+}
+
+function CharacterForm({ data, start, act, onSaved, onVariant }) {
+  const [draft, setDraft] = useState(start);
+  const [confirming, setConfirming] = useState(false);
+  const tagBox = useRef(null);
+  const set = (change) => setDraft((d) => ({ ...d, ...change }));
+  const fresh = !draft.id;
+  const live = data.characters.find((c) => c.id === draft.id) || draft;
+  const originals = data.characters.filter((c) => !c.variant_of && c.id !== draft.id);
+  const body = () => ({
+    ...(draft.id ? { id: draft.id } : {}), name: draft.name, description: draft.description, role: draft.role,
+    directions: draft.directions, variant_of: draft.variant_of || null, portrait: draft.portrait, artist: draft.artist,
+    license: draft.license, notes: draft.notes, tags: draft.tags,
+    ...(fresh ? { template_id: draft.template_id || null } : {}),
+  });
+  const save = () =>
+    act(api.catalog.characters.save(body()), fresh ? `added ${draft.name}` : `saved ${draft.name}`).then((saved) => saved && onSaved(saved.id));
+  const remove = () => act(api.catalog.characters.remove(draft.id), `removed ${draft.name}`).then((ok) => ok && onSaved(null));
+
+  return html`<div class="panel cat-form">
+    <div class="cat-row">
+      <h2>${fresh ? (draft.variant_of ? "New variant" : "New character") : draft.name || "Character"}</h2>
+      ${!fresh && draft.role && html`<span class="hint">${draft.role}</span>`}
+      <span class="grow"></span>
+      ${!fresh && !draft.variant_of && html`<button type="button" class="btn tonal" onClick=${() => onVariant(draft.id)}>make a variant</button>`}
+      ${!fresh && (confirming
+        ? html`<button type="button" class="btn filled danger" onClick=${remove}>delete it and its animations</button>
+               <button type="button" class="btn text" onClick=${() => setConfirming(false)}>keep</button>`
+        : html`<button type="button" class="btn tonal" onClick=${() => setConfirming(true)}>delete</button>`)}
+      <button type="button" class="btn filled" disabled=${!draft.name.trim()} onClick=${save}>${fresh ? "add" : "save"}</button>
+    </div>
+    <div class="cat-grid3">
+      <${TextField} label="name" value=${draft.name} placeholder="Goblin" onInput=${(e) => set({ name: e.currentTarget.value })} />
+      <div class="knob cat-field"><span class="knob-label">role</span>
+        <${SelectBox} label="role" value=${draft.role} options=${ROLES} onChange=${(e) => set({ role: e.currentTarget.value })} /></div>
+      <div class="knob cat-field"><span class="knob-label">directions</span>
+        <div class="fseg" role="group" aria-label="directions">
+          ${DIRECTIONS.map((n) => html`<button type="button" key=${n} class=${draft.directions === n ? "on" : ""}
+            aria-pressed=${draft.directions === n} onClick=${() => set({ directions: n })}>${n}</button>`)}
+        </div></div>
+    </div>
+    <label class="knob cat-field"><span class="knob-label">description</span>
+      <textarea class="cat-notes" rows="2" aria-label="description" value=${draft.description}
+        onInput=${(e) => set({ description: e.currentTarget.value })}></textarea></label>
+    <div class="cat-grid2">
+      <${LinkField} label="portrait or reference" value=${draft.portrait} onChange=${(portrait) => set({ portrait })} />
+      <div class="knob cat-field"><span class="knob-label">variant of</span>
+        <${SelectBox} label="variant of" value=${draft.variant_of || ""} placeholder="not a variant"
+          options=${[{ value: "", label: "not a variant" }, ...originals.map((c) => ({ value: c.id, label: c.name }))]}
+          onChange=${(e) => set({ variant_of: e.currentTarget.value })} /></div>
+      <${TextField} label="artist" value=${draft.artist} onInput=${(e) => set({ artist: e.currentTarget.value })} />
+      <${TextField} label="license" value=${draft.license} onInput=${(e) => set({ license: e.currentTarget.value })} />
+    </div>
+    <div class="knob cat-field">
+      <${TagEditor} tags=${draft.tags} suggestions=${[]} inputRef=${tagBox}
+        onAdd=${(tag) => set({ tags: [...new Set([...draft.tags, tag.toLowerCase()])] })}
+        onRemove=${(tag) => set({ tags: draft.tags.filter((t) => t !== tag) })} /></div>
+    <label class="knob cat-field"><span class="knob-label">notes</span>
+      <textarea class="cat-notes" rows="2" aria-label="notes" value=${draft.notes}
+        onInput=${(e) => set({ notes: e.currentTarget.value })}></textarea></label>
+    ${fresh
+      ? html`<div class="cat-section"><div class="cat-row"><h3>Requires</h3>
+          <${SelectBox} label="template" value=${draft.template_id || NO_TEMPLATE} placeholder="no template"
+            options=${[{ value: NO_TEMPLATE, label: "no template" }, ...data.templates.map((t) => ({ value: t.id, label: t.name, detail: `${t.anim_type_ids.length} animations` }))]}
+            onChange=${(e) => set({ template_id: e.currentTarget.value })} />
+          <span class="hint">${draft.variant_of ? "a variant starts with its original's template unless you pick one" : "you can change what it requires once it is added"}</span></div></div>`
+      : html`<${Requirements} data=${data} character=${live} act=${act} />`}
+  </div>`;
+}
+
+export function CharactersTab({ data, act }) {
+  const [chosen, setChosen] = useState(data.characters[0]?.id ?? "new");
+  const [variantOf, setVariantOf] = useState("");
+  const selected = data.characters.find((c) => c.id === chosen);
+  const start = selected ? { ...selected, template_id: selected.template_id || NO_TEMPLATE, variant_of: selected.variant_of || "" } : blank(variantOf);
+  const order = [];
+  for (const c of data.characters.filter((c) => !c.variant_of)) {
+    order.push(c, ...data.characters.filter((v) => v.variant_of === c.id));
+  }
+  for (const c of data.characters) if (!order.includes(c)) order.push(c);
+
+  return html`<div class="cat-page cat-split">
+    <div class="cat-list">
+      <div class="cat-row"><h2>Characters</h2><span class="grow"></span>
+        <button type="button" class="btn tonal" onClick=${() => { setVariantOf(""); setChosen("new"); }}><${IconPlus} size=${14} /> character</button></div>
+      ${order.length === 0 ? html`<p class="hint">No characters yet. Fill in the form and add the first.</p>` : html`<div class="panel">
+        ${order.map((c) => html`<button type="button" key=${c.id} class=${"cat-item" + (c.id === chosen ? " on" : "") + (c.variant_of ? " variant" : "")}
+          aria-pressed=${c.id === chosen} onClick=${() => { setVariantOf(""); setChosen(c.id); }}>
+          <span><b>${c.name}</b><span class="hint">${c.variant_of ? "variant · " : ""}${c.role} · ${c.directions === 1 ? "1 direction" : c.directions + " directions"}${c.template_id ? " · " + (data.templates.find((t) => t.id === c.template_id)?.name || "") : ""}</span></span>
+        </button>`)}</div>`}
+    </div>
+    <${CharacterForm} key=${chosen + variantOf + (selected ? selected.updated : "")} data=${data} start=${start} act=${act}
+      onSaved=${(id) => { setVariantOf(""); setChosen(id || data.characters.find((c) => c.id !== chosen)?.id || "new"); }}
+      onVariant=${(id) => { setVariantOf(id); setChosen("new"); }} />
+  </div>`;
+}

@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 3.0.0
+  version: 4.0.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -85,6 +85,8 @@ tags:
     description: Choosing which renders to keep, and checking whether they show the same character.
   - name: Library
     description: Everything kept or built, across every project.
+  - name: Catalog
+    description: What the game needs (characters and their animations, backgrounds by area, assets) and which of it exists, with the hand-off for an artist.
   - name: Frame sets
     description: The build half's input, made from renders, a folder of images or a video.
   - name: Pick
@@ -2455,6 +2457,766 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Ok'
+  /catalog.json:
+    get:
+      tags:
+        - Catalog
+      summary: The whole catalog
+      description: 'Every list the catalog holds, with each link told whether its target still exists. A project that has added nothing answers the seeded lists and `exists: false`, and no file is made until the first write.'
+      operationId: getCatalog
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/coverage.json:
+    get:
+      tags:
+        - Catalog
+      summary: The coverage matrix
+      description: A row per character and a cell per animation type. A cell is the lowest status among its directions; a row's percentage counts direction slots, not cells.
+      operationId: getCatalogCoverage
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coverage-2'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/gaps.json:
+    get:
+      tags:
+        - Catalog
+      summary: What is not approved
+      description: Slots, backgrounds and assets that are not approved, must before nice and missing before planned. `scope` is `project`, `character:<id>`, `area:<id>` or `assets`; a scope the route does not know is a 400.
+      operationId: getGaps
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          description: What to list.
+          schema:
+            type: string
+            default: project
+        - name: priority
+          in: query
+          required: false
+          description: Only this priority.
+          schema:
+            type: string
+            enum:
+              - must
+              - nice
+        - name: status
+          in: query
+          required: false
+          description: Only these statuses (repeat it).
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/Status'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Gaps'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/history.json:
+    get:
+      tags:
+        - Catalog
+      summary: The status changes of one slot, background or asset
+      description: Newest first, at most fifty.
+      operationId: getCatalogHistory
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          description: What kind of thing.
+          schema:
+            type: string
+            enum:
+              - animation
+              - background
+              - asset
+        - name: id
+          in: query
+          required: true
+          description: Its id.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/History'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/export:
+    get:
+      tags:
+        - Catalog
+      summary: The hand-off for an artist
+      description: The work items as a file the browser saves (`hand-off.md` or `hand-off.csv`). `group` orders Markdown by character or by area (`none` is one table); `include=all` adds finished work.
+      operationId: exportCatalog
+      parameters:
+        - name: format
+          in: query
+          required: false
+          description: The file's format.
+          schema:
+            type: string
+            enum:
+              - md
+              - csv
+            default: md
+        - name: group
+          in: query
+          required: false
+          description: How Markdown is grouped.
+          schema:
+            type: string
+            enum:
+              - character
+              - area
+              - none
+            default: character
+        - name: include
+          in: query
+          required: false
+          description: Only what is not approved, or everything.
+          schema:
+            type: string
+            enum:
+              - gaps
+              - all
+            default: gaps
+        - name: scope
+          in: query
+          required: false
+          description: As for the gap list.
+          schema:
+            type: string
+            default: project
+      responses:
+        '200':
+          description: OK.
+          content:
+            text/markdown:
+              schema:
+                type: string
+            text/csv:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/dump:
+    get:
+      tags:
+        - Catalog
+      summary: The catalog as JSON
+      description: Every table, for a backup that can be read and compared.
+      operationId: dumpCatalog
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dump'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/restore:
+    post:
+      tags:
+        - Catalog
+      summary: Replace the catalog with a dump
+      description: 'Refused (409) while the catalog has content, unless `X-Overwrite: 1` is sent. A dump with a wrong row changes nothing.'
+      operationId: restoreCatalog
+      parameters:
+        - $ref: '#/components/parameters/Overwrite'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DumpBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Restored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+  /catalog/anim-types/save:
+    post:
+      tags:
+        - Catalog
+      summary: Save an animation type
+      description: With an `id`, updates it and keeps every field the body leaves out; without one, makes an animation type. A name that is taken, a value outside its list or an id that is not there is refused and nothing changes.
+      operationId: saveAnimationType
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimTypeBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/anim-types/remove:
+    post:
+      tags:
+        - Catalog
+      summary: Remove an animation type
+      description: What belongs to it goes with it where it would mean nothing alone (a character's animations, an area's backgrounds); what only points at it keeps its place without it.
+      operationId: removeAnimationType
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/templates/save:
+    post:
+      tags:
+        - Catalog
+      summary: Save a template
+      description: With an `id`, updates it and keeps every field the body leaves out; without one, makes a template. A name that is taken, a value outside its list or an id that is not there is refused and nothing changes.
+      operationId: saveTemplate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TemplateBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/templates/remove:
+    post:
+      tags:
+        - Catalog
+      summary: Remove a template
+      description: What belongs to it goes with it where it would mean nothing alone (a character's animations, an area's backgrounds); what only points at it keeps its place without it.
+      operationId: removeTemplate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/characters/save:
+    post:
+      tags:
+        - Catalog
+      summary: Save a character
+      description: With an `id`, updates it and keeps every field the body leaves out; without one, makes a character. A name that is taken, a value outside its list or an id that is not there is refused and nothing changes.
+      operationId: saveCharacter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CharacterBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/characters/remove:
+    post:
+      tags:
+        - Catalog
+      summary: Remove a character
+      description: What belongs to it goes with it where it would mean nothing alone (a character's animations, an area's backgrounds); what only points at it keeps its place without it.
+      operationId: removeCharacter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/areas/save:
+    post:
+      tags:
+        - Catalog
+      summary: Save an area
+      description: With an `id`, updates it and keeps every field the body leaves out; without one, makes an area. A name that is taken, a value outside its list or an id that is not there is refused and nothing changes.
+      operationId: saveArea
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AreaBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Area'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/areas/remove:
+    post:
+      tags:
+        - Catalog
+      summary: Remove an area
+      description: What belongs to it goes with it where it would mean nothing alone (a character's animations, an area's backgrounds); what only points at it keeps its place without it.
+      operationId: removeArea
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/layer-presets/save:
+    post:
+      tags:
+        - Catalog
+      summary: Save a layer preset
+      description: With an `id`, updates it and keeps every field the body leaves out; without one, makes a layer preset. A name that is taken, a value outside its list or an id that is not there is refused and nothing changes.
+      operationId: saveLayerPreset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LayerPresetBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/layer-presets/remove:
+    post:
+      tags:
+        - Catalog
+      summary: Remove a layer preset
+      description: What belongs to it goes with it where it would mean nothing alone (a character's animations, an area's backgrounds); what only points at it keeps its place without it.
+      operationId: removeLayerPreset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/backgrounds/save:
+    post:
+      tags:
+        - Catalog
+      summary: Save a background
+      description: With an `id`, updates it and keeps every field the body leaves out; without one, makes a background. A name that is taken, a value outside its list or an id that is not there is refused and nothing changes.
+      operationId: saveBackground
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BackgroundBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/backgrounds/remove:
+    post:
+      tags:
+        - Catalog
+      summary: Remove a background
+      description: What belongs to it goes with it where it would mean nothing alone (a character's animations, an area's backgrounds); what only points at it keeps its place without it.
+      operationId: removeBackground
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/asset-types/save:
+    post:
+      tags:
+        - Catalog
+      summary: Save an asset type
+      description: With an `id`, updates it and keeps every field the body leaves out; without one, makes an asset type. A name that is taken, a value outside its list or an id that is not there is refused and nothing changes.
+      operationId: saveAssetType
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetTypeBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetType'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/asset-types/remove:
+    post:
+      tags:
+        - Catalog
+      summary: Remove an asset type
+      description: What belongs to it goes with it where it would mean nothing alone (a character's animations, an area's backgrounds); what only points at it keeps its place without it.
+      operationId: removeAssetType
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/assets/save:
+    post:
+      tags:
+        - Catalog
+      summary: Save an asset
+      description: With an `id`, updates it and keeps every field the body leaves out; without one, makes an asset. A name that is taken, a value outside its list or an id that is not there is refused and nothing changes.
+      operationId: saveAsset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/assets/remove:
+    post:
+      tags:
+        - Catalog
+      summary: Remove an asset
+      description: What belongs to it goes with it where it would mean nothing alone (a character's animations, an area's backgrounds); what only points at it keeps its place without it.
+      operationId: removeAsset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/anim-types/reorder:
+    post:
+      tags:
+        - Catalog
+      summary: Put the animation types in order
+      description: The body names every animation type once.
+      operationId: reorderAnimationTypes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdsBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReorderedTypes'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/apply-template:
+    post:
+      tags:
+        - Catalog
+      summary: Give a character a template
+      description: Null takes it away; `clear_overrides` forgets the animations the character added or removed.
+      operationId: applyTemplate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyTemplateBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppliedTemplate'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/requirements/set:
+    post:
+      tags:
+        - Catalog
+      summary: Add or remove one required animation
+      description: Against the character's template; `default` goes back to what the template says. Work already done stays in the matrix.
+      operationId: setRequirement
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequirementBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetRequirement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/animations/save:
+    post:
+      tags:
+        - Catalog
+      summary: Set one slot, or a whole cell
+      description: A slot is found by id or by owner, animation type and direction, and made if it is not there. `directions` makes the same change for each. A change of status is kept in the slot's history.
+      operationId: saveCatalogAnimation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimationBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimationsAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/animations/remove:
+    post:
+      tags:
+        - Catalog
+      summary: Put a slot back to missing
+      description: Deletes the row; the slot reads as missing again.
+      operationId: removeCatalogAnimation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /catalog/layer-presets/apply:
+    post:
+      tags:
+        - Catalog
+      summary: Make an area's backgrounds from a preset
+      description: One background per layer, missing; a layer the area already has is left alone.
+      operationId: applyLayerPreset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyPresetBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppliedPreset'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
 components:
   schemas:
     FrameSetSummary:
@@ -6164,6 +6926,158 @@ components:
         - id
         - kind
         - body
+    CatalogStatus:
+      $ref: '#/components/schemas/Status'
+    CatalogPriority:
+      $ref: '#/components/schemas/Priority'
+    CatalogLink:
+      $ref: '#/components/schemas/Link'
+    CatalogLinkInput:
+      $ref: '#/components/schemas/LinkInput'
+    CatalogAnimType:
+      $ref: '#/components/schemas/AnimType'
+    CatalogTemplate:
+      $ref: '#/components/schemas/Template'
+    CatalogCharacter:
+      $ref: '#/components/schemas/Character'
+    CatalogAnimation:
+      $ref: '#/components/schemas/Animation'
+    CatalogArea:
+      $ref: '#/components/schemas/Area'
+    CatalogLayerPresetLayer:
+      $ref: '#/components/schemas/LayerPresetLayer'
+    CatalogBackgroundType:
+      $ref: '#/components/schemas/BackgroundType'
+    CatalogLayerPreset:
+      $ref: '#/components/schemas/LayerPreset'
+    CatalogBackground:
+      $ref: '#/components/schemas/Background'
+    CatalogAssetType:
+      $ref: '#/components/schemas/AssetType'
+    CatalogAsset:
+      $ref: '#/components/schemas/Asset'
+    CatalogSummary:
+      $ref: '#/components/schemas/Summary'
+    Catalog:
+      type: object
+      description: |
+        The whole catalog. A project that has added nothing answers the seeded lists (animation types, asset types, a layer preset) and `exists: false`; the file is made by the first write.
+      properties:
+        anim_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnimType'
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Template'
+        characters:
+          type: array
+          items:
+            $ref: '#/components/schemas/Character'
+        animations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Animation'
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/Area'
+        backgrounds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Background'
+        layer_presets:
+          type: array
+          items:
+            $ref: '#/components/schemas/LayerPreset'
+        asset_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssetType'
+        assets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Asset'
+        exists:
+          type: boolean
+          description: Whether the project has a catalog file yet.
+        summary:
+          $ref: '#/components/schemas/Summary'
+      required:
+        - anim_types
+        - templates
+        - characters
+        - animations
+        - areas
+        - backgrounds
+        - layer_presets
+        - asset_types
+        - assets
+        - exists
+        - summary
+    CatalogSlot:
+      $ref: '#/components/schemas/Slot'
+    CatalogCell:
+      $ref: '#/components/schemas/Cell'
+    CatalogCoverageRow:
+      $ref: '#/components/schemas/CoverageRow'
+    CatalogCoverage:
+      $ref: '#/components/schemas/Coverage-2'
+    CatalogWorkItem:
+      $ref: '#/components/schemas/WorkItem'
+    CatalogGaps:
+      $ref: '#/components/schemas/Gaps'
+    CatalogHistoryEntry:
+      $ref: '#/components/schemas/HistoryEntry'
+    CatalogHistory:
+      $ref: '#/components/schemas/History'
+    CatalogDump:
+      $ref: '#/components/schemas/Dump'
+    CatalogAnimTypeBody:
+      $ref: '#/components/schemas/AnimTypeBody'
+    CatalogTemplateBody:
+      $ref: '#/components/schemas/TemplateBody'
+    CatalogCharacterBody:
+      $ref: '#/components/schemas/CharacterBody'
+    CatalogApplyTemplateBody:
+      $ref: '#/components/schemas/ApplyTemplateBody'
+    CatalogRequirementBody:
+      $ref: '#/components/schemas/RequirementBody'
+    CatalogAnimationBody:
+      $ref: '#/components/schemas/AnimationBody'
+    CatalogAreaBody:
+      $ref: '#/components/schemas/AreaBody'
+    CatalogLayerBody:
+      $ref: '#/components/schemas/LayerBody'
+    CatalogLayerPresetBody:
+      $ref: '#/components/schemas/LayerPresetBody'
+    CatalogApplyPresetBody:
+      $ref: '#/components/schemas/ApplyPresetBody'
+    CatalogBackgroundBody:
+      $ref: '#/components/schemas/BackgroundBody'
+    CatalogAssetTypeBody:
+      $ref: '#/components/schemas/AssetTypeBody'
+    CatalogAssetBody:
+      $ref: '#/components/schemas/AssetBody'
+    CatalogDumpBody:
+      $ref: '#/components/schemas/DumpBody'
+    CatalogSavedId:
+      $ref: '#/components/schemas/SavedId'
+    CatalogRemoved:
+      $ref: '#/components/schemas/Removed'
+    CatalogAnimationsAnswer:
+      $ref: '#/components/schemas/AnimationsAnswer'
+    CatalogReorderedTypes:
+      $ref: '#/components/schemas/ReorderedTypes'
+    CatalogAppliedTemplate:
+      $ref: '#/components/schemas/AppliedTemplate'
+    CatalogSetRequirement:
+      $ref: '#/components/schemas/SetRequirement'
+    CatalogAppliedPreset:
+      $ref: '#/components/schemas/AppliedPreset'
+    CatalogRestored:
+      $ref: '#/components/schemas/Restored'
     ProjectPrompts:
       type: object
       description: The prompts a saved project holds, in the order it saved them.
@@ -6190,6 +7104,1103 @@ components:
         - project
         - count
         - prompts
+    AnimType:
+      type: object
+      description: One animation any character may need, from the master list every character shares.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+            - movement
+            - combat
+            - reaction
+            - interaction
+            - emote
+        loops:
+          type: boolean
+        frames:
+          type:
+            - integer
+            - 'null'
+          description: A suggestion for the form; never enforced.
+        fps:
+          type:
+            - integer
+            - 'null'
+        position:
+          type: integer
+      required:
+        - id
+        - name
+        - category
+        - loops
+        - frames
+        - fps
+        - position
+    Template:
+      type: object
+      description: |
+        A named set of animation types ("Basic Enemy"). It is live: editing it changes what every character using it requires.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        notes:
+          type: string
+        anim_type_ids:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - name
+        - notes
+        - anim_type_ids
+    Link:
+      type: object
+      description: |
+        A pointer at a file the workbench holds, never a copy. `ok` says whether the target still exists when the catalog is read (a library entry whose file is on disk, a frame set of the open project); a pointer whose target has gone stays and reads `ok: false`.
+      properties:
+        kind:
+          type: string
+          enum:
+            - library
+            - frameset
+        ref:
+          type: string
+          description: A library entry's id, or a frame set's name.
+        ok:
+          type: boolean
+      required:
+        - kind
+        - ref
+    Character:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        role:
+          type: string
+          enum:
+            - player
+            - npc
+            - enemy
+            - boss
+            - other
+        directions:
+          type: integer
+          enum:
+            - 1
+            - 2
+            - 4
+            - 8
+          description: |
+            How many facing directions it needs. They are named `left, right` for 2, `up, down, left, right` for 4, those plus `up_left, up_right, down_left, down_right` for 8, and the empty string for 1.
+        template_id:
+          type:
+            - string
+            - 'null'
+        variant_of:
+          type:
+            - string
+            - 'null'
+          description: The character this is a skin or palette swap of. A variant of a variant is refused.
+        portrait:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Link'
+        artist:
+          type: string
+        license:
+          type: string
+        notes:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        extras:
+          type: object
+          description: |
+            Animations it adds to (`add`) or removes from (`remove`) what its template requires, by animation type id.
+          additionalProperties:
+            type: string
+            enum:
+              - add
+              - remove
+        created:
+          type: string
+          format: date-time
+        updated:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - description
+        - role
+        - directions
+        - template_id
+        - variant_of
+        - portrait
+        - artist
+        - license
+        - notes
+        - tags
+        - extras
+        - created
+        - updated
+    Status:
+      type: string
+      description: |
+        Where a piece of work stands, lowest first. A required slot with no row is `missing` without anyone having set it.
+      enum:
+        - missing
+        - planned
+        - in_progress
+        - needs_review
+        - approved
+    Priority:
+      type: string
+      description: Only changes the order of the gap list; never a percentage.
+      enum:
+        - must
+        - nice
+    Animation:
+      type: object
+      description: |
+        One slot: an animation type for one direction of a character or an asset. A row exists once someone sets it; before that the slot reads as missing.
+      properties:
+        id:
+          type: string
+        character_id:
+          type:
+            - string
+            - 'null'
+        asset_id:
+          type:
+            - string
+            - 'null'
+        anim_type_id:
+          type: string
+        direction:
+          type: string
+          description: The empty string for a single-direction character or an asset.
+        status:
+          $ref: '#/components/schemas/Status'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        source:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Link'
+        frames:
+          type:
+            - integer
+            - 'null'
+        fps:
+          type:
+            - integer
+            - 'null'
+        frame_w:
+          type:
+            - integer
+            - 'null'
+        frame_h:
+          type:
+            - integer
+            - 'null'
+        notes:
+          type: string
+        created:
+          type: string
+          format: date-time
+        updated:
+          type: string
+          format: date-time
+      required:
+        - id
+        - character_id
+        - asset_id
+        - anim_type_id
+        - direction
+        - status
+        - priority
+        - source
+        - frames
+        - fps
+        - frame_w
+        - frame_h
+        - notes
+        - created
+        - updated
+    Area:
+      type: object
+      description: A level, a biome or a screen, which backgrounds belong to.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+            - level
+            - biome
+            - screen
+        notes:
+          type: string
+        position:
+          type: integer
+      required:
+        - id
+        - name
+        - kind
+        - notes
+        - position
+    BackgroundType:
+      type: string
+      enum:
+        - parallax
+        - scene
+        - tileset
+        - skybox
+        - overlay
+    Background:
+      type: object
+      properties:
+        id:
+          type: string
+        area_id:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/BackgroundType'
+        depth:
+          type: integer
+          description: Parallax order; lower is further back.
+        w:
+          type:
+            - integer
+            - 'null'
+        h:
+          type:
+            - integer
+            - 'null'
+        tileable:
+          type: boolean
+        variant:
+          type: string
+          description: Time of day or weather (`night`, `rain`); a variant is a row of its own.
+        status:
+          $ref: '#/components/schemas/Status'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        source:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Link'
+        artist:
+          type: string
+        license:
+          type: string
+        notes:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        created:
+          type: string
+          format: date-time
+        updated:
+          type: string
+          format: date-time
+      required:
+        - id
+        - area_id
+        - name
+        - type
+        - depth
+        - w
+        - h
+        - tileable
+        - variant
+        - status
+        - priority
+        - source
+        - artist
+        - license
+        - notes
+        - tags
+        - created
+        - updated
+    LayerPresetLayer:
+      type: object
+      properties:
+        id:
+          type: string
+        preset_id:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/BackgroundType'
+        position:
+          type: integer
+      required:
+        - id
+        - preset_id
+        - name
+        - type
+        - position
+    LayerPreset:
+      type: object
+      description: A named set of layers; applied to an area it makes one background per layer.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        layers:
+          type: array
+          items:
+            $ref: '#/components/schemas/LayerPresetLayer'
+      required:
+        - id
+        - name
+        - layers
+    AssetType:
+      type: object
+      description: One node of the user-editable tree assets are filed under (Sprite > Prop > Furniture).
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        parent_id:
+          type:
+            - string
+            - 'null'
+        default_status:
+          $ref: '#/components/schemas/Status'
+        position:
+          type: integer
+      required:
+        - id
+        - name
+        - parent_id
+        - default_status
+        - position
+    Asset:
+      type: object
+      description: |
+        Anything that is not a character or a background: a prop, item, pickup, projectile, UI element, icon or effect. It may carry animations, which are `Animation` rows with its `asset_id`.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type_id:
+          type:
+            - string
+            - 'null'
+        status:
+          $ref: '#/components/schemas/Status'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        w:
+          type:
+            - integer
+            - 'null'
+        h:
+          type:
+            - integer
+            - 'null'
+        source:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Link'
+        artist:
+          type: string
+        license:
+          type: string
+        notes:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        created:
+          type: string
+          format: date-time
+        updated:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - type_id
+        - status
+        - priority
+        - w
+        - h
+        - source
+        - artist
+        - license
+        - notes
+        - tags
+        - created
+        - updated
+    Summary:
+      type: object
+      properties:
+        characters:
+          type: integer
+        areas:
+          type: integer
+        backgrounds:
+          type: integer
+        assets:
+          type: integer
+        gaps:
+          type: integer
+          description: Slots, backgrounds and assets not yet approved.
+        must:
+          type: integer
+          description: How many of the gaps are must-haves.
+      required:
+        - characters
+        - areas
+        - backgrounds
+        - assets
+        - gaps
+        - must
+    Slot:
+      type: object
+      properties:
+        direction:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status'
+        animation_id:
+          type:
+            - string
+            - 'null'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        extra:
+          type: boolean
+          description: A row for a direction the character no longer has; it still counts as work done.
+      required:
+        - direction
+        - status
+        - animation_id
+        - priority
+    Cell:
+      type: object
+      description: One animation of one character, showing the lowest status among its directions.
+      properties:
+        required:
+          type: boolean
+        extra:
+          type: boolean
+          description: Not required (the template does not list it, or it was removed) but work exists.
+        status:
+          $ref: '#/components/schemas/Status'
+        done:
+          type: integer
+          description: Directions approved.
+        total:
+          type: integer
+          description: Directions the character has.
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+      required:
+        - required
+        - extra
+        - status
+        - done
+        - total
+        - slots
+    CoverageRow:
+      type: object
+      properties:
+        character_id:
+          type: string
+        cells:
+          type: object
+          description: By animation type id; a type the character neither requires nor has is absent.
+          additionalProperties:
+            $ref: '#/components/schemas/Cell'
+        done:
+          type: integer
+          description: Required slots approved (a slot is one animation in one direction).
+        total:
+          type: integer
+        percent:
+          type: integer
+      required:
+        - character_id
+        - cells
+        - done
+        - total
+        - percent
+    Coverage-2:
+      type: object
+      description: |
+        The matrix: a row per character (a variant straight after its original), a column per animation type that some character requires or has rows for.
+      properties:
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Status'
+        anim_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnimType'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/CoverageRow'
+      required:
+        - statuses
+        - anim_types
+        - rows
+    WorkItem:
+      type: object
+      description: One thing that can be finished, as the gap list and the export show it.
+      properties:
+        kind:
+          type: string
+          enum:
+            - slot
+            - background
+            - asset
+            - asset_animation
+        owner_id:
+          type: string
+          description: The character, area or asset it belongs to.
+        owner:
+          type: string
+        detail:
+          type: string
+          description: The character's role, the area's kind, or the asset's type.
+        what:
+          type: string
+        direction:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        notes:
+          type: string
+        animation_id:
+          type:
+            - string
+            - 'null'
+        anim_type_id:
+          type: string
+        background_id:
+          type: string
+        asset_id:
+          type: string
+        order:
+          type: integer
+      required:
+        - kind
+        - owner_id
+        - owner
+        - detail
+        - what
+        - direction
+        - status
+        - priority
+        - notes
+        - order
+    Gaps:
+      type: object
+      description: What is not approved, must before nice and missing before planned.
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkItem'
+        total:
+          type: integer
+        must:
+          type: integer
+      required:
+        - items
+        - total
+        - must
+    HistoryEntry:
+      type: object
+      properties:
+        id:
+          type: string
+        owner_kind:
+          type: string
+        owner_id:
+          type: string
+        label:
+          type: string
+        from_status:
+          $ref: '#/components/schemas/Status'
+        to_status:
+          $ref: '#/components/schemas/Status'
+        at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - owner_kind
+        - owner_id
+        - label
+        - from_status
+        - to_status
+        - at
+    History:
+      type: object
+      properties:
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistoryEntry'
+      required:
+        - history
+    Dump:
+      type: object
+      description: The whole catalog as JSON, table by table; what `POST /catalog/restore` takes back.
+      properties:
+        format:
+          type: string
+          const: asset-workbench-catalog
+        version:
+          type: integer
+        tables:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+      required:
+        - format
+        - version
+        - tables
+    DumpBody:
+      type: object
+      properties:
+        format:
+          type: string
+          const: asset-workbench-catalog
+        version:
+          type: integer
+        tables:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: object
+      required:
+        - format
+        - version
+        - tables
+    Restored:
+      type: object
+      properties:
+        restored:
+          type: boolean
+          const: true
+      required:
+        - restored
+    AnimTypeBody:
+      type: object
+      description: With an `id` an update that keeps every field not sent; without one, a new type.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+            - movement
+            - combat
+            - reaction
+            - interaction
+            - emote
+        loops:
+          type: boolean
+        frames:
+          type: integer
+        fps:
+          type: integer
+    Removed:
+      type: object
+      properties:
+        removed:
+          type: string
+      required:
+        - removed
+    TemplateBody:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        notes:
+          type: string
+        anim_type_ids:
+          type: array
+          items:
+            type: string
+    SavedId:
+      type: object
+      description: The id of what was saved (a new one for a create).
+      properties:
+        id:
+          type: string
+      required:
+        - id
+    LinkInput:
+      type: object
+      description: A pointer to save; `ok` is worked out on every read and is not sent.
+      properties:
+        kind:
+          type: string
+          enum:
+            - library
+            - frameset
+        ref:
+          type: string
+      required:
+        - kind
+        - ref
+    CharacterBody:
+      type: object
+      description: |
+        A new variant (`variant_of` on a new character) starts with its original's template, directions and role unless the body says otherwise.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        role:
+          type: string
+          enum:
+            - player
+            - npc
+            - enemy
+            - boss
+            - other
+        directions:
+          type: integer
+          enum:
+            - 1
+            - 2
+            - 4
+            - 8
+        template_id:
+          type:
+            - string
+            - 'null'
+        variant_of:
+          type:
+            - string
+            - 'null'
+        portrait:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/LinkInput'
+        artist:
+          type: string
+        license:
+          type: string
+        notes:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+    AreaBody:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+            - level
+            - biome
+            - screen
+        notes:
+          type: string
+    LayerBody:
+      type: object
+      properties:
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/BackgroundType'
+      required:
+        - name
+    LayerPresetBody:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        layers:
+          type: array
+          description: Replaces the preset's layers, in this order.
+          items:
+            $ref: '#/components/schemas/LayerBody'
+    BackgroundBody:
+      type: object
+      properties:
+        id:
+          type: string
+        area_id:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/BackgroundType'
+        depth:
+          type: integer
+        w:
+          type: integer
+        h:
+          type: integer
+        tileable:
+          type: boolean
+        variant:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        source:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/LinkInput'
+        artist:
+          type: string
+        license:
+          type: string
+        notes:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+    AssetTypeBody:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        parent_id:
+          type:
+            - string
+            - 'null'
+          description: Null puts it at the top level. A type cannot sit under itself or under one of its own children.
+        default_status:
+          $ref: '#/components/schemas/Status'
+    AssetBody:
+      type: object
+      description: A new asset starts with its type's default status unless `status` is sent.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        type_id:
+          type:
+            - string
+            - 'null'
+        status:
+          $ref: '#/components/schemas/Status'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        w:
+          type: integer
+        h:
+          type: integer
+        source:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/LinkInput'
+        artist:
+          type: string
+        license:
+          type: string
+        notes:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+    ReorderedTypes:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+      required:
+        - ids
+    ApplyTemplateBody:
+      type: object
+      properties:
+        character_id:
+          type: string
+        template_id:
+          type:
+            - string
+            - 'null'
+          description: Null takes the template away.
+        clear_overrides:
+          type: boolean
+          default: false
+          description: Forget the animations this character added or removed.
+      required:
+        - character_id
+    AppliedTemplate:
+      type: object
+      properties:
+        character_id:
+          type: string
+        template_id:
+          type:
+            - string
+            - 'null'
+      required:
+        - character_id
+        - template_id
+    RequirementBody:
+      type: object
+      properties:
+        character_id:
+          type: string
+        anim_type_id:
+          type: string
+        mode:
+          type: string
+          description: |
+            `add` or `remove` an animation against the template, or `default` to go back to what the template says.
+          enum:
+            - add
+            - remove
+            - default
+      required:
+        - character_id
+        - anim_type_id
+        - mode
+    SetRequirement:
+      type: object
+      properties:
+        character_id:
+          type: string
+        anim_type_id:
+          type: string
+        mode:
+          type: string
+          enum:
+            - add
+            - remove
+            - default
+      required:
+        - character_id
+        - anim_type_id
+        - mode
+    AnimationBody:
+      type: object
+      description: |
+        Found by `id`, or by its owner (`character_id` or `asset_id`), `anim_type_id` and `direction`, and made if it is not there. `directions` makes the same change for several directions at once.
+      properties:
+        id:
+          type: string
+        character_id:
+          type: string
+        asset_id:
+          type: string
+        anim_type_id:
+          type: string
+        direction:
+          type: string
+        directions:
+          type: array
+          items:
+            type: string
+        status:
+          $ref: '#/components/schemas/Status'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        source:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/LinkInput'
+        frames:
+          type: integer
+        fps:
+          type: integer
+        frame_w:
+          type: integer
+        frame_h:
+          type: integer
+        notes:
+          type: string
+    AnimationsAnswer:
+      type: object
+      properties:
+        animations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Animation'
+      required:
+        - animations
+    ApplyPresetBody:
+      type: object
+      properties:
+        area_id:
+          type: string
+        preset_id:
+          type: string
+      required:
+        - area_id
+        - preset_id
+    AppliedPreset:
+      type: object
+      description: The backgrounds made; a layer the area already has is left alone.
+      properties:
+        backgrounds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Background'
+      required:
+        - backgrounds
   parameters:
     ProgressId:
       name: X-Progress-Id
