@@ -120,6 +120,97 @@ def background_mask(
     return np.where(near, faded, 1.0).astype(np.float32)
 
 
+def _grow(mask: np.ndarray) -> np.ndarray:
+    """``mask`` with every 4-neighbour of a ``True`` pixel switched on too."""
+    out = mask.copy()
+    out[1:] |= mask[:-1]
+    out[:-1] |= mask[1:]
+    out[:, 1:] |= mask[:, :-1]
+    out[:, :-1] |= mask[:, 1:]
+    return out
+
+
+# Below this per-channel gap the sprite colour is too close to the key to tell
+# a blend from the real thing, so a white eye next to a white sheet is left be.
+MIN_CONTRAST = 24
+
+
+def defringe(
+    rgb: np.ndarray,
+    was: np.ndarray,
+    now: np.ndarray,
+    color: tuple[int, int, int],
+    width: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Clear the rim of background colour left on pixels the key kept.
+
+    A pixel on the sprite's outline is a blend, ``a*fg + (1-a)*key``, that was
+    too far from the key to be erased and so survives fully opaque and tinted.
+    For the ``width`` rows of kept pixels next to the removed region, the true
+    sprite colour ``fg`` is borrowed from the pixels just inside them, and the
+    blend is solved for ``a``. The pixel gets that coverage and ``fg`` back.
+
+    ``was`` and ``now`` are the alpha before and after the key (0..255);
+    returns the new ``rgb`` and alpha.
+    """
+    out_rgb = rgb.copy()
+    out_alpha = now.copy()
+    if width <= 0:
+        return out_rgb, out_alpha
+
+    kept = now > 0
+    # layers[i] is the kept pixels i+1 steps from the removed region.
+    layers: list[np.ndarray] = []
+    reached = ~kept
+    for _ in range(width):
+        layer = _grow(reached) & kept & ~reached
+        if not layer.any():
+            break
+        layers.append(layer)
+        reached = reached | layer
+    if not layers:
+        return out_rgb, out_alpha
+
+    colour = rgb.astype(np.float32)
+    key = np.asarray(color, dtype=np.float32)
+    clean = kept.copy()
+    for layer in layers:
+        clean &= ~layer
+
+    # Innermost layer first, so each one borrows from pixels already corrected.
+    for layer in reversed(layers):
+        total = np.zeros_like(colour)
+        count = np.zeros(kept.shape, dtype=np.float32)
+        for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            shifted = np.roll(clean, (dy, dx), axis=(0, 1))
+            if dy == 1:
+                shifted[0] = False
+            elif dy == -1:
+                shifted[-1] = False
+            if dx == 1:
+                shifted[:, 0] = False
+            elif dx == -1:
+                shifted[:, -1] = False
+            total += np.roll(colour, (dy, dx), axis=(0, 1)) * shifted[..., None]
+            count += shifted
+
+        usable = layer & (count > 0)
+        fg = total / np.where(count == 0, 1.0, count)[..., None]
+        gap = fg - key
+        span = (gap * gap).sum(axis=2)
+        usable &= np.abs(gap).max(axis=2) >= MIN_CONTRAST
+
+        coverage = ((colour - key) * gap).sum(axis=2) / np.where(span == 0, 1.0, span)
+        coverage = np.clip(coverage, 0.0, 1.0)
+
+        out_alpha = np.where(usable, np.minimum(out_alpha, was * coverage), out_alpha)
+        colour = np.where(usable[..., None], fg, colour)
+        clean |= layer
+
+    np.copyto(out_rgb, np.clip(colour, 0, 255).astype(np.uint8), where=(out_alpha > 0)[..., None])
+    return out_rgb, out_alpha
+
+
 def unmix(
     rgb: np.ndarray,
     alpha: np.ndarray,

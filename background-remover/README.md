@@ -114,6 +114,14 @@ subject and whatever was behind it, so keying a strong background leaves a
 fringe in its colour — the green rim of a bad chroma key. Undoing the blend
 recovers the subject's own colour. It only touches the pixels that were faded.
 
+`--defringe N` (default 2) handles the other half of the rim: pixels the key
+*kept*. A white sheet leaves a ring of opaque, pale grey-ish outline pixels that
+sit just beyond `--tolerance`. For the `N` rows of kept pixels along the cut, the
+subject's own colour is borrowed from the pixels just inside them, the blend
+`a*subject + (1-a)*white` is solved for `a`, and the pixel gets that coverage
+and that colour back. A colour too close to the key to tell blend from subject
+(a white eye) is left alone. `--defringe 0` turns it off.
+
 Distance is measured per channel: `--tolerance 8` means no channel is more than
 8 away from the key colour, not a diagonal through colour space.
 
@@ -140,6 +148,7 @@ uv run remove-background frames/run --recursive -o clean/
 | `-t, --tolerance` | `12`                 | how far a channel may stray and still be erased |
 | `-s, --soft`      | `0`                  | fade, rather than erase, over this much further |
 | `--despill`       | off                  | take the key colour out of faded edge pixels    |
+| `--defringe`      | `2`                  | rows of kept edge pixels to clear of key tint   |
 | `--everywhere`    | off                  | ignore reachability; take every matching pixel  |
 | `--border`        | `1`                  | how deep to sample the background from          |
 | `--recursive`     | off                  | include subfolders                              |
