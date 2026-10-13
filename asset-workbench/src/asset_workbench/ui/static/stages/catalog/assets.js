@@ -8,7 +8,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { SelectBox, TextField } from "../../ui/components.js";
 import { IconPlus } from "../../ui/icons.js";
-import { STATUS_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
+import { Avatar, STATUS_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
 import { typePath } from "./item_drawer.js";
 import * as api from "../../lib/api.js";
 
@@ -32,7 +32,7 @@ function TypeForm({ data, item, parentId, act, onDone }) {
   const remove = () =>
     act(api.catalog.assetTypes.remove(item.id), `removed ${item.name} and the types under it; its assets keep their place without a type`).then((ok) => ok && onDone());
   return html`<div class="cat-inline panel">
-    <${TextField} label="type" value=${d.name} placeholder="Furniture" onInput=${(e) => setD({ ...d, name: e.currentTarget.value })} />
+    <${TextField} label="type" value=${d.name} placeholder="Lanterns" onInput=${(e) => setD({ ...d, name: e.currentTarget.value })} />
     <div class="knob cat-field"><span class="knob-label">sits under</span>
       <${SelectBox} label="sits under" value=${d.parent_id} placeholder="top level"
         options=${[{ value: "", label: "top level" }, ...data.asset_types.filter((t) => !blocked.has(t.id)).map((t) => ({ value: t.id, label: typePath(data.asset_types, t.id) }))]}
@@ -82,26 +82,26 @@ export function AssetsTab({ data, act, open }) {
       <p class="hint">Pick a type to list only what is filed under it. New assets start with their type's status.</p>
     </div>
     <div class="cat-main">
-      <div class="cat-head"><h2>Assets</h2>
+      <div class="cat-toolbar"><h2>Assets</h2>
         <span class="hint">${chosen ? typePath(data.asset_types, chosen) : "everything that is not a character or a background"}</span><span class="grow"></span>
         <input type="search" class="plib-search" aria-label="search assets" placeholder="search" value=${query} onInput=${(e) => setQuery(e.currentTarget.value)} />
         <button type="button" class="btn filled" onClick=${() => open({ kind: "asset", id: null, typeId: chosen })}><${IconPlus} size=${14} /> asset</button></div>
       ${data.assets.length === 0
-        ? html`<div class="cat-empty"><h2>No assets yet</h2><p class="hint">Props, items, pickups, projectiles, UI, icons and effects the game needs. Add the first one.</p></div>`
+        ? html`<div class="cat-empty"><div class="cat-glyph">+</div><h2>No assets yet</h2><p class="hint">Props, items, pickups, projectiles, UI, icons and effects the game needs. Add the first one.</p></div>`
         : shown.length === 0 ? html`<p class="hint">Nothing here matches.</p>`
-        : html`<div class="cat-matrix-wrap"><table class="cat-table">
-            <thead><tr><th>asset</th><th>type</th><th>size</th><th>animation</th><th>status</th><th>priority</th></tr></thead>
-            <tbody>${shown.map((a) => {
+        : html`<div class="cat-list-box">
+            <div class="cat-at head"><span>asset</span><span>type</span><span>size</span><span>animation</span><span>status</span><span>priority</span></div>
+            ${shown.map((a) => {
               const moving = data.animations.filter((n) => n.asset_id === a.id);
-              return html`<tr key=${a.id} class="cat-click" tabindex="0" onClick=${() => open({ kind: "asset", id: a.id })}
-                onKeyDown=${(e) => { if (e.key === "Enter") open({ kind: "asset", id: a.id }); }}>
-                <td><b>${a.name}</b>${a.tags.length > 0 && html` <span class="hint">${a.tags.join(", ")}</span>`}</td>
-                <td class="hint">${typePath(data.asset_types, a.type_id) || "-"}</td>
-                <td class="mono">${a.w && a.h ? `${a.w}×${a.h}` : "-"}</td>
-                <td class="hint">${moving.length ? `${moving.filter((n) => n.status === "approved").length} / ${moving.length} approved` : "-"}</td>
-                <td><${StatusTag} status=${a.status} /></td><td><span class=${"pri " + a.priority}>${a.priority}</span></td>
-              </tr>`;
-            })}</tbody></table></div>`}
+              return html`<button type="button" key=${a.id} class="cat-at" onClick=${() => open({ kind: "asset", id: a.id })}>
+                <span class="who"><${Avatar} name=${a.name} size="s" /><span><b>${a.name}</b>${a.tags.length > 0 && html` <span class="hint">${a.tags.join(", ")}</span>`}</span></span>
+                <span class="hint">${typePath(data.asset_types, a.type_id) || "-"}</span>
+                <span class="mono hint">${a.w && a.h ? `${a.w}×${a.h}` : "-"}</span>
+                <span class="hint">${moving.length ? `${moving.filter((n) => n.status === "approved").length} / ${moving.length} approved` : "-"}</span>
+                <${StatusTag} status=${a.status} /><span><span class=${"pri " + a.priority}>${a.priority}</span></span>
+              </button>`;
+            })}
+          </div>`}
     </div>
   </div>`;
 }

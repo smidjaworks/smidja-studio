@@ -548,8 +548,7 @@ marker in the home stops it happening twice.
 
 Making and building answer "how do I get this asset"; the **catalog** answers "what does the game
 need, and which of it do I have". It is the other view of an open project: **Workflow | Catalog**,
-a switch at the right end of the project tabs. Workflow is the steps above; Catalog replaces them with
-six tabs. What it holds is the project's own (`.asset-workbench/catalog.sqlite3`), and it is made by the
+a switch at the left of the project's steps row. Workflow is the steps above; in Catalog the same row shows the catalog's tabs in place of the steps, so there is never a second row of tabs. It has six tabs. What it holds is the project's own (`.asset-workbench/catalog.sqlite3`), and it is made by the
 first change, so a project that never uses it leaves no file.
 
 - **Coverage** — characters down the side, animations across the top. A cell is the lowest status
@@ -562,7 +561,7 @@ first change, so a project that never uses it leaves no file.
   licence, tags, notes. A character requires its **template**'s animations, plus the ones added to it
   and minus the ones removed; a template is live, so editing it in Setup changes every character that
   uses it. A removed requirement keeps any work already done: the row stays in the matrix, marked
-  *extra*. **Make a variant** (Goblin - Red) starts with its original's template, directions and role.
+  *extra*. **Make a variant** (Fox Girl - Ember) starts with its original's template, directions and role.
 - **Backgrounds** — areas (a level, a biome, a screen) down the side, layers across the top. A layer
   preset applied to an area makes one background to draw per layer; a background has a type
   (parallax, scene, tileset, skybox, overlay), depth, size, whether it tiles and a variant (night, rain).

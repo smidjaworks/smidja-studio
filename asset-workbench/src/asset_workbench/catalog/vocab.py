@@ -17,11 +17,12 @@ AREA_KINDS = ("level", "biome", "screen")
 LINK_KINDS = ("library", "frameset")
 DIRECTION_COUNTS = (1, 2, 4, 8)
 
-# The names a direction count means everywhere; 1 direction is the empty string.
+# The names a direction count means everywhere; 1 direction is the empty string. They are in compass
+# order, clockwise from up, which is the order a person reads them in.
 DIRECTIONS = {
     1: [""],
     2: ["left", "right"],
-    4: ["up", "down", "left", "right"],
+    4: ["up", "right", "down", "left"],
     8: [
         "up",
         "up_right",
@@ -34,6 +35,8 @@ DIRECTIONS = {
     ],
 }
 ALL_DIRECTIONS = {name for names in DIRECTIONS.values() for name in names}
+# One order for every list that shows directions, whatever the character's count.
+COMPASS = ["", "up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"]
 
 # (name, category, loops, frames, fps): the master list a new catalog starts with.
 DEFAULT_ANIM_TYPES = (
@@ -73,6 +76,10 @@ DEFAULT_LAYER_PRESETS = {
 
 def status_rank(status: str) -> int:
     return STATUSES.index(status) if status in STATUSES else 0
+
+
+def compass_rank(direction: str) -> int:
+    return COMPASS.index(direction) if direction in COMPASS else len(COMPASS)
 
 
 def directions_of(count: int) -> list[str]:

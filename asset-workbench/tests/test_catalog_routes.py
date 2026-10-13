@@ -17,7 +17,7 @@ def enemy(wb, directions=2):
     _, template = post_json(wb.base, "/catalog/templates/save", {"name": "Basic Enemy", "anim_type_ids": [t["idle"], t["attack"]]})
     _, character = post_json(
         wb.base, "/catalog/characters/save",
-        {"name": "Goblin", "role": "enemy", "directions": directions, "template_id": template["id"], "tags": ["forest"]},
+        {"name": "Moss Imp", "role": "enemy", "directions": directions, "template_id": template["id"], "tags": ["forest"]},
     )
     return template["id"], character["id"], t
 
@@ -31,7 +31,7 @@ def test_a_project_that_added_nothing_answers_the_seeded_lists_and_makes_no_file
 
 
 def test_the_first_save_makes_the_file_in_the_projects_own_folder(workbench):
-    status, area = post_json(workbench.base, "/catalog/areas/save", {"name": "Forest", "kind": "biome"})
+    status, area = post_json(workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"})
 
     assert status == 200 and len(area["id"]) == 8
     assert (workbench.project / ".asset-workbench" / "catalog.sqlite3").is_file()
@@ -78,7 +78,7 @@ def test_an_update_keeps_the_fields_it_does_not_send(workbench):
     post_json(workbench.base, "/catalog/characters/save", {"id": character, "notes": "carries a club"})
 
     saved = next(c for c in get_json(workbench.base, "/catalog.json")["characters"] if c["id"] == character)
-    assert (saved["name"], saved["role"], saved["tags"], saved["notes"]) == ("Goblin", "enemy", ["forest"], "carries a club")
+    assert (saved["name"], saved["role"], saved["tags"], saved["notes"]) == ("Moss Imp", "enemy", ["forest"], "carries a club")
 
 
 def test_a_template_can_be_applied_to_a_character_and_its_overrides_cleared(workbench):
@@ -118,7 +118,7 @@ def test_the_export_is_a_download_in_the_format_asked_for(workbench):
     body, kind = get_bytes(workbench.base, "/catalog/export?format=md&group=character")
     csv_body, csv_kind = get_bytes(workbench.base, "/catalog/export?format=csv&group=none&include=all")
 
-    assert kind.startswith("text/markdown") and b"## Goblin (enemy)" in body
+    assert kind.startswith("text/markdown") and b"## Moss Imp (enemy)" in body
     assert csv_kind.startswith("text/csv") and csv_body.startswith(b"kind,owner,detail,asset,direction,status,priority,notes")
     with urllib.request.urlopen(workbench.base + "/catalog/export?format=md") as response:
         assert response.headers["Content-Disposition"] == 'attachment; filename="hand-off.md"'
@@ -148,7 +148,7 @@ def test_a_body_with_a_missing_field_is_a_400_in_the_one_shape(workbench):
 
 
 def test_a_backgrounds_area_cannot_be_removed_from_under_it_but_goes_with_it(workbench):
-    _, area = post_json(workbench.base, "/catalog/areas/save", {"name": "Forest"})
+    _, area = post_json(workbench.base, "/catalog/areas/save", {"name": "Whispering Woods"})
     preset = get_json(workbench.base, "/catalog.json")["layer_presets"][0]
 
     status, applied = post_json(workbench.base, "/catalog/layer-presets/apply", {"area_id": area["id"], "preset_id": preset["id"]})
@@ -174,12 +174,12 @@ def test_assets_and_their_types_round_trip(workbench):
     _, made = post_json(workbench.base, "/catalog/asset-types/save", {"name": "Furniture", "parent_id": kinds["Prop"]})
     _, asset = post_json(
         workbench.base, "/catalog/assets/save",
-        {"name": "Chest", "type_id": made["id"], "w": 32, "h": 32, "tags": ["Loot"]},
+        {"name": "Lantern", "type_id": made["id"], "w": 32, "h": 32, "tags": ["Loot"]},
     )
 
     saved = next(a for a in get_json(workbench.base, "/catalog.json")["assets"] if a["id"] == asset["id"])
 
-    assert (saved["name"], saved["w"], saved["tags"], saved["status"]) == ("Chest", 32, ["loot"], "missing")
+    assert (saved["name"], saved["w"], saved["tags"], saved["status"]) == ("Lantern", 32, ["loot"], "missing")
     post_json(workbench.base, "/catalog/assets/remove", {"id": asset["id"]})
     assert get_json(workbench.base, "/catalog.json")["assets"] == []
 

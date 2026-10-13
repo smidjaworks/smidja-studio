@@ -1,12 +1,13 @@
 "use strict";
 
-// The matrix: characters down the side, animations across the top. A cell is the lowest status
-// among that animation's directions, with a square per direction under it; a row ends in how
-// much of what it requires is approved. A click opens the cell's editor.
+// The matrix: characters down the side, animations across the top. Every row is the same height and
+// every cell the same size, with its direction squares always drawn, so a one-direction boss and an
+// eight-direction player line up. A cell is the lowest status among that animation's directions; a row
+// ends in a ring and how much of what it requires is approved. A click opens the cell's editor.
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { DirectionDots, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
+import { Avatar, DirectionSquares, Ring, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
 import { IconPlus } from "../../ui/icons.js";
 import { ExportCatalog } from "./gaps.js";
 
@@ -28,22 +29,22 @@ export function CoverageTab({ data, matrix, open, onGo }) {
   });
 
   if (data.characters.length === 0) {
-    return html`<div class="cat-empty">
+    return html`<div class="cat-page"><div class="cat-empty">
+      <div class="cat-glyph"><${IconPlus} size=${20} /></div>
       <h2>No characters yet</h2>
-      <p class="hint">Add the characters the game needs and what each should have. The matrix shows which
-        animations exist and which an artist still owes you.</p>
-      <button type="button" class="btn filled" onClick=${() => onGo("characters")}><${IconPlus} size=${14} /> add a character</button>
-    </div>`;
+      <p class="hint">Add the characters the game needs, say what each should have, and see which animations an
+        artist still owes you.</p>
+      <button type="button" class="btn filled" onClick=${() => onGo("characters")}>add a character</button>
+    </div></div>`;
   }
 
+  const grid = `grid-template-columns: 250px repeat(${columns.length}, minmax(0, 1fr)) 150px; min-width: ${250 + columns.length * 112 + 190}px`;
+
   return html`<div class="cat-page">
-    <div class="cat-head">
+    <div class="cat-toolbar">
       <h2>Coverage</h2>
       <span class="hint">which animations each character has, and which it lacks</span>
       <span class="grow"></span>
-      <div class="cat-legend" aria-label="status key">${STATUSES.map((s) => html`<${StatusTag} key=${s.id} status=${s.id} />`)}</div>
-    </div>
-    <div class="cat-filters">
       <div class="fseg" role="group" aria-label="role">
         ${ROLES.map((name) => html`<button type="button" key=${name} class=${role === name ? "on" : ""}
           aria-pressed=${role === name} onClick=${() => setRole(name)}>${name}</button>`)}
@@ -52,48 +53,47 @@ export function CoverageTab({ data, matrix, open, onGo }) {
         onClick=${() => setMustOnly(!mustOnly)}>must only</button>
       <button type="button" class=${"fchip" + (hideDone ? " on" : "")} aria-pressed=${hideDone}
         onClick=${() => setHideDone(!hideDone)}>hide complete</button>
-      <span class="grow"></span>
-      <button type="button" class="btn tonal" onClick=${() => onGo("characters")}><${IconPlus} size=${14} /> character</button>
       <button type="button" class="btn filled" onClick=${() => setExporting(true)}>export hand-off</button>
     </div>
     ${columns.length === 0
       ? html`<p class="hint">No character has a template or any animation yet. Give one a template in Characters.</p>`
-      : html`<div class="cat-matrix-wrap"><table class="cat-matrix">
-          <thead><tr>
-            <th class="cat-rowhead">character</th>
-            ${columns.map((a) => html`<th key=${a.id} title=${a.category}>${a.name}</th>`)}
-            <th class="cat-done">done</th>
-          </tr></thead>
-          <tbody>
-            ${rows.map((row) => {
-              const character = characters.get(row.character_id);
-              return html`<tr key=${row.character_id} class=${character.variant_of ? "variant" : ""}>
-                <th class="cat-rowhead" scope="row">
-                  <b>${character.name}</b>
-                  <span class="hint">${character.variant_of ? "variant · " : ""}${character.role} · ${character.directions === 1 ? "1 direction" : character.directions + " directions"}</span>
-                </th>
-                ${columns.map((a) => {
-                  const cell = row.cells[a.id];
-                  if (!cell) return html`<td key=${a.id}><${StatusTag} none=${true} /></td>`;
-                  return html`<td key=${a.id}>
-                    <button type="button" class="cat-cell" title=${`${character.name} · ${a.name}${cell.extra ? " (not required)" : ""}`}
-                      aria-label=${`${character.name} ${a.name}: ${statusMeta(cell.status).label}, ${cell.done} of ${cell.total} approved`}
-                      onClick=${() => open({ kind: "cell", ownerId: character.id, typeId: a.id })}>
-                      <${StatusTag} status=${cell.status} full=${true} />
-                      ${cell.slots.length > 1 && html`<${DirectionDots} slots=${cell.slots} />`}
-                      ${cell.extra && html`<span class="hint">extra</span>`}
-                    </button>
-                  </td>`;
-                })}
-                <td class="cat-done"><span class="cat-pct"><span class="bar"><i style=${`width:${row.percent}%`}></i></span>
-                  <span class="mono">${row.done} / ${row.total}</span></span></td>
-              </tr>`;
-            })}
-          </tbody>
-        </table></div>
+      : html`<div class="cat-mx-wrap"><div class="cat-mx" role="table" aria-label="coverage">
+          <div class="cat-r head" role="row" style=${grid}>
+            <span role="columnheader">character</span>
+            ${columns.map((a) => html`<span key=${a.id} role="columnheader" title=${a.category}>${a.name}</span>`)}
+            <span role="columnheader">done</span>
+          </div>
+          ${rows.map((row) => {
+            const character = characters.get(row.character_id);
+            return html`<div class=${"cat-r" + (character.variant_of ? " variant" : "")} role="row" key=${row.character_id} style=${grid}>
+              <div class="cat-who" role="rowheader">
+                <${Avatar} name=${character.name} />
+                <div><b>${character.name}</b>
+                  <small>${character.variant_of ? "variant" : character.role} · ${character.directions === 1 ? "1 direction" : character.directions + " directions"}</small></div>
+              </div>
+              ${columns.map((a) => {
+                const cell = row.cells[a.id];
+                if (!cell) return html`<div key=${a.id} class="cat-na" role="cell">-</div>`;
+                const must = cell.slots.some((s) => s.priority === "must" && s.status === "missing");
+                return html`<div key=${a.id} role="cell"><button type="button"
+                  class=${"cat-cell " + statusMeta(cell.status).cls + (must && cell.status === "missing" ? " must" : "") + (cell.extra ? " extra" : "")}
+                  title=${`${character.name} · ${a.name}${cell.extra ? " (not required)" : ""}`}
+                  aria-label=${`${character.name} ${a.name}: ${statusMeta(cell.status).label}, ${cell.done} of ${cell.total} approved${cell.extra ? ", not required" : ""}`}
+                  onClick=${() => open({ kind: "cell", ownerId: character.id, typeId: a.id })}>
+                  <${StatusTag} status=${cell.status} />
+                  <span class="cat-cell-foot"><${DirectionSquares} slots=${cell.slots} />${cell.extra && html`<span class="hint">extra</span>`}</span>
+                </button></div>`;
+              })}
+              <div class="cat-pct" role="cell"><${Ring} percent=${row.percent} /><span class="mono">${row.done} / ${row.total}</span></div>
+            </div>`;
+          })}
+        </div></div>
         ${rows.length === 0 && html`<p class="hint">No character matches these filters.</p>`}
-        <p class="hint cat-note">A cell is the lowest status among its directions, so one direction still missing keeps it
-          missing. A row counts direction slots, not cells: a half-drawn walk cycle reads as half done.</p>`}
+        <div class="cat-legend">
+          ${STATUSES.map((s) => html`<${StatusTag} key=${s.id} status=${s.id} />`)}
+          <span class="grow"></span>
+          <span class="hint">a cell shows the lowest status among its directions; a square is one direction</span>
+        </div>`}
     ${exporting && html`<${ExportCatalog} data=${data} onClose=${() => setExporting(false)} />`}
   </div>`;
 }

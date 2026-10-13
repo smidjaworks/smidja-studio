@@ -272,25 +272,26 @@ and adds only what a coverage view needs.
 
 | class | what |
 | --- | --- |
-| `.view-switch` | the `Workflow \| Catalog` `.fseg` at the right end of `.tabs-bar`, centred on the row |
-| `.cat-view`, `.cat-bar`, `.cat-tabs`, `.cat-body` | the catalog's own tab row (underline in `--accent-brand`, a count in `.n`) and the scrolling body under it |
-| `.cat-page`, `.cat-head`, `.cat-filters`, `.cat-empty` | a tab's page: heading row, filter row, and the empty state with one button |
-| `.st` (`.missing` `.planned` `.wip` `.review` `.done` `.none`, `.full`) | a status as a word with a mark in front; colour comes from the accent tokens and is never the only signal |
-| `.dir` | one square per direction, coloured like `.st`, under a cell's status |
-| `.bar` | the completion bar beside `done / total` |
-| `.cat-matrix-wrap`, `.cat-matrix`, `.cat-rowhead`, `.cat-cell`, `.cat-done`, `.cat-pct` | the matrix: a row per character or area, a cell button per animation or layer |
-| `.cat-table`, `.cat-click`, `.pri` | plain lists (gaps, backgrounds, assets); a clickable row opens its editor, `.pri.must` is brand-coloured |
+| `.view-switch`, `.step-lead-sep` | the `Workflow \| Catalog` `.fseg` that leads the steps row, and the hairline after it |
+| `.cat-nav`, `.cat-tabs`, `.cat-todo` | the steps row in the catalog: its tabs (underline in `--accent-brand`, a count in `.n`) and the "to do" chip at the right |
+| `.cat-view`, `.cat-body`, `.cat-page`, `.cat-toolbar`, `.cat-empty`, `.cat-glyph` | a tab's page: one toolbar line (every item 34px), the empty state with one button |
+| `.st` (`.missing` `.planned` `.wip` `.review` `.done` `.none`) | a status as a word with a mark in front, no filled box; planned is a hollow mark, in progress a half one |
+| `.sq` | one square per direction, coloured like `.st`; a single-direction cell still draws one, so cells are one height |
+| `.av` (`.s` `.l`, `.av-1`..`.av-5`) | the round mark of a character, area or asset, initials on one of six `--id-*` identity colours |
+| `.ring` | how much of a row is approved, a conic ring from `--p` |
+| `.cat-mx-wrap`, `.cat-mx`, `.cat-r`, `.cat-who`, `.cat-cell`, `.cat-na`, `.cat-pct`, `.cat-legend` | the matrix: a grid, rows 68px, cells 48px with a coloured left edge |
+| `.cat-list-box`, `.cat-gh`, `.cat-gi`, `.cat-bg`, `.cat-at`, `.pri` | lists on fixed column grids: a group header with a ring and a fold, the gap lines, backgrounds, assets |
 | `.cat-drawer` (`-head`, `-body`, `-foot`) | the editor that opens over the right of the catalog; Escape closes it |
-| `.cat-field`, `.cat-grid2`, `.cat-grid3`, `.cat-notes` | form layout inside a drawer or a character's form |
-| `.cat-dirs`, `.cat-dir` | the direction picker in a cell's drawer, a toggle that carries that direction's status |
+| `.cat-compass`, `.cat-dir`, `.cat-quick`, `.dot` | the direction picker: a compass around the character for 8, a plus for 4, a pair for 2, each square carrying its status dot |
+| `.cat-field`, `.cat-grid2`, `.cat-grid3`, `.cat-notes`, `.fseg.wide` | form layout: labels above, 36px controls, two or three columns |
 | `.cat-link`, `.cat-linkname`, `.cat-linklist`, `.cat-linkrow` | the linked-file field and its dialog (library entries and frame sets) |
 | `.cat-split`, `.cat-list`, `.cat-main`, `.cat-item`, `.cat-form` | a list beside a form or a table (characters, assets) |
 | `.cat-section`, `.cat-inline`, `.cat-rows`, `.cat-line`, `.cat-chips`, `.cat-confirm` | Setup's lists and inline forms, requirement chips, and the confirm bar before a destructive restore |
 | `.cat-tree`, `.cat-node`, `.cat-nodebtn` | the asset-type tree |
 | `.cat-preview` | the monospace preview in the export dialog |
 
-New token: `--accent-warn-bg` (dark `#3a311b`, light `#fbf0d6`), the companion the review status
-needed. The other four statuses use `--accent-danger`, `--text-secondary`, `--accent-info` and
+New tokens: `--accent-warn-bg` (dark `#3a311b`, light `#fbf0d6`), the companion the review status needed,
+and `--id-0`..`--id-5`, the six identity colours of the round marks. The other four statuses use `--accent-danger`, `--text-secondary`, `--accent-info` and
 `--accent-ok` with their existing backgrounds.
 
 ## States

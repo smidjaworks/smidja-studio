@@ -1,16 +1,18 @@
 "use strict";
 
 // What is still to do, the ones that block you first: every slot, background and asset that is not
-// approved, must before nice, missing before planned. Slots of one animation that share a status
-// fold into one line ("left, right"). The same list is what the hand-off for an artist is made from.
+// approved, grouped by who it is for. A group's header says how much is left and carries a ring; its
+// lines keep the same columns in every group, with directions in compass order. Slots of one animation
+// that share a status fold into one line ("left, right", or "all 8"). The same list is what the hand-off
+// for an artist is made from.
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { useBanner } from "../../ui/banner.js";
 import { SelectBox } from "../../ui/components.js";
-import { IconX } from "../../ui/icons.js";
+import { IconChevronDown, IconX } from "../../ui/icons.js";
 import { saveBlob } from "../../lib/download.js";
-import { PRIORITIES, STATUSES, StatusTag, directionLabel } from "../../shared/catalog_status.js";
+import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 
 // The scopes the list and the export both offer: the whole project, one character, one area, the assets.
@@ -23,7 +25,8 @@ export function scopeOptions(data) {
   ];
 }
 
-// Items of one owner and animation that share a status, priority and note become one line.
+// Items of one owner and animation that share a status, priority and note become one line. The server
+// sends them in compass order, and this keeps it.
 export function fold(items, directionsOf) {
   const lines = new Map();
   for (const item of items) {
@@ -41,13 +44,34 @@ export function fold(items, directionsOf) {
   });
 }
 
-export function GapsTab({ data, open }) {
+// Lines of one owner together, in the order the server listed the owners.
+function grouped(lines) {
+  const groups = new Map();
+  for (const line of lines) {
+    const key = line.kind === "background" ? "area:" + line.owner_id : line.kind.startsWith("asset") ? "assets" : "character:" + line.owner_id;
+    if (!groups.has(key)) {
+      groups.set(key, { key, owner_id: line.owner_id, name: line.kind.startsWith("asset") ? "Assets" : line.owner, detail: line.kind.startsWith("asset") ? "" : line.detail, kind: line.kind, lines: [] });
+    }
+    groups.get(key).lines.push(line);
+  }
+  return [...groups.values()];
+}
+
+// How much of an owner is approved, for the ring on its header.
+function percentOf(group, data, matrix) {
+  if (group.key.startsWith("character:")) return matrix.rows.find((r) => r.character_id === group.owner_id)?.percent ?? 0;
+  const mine = group.key === "assets" ? data.assets : data.backgrounds.filter((b) => b.area_id === group.owner_id);
+  return mine.length ? Math.round(100 * mine.filter((b) => b.status === "approved").length / mine.length) : 0;
+}
+
+export function GapsTab({ data, matrix, open }) {
   const showBanner = useBanner();
   const [scope, setScope] = useState("project");
   const [priority, setPriority] = useState("");
   const [status, setStatus] = useState([]);
   const [listing, setListing] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [folded, setFolded] = useState(() => new Set());
 
   useEffect(() => {
     api.catalog.gaps({ scope, priority: priority || undefined, status }).then(setListing).catch((e) => showBanner(e, true));
@@ -55,7 +79,10 @@ export function GapsTab({ data, open }) {
 
   const toggleStatus = (id) => setStatus((now) => (now.includes(id) ? now.filter((s) => s !== id) : [...now, id]));
   const directionsOf = new Map(data.characters.map((c) => [c.id, c.directions]));
-  const lines = listing ? fold(listing.items, directionsOf) : [];
+  const groups = listing ? grouped(fold(listing.items, directionsOf)) : [];
+  const toggleGroup = (key) => setFolded((now) => { const next = new Set(now); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+  const allFolded = groups.length > 0 && groups.every((g) => folded.has(g.key));
+  const counts = (name) => (listing ? listing.items.filter((i) => i.status === name).length : 0);
 
   const edit = (line) => {
     if (line.kind === "slot") open({ kind: "cell", ownerId: line.owner_id, typeId: line.anim_type_id });
@@ -64,14 +91,17 @@ export function GapsTab({ data, open }) {
     else open({ kind: "asset", id: line.asset_id });
   };
 
+  const nothing = data.characters.length + data.backgrounds.length + data.assets.length === 0;
+
   return html`<div class="cat-page">
-    <div class="cat-head">
-      <h2>Gaps</h2>
-      <span class="hint">everything not approved, what blocks you first</span>
+    <div class="cat-toolbar">
+      <h2>Gaps</h2><span class="hint">everything not approved, what blocks you first</span>
       <span class="grow"></span>
+      <button type="button" class="btn tonal" disabled=${groups.length === 0}
+        onClick=${() => setFolded(allFolded ? new Set() : new Set(groups.map((g) => g.key)))}>${allFolded ? "expand all" : "collapse all"}</button>
       <button type="button" class="btn filled" onClick=${() => setExporting(true)}>export hand-off</button>
     </div>
-    <div class="cat-filters">
+    <div class="cat-toolbar">
       <div class="cat-scope"><${SelectBox} label="scope" value=${scope} options=${scopeOptions(data)}
         onChange=${(e) => setScope(e.currentTarget.value)} /></div>
       <div class="fseg" role="group" aria-label="priority">
@@ -81,34 +111,44 @@ export function GapsTab({ data, open }) {
       </div>
       ${STATUSES.filter((s) => s.id !== "approved").map((s) => html`<button type="button" key=${s.id}
         class=${"fchip" + (status.includes(s.id) ? " on" : "")} aria-pressed=${status.includes(s.id)}
-        onClick=${() => toggleStatus(s.id)}>${s.label}</button>`)}
+        onClick=${() => toggleStatus(s.id)}>${s.label} <span class="mono">${counts(s.id)}</span></button>`)}
       <span class="grow"></span>
       ${listing && html`<span class="hint">${listing.total} item${listing.total === 1 ? "" : "s"} · ${listing.must} must</span>`}
     </div>
     ${listing === null ? html`<p class="hint">reading…</p>`
-      : lines.length === 0
-      ? html`<div class="cat-empty"><h2>${data.characters.length + data.backgrounds.length + data.assets.length === 0 ? "Nothing to track yet" : "Nothing is missing"}</h2>
-          <p class="hint">${data.characters.length + data.backgrounds.length + data.assets.length === 0
-            ? "Add characters, backgrounds or assets and what they need shows up here."
+      : groups.length === 0
+      ? html`<div class="cat-empty"><div class="cat-glyph">ok</div><h2>${nothing ? "Nothing to track yet" : "Nothing is missing"}</h2>
+          <p class="hint">${nothing ? "Add characters, backgrounds or assets and what they need shows up here."
             : "Everything in this scope is approved."}</p></div>`
-      : html`<div class="cat-matrix-wrap"><table class="cat-table">
-          <thead><tr><th>character, area or asset</th><th>what</th><th>direction</th><th>status</th><th>priority</th><th>notes</th></tr></thead>
-          <tbody>${lines.map((line, i) => html`<tr key=${i} class="cat-click" tabindex="0" onClick=${() => edit(line)}
-            onKeyDown=${(e) => { if (e.key === "Enter") edit(line); }}>
-            <td><b>${line.owner}</b> <span class="hint">${line.detail}</span></td>
-            <td>${line.what}</td><td>${line.directionText}</td>
-            <td><${StatusTag} status=${line.status} /></td>
-            <td><span class=${"pri " + line.priority}>${line.priority}</span></td>
-            <td class="hint">${line.notes}</td>
-          </tr>`)}</tbody>
-        </table></div>`}
+      : html`<div class="cat-list-box">
+          <div class="cat-gi head"><span>what</span><span>directions</span><span>status</span><span>priority</span><span>notes</span></div>
+          ${groups.map((g) => {
+            const must = g.lines.filter((l) => l.priority === "must").length;
+            const open_ = !folded.has(g.key);
+            return html`<section key=${g.key}>
+              <button type="button" class="cat-gh" aria-expanded=${open_} onClick=${() => toggleGroup(g.key)}>
+                <${Avatar} name=${g.name} size="s" />
+                <span class="who"><b>${g.name}</b> <span class="hint">${g.detail}</span></span>
+                <span class="sum"><span>${g.lines.length} to do</span>${must > 0 && html`<span class="pri must">${must} must</span>`}</span>
+                <${Ring} percent=${percentOf(g, data, matrix)} />
+                <span class=${"chev" + (open_ ? " open" : "")}><${IconChevronDown} size=${14} /></span>
+              </button>
+              ${open_ && g.lines.map((line, i) => html`<button type="button" key=${i} class="cat-gi" onClick=${() => edit(line)}>
+                <b>${line.what}</b><span class="hint">${line.directionText}</span>
+                <${StatusTag} status=${line.status} />
+                <span><span class=${"pri " + line.priority}>${line.priority}</span></span>
+                <span class="hint">${line.notes}</span>
+              </button>`)}
+            </section>`;
+          })}
+        </div>`}
     ${exporting && html`<${ExportCatalog} data=${data} scope=${scope} onClose=${() => setExporting(false)} />`}
   </div>`;
 }
 
 function Choice({ label, value, options, onChange }) {
   return html`<div class="knob cat-field"><span class="knob-label">${label}</span>
-    <div class="fseg" role="group" aria-label=${label}>
+    <div class="fseg wide" role="group" aria-label=${label}>
       ${options.map(([id, text]) => html`<button type="button" key=${id} class=${value === id ? "on" : ""}
         aria-pressed=${value === id} onClick=${() => onChange(id)}>${text}</button>`)}
     </div></div>`;
@@ -145,7 +185,7 @@ export function ExportCatalog({ data, scope: start = "project", onClose }) {
 
   return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
     <div class="dialog wide" role="dialog" aria-label="export hand-off">
-      <div class="dialog-header"><span>export hand-off for the artist</span>
+      <div class="dialog-header"><span>hand-off for the artist</span>
         <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button></div>
       <div class="dialog-body cat-export">
         <div class="cat-grid2">

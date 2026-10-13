@@ -8,13 +8,43 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-10-14 · The catalog redesigned: one row, one grid
+
+The shipped catalog (below) had visual bugs and a switch in the wrong place, so it was redrawn on real
+screenshots in Claude Design and rebuilt.
+
+**One row.** The `Workflow | Catalog` pill moved from the project tabs row into the steps row, where it is
+the first item and never moves. In the catalog the same row shows the catalog's tabs where the steps were.
+Putting the tabs below the pill would have made three stacked bars (project tabs, the view, the tabs), which
+was the clutter being removed; the steps and the catalog tabs are siblings, so they share a row, and the pill
+is set apart by its shape and a hairline. The project tabs row is exactly as it was before the catalog.
+
+**One row height, one control height.** Every matrix row is 68px and every cell 48px, with its direction
+squares always drawn, so a boss with one direction lines up with a player with eight. Every form control is
+36px with its label above, on two or three columns. The shipped page mixed heights and put some labels beside
+their boxes.
+
+**Calmer colour.** A status is a mark and a word, and a cell is neutral with a coloured edge. A tint was drawn
+for missing must-haves but dropped: every required slot defaults to must, so it painted the whole matrix red
+again.
+
+**Compass order.** Directions are listed clockwise from up everywhere (the gap list, the hand-off, the cell),
+not alphabetically, and the drawer lays them out as a compass.
+
+**Grouped gaps, rings, round marks.** The gap list is grouped by who it is for, with a ring and a fold; a
+character, area or asset has a round mark (initials on one of six colours, until a portrait is linked).
+
+The sample world in placeholders, examples and tests is the Fox Girl one (Fox Girl, Fox Girl - Ember, Moss Imp,
+Old Tinker, Stag King; Whispering Woods; Lantern), matching `samples/fox-girl.mp4`.
+
 ## 2026-10-13 · The catalog is a view of the project, not a place or a step
 
 The catalog tracks what a game needs (characters and their animations, backgrounds by area, assets)
 against what exists. It is project-level data, so it could not sit beside Projects, Library and Prompts
 in the rail, which are places; and it has no order, so it could not be a third stepper group.
 
-Eight placements were drawn on a Claude Design canvas and one was picked:
+Eight placements were drawn on a Claude Design canvas and one was picked (the redesign above then moved
+the switch into the steps row):
 
 | placement | why not |
 | --- | --- |

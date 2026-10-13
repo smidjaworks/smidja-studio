@@ -223,7 +223,7 @@ def listing(
     ]
     kept.sort(key=lambda i: (
         vocab.PRIORITIES.index(i["priority"]), vocab.status_rank(i["status"]),
-        i["owner"].lower(), i["order"], i["direction"],
+        i["owner"].lower(), i["order"], vocab.compass_rank(i["direction"]),
     ))
     return {
         "items": kept,

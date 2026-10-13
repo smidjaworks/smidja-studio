@@ -123,7 +123,7 @@ function AssetDrawer({ data, drawer, act, open, onClose }) {
         ? html`<button type="button" class="btn filled danger" onClick=${remove}>delete it</button><button type="button" class="btn text" onClick=${() => setConfirming(false)}>keep</button>`
         : html`<button type="button" class="btn tonal" onClick=${() => setConfirming(true)}>delete</button>`)}
       <button type="button" class="btn filled" disabled=${!d.name.trim()} onClick=${save}>${found ? "save" : "add"}</button>`}>
-    <${TextField} label="name" value=${d.name} placeholder="Wooden chest" onInput=${(e) => set({ name: e.currentTarget.value })} />
+    <${TextField} label="name" value=${d.name} placeholder="Lantern" onInput=${(e) => set({ name: e.currentTarget.value })} />
     <div class="cat-grid2">
       <div class="knob cat-field"><span class="knob-label">type</span>
         <${SelectBox} label="asset type" value=${d.type_id || ""} placeholder="no type"

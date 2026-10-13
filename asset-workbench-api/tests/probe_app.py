@@ -193,9 +193,9 @@ def session(s: Session, root: Path) -> None:
     template = s.call("POST", "/catalog/templates/save", body={"name": "Basic Enemy", "anim_type_ids": [kinds["idle"], kinds["attack"]]})
     s.call("POST", "/catalog/templates/save", body={"name": "Basic Enemy"})  # 400: the name is taken
     goblin = s.call("POST", "/catalog/characters/save", body={
-        "name": "Goblin", "role": "enemy", "directions": 2, "template_id": template["id"], "tags": ["forest"],
+        "name": "Moss Imp", "role": "enemy", "directions": 2, "template_id": template["id"], "tags": ["forest"],
         "portrait": {"kind": "library", "ref": "nothing"}})
-    s.call("POST", "/catalog/characters/save", body={"name": "Goblin - Red", "variant_of": goblin["id"]})
+    s.call("POST", "/catalog/characters/save", body={"name": "Moss Imp - Pale", "variant_of": goblin["id"]})
     s.call("POST", "/catalog/characters/save", body={"name": "Wizard", "role": "wizard"})  # 400
     s.call("POST", "/catalog/characters/save", body={"id": "nobody", "notes": "x"})  # 404
     s.call("POST", "/catalog/apply-template", body={"character_id": goblin["id"], "template_id": template["id"], "clear_overrides": True})
@@ -215,7 +215,7 @@ def session(s: Session, root: Path) -> None:
     order = [a["id"] for a in s.call("GET", "/catalog.json")["anim_types"]]
     s.call("POST", "/catalog/anim-types/reorder", body={"ids": list(reversed(order))})
     s.call("POST", "/catalog/anim-types/remove", body={"id": made["id"]})
-    area = s.call("POST", "/catalog/areas/save", body={"name": "Forest", "kind": "biome"})
+    area = s.call("POST", "/catalog/areas/save", body={"name": "Whispering Woods", "kind": "biome"})
     preset = s.call("POST", "/catalog/layer-presets/save", body={"name": "Cave", "layers": [{"name": "wall", "type": "scene"}, {"name": "mist", "type": "overlay"}]})
     s.call("POST", "/catalog/layer-presets/apply", body={"area_id": area["id"], "preset_id": preset["id"]})
     s.call("POST", "/catalog/layer-presets/apply", body={"area_id": "nope", "preset_id": preset["id"]})  # 404
@@ -225,7 +225,7 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/catalog/layer-presets/remove", body={"id": preset["id"]})
     kind = s.call("POST", "/catalog/asset-types/save", body={"name": "Furniture", "default_status": "planned"})
     s.call("POST", "/catalog/asset-types/remove", body={"id": kind["id"]})
-    chest = s.call("POST", "/catalog/assets/save", body={"name": "Chest", "w": 32, "h": 32, "tags": ["loot"]})
+    chest = s.call("POST", "/catalog/assets/save", body={"name": "Lantern", "w": 32, "h": 32, "tags": ["loot"]})
     s.call("POST", "/catalog/animations/save", body={"asset_id": chest["id"], "anim_type_id": kinds["idle"], "status": "planned"})
     s.call("POST", "/catalog/assets/remove", body={"id": "nope"})  # 404
     s.call("GET", "/catalog/coverage.json")
