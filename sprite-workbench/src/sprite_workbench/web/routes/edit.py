@@ -24,6 +24,7 @@ def _knobs(
     tolerance: int = Query(default=12),
     soft: int = Query(default=0),
     despill: bool = Query(default=False),
+    defringe: int = Query(default=2),
     everywhere: bool = Query(default=False),
     border: int = Query(default=1),
 ) -> dict:
@@ -33,6 +34,7 @@ def _knobs(
         "tolerance": tolerance,
         "soft": soft,
         "despill": despill,
+        "defringe": defringe,
         "everywhere": everywhere,
         "border": border,
     }

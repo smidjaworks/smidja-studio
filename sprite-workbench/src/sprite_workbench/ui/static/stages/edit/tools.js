@@ -9,7 +9,7 @@ import { hexToRgb, unionRect } from "./pixels.js";
 
 export const TOOLS = [
   { id: "hand", label: "hand", Icon: IconHand, key: "h",
-    hint: "drag to pan · scroll to zoom · hold space with any tool" },
+    hint: "drag to pan · scroll to zoom · hold space or the middle button with any tool" },
   { id: "restore", label: "restore brush", Icon: IconBrush, key: "b",
     hint: "paint to bring back the original pixels · [ ] resize" },
   { id: "eraser", label: "eraser", Icon: IconEraser, key: "e",
