@@ -1391,3 +1391,13 @@ canvas.pixels {
   font-size: 12px;
   box-shadow: var(--shadow-snackbar);
 }
+
+/* Animate's loop seam: a mark after the strip's last tile, and a card saying what to do. */
+.seam-mark { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  padding: 0 8px; border-left: 3px solid var(--accent-warn, #e0a93b); font-size: 11px; color: var(--accent-warn, #e0a93b); }
+.seam-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px; padding: 10px 12px;
+  border: 1px solid var(--accent-warn, #e0a93b); border-radius: var(--radius-md); background: var(--bg-panel); }
+.seam-pair { display: flex; align-items: center; gap: 6px; color: var(--accent-warn, #e0a93b); }
+.seam-pair img { width: 56px; height: 56px; object-fit: contain; border-radius: 4px; background: #fff; }
+.seam-text { flex: 1 1 280px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--text-secondary); }
+.seam-text b { color: var(--text-primary); }

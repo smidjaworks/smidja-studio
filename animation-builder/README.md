@@ -151,6 +151,24 @@ appends the return leg and leaves out both endpoints, so four frames become
 at each turn, which reads as a stutter rather than a bounce — and if that pause
 is what you want, `--hold first=` and `--hold last=` ask for it directly.
 
+### The loop seam
+
+A looping animation plays its last frame and then its first. When those two
+are much further apart than its frames are from each other everywhere else,
+the loop visibly jumps there: a frame too many, or a cycle that only goes one
+way. Every step is measured on small copies of the frames (the mean colour
+difference, transparency counted), steps between copies of one repeated frame
+are left out, and the seam counts as a jump when it is at least twice the
+typical step and not trivially small. Then a note names the two frames and
+the fix that closes it, playing it there and back:
+
+```
+note: the loop jumps from f_7 back to f_0 (0.03 against
+      0.01 for a typical step). Leave the last frame out of the folder if it is
+      a step too many, or play it there and back so it closes:
+        build-animation <folder> --boomerang
+```
+
 ## Options
 
 | flag             | default              |                                                      |
@@ -220,6 +238,10 @@ sorted folder. They differ under `--reverse` and `--boomerang`, which is the
 point: a frame that plays twice in a ping-pong still traces back to the one file
 it came from.
 
+`loop_seam` measures the step from the last played frame back to the first
+(`from` and `to` are source indices): its `difference`, the `typical` step, and
+whether it `jumps`. It is null when there are too few frames to judge.
+
 `stored_frames` is how many frames reached the file, read back after writing.
 It is normally the same as `frames`, and lower when the encoder merged frames
 identical to the one before them.
@@ -236,6 +258,9 @@ write_animation("cutouts", "out/run.webp", fps=8, holds=[parse_hold("last=400")]
 frames = [load(p, i) for i, p in enumerate(find_images("cutouts"))]
 durations = frame_durations(len(frames), fps=8, holds=[parse_hold("last=400")])
 ```
+
+`loop_seam(images, sources)` measures any list of frames in played order the
+same way, without writing anything.
 
 `frame_durations`, `quantize_gif` and `timeline` are plain arithmetic over a
 frame count, so working out a schedule needs none of the file handling. `encode`

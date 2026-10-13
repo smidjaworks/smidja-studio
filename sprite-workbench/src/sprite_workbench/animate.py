@@ -34,6 +34,7 @@ from animation_builder.animate import (
     WEBP_MAX_SIDE,
 )
 from animation_builder.frames import RESAMPLES
+from animation_builder.seam import loop_seam, small
 
 from .pack import _whole, parse_color
 from .thumbs import flatten_over_white, jpeg_thumbnail
@@ -166,6 +167,8 @@ class AnimateStage:
         # shared by every request thread, so the LRU still needs a guard.
         self._lock = threading.Lock()
         self._thumbs: OrderedDict[tuple[int, int], bytes] = OrderedDict()
+        # The small copies the loop seam is measured on, one per frame, made once.
+        self._small: dict[int, Image.Image] = {}
 
     @property
     def count(self) -> int:
@@ -207,6 +210,17 @@ class AnimateStage:
             while len(self._thumbs) > THUMB_CACHE:
                 self._thumbs.popitem(last=False)
         return data
+
+    def small(self, index: int) -> Image.Image:
+        """The copy of one frame the loop seam is measured on, cached."""
+        with self._lock:
+            cached = self._small.get(index)
+        if cached is None:
+            with Image.open(self.paths[index]) as opened:
+                cached = small(opened)
+            with self._lock:
+                self._small[index] = cached
+        return cached
 
     def plan(self, knobs: dict) -> dict:
         """What Save would write: the played order, the timings, the caveats."""
@@ -278,6 +292,8 @@ class AnimateStage:
             "loop": args["loop"],
             "total_ms": sum(effective),
             "notes": notes,
+            # Whether the loop jumps where it starts again (animation_builder.seam).
+            "seam": loop_seam([self.small(i) for i in order], order),
         }
 
     def save(
