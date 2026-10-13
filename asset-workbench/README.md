@@ -355,6 +355,14 @@ search field, and arrows, Enter and Escape work in it. Pipelines are alternative
 resets them. The counts on those chips are the whole project's, not narrowed by the
 other filters.
 
+**Sort** in the gallery's header orders the renders as rendered (the default), newest
+first, by seed, by prompt, starred first or kept first; the layouts and the keyboard follow
+it. A render whose border is not one flat colour (scenery running off the edge, a backdrop
+that shades) wears a **busy bg** badge, its title saying how much of the border is off the
+main colour: edit's sampled key would leave some of it behind. **busy background N** in the
+kept bar shows just those. The border is background-remover's `border_flatness`, measured
+once per render on a small copy (`GET /generate/backgrounds.json`).
+
 **Compare N** in the gallery's bulk bar, while two to four renders are selected, opens
 them over the gallery. **Side by side** gives each a column with keep, discard, star and
 its seed, and its prompt with the words the others lack marked; the arrow keys move

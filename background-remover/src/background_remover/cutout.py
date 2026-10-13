@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .color import RGB, sample_background
+from .color import RGB, border_flatness, sample_background
 from .mask import DEFAULT_TOLERANCE, background_mask, unmix
 
 # What counts as an image. Deliberately narrow: a stray .txt or .psd in the
@@ -36,6 +36,8 @@ class Cutout:
     softened: int  # pixels left partly transparent
     path: Path | None = None  # what it was read from
     output: Path | None = None  # where it was (or would be) written
+    # With a sampled key: the share of the border off its main colour (0 is flat).
+    border_off: float | None = None
 
     @property
     def size(self) -> tuple[int, int]:
@@ -166,6 +168,8 @@ def cut_out(
 
         key = color if color is not None else sample_background(image, border=border)
         cutout = remove_background(image, key, **options)
+        if color is None:
+            cutout.border_off = round(1 - border_flatness(image, border=max(2, border))[0], 3)
         cutout.path = path
         cutout.output = target
 

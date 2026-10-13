@@ -21,6 +21,7 @@ function activeFilters(scope, setScope, filter, setFilter) {
     chips.push([`p:${name}`, `pipeline: ${name}`,
       () => setScope({ ...scope, pipelines: scope.pipelines.filter((p) => p !== name) })]);
   if (scope.run) chips.push(["run", `run: ${runLabel(scope.run)}`, () => setScope({ ...scope, run: null })]);
+  if (scope.busy) chips.push(["busy", "busy background", () => setScope({ ...scope, busy: false })]);
   if (filter.starredOnly) chips.push(["star", "starred", () => setFilter({ ...filter, starredOnly: false })]);
   for (const tag of filter.tags || [])
     chips.push([`t:${tag}`, `tag: ${tag}`, () => setFilter({ ...filter, tags: filter.tags.filter((t) => t !== tag) })]);

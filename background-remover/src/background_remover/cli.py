@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .color import parse_color
+from .color import BUSY_SHARE, parse_color
 from .cutout import Cutout, cut_out
 from .mask import DEFAULT_TOLERANCE
 
@@ -213,6 +213,21 @@ def _summarize(cutouts: list[Cutout], *, batch: bool, dry_run: bool) -> None:
 
 def _advise(cutouts: list[Cutout]) -> None:
     """Point out a key that plainly did not work."""
+    busy = [c for c in cutouts if c.border_off is not None and c.border_off > BUSY_SHARE]
+    if busy:
+        worst = max(busy, key=lambda c: c.border_off)
+        name = worst.path.name if worst.path else "the image"
+        key = "#%02x%02x%02x" % worst.color
+        print(
+            f"\nnote: the border of {len(busy)} of {len(cutouts)} image"
+            f"{'s' if len(cutouts) != 1 else ''} is not one flat colour ({name}: "
+            f"{worst.border_off * 100:.0f}% off\n"
+            f"      its main colour), so a sampled key leaves some background behind. "
+            f"Name the\n"
+            f"      colour and widen the match:\n"
+            f"        remove-background <input> --color '{key}' --tolerance 40",
+            file=sys.stderr,
+        )
     share = max(c.cleared for c in cutouts)
     if share < NOTHING_CLEARED:
         print(

@@ -42,7 +42,19 @@ around the edge:
 uv run remove-background hero.png
 ```
 
-That is a guess, so the summary line always says which colour it used.
+That is a guess, so the summary line always says which colour it used. It is
+a good guess only when the border is one colour: a render with scenery running
+off its edge (grass along the bottom, a sky that shades) has a border the key
+can only partly clear. So a sampled run also measures how much of the border
+sits off its main colour, and when more than a quarter does a note names the
+worst image and the colour to give instead:
+
+```
+note: the border of 1 of 1 image is not one flat colour (a.png: 44% off
+      its main colour), so a sampled key leaves some background behind. Name the
+      colour and widen the match:
+        remove-background <input> --color '#ffffff' --tolerance 40
+```
 
 ## Examples
 
@@ -161,6 +173,10 @@ cutout = remove_background(image, sample_background(image), soft=40, despill=Tru
 cutout.image.save("hero-cut.png")
 print(cutout.removed, cutout.softened, cutout.cleared)
 ```
+
+`border_flatness(image)` returns the share of the border that is its main
+colour, and the colour; `is_busy(image)` says whether that share is too low for
+a sampled key, and a sampled `Cutout` keeps it as `border_off`.
 
 `background_mask` returns the per-pixel alpha multiplier on its own, for a
 different notion of what to do with it, and `edge_connected` is just a flood

@@ -72,3 +72,42 @@ def sample_background(image: Image.Image, *, border: int = 1) -> RGB:
     values, counts = np.unique(codes, return_counts=True)
     top = int(values[counts.argmax()])
     return (top >> 16) & 255, (top >> 8) & 255, top & 255
+
+
+# A border with more than this share off its main colour is "busy": the key a border
+# sample gives will miss part of the background and leave fringes or islands.
+BUSY_SHARE = 0.25
+
+# How far (per channel, summed) a border pixel may sit from the main colour and still
+# count as it: image models paint "a flat background" with a little noise and shading.
+FLAT_TOLERANCE = 48
+
+
+def border_flatness(
+    image: Image.Image, *, border: int = 2, tolerance: int = FLAT_TOLERANCE
+) -> tuple[float, RGB | None]:
+    """How much of the border is one colour, and which colour.
+
+    Returns the share of the opaque border pixels within ``tolerance`` of the
+    main colour (1.0 is perfectly flat) and that colour, the mean of the
+    commonest coarse colour bin. A border that is already transparent counts
+    as flat, with no colour: there is nothing left to key.
+    """
+    rgba = np.asarray(image.convert("RGBA"), dtype=np.uint8)
+    edge = border_pixels(rgba, border)
+    opaque = edge[edge[:, 3] > 0][:, :3].astype(np.int32)
+    if opaque.shape[0] == 0:
+        return 1.0, None
+    # Bin coarsely (32 levels a channel) so noise around one colour lands in one bin.
+    codes = ((opaque[:, 0] >> 3) << 10) | ((opaque[:, 1] >> 3) << 5) | (opaque[:, 2] >> 3)
+    values, counts = np.unique(codes, return_counts=True)
+    main = opaque[codes == values[counts.argmax()]].mean(axis=0)
+    near = np.abs(opaque - main).sum(axis=1) <= tolerance
+    colour = (int(round(main[0])), int(round(main[1])), int(round(main[2])))
+    return float(near.mean()), colour
+
+
+def is_busy(image: Image.Image, *, border: int = 2) -> bool:
+    """Whether the border is too mixed for a sampled key to clear it."""
+    share, _ = border_flatness(image, border=border)
+    return 1 - share > BUSY_SHARE

@@ -102,6 +102,8 @@ export const generate = {
   params: (workflow) => getJson(`/generate/params${query({ workflow })}`),
   sources: (workflow) => getJson(`/generate/sources${query({ workflow })}`),
   images: () => getJson("/generate/images.json"),
+  // Each picture's border: how much is off its main colour, and whether that is busy.
+  backgrounds: () => getJson("/generate/backgrounds.json"),
   queue: (body, progressId) => postJson("/generate/queue", body, watching(progressId)),
   retry: (body, progressId) => postJson("/generate/retry", body, watching(progressId)),
   // More images from one image's prompt, with fresh seeds, rendered as the last render was.

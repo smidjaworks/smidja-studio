@@ -1,0 +1,67 @@
+"""Which renders have a busy background: a border that is not one flat colour.
+
+A render meant for a sprite is asked for "on a plain background", and edit keys
+that background away by sampling the border. When scenery runs off the edge or
+the backdrop shades, the key leaves fringes and islands behind, so the gallery
+marks those renders before they are built into a set. The measure is
+background-remover's own (`border_flatness`), taken on a small copy and kept per
+file and modification time, so a render is looked at once.
+"""
+
+from __future__ import annotations
+
+import threading
+from pathlib import Path
+
+from background_remover import border_flatness
+from background_remover.color import BUSY_SHARE
+from PIL import Image
+
+# The copy the border is read from: plenty to tell a flat border from a busy one.
+WORK_SIDE = 256
+
+
+def check_file(path: str | Path) -> dict:
+    """One picture's border: the share off its main colour, the colour, and the verdict."""
+    with Image.open(path) as opened:
+        opened.draft("RGB", (WORK_SIDE, WORK_SIDE))
+        image = opened.convert("RGBA")
+    image.thumbnail((WORK_SIDE, WORK_SIDE))
+    share, colour = border_flatness(image)
+    off = round(1 - share, 3)
+    return {
+        "off": off,
+        "colour": "#%02x%02x%02x" % colour if colour else None,
+        "busy": off > BUSY_SHARE,
+    }
+
+
+class BackgroundCheck:
+    """`check_file` over many renders, each measured once per version of its file."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._seen: dict[tuple[str, int], dict] = {}
+
+    def check(self, images: list[dict]) -> dict[str, dict]:
+        """Each picture's result by render id; clips, tracks and missing files are left out."""
+        out = {}
+        for image in images:
+            if (image.get("media") or "image") != "image":
+                continue
+            path = Path(image["file"])
+            try:
+                key = (str(path), path.stat().st_mtime_ns)
+            except OSError:
+                continue
+            with self._lock:
+                found = self._seen.get(key)
+            if found is None:
+                try:
+                    found = check_file(path)
+                except OSError:
+                    continue
+                with self._lock:
+                    self._seen[key] = found
+            out[image["id"]] = found
+        return out
