@@ -1,0 +1,14 @@
+get:
+  tags:
+  - Workflows
+  summary: Presets this ComfyUI cannot run
+  operationId: checkWorkflows
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/Compatibility
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -515,6 +515,10 @@ under `/build-ui/`; the few modules that must be one instance with this page's
 (`.build-scope`, see `web/scopecss.py`). `tests/test_importmap.py` fails if the
 two copies of a mapped file ever differ.
 
+Every route, with its body, its answer and its failures, is described in
+[`asset-workbench-api`](../asset-workbench-api/README.md), whose tests fail when
+this server and that schema differ.
+
 Not yet: building from library stills, reordering frames by hand in the sheet,
 and the build pages' own "extract a video" step (the import above replaces it).
 

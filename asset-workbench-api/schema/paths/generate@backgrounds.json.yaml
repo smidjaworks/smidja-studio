@@ -1,0 +1,17 @@
+get:
+  tags:
+  - Renders
+  summary: How busy each render's background is
+  description: >-
+    Each picture's border, measured once per version of its file, for the gallery's busy-background
+    badge.
+  operationId: checkBackgrounds
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/renders.yaml#/Backgrounds
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

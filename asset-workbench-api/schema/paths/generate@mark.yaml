@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Renders
+  summary: Star and tag renders
+  description: A bad id changes nothing.
+  operationId: markRenders
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/MarkBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/renders.yaml#/MarkedRenders
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

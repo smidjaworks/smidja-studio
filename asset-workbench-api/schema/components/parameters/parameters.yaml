@@ -1,0 +1,105 @@
+ProgressId:
+  name: X-Progress-Id
+  in: header
+  required: false
+  description: >
+    Watch this request: its progress is filed under this id while it runs, for
+    `GET /progress/{id}` to read and `POST /progress/{id}/cancel` to stop. The page
+    makes one up per request.
+  schema:
+    type: string
+
+Overwrite:
+  name: X-Overwrite
+  in: header
+  required: false
+  description: >
+    `1` lets this save replace earlier output (the page's "replace without asking").
+    Without it a save over earlier output is refused with a 409.
+  schema:
+    type: string
+    enum: ['1']
+
+ThumbWidth:
+  name: w
+  in: query
+  required: false
+  description: Thumbnail width in pixels, clamped to 48-640.
+  schema:
+    type: integer
+    default: 320
+
+SmallThumbWidth:
+  name: w
+  in: query
+  required: false
+  description: Thumbnail width in pixels, clamped to 48-640.
+  schema:
+    type: integer
+    default: 160
+
+FrameWidth:
+  name: w
+  in: query
+  required: false
+  description: Thumbnail width in pixels.
+  schema:
+    type: integer
+    default: 320
+
+ImageId:
+  name: image_id
+  in: path
+  required: true
+  description: A held render's id.
+  schema:
+    type: string
+
+EntryId:
+  name: entry_id
+  in: path
+  required: true
+  description: A library entry's id.
+  schema:
+    type: string
+
+ProjectId:
+  name: entry_id
+  in: path
+  required: true
+  description: A saved project's id.
+  schema:
+    type: string
+
+FrameIndex:
+  name: index
+  in: path
+  required: true
+  description: The frame's place in the stage's folder, counted from 0.
+  schema:
+    type: integer
+    minimum: 0
+
+JobId:
+  name: id
+  in: path
+  required: true
+  description: The id the request was sent with in `X-Progress-Id`.
+  schema:
+    type: string
+
+ReferenceName:
+  name: name
+  in: path
+  required: true
+  description: A file name in the project's `references/` folder, as a describe answered it.
+  schema:
+    type: string
+
+WorkflowRef:
+  name: workflow
+  in: query
+  required: true
+  description: A preset's `ref`.
+  schema:
+    type: string

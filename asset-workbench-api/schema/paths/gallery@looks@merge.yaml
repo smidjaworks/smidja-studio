@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Gallery
+  summary: Fold one look group into another
+  description: Its renders take the other group's tag.
+  operationId: mergeLooks
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/looks.yaml#/MergeBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/looks.yaml#/LooksAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

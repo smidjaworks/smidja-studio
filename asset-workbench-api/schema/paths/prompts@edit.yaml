@@ -1,0 +1,22 @@
+post:
+  tags:
+  - Prompts
+  summary: Replace the batch with an edited one
+  operationId: editPrompts
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompts.yaml#/EditBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompts.yaml#/PromptBatch
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Animate
+  summary: Write the animation
+  description: >-
+    As `build-animation` would write it, then a copy into the library folder and a library
+    entry.
+  operationId: saveAnimation
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/Overwrite
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/AnimateKnobs
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/AnimateSaved
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

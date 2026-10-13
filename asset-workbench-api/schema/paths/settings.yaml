@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Settings
+  summary: Change some settings
+  description: >-
+    Only the fields sent are changed. A key sent here goes to the OS keyring, never to disk
+    or back to the page.
+  operationId: changeSettings
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/settings.yaml#/SettingsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/Settings
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

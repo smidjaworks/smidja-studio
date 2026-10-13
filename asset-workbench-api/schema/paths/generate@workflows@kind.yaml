@@ -1,0 +1,22 @@
+put:
+  tags:
+  - Workflows
+  summary: Correct a preset's kind
+  operationId: setWorkflowKind
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/workflows.yaml#/KindBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/KindChanged
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

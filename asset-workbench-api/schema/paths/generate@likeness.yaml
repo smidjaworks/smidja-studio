@@ -1,0 +1,34 @@
+post:
+  tags:
+  - Gallery
+  summary: Which renders are not the same character
+  description: >-
+    Each render is described by the describe preset (once, then cached), and the writer's
+    LLM compares the descriptions. Stoppable between images; a stop answers `{"cancelled":
+    true}`.
+  operationId: checkRenderLikeness
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/looks.yaml#/RendersBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - $ref: ../components/schemas/looks.yaml#/RenderLikeness
+            - $ref: ../components/schemas/common.yaml#/Cancelled
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

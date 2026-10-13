@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Gallery
+  summary: Rename a look group's tag
+  description: On the group and on its renders.
+  operationId: renameLook
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/looks.yaml#/RenameBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/looks.yaml#/LooksAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

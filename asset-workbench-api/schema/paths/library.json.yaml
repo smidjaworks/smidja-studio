@@ -1,0 +1,22 @@
+get:
+  tags:
+  - Library
+  summary: The library
+  description: >-
+    Everything kept or built, across every project, each told whether its file is still on
+    disk.
+  operationId: listLibrary
+  parameters:
+  - name: kind
+    in: query
+    required: false
+    description: Only entries of this kind.
+    schema:
+      $ref: ../components/schemas/gallery.yaml#/LibraryKind
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/LibraryEntries

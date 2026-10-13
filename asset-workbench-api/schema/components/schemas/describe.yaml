@@ -1,0 +1,182 @@
+DescribePreset:
+  type: object
+  description: >
+    A question to ask a vision model about a picture. The built-in ones can be edited
+    (`edited`) but not removed; removing an edited built-in restores it.
+  properties:
+    id:
+      type: string
+    name:
+      type: string
+    text:
+      type: string
+    builtin:
+      type: boolean
+    edited:
+      type: boolean
+  required:
+    - id
+    - name
+    - text
+    - builtin
+    - edited
+
+DescribePresets:
+  type: object
+  properties:
+    presets:
+      type: array
+      items:
+        $ref: '#/DescribePreset'
+  required:
+    - presets
+
+SavedPreset:
+  allOf:
+    - $ref: '#/DescribePresets'
+    - type: object
+      properties:
+        saved:
+          type: object
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            text:
+              type: string
+          required: [id, name, text]
+      required:
+        - saved
+
+DescribeState:
+  allOf:
+    - $ref: '#/DescribePresets'
+    - type: object
+      properties:
+        workflows:
+          type: array
+          description: The text presets that can describe a picture.
+          items:
+            $ref: './workflows.yaml#/Workflow'
+        workflow:
+          type: [string, 'null']
+          description: >
+            The preset a describe would use now: the saved one, else the first text preset.
+            Null when there is none.
+        saved:
+          type: [string, 'null']
+          description: The `describe_workflow` setting as saved.
+      required:
+        - workflows
+        - workflow
+        - saved
+
+PresetBody:
+  type: object
+  properties:
+    name:
+      type: string
+    text:
+      type: string
+    id:
+      type: [string, 'null']
+      description: The preset to change; left out, a new one is made.
+  required:
+    - name
+    - text
+
+Upload:
+  type: object
+  properties:
+    name:
+      type: string
+      description: The file's name; its extension tells ComfyUI what it is.
+    data:
+      type: string
+      contentEncoding: base64
+      description: The file, base64, at most 12 MiB once decoded.
+  required:
+    - name
+    - data
+
+DescribeBody:
+  type: object
+  description: >
+    Exactly one picture (a render, a library entry, an uploaded file or a reference
+    an earlier describe kept) and the question to ask about it.
+  properties:
+    render_id:
+      type: [string, 'null']
+    library_id:
+      type: [string, 'null']
+    upload:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Upload'
+    reference:
+      type: [string, 'null']
+      description: A file name in the project's `references/` folder.
+    question:
+      type: string
+    shape:
+      type: string
+      default: labelled
+      description: '`labelled` asks for `label: text` lines; anything else takes the answer as written.'
+    detail:
+      type: string
+      default: normal
+    temperature:
+      type: number
+      default: 0.7
+    workflow:
+      type: [string, 'null']
+      description: A text preset to use instead of the saved one.
+  required:
+    - question
+
+Description:
+  type: object
+  description: What the vision model said about the picture, split into lines.
+  properties:
+    items:
+      type: array
+      items:
+        type: object
+        properties:
+          label:
+            type: string
+          text:
+            type: string
+          target:
+            type: string
+            enum: [anchor, rules]
+            description: Where the page puts the line by default.
+        required:
+          - label
+          - text
+          - target
+    prose:
+      type: boolean
+      description: True when the answer had no labelled lines and is one `description` item.
+    raw:
+      type: string
+      description: The model's answer as it came.
+    instruction:
+      type: string
+      description: The instruction the model was given.
+    workflow:
+      type: string
+      description: The preset that answered.
+    reference:
+      type: string
+      description: >
+        The copy of the picture kept in the project's `references/` folder, to describe
+        again or show beside the batch (`GET /prompts/reference/{name}`).
+  required:
+    - items
+    - prose
+    - raw
+    - instruction
+    - workflow
+    - reference

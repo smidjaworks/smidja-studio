@@ -1,0 +1,16 @@
+post:
+  tags:
+  - Prompts
+  summary: Write the batch to the project's prompts.json
+  operationId: savePrompts
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompts.yaml#/SavedPrompts
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

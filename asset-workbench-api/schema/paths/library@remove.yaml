@@ -1,0 +1,21 @@
+post:
+  tags:
+  - Library
+  summary: Remove a library entry
+  description: The file is left on disk.
+  operationId: removeLibraryEntry
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Ok
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

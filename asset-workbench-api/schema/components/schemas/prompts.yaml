@@ -1,0 +1,397 @@
+Prompt:
+  type: object
+  description: One variation prompt of the project's batch.
+  properties:
+    index:
+      type: integer
+      minimum: 0
+      description: Its place in the batch; renders are held under it.
+    label:
+      type: string
+      examples:
+        - Variation 1
+    prompt:
+      type: string
+    axes:
+      type: array
+      description: The variation axes the writer moved for this one.
+      items:
+        type: string
+    yours:
+      type: boolean
+      const: true
+      description: Present when the person wrote this prompt rather than the writer.
+    refine:
+      $ref: '#/Refine'
+  required:
+    - index
+    - label
+    - prompt
+    - axes
+
+Refine:
+  type: object
+  description: >
+    What a prompt's refine panel keeps between visits: the target, what to keep, how
+    renders are made each round, the picture to match, and every round so far. The
+    server keeps only the known fields, of the right types; a picture must be a copy
+    in the project's `references/` folder.
+  properties:
+    target:
+      type: string
+    keep:
+      type: array
+      items:
+        type: string
+    per:
+      type: integer
+      minimum: 1
+      maximum: 4
+      description: Renders per round.
+    same_seed:
+      type: boolean
+    seed:
+      type: [integer, 'null']
+    picture:
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            file:
+              type: string
+              pattern: '^references/'
+            name:
+              type: string
+          required: [file, name]
+    picture_items:
+      type: array
+      items:
+        $ref: '#/Line'
+    workflow:
+      type: [string, 'null']
+      description: The describe preset chosen in the panel; null for the default.
+    rounds:
+      type: array
+      items:
+        $ref: '#/RefineRound'
+  required:
+    - target
+    - keep
+    - per
+    - same_seed
+    - seed
+    - picture
+    - picture_items
+    - workflow
+    - rounds
+
+RefineRound:
+  type: object
+  properties:
+    prompt:
+      type: string
+    proposal:
+      type: string
+    reason:
+      type: string
+    note:
+      type: string
+    unchanged:
+      type: boolean
+    workflow:
+      type: [string, 'null']
+      description: The describe preset that saw this round's renders.
+    ids:
+      type: array
+      description: The renders this round made.
+      items:
+        type: string
+    seen:
+      type: array
+      description: What the describe pipeline saw in each render, render by render.
+      items:
+        type: array
+        items:
+          $ref: '#/Line'
+    lines:
+      type: array
+      items:
+        $ref: '#/Verdict'
+  required:
+    - prompt
+    - proposal
+    - reason
+    - note
+    - unchanged
+    - workflow
+    - ids
+    - seen
+    - lines
+
+Line:
+  type: object
+  description: 'One `label: text` line a vision model produced.'
+  properties:
+    label:
+      type: string
+    text:
+      type: string
+  required:
+    - label
+    - text
+
+Verdict:
+  type: object
+  properties:
+    label:
+      type: string
+    verdict:
+      type: string
+      enum: [matches, differs]
+  required:
+    - label
+    - verdict
+
+PromptRequest:
+  type: object
+  description: >
+    How the batch was asked for: the writer's settings and what it was given. Empty
+    for a project with no prompts yet.
+  properties:
+    anchor:
+      type: [string, 'null']
+    idea:
+      type: [string, 'null']
+    count:
+      type: integer
+    target_model:
+      type: string
+    axes:
+      type: array
+      items:
+        type: string
+    rules:
+      type: [string, 'null']
+    model:
+      type: string
+    base_url:
+      type: string
+    temperature:
+      type: number
+    image:
+      description: The picture the batch was made from, when it was made from one.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/SourcePicture'
+
+SourcePicture:
+  type: object
+  description: >
+    A described picture a batch was made from. `file` always points into the project's
+    `references/` folder; other fields are kept only when they have the right type.
+  properties:
+    file:
+      type: string
+      pattern: '^references/'
+    name:
+      type: string
+    origin:
+      type: string
+    question:
+      type: string
+    shape:
+      type: string
+    detail:
+      type: string
+    temperature:
+      type: number
+    workflow:
+      type: string
+  required:
+    - file
+
+PromptBatch:
+  type: object
+  description: The project's prompts as they stand.
+  properties:
+    count:
+      type: integer
+      minimum: 0
+    prompts:
+      type: array
+      items:
+        $ref: '#/Prompt'
+    request:
+      $ref: '#/PromptRequest'
+  required:
+    - count
+    - prompts
+    - request
+
+PromptsState:
+  allOf:
+    - $ref: '#/PromptBatch'
+    - type: object
+      properties:
+        defaults:
+          type: object
+          description: What the writer uses when a request leaves these out.
+          properties:
+            model:
+              type: string
+            base_url:
+              type: string
+            target_model:
+              type: string
+          required:
+            - model
+            - base_url
+            - target_model
+      required:
+        - defaults
+
+WrittenBatch:
+  allOf:
+    - $ref: '#/PromptBatch'
+    - type: object
+      properties:
+        added:
+          type: integer
+          minimum: 0
+          description: How many prompts the writer added this time.
+      required:
+        - added
+
+GenerateBody:
+  type: object
+  description: >
+    Ask the writer for `count` variation prompts. Give an anchor prompt, an idea, or
+    both. Without `existing` the batch is replaced; with it, those prompts are kept,
+    the new ones go after them, and the writer is told not to repeat them.
+  properties:
+    anchor:
+      type: [string, 'null']
+    idea:
+      type: [string, 'null']
+    count:
+      type: integer
+      minimum: 1
+      default: 8
+    target_model:
+      type: [string, 'null']
+      description: The image model to write for; the saved setting when left out.
+    axes:
+      type: array
+      default: []
+      items:
+        type: string
+    rules:
+      type: [string, 'null']
+    existing:
+      type: [array, 'null']
+      items:
+        type: object
+        additionalProperties: true
+    nudge:
+      type: [string, 'null']
+      description: A one-off instruction for this call, e.g. what to change in one prompt.
+    temperature:
+      type: number
+      default: 0.9
+
+EditBody:
+  type: object
+  properties:
+    prompts:
+      type: array
+      description: >
+        The whole edited batch. Each item is cleaned: unknown fields are dropped and
+        the index is set by its place.
+      items:
+        type: object
+        additionalProperties: true
+    image:
+      description: >
+        The picture the batch was made from. Left out, it stays as it is; null clears it.
+      oneOf:
+        - type: 'null'
+        - type: object
+          additionalProperties: true
+  required:
+    - prompts
+
+RefineBody:
+  type: object
+  description: >
+    What the renders of one prompt showed, for the writer to propose a better prompt.
+    The service names whatever is too big.
+  properties:
+    target:
+      type: string
+      default: ''
+      description: What the person wants the renders to show.
+    prompt:
+      type: string
+    seen:
+      type: array
+      description: One list of lines per described render.
+      items:
+        type: array
+        items:
+          $ref: '#/Line'
+    reference:
+      description: The lines of a picture to match, when there is one.
+      oneOf:
+        - type: 'null'
+        - type: array
+          items:
+            $ref: '#/Line'
+    keep:
+      type: array
+      default: []
+      items:
+        type: string
+    rules:
+      type: string
+      default: ''
+  required:
+    - prompt
+    - seen
+
+Proposal:
+  type: object
+  description: The writer's proposal for one prompt, line by line against the target.
+  properties:
+    prompt:
+      type: string
+      description: The proposed prompt.
+    reason:
+      type: string
+    note:
+      type: string
+    unchanged:
+      type: boolean
+      description: True when the writer saw nothing worth changing.
+    lines:
+      type: array
+      items:
+        $ref: '#/Verdict'
+  required:
+    - prompt
+    - reason
+    - note
+    - unchanged
+    - lines
+
+SavedPrompts:
+  type: object
+  properties:
+    output:
+      type: string
+      description: The `prompts.json` written into the project folder.
+    count:
+      type: integer
+      minimum: 1
+  required:
+    - output
+    - count

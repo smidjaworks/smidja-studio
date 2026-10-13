@@ -1,0 +1,39 @@
+get:
+  tags:
+  - Files
+  summary: List a folder on the server
+  description: >-
+    For the folder pickers: subfolders, plus workflow files or videos when `pick` asks for
+    them.
+  operationId: browseFolder
+  parameters:
+  - name: path
+    in: query
+    required: false
+    description: The folder; the drives or the home folder when left out.
+    schema:
+      type:
+      - string
+      - 'null'
+  - name: pick
+    in: query
+    required: false
+    description: 'Which files to list beside the folders: none, `.json` workflows, or videos.'
+    schema:
+      type: string
+      enum:
+      - folder
+      - workflow
+      - video
+      default: folder
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/progress.yaml#/Listing
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

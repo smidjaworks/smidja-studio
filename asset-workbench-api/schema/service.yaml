@@ -1,0 +1,617 @@
+openapi: 3.1.0
+info:
+  title: asset-workbench API
+  summary: The HTTP API asset-workbench's page calls, as it is served
+  description: |
+    asset-workbench is a localhost app: a FastAPI server with a no-build Preact page.
+    This is the API between the two, described as the server answers it today, with
+    no redesign. Most of it is the generation half (projects, prompts, renders through
+    ComfyUI, the gallery and the library). The build half's frame sets are
+    asset-workbench's own; the pick, edit, pack and animate routes under `/build` are
+    sprite-workbench's stage routers, mounted whole.
+
+    The routes are shaped around the page rather than as resources. Reads are `GET`
+    of a `.json` path, and most changes are `POST` of a body to a verb. Where a
+    route came from the code, its `operationId` names what it does.
+
+    ## The open project
+
+    Most routes answer for one project, the one `POST /projects/open` made active.
+    With none open they refuse with 409 `no project open`. The build stages also
+    need an open frame set (`POST /build/frames/open`), and refuse with 409 `no frame
+    set is open` without one.
+
+    ## Errors
+
+    Every failure is a JSON object with one field, `{"error": "<message>"}`, worded
+    for the person using the page. The status says what kind:
+
+    | status | when |
+    | ------ | ---- |
+    | 400 | a body that does not fit (FastAPI's 422 is never sent), a bad value, or something the state does not allow |
+    | 403 | a `Host` that is not loopback, or a state change from another origin (DNS rebinding and cross-site protection) |
+    | 404 | an id, frame, file or route that is not there |
+    | 409 | no project or frame set open, a render already running, or output that would be overwritten |
+    | 500 | the disk refusing, or a bug (`internal error: ...`) |
+    | 502 | ComfyUI or the writer's LLM failing |
+
+    Each operation lists the failures it can give; 403 and 500 can come from any of
+    them and are not repeated.
+
+    ## Long requests
+
+    Writing prompts, rendering, describing, likeness checks, decoding a video and
+    measuring a frame set's frames can take minutes. Each answers only when done,
+    but the page can watch: send `X-Progress-Id: <any id>` with the request and
+    poll `GET /progress/{id}` while it runs. `POST /progress/{id}/cancel` asks it to
+    stop at its next chance; what it made so far is kept.
+
+    ## Overwriting
+
+    The build stages refuse a save that would replace earlier output (409, "...
+    already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
+  version: 3.0.0
+  license:
+    name: UNLICENSED
+    identifier: LicenseRef-UNLICENSED
+servers:
+  - url: http://127.0.0.1:{port}
+    description: >
+      The server binds to loopback only, on the port `asset-workbench --port` gave
+      (a free one by default, printed when it starts).
+    variables:
+      port:
+        default: '31288'
+security: []
+tags:
+  - name: Projects
+    description: The saved projects, the open one, and its activity.
+  - name: Settings
+    description: The workbench's settings, and the prompt writer's LLM keys (kept in the OS keyring).
+  - name: Files
+    description: Browsing the server's disk for the folder and file pickers.
+  - name: Progress
+    description: Watching, and stopping, a long request.
+  - name: Prompts
+    description: The project's batch of variation prompts, written by an LLM (prompt-forge) and edited by hand.
+  - name: Describe
+    description: Asking a vision model in ComfyUI what is in a picture, to write prompts from it.
+  - name: Prompt library
+    description: Prompts and styles saved from one project for use in another.
+  - name: Workflows
+    description: ComfyUI workflow presets, the one the project renders with, and renders waiting their turn.
+  - name: Renders
+    description: Rendering the prompts through ComfyUI (comfy-batch), and the renders the project holds.
+  - name: Gallery
+    description: Choosing which renders to keep, and checking whether they show the same character.
+  - name: Library
+    description: Everything kept or built, across every project.
+  - name: Frame sets
+    description: The build half's input, made from renders, a folder of images or a video.
+  - name: Pick
+    description: sprite-workbench's pick stage, for the open frame set.
+  - name: Edit
+    description: sprite-workbench's edit stage, keying the background out frame by frame.
+  - name: Pack
+    description: sprite-workbench's pack stage, the sprite sheet (sprite-packer).
+  - name: Animate
+    description: sprite-workbench's animate stage, the animation (animation-builder).
+  - name: Server
+    description: The server itself.
+paths:
+  /projects.json:
+    $ref: ./paths/projects.json.yaml
+  /projects/summaries.json:
+    $ref: ./paths/projects@summaries.json.yaml
+  /projects/{entry_id}/preview/{index}:
+    $ref: ./paths/projects@{entry_id}@preview@{index}.yaml
+  /projects/add:
+    $ref: ./paths/projects@add.yaml
+  /projects/remove:
+    $ref: ./paths/projects@remove.yaml
+  /projects/open:
+    $ref: ./paths/projects@open.yaml
+  /state.json:
+    $ref: ./paths/state.json.yaml
+  /settings.json:
+    $ref: ./paths/settings.json.yaml
+  /settings:
+    $ref: ./paths/settings.yaml
+  /settings/clear-key:
+    $ref: ./paths/settings@clear-key.yaml
+  /settings/test:
+    $ref: ./paths/settings@test.yaml
+  /browse:
+    $ref: ./paths/browse.yaml
+  /progress/{id}:
+    $ref: ./paths/progress@{id}.yaml
+  /progress/{id}/cancel:
+    $ref: ./paths/progress@{id}@cancel.yaml
+  /prompts.json:
+    $ref: ./paths/prompts.json.yaml
+  /prompts/generate:
+    $ref: ./paths/prompts@generate.yaml
+  /prompts/refine:
+    $ref: ./paths/prompts@refine.yaml
+  /prompts/edit:
+    $ref: ./paths/prompts@edit.yaml
+  /prompts/save:
+    $ref: ./paths/prompts@save.yaml
+  /prompts/describe:
+    $ref: ./paths/prompts@describe.yaml
+  /prompts/reference/{name}:
+    $ref: ./paths/prompts@reference@{name}.yaml
+  /prompts/reference/{name}/thumb:
+    $ref: ./paths/prompts@reference@{name}@thumb.yaml
+  /prompt-library.json:
+    $ref: ./paths/prompt-library.json.yaml
+  /prompt-library/add:
+    $ref: ./paths/prompt-library@add.yaml
+  /prompt-library/tag:
+    $ref: ./paths/prompt-library@tag.yaml
+  /prompt-library/remove:
+    $ref: ./paths/prompt-library@remove.yaml
+  /prompt-styles.json:
+    $ref: ./paths/prompt-styles.json.yaml
+  /prompt-styles/save:
+    $ref: ./paths/prompt-styles@save.yaml
+  /prompt-styles/remove:
+    $ref: ./paths/prompt-styles@remove.yaml
+  /describe.json:
+    $ref: ./paths/describe.json.yaml
+  /describe/presets:
+    $ref: ./paths/describe@presets.yaml
+  /generate/workflows:
+    $ref: ./paths/generate@workflows.yaml
+  /generate/workflows/kind:
+    $ref: ./paths/generate@workflows@kind.yaml
+  /generate/import:
+    $ref: ./paths/generate@import.yaml
+  /generate/compat:
+    $ref: ./paths/generate@compat.yaml
+  /generate/pipeline:
+    $ref: ./paths/generate@pipeline.yaml
+  /generate/params:
+    $ref: ./paths/generate@params.yaml
+  /generate/sources:
+    $ref: ./paths/generate@sources.yaml
+  /generate/waiting:
+    $ref: ./paths/generate@waiting.yaml
+  /generate/queue:
+    $ref: ./paths/generate@queue.yaml
+  /generate/retry:
+    $ref: ./paths/generate@retry.yaml
+  /generate/more:
+    $ref: ./paths/generate@more.yaml
+  /generate/prompts:
+    $ref: ./paths/generate@prompts.yaml
+  /generate/images.json:
+    $ref: ./paths/generate@images.json.yaml
+  /generate/coverage.json:
+    $ref: ./paths/generate@coverage.json.yaml
+  /generate/backgrounds.json:
+    $ref: ./paths/generate@backgrounds.json.yaml
+  /generate/mark:
+    $ref: ./paths/generate@mark.yaml
+  /generate/thumb/{image_id}:
+    $ref: ./paths/generate@thumb@{image_id}.yaml
+  /generate/image/{image_id}:
+    $ref: ./paths/generate@image@{image_id}.yaml
+  /generate/export:
+    $ref: ./paths/generate@export.yaml
+  /generate/export-folder:
+    $ref: ./paths/generate@export-folder.yaml
+  /generate/export-contact:
+    $ref: ./paths/generate@export-contact.yaml
+  /gallery/keep:
+    $ref: ./paths/gallery@keep.yaml
+  /gallery/keep-all:
+    $ref: ./paths/gallery@keep-all.yaml
+  /gallery/save:
+    $ref: ./paths/gallery@save.yaml
+  /generate/likeness:
+    $ref: ./paths/generate@likeness.yaml
+  /gallery/looks:
+    $ref: ./paths/gallery@looks.yaml
+  /gallery/looks/merge:
+    $ref: ./paths/gallery@looks@merge.yaml
+  /gallery/looks/rename:
+    $ref: ./paths/gallery@looks@rename.yaml
+  /library.json:
+    $ref: ./paths/library.json.yaml
+  /library/mark:
+    $ref: ./paths/library@mark.yaml
+  /library/remove:
+    $ref: ./paths/library@remove.yaml
+  /library/export:
+    $ref: ./paths/library@export.yaml
+  /library/export-folder:
+    $ref: ./paths/library@export-folder.yaml
+  /library/thumb/{entry_id}:
+    $ref: ./paths/library@thumb@{entry_id}.yaml
+  /library/image/{entry_id}:
+    $ref: ./paths/library@image@{entry_id}.yaml
+  /events.json:
+    $ref: ./paths/events.json.yaml
+  /build/state.json:
+    $ref: ./paths/build@state.json.yaml
+  /build/frames/sets:
+    $ref: ./paths/build@frames@sets.yaml
+  /build/frames/newer:
+    $ref: ./paths/build@frames@newer.yaml
+  /build/frames/build:
+    $ref: ./paths/build@frames@build.yaml
+  /build/frames/import:
+    $ref: ./paths/build@frames@import.yaml
+  /build/frames/mirror:
+    $ref: ./paths/build@frames@mirror.yaml
+  /build/frames/open:
+    $ref: ./paths/build@frames@open.yaml
+  /build/likeness:
+    $ref: ./paths/build@likeness.yaml
+  /build/pick/frames.json:
+    $ref: ./paths/build@pick@frames.json.yaml
+  /build/pick/group:
+    $ref: ./paths/build@pick@group.yaml
+  /build/pick/thumb/{index}:
+    $ref: ./paths/build@pick@thumb@{index}.yaml
+  /build/pick/frame/{index}:
+    $ref: ./paths/build@pick@frame@{index}.yaml
+  /build/pick/save:
+    $ref: ./paths/build@pick@save.yaml
+  /build/edit/frames.json:
+    $ref: ./paths/build@edit@frames.json.yaml
+  /build/edit/source/{index}:
+    $ref: ./paths/build@edit@source@{index}.yaml
+  /build/edit/frame/{index}:
+    $ref: ./paths/build@edit@frame@{index}.yaml
+  /build/edit/save:
+    $ref: ./paths/build@edit@save.yaml
+  /build/pack/layout:
+    $ref: ./paths/build@pack@layout.yaml
+  /build/pack/preview:
+    $ref: ./paths/build@pack@preview.yaml
+  /build/pack/snap-preview:
+    $ref: ./paths/build@pack@snap-preview.yaml
+  /build/pack/save:
+    $ref: ./paths/build@pack@save.yaml
+  /build/animate/thumb/{index}:
+    $ref: ./paths/build@animate@thumb@{index}.yaml
+  /build/animate/frame/{index}:
+    $ref: ./paths/build@animate@frame@{index}.yaml
+  /build/animate/plan:
+    $ref: ./paths/build@animate@plan.yaml
+  /build/animate/save:
+    $ref: ./paths/build@animate@save.yaml
+  /quit:
+    $ref: ./paths/quit.yaml
+components:
+  schemas:
+    FrameSetSummary:
+      $ref: './components/schemas/build.yaml#/FrameSetSummary'
+    FrameSetList:
+      $ref: './components/schemas/build.yaml#/FrameSetList'
+    SetMode:
+      $ref: './components/schemas/build.yaml#/SetMode'
+    FrameSetFrame:
+      $ref: './components/schemas/build.yaml#/FrameSetFrame'
+    FrameSet:
+      $ref: './components/schemas/build.yaml#/FrameSet'
+    BuildBody:
+      $ref: './components/schemas/build.yaml#/BuildBody'
+    FrameImportBody:
+      $ref: './components/schemas/build.yaml#/FrameImportBody'
+    OpenBody:
+      $ref: './components/schemas/build.yaml#/OpenBody'
+    MirrorBody:
+      $ref: './components/schemas/build.yaml#/MirrorBody'
+    NewerRenders:
+      $ref: './components/schemas/build.yaml#/NewerRenders'
+    StageState:
+      $ref: './components/schemas/build.yaml#/StageState'
+    StageFolders:
+      $ref: './components/schemas/build.yaml#/StageFolders'
+    BuildState:
+      $ref: './components/schemas/build.yaml#/BuildState'
+    Error:
+      $ref: './components/schemas/common.yaml#/Error'
+    Ok:
+      $ref: './components/schemas/common.yaml#/Ok'
+    Cancelled:
+      $ref: './components/schemas/common.yaml#/Cancelled'
+    IdBody:
+      $ref: './components/schemas/common.yaml#/IdBody'
+    IdsBody:
+      $ref: './components/schemas/common.yaml#/IdsBody'
+    MarkBody:
+      $ref: './components/schemas/common.yaml#/MarkBody'
+    FolderExportBody:
+      $ref: './components/schemas/common.yaml#/FolderExportBody'
+    ExportedFolder:
+      $ref: './components/schemas/common.yaml#/ExportedFolder'
+    Marks:
+      $ref: './components/schemas/common.yaml#/Marks'
+    DescribePreset:
+      $ref: './components/schemas/describe.yaml#/DescribePreset'
+    DescribePresets:
+      $ref: './components/schemas/describe.yaml#/DescribePresets'
+    SavedPreset:
+      $ref: './components/schemas/describe.yaml#/SavedPreset'
+    DescribeState:
+      $ref: './components/schemas/describe.yaml#/DescribeState'
+    PresetBody:
+      $ref: './components/schemas/describe.yaml#/PresetBody'
+    Upload:
+      $ref: './components/schemas/describe.yaml#/Upload'
+    DescribeBody:
+      $ref: './components/schemas/describe.yaml#/DescribeBody'
+    Description:
+      $ref: './components/schemas/describe.yaml#/Description'
+    KeepBody:
+      $ref: './components/schemas/gallery.yaml#/KeepBody'
+    KeepAllBody:
+      $ref: './components/schemas/gallery.yaml#/KeepAllBody'
+    KeptCount:
+      $ref: './components/schemas/gallery.yaml#/KeptCount'
+    SavedKeeps:
+      $ref: './components/schemas/gallery.yaml#/SavedKeeps'
+    LibraryKind:
+      $ref: './components/schemas/gallery.yaml#/LibraryKind'
+    LibraryEntry:
+      $ref: './components/schemas/gallery.yaml#/LibraryEntry'
+    Provenance:
+      $ref: './components/schemas/gallery.yaml#/Provenance'
+    LibraryEntries:
+      $ref: './components/schemas/gallery.yaml#/LibraryEntries'
+    MarkedEntries:
+      $ref: './components/schemas/gallery.yaml#/MarkedEntries'
+    LookGroup:
+      $ref: './components/schemas/looks.yaml#/LookGroup'
+    Looks:
+      $ref: './components/schemas/looks.yaml#/Looks'
+    SavedLooks:
+      $ref: './components/schemas/looks.yaml#/SavedLooks'
+    LooksAnswer:
+      $ref: './components/schemas/looks.yaml#/LooksAnswer'
+    RendersBody:
+      $ref: './components/schemas/looks.yaml#/RendersBody'
+    MergeBody:
+      $ref: './components/schemas/looks.yaml#/MergeBody'
+    RenameBody:
+      $ref: './components/schemas/looks.yaml#/RenameBody'
+    RenderLikeness:
+      $ref: './components/schemas/looks.yaml#/RenderLikeness'
+    FrameLikeness:
+      $ref: './components/schemas/looks.yaml#/FrameLikeness'
+    LikenessBody:
+      $ref: './components/schemas/looks.yaml#/LikenessBody'
+    Event:
+      $ref: './components/schemas/looks.yaml#/Event'
+    Events:
+      $ref: './components/schemas/looks.yaml#/Events'
+    Job:
+      $ref: './components/schemas/progress.yaml#/Job'
+    JobItem:
+      $ref: './components/schemas/progress.yaml#/JobItem'
+    CancelAnswer:
+      $ref: './components/schemas/progress.yaml#/CancelAnswer'
+    Listing:
+      $ref: './components/schemas/progress.yaml#/Listing'
+    ProjectEntry:
+      $ref: './components/schemas/projects.yaml#/ProjectEntry'
+    ProjectList:
+      $ref: './components/schemas/projects.yaml#/ProjectList'
+    ProjectSummary:
+      $ref: './components/schemas/projects.yaml#/ProjectSummary'
+    ProjectSummaries:
+      $ref: './components/schemas/projects.yaml#/ProjectSummaries'
+    ProjectState:
+      $ref: './components/schemas/projects.yaml#/ProjectState'
+    AddProjectBody:
+      $ref: './components/schemas/projects.yaml#/AddProjectBody'
+    LibraryPrompt:
+      $ref: './components/schemas/prompt-library.yaml#/LibraryPrompt'
+    LibraryPrompts:
+      $ref: './components/schemas/prompt-library.yaml#/LibraryPrompts'
+    AddPromptsBody:
+      $ref: './components/schemas/prompt-library.yaml#/AddPromptsBody'
+    AddedPrompts:
+      $ref: './components/schemas/prompt-library.yaml#/AddedPrompts'
+    TagPromptBody:
+      $ref: './components/schemas/prompt-library.yaml#/TagPromptBody'
+    PromptStyle:
+      $ref: './components/schemas/prompt-library.yaml#/PromptStyle'
+    PromptStyles:
+      $ref: './components/schemas/prompt-library.yaml#/PromptStyles'
+    StyleBody:
+      $ref: './components/schemas/prompt-library.yaml#/StyleBody'
+    SavedStyle:
+      $ref: './components/schemas/prompt-library.yaml#/SavedStyle'
+    Prompt:
+      $ref: './components/schemas/prompts.yaml#/Prompt'
+    Refine:
+      $ref: './components/schemas/prompts.yaml#/Refine'
+    RefineRound:
+      $ref: './components/schemas/prompts.yaml#/RefineRound'
+    Line:
+      $ref: './components/schemas/prompts.yaml#/Line'
+    Verdict:
+      $ref: './components/schemas/prompts.yaml#/Verdict'
+    PromptRequest:
+      $ref: './components/schemas/prompts.yaml#/PromptRequest'
+    SourcePicture:
+      $ref: './components/schemas/prompts.yaml#/SourcePicture'
+    PromptBatch:
+      $ref: './components/schemas/prompts.yaml#/PromptBatch'
+    PromptsState:
+      $ref: './components/schemas/prompts.yaml#/PromptsState'
+    WrittenBatch:
+      $ref: './components/schemas/prompts.yaml#/WrittenBatch'
+    GenerateBody:
+      $ref: './components/schemas/prompts.yaml#/GenerateBody'
+    EditBody:
+      $ref: './components/schemas/prompts.yaml#/EditBody'
+    RefineBody:
+      $ref: './components/schemas/prompts.yaml#/RefineBody'
+    Proposal:
+      $ref: './components/schemas/prompts.yaml#/Proposal'
+    SavedPrompts:
+      $ref: './components/schemas/prompts.yaml#/SavedPrompts'
+    Media:
+      $ref: './components/schemas/renders.yaml#/Media'
+    Render:
+      $ref: './components/schemas/renders.yaml#/Render'
+    RenderParams:
+      $ref: './components/schemas/renders.yaml#/RenderParams'
+    FailedRender:
+      $ref: './components/schemas/renders.yaml#/FailedRender'
+    LastRun:
+      $ref: './components/schemas/renders.yaml#/LastRun'
+    HeldRenders:
+      $ref: './components/schemas/renders.yaml#/HeldRenders'
+    RenderState:
+      $ref: './components/schemas/renders.yaml#/RenderState'
+    RenderRun:
+      $ref: './components/schemas/renders.yaml#/RenderRun'
+    RetryRun:
+      $ref: './components/schemas/renders.yaml#/RetryRun'
+    RenderOverrides:
+      $ref: './components/schemas/renders.yaml#/RenderOverrides'
+    NodeMap:
+      $ref: './components/schemas/renders.yaml#/NodeMap'
+    Sources:
+      $ref: './components/schemas/renders.yaml#/Sources'
+    QueueBody:
+      $ref: './components/schemas/renders.yaml#/QueueBody'
+    RetryBody:
+      $ref: './components/schemas/renders.yaml#/RetryBody'
+    MoreBody:
+      $ref: './components/schemas/renders.yaml#/MoreBody'
+    PromptsBody:
+      $ref: './components/schemas/renders.yaml#/PromptsBody'
+    Coverage:
+      $ref: './components/schemas/renders.yaml#/Coverage'
+    Backgrounds:
+      $ref: './components/schemas/renders.yaml#/Backgrounds'
+    MarkedRenders:
+      $ref: './components/schemas/renders.yaml#/MarkedRenders'
+    ContactBody:
+      $ref: './components/schemas/renders.yaml#/ContactBody'
+    Settings:
+      $ref: './components/schemas/settings.yaml#/Settings'
+    Provider:
+      $ref: './components/schemas/settings.yaml#/Provider'
+    SettingsBody:
+      $ref: './components/schemas/settings.yaml#/SettingsBody'
+    TestBody:
+      $ref: './components/schemas/settings.yaml#/TestBody'
+    ConnectionTest:
+      $ref: './components/schemas/settings.yaml#/ConnectionTest'
+    ClearKeyBody:
+      $ref: './components/schemas/settings.yaml#/ClearKeyBody'
+    PickKnobs:
+      $ref: './components/schemas/stages.yaml#/PickKnobs'
+    PickFrames:
+      $ref: './components/schemas/stages.yaml#/PickFrames'
+    PickSaveBody:
+      $ref: './components/schemas/stages.yaml#/PickSaveBody'
+    PickSaved:
+      $ref: './components/schemas/stages.yaml#/PickSaved'
+    EditFrames:
+      $ref: './components/schemas/stages.yaml#/EditFrames'
+    FrameEdits:
+      $ref: './components/schemas/stages.yaml#/FrameEdits'
+    EditSaveBody:
+      $ref: './components/schemas/stages.yaml#/EditSaveBody'
+    EditSaved:
+      $ref: './components/schemas/stages.yaml#/EditSaved'
+    PackKnobs:
+      $ref: './components/schemas/stages.yaml#/PackKnobs'
+    Sheet:
+      $ref: './components/schemas/stages.yaml#/Sheet'
+    PackLayout:
+      $ref: './components/schemas/stages.yaml#/PackLayout'
+    LibraryCopy:
+      $ref: './components/schemas/stages.yaml#/LibraryCopy'
+    PackSaved:
+      $ref: './components/schemas/stages.yaml#/PackSaved'
+    AnimateKnobs:
+      $ref: './components/schemas/stages.yaml#/AnimateKnobs'
+    AnimatePlan:
+      $ref: './components/schemas/stages.yaml#/AnimatePlan'
+    AnimateSaved:
+      $ref: './components/schemas/stages.yaml#/AnimateSaved'
+    Kind:
+      $ref: './components/schemas/workflows.yaml#/Kind'
+    Workflow:
+      $ref: './components/schemas/workflows.yaml#/Workflow'
+    Workflows:
+      $ref: './components/schemas/workflows.yaml#/Workflows'
+    WorkflowImportBody:
+      $ref: './components/schemas/workflows.yaml#/WorkflowImportBody'
+    ImportedWorkflow:
+      $ref: './components/schemas/workflows.yaml#/ImportedWorkflow'
+    KindBody:
+      $ref: './components/schemas/workflows.yaml#/KindBody'
+    KindChanged:
+      $ref: './components/schemas/workflows.yaml#/KindChanged'
+    RemovedWorkflow:
+      $ref: './components/schemas/workflows.yaml#/RemovedWorkflow'
+    Pipeline:
+      $ref: './components/schemas/workflows.yaml#/Pipeline'
+    ChoiceBody:
+      $ref: './components/schemas/workflows.yaml#/ChoiceBody'
+    Compatibility:
+      $ref: './components/schemas/workflows.yaml#/Compatibility'
+    RenderField:
+      $ref: './components/schemas/workflows.yaml#/RenderField'
+    RenderFields:
+      $ref: './components/schemas/workflows.yaml#/RenderFields'
+    SourceField:
+      $ref: './components/schemas/workflows.yaml#/SourceField'
+    SourceFields:
+      $ref: './components/schemas/workflows.yaml#/SourceFields'
+    WaitingRender:
+      $ref: './components/schemas/workflows.yaml#/WaitingRender'
+    WaitingRenders:
+      $ref: './components/schemas/workflows.yaml#/WaitingRenders'
+    WaitingBody:
+      $ref: './components/schemas/workflows.yaml#/WaitingBody'
+  parameters:
+    ProgressId:
+      $ref: './components/parameters/parameters.yaml#/ProgressId'
+    Overwrite:
+      $ref: './components/parameters/parameters.yaml#/Overwrite'
+    ThumbWidth:
+      $ref: './components/parameters/parameters.yaml#/ThumbWidth'
+    SmallThumbWidth:
+      $ref: './components/parameters/parameters.yaml#/SmallThumbWidth'
+    FrameWidth:
+      $ref: './components/parameters/parameters.yaml#/FrameWidth'
+    ImageId:
+      $ref: './components/parameters/parameters.yaml#/ImageId'
+    EntryId:
+      $ref: './components/parameters/parameters.yaml#/EntryId'
+    ProjectId:
+      $ref: './components/parameters/parameters.yaml#/ProjectId'
+    FrameIndex:
+      $ref: './components/parameters/parameters.yaml#/FrameIndex'
+    JobId:
+      $ref: './components/parameters/parameters.yaml#/JobId'
+    ReferenceName:
+      $ref: './components/parameters/parameters.yaml#/ReferenceName'
+    WorkflowRef:
+      $ref: './components/parameters/parameters.yaml#/WorkflowRef'
+  responses:
+    BadRequest:
+      $ref: './components/responses/errors.yaml#/BadRequest'
+    NotFound:
+      $ref: './components/responses/errors.yaml#/NotFound'
+    NoProject:
+      $ref: './components/responses/errors.yaml#/NoProject'
+    ProjectConflict:
+      $ref: './components/responses/errors.yaml#/ProjectConflict'
+    StageConflict:
+      $ref: './components/responses/errors.yaml#/StageConflict'
+    Upstream:
+      $ref: './components/responses/errors.yaml#/Upstream'

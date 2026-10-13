@@ -1,0 +1,593 @@
+PickKnobs:
+  type: object
+  description: frame-picker's grouping, the way `pick-frames` takes it.
+  properties:
+    unique:
+      type: boolean
+      description: Group near-identical frames into runs.
+    threshold:
+      type: number
+      description: How different two frames must be (perceptual hash distance) to start a new run.
+    compare:
+      type: string
+      enum: [last, first, all]
+      description: Which frames of the run a new frame is compared with.
+    scenes:
+      type: boolean
+      description: Also start a run at every scene cut.
+    scene_threshold:
+      type: number
+    pick:
+      type: string
+      enum: [first, middle, sharpest]
+      description: Which frame of each run is suggested.
+  required:
+    - unique
+    - threshold
+    - compare
+    - scenes
+    - scene_threshold
+    - pick
+
+PickFrames:
+  type: object
+  description: The open set's frames, grouped into runs, with the suggested one of each.
+  properties:
+    folder:
+      type: string
+    count:
+      type: integer
+      minimum: 0
+    knobs:
+      $ref: '#/PickKnobs'
+    frames:
+      type: array
+      items:
+        type: object
+        properties:
+          index:
+            type: integer
+            minimum: 0
+          name:
+            type: string
+          sharpness:
+            type: number
+          group:
+            type: integer
+            description: The run it falls into.
+          group_size:
+            type: integer
+          suggested:
+            type: boolean
+        required:
+          - index
+          - name
+          - sharpness
+          - group
+          - group_size
+          - suggested
+  required:
+    - folder
+    - count
+    - knobs
+    - frames
+
+PickSaveBody:
+  type: object
+  properties:
+    indices:
+      type: array
+      minItems: 1
+      description: The frames to keep, by index; an empty selection is refused.
+      items:
+        type: integer
+        minimum: 0
+  required:
+    - indices
+
+PickSaved:
+  type: object
+  properties:
+    written:
+      type: integer
+      minimum: 1
+    output:
+      type: string
+      description: The picked folder; edit, pack and animate read it from now on.
+  required:
+    - written
+    - output
+
+EditFrames:
+  type: object
+  properties:
+    folder:
+      type: string
+    count:
+      type: integer
+      minimum: 0
+    frames:
+      type: array
+      items:
+        type: object
+        properties:
+          index:
+            type: integer
+          name:
+            type: string
+        required: [index, name]
+  required:
+    - folder
+    - count
+    - frames
+
+FrameEdits:
+  type: object
+  description: One frame's hand work.
+  properties:
+    key:
+      type: [object, 'null']
+      additionalProperties: true
+      description: >
+        The background key's knobs for this frame (`color`, `tolerance`, `soft`,
+        `despill`, `everywhere`, `border`, as `GET /build/edit/frame/{index}` takes
+        them); null for the page's base key.
+    mask:
+      type: [string, 'null']
+      description: A PNG data URL the frame's size; its alpha replaces the keyed alpha.
+    paint:
+      type: [string, 'null']
+      description: A PNG data URL the frame's size, composited over the frame.
+
+EditSaveBody:
+  type: object
+  properties:
+    frames:
+      description: >
+        Each edited frame's hand work, by its index; frames left out are keyed with the
+        base key. Every value is checked before anything is written.
+      oneOf:
+        - type: 'null'
+        - type: object
+          propertyNames:
+            pattern: '^\d+$'
+          additionalProperties:
+            $ref: '#/FrameEdits'
+
+EditSaved:
+  type: object
+  properties:
+    output:
+      type: string
+      description: The cutouts folder; pack and animate read it from now on.
+    written:
+      type: integer
+    keyed:
+      type: integer
+      description: Frames saved with a key of their own.
+    edited:
+      type: integer
+      description: Frames saved with a mask or paint.
+    cleared:
+      type: number
+      minimum: 0
+      maximum: 1
+      description: The share of pixels made transparent, on average.
+  required:
+    - output
+    - written
+    - keyed
+    - edited
+    - cleared
+
+PackKnobs:
+  type: object
+  description: >
+    sprite-packer's settings, the way `pack-sprites` takes them. Every knob is
+    optional; unknown ones are ignored, and a bad value is a 400 naming it.
+  additionalProperties: true
+  properties:
+    mode:
+      type: string
+      enum: [grid, packed]
+      default: grid
+    columns:
+      type: [integer, string, 'null']
+      description: Grid columns; empty for as many as fit `max_width`.
+    rows:
+      type: [integer, string, 'null']
+    cell:
+      type: [string, 'null']
+      description: '`64x64`; the largest frame''s size when empty.'
+    padding:
+      type: integer
+      minimum: 0
+      default: 0
+    margin:
+      type: integer
+      minimum: 0
+      default: 0
+    max_width:
+      type: integer
+      minimum: 1
+    pot:
+      type: boolean
+      description: Round the sheet up to powers of two.
+    square:
+      type: boolean
+    trim:
+      type: boolean
+      description: Cut each frame's transparent border away first.
+    background:
+      type: string
+      default: none
+      description: '`none`, or a colour such as `#ffffff`.'
+    exports:
+      type: array
+      description: Engine files to write beside the sheet and atlas.
+      items:
+        type: string
+        enum: [godot, aseprite, unity]
+    animation:
+      type: string
+      description: The animation's name in the engine files.
+    fps:
+      type: number
+      default: 12
+    loop:
+      type: boolean
+      default: true
+    pixel_snap:
+      type: boolean
+      description: Snap upscaled pixel art back to its own pixel grid.
+    pixel_size:
+      type: [integer, string]
+      default: auto
+    colors:
+      type: [integer, string, 'null']
+      description: Reduce to one shared palette of this many colours.
+    keep_size:
+      type: boolean
+      description: With pixel snap, scale back up to the frames' size.
+    index:
+      type: integer
+      description: '`/build/pack/snap-preview` only: the frame to show before and after.'
+
+Sheet:
+  type: object
+  properties:
+    file:
+      type: string
+    width:
+      type: integer
+    height:
+      type: integer
+    layout:
+      type: string
+    columns:
+      type: integer
+    rows:
+      type: integer
+    cell:
+      type: object
+      properties:
+        width:
+          type: integer
+        height:
+          type: integer
+      required: [width, height]
+  required:
+    - file
+    - width
+    - height
+
+PackLayout:
+  type: object
+  description: The atlas the sheet would have, as `pack-sprites` would write it, without drawing it.
+  properties:
+    sheet:
+      $ref: '#/Sheet'
+    occupancy:
+      type: number
+      description: The share of the sheet covered by frames.
+    frames:
+      type: array
+      items:
+        type: object
+        additionalProperties: true
+        properties:
+          index:
+            type: integer
+          name:
+            type: string
+          file:
+            type: string
+          x:
+            type: integer
+          y:
+            type: integer
+          w:
+            type: integer
+          h:
+            type: integer
+          source:
+            type: object
+            description: Where the frame sat in its file before a trim.
+            additionalProperties: true
+        required:
+          - x
+          - y
+          - w
+          - h
+    source:
+      type: object
+      properties:
+        dir:
+          type: string
+        count:
+          type: integer
+      required: [dir, count]
+    settings:
+      type: object
+      additionalProperties: true
+    pixel_snap:
+      type: object
+      description: With pixel snap on, what was found.
+      additionalProperties: true
+      properties:
+        detected:
+          type: boolean
+        size:
+          type: integer
+          description: The pixel size used.
+        from:
+          type: array
+          items:
+            type: integer
+        to:
+          type: array
+          items:
+            type: integer
+        colors:
+          type: [integer, 'null']
+        keep_size:
+          type: boolean
+        palette:
+          type: array
+          items:
+            type: string
+  required:
+    - sheet
+    - occupancy
+    - frames
+    - source
+
+LibraryCopy:
+  type: object
+  properties:
+    library_copy:
+      type: [string, 'null']
+      description: Where the copy in the library folder landed, when one was made.
+    note:
+      type: [string, 'null']
+      description: >
+        Why no copy was made: no library folder, a file of that name already there (the
+        save still stands in the project), or the disk refusing.
+  required:
+    - library_copy
+    - note
+
+PackSaved:
+  allOf:
+    - $ref: '#/LibraryCopy'
+    - type: object
+      properties:
+        output:
+          type: string
+          description: The sheet, `<output root>/sheets/<set>.png`.
+        atlas:
+          type: string
+          description: Its atlas JSON beside it.
+        sheet:
+          $ref: '#/Sheet'
+        occupancy:
+          type: number
+        exports:
+          type: array
+          items:
+            type: object
+            properties:
+              engine:
+                type: string
+                enum: [godot, aseprite, unity]
+              file:
+                type: string
+            required: [engine, file]
+      required:
+        - output
+        - atlas
+        - sheet
+        - occupancy
+        - exports
+
+AnimateKnobs:
+  type: object
+  description: >
+    animation-builder's settings, the way `build-animation` takes them. Every knob is
+    optional; a bad value is a 400 naming it.
+  additionalProperties: true
+  properties:
+    format:
+      type: string
+      enum: [gif, apng, webp]
+      default: gif
+    fps:
+      type: [number, 'null']
+    duration:
+      type: [integer, 'null']
+      description: Milliseconds per frame, instead of `fps`.
+    durations:
+      type: [array, 'null']
+      items:
+        type: integer
+    holds:
+      type: array
+      description: '`last=400`: hold a frame this many milliseconds.'
+      items:
+        type: string
+    repeats:
+      type: array
+      description: '`3=2`: play a frame this many times.'
+      items:
+        type: string
+    loop:
+      type: integer
+      minimum: 0
+      default: 0
+      description: 0 loops forever.
+    reverse:
+      type: boolean
+    boomerang:
+      type: boolean
+    scale:
+      type: [number, 'null']
+    resize:
+      type: [string, 'null']
+      description: '`128x128`.'
+    resample:
+      type: string
+      enum: [nearest, bilinear, bicubic, lanczos]
+      default: nearest
+    background:
+      type: string
+      default: none
+    colors:
+      type: integer
+      minimum: 2
+    dither:
+      type: boolean
+      default: true
+    lossless:
+      type: boolean
+      default: true
+    quality:
+      type: integer
+      minimum: 0
+
+AnimatePlan:
+  type: object
+  description: >
+    The animation's timing, worked out as `build-animation` would, without encoding
+    anything; the page plays the frames at these durations.
+  properties:
+    folder:
+      type: string
+    count:
+      type: integer
+      description: Frames in the folder.
+    played:
+      type: integer
+      description: Positions played, after repeats, reverse and boomerang.
+    order:
+      type: array
+      description: Which frame plays at each position.
+      items:
+        type: integer
+    durations:
+      type: array
+      description: Each position's asked-for milliseconds.
+      items:
+        type: integer
+    effective:
+      type: array
+      description: What the format will actually store (GIF rounds to hundredths of a second).
+      items:
+        type: integer
+    format:
+      type: string
+      enum: [gif, apng, webp]
+    size:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items:
+        type: integer
+    loop:
+      type: integer
+    total_ms:
+      type: integer
+    notes:
+      type: array
+      description: The `note:` hints the command would print.
+      items:
+        type: string
+    seam:
+      type: [object, 'null']
+      description: How much the last frame jumps to the first when it loops.
+      properties:
+        from:
+          type: integer
+        to:
+          type: integer
+        difference:
+          type: number
+        typical:
+          type: number
+          description: The usual difference between neighbouring frames.
+        jumps:
+          type: boolean
+          description: The loop's seam stands out against the rest.
+  required:
+    - folder
+    - count
+    - played
+    - order
+    - durations
+    - effective
+    - format
+    - size
+    - loop
+    - total_ms
+    - notes
+
+AnimateSaved:
+  allOf:
+    - $ref: '#/LibraryCopy'
+    - type: object
+      properties:
+        output:
+          type: string
+          description: The animation, `<output root>/anims/<set>.<gif|png|webp>`.
+        animation:
+          type: object
+          additionalProperties: true
+          properties:
+            file:
+              type: string
+            format:
+              type: string
+              enum: [gif, apng, webp]
+            width:
+              type: integer
+            height:
+              type: integer
+            frames:
+              type: integer
+            stored_frames:
+              type: [integer, 'null']
+              description: >
+                Frames that reached the file: the encoder merges a frame identical to
+                the one before it. Null when it could not be read back.
+            duration_ms:
+              type: integer
+            loop:
+              type: integer
+          required:
+            - file
+            - format
+            - width
+            - height
+            - frames
+      required:
+        - output
+        - animation

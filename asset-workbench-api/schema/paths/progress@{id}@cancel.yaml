@@ -1,0 +1,15 @@
+post:
+  tags:
+  - Progress
+  summary: Ask a watched request to stop
+  description: It stops at its next chance and keeps what it has already made.
+  operationId: cancelJob
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/JobId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/progress.yaml#/CancelAnswer

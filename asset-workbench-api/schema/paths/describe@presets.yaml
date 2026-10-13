@@ -1,0 +1,48 @@
+post:
+  tags:
+  - Describe
+  summary: Save a question preset
+  description: With an `id`, changes that preset (a built-in one is kept as edited); without,
+    adds one.
+  operationId: saveDescribePreset
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/describe.yaml#/PresetBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/describe.yaml#/SavedPreset
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+delete:
+  tags:
+  - Describe
+  summary: Remove a question preset
+  description: A built-in preset cannot go; removing it forgets its edit instead.
+  operationId: removeDescribePreset
+  parameters:
+  - name: id
+    in: query
+    required: true
+    description: The preset's id.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/describe.yaml#/DescribePresets
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

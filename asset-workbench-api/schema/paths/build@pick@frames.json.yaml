@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Pick
+  summary: The open set's frames, grouped into runs
+  operationId: getPickFrames
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/PickFrames
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

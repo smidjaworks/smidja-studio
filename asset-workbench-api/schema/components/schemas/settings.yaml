@@ -1,0 +1,166 @@
+Settings:
+  type: object
+  description: >
+    The workbench's settings, kept in `settings.json` in its home folder. No LLM key is
+    ever in it or in this answer: keys live in the OS keyring, and `keys_set` says only
+    which providers have one.
+  properties:
+    comfy_host:
+      type: string
+      description: The ComfyUI address renders and describes go to.
+      examples:
+        - http://127.0.0.1:8188
+    llm_provider:
+      type: string
+      description: Which provider the prompt writer uses; one of `providers[].id`.
+      examples:
+        - local
+    llm_base_url:
+      type: string
+      description: The OpenAI-compatible endpoint the writer calls.
+    llm_model:
+      type: string
+      description: The writer's model; empty for the provider's default.
+    llm_timeout:
+      type: integer
+      description: Seconds before a call to the writer gives up.
+    target_model:
+      type: string
+      description: The image model prompts are written for by default.
+      examples:
+        - qwen
+    workflow_dir:
+      type: [string, 'null']
+      description: A folder of ComfyUI workflow presets shared by every project.
+    library_path:
+      type: [string, 'null']
+      description: The folder kept renders, sheets and animations are copied into.
+    describe_workflow:
+      type: [string, 'null']
+      description: The preset (`ref`) used to describe a picture; the first text preset when unset.
+    open_browser:
+      type: boolean
+      description: Whether starting the server opens a browser tab.
+    providers:
+      type: array
+      items:
+        $ref: '#/Provider'
+    keys_set:
+      type: object
+      description: For each provider id, whether the keyring holds a key for it.
+      additionalProperties:
+        type: boolean
+  required:
+    - comfy_host
+    - llm_provider
+    - llm_base_url
+    - llm_model
+    - target_model
+    - workflow_dir
+    - library_path
+    - describe_workflow
+    - open_browser
+    - providers
+    - keys_set
+
+Provider:
+  type: object
+  description: An LLM provider the writer can use.
+  properties:
+    id:
+      type: string
+      enum: [local, openai, deepseek, glm, togetherai, custom]
+    label:
+      type: string
+    base_url:
+      type: string
+    default_model:
+      type: string
+    needs_key:
+      type: boolean
+  required:
+    - id
+    - label
+    - base_url
+    - default_model
+    - needs_key
+
+SettingsBody:
+  type: object
+  description: >
+    The settings to change. A field left out is left alone. `llm_api_key` is stored
+    in the OS keyring under the provider the save lands on, never in the settings
+    file; a blank or absent key leaves the stored one as it is.
+  additionalProperties: false
+  properties:
+    comfy_host:
+      type: [string, 'null']
+    llm_provider:
+      type: [string, 'null']
+    llm_base_url:
+      type: [string, 'null']
+    llm_model:
+      type: [string, 'null']
+    llm_api_key:
+      type: [string, 'null']
+      writeOnly: true
+    target_model:
+      type: [string, 'null']
+    workflow_dir:
+      type: [string, 'null']
+    library_path:
+      type: [string, 'null']
+    describe_workflow:
+      type: [string, 'null']
+    open_browser:
+      type: [boolean, 'null']
+
+TestBody:
+  type: object
+  description: >
+    The writer settings to try, as the form holds them before they are saved. Any
+    field left out, and a blank key, falls back to what is saved.
+  additionalProperties: false
+  properties:
+    llm_provider:
+      type: [string, 'null']
+    llm_base_url:
+      type: [string, 'null']
+    llm_model:
+      type: [string, 'null']
+    llm_api_key:
+      type: [string, 'null']
+      writeOnly: true
+
+ConnectionTest:
+  type: object
+  description: >
+    How one tiny completion against the writer went. A failure is still a 200: the
+    test worked, the writer did not.
+  properties:
+    ok:
+      type: boolean
+    model:
+      type: string
+      description: The model that answered.
+    ms:
+      type: integer
+      description: How long it took to answer.
+    error:
+      type: string
+      description: Why it failed, when `ok` is false.
+    hint:
+      type: string
+      description: What is likely to fix it, when there is a likely fix.
+  required:
+    - ok
+
+ClearKeyBody:
+  type: object
+  additionalProperties: false
+  properties:
+    provider:
+      type: string
+      description: The provider whose stored key to forget.
+  required:
+    - provider

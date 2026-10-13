@@ -1,0 +1,14 @@
+get:
+  tags:
+  - Projects
+  summary: The open project's recent activity
+  operationId: listEvents
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/looks.yaml#/Events
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

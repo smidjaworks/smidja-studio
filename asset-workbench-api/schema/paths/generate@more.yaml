@@ -1,0 +1,31 @@
+post:
+  tags:
+  - Renders
+  summary: Render more like one render
+  description: >-
+    `count` more from that render's prompt, with fresh seeds, the way the project was last
+    rendered; they are held under the same prompt.
+  operationId: renderMoreLikeThis
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/renders.yaml#/MoreBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/renders.yaml#/RetryRun
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

@@ -1,0 +1,15 @@
+get:
+  tags:
+  - Projects
+  summary: What each saved project holds
+  description: >-
+    Counts, the milestone it is at and how many previews it has, by project id, for the landing
+    page's cards.
+  operationId: summarizeProjects
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/ProjectSummaries

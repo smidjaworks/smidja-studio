@@ -1,0 +1,48 @@
+get:
+  tags:
+  - Gallery
+  summary: The renders grouped by look
+  operationId: getLooks
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/looks.yaml#/SavedLooks
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+post:
+  tags:
+  - Gallery
+  summary: Group renders by look
+  description: >-
+    Sorts the renders into groups that each show one character, tags each group's renders
+    (`look-a`, ...) and keeps the result. Stoppable between images; a stop answers `{"cancelled":
+    true}` and leaves the saved groups as they were.
+  operationId: groupByLook
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/looks.yaml#/RendersBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - $ref: ../components/schemas/looks.yaml#/LooksAnswer
+            - $ref: ../components/schemas/common.yaml#/Cancelled
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

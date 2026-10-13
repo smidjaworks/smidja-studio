@@ -1,0 +1,20 @@
+get:
+  tags:
+  - Library
+  summary: A library entry's thumbnail
+  operationId: getLibraryThumb
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/EntryId
+  - $ref: ../components/parameters/parameters.yaml#/ThumbWidth
+  responses:
+    '200':
+      description: A JPEG thumbnail, flattened over white.
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

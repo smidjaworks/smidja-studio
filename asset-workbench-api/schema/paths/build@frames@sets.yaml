@@ -1,0 +1,14 @@
+get:
+  tags:
+  - Frame sets
+  summary: The project's frame sets
+  operationId: listFrameSets
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/FrameSetList
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

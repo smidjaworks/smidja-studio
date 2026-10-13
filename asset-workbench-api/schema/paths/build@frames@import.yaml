@@ -1,0 +1,31 @@
+post:
+  tags:
+  - Frame sets
+  summary: Make a frame set from a folder or a video
+  description: >-
+    A folder's images are copied in natural order; a video is decoded by frame-extractor,
+    watchable and stoppable, and a stop answers `{"cancelled": true}` and adds nothing.
+  operationId: importFrameSet
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/build.yaml#/FrameImportBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            oneOf:
+            - $ref: ../components/schemas/build.yaml#/FrameSet
+            - $ref: ../components/schemas/common.yaml#/Cancelled
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

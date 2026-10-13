@@ -1,0 +1,21 @@
+post:
+  tags:
+  - Projects
+  summary: Take a project off the list
+  description: Its folder is left as it is. An open project is closed.
+  operationId: removeProject
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Ok
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

@@ -1,0 +1,19 @@
+get:
+  tags:
+  - Animate
+  summary: A frame's file
+  operationId: getAnimateFrame
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameIndex
+  responses:
+    '200':
+      description: The frame as it is on disk.
+      content:
+        image/*:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

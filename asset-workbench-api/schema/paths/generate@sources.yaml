@@ -1,0 +1,18 @@
+get:
+  tags:
+  - Workflows
+  summary: The pictures a preset starts from
+  operationId: getSourceFields
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/WorkflowRef
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/SourceFields
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

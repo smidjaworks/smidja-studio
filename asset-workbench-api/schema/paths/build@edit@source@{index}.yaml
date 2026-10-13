@@ -1,0 +1,27 @@
+get:
+  tags:
+  - Edit
+  summary: A frame as it is, as RGBA PNG
+  operationId: getEditSource
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameIndex
+  - name: w
+    in: query
+    required: false
+    description: Scale to this width; full size when left out.
+    schema:
+      type:
+      - integer
+      - 'null'
+  responses:
+    '200':
+      description: A PNG.
+      content:
+        image/png:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

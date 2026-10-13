@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Edit
+  summary: Write the cutouts
+  description: >-
+    Every frame keyed (with its own key where it has one), its mask and paint applied, into
+    the cutouts folder.
+  operationId: saveCutouts
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/Overwrite
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/EditSaveBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/EditSaved
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

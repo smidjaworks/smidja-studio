@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Pick
+  summary: Keep the chosen frames
+  description: >-
+    Copies them into the picked folder with the manifest `pick-frames` writes (`"mode": "manual"`);
+    edit, pack and animate read the picks from then on.
+  operationId: savePicks
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/Overwrite
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/PickSaveBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/PickSaved
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

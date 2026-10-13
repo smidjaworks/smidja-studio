@@ -1,0 +1,31 @@
+post:
+  tags:
+  - Renders
+  summary: Render failed images again
+  description: >-
+    Each with the seed it failed on, and the words it failed with even if the prompt was edited
+    since.
+  operationId: retryRenders
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/renders.yaml#/RetryBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/renders.yaml#/RetryRun
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

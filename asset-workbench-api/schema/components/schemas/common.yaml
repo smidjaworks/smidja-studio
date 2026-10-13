@@ -1,0 +1,144 @@
+Error:
+  type: object
+  description: >
+    The one failure shape every route answers with, whatever went wrong: a refused
+    body, a bad knob, a refused overwrite, a missing item or route, or an upstream
+    failure. The page shows `error` as it is.
+  properties:
+    error:
+      type: string
+      description: What went wrong, in words meant for the person using the page.
+      examples:
+        - give an anchor prompt or an idea
+  required:
+    - error
+
+Ok:
+  type: object
+  description: The answer to a change that has nothing else to say.
+  properties:
+    ok:
+      type: boolean
+      const: true
+  required:
+    - ok
+
+Cancelled:
+  type: object
+  description: >
+    A watched job that was asked to stop (`POST /progress/{id}/cancel`) and did,
+    before it had anything to answer with. Nothing it would have saved was saved.
+  properties:
+    cancelled:
+      type: boolean
+      const: true
+  required:
+    - cancelled
+
+IdBody:
+  type: object
+  properties:
+    id:
+      type: string
+  required:
+    - id
+
+IdsBody:
+  type: object
+  properties:
+    ids:
+      type: array
+      items:
+        type: string
+  required:
+    - ids
+
+MarkBody:
+  type: object
+  description: >
+    Star and tag one or several items: set the star, replace the tags, or add and
+    remove some. Fields left out are left alone.
+  properties:
+    ids:
+      type: array
+      items:
+        type: string
+    starred:
+      type: [boolean, 'null']
+    tags:
+      type: [array, 'null']
+      description: The whole new tag list.
+      items:
+        type: string
+    add_tags:
+      type: [array, 'null']
+      items:
+        type: string
+    remove_tags:
+      type: [array, 'null']
+      items:
+        type: string
+  required:
+    - ids
+
+FolderExportBody:
+  type: object
+  properties:
+    ids:
+      type: array
+      items:
+        type: string
+    folder:
+      type: string
+      description: Folder on the server's disk to copy into; made if missing.
+  required:
+    - ids
+    - folder
+
+ExportedFolder:
+  type: object
+  description: What an export into a folder wrote.
+  properties:
+    folder:
+      type: string
+    manifest:
+      type: string
+      description: >
+        The name of the manifest written beside the files: `manifest.json`, or a
+        numbered one when the folder already has that.
+    written:
+      type: integer
+      minimum: 1
+    renamed:
+      type: integer
+      minimum: 0
+      description: >
+        Files that could not keep the name they were given (`001_deer.png`) because the
+        folder already had one, and were numbered further.
+    skipped:
+      type: array
+      description: >
+        The file names of chosen items whose file is gone from disk. When every one is
+        gone the export is refused with a 400 instead.
+      items:
+        type: string
+  required:
+    - folder
+    - manifest
+    - written
+    - renamed
+    - skipped
+
+Marks:
+  type: object
+  description: The star and tags any render, library entry or frame carries.
+  properties:
+    starred:
+      type: boolean
+    tags:
+      type: array
+      items:
+        type: string
+  required:
+    - starred
+    - tags

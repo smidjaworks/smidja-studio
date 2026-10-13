@@ -1,0 +1,13 @@
+post:
+  tags:
+  - Server
+  summary: Stop the server
+  description: It stops once this answer is out.
+  operationId: quit
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Ok

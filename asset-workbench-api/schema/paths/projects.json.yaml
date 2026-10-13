@@ -1,0 +1,12 @@
+get:
+  tags:
+  - Projects
+  summary: List the saved projects
+  operationId: listProjects
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/ProjectList

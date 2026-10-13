@@ -1,0 +1,6205 @@
+openapi: 3.1.0
+info:
+  title: asset-workbench API
+  summary: The HTTP API asset-workbench's page calls, as it is served
+  description: |
+    asset-workbench is a localhost app: a FastAPI server with a no-build Preact page.
+    This is the API between the two, described as the server answers it today, with
+    no redesign. Most of it is the generation half (projects, prompts, renders through
+    ComfyUI, the gallery and the library). The build half's frame sets are
+    asset-workbench's own; the pick, edit, pack and animate routes under `/build` are
+    sprite-workbench's stage routers, mounted whole.
+
+    The routes are shaped around the page rather than as resources. Reads are `GET`
+    of a `.json` path, and most changes are `POST` of a body to a verb. Where a
+    route came from the code, its `operationId` names what it does.
+
+    ## The open project
+
+    Most routes answer for one project, the one `POST /projects/open` made active.
+    With none open they refuse with 409 `no project open`. The build stages also
+    need an open frame set (`POST /build/frames/open`), and refuse with 409 `no frame
+    set is open` without one.
+
+    ## Errors
+
+    Every failure is a JSON object with one field, `{"error": "<message>"}`, worded
+    for the person using the page. The status says what kind:
+
+    | status | when |
+    | ------ | ---- |
+    | 400 | a body that does not fit (FastAPI's 422 is never sent), a bad value, or something the state does not allow |
+    | 403 | a `Host` that is not loopback, or a state change from another origin (DNS rebinding and cross-site protection) |
+    | 404 | an id, frame, file or route that is not there |
+    | 409 | no project or frame set open, a render already running, or output that would be overwritten |
+    | 500 | the disk refusing, or a bug (`internal error: ...`) |
+    | 502 | ComfyUI or the writer's LLM failing |
+
+    Each operation lists the failures it can give; 403 and 500 can come from any of
+    them and are not repeated.
+
+    ## Long requests
+
+    Writing prompts, rendering, describing, likeness checks, decoding a video and
+    measuring a frame set's frames can take minutes. Each answers only when done,
+    but the page can watch: send `X-Progress-Id: <any id>` with the request and
+    poll `GET /progress/{id}` while it runs. `POST /progress/{id}/cancel` asks it to
+    stop at its next chance; what it made so far is kept.
+
+    ## Overwriting
+
+    The build stages refuse a save that would replace earlier output (409, "...
+    already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
+  version: 3.0.0
+  license:
+    name: UNLICENSED
+    identifier: LicenseRef-UNLICENSED
+servers:
+  - url: http://127.0.0.1:{port}
+    description: |
+      The server binds to loopback only, on the port `asset-workbench --port` gave (a free one by default, printed when it starts).
+    variables:
+      port:
+        default: '31288'
+security: []
+tags:
+  - name: Projects
+    description: The saved projects, the open one, and its activity.
+  - name: Settings
+    description: The workbench's settings, and the prompt writer's LLM keys (kept in the OS keyring).
+  - name: Files
+    description: Browsing the server's disk for the folder and file pickers.
+  - name: Progress
+    description: Watching, and stopping, a long request.
+  - name: Prompts
+    description: The project's batch of variation prompts, written by an LLM (prompt-forge) and edited by hand.
+  - name: Describe
+    description: Asking a vision model in ComfyUI what is in a picture, to write prompts from it.
+  - name: Prompt library
+    description: Prompts and styles saved from one project for use in another.
+  - name: Workflows
+    description: ComfyUI workflow presets, the one the project renders with, and renders waiting their turn.
+  - name: Renders
+    description: Rendering the prompts through ComfyUI (comfy-batch), and the renders the project holds.
+  - name: Gallery
+    description: Choosing which renders to keep, and checking whether they show the same character.
+  - name: Library
+    description: Everything kept or built, across every project.
+  - name: Frame sets
+    description: The build half's input, made from renders, a folder of images or a video.
+  - name: Pick
+    description: sprite-workbench's pick stage, for the open frame set.
+  - name: Edit
+    description: sprite-workbench's edit stage, keying the background out frame by frame.
+  - name: Pack
+    description: sprite-workbench's pack stage, the sprite sheet (sprite-packer).
+  - name: Animate
+    description: sprite-workbench's animate stage, the animation (animation-builder).
+  - name: Server
+    description: The server itself.
+paths:
+  /projects.json:
+    get:
+      tags:
+        - Projects
+      summary: List the saved projects
+      operationId: listProjects
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectList'
+  /projects/summaries.json:
+    get:
+      tags:
+        - Projects
+      summary: What each saved project holds
+      description: Counts, the milestone it is at and how many previews it has, by project id, for the landing page's cards.
+      operationId: summarizeProjects
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectSummaries'
+  /projects/{entry_id}/preview/{index}:
+    get:
+      tags:
+        - Projects
+      summary: A preview picture of a project
+      description: One of the project's pictures as a thumbnail, for its card; `previews` in its summary says how many there are.
+      operationId: getProjectPreview
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+        - name: index
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+        - $ref: '#/components/parameters/SmallThumbWidth'
+      responses:
+        '200':
+          description: A JPEG thumbnail, flattened over white.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/add:
+    post:
+      tags:
+        - Projects
+      summary: Add a folder to the saved projects
+      operationId: addProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddProjectBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /projects/remove:
+    post:
+      tags:
+        - Projects
+      summary: Take a project off the list
+      description: Its folder is left as it is. An open project is closed.
+      operationId: removeProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /projects/open:
+    post:
+      tags:
+        - Projects
+      summary: Open a saved project
+      description: Makes it the active project, the one every project route answers for.
+      operationId: openProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectState'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /state.json:
+    get:
+      tags:
+        - Projects
+      summary: The open project
+      operationId: getProjectState
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectState'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /settings.json:
+    get:
+      tags:
+        - Settings
+      summary: Read the settings
+      operationId: getSettings
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+  /settings:
+    post:
+      tags:
+        - Settings
+      summary: Change some settings
+      description: Only the fields sent are changed. A key sent here goes to the OS keyring, never to disk or back to the page.
+      operationId: changeSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /settings/clear-key:
+    post:
+      tags:
+        - Settings
+      summary: Forget a provider's stored key
+      description: A blank key in `POST /settings` keeps the stored one; this is how one is removed.
+      operationId: clearProviderKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClearKeyBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /settings/test:
+    post:
+      tags:
+        - Settings
+      summary: Try the prompt writer's LLM
+      description: One tiny completion against the posted settings, falling back to the saved ones, so a key or model can be tried before it is saved.
+      operationId: testWriter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionTest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /browse:
+    get:
+      tags:
+        - Files
+      summary: List a folder on the server
+      description: 'For the folder pickers: subfolders, plus workflow files or videos when `pick` asks for them.'
+      operationId: browseFolder
+      parameters:
+        - name: path
+          in: query
+          required: false
+          description: The folder; the drives or the home folder when left out.
+          schema:
+            type:
+              - string
+              - 'null'
+        - name: pick
+          in: query
+          required: false
+          description: 'Which files to list beside the folders: none, `.json` workflows, or videos.'
+          schema:
+            type: string
+            enum:
+              - folder
+              - workflow
+              - video
+            default: folder
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Listing'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /progress/{id}:
+    get:
+      tags:
+        - Progress
+      summary: How far a watched request has got
+      operationId: getProgress
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+  /progress/{id}/cancel:
+    post:
+      tags:
+        - Progress
+      summary: Ask a watched request to stop
+      description: It stops at its next chance and keeps what it has already made.
+      operationId: cancelJob
+      parameters:
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelAnswer'
+  /prompts.json:
+    get:
+      tags:
+        - Prompts
+      summary: The project's prompts
+      operationId: getPrompts
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptsState'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /prompts/generate:
+    post:
+      tags:
+        - Prompts
+      summary: Write a batch of variation prompts
+      description: The LLM writer (prompt-forge) writes them; with `X-Progress-Id` each prompt shows in the job as it is written, and a stop keeps the ones finished.
+      operationId: writePrompts
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrittenBatch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+        '502':
+          $ref: '#/components/responses/Upstream'
+  /prompts/refine:
+    post:
+      tags:
+        - Prompts
+      summary: Propose a better prompt from what its renders showed
+      description: 'The improve step of the refine loop: the writer compares what each render showed with the target, line by line.'
+      operationId: improvePrompt
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefineBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Proposal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '502':
+          $ref: '#/components/responses/Upstream'
+  /prompts/edit:
+    post:
+      tags:
+        - Prompts
+      summary: Replace the batch with an edited one
+      operationId: editPrompts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptBatch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /prompts/save:
+    post:
+      tags:
+        - Prompts
+      summary: Write the batch to the project's prompts.json
+      operationId: savePrompts
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedPrompts'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /prompts/describe:
+    post:
+      tags:
+        - Describe
+      summary: Ask a vision model what is in a picture
+      description: Runs the describe preset (a ComfyUI text workflow) on one picture and splits its answer into lines for the prompts page. The picture is kept in the project's `references/` folder.
+      operationId: describePicture
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DescribeBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Description'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+        '502':
+          $ref: '#/components/responses/Upstream'
+  /prompts/reference/{name}:
+    get:
+      tags:
+        - Describe
+      summary: A picture an earlier describe kept
+      operationId: getReference
+      parameters:
+        - $ref: '#/components/parameters/ReferenceName'
+      responses:
+        '200':
+          description: The picture as it was kept.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /prompts/reference/{name}/thumb:
+    get:
+      tags:
+        - Describe
+      summary: A kept picture's thumbnail
+      operationId: getReferenceThumb
+      parameters:
+        - $ref: '#/components/parameters/ReferenceName'
+        - $ref: '#/components/parameters/SmallThumbWidth'
+      responses:
+        '200':
+          description: A JPEG thumbnail, flattened over white.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /prompt-library.json:
+    get:
+      tags:
+        - Prompt library
+      summary: The saved prompts
+      operationId: listLibraryPrompts
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryPrompts'
+  /prompt-library/add:
+    post:
+      tags:
+        - Prompt library
+      summary: Save prompts to the library
+      operationId: addLibraryPrompts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddPromptsBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddedPrompts'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /prompt-library/tag:
+    post:
+      tags:
+        - Prompt library
+      summary: Tag a saved prompt
+      operationId: tagLibraryPrompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagPromptBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryPrompt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /prompt-library/remove:
+    post:
+      tags:
+        - Prompt library
+      summary: Remove a saved prompt
+      operationId: removeLibraryPrompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /prompt-styles.json:
+    get:
+      tags:
+        - Prompt library
+      summary: The saved styles
+      operationId: listStyles
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptStyles'
+  /prompt-styles/save:
+    post:
+      tags:
+        - Prompt library
+      summary: Save a style
+      operationId: saveStyle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StyleBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedStyle'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /prompt-styles/remove:
+    post:
+      tags:
+        - Prompt library
+      summary: Remove a style
+      operationId: removeStyle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /describe.json:
+    get:
+      tags:
+        - Describe
+      summary: Describe presets and pipelines
+      description: The questions to ask, the text presets that can answer them, and which one a describe uses now.
+      operationId: getDescribeState
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DescribeState'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /describe/presets:
+    post:
+      tags:
+        - Describe
+      summary: Save a question preset
+      description: With an `id`, changes that preset (a built-in one is kept as edited); without, adds one.
+      operationId: saveDescribePreset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PresetBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedPreset'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+        - Describe
+      summary: Remove a question preset
+      description: A built-in preset cannot go; removing it forgets its edit instead.
+      operationId: removeDescribePreset
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: The preset's id.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DescribePresets'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /generate/workflows:
+    get:
+      tags:
+        - Workflows
+      summary: The workflow presets
+      operationId: listWorkflows
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflows'
+        '409':
+          $ref: '#/components/responses/NoProject'
+    delete:
+      tags:
+        - Workflows
+      summary: Remove a preset
+      description: A project's chosen pipeline that was this preset is cleared, and the answer says so.
+      operationId: removeWorkflow
+      parameters:
+        - name: ref
+          in: query
+          required: true
+          description: The preset's `ref`.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemovedWorkflow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/workflows/kind:
+    put:
+      tags:
+        - Workflows
+      summary: Correct a preset's kind
+      operationId: setWorkflowKind
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KindBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KindChanged'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/import:
+    post:
+      tags:
+        - Workflows
+      summary: Import a workflow file as a preset
+      operationId: importWorkflow
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowImportBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportedWorkflow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/compat:
+    get:
+      tags:
+        - Workflows
+      summary: Presets this ComfyUI cannot run
+      operationId: checkWorkflows
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Compatibility'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/pipeline:
+    get:
+      tags:
+        - Workflows
+      summary: The project's chosen preset
+      operationId: getPipeline
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pipeline'
+        '409':
+          $ref: '#/components/responses/NoProject'
+    put:
+      tags:
+        - Workflows
+      summary: Choose the project's preset
+      operationId: setPipeline
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChoiceBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pipeline'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/params:
+    get:
+      tags:
+        - Workflows
+      summary: A preset's render knobs
+      description: The fields the "edit optional parameters" panel offers, prefilled from the graph. ComfyUI is asked for the real choices of enum fields; offline, they are free text and `live` is false.
+      operationId: getRenderFields
+      parameters:
+        - $ref: '#/components/parameters/WorkflowRef'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderFields'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/sources:
+    get:
+      tags:
+        - Workflows
+      summary: The pictures a preset starts from
+      operationId: getSourceFields
+      parameters:
+        - $ref: '#/components/parameters/WorkflowRef'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceFields'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/waiting:
+    get:
+      tags:
+        - Workflows
+      summary: Renders waiting their turn
+      operationId: listWaiting
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingRenders'
+        '409':
+          $ref: '#/components/responses/NoProject'
+    post:
+      tags:
+        - Workflows
+      summary: Keep a render waiting its turn
+      description: Asking again with the same id replaces it.
+      operationId: addWaiting
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WaitingBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingRenders'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+    delete:
+      tags:
+        - Workflows
+      summary: Drop a waiting render, or all of them
+      operationId: dropWaiting
+      parameters:
+        - name: id
+          in: query
+          required: false
+          description: The one to drop; every one when left out.
+          schema:
+            type:
+              - string
+              - 'null'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingRenders'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/queue:
+    post:
+      tags:
+        - Renders
+      summary: Render the batch
+      description: 'Renders every non-blank prompt through the preset in ComfyUI and holds the files in the project''s `renders/run-<time>/`. Answers when the run ends; watch it with `X-Progress-Id` (one item per image) and stop it with `POST /progress/{id}/cancel`. One render at a time per project: another is a 409.'
+      operationId: render
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueueBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderRun'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+        '502':
+          $ref: '#/components/responses/Upstream'
+  /generate/retry:
+    post:
+      tags:
+        - Renders
+      summary: Render failed images again
+      description: Each with the seed it failed on, and the words it failed with even if the prompt was edited since.
+      operationId: retryRenders
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetryBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetryRun'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+        '502':
+          $ref: '#/components/responses/Upstream'
+  /generate/more:
+    post:
+      tags:
+        - Renders
+      summary: Render more like one render
+      description: '`count` more from that render''s prompt, with fresh seeds, the way the project was last rendered; they are held under the same prompt.'
+      operationId: renderMoreLikeThis
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoreBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetryRun'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+        '502':
+          $ref: '#/components/responses/Upstream'
+  /generate/prompts:
+    post:
+      tags:
+        - Renders
+      summary: Render some of the prompts again
+      description: Only the prompts named, the way the project was last rendered, so the others' renders are left alone. Needs a render from the Generate step first.
+      operationId: renderPrompts
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromptsBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetryRun'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+        '502':
+          $ref: '#/components/responses/Upstream'
+  /generate/images.json:
+    get:
+      tags:
+        - Renders
+      summary: The held renders
+      operationId: listRenders
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderState'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/coverage.json:
+    get:
+      tags:
+        - Renders
+      summary: Which prompts have renders
+      operationId: getCoverage
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coverage'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/backgrounds.json:
+    get:
+      tags:
+        - Renders
+      summary: How busy each render's background is
+      description: Each picture's border, measured once per version of its file, for the gallery's busy-background badge.
+      operationId: checkBackgrounds
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Backgrounds'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/mark:
+    post:
+      tags:
+        - Renders
+      summary: Star and tag renders
+      description: A bad id changes nothing.
+      operationId: markRenders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkedRenders'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/thumb/{image_id}:
+    get:
+      tags:
+        - Renders
+      summary: A render's thumbnail
+      description: A clip's or track's is a poster frame or a waveform.
+      operationId: getRenderThumb
+      parameters:
+        - $ref: '#/components/parameters/ImageId'
+        - $ref: '#/components/parameters/ThumbWidth'
+      responses:
+        '200':
+          description: A JPEG thumbnail, flattened over white.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/image/{image_id}:
+    get:
+      tags:
+        - Renders
+      summary: A render's file
+      description: Served as it is; clips and tracks answer range requests (206).
+      operationId: getRender
+      parameters:
+        - $ref: '#/components/parameters/ImageId'
+        - name: Range
+          in: header
+          required: false
+          description: A byte range, as a browser's media player asks for one.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The file, by its own type.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+            video/*:
+              schema:
+                type: string
+                format: binary
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        '206':
+          description: The byte range asked for in `Range`.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+            video/*:
+              schema:
+                type: string
+                format: binary
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/export:
+    post:
+      tags:
+        - Renders
+      summary: Download renders as a zip
+      description: The files numbered in the order given, with a `manifest.json` of their prompts and seeds.
+      operationId: exportRenders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdsBody'
+      responses:
+        '200':
+          description: '`renders.zip`.'
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          headers:
+            Content-Disposition:
+              description: '`attachment; filename="renders.zip"`, so the browser saves it.'
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/export-folder:
+    post:
+      tags:
+        - Renders
+      summary: Copy renders into a folder
+      operationId: exportRendersToFolder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FolderExportBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportedFolder'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/export-contact:
+    post:
+      tags:
+        - Renders
+      summary: Download renders as one contact sheet
+      description: The chosen pictures laid out on one PNG by contact-sheet, each with its prompt and seed under it. The manifest is in the PNG's `manifest` text chunk; clips, tracks and missing files are left out and named there.
+      operationId: exportContactSheet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactBody'
+      responses:
+        '200':
+          description: '`contact-sheet.png`.'
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+          headers:
+            Content-Disposition:
+              description: '`attachment; filename="contact-sheet.png"`, so the browser saves it.'
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /gallery/keep:
+    post:
+      tags:
+        - Gallery
+      summary: Mark a render to keep, or not
+      operationId: keepRender
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeepBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeptCount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /gallery/keep-all:
+    post:
+      tags:
+        - Gallery
+      summary: Mark several renders to keep, or discard them
+      operationId: keepRenders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeepAllBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeptCount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /gallery/save:
+    post:
+      tags:
+        - Gallery
+      summary: Add the kept renders to the library
+      operationId: saveKeeps
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedKeeps'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/likeness:
+    post:
+      tags:
+        - Gallery
+      summary: Which renders are not the same character
+      description: 'Each render is described by the describe preset (once, then cached), and the writer''s LLM compares the descriptions. Stoppable between images; a stop answers `{"cancelled": true}`.'
+      operationId: checkRenderLikeness
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RendersBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/RenderLikeness'
+                  - $ref: '#/components/schemas/Cancelled'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+        '502':
+          $ref: '#/components/responses/Upstream'
+  /gallery/looks:
+    get:
+      tags:
+        - Gallery
+      summary: The renders grouped by look
+      operationId: getLooks
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedLooks'
+        '409':
+          $ref: '#/components/responses/NoProject'
+    post:
+      tags:
+        - Gallery
+      summary: Group renders by look
+      description: 'Sorts the renders into groups that each show one character, tags each group''s renders (`look-a`, ...) and keeps the result. Stoppable between images; a stop answers `{"cancelled": true}` and leaves the saved groups as they were.'
+      operationId: groupByLook
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RendersBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/LooksAnswer'
+                  - $ref: '#/components/schemas/Cancelled'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+        '502':
+          $ref: '#/components/responses/Upstream'
+  /gallery/looks/merge:
+    post:
+      tags:
+        - Gallery
+      summary: Fold one look group into another
+      description: Its renders take the other group's tag.
+      operationId: mergeLooks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MergeBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LooksAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /gallery/looks/rename:
+    post:
+      tags:
+        - Gallery
+      summary: Rename a look group's tag
+      description: On the group and on its renders.
+      operationId: renameLook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LooksAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /library.json:
+    get:
+      tags:
+        - Library
+      summary: The library
+      description: Everything kept or built, across every project, each told whether its file is still on disk.
+      operationId: listLibrary
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          description: Only entries of this kind.
+          schema:
+            $ref: '#/components/schemas/LibraryKind'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryEntries'
+  /library/mark:
+    post:
+      tags:
+        - Library
+      summary: Star and tag library entries
+      operationId: markLibrary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkedEntries'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /library/remove:
+    post:
+      tags:
+        - Library
+      summary: Remove a library entry
+      description: The file is left on disk.
+      operationId: removeLibraryEntry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /library/export:
+    post:
+      tags:
+        - Library
+      summary: Download library entries as a zip
+      operationId: exportLibrary
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdsBody'
+      responses:
+        '200':
+          description: '`library.zip`.'
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          headers:
+            Content-Disposition:
+              description: '`attachment; filename="library.zip"`, so the browser saves it.'
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /library/export-folder:
+    post:
+      tags:
+        - Library
+      summary: Copy library entries into a folder
+      operationId: exportLibraryToFolder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FolderExportBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExportedFolder'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /library/thumb/{entry_id}:
+    get:
+      tags:
+        - Library
+      summary: A library entry's thumbnail
+      operationId: getLibraryThumb
+      parameters:
+        - $ref: '#/components/parameters/EntryId'
+        - $ref: '#/components/parameters/ThumbWidth'
+      responses:
+        '200':
+          description: A JPEG thumbnail, flattened over white.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /library/image/{entry_id}:
+    get:
+      tags:
+        - Library
+      summary: A library entry's file
+      operationId: getLibraryFile
+      parameters:
+        - $ref: '#/components/parameters/EntryId'
+        - name: Range
+          in: header
+          required: false
+          description: A byte range, as a browser's media player asks for one.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The file, by its own type.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+            video/*:
+              schema:
+                type: string
+                format: binary
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        '206':
+          description: The byte range asked for in `Range`.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+            video/*:
+              schema:
+                type: string
+                format: binary
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /events.json:
+    get:
+      tags:
+        - Projects
+      summary: The open project's recent activity
+      operationId: listEvents
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Events'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /build/state.json:
+    get:
+      tags:
+        - Frame sets
+      summary: What the build pages are mounted with
+      description: The frame sets, the open one, and what each build stage reads and writes for it. The first look at a set measures every frame, the long wait on a big one; watch it with `X-Progress-Id`.
+      operationId: getBuildState
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildState'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /build/frames/sets:
+    get:
+      tags:
+        - Frame sets
+      summary: The project's frame sets
+      operationId: listFrameSets
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrameSetList'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /build/frames/newer:
+    get:
+      tags:
+        - Frame sets
+      summary: Kept renders the open set does not have
+      operationId: listNewerRenders
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewerRenders'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /build/frames/build:
+    post:
+      tags:
+        - Frame sets
+      summary: Make a frame set from renders
+      description: The renders' files are copied into the project's frames folder and the set is opened.
+      operationId: buildFrameSet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuildBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrameSet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+  /build/frames/import:
+    post:
+      tags:
+        - Frame sets
+      summary: Make a frame set from a folder or a video
+      description: 'A folder''s images are copied in natural order; a video is decoded by frame-extractor, watchable and stoppable, and a stop answers `{"cancelled": true}` and adds nothing.'
+      operationId: importFrameSet
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FrameImportBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/FrameSet'
+                  - $ref: '#/components/schemas/Cancelled'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+  /build/frames/mirror:
+    post:
+      tags:
+        - Frame sets
+      summary: Make a flipped copy of a frame set
+      description: Made and opened.
+      operationId: mirrorFrameSet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MirrorBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrameSet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+  /build/frames/open:
+    post:
+      tags:
+        - Frame sets
+      summary: Open a frame set
+      operationId: openFrameSet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OpenBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrameSetList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /build/likeness:
+    post:
+      tags:
+        - Frame sets
+      summary: Which frames are not the same character
+      description: 'Each frame of the open set is described afresh by the describe preset, and the writer''s LLM compares the descriptions. Stoppable between frames; a stop answers `{"cancelled": true}`.'
+      operationId: checkFrameLikeness
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LikenessBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/FrameLikeness'
+                  - $ref: '#/components/schemas/Cancelled'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+        '502':
+          $ref: '#/components/responses/Upstream'
+  /build/pick/frames.json:
+    get:
+      tags:
+        - Pick
+      summary: The open set's frames, grouped into runs
+      operationId: getPickFrames
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickFrames'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/pick/group:
+    post:
+      tags:
+        - Pick
+      summary: Group the frames again under other knobs
+      description: Every knob must be sent; the frames were measured once, so this is quick.
+      operationId: regroupFrames
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickKnobs'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickFrames'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/pick/thumb/{index}:
+    get:
+      tags:
+        - Pick
+      summary: A frame's thumbnail
+      operationId: getPickThumb
+      parameters:
+        - $ref: '#/components/parameters/FrameIndex'
+        - $ref: '#/components/parameters/FrameWidth'
+      responses:
+        '200':
+          description: A JPEG thumbnail, flattened over white.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/pick/frame/{index}:
+    get:
+      tags:
+        - Pick
+      summary: A frame's file
+      operationId: getPickFrame
+      parameters:
+        - $ref: '#/components/parameters/FrameIndex'
+      responses:
+        '200':
+          description: The frame as it is on disk.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/pick/save:
+    post:
+      tags:
+        - Pick
+      summary: Keep the chosen frames
+      description: 'Copies them into the picked folder with the manifest `pick-frames` writes (`"mode": "manual"`); edit, pack and animate read the picks from then on.'
+      operationId: savePicks
+      parameters:
+        - $ref: '#/components/parameters/Overwrite'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickSaveBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/edit/frames.json:
+    get:
+      tags:
+        - Edit
+      summary: The frames the edit stage reads
+      operationId: getEditFrames
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EditFrames'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/edit/source/{index}:
+    get:
+      tags:
+        - Edit
+      summary: A frame as it is, as RGBA PNG
+      operationId: getEditSource
+      parameters:
+        - $ref: '#/components/parameters/FrameIndex'
+        - name: w
+          in: query
+          required: false
+          description: Scale to this width; full size when left out.
+          schema:
+            type:
+              - integer
+              - 'null'
+      responses:
+        '200':
+          description: A PNG.
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/edit/frame/{index}:
+    get:
+      tags:
+        - Edit
+      summary: A frame with its background keyed out
+      description: background-remover's key with the knobs in the query; one picture per request.
+      operationId: getKeyedFrame
+      parameters:
+        - $ref: '#/components/parameters/FrameIndex'
+        - name: color
+          in: query
+          required: false
+          description: The colour to key out; sampled off the border when empty.
+          schema:
+            type: string
+            default: ''
+        - name: tolerance
+          in: query
+          required: false
+          description: How far from the colour still counts as background.
+          schema:
+            type: integer
+            default: 12
+            minimum: 0
+        - name: soft
+          in: query
+          required: false
+          description: A soft edge, in colour distance.
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+        - name: despill
+          in: query
+          required: false
+          description: Take the background's tint off the edges.
+          schema:
+            type: boolean
+            default: false
+        - name: everywhere
+          in: query
+          required: false
+          description: Key every matching pixel, not only those joined to the border.
+          schema:
+            type: boolean
+            default: false
+        - name: border
+          in: query
+          required: false
+          description: How many pixels of border to sample the colour from.
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: A PNG.
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/edit/save:
+    post:
+      tags:
+        - Edit
+      summary: Write the cutouts
+      description: Every frame keyed (with its own key where it has one), its mask and paint applied, into the cutouts folder.
+      operationId: saveCutouts
+      parameters:
+        - $ref: '#/components/parameters/Overwrite'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditSaveBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EditSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/pack/layout:
+    post:
+      tags:
+        - Pack
+      summary: Lay the sheet out
+      operationId: layoutSheet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackKnobs'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackLayout'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/pack/preview:
+    post:
+      tags:
+        - Pack
+      summary: Draw the sheet
+      description: Scaled down to fit the page when wide.
+      operationId: previewSheet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackKnobs'
+      responses:
+        '200':
+          description: A PNG.
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/pack/snap-preview:
+    post:
+      tags:
+        - Pack
+      summary: One frame before and after pixel snap
+      operationId: previewPixelSnap
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackKnobs'
+      responses:
+        '200':
+          description: A PNG.
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/pack/save:
+    post:
+      tags:
+        - Pack
+      summary: Write the sheet
+      description: The sheet, its atlas and any engine exports, as `pack-sprites` would write them, then a copy into the library folder and a library entry.
+      operationId: saveSheet
+      parameters:
+        - $ref: '#/components/parameters/Overwrite'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackKnobs'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/animate/thumb/{index}:
+    get:
+      tags:
+        - Animate
+      summary: A frame's thumbnail
+      operationId: getAnimateThumb
+      parameters:
+        - $ref: '#/components/parameters/FrameIndex'
+        - $ref: '#/components/parameters/FrameWidth'
+      responses:
+        '200':
+          description: A JPEG thumbnail, flattened over white.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/animate/frame/{index}:
+    get:
+      tags:
+        - Animate
+      summary: A frame's file
+      operationId: getAnimateFrame
+      parameters:
+        - $ref: '#/components/parameters/FrameIndex'
+      responses:
+        '200':
+          description: The frame as it is on disk.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/animate/plan:
+    post:
+      tags:
+        - Animate
+      summary: Work out the animation's timing
+      operationId: planAnimation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimateKnobs'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimatePlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/animate/save:
+    post:
+      tags:
+        - Animate
+      summary: Write the animation
+      description: As `build-animation` would write it, then a copy into the library folder and a library entry.
+      operationId: saveAnimation
+      parameters:
+        - $ref: '#/components/parameters/Overwrite'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimateKnobs'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimateSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /quit:
+    post:
+      tags:
+        - Server
+      summary: Stop the server
+      description: It stops once this answer is out.
+      operationId: quit
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+components:
+  schemas:
+    FrameSetSummary:
+      type: object
+      description: One frame set of the project, for the set bar.
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+        count:
+          type: integer
+          minimum: 0
+        created:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        updated:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      required:
+        - name
+        - path
+        - count
+        - created
+        - updated
+    FrameSetList:
+      type: object
+      description: The project's frame sets, most recently changed first, and the open one.
+      properties:
+        sets:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrameSetSummary'
+        active:
+          type:
+            - string
+            - 'null'
+          description: The open set's name; the build stages answer for it.
+      required:
+        - sets
+        - active
+    SetMode:
+      type: string
+      enum:
+        - new
+        - add
+        - replace
+      default: new
+      description: |
+        `new` refuses a name already taken (409); `add` appends to that set, skipping frames it already has; `replace` starts it again.
+    FrameSetFrame:
+      type: object
+      description: |
+        One frame of a set and where it came from: a render (`render_id`, `seed`, `prompt`), an imported file (`source_file`), or another set's frame flipped (`mirrored_from`).
+      properties:
+        file:
+          type: string
+          description: Its file name inside the set's folder.
+        render_id:
+          type:
+            - string
+            - 'null'
+        prompt_index:
+          type:
+            - integer
+            - 'null'
+        prompt:
+          type:
+            - string
+            - 'null'
+        seed:
+          type:
+            - integer
+            - 'null'
+        size:
+          type: array
+          description: '`[width, height]`.'
+          minItems: 2
+          maxItems: 2
+          items:
+            type: integer
+        starred:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        source_file:
+          type: string
+        mirrored_from:
+          type: string
+      required:
+        - file
+        - size
+    FrameSet:
+      type: object
+      description: A frame set's manifest (`frameset.json`) as written, plus where it is and what to say about it.
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+        order:
+          type: string
+          enum:
+            - given
+            - prompt
+            - seed
+        created:
+          type: string
+          format: date-time
+        updated:
+          type: string
+          format: date-time
+        frames:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrameSetFrame'
+        source:
+          type: object
+          description: What an imported or mirrored set was made from.
+          additionalProperties: true
+          properties:
+            kind:
+              type: string
+              enum:
+                - folder
+                - video
+                - mirror
+            path:
+              type: string
+            set:
+              type: string
+            flip:
+              type: string
+              enum:
+                - horizontal
+                - vertical
+          required:
+            - kind
+        notes:
+          type: array
+          description: Remarks about what was done, e.g. frames skipped as already in the set.
+          items:
+            type: string
+      required:
+        - name
+        - path
+        - order
+        - created
+        - updated
+        - frames
+        - notes
+    BuildBody:
+      type: object
+      description: A frame set made from held renders, copied into the project's frames folder and opened.
+      properties:
+        render_ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        name:
+          type: string
+        order:
+          type: string
+          enum:
+            - given
+            - prompt
+            - seed
+          default: given
+        mode:
+          $ref: '#/components/schemas/SetMode'
+      required:
+        - render_ids
+        - name
+    FrameImportBody:
+      type: object
+      description: A frame set from a folder of images or a video, no renders needed.
+      properties:
+        source:
+          type: string
+          enum:
+            - folder
+            - video
+        path:
+          type: string
+          minLength: 1
+        name:
+          type: string
+        mode:
+          $ref: '#/components/schemas/SetMode'
+        start:
+          type:
+            - number
+            - 'null'
+          description: Video only; seconds to skip.
+        end:
+          type:
+            - number
+            - 'null'
+          description: Video only; seconds to stop at.
+        max_frames:
+          type:
+            - integer
+            - 'null'
+          description: Video only; stop after this many frames.
+      required:
+        - source
+        - path
+        - name
+    OpenBody:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+        - name
+    MirrorBody:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The new set's name.
+        flip:
+          type: string
+          enum:
+            - horizontal
+            - vertical
+          default: horizontal
+        mode:
+          $ref: '#/components/schemas/SetMode'
+        source:
+          type:
+            - string
+            - 'null'
+          description: The set to mirror; the open one when left out.
+      required:
+        - name
+    NewerRenders:
+      type: object
+      description: Kept renders the open set does not have yet, for the set bar's "add them".
+      properties:
+        set:
+          type:
+            - string
+            - 'null'
+        ids:
+          type: array
+          items:
+            type: string
+        count:
+          type: integer
+          minimum: 0
+      required:
+        - set
+        - ids
+        - count
+    StageState:
+      type: object
+      description: What each build stage reads and writes, for the open frame set.
+      properties:
+        pick:
+          $ref: '#/components/schemas/StageFolders'
+        edit:
+          $ref: '#/components/schemas/StageFolders'
+        pack:
+          $ref: '#/components/schemas/StageFolders'
+        animate:
+          type: object
+          properties:
+            input:
+              type: string
+            count:
+              type: integer
+          required:
+            - input
+            - count
+      required:
+        - pick
+        - edit
+        - pack
+        - animate
+    StageFolders:
+      type: object
+      properties:
+        input:
+          type: string
+          description: |
+            The folder it reads: pick reads the set, edit the picks once there are any, pack and animate the cutouts, else the picks, else the set.
+        output:
+          type: string
+        count:
+          type: integer
+          minimum: 0
+      required:
+        - input
+        - output
+        - count
+    BuildState:
+      allOf:
+        - $ref: '#/components/schemas/FrameSetList'
+        - type: object
+          properties:
+            stages:
+              description: Null when no set is open.
+              oneOf:
+                - type: 'null'
+                - $ref: '#/components/schemas/StageState'
+            input:
+              type:
+                - string
+                - 'null'
+              description: The open set's folder.
+          required:
+            - stages
+            - input
+    Error:
+      type: object
+      description: |
+        The one failure shape every route answers with, whatever went wrong: a refused body, a bad knob, a refused overwrite, a missing item or route, or an upstream failure. The page shows `error` as it is.
+      properties:
+        error:
+          type: string
+          description: What went wrong, in words meant for the person using the page.
+          examples:
+            - give an anchor prompt or an idea
+      required:
+        - error
+    Ok:
+      type: object
+      description: The answer to a change that has nothing else to say.
+      properties:
+        ok:
+          type: boolean
+          const: true
+      required:
+        - ok
+    Cancelled:
+      type: object
+      description: |
+        A watched job that was asked to stop (`POST /progress/{id}/cancel`) and did, before it had anything to answer with. Nothing it would have saved was saved.
+      properties:
+        cancelled:
+          type: boolean
+          const: true
+      required:
+        - cancelled
+    IdBody:
+      type: object
+      properties:
+        id:
+          type: string
+      required:
+        - id
+    IdsBody:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+      required:
+        - ids
+    MarkBody:
+      type: object
+      description: |
+        Star and tag one or several items: set the star, replace the tags, or add and remove some. Fields left out are left alone.
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+        starred:
+          type:
+            - boolean
+            - 'null'
+        tags:
+          type:
+            - array
+            - 'null'
+          description: The whole new tag list.
+          items:
+            type: string
+        add_tags:
+          type:
+            - array
+            - 'null'
+          items:
+            type: string
+        remove_tags:
+          type:
+            - array
+            - 'null'
+          items:
+            type: string
+      required:
+        - ids
+    FolderExportBody:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+        folder:
+          type: string
+          description: Folder on the server's disk to copy into; made if missing.
+      required:
+        - ids
+        - folder
+    ExportedFolder:
+      type: object
+      description: What an export into a folder wrote.
+      properties:
+        folder:
+          type: string
+        manifest:
+          type: string
+          description: |
+            The name of the manifest written beside the files: `manifest.json`, or a numbered one when the folder already has that.
+        written:
+          type: integer
+          minimum: 1
+        renamed:
+          type: integer
+          minimum: 0
+          description: |
+            Files that could not keep the name they were given (`001_deer.png`) because the folder already had one, and were numbered further.
+        skipped:
+          type: array
+          description: |
+            The file names of chosen items whose file is gone from disk. When every one is gone the export is refused with a 400 instead.
+          items:
+            type: string
+      required:
+        - folder
+        - manifest
+        - written
+        - renamed
+        - skipped
+    Marks:
+      type: object
+      description: The star and tags any render, library entry or frame carries.
+      properties:
+        starred:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+        - starred
+        - tags
+    DescribePreset:
+      type: object
+      description: |
+        A question to ask a vision model about a picture. The built-in ones can be edited (`edited`) but not removed; removing an edited built-in restores it.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        text:
+          type: string
+        builtin:
+          type: boolean
+        edited:
+          type: boolean
+      required:
+        - id
+        - name
+        - text
+        - builtin
+        - edited
+    DescribePresets:
+      type: object
+      properties:
+        presets:
+          type: array
+          items:
+            $ref: '#/components/schemas/DescribePreset'
+      required:
+        - presets
+    SavedPreset:
+      allOf:
+        - $ref: '#/components/schemas/DescribePresets'
+        - type: object
+          properties:
+            saved:
+              type: object
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+                text:
+                  type: string
+              required:
+                - id
+                - name
+                - text
+          required:
+            - saved
+    DescribeState:
+      allOf:
+        - $ref: '#/components/schemas/DescribePresets'
+        - type: object
+          properties:
+            workflows:
+              type: array
+              description: The text presets that can describe a picture.
+              items:
+                $ref: '#/components/schemas/Workflow'
+            workflow:
+              type:
+                - string
+                - 'null'
+              description: |
+                The preset a describe would use now: the saved one, else the first text preset. Null when there is none.
+            saved:
+              type:
+                - string
+                - 'null'
+              description: The `describe_workflow` setting as saved.
+          required:
+            - workflows
+            - workflow
+            - saved
+    PresetBody:
+      type: object
+      properties:
+        name:
+          type: string
+        text:
+          type: string
+        id:
+          type:
+            - string
+            - 'null'
+          description: The preset to change; left out, a new one is made.
+      required:
+        - name
+        - text
+    Upload:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The file's name; its extension tells ComfyUI what it is.
+        data:
+          type: string
+          contentEncoding: base64
+          description: The file, base64, at most 12 MiB once decoded.
+      required:
+        - name
+        - data
+    DescribeBody:
+      type: object
+      description: |
+        Exactly one picture (a render, a library entry, an uploaded file or a reference an earlier describe kept) and the question to ask about it.
+      properties:
+        render_id:
+          type:
+            - string
+            - 'null'
+        library_id:
+          type:
+            - string
+            - 'null'
+        upload:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Upload'
+        reference:
+          type:
+            - string
+            - 'null'
+          description: A file name in the project's `references/` folder.
+        question:
+          type: string
+        shape:
+          type: string
+          default: labelled
+          description: '`labelled` asks for `label: text` lines; anything else takes the answer as written.'
+        detail:
+          type: string
+          default: normal
+        temperature:
+          type: number
+          default: 0.7
+        workflow:
+          type:
+            - string
+            - 'null'
+          description: A text preset to use instead of the saved one.
+      required:
+        - question
+    Description:
+      type: object
+      description: What the vision model said about the picture, split into lines.
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              text:
+                type: string
+              target:
+                type: string
+                enum:
+                  - anchor
+                  - rules
+                description: Where the page puts the line by default.
+            required:
+              - label
+              - text
+              - target
+        prose:
+          type: boolean
+          description: True when the answer had no labelled lines and is one `description` item.
+        raw:
+          type: string
+          description: The model's answer as it came.
+        instruction:
+          type: string
+          description: The instruction the model was given.
+        workflow:
+          type: string
+          description: The preset that answered.
+        reference:
+          type: string
+          description: |
+            The copy of the picture kept in the project's `references/` folder, to describe again or show beside the batch (`GET /prompts/reference/{name}`).
+      required:
+        - items
+        - prose
+        - raw
+        - instruction
+        - workflow
+        - reference
+    KeepBody:
+      type: object
+      properties:
+        id:
+          type: string
+        keep:
+          type: boolean
+          default: true
+          description: False takes the mark off.
+      required:
+        - id
+    KeepAllBody:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+        keep:
+          type: boolean
+          default: true
+          description: False discards them all; one call serves both "keep" and "discard selected".
+      required:
+        - ids
+    KeptCount:
+      type: object
+      properties:
+        kept:
+          type: integer
+          minimum: 0
+          description: How many renders are marked to keep now.
+      required:
+        - kept
+    SavedKeeps:
+      type: object
+      description: |
+        The renders marked to keep, added to the library. With a library folder set, each file is copied into it as `<project>-<run>-<file>` and the entry records the copy; one whose name is already there, or whose copy failed, is not added and is named in `notes`. Without a library folder the entries point at the project's own files. Nothing marked to keep is a 400.
+      properties:
+        saved:
+          type: integer
+          minimum: 0
+        library:
+          type:
+            - string
+            - 'null'
+          description: The library folder the files were copied into, if one is set.
+        notes:
+          type: array
+          items:
+            type: string
+      required:
+        - saved
+        - library
+        - notes
+    LibraryKind:
+      type: string
+      enum:
+        - still
+        - clip
+        - track
+        - sheet
+        - animation
+      description: |
+        A kept render is a `still`, `clip` or `track` by its media; the build half adds `sheet` and `animation`. Entries saved before kinds existed read as `still`.
+    LibraryEntry:
+      type: object
+      description: |
+        One thing in the library, across every project. Entries carried over from sprite-workbench, and the build half's, carry more fields than a kept render does.
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/LibraryKind'
+        file:
+          type: string
+        exists:
+          type: boolean
+          description: Whether the file is still on disk.
+        prompt:
+          type: string
+          description: A sheet's or animation's is the first frame's prompt, so it is found by what it shows.
+        label:
+          type: string
+          description: A sheet's or animation's is its frame set's name.
+        seed:
+          type:
+            - integer
+            - 'null'
+        project:
+          type: string
+          description: The label of the project it came from.
+        created:
+          type: string
+          format: date-time
+        starred:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        manifest_file:
+          type: string
+          description: Sheets and animations; the manifest beside the file.
+        format:
+          type: string
+          enum:
+            - gif
+            - apng
+            - webp
+          description: Animations only.
+        width:
+          type: integer
+        height:
+          type: integer
+        count:
+          type: integer
+          description: Sheets and animations; how many frames.
+        file_size:
+          type: integer
+        provenance:
+          $ref: '#/components/schemas/Provenance'
+      required:
+        - id
+        - kind
+        - file
+        - exists
+        - prompt
+        - label
+        - seed
+        - project
+        - created
+        - starred
+        - tags
+    Provenance:
+      type: object
+      description: How a sheet or animation was made, so the library can lead back to it.
+      properties:
+        set:
+          type: string
+          description: The frame set it was built from.
+        frames:
+          type: array
+          description: That set's frames and the renders they were copied from.
+          items:
+            type: object
+            properties:
+              render_id:
+                type:
+                  - string
+                  - 'null'
+              seed:
+                type:
+                  - integer
+                  - 'null'
+              prompt:
+                type:
+                  - string
+                  - 'null'
+              tags:
+                type:
+                  - array
+                  - 'null'
+                items:
+                  type: string
+        steps:
+          type: array
+          description: The steps it went through, e.g. `[render, build, pick, pack]`.
+          items:
+            type: string
+            enum:
+              - render
+              - build
+              - pick
+              - edit
+              - pack
+              - animate
+        project_id:
+          type:
+            - string
+            - 'null'
+        project_path:
+          type: string
+          description: The project folder, to add it again when it has no id.
+      required:
+        - set
+        - frames
+        - steps
+        - project_id
+        - project_path
+    LibraryEntries:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/LibraryEntry'
+      required:
+        - entries
+    MarkedEntries:
+      type: object
+      properties:
+        items:
+          type: array
+          description: The entries as they are after the change.
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              id:
+                type: string
+              starred:
+                type: boolean
+              tags:
+                type: array
+                items:
+                  type: string
+            required:
+              - id
+              - starred
+              - tags
+      required:
+        - items
+    LookGroup:
+      type: object
+      description: Renders that show one character.
+      properties:
+        summary:
+          type: string
+          description: |
+            What the character is, in the model's words. The group of pictures the model could not place is summarised `not placed by the model` and has no tag.
+        ids:
+          type: array
+          items:
+            type: string
+        tag:
+          type:
+            - string
+            - 'null'
+          description: The tag its renders carry, `look-a`, `look-b`, ... unless renamed.
+      required:
+        - summary
+        - ids
+        - tag
+    Looks:
+      type: object
+      description: |
+        The project's renders grouped by look, as last saved. Only renders still held are listed, and a group left with none is dropped.
+      properties:
+        workflow:
+          type:
+            - string
+            - 'null'
+          description: The describe preset that saw the pictures.
+        made:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/LookGroup'
+      required:
+        - workflow
+        - made
+        - groups
+    SavedLooks:
+      type: object
+      properties:
+        looks:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Looks'
+          description: Null when nothing is grouped.
+      required:
+        - looks
+    LooksAnswer:
+      type: object
+      description: |
+        The groups as saved now, and the renders whose tags moved with them. A render that already has the most tags allowed loses its old look tag but cannot take the new one, and is named in `untagged`.
+      properties:
+        looks:
+          $ref: '#/components/schemas/Looks'
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/Render'
+        untagged:
+          type: array
+          items:
+            type: string
+      required:
+        - looks
+        - images
+        - untagged
+    RendersBody:
+      type: object
+      properties:
+        ids:
+          type: array
+          description: Between 3 and 32 renders; repeats are dropped.
+          items:
+            type: string
+        workflow:
+          type:
+            - string
+            - 'null'
+          description: A describe preset to use instead of the saved one.
+      required:
+        - ids
+    MergeBody:
+      type: object
+      properties:
+        group:
+          type: integer
+          minimum: 0
+          description: The group to fold in, by its place in the saved list.
+        into:
+          type: integer
+          minimum: 0
+      required:
+        - group
+        - into
+    RenameBody:
+      type: object
+      properties:
+        group:
+          type: integer
+          minimum: 0
+        tag:
+          type: string
+      required:
+        - group
+        - tag
+    RenderLikeness:
+      type: object
+      description: Which of the renders do not look like the same character as the rest, and why.
+      properties:
+        checked:
+          type: array
+          items:
+            type: string
+        odd:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              reason:
+                type: string
+            required:
+              - id
+              - reason
+        agree:
+          type: string
+          description: What the others have in common, in the model's words.
+        workflow:
+          type: string
+          description: The describe preset that saw the pictures.
+      required:
+        - checked
+        - odd
+        - agree
+        - workflow
+    FrameLikeness:
+      type: object
+      description: Which frames of the open set do not look like the same character as the rest.
+      properties:
+        checked:
+          type: array
+          items:
+            type: integer
+        odd:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+              name:
+                type: string
+              reason:
+                type: string
+            required:
+              - index
+              - name
+              - reason
+        agree:
+          type: string
+        workflow:
+          type: string
+      required:
+        - checked
+        - odd
+        - agree
+        - workflow
+    LikenessBody:
+      type: object
+      properties:
+        indices:
+          type:
+            - array
+            - 'null'
+          description: Frames by their number on the pick page; all of them when left out. 3 to 32.
+          items:
+            type: integer
+            minimum: 0
+        workflow:
+          type:
+            - string
+            - 'null'
+    Event:
+      type: object
+      description: |
+        One thing that happened in the project, for the activity rail. Every event has a kind and a time; the rest depends on the kind.
+      additionalProperties: true
+      properties:
+        kind:
+          type: string
+          enum:
+            - prompts
+            - rendered
+            - kept
+            - described
+            - likeness
+            - grouped
+            - built
+            - picked
+            - cutout
+            - packed
+            - animated
+        at:
+          type: string
+          format: date-time
+        count:
+          type: integer
+        set:
+          type: string
+          description: The frame set a build event belongs to.
+        workflow:
+          type: string
+        image_ids:
+          type: array
+          items:
+            type: string
+        snippet:
+          type: string
+      required:
+        - kind
+        - at
+    Events:
+      type: object
+      properties:
+        events:
+          type: array
+          description: The 50 most recent, newest first.
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/Event'
+      required:
+        - events
+    Job:
+      type: object
+      description: |
+        How far a watched request has got. A long request (writing prompts, rendering, describing, decoding a video, measuring frames) files its progress under the id the page sent in `X-Progress-Id`, and the page polls this while it waits. An id nobody is using answers the empty shape: nothing done, no label.
+      properties:
+        label:
+          type:
+            - string
+            - 'null'
+          description: What the job is, e.g. `rendering`, `writing prompts`, `decoding video`.
+        phase:
+          type:
+            - string
+            - 'null'
+          description: The step it is on now, e.g. `asking the writer`, `running KSampler`.
+        done:
+          type: integer
+          minimum: 0
+        total:
+          type:
+            - integer
+            - 'null'
+          description: Null while the total is not known, e.g. frames kept from a video with no cap.
+        items:
+          type: array
+          description: |
+            One entry per prompt being written or per image being rendered, so the page can fill rows and tiles in as they finish. Empty for jobs with no parts.
+          items:
+            $ref: '#/components/schemas/JobItem'
+        error:
+          type:
+            - string
+            - 'null'
+        cancelled:
+          type: boolean
+          description: Whether the job was asked to stop.
+        elapsed_ms:
+          type: integer
+          minimum: 0
+      required:
+        - label
+        - phase
+        - done
+        - total
+        - items
+        - error
+        - cancelled
+        - elapsed_ms
+    JobItem:
+      type: object
+      description: |
+        One part of a job. Prompt writing reports `label`, `prompt`, `axes`; a render reports which prompt and image it is, its seed, the node running and the sampler's step, and the image it made.
+      properties:
+        index:
+          type: integer
+          minimum: 0
+        status:
+          type: string
+          enum:
+            - queued
+            - running
+            - writing
+            - done
+            - failed
+        label:
+          type: string
+        prompt:
+          type: string
+        axes:
+          type: array
+          items:
+            type: string
+        prompt_index:
+          type: integer
+          minimum: 0
+        image_index:
+          type: integer
+          minimum: 0
+        seed:
+          type: integer
+        node:
+          type:
+            - string
+            - 'null'
+          description: The ComfyUI node running now, by class type.
+        step:
+          type:
+            - integer
+            - 'null'
+        steps:
+          type:
+            - integer
+            - 'null'
+        image_id:
+          type:
+            - string
+            - 'null'
+          description: The render this part made, once it is done.
+        media:
+          $ref: '#/components/schemas/Media'
+        error:
+          type:
+            - string
+            - 'null'
+      required:
+        - index
+        - status
+    CancelAnswer:
+      type: object
+      properties:
+        cancelled:
+          type: boolean
+          description: False when no job is running under that id.
+      required:
+        - cancelled
+    Listing:
+      type: object
+      description: |
+        One folder's subfolders, plus the files the pick mode is after. With no path, the drives (on Windows) or the home folder.
+      properties:
+        path:
+          type:
+            - string
+            - 'null'
+          description: The folder listed; null for the list of drives.
+        parent:
+          type:
+            - string
+            - 'null'
+          description: The folder above it; null at a root.
+        entries:
+          type: array
+          description: Folders first, then files, each by name.
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              path:
+                type: string
+              kind:
+                type: string
+                enum:
+                  - dir
+                  - file
+            required:
+              - name
+              - path
+              - kind
+      required:
+        - path
+        - parent
+        - entries
+    ProjectEntry:
+      type: object
+      description: 'One project on the saved list: a workspace folder the page can open.'
+      properties:
+        id:
+          type: string
+          description: Short random id, stable for the life of the entry.
+          examples:
+            - 3f9a1c2e
+        label:
+          type: string
+          description: The name the page shows; the folder's name unless one was given.
+        path:
+          type: string
+          description: The project's folder.
+        output_root:
+          type: string
+          description: Where the build half writes picks, cutouts, sheets and animations.
+        created:
+          type: string
+          format: date-time
+        last_opened:
+          type:
+            - string
+            - 'null'
+          format: date-time
+      required:
+        - id
+        - label
+        - path
+        - output_root
+        - created
+        - last_opened
+    ProjectList:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/ProjectEntry'
+              - type: object
+                properties:
+                  is_open:
+                    type: boolean
+                    description: Loaded in this server since it started (a tab).
+                  is_active:
+                    type: boolean
+                    description: The one the project routes answer for.
+                required:
+                  - is_open
+                  - is_active
+      required:
+        - entries
+    ProjectSummary:
+      type: object
+      description: What one project holds, for its card on the landing page.
+      properties:
+        prompts:
+          type: integer
+          minimum: 0
+        renders:
+          type: integer
+          minimum: 0
+        frames:
+          type: integer
+          minimum: 0
+          description: Frames across all its frame sets.
+        sheets:
+          type: integer
+          minimum: 0
+        stage:
+          type: string
+          enum:
+            - prompts
+            - renders
+            - frames
+            - sheet
+          description: The first milestone not yet reached, or `sheet` when all are.
+        milestones:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+                enum:
+                  - prompts
+                  - renders
+                  - frames
+                  - sheet
+              state:
+                type: string
+                enum:
+                  - done
+                  - current
+                  - todo
+                description: |
+                  A project that began as a folder of frames never had prompts or renders; those two read as `done` for it.
+            required:
+              - name
+              - state
+        previews:
+          type: integer
+          minimum: 0
+          description: How many preview images `GET /projects/{entry_id}/preview/{index}` serves.
+      required:
+        - prompts
+        - renders
+        - frames
+        - sheets
+        - stage
+        - milestones
+        - previews
+    ProjectSummaries:
+      type: object
+      description: Each saved project's summary, keyed by its entry id.
+      additionalProperties:
+        $ref: '#/components/schemas/ProjectSummary'
+    ProjectState:
+      type: object
+      description: The open project as the page sees it.
+      properties:
+        folder:
+          type: string
+        output_root:
+          type: string
+        renders_dir:
+          type: string
+          description: Where its renders are kept.
+        stages:
+          type: object
+          properties:
+            prompts:
+              type: object
+              properties:
+                count:
+                  type: integer
+                  minimum: 0
+              required:
+                - count
+            generate:
+              type: object
+              properties:
+                count:
+                  type: integer
+                  minimum: 0
+                failed:
+                  type: integer
+                  minimum: 0
+              required:
+                - count
+                - failed
+            gallery:
+              type: object
+              properties:
+                count:
+                  type: integer
+                  minimum: 0
+                kept:
+                  type: integer
+                  minimum: 0
+              required:
+                - count
+                - kept
+          required:
+            - prompts
+            - generate
+            - gallery
+        build:
+          $ref: '#/components/schemas/FrameSetList'
+      required:
+        - folder
+        - output_root
+        - renders_dir
+        - stages
+        - build
+    AddProjectBody:
+      type: object
+      properties:
+        path:
+          type: string
+          minLength: 1
+          description: |
+            The project's folder, which must exist. A folder already on the list answers with its existing entry rather than a second one.
+        label:
+          type:
+            - string
+            - 'null'
+        output_root:
+          type:
+            - string
+            - 'null'
+          description: Where the build half writes; the project's `out/` when left out.
+      required:
+        - path
+    LibraryPrompt:
+      type: object
+      description: A prompt saved from one project, ready to insert into another.
+      properties:
+        id:
+          type: string
+        prompt:
+          type: string
+        label:
+          type: string
+        project:
+          type: string
+          description: The label of the project it was saved from.
+        tags:
+          type: array
+          items:
+            type: string
+        created:
+          type: string
+          format: date-time
+      required:
+        - id
+        - prompt
+        - label
+        - project
+        - tags
+        - created
+    LibraryPrompts:
+      type: object
+      properties:
+        entries:
+          type: array
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/LibraryPrompt'
+      required:
+        - entries
+    AddPromptsBody:
+      type: object
+      properties:
+        prompts:
+          type: array
+          description: Each `{prompt, label, tags}`; tags are optional.
+          items:
+            type: object
+            properties:
+              prompt:
+                type: string
+              label:
+                type: string
+              tags:
+                type: array
+                items:
+                  type: string
+            required:
+              - prompt
+            additionalProperties: true
+      required:
+        - prompts
+    AddedPrompts:
+      type: object
+      description: |
+        What was saved. A prompt already in the library (ignoring case and spacing) is not saved twice, but still takes any new tags it came with.
+      properties:
+        added:
+          type: array
+          items:
+            $ref: '#/components/schemas/LibraryPrompt'
+        already:
+          type: integer
+          minimum: 0
+          description: How many of those were already there.
+      required:
+        - added
+        - already
+    TagPromptBody:
+      type: object
+      properties:
+        id:
+          type: string
+        add_tags:
+          type:
+            - array
+            - 'null'
+          items:
+            type: string
+        remove_tags:
+          type:
+            - array
+            - 'null'
+          items:
+            type: string
+      required:
+        - id
+    PromptStyle:
+      type: object
+      description: |
+        Rules text kept under a name ("pixel art, front view, flat white background"), so it does not have to be typed again.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        line:
+          type: string
+        project:
+          type: string
+        created:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - line
+        - project
+        - created
+    PromptStyles:
+      type: object
+      properties:
+        styles:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromptStyle'
+      required:
+        - styles
+    StyleBody:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Saving under a name already used (ignoring case) replaces that style's line.
+        line:
+          type: string
+      required:
+        - name
+        - line
+    SavedStyle:
+      type: object
+      properties:
+        style:
+          $ref: '#/components/schemas/PromptStyle'
+        replaced:
+          type: boolean
+          description: True when a style of that name was replaced.
+      required:
+        - style
+        - replaced
+    Prompt:
+      type: object
+      description: One variation prompt of the project's batch.
+      properties:
+        index:
+          type: integer
+          minimum: 0
+          description: Its place in the batch; renders are held under it.
+        label:
+          type: string
+          examples:
+            - Variation 1
+        prompt:
+          type: string
+        axes:
+          type: array
+          description: The variation axes the writer moved for this one.
+          items:
+            type: string
+        yours:
+          type: boolean
+          const: true
+          description: Present when the person wrote this prompt rather than the writer.
+        refine:
+          $ref: '#/components/schemas/Refine'
+      required:
+        - index
+        - label
+        - prompt
+        - axes
+    Refine:
+      type: object
+      description: |
+        What a prompt's refine panel keeps between visits: the target, what to keep, how renders are made each round, the picture to match, and every round so far. The server keeps only the known fields, of the right types; a picture must be a copy in the project's `references/` folder.
+      properties:
+        target:
+          type: string
+        keep:
+          type: array
+          items:
+            type: string
+        per:
+          type: integer
+          minimum: 1
+          maximum: 4
+          description: Renders per round.
+        same_seed:
+          type: boolean
+        seed:
+          type:
+            - integer
+            - 'null'
+        picture:
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                file:
+                  type: string
+                  pattern: ^references/
+                name:
+                  type: string
+              required:
+                - file
+                - name
+        picture_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Line'
+        workflow:
+          type:
+            - string
+            - 'null'
+          description: The describe preset chosen in the panel; null for the default.
+        rounds:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefineRound'
+      required:
+        - target
+        - keep
+        - per
+        - same_seed
+        - seed
+        - picture
+        - picture_items
+        - workflow
+        - rounds
+    RefineRound:
+      type: object
+      properties:
+        prompt:
+          type: string
+        proposal:
+          type: string
+        reason:
+          type: string
+        note:
+          type: string
+        unchanged:
+          type: boolean
+        workflow:
+          type:
+            - string
+            - 'null'
+          description: The describe preset that saw this round's renders.
+        ids:
+          type: array
+          description: The renders this round made.
+          items:
+            type: string
+        seen:
+          type: array
+          description: What the describe pipeline saw in each render, render by render.
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Line'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Verdict'
+      required:
+        - prompt
+        - proposal
+        - reason
+        - note
+        - unchanged
+        - workflow
+        - ids
+        - seen
+        - lines
+    Line:
+      type: object
+      description: 'One `label: text` line a vision model produced.'
+      properties:
+        label:
+          type: string
+        text:
+          type: string
+      required:
+        - label
+        - text
+    Verdict:
+      type: object
+      properties:
+        label:
+          type: string
+        verdict:
+          type: string
+          enum:
+            - matches
+            - differs
+      required:
+        - label
+        - verdict
+    PromptRequest:
+      type: object
+      description: |
+        How the batch was asked for: the writer's settings and what it was given. Empty for a project with no prompts yet.
+      properties:
+        anchor:
+          type:
+            - string
+            - 'null'
+        idea:
+          type:
+            - string
+            - 'null'
+        count:
+          type: integer
+        target_model:
+          type: string
+        axes:
+          type: array
+          items:
+            type: string
+        rules:
+          type:
+            - string
+            - 'null'
+        model:
+          type: string
+        base_url:
+          type: string
+        temperature:
+          type: number
+        image:
+          description: The picture the batch was made from, when it was made from one.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/SourcePicture'
+    SourcePicture:
+      type: object
+      description: |
+        A described picture a batch was made from. `file` always points into the project's `references/` folder; other fields are kept only when they have the right type.
+      properties:
+        file:
+          type: string
+          pattern: ^references/
+        name:
+          type: string
+        origin:
+          type: string
+        question:
+          type: string
+        shape:
+          type: string
+        detail:
+          type: string
+        temperature:
+          type: number
+        workflow:
+          type: string
+      required:
+        - file
+    PromptBatch:
+      type: object
+      description: The project's prompts as they stand.
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        prompts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Prompt'
+        request:
+          $ref: '#/components/schemas/PromptRequest'
+      required:
+        - count
+        - prompts
+        - request
+    PromptsState:
+      allOf:
+        - $ref: '#/components/schemas/PromptBatch'
+        - type: object
+          properties:
+            defaults:
+              type: object
+              description: What the writer uses when a request leaves these out.
+              properties:
+                model:
+                  type: string
+                base_url:
+                  type: string
+                target_model:
+                  type: string
+              required:
+                - model
+                - base_url
+                - target_model
+          required:
+            - defaults
+    WrittenBatch:
+      allOf:
+        - $ref: '#/components/schemas/PromptBatch'
+        - type: object
+          properties:
+            added:
+              type: integer
+              minimum: 0
+              description: How many prompts the writer added this time.
+          required:
+            - added
+    GenerateBody:
+      type: object
+      description: |
+        Ask the writer for `count` variation prompts. Give an anchor prompt, an idea, or both. Without `existing` the batch is replaced; with it, those prompts are kept, the new ones go after them, and the writer is told not to repeat them.
+      properties:
+        anchor:
+          type:
+            - string
+            - 'null'
+        idea:
+          type:
+            - string
+            - 'null'
+        count:
+          type: integer
+          minimum: 1
+          default: 8
+        target_model:
+          type:
+            - string
+            - 'null'
+          description: The image model to write for; the saved setting when left out.
+        axes:
+          type: array
+          default: []
+          items:
+            type: string
+        rules:
+          type:
+            - string
+            - 'null'
+        existing:
+          type:
+            - array
+            - 'null'
+          items:
+            type: object
+            additionalProperties: true
+        nudge:
+          type:
+            - string
+            - 'null'
+          description: A one-off instruction for this call, e.g. what to change in one prompt.
+        temperature:
+          type: number
+          default: 0.9
+    EditBody:
+      type: object
+      properties:
+        prompts:
+          type: array
+          description: |
+            The whole edited batch. Each item is cleaned: unknown fields are dropped and the index is set by its place.
+          items:
+            type: object
+            additionalProperties: true
+        image:
+          description: |
+            The picture the batch was made from. Left out, it stays as it is; null clears it.
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: true
+      required:
+        - prompts
+    RefineBody:
+      type: object
+      description: |
+        What the renders of one prompt showed, for the writer to propose a better prompt. The service names whatever is too big.
+      properties:
+        target:
+          type: string
+          default: ''
+          description: What the person wants the renders to show.
+        prompt:
+          type: string
+        seen:
+          type: array
+          description: One list of lines per described render.
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/Line'
+        reference:
+          description: The lines of a picture to match, when there is one.
+          oneOf:
+            - type: 'null'
+            - type: array
+              items:
+                $ref: '#/components/schemas/Line'
+        keep:
+          type: array
+          default: []
+          items:
+            type: string
+        rules:
+          type: string
+          default: ''
+      required:
+        - prompt
+        - seen
+    Proposal:
+      type: object
+      description: The writer's proposal for one prompt, line by line against the target.
+      properties:
+        prompt:
+          type: string
+          description: The proposed prompt.
+        reason:
+          type: string
+        note:
+          type: string
+        unchanged:
+          type: boolean
+          description: True when the writer saw nothing worth changing.
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/Verdict'
+      required:
+        - prompt
+        - reason
+        - note
+        - unchanged
+        - lines
+    SavedPrompts:
+      type: object
+      properties:
+        output:
+          type: string
+          description: The `prompts.json` written into the project folder.
+        count:
+          type: integer
+          minimum: 1
+      required:
+        - output
+        - count
+    Media:
+      type: string
+      enum:
+        - image
+        - video
+        - audio
+      description: What a render's file is, by its extension.
+    Render:
+      type: object
+      description: |
+        One file a render made, held in the project: a picture, or the clip or track of a video or audio preset. Its id is what every gallery, export and build route takes.
+      properties:
+        id:
+          type: string
+          examples:
+            - 7a1c03fe
+        prompt_index:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+          description: The prompt it was rendered from, by its place in the batch.
+        prompt:
+          type: string
+          description: The words it was rendered from, which may differ from the batch's now.
+        seed:
+          type:
+            - integer
+            - 'null'
+        file:
+          type: string
+          description: Its file on the server's disk.
+        media:
+          $ref: '#/components/schemas/Media'
+        params:
+          $ref: '#/components/schemas/RenderParams'
+        starred:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+        - id
+        - prompt_index
+        - prompt
+        - seed
+        - file
+        - media
+        - params
+        - starred
+        - tags
+    RenderParams:
+      type: object
+      description: |
+        How it was rendered, as comfy-batch recorded it: the preset, the sampler's knobs and the negative prompt where the preset has them, the size when it was set, and how long it took. Keys depend on the preset.
+      additionalProperties: true
+      properties:
+        workflow:
+          type: string
+        steps:
+          type: integer
+        cfg:
+          type: number
+        sampler:
+          type: string
+        scheduler:
+          type: string
+        denoise:
+          type: number
+        negative:
+          type: string
+        width:
+          type:
+            - integer
+            - 'null'
+        height:
+          type:
+            - integer
+            - 'null'
+        render_seconds:
+          type:
+            - number
+            - 'null'
+    FailedRender:
+      type: object
+      description: One image of the last run that did not render, kept so it can be retried.
+      properties:
+        index:
+          type: integer
+        prompt_index:
+          type: integer
+        image_index:
+          type: integer
+        prompt:
+          type: string
+        seed:
+          type: integer
+        error:
+          type: string
+      required:
+        - prompt_index
+        - image_index
+        - prompt
+        - seed
+        - error
+    LastRun:
+      type: object
+      description: What the last render made and what failed in it; retries fold into it.
+      properties:
+        image_ids:
+          type: array
+          items:
+            type: string
+        failed:
+          type: array
+          items:
+            $ref: '#/components/schemas/FailedRender'
+        stopped:
+          type: boolean
+          description: Whether it was stopped before the end.
+      required:
+        - image_ids
+        - failed
+        - stopped
+    HeldRenders:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/Render'
+        last_run:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/LastRun'
+      required:
+        - count
+        - images
+        - last_run
+    RenderState:
+      allOf:
+        - $ref: '#/components/schemas/HeldRenders'
+        - type: object
+          properties:
+            rendering:
+              type: boolean
+              description: Whether a render is running now, so a reloaded page can see it is.
+            kept:
+              type: array
+              description: The renders already marked to keep.
+              items:
+                type: string
+          required:
+            - rendering
+            - kept
+    RenderRun:
+      allOf:
+        - $ref: '#/components/schemas/HeldRenders'
+        - type: object
+          description: |
+            Answered when the render ends. A failure of one image does not fail the request: it is in `failed`, and the rest are held.
+          properties:
+            run_image_ids:
+              type: array
+              description: What this run made.
+              items:
+                type: string
+            failed:
+              type: array
+              items:
+                $ref: '#/components/schemas/FailedRender'
+            skipped:
+              type: array
+              description: |
+                Overrides that could not be applied, because that widget is not a literal value on its node in this preset, named `node.widget`.
+              items:
+                type: string
+            stopped:
+              type: boolean
+          required:
+            - run_image_ids
+            - failed
+            - skipped
+            - stopped
+    RetryRun:
+      allOf:
+        - $ref: '#/components/schemas/HeldRenders'
+        - type: object
+          description: |
+            Answered when every item has had its one try. Each is its own one-image render, so a failure stays with its tile.
+          properties:
+            run_image_ids:
+              type: array
+              items:
+                type: string
+            retried:
+              type: array
+              items:
+                type: object
+                properties:
+                  prompt_index:
+                    type: integer
+                  image_index:
+                    type: integer
+                  image_id:
+                    type:
+                      - string
+                      - 'null'
+                  error:
+                    type:
+                      - string
+                      - 'null'
+                required:
+                  - prompt_index
+                  - image_index
+                  - image_id
+                  - error
+            stopped:
+              type: boolean
+          required:
+            - run_image_ids
+            - retried
+            - stopped
+    RenderOverrides:
+      type: object
+      description: |
+        The render-knob overrides from the "edit optional parameters" panel, as `{node_id: {widget: value}}` (see `GET /generate/params`).
+      additionalProperties:
+        type: object
+        additionalProperties: true
+    NodeMap:
+      type: object
+      description: |
+        Pins the nodes comfy-batch would otherwise detect, by role (`positive`, `negative`, `seed`, `size`, `sampler`, ...) to node id.
+      additionalProperties:
+        type: string
+    Sources:
+      type: object
+      description: |
+        What an img2img preset starts from: for each `LoadImage` node id, a held render's id, or one id per prompt.
+      additionalProperties:
+        oneOf:
+          - type: string
+          - type: array
+            items:
+              type: string
+    QueueBody:
+      type: object
+      description: Render every non-blank prompt of the batch through one preset.
+      properties:
+        workflow:
+          type: string
+          description: The preset's `ref`.
+        size:
+          type:
+            - string
+            - 'null'
+          pattern: ^\d+[xX]\d+$
+          description: '`768x768`; the preset''s own size when left out.'
+        seed:
+          type: integer
+          default: 0
+        seed_strategy:
+          type: string
+          default: increment
+        seed_scope:
+          type: string
+          default: image
+        images_per_prompt:
+          type: integer
+          minimum: 1
+          maximum: 64
+          default: 1
+        node_map:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/NodeMap'
+        overrides:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/RenderOverrides'
+        sources:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Sources'
+      required:
+        - workflow
+    RetryBody:
+      type: object
+      description: Render failed images of the last run again, each with the seed it failed on.
+      properties:
+        workflow:
+          type: string
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            properties:
+              prompt_index:
+                type: integer
+              image_index:
+                type: integer
+                default: 0
+              seed:
+                type: integer
+            required:
+              - prompt_index
+              - seed
+        size:
+          type:
+            - string
+            - 'null'
+        node_map:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/NodeMap'
+        overrides:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/RenderOverrides'
+        sources:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Sources'
+      required:
+        - workflow
+        - items
+    MoreBody:
+      type: object
+      properties:
+        image_id:
+          type: string
+          description: The render whose prompt to render again.
+        count:
+          type: integer
+          minimum: 1
+          maximum: 16
+          default: 8
+      required:
+        - image_id
+    PromptsBody:
+      type: object
+      description: Render some of the prompts again, the way the project was last rendered.
+      properties:
+        indices:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            type: integer
+            minimum: 0
+        count:
+          type: integer
+          minimum: 1
+          maximum: 16
+          default: 1
+          description: Images per prompt.
+        text:
+          type:
+            - string
+            - 'null'
+          maxLength: 4000
+          description: |
+            For exactly one prompt: render these words under its number instead of its saved text, so a refine round can try a proposal without changing the row.
+        seed:
+          type:
+            - integer
+            - 'null'
+          minimum: 0
+          exclusiveMaximum: 2147483648
+          description: The first seed; each further image takes the next. Random when left out.
+      required:
+        - indices
+    Coverage:
+      type: object
+      description: Which prompts have renders, which were edited since, and how the project last rendered.
+      properties:
+        prompts:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+              text:
+                type: string
+              state:
+                type: string
+                enum:
+                  - current
+                  - edited
+                  - never
+                description: |
+                  `current`: rendered with these words. `edited`: rendered, but the words changed since. `never`: no render yet.
+              count:
+                type: integer
+                description: Renders made with these words.
+              earlier:
+                type: integer
+                description: Renders made with earlier words of this prompt.
+              takes:
+                type: array
+                description: Up to four of its current renders, newest first.
+                maxItems: 4
+                items:
+                  type: string
+              moved:
+                type: boolean
+                description: |
+                  Not `current`, but its words were rendered under another number: the prompt was moved or the list reordered.
+            required:
+              - index
+              - text
+              - state
+              - count
+              - earlier
+              - takes
+              - moved
+        changed:
+          type: integer
+          description: How many prompts are `edited`.
+        never:
+          type: integer
+          description: How many prompts are `never`.
+        moved:
+          type: boolean
+          description: Whether any prompt is `moved`.
+        recipe:
+          description: How the project was last rendered; null before its first render.
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                workflow:
+                  type: string
+                size:
+                  type:
+                    - string
+                    - 'null'
+                images_per_prompt:
+                  type:
+                    - integer
+                    - 'null'
+              required:
+                - workflow
+                - size
+                - images_per_prompt
+      required:
+        - prompts
+        - changed
+        - never
+        - moved
+        - recipe
+    Backgrounds:
+      type: object
+      properties:
+        backgrounds:
+          type: object
+          description: Each held picture's border, by render id. Clips and tracks are left out.
+          additionalProperties:
+            type: object
+            properties:
+              'off':
+                type: number
+                description: How much of the border is off its main colour, 0 to 1.
+              colour:
+                type:
+                  - string
+                  - 'null'
+                description: The border's main colour as `#rrggbb`, when it has one.
+              busy:
+                type: boolean
+                description: Too much off the main colour to key the background out cleanly.
+            required:
+              - 'off'
+              - colour
+              - busy
+      required:
+        - backgrounds
+    MarkedRenders:
+      type: object
+      properties:
+        items:
+          type: array
+          description: The renders as they are after the change.
+          items:
+            $ref: '#/components/schemas/Render'
+      required:
+        - items
+    ContactBody:
+      type: object
+      properties:
+        ids:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        columns:
+          type: integer
+          minimum: 1
+          maximum: 12
+          default: 4
+        tile:
+          type: integer
+          minimum: 64
+          maximum: 1024
+          default: 256
+          description: Tile size in pixels.
+        caption:
+          type: string
+          enum:
+            - auto
+            - prompt
+            - seed
+            - name
+            - none
+          default: prompt
+          description: |
+            What goes under each picture: its prompt (up to three lines) and seed, the seed alone, the file name, nothing, or `auto` (the prompt when any picture has one, else the name).
+      required:
+        - ids
+    Settings:
+      type: object
+      description: |
+        The workbench's settings, kept in `settings.json` in its home folder. No LLM key is ever in it or in this answer: keys live in the OS keyring, and `keys_set` says only which providers have one.
+      properties:
+        comfy_host:
+          type: string
+          description: The ComfyUI address renders and describes go to.
+          examples:
+            - http://127.0.0.1:8188
+        llm_provider:
+          type: string
+          description: Which provider the prompt writer uses; one of `providers[].id`.
+          examples:
+            - local
+        llm_base_url:
+          type: string
+          description: The OpenAI-compatible endpoint the writer calls.
+        llm_model:
+          type: string
+          description: The writer's model; empty for the provider's default.
+        llm_timeout:
+          type: integer
+          description: Seconds before a call to the writer gives up.
+        target_model:
+          type: string
+          description: The image model prompts are written for by default.
+          examples:
+            - qwen
+        workflow_dir:
+          type:
+            - string
+            - 'null'
+          description: A folder of ComfyUI workflow presets shared by every project.
+        library_path:
+          type:
+            - string
+            - 'null'
+          description: The folder kept renders, sheets and animations are copied into.
+        describe_workflow:
+          type:
+            - string
+            - 'null'
+          description: The preset (`ref`) used to describe a picture; the first text preset when unset.
+        open_browser:
+          type: boolean
+          description: Whether starting the server opens a browser tab.
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Provider'
+        keys_set:
+          type: object
+          description: For each provider id, whether the keyring holds a key for it.
+          additionalProperties:
+            type: boolean
+      required:
+        - comfy_host
+        - llm_provider
+        - llm_base_url
+        - llm_model
+        - target_model
+        - workflow_dir
+        - library_path
+        - describe_workflow
+        - open_browser
+        - providers
+        - keys_set
+    Provider:
+      type: object
+      description: An LLM provider the writer can use.
+      properties:
+        id:
+          type: string
+          enum:
+            - local
+            - openai
+            - deepseek
+            - glm
+            - togetherai
+            - custom
+        label:
+          type: string
+        base_url:
+          type: string
+        default_model:
+          type: string
+        needs_key:
+          type: boolean
+      required:
+        - id
+        - label
+        - base_url
+        - default_model
+        - needs_key
+    SettingsBody:
+      type: object
+      description: |
+        The settings to change. A field left out is left alone. `llm_api_key` is stored in the OS keyring under the provider the save lands on, never in the settings file; a blank or absent key leaves the stored one as it is.
+      additionalProperties: false
+      properties:
+        comfy_host:
+          type:
+            - string
+            - 'null'
+        llm_provider:
+          type:
+            - string
+            - 'null'
+        llm_base_url:
+          type:
+            - string
+            - 'null'
+        llm_model:
+          type:
+            - string
+            - 'null'
+        llm_api_key:
+          type:
+            - string
+            - 'null'
+          writeOnly: true
+        target_model:
+          type:
+            - string
+            - 'null'
+        workflow_dir:
+          type:
+            - string
+            - 'null'
+        library_path:
+          type:
+            - string
+            - 'null'
+        describe_workflow:
+          type:
+            - string
+            - 'null'
+        open_browser:
+          type:
+            - boolean
+            - 'null'
+    TestBody:
+      type: object
+      description: |
+        The writer settings to try, as the form holds them before they are saved. Any field left out, and a blank key, falls back to what is saved.
+      additionalProperties: false
+      properties:
+        llm_provider:
+          type:
+            - string
+            - 'null'
+        llm_base_url:
+          type:
+            - string
+            - 'null'
+        llm_model:
+          type:
+            - string
+            - 'null'
+        llm_api_key:
+          type:
+            - string
+            - 'null'
+          writeOnly: true
+    ConnectionTest:
+      type: object
+      description: |
+        How one tiny completion against the writer went. A failure is still a 200: the test worked, the writer did not.
+      properties:
+        ok:
+          type: boolean
+        model:
+          type: string
+          description: The model that answered.
+        ms:
+          type: integer
+          description: How long it took to answer.
+        error:
+          type: string
+          description: Why it failed, when `ok` is false.
+        hint:
+          type: string
+          description: What is likely to fix it, when there is a likely fix.
+      required:
+        - ok
+    ClearKeyBody:
+      type: object
+      additionalProperties: false
+      properties:
+        provider:
+          type: string
+          description: The provider whose stored key to forget.
+      required:
+        - provider
+    PickKnobs:
+      type: object
+      description: frame-picker's grouping, the way `pick-frames` takes it.
+      properties:
+        unique:
+          type: boolean
+          description: Group near-identical frames into runs.
+        threshold:
+          type: number
+          description: How different two frames must be (perceptual hash distance) to start a new run.
+        compare:
+          type: string
+          enum:
+            - last
+            - first
+            - all
+          description: Which frames of the run a new frame is compared with.
+        scenes:
+          type: boolean
+          description: Also start a run at every scene cut.
+        scene_threshold:
+          type: number
+        pick:
+          type: string
+          enum:
+            - first
+            - middle
+            - sharpest
+          description: Which frame of each run is suggested.
+      required:
+        - unique
+        - threshold
+        - compare
+        - scenes
+        - scene_threshold
+        - pick
+    PickFrames:
+      type: object
+      description: The open set's frames, grouped into runs, with the suggested one of each.
+      properties:
+        folder:
+          type: string
+        count:
+          type: integer
+          minimum: 0
+        knobs:
+          $ref: '#/components/schemas/PickKnobs'
+        frames:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+                minimum: 0
+              name:
+                type: string
+              sharpness:
+                type: number
+              group:
+                type: integer
+                description: The run it falls into.
+              group_size:
+                type: integer
+              suggested:
+                type: boolean
+            required:
+              - index
+              - name
+              - sharpness
+              - group
+              - group_size
+              - suggested
+      required:
+        - folder
+        - count
+        - knobs
+        - frames
+    PickSaveBody:
+      type: object
+      properties:
+        indices:
+          type: array
+          minItems: 1
+          description: The frames to keep, by index; an empty selection is refused.
+          items:
+            type: integer
+            minimum: 0
+      required:
+        - indices
+    PickSaved:
+      type: object
+      properties:
+        written:
+          type: integer
+          minimum: 1
+        output:
+          type: string
+          description: The picked folder; edit, pack and animate read it from now on.
+      required:
+        - written
+        - output
+    EditFrames:
+      type: object
+      properties:
+        folder:
+          type: string
+        count:
+          type: integer
+          minimum: 0
+        frames:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+              name:
+                type: string
+            required:
+              - index
+              - name
+      required:
+        - folder
+        - count
+        - frames
+    FrameEdits:
+      type: object
+      description: One frame's hand work.
+      properties:
+        key:
+          type:
+            - object
+            - 'null'
+          additionalProperties: true
+          description: |
+            The background key's knobs for this frame (`color`, `tolerance`, `soft`, `despill`, `everywhere`, `border`, as `GET /build/edit/frame/{index}` takes them); null for the page's base key.
+        mask:
+          type:
+            - string
+            - 'null'
+          description: A PNG data URL the frame's size; its alpha replaces the keyed alpha.
+        paint:
+          type:
+            - string
+            - 'null'
+          description: A PNG data URL the frame's size, composited over the frame.
+    EditSaveBody:
+      type: object
+      properties:
+        frames:
+          description: |
+            Each edited frame's hand work, by its index; frames left out are keyed with the base key. Every value is checked before anything is written.
+          oneOf:
+            - type: 'null'
+            - type: object
+              propertyNames:
+                pattern: ^\d+$
+              additionalProperties:
+                $ref: '#/components/schemas/FrameEdits'
+    EditSaved:
+      type: object
+      properties:
+        output:
+          type: string
+          description: The cutouts folder; pack and animate read it from now on.
+        written:
+          type: integer
+        keyed:
+          type: integer
+          description: Frames saved with a key of their own.
+        edited:
+          type: integer
+          description: Frames saved with a mask or paint.
+        cleared:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: The share of pixels made transparent, on average.
+      required:
+        - output
+        - written
+        - keyed
+        - edited
+        - cleared
+    PackKnobs:
+      type: object
+      description: |
+        sprite-packer's settings, the way `pack-sprites` takes them. Every knob is optional; unknown ones are ignored, and a bad value is a 400 naming it.
+      additionalProperties: true
+      properties:
+        mode:
+          type: string
+          enum:
+            - grid
+            - packed
+          default: grid
+        columns:
+          type:
+            - integer
+            - string
+            - 'null'
+          description: Grid columns; empty for as many as fit `max_width`.
+        rows:
+          type:
+            - integer
+            - string
+            - 'null'
+        cell:
+          type:
+            - string
+            - 'null'
+          description: '`64x64`; the largest frame''s size when empty.'
+        padding:
+          type: integer
+          minimum: 0
+          default: 0
+        margin:
+          type: integer
+          minimum: 0
+          default: 0
+        max_width:
+          type: integer
+          minimum: 1
+        pot:
+          type: boolean
+          description: Round the sheet up to powers of two.
+        square:
+          type: boolean
+        trim:
+          type: boolean
+          description: Cut each frame's transparent border away first.
+        background:
+          type: string
+          default: none
+          description: '`none`, or a colour such as `#ffffff`.'
+        exports:
+          type: array
+          description: Engine files to write beside the sheet and atlas.
+          items:
+            type: string
+            enum:
+              - godot
+              - aseprite
+              - unity
+        animation:
+          type: string
+          description: The animation's name in the engine files.
+        fps:
+          type: number
+          default: 12
+        loop:
+          type: boolean
+          default: true
+        pixel_snap:
+          type: boolean
+          description: Snap upscaled pixel art back to its own pixel grid.
+        pixel_size:
+          type:
+            - integer
+            - string
+          default: auto
+        colors:
+          type:
+            - integer
+            - string
+            - 'null'
+          description: Reduce to one shared palette of this many colours.
+        keep_size:
+          type: boolean
+          description: With pixel snap, scale back up to the frames' size.
+        index:
+          type: integer
+          description: '`/build/pack/snap-preview` only: the frame to show before and after.'
+    Sheet:
+      type: object
+      properties:
+        file:
+          type: string
+        width:
+          type: integer
+        height:
+          type: integer
+        layout:
+          type: string
+        columns:
+          type: integer
+        rows:
+          type: integer
+        cell:
+          type: object
+          properties:
+            width:
+              type: integer
+            height:
+              type: integer
+          required:
+            - width
+            - height
+      required:
+        - file
+        - width
+        - height
+    PackLayout:
+      type: object
+      description: The atlas the sheet would have, as `pack-sprites` would write it, without drawing it.
+      properties:
+        sheet:
+          $ref: '#/components/schemas/Sheet'
+        occupancy:
+          type: number
+          description: The share of the sheet covered by frames.
+        frames:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+            properties:
+              index:
+                type: integer
+              name:
+                type: string
+              file:
+                type: string
+              x:
+                type: integer
+              'y':
+                type: integer
+              w:
+                type: integer
+              h:
+                type: integer
+              source:
+                type: object
+                description: Where the frame sat in its file before a trim.
+                additionalProperties: true
+            required:
+              - x
+              - 'y'
+              - w
+              - h
+        source:
+          type: object
+          properties:
+            dir:
+              type: string
+            count:
+              type: integer
+          required:
+            - dir
+            - count
+        settings:
+          type: object
+          additionalProperties: true
+        pixel_snap:
+          type: object
+          description: With pixel snap on, what was found.
+          additionalProperties: true
+          properties:
+            detected:
+              type: boolean
+            size:
+              type: integer
+              description: The pixel size used.
+            from:
+              type: array
+              items:
+                type: integer
+            to:
+              type: array
+              items:
+                type: integer
+            colors:
+              type:
+                - integer
+                - 'null'
+            keep_size:
+              type: boolean
+            palette:
+              type: array
+              items:
+                type: string
+      required:
+        - sheet
+        - occupancy
+        - frames
+        - source
+    LibraryCopy:
+      type: object
+      properties:
+        library_copy:
+          type:
+            - string
+            - 'null'
+          description: Where the copy in the library folder landed, when one was made.
+        note:
+          type:
+            - string
+            - 'null'
+          description: |
+            Why no copy was made: no library folder, a file of that name already there (the save still stands in the project), or the disk refusing.
+      required:
+        - library_copy
+        - note
+    PackSaved:
+      allOf:
+        - $ref: '#/components/schemas/LibraryCopy'
+        - type: object
+          properties:
+            output:
+              type: string
+              description: The sheet, `<output root>/sheets/<set>.png`.
+            atlas:
+              type: string
+              description: Its atlas JSON beside it.
+            sheet:
+              $ref: '#/components/schemas/Sheet'
+            occupancy:
+              type: number
+            exports:
+              type: array
+              items:
+                type: object
+                properties:
+                  engine:
+                    type: string
+                    enum:
+                      - godot
+                      - aseprite
+                      - unity
+                  file:
+                    type: string
+                required:
+                  - engine
+                  - file
+          required:
+            - output
+            - atlas
+            - sheet
+            - occupancy
+            - exports
+    AnimateKnobs:
+      type: object
+      description: |
+        animation-builder's settings, the way `build-animation` takes them. Every knob is optional; a bad value is a 400 naming it.
+      additionalProperties: true
+      properties:
+        format:
+          type: string
+          enum:
+            - gif
+            - apng
+            - webp
+          default: gif
+        fps:
+          type:
+            - number
+            - 'null'
+        duration:
+          type:
+            - integer
+            - 'null'
+          description: Milliseconds per frame, instead of `fps`.
+        durations:
+          type:
+            - array
+            - 'null'
+          items:
+            type: integer
+        holds:
+          type: array
+          description: '`last=400`: hold a frame this many milliseconds.'
+          items:
+            type: string
+        repeats:
+          type: array
+          description: '`3=2`: play a frame this many times.'
+          items:
+            type: string
+        loop:
+          type: integer
+          minimum: 0
+          default: 0
+          description: 0 loops forever.
+        reverse:
+          type: boolean
+        boomerang:
+          type: boolean
+        scale:
+          type:
+            - number
+            - 'null'
+        resize:
+          type:
+            - string
+            - 'null'
+          description: '`128x128`.'
+        resample:
+          type: string
+          enum:
+            - nearest
+            - bilinear
+            - bicubic
+            - lanczos
+          default: nearest
+        background:
+          type: string
+          default: none
+        colors:
+          type: integer
+          minimum: 2
+        dither:
+          type: boolean
+          default: true
+        lossless:
+          type: boolean
+          default: true
+        quality:
+          type: integer
+          minimum: 0
+    AnimatePlan:
+      type: object
+      description: |
+        The animation's timing, worked out as `build-animation` would, without encoding anything; the page plays the frames at these durations.
+      properties:
+        folder:
+          type: string
+        count:
+          type: integer
+          description: Frames in the folder.
+        played:
+          type: integer
+          description: Positions played, after repeats, reverse and boomerang.
+        order:
+          type: array
+          description: Which frame plays at each position.
+          items:
+            type: integer
+        durations:
+          type: array
+          description: Each position's asked-for milliseconds.
+          items:
+            type: integer
+        effective:
+          type: array
+          description: What the format will actually store (GIF rounds to hundredths of a second).
+          items:
+            type: integer
+        format:
+          type: string
+          enum:
+            - gif
+            - apng
+            - webp
+        size:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: integer
+        loop:
+          type: integer
+        total_ms:
+          type: integer
+        notes:
+          type: array
+          description: The `note:` hints the command would print.
+          items:
+            type: string
+        seam:
+          type:
+            - object
+            - 'null'
+          description: How much the last frame jumps to the first when it loops.
+          properties:
+            from:
+              type: integer
+            to:
+              type: integer
+            difference:
+              type: number
+            typical:
+              type: number
+              description: The usual difference between neighbouring frames.
+            jumps:
+              type: boolean
+              description: The loop's seam stands out against the rest.
+      required:
+        - folder
+        - count
+        - played
+        - order
+        - durations
+        - effective
+        - format
+        - size
+        - loop
+        - total_ms
+        - notes
+    AnimateSaved:
+      allOf:
+        - $ref: '#/components/schemas/LibraryCopy'
+        - type: object
+          properties:
+            output:
+              type: string
+              description: The animation, `<output root>/anims/<set>.<gif|png|webp>`.
+            animation:
+              type: object
+              additionalProperties: true
+              properties:
+                file:
+                  type: string
+                format:
+                  type: string
+                  enum:
+                    - gif
+                    - apng
+                    - webp
+                width:
+                  type: integer
+                height:
+                  type: integer
+                frames:
+                  type: integer
+                stored_frames:
+                  type:
+                    - integer
+                    - 'null'
+                  description: |
+                    Frames that reached the file: the encoder merges a frame identical to the one before it. Null when it could not be read back.
+                duration_ms:
+                  type: integer
+                loop:
+                  type: integer
+              required:
+                - file
+                - format
+                - width
+                - height
+                - frames
+          required:
+            - output
+            - animation
+    Kind:
+      type: string
+      enum:
+        - image
+        - video
+        - audio
+        - text
+      description: |
+        What a preset makes: pictures, clips, tracks, or (a describe pipeline) text about a picture.
+    Workflow:
+      type: object
+      description: |
+        One ComfyUI workflow preset. Presets come from three places, in this order: the project's own, the shared folder in settings (`workflow_dir`), and the starters bundled with the app. Everything else in the API names a preset by `ref`.
+      properties:
+        ref:
+          type: string
+          description: '`scope:name`, what every other route takes.'
+          examples:
+            - starter:sdxl-txt2img.json
+        name:
+          type: string
+        path:
+          type: string
+        scope:
+          type: string
+          enum:
+            - project
+            - global
+            - starter
+        type:
+          $ref: '#/components/schemas/Kind'
+          description: The kind in force (set by hand, else guessed).
+        guessed:
+          $ref: '#/components/schemas/Kind'
+        because:
+          type:
+            - string
+            - 'null'
+          description: The node that decided the guess.
+        set_by_hand:
+          type: boolean
+        shape:
+          type: array
+          description: What it makes, for the card (size, length, format), each naming the node it came from.
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              value:
+                type: string
+              source:
+                type: string
+            required:
+              - label
+              - value
+              - source
+        needs:
+          type: array
+          description: The source pictures it asks for, by label.
+          items:
+            type: string
+        class_types:
+          type: array
+          description: The node classes it uses.
+          items:
+            type: string
+      required:
+        - ref
+        - name
+        - path
+        - scope
+        - type
+        - guessed
+        - because
+        - set_by_hand
+        - shape
+        - needs
+        - class_types
+    Workflows:
+      type: object
+      properties:
+        workflows:
+          type: array
+          items:
+            $ref: '#/components/schemas/Workflow'
+      required:
+        - workflows
+    WorkflowImportBody:
+      type: object
+      properties:
+        path:
+          type: string
+          description: A workflow `.json` on the server's disk, in ComfyUI's API format.
+        scope:
+          type: string
+          enum:
+            - global
+            - project
+          default: global
+      required:
+        - path
+    ImportedWorkflow:
+      allOf:
+        - $ref: '#/components/schemas/Workflows'
+        - type: object
+          properties:
+            imported:
+              $ref: '#/components/schemas/Workflow'
+          required:
+            - imported
+    KindBody:
+      type: object
+      properties:
+        ref:
+          type: string
+          description: A project or global preset; a starter must be imported first.
+        kind:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Kind'
+          description: Null goes back to the guess.
+      required:
+        - ref
+    KindChanged:
+      allOf:
+        - $ref: '#/components/schemas/Workflows'
+        - type: object
+          properties:
+            workflow:
+              $ref: '#/components/schemas/Workflow'
+          required:
+            - workflow
+    RemovedWorkflow:
+      allOf:
+        - $ref: '#/components/schemas/Workflows'
+        - $ref: '#/components/schemas/Pipeline'
+    Pipeline:
+      type: object
+      description: The preset the project renders with.
+      properties:
+        pipeline:
+          type:
+            - string
+            - 'null'
+          description: A preset `ref`, or null when none is chosen (or the chosen one is gone).
+      required:
+        - pipeline
+    ChoiceBody:
+      type: object
+      properties:
+        pipeline:
+          type:
+            - string
+            - 'null'
+          description: A preset `ref`, which must exist; null clears the choice.
+    Compatibility:
+      type: object
+      description: Presets that use a node this ComfyUI does not have.
+      properties:
+        live:
+          type: boolean
+          description: |
+            False when ComfyUI could not be asked; then nothing is claimed missing, so an offline server does not make every preset look broken.
+        missing:
+          type: object
+          description: The missing node classes, by preset `ref`. Presets with none are left out.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+        - live
+        - missing
+    RenderField:
+      type: object
+      description: One render knob of a preset that can be overridden for a render.
+      properties:
+        node:
+          type: string
+          description: The node id it belongs to.
+        widget:
+          type: string
+          description: The input's name on the node.
+        label:
+          type: string
+        kind:
+          type: string
+          enum:
+            - int
+            - float
+            - bool
+            - string
+            - enum
+            - text
+        options:
+          type:
+            - array
+            - 'null'
+          description: An enum's choices, from ComfyUI; null when ComfyUI could not be asked.
+          items:
+            type: string
+        value:
+          description: The value in the preset's graph.
+      required:
+        - node
+        - widget
+        - label
+        - kind
+        - options
+        - value
+    RenderFields:
+      type: object
+      properties:
+        fields:
+          type: array
+          description: The sampler's literal inputs (not the seed), then the negative prompt.
+          items:
+            $ref: '#/components/schemas/RenderField'
+        live:
+          type: boolean
+          description: Whether ComfyUI was asked for its node info; false means free-text fields.
+      required:
+        - fields
+        - live
+    SourceField:
+      type: object
+      description: A `LoadImage` node the preset starts from (img2img and the like).
+      properties:
+        node:
+          type: string
+        widget:
+          type: string
+          const: image
+        label:
+          type: string
+          description: The node's title, else `source image <node>`.
+        value:
+          type: string
+          description: The file name the preset was saved with.
+      required:
+        - node
+        - widget
+        - label
+        - value
+    SourceFields:
+      type: object
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceField'
+      required:
+        - sources
+    WaitingRender:
+      type: object
+      description: |
+        A render the page queued behind a running one and had not started, kept so a reload can carry on with it. `kind` and `body` are the call to make when its turn comes.
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum:
+            - queue
+            - retry
+            - more
+            - prompts
+          description: Which render call, `POST /generate/{kind}`.
+        body:
+          type: object
+          additionalProperties: true
+          description: That call's body, as the page will send it.
+        label:
+          type: string
+          maxLength: 80
+        at:
+          type: string
+          format: date-time
+      required:
+        - id
+        - kind
+        - body
+        - label
+        - at
+    WaitingRenders:
+      type: object
+      properties:
+        waiting:
+          type: array
+          items:
+            $ref: '#/components/schemas/WaitingRender'
+      required:
+        - waiting
+    WaitingBody:
+      type: object
+      properties:
+        id:
+          type: string
+          maxLength: 80
+        kind:
+          type: string
+          enum:
+            - queue
+            - retry
+            - more
+            - prompts
+        body:
+          type: object
+          additionalProperties: true
+        label:
+          type: string
+          default: ''
+      required:
+        - id
+        - kind
+        - body
+  parameters:
+    ProgressId:
+      name: X-Progress-Id
+      in: header
+      required: false
+      description: |
+        Watch this request: its progress is filed under this id while it runs, for `GET /progress/{id}` to read and `POST /progress/{id}/cancel` to stop. The page makes one up per request.
+      schema:
+        type: string
+    Overwrite:
+      name: X-Overwrite
+      in: header
+      required: false
+      description: |
+        `1` lets this save replace earlier output (the page's "replace without asking"). Without it a save over earlier output is refused with a 409.
+      schema:
+        type: string
+        enum:
+          - '1'
+    ThumbWidth:
+      name: w
+      in: query
+      required: false
+      description: Thumbnail width in pixels, clamped to 48-640.
+      schema:
+        type: integer
+        default: 320
+    SmallThumbWidth:
+      name: w
+      in: query
+      required: false
+      description: Thumbnail width in pixels, clamped to 48-640.
+      schema:
+        type: integer
+        default: 160
+    FrameWidth:
+      name: w
+      in: query
+      required: false
+      description: Thumbnail width in pixels.
+      schema:
+        type: integer
+        default: 320
+    ImageId:
+      name: image_id
+      in: path
+      required: true
+      description: A held render's id.
+      schema:
+        type: string
+    EntryId:
+      name: entry_id
+      in: path
+      required: true
+      description: A library entry's id.
+      schema:
+        type: string
+    ProjectId:
+      name: entry_id
+      in: path
+      required: true
+      description: A saved project's id.
+      schema:
+        type: string
+    FrameIndex:
+      name: index
+      in: path
+      required: true
+      description: The frame's place in the stage's folder, counted from 0.
+      schema:
+        type: integer
+        minimum: 0
+    JobId:
+      name: id
+      in: path
+      required: true
+      description: The id the request was sent with in `X-Progress-Id`.
+      schema:
+        type: string
+    ReferenceName:
+      name: name
+      in: path
+      required: true
+      description: A file name in the project's `references/` folder, as a describe answered it.
+      schema:
+        type: string
+    WorkflowRef:
+      name: workflow
+      in: query
+      required: true
+      description: A preset's `ref`.
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: |
+        The request was refused: a body that does not fit, a missing field, a bad value, or something the current state does not allow. Nothing was changed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: What the request names is not there (an id, a frame, a file, a folder).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NoProject:
+      description: No project is open (`no project open`); open one with `POST /projects/open`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ProjectConflict:
+      description: |
+        No project is open, or the request would clash with what is there: a render already running for the project, or output that would be overwritten.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    StageConflict:
+      description: |
+        No project is open (`no project open`), no frame set is open (`no frame set is open`), or the save would overwrite earlier output and `X-Overwrite: 1` was not sent.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Upstream:
+      description: |
+        ComfyUI or the prompt writer's LLM failed: unreachable, refused the key, or rejected the workflow. The message says which.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

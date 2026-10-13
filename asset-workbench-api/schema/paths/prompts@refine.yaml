@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Prompts
+  summary: Propose a better prompt from what its renders showed
+  description: >-
+    The improve step of the refine loop: the writer compares what each render showed with
+    the target, line by line.
+  operationId: improvePrompt
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompts.yaml#/RefineBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompts.yaml#/Proposal
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

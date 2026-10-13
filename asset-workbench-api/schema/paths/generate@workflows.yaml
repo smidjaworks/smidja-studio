@@ -1,0 +1,39 @@
+get:
+  tags:
+  - Workflows
+  summary: The workflow presets
+  operationId: listWorkflows
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/Workflows
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+delete:
+  tags:
+  - Workflows
+  summary: Remove a preset
+  description: A project's chosen pipeline that was this preset is cleared, and the answer
+    says so.
+  operationId: removeWorkflow
+  parameters:
+  - name: ref
+    in: query
+    required: true
+    description: The preset's `ref`.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/RemovedWorkflow
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

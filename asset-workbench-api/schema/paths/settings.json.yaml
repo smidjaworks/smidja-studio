@@ -1,0 +1,12 @@
+get:
+  tags:
+  - Settings
+  summary: Read the settings
+  operationId: getSettings
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/settings.yaml#/Settings

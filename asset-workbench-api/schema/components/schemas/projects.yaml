@@ -1,0 +1,181 @@
+ProjectEntry:
+  type: object
+  description: 'One project on the saved list: a workspace folder the page can open.'
+  properties:
+    id:
+      type: string
+      description: Short random id, stable for the life of the entry.
+      examples:
+        - 3f9a1c2e
+    label:
+      type: string
+      description: The name the page shows; the folder's name unless one was given.
+    path:
+      type: string
+      description: The project's folder.
+    output_root:
+      type: string
+      description: Where the build half writes picks, cutouts, sheets and animations.
+    created:
+      type: string
+      format: date-time
+    last_opened:
+      type: [string, 'null']
+      format: date-time
+  required:
+    - id
+    - label
+    - path
+    - output_root
+    - created
+    - last_opened
+
+ProjectList:
+  type: object
+  properties:
+    entries:
+      type: array
+      items:
+        allOf:
+          - $ref: '#/ProjectEntry'
+          - type: object
+            properties:
+              is_open:
+                type: boolean
+                description: Loaded in this server since it started (a tab).
+              is_active:
+                type: boolean
+                description: The one the project routes answer for.
+            required:
+              - is_open
+              - is_active
+  required:
+    - entries
+
+ProjectSummary:
+  type: object
+  description: What one project holds, for its card on the landing page.
+  properties:
+    prompts:
+      type: integer
+      minimum: 0
+    renders:
+      type: integer
+      minimum: 0
+    frames:
+      type: integer
+      minimum: 0
+      description: Frames across all its frame sets.
+    sheets:
+      type: integer
+      minimum: 0
+    stage:
+      type: string
+      enum: [prompts, renders, frames, sheet]
+      description: The first milestone not yet reached, or `sheet` when all are.
+    milestones:
+      type: array
+      items:
+        type: object
+        properties:
+          name:
+            type: string
+            enum: [prompts, renders, frames, sheet]
+          state:
+            type: string
+            enum: [done, current, todo]
+            description: >
+              A project that began as a folder of frames never had prompts or renders;
+              those two read as `done` for it.
+        required:
+          - name
+          - state
+    previews:
+      type: integer
+      minimum: 0
+      description: How many preview images `GET /projects/{entry_id}/preview/{index}` serves.
+  required:
+    - prompts
+    - renders
+    - frames
+    - sheets
+    - stage
+    - milestones
+    - previews
+
+ProjectSummaries:
+  type: object
+  description: Each saved project's summary, keyed by its entry id.
+  additionalProperties:
+    $ref: '#/ProjectSummary'
+
+ProjectState:
+  type: object
+  description: The open project as the page sees it.
+  properties:
+    folder:
+      type: string
+    output_root:
+      type: string
+    renders_dir:
+      type: string
+      description: Where its renders are kept.
+    stages:
+      type: object
+      properties:
+        prompts:
+          type: object
+          properties:
+            count:
+              type: integer
+              minimum: 0
+          required: [count]
+        generate:
+          type: object
+          properties:
+            count:
+              type: integer
+              minimum: 0
+            failed:
+              type: integer
+              minimum: 0
+          required: [count, failed]
+        gallery:
+          type: object
+          properties:
+            count:
+              type: integer
+              minimum: 0
+            kept:
+              type: integer
+              minimum: 0
+          required: [count, kept]
+      required:
+        - prompts
+        - generate
+        - gallery
+    build:
+      $ref: './build.yaml#/FrameSetList'
+  required:
+    - folder
+    - output_root
+    - renders_dir
+    - stages
+    - build
+
+AddProjectBody:
+  type: object
+  properties:
+    path:
+      type: string
+      minLength: 1
+      description: >
+        The project's folder, which must exist. A folder already on the list answers
+        with its existing entry rather than a second one.
+    label:
+      type: [string, 'null']
+    output_root:
+      type: [string, 'null']
+      description: Where the build half writes; the project's `out/` when left out.
+  required:
+    - path

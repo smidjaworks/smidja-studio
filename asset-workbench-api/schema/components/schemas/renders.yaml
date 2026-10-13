@@ -1,0 +1,521 @@
+Media:
+  type: string
+  enum: [image, video, audio]
+  description: What a render's file is, by its extension.
+
+Render:
+  type: object
+  description: >
+    One file a render made, held in the project: a picture, or the clip or track of
+    a video or audio preset. Its id is what every gallery, export and build route
+    takes.
+  properties:
+    id:
+      type: string
+      examples:
+        - 7a1c03fe
+    prompt_index:
+      type: [integer, 'null']
+      minimum: 0
+      description: The prompt it was rendered from, by its place in the batch.
+    prompt:
+      type: string
+      description: The words it was rendered from, which may differ from the batch's now.
+    seed:
+      type: [integer, 'null']
+    file:
+      type: string
+      description: Its file on the server's disk.
+    media:
+      $ref: '#/Media'
+    params:
+      $ref: '#/RenderParams'
+    starred:
+      type: boolean
+    tags:
+      type: array
+      items:
+        type: string
+  required:
+    - id
+    - prompt_index
+    - prompt
+    - seed
+    - file
+    - media
+    - params
+    - starred
+    - tags
+
+RenderParams:
+  type: object
+  description: >
+    How it was rendered, as comfy-batch recorded it: the preset, the sampler's knobs
+    and the negative prompt where the preset has them, the size when it was set, and
+    how long it took. Keys depend on the preset.
+  additionalProperties: true
+  properties:
+    workflow:
+      type: string
+    steps:
+      type: integer
+    cfg:
+      type: number
+    sampler:
+      type: string
+    scheduler:
+      type: string
+    denoise:
+      type: number
+    negative:
+      type: string
+    width:
+      type: [integer, 'null']
+    height:
+      type: [integer, 'null']
+    render_seconds:
+      type: [number, 'null']
+
+FailedRender:
+  type: object
+  description: One image of the last run that did not render, kept so it can be retried.
+  properties:
+    index:
+      type: integer
+    prompt_index:
+      type: integer
+    image_index:
+      type: integer
+    prompt:
+      type: string
+    seed:
+      type: integer
+    error:
+      type: string
+  required:
+    - prompt_index
+    - image_index
+    - prompt
+    - seed
+    - error
+
+LastRun:
+  type: object
+  description: What the last render made and what failed in it; retries fold into it.
+  properties:
+    image_ids:
+      type: array
+      items:
+        type: string
+    failed:
+      type: array
+      items:
+        $ref: '#/FailedRender'
+    stopped:
+      type: boolean
+      description: Whether it was stopped before the end.
+  required:
+    - image_ids
+    - failed
+    - stopped
+
+HeldRenders:
+  type: object
+  properties:
+    count:
+      type: integer
+      minimum: 0
+    images:
+      type: array
+      items:
+        $ref: '#/Render'
+    last_run:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/LastRun'
+  required:
+    - count
+    - images
+    - last_run
+
+RenderState:
+  allOf:
+    - $ref: '#/HeldRenders'
+    - type: object
+      properties:
+        rendering:
+          type: boolean
+          description: Whether a render is running now, so a reloaded page can see it is.
+        kept:
+          type: array
+          description: The renders already marked to keep.
+          items:
+            type: string
+      required:
+        - rendering
+        - kept
+
+RenderRun:
+  allOf:
+    - $ref: '#/HeldRenders'
+    - type: object
+      description: >
+        Answered when the render ends. A failure of one image does not fail the
+        request: it is in `failed`, and the rest are held.
+      properties:
+        run_image_ids:
+          type: array
+          description: What this run made.
+          items:
+            type: string
+        failed:
+          type: array
+          items:
+            $ref: '#/FailedRender'
+        skipped:
+          type: array
+          description: >
+            Overrides that could not be applied, because that widget is not a literal
+            value on its node in this preset, named `node.widget`.
+          items:
+            type: string
+        stopped:
+          type: boolean
+      required:
+        - run_image_ids
+        - failed
+        - skipped
+        - stopped
+
+RetryRun:
+  allOf:
+    - $ref: '#/HeldRenders'
+    - type: object
+      description: >
+        Answered when every item has had its one try. Each is its own one-image
+        render, so a failure stays with its tile.
+      properties:
+        run_image_ids:
+          type: array
+          items:
+            type: string
+        retried:
+          type: array
+          items:
+            type: object
+            properties:
+              prompt_index:
+                type: integer
+              image_index:
+                type: integer
+              image_id:
+                type: [string, 'null']
+              error:
+                type: [string, 'null']
+            required:
+              - prompt_index
+              - image_index
+              - image_id
+              - error
+        stopped:
+          type: boolean
+      required:
+        - run_image_ids
+        - retried
+        - stopped
+
+RenderOverrides:
+  type: object
+  description: >
+    The render-knob overrides from the "edit optional parameters" panel, as
+    `{node_id: {widget: value}}` (see `GET /generate/params`).
+  additionalProperties:
+    type: object
+    additionalProperties: true
+
+NodeMap:
+  type: object
+  description: >
+    Pins the nodes comfy-batch would otherwise detect, by role (`positive`,
+    `negative`, `seed`, `size`, `sampler`, ...) to node id.
+  additionalProperties:
+    type: string
+
+Sources:
+  type: object
+  description: >
+    What an img2img preset starts from: for each `LoadImage` node id, a held render's
+    id, or one id per prompt.
+  additionalProperties:
+    oneOf:
+      - type: string
+      - type: array
+        items:
+          type: string
+
+QueueBody:
+  type: object
+  description: Render every non-blank prompt of the batch through one preset.
+  properties:
+    workflow:
+      type: string
+      description: The preset's `ref`.
+    size:
+      type: [string, 'null']
+      pattern: '^\d+[xX]\d+$'
+      description: '`768x768`; the preset''s own size when left out.'
+    seed:
+      type: integer
+      default: 0
+    seed_strategy:
+      type: string
+      default: increment
+    seed_scope:
+      type: string
+      default: image
+    images_per_prompt:
+      type: integer
+      minimum: 1
+      maximum: 64
+      default: 1
+    node_map:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/NodeMap'
+    overrides:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/RenderOverrides'
+    sources:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Sources'
+  required:
+    - workflow
+
+RetryBody:
+  type: object
+  description: Render failed images of the last run again, each with the seed it failed on.
+  properties:
+    workflow:
+      type: string
+    items:
+      type: array
+      minItems: 1
+      items:
+        type: object
+        properties:
+          prompt_index:
+            type: integer
+          image_index:
+            type: integer
+            default: 0
+          seed:
+            type: integer
+        required:
+          - prompt_index
+          - seed
+    size:
+      type: [string, 'null']
+    node_map:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/NodeMap'
+    overrides:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/RenderOverrides'
+    sources:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/Sources'
+  required:
+    - workflow
+    - items
+
+MoreBody:
+  type: object
+  properties:
+    image_id:
+      type: string
+      description: The render whose prompt to render again.
+    count:
+      type: integer
+      minimum: 1
+      maximum: 16
+      default: 8
+  required:
+    - image_id
+
+PromptsBody:
+  type: object
+  description: Render some of the prompts again, the way the project was last rendered.
+  properties:
+    indices:
+      type: array
+      minItems: 1
+      maxItems: 64
+      items:
+        type: integer
+        minimum: 0
+    count:
+      type: integer
+      minimum: 1
+      maximum: 16
+      default: 1
+      description: Images per prompt.
+    text:
+      type: [string, 'null']
+      maxLength: 4000
+      description: >
+        For exactly one prompt: render these words under its number instead of its
+        saved text, so a refine round can try a proposal without changing the row.
+    seed:
+      type: [integer, 'null']
+      minimum: 0
+      exclusiveMaximum: 2147483648
+      description: The first seed; each further image takes the next. Random when left out.
+  required:
+    - indices
+
+Coverage:
+  type: object
+  description: Which prompts have renders, which were edited since, and how the project last rendered.
+  properties:
+    prompts:
+      type: array
+      items:
+        type: object
+        properties:
+          index:
+            type: integer
+          text:
+            type: string
+          state:
+            type: string
+            enum: [current, edited, never]
+            description: >
+              `current`: rendered with these words. `edited`: rendered, but the words
+              changed since. `never`: no render yet.
+          count:
+            type: integer
+            description: Renders made with these words.
+          earlier:
+            type: integer
+            description: Renders made with earlier words of this prompt.
+          takes:
+            type: array
+            description: Up to four of its current renders, newest first.
+            maxItems: 4
+            items:
+              type: string
+          moved:
+            type: boolean
+            description: >
+              Not `current`, but its words were rendered under another number: the
+              prompt was moved or the list reordered.
+        required:
+          - index
+          - text
+          - state
+          - count
+          - earlier
+          - takes
+          - moved
+    changed:
+      type: integer
+      description: How many prompts are `edited`.
+    never:
+      type: integer
+      description: How many prompts are `never`.
+    moved:
+      type: boolean
+      description: Whether any prompt is `moved`.
+    recipe:
+      description: How the project was last rendered; null before its first render.
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            workflow:
+              type: string
+            size:
+              type: [string, 'null']
+            images_per_prompt:
+              type: [integer, 'null']
+          required:
+            - workflow
+            - size
+            - images_per_prompt
+  required:
+    - prompts
+    - changed
+    - never
+    - moved
+    - recipe
+
+Backgrounds:
+  type: object
+  properties:
+    backgrounds:
+      type: object
+      description: Each held picture's border, by render id. Clips and tracks are left out.
+      additionalProperties:
+        type: object
+        properties:
+          off:
+            type: number
+            description: How much of the border is off its main colour, 0 to 1.
+          colour:
+            type: [string, 'null']
+            description: The border's main colour as `#rrggbb`, when it has one.
+          busy:
+            type: boolean
+            description: Too much off the main colour to key the background out cleanly.
+        required:
+          - off
+          - colour
+          - busy
+  required:
+    - backgrounds
+
+MarkedRenders:
+  type: object
+  properties:
+    items:
+      type: array
+      description: The renders as they are after the change.
+      items:
+        $ref: '#/Render'
+  required:
+    - items
+
+ContactBody:
+  type: object
+  properties:
+    ids:
+      type: array
+      minItems: 1
+      items:
+        type: string
+    columns:
+      type: integer
+      minimum: 1
+      maximum: 12
+      default: 4
+    tile:
+      type: integer
+      minimum: 64
+      maximum: 1024
+      default: 256
+      description: Tile size in pixels.
+    caption:
+      type: string
+      enum: [auto, prompt, seed, name, none]
+      default: prompt
+      description: >
+        What goes under each picture: its prompt (up to three lines) and seed, the seed
+        alone, the file name, nothing, or `auto` (the prompt when any picture has one,
+        else the name).
+  required:
+    - ids

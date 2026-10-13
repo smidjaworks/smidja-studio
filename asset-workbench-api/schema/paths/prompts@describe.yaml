@@ -1,0 +1,31 @@
+post:
+  tags:
+  - Describe
+  summary: Ask a vision model what is in a picture
+  description: >-
+    Runs the describe preset (a ComfyUI text workflow) on one picture and splits its answer
+    into lines for the prompts page. The picture is kept in the project's `references/` folder.
+  operationId: describePicture
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/describe.yaml#/DescribeBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/describe.yaml#/Description
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream
