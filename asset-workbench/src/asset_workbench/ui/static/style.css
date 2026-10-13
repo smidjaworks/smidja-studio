@@ -344,9 +344,24 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 /* The clock lives in the rail's own header; the title bar only shows it where the
    rail is off-screen (narrow windows). */
 
-/* The library is a place, so it sits with the tabs, pinned to the right. */
-.tabs-rule { width: 1px; align-self: center; height: 18px; background: var(--border-strong); margin-right: 4px; flex: none; }
-.library-tab { border-top: 0; border-left: 0; }
+/* The places rail: projects, library and prompts, down the left edge under the title bar.
+   The project tabs, the stepper and the stage sit in the column beside it. */
+.shell-body { flex: 1; min-height: 0; display: flex; }
+.shell-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.places {
+  flex: none; width: 64px; box-sizing: border-box; padding: 8px 0; display: flex; flex-direction: column; gap: 2px;
+  background: var(--bg-bar); border-right: 1px solid var(--border-subtle);
+}
+.place {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  height: 56px; border: none; background: none; color: var(--text-tertiary); cursor: pointer; font: inherit;
+  transition: background .15s, color .15s;
+}
+.place:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
+.place.on { color: var(--accent-brand); }
+.place.on::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent-brand); }
+.place-label { font-size: 10.5px; font-weight: 600; }
+.place:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
 
 /* The build steps: a bar of frame sets above sprite-workbench's own page (which
    is scoped under .build-scope, see web/scopecss.py). */
@@ -1406,6 +1421,9 @@ video.lbx-img { background: #000; }
 .plib-text { font-size: 12.5px; line-height: 1.45; color: var(--text-body); overflow-wrap: anywhere; }
 .plib-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .plib-foot { font-size: 11.5px; }
+/* The prompts place: the drawer's panes on a page of their own, in a readable column. */
+.plib.plib-page { position: static; width: auto; max-width: 760px; box-shadow: none; border-left: 0; background: none;
+  padding: 20px 24px; flex: 1; }
 .plib-tabs { display: flex; gap: 6px; }
 .plib-name { color: var(--text-primary); }
 .plib-save { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed var(--border-strong); padding-top: 10px; }

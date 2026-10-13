@@ -67,7 +67,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         expect(page.locator(".rl-label", has_text="packed")).to_be_visible()
 
         # It is in the library as a sheet, and leads back to the frame set it came from.
-        page.locator(".library-tab").click()
+        page.locator(".place-library").click()
         page.locator(".lib-kinds .fchip", has_text="sheets").click()
         expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(1)
         page.locator(".gallery-grid .gallery-tile .thumb").click()

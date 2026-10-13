@@ -62,8 +62,8 @@ def test_the_pick_page_mounts_in_the_shell_with_its_frames(built, page):
     expect(page.locator(".project.build-scope")).to_be_visible()
     expect(page.get_by_text("pick candidates")).to_be_visible()
     expect(page.locator(PICK_THUMBS)).to_have_count(3)
-    # The shell around it: both halves of the chain, the seam, the set bar and the pinned library tab.
-    for selector in (".step-group.make", ".step-group.build", ".step-seam", ".setbar-select", ".library-tab"):
+    # The shell around it: both halves of the chain, the seam, the set bar and the rail.
+    for selector in (".step-group.make", ".step-group.build", ".step-seam", ".setbar-select", ".place-library"):
         expect(page.locator(selector)).to_be_visible()
     assert page.problems == []
 
@@ -247,7 +247,7 @@ def test_the_library_filters_by_kind_and_a_sheet_leads_back_to_its_frame_set(wor
     built_and_saved(workbench)
 
     page.goto(f"{workbench.base}/?stage=gallery")
-    page.locator(".library-tab").click()
+    page.locator(".place-library").click()
     chips = page.locator(".lib-kinds .fchip")
     expect(chips).to_have_count(4)
     assert [" ".join(text.split()) for text in chips.all_inner_texts()] == [
@@ -306,9 +306,11 @@ def test_the_activity_bar_takes_no_width_while_closed_and_opens_over_the_stage(w
     page.goto(f"{workbench.base}/?stage=pack")
     expect(page.locator(".rail")).to_have_count(0)
     stepper, stage = (page.locator(s).bounding_box() for s in (".stepper", ".work-main"))
+    # The places rail takes the window's left edge; beside it the step bar and the stage have the rest.
+    places = page.locator(".places").bounding_box()["width"]
     width = page.evaluate("document.documentElement.clientWidth")
-    # Closed, the stage has the whole width and the step bar spans the window.
-    assert stage["width"] == width and stepper["x"] == 0 and stepper["width"] == width
+    # Closed, the stage has all of that width and the step bar spans it.
+    assert stage["width"] == width - places and stepper["x"] == places and stepper["width"] == width - places
     assert page.evaluate("(() => { const s = document.querySelector('.stepper'); return s.scrollWidth <= s.clientWidth; })()")
 
     open_activity(page)
@@ -316,13 +318,13 @@ def test_the_activity_bar_takes_no_width_while_closed_and_opens_over_the_stage(w
     assert page.locator(".rail.overlay").count() == 1
     # A drawer on the right edge, under the step bar, that does not move the stage.
     assert rail["x"] + rail["width"] == width and rail["y"] == stepper["y"] + stepper["height"]
-    assert page.locator(".work-main").bounding_box()["width"] == width
+    assert page.locator(".work-main").bounding_box()["width"] == width - places
 
     page.keyboard.press("Escape")
     expect(page.locator(".rail")).to_have_count(0)
     page.get_by_role("button", name=re.compile(r"^activity")).click()
     expect(page.locator(".rail")).to_be_visible()
-    page.mouse.click(40, 400)  # outside the drawer
+    page.mouse.click(200, 400)  # outside the drawer
     expect(page.locator(".rail")).to_have_count(0)
     assert page.problems == []
 
@@ -1355,8 +1357,17 @@ def test_more_like_this_in_the_viewer_adds_images_under_the_same_prompt(workbenc
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Enter")
     expect(page.locator(".lbx-more")).to_be_visible()
-    page.keyboard.press("m")
-    expect(page.get_by_role("button", name="render 8 more")).to_be_focused()
+    # The viewer's key handler is registered just after it paints, so a key pressed in that
+    # instant is lost; press again until it has taken hold rather than racing it.
+    render = page.get_by_role("button", name="render 8 more")
+    for attempt in range(5):
+        page.keyboard.press("m")
+        try:
+            expect(render).to_be_focused(timeout=400)
+            break
+        except AssertionError:
+            if attempt == 4:
+                raise
 
     page.get_by_role("group", name="how many more").get_by_role("button", name="4").click()
     page.get_by_role("button", name="render 4 more").click()

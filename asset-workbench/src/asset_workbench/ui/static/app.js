@@ -14,7 +14,7 @@ import { RefineProvider, useRefineLoops } from "./state/refine.js";
 import { useWaitingRenders } from "./state/waiting.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
 import { Switch } from "./ui/components.js";
-import { IconCheck, IconClock, IconGear, IconLibrary, IconPlus, IconX } from "./ui/icons.js";
+import { IconCheck, IconClock, IconGear, IconPlus, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";
 import { Settings } from "./panels/settings.js";
@@ -25,6 +25,8 @@ import { PromptsStage } from "./stages/prompts.js";
 import { GenerateStage } from "./stages/generate.js";
 import { GalleryStage } from "./stages/gallery.js";
 import { LibraryView } from "./panels/library.js";
+import { PlacesRail } from "./panels/places.js";
+import { PromptsPlace } from "./panels/prompts_place.js";
 import { BuildStage } from "./stages/build/build.js";
 
 // The chain has two halves, joined at one seam: make (prompts to renders) and
@@ -148,8 +150,13 @@ function App() {
   const [hasFolder, setHasFolder] = useState(null);
   const [settings, setSettings] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
-  // The library is not a step: it opens over the project (or with none open).
-  const [libraryOpen, setLibraryOpen] = useState(false);
+  // The rail's places. Only projects has tabs and steps; the library and the prompts
+  // open with a project or without one.
+  const [place, setPlace] = useState("projects");
+  const libraryOpen = place === "library";
+  const promptsOpen = place === "prompts";
+  const inProjects = place === "projects";
+  const setLibraryOpen = (on) => setPlace(on ? "library" : "projects");
   // Closed until asked for: `activityOpen` shows it over the stage, `pinned` docks it beside.
   const [activityOpen, setActivityOpen] = useState(false);
   const [pinned, setPinned] = useState(() => stored(PIN_KEY) === "1");
@@ -363,7 +370,7 @@ function App() {
   const showDraft = draftActive;
   const showProject = !draftActive && hasFolder === true;
   const showEmpty = !draftActive && hasFolder === false;
-  const activeTab = libraryOpen ? null : draftActive ? DRAFT_ID : activeId;
+  const activeTab = !inProjects ? null : draftActive ? DRAFT_ID : activeId;
 
   const s = studio ? studio.stages : {};
   const activeSet = studio?.build?.active ?? null;
@@ -421,7 +428,7 @@ function App() {
         ${showProject && studio &&
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
         <span class="grow"></span>
-        ${showProject && !libraryOpen &&
+        ${showProject && inProjects &&
         html`<button class=${"activity-btn" + (shown ? " on" : "")} aria-pressed=${shown}
           title=${pinned ? "unpin the activity bar" : "recent activity"}
           aria-label=${"activity" + (unseen ? `, ${unseen} new` : "") + (liveJob ? ", a job is running" : "")}
@@ -443,7 +450,10 @@ function App() {
         onSaved=${(saved) => { setSettings(saved); setShowSettings(false); }}
         onClose=${() => setShowSettings(false)} />`}
 
-      <div class="tabs-bar">
+      <div class="shell-body">
+      <${PlacesRail} place=${place} onPlace=${setPlace} />
+      <div class="shell-col">
+      ${inProjects && html`<div class="tabs-bar">
         <div class="tabs">
           ${tabs.map(
             (t) => html`<span class=${"tab" + (t.id === activeTab ? " on" : "")}
@@ -460,23 +470,17 @@ function App() {
             <${IconPlus} size=${14} /> new
           </button>
         </div>
-        <span class="grow"></span>
-        <span class="tabs-rule"></span>
-        <button class=${"tab library-tab" + (libraryOpen ? " on" : "")} aria-pressed=${libraryOpen}
-          title="every image, sheet and animation saved from any project"
-          onClick=${() => setLibraryOpen(true)}>
-          <${IconLibrary} size=${14} /> <span class="label">library</span>
-        </button>
       </div>
+      `}
 
-      ${!libraryOpen && showDraft &&
+      ${inProjects && showDraft &&
       html`<${Stepper} active="open" done=${new Set()}
         disabled=${new Set(STEP_NAMES.filter((n) => n !== "open"))} onStep=${() => {}} />`}
-      ${!libraryOpen && !showDraft && showProject &&
+      ${inProjects && !showDraft && showProject &&
       html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
         onStep=${(name) => setStage(activeId, name)} />`}
 
-      ${!libraryOpen && !showDraft && showProject && waiting.left.length > 0 &&
+      ${inProjects && !showDraft && showProject && waiting.left.length > 0 &&
       html`<div class="waiting-note" role="status">
         <span><b>${waiting.left.length} ${waiting.left.length === 1 ? "render was" : "renders were"}</b> waiting
           when this page closed.</span>
@@ -490,6 +494,8 @@ function App() {
         <div class="work-main">
         ${libraryOpen
           ? html`<${LibraryView} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`
+          : promptsOpen
+          ? html`<${PromptsPlace} />`
           : showDraft
           ? html`<div class="project">
               <${OpenStage} intent=${draftIntent} onOpened=${(data, id) => landOn(data, id, null)}
@@ -533,7 +539,7 @@ function App() {
           ? html`<${Landing} entries=${entries} onOpen=${openEntry} onNew=${addProject} />`
           : html`<div class="empty">loading…</div>`}
         </div>
-        ${showProject && !libraryOpen && shown && html`
+        ${showProject && inProjects && shown && html`
           ${!pinned && html`<div class="rail-scrim" onClick=${closeActivity}></div>`}
           <${ActivityRail} version=${version} pinned=${pinned}
             onPin=${() => { setPin(!pinned); setActivityOpen(false); }} onClose=${closeActivity}
@@ -543,6 +549,8 @@ function App() {
               else setStage(activeId, stageName);
             }} />`}
       </main>
+      </div>
+      </div>
     </div>
   `;
 }
