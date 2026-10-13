@@ -264,7 +264,7 @@ def test_the_picture_a_batch_was_made_from_is_kept_in_prompts_json_and_comes_bac
     assert get_json(workbench.base, "/prompts.json")["request"]["image"] == image
     post_json(workbench.base, "/prompts/save", {})
 
-    on_disk = json.loads((workbench.project / "prompts.json").read_text(encoding="utf-8"))
+    on_disk = json.loads((workbench.project / ".asset-workbench" / "prompts.json").read_text(encoding="utf-8"))
     assert on_disk["source"]["image"] == image and "image" not in on_disk["settings"]
     # An edit that says nothing about the picture leaves it; one that says null clears it.
     post_json(workbench.base, "/prompts/edit", {"prompts": [{"label": "A", "prompt": "a fox"}]})

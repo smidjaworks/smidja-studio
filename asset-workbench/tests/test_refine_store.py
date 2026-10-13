@@ -52,7 +52,7 @@ def test_history_rides_with_its_prompt_through_an_edit_a_save_and_a_reload(tmp_p
                        {"label": "V2", "prompt": "a fox", "axes": [], "refine": _refine()}])
     stage.save()
 
-    saved = json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))
+    saved = json.loads((tmp_path / ".asset-workbench" / "prompts.json").read_text(encoding="utf-8"))
     assert "refine" not in saved["prompts"][0]
     assert saved["prompts"][1]["refine"]["rounds"][0]["proposal"] == "a deer 1, green cloak"
     assert PromptsStage(tmp_path).prompts[1]["refine"]["target"] == "green cloak"

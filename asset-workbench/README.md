@@ -54,8 +54,8 @@ uv run asset-workbench my-sprites --stage generate --port 31288 --no-browser
 (by default the page opens a project on its first unfinished step: pipeline until one is
 chosen, then prompts, generate and the gallery), and `--port` defaults to a free one.
 
-A **project** is a workspace folder: its `prompts.json` and its `renders/` live
-under it, and kept images are copied out to the library. Several projects can be
+A **project** is a workspace folder: its `renders/` and `frames/` live
+under it, with the workbench's own state (the saved prompts among it) in a hidden `.asset-workbench/`, and kept images are copied out to the library. Several projects can be
 open at once, each as a tab along the top with its own stage and state.
 
 See [examples/README.md](examples/README.md) for what runs without a browser and
@@ -76,7 +76,7 @@ how the full flow goes.
    (the `workflow_dir` folder, `~/.asset-workbench/workflows` by default, shared
    by every project) and the bundled *starters*. A new workflow is imported into
    either the project or all projects, and a starter can be added to either. The
-   choice is saved in `<project>/pipeline.json` as `scope:name`, so it survives a
+   choice is saved in `<project>/.asset-workbench/pipeline.json` as `scope:name`, so it survives a
    restart.
    Each preset is a card that says what it is before it is picked: its kind and what one
    render makes (*a clip from a source image* when it has a `LoadImage` node), and **missing
@@ -108,7 +108,7 @@ how the full flow goes.
    **Rules for the writer** is optional free text under the anchor — length,
    style, things to leave out — applied to every variation; anything it excludes
    is left out of the prompt rather than written as a negation. Edit the text,
-   cull the weak ones, and save `prompts.json`; the anchor and rules come back
+   cull the weak ones, and save the batch; the anchor and rules come back
    when the project is reopened. Once a batch exists, **generate** says what it
    will do: **add to batch** writes more after the ones you have, **refill culled**
    rewrites only the culled ones, and **replace all** starts over (with a 30-second
@@ -145,7 +145,7 @@ how the full flow goes.
    failed run stores nothing), and **insert** records it. The **made from** row under the
    anchor shows that picture, where it came from and **ask again**, which reopens the dialog
    on the question step with the same picture, question and settings (**change picture**
-   still goes to the picker). `apply edits` and `save prompts.json` write it as
+   still goes to the picker). `apply edits` and `save prompts` write it as
    `source.image` (`file`, `name`, `origin`, `question`, `shape`, `detail`, `temperature`,
    `workflow`), so it comes back when the project is reopened. If the copy has been
    deleted the row says *image no longer stored*. Copies of pictures described but never
@@ -160,7 +160,7 @@ how the full flow goes.
    (detected from what you paste, and changeable), removes leading numbers and bullets, leaves
    out any prompt already in the batch or repeated above it, and flags a very short one
    (under three words) without leaving it out. Yours carry a **yours** tag, are counted in
-   the list header, and are written to `prompts.json` as `"yours": true` (writer prompts
+   the list header, and are saved with the batch as `"yours": true` (writer prompts
    have no such key). They behave like any other row: edit, cull, save to the library.
    **Write variations of this one** on a row of yours makes it the anchor (the old anchor and
    rules come back with **undo insert**) so **add to batch** writes variations of it. **Add to
@@ -179,7 +179,7 @@ how the full flow goes.
 
    A prompt can be **tagged** like an image (lower-cased, 24 characters, 12 per prompt):
    open a prompt for editing and type a tag under the text. Tags live on the page's batch
-   and in the library, never in `prompts.json`, so they are gone from a batch when the
+   and in the library, never in the saved batch, so they are gone from a batch when the
    project is reopened; saving a prompt to the library keeps them there. Saving a prompt
    that is already in the library adds its new tags to the saved one instead of
    saving a second copy. The drawer shows tag chips to filter by (a prompt must carry
@@ -213,7 +213,7 @@ how the full flow goes.
    notice on whichever step you are on whose **show** brings the panel back. Switching to
    another project stops a running round; a reload loses one in flight. The rounds and the settings are
    kept on the prompt, so reopening the panel resumes where it stopped, and they are written
-   into `prompts.json` under that prompt's `refine` key by **save prompts.json**.
+   into the saved batch under that prompt's `refine` key by **save prompts**.
 4. **Generate** — take the pipeline's workflow and set the render knobs
    (size, seed strategy, images per prompt), and every prompt is queued through
    ComfyUI, the images arriving as they finish. The workbench finds the prompt,
@@ -236,7 +236,7 @@ how the full flow goes.
    image's prompt with fresh seeds (**m** jumps to the button). They are rendered
    the way the project was last rendered, so a project has to have been rendered
    once from Generate first; its settings (workflow, size, overrides, source
-   images) are kept in `renders/recipe.json`. The new images land under the same
+   images) are kept in `.asset-workbench/recipe.json`. The new images land under the same
    prompt, and the job strip shows the render while you carry on.
 
    **Prompts, rendered again.** Once a project has been rendered, every row on
@@ -244,7 +244,7 @@ how the full flow goes.
    its own **render** button, with the number of images it makes. A note above the
    list counts the prompts that are behind and renders just those; the same note
    sits on Generate. Nothing is retyped: the settings of the last render come from
-   `renders/recipe.json`, and Generate opens with its size and images-per-prompt
+   `.asset-workbench/recipe.json`, and Generate opens with its size and images-per-prompt
    filled in from it. A prompt is "edited" when no held image was rendered from its
    current words, so an edit, a new prompt and a prompt that moved are all noticed
    (a moved one is called out, since it would reorder a later frame set). Only the
@@ -266,7 +266,7 @@ how the full flow goes.
    sorts them by face, hair, outfit and palette, not pose (`POST /gallery/looks`). Each
    group ("look A · 5 images · red dress, eyes open") has **keep all**, **build sprites
    from these** and, after the first, **merge into A**. Pictures the model left out are
-   a group of their own. The groups are kept in `<project>/looks.json`, so the layout is
+   a group of their own. The groups are kept in `<project>/.asset-workbench/looks.json`, so the layout is
    there after a reload, and renders that arrive later wait under "not grouped yet"
    until **group again**. Each group also tags its renders (`look-a`, `look-b`, …; the
    pictures the model could not place get none), so a look is filtered and searched like
@@ -300,7 +300,7 @@ leaves the render's progress and result alone.
 another is running (more from Generate, one from a prompt row, **more like this**) waits
 behind it: the strip and the stage list it as *queued*, with a **cancel** on each, and it
 starts when the one before ends. A render that has to wait is also filed in the project
-(`waiting.json`), and comes off the file when it starts or is cancelled. If the page is
+(`.asset-workbench/waiting.json`), and comes off the file when it starts or is cancelled. If the page is
 closed or reloaded with renders still waiting, the next page offers them: **resume** runs
 them again in their order, **discard** forgets them. The one that was already running
 is not in that list; whether it finished is what the images show. A render from the refine
@@ -389,7 +389,7 @@ out, and the manifest the zip would carry rides inside the PNG as a text chunk n
 `manifest`, so the download stays one file (`POST /generate/export-contact`). **Send to the
 build half** (the gallery only) is the same hand-off as
 **build sprites**. In both outputs a file gone from disk is named under `skipped`
-rather than failing the rest. Marks are stored with the render in `renders/images.json`,
+rather than failing the rest. Marks are stored with the render in `.asset-workbench/images.json`,
 travel into the library entry when you save, and can be changed there too. Library
 entries saved before this simply read as unmarked.
 
@@ -403,7 +403,7 @@ viewer work as in the gallery, and the tag counts follow the search and project
 picked. The grid shows 120 at a time, with a button for more. The gallery ends with
 a link to it, and the activity rail's kept rows open it.
 
-Only the last three leave anything on disk (`prompts.json`, `renders/`, and the
+Only the last three leave anything on disk (`.asset-workbench/`, `renders/`, and the
 library index); open and pipeline just choose what the later stages work on.
 
 ### The build half
@@ -567,12 +567,17 @@ stopped.
 
 ## Output
 
-Under each project folder: `prompts.json` (the saved batch), `renders/` (one
+Under each project folder: `renders/` (one
 `run-<time>/` folder per render, each with its images and `comfy-batch`'s
-`manifest.json`, plus `images.json`, the index that lets a reopened project show
-its images and their parameters again), `waiting.json` (renders that were queued behind
-another and had not started; empty or absent when none are), and `events.json` (the
-activity log behind the rail — prompts saved, batches rendered, images kept).
+`manifest.json`), and `.asset-workbench/`, the workbench's own state, in the way of an
+IDE's settings folder: `prompts.json` (the saved batch; **export** on the prompts page downloads
+the same file for `forge-prompts` and `comfy-batch`, with its `references/...` paths still relative
+to the project, so a reference picture does not travel with it), `images.json` (the index that lets a reopened project show its
+images and their parameters again), `recipe.json`, `pipeline.json`, `looks.json`,
+`waiting.json` (renders that were queued behind another and had not started; empty or
+absent when none are), and `events.json` (the activity log behind the rail — prompts
+saved, batches rendered, images kept). A project from before that folder existed has
+its loose files moved in the first time it is opened; nothing is overwritten.
 Kept images are copied into the library folder and indexed in
 `~/.asset-workbench/library.json`; saved prompts and styles are in
 `~/.asset-workbench/prompt_library.json` and `prompt_styles.json`. Projects and settings live in

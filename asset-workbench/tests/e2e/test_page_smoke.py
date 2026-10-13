@@ -1597,8 +1597,8 @@ def test_a_closed_refine_panel_reopens_on_its_rounds_and_they_are_saved_with_the
     reopened.locator(".rf-foot").get_by_role("button", name="close", exact=True).click()
 
     # The history goes into prompts.json with the prompt, and is there after a reload.
-    page.get_by_role("button", name="save prompts.json").click()
-    on_disk = workbench.project / "prompts.json"
+    page.get_by_role("button", name="save prompts").click()
+    on_disk = workbench.project / ".asset-workbench" / "prompts.json"
     eventually(lambda: "refine" in json.loads(on_disk.read_text(encoding="utf-8"))["prompts"][0])
     saved = json.loads(on_disk.read_text(encoding="utf-8"))
     assert saved["prompts"][0]["refine"]["rounds"][0]["proposal"] == "a sprite variation 1, forest-green cloak"

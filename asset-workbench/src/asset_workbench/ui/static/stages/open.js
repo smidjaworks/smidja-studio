@@ -82,7 +82,7 @@ export function OpenStage({ onOpened, onOpenedForFrames, intent }) {
         ${path
           ? html`<div class="path" title=${path}>${path}</div>`
           : html`<div class="path placeholder">choose a folder on the left</div>`}
-        <p class="hint">prompts.json and renders/ live under the folder you open</p>
+        <p class="hint">renders/ and frames/ live under the folder you open; the workbench keeps its own state, prompts included, in .asset-workbench/</p>
         <button class=${"btn " + (footage ? "tonal" : "filled")} disabled=${!path || busy}
           onClick=${() => openFolder()}>
           ${busy ? "opening…" : "open folder"}

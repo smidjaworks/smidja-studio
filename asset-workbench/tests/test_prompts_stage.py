@@ -51,7 +51,7 @@ def test_the_anchor_and_rules_come_back_after_save_and_a_fresh_stage(tmp_path):
     _generate(stage, FakeCompleter(), rules="no wings")
     stage.save()
 
-    on_disk = json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))
+    on_disk = json.loads((tmp_path / ".asset-workbench" / "prompts.json").read_text(encoding="utf-8"))
     assert on_disk["source"]["anchor"] == "a deer"
     assert "anchor" not in on_disk["settings"]  # it lives under source, not twice
 
@@ -106,7 +106,7 @@ def test_save_writes_prompts_json_and_reloads(tmp_path):
     stage.set_prompts([{"label": "A", "prompt": "one", "axes": ["size and age"]}])
     output = stage.save()
 
-    assert output == tmp_path / "prompts.json"
+    assert output == tmp_path / ".asset-workbench" / "prompts.json"
     on_disk = json.loads(output.read_text(encoding="utf-8"))
     assert on_disk["prompts"][0]["prompt"] == "one"
 
@@ -128,7 +128,7 @@ def test_a_prompt_of_your_own_is_marked_and_the_mark_survives_save_and_reload(tm
     ])
     stage.save()
 
-    on_disk = json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))
+    on_disk = json.loads((tmp_path / ".asset-workbench" / "prompts.json").read_text(encoding="utf-8"))
     assert on_disk["prompts"][0]["yours"] is True
     # The writer's prompts read exactly as they did before the mark existed.
     assert "yours" not in on_disk["prompts"][1]
@@ -141,7 +141,7 @@ def test_a_batch_made_only_of_your_own_prompts_saves_without_an_anchor(tmp_path)
 
     stage.save()
 
-    on_disk = json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))
+    on_disk = json.loads((tmp_path / ".asset-workbench" / "prompts.json").read_text(encoding="utf-8"))
     assert on_disk["source"] == {"anchor": None, "idea": None} and on_disk["count"] == 1
 
 
@@ -171,7 +171,7 @@ def test_the_picture_a_batch_was_made_from_survives_save_and_reload(tmp_path):
     stage.set_prompts([{"label": "A", "prompt": "one"}], image=_IMAGE)
     stage.save()
 
-    on_disk = json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))
+    on_disk = json.loads((tmp_path / ".asset-workbench" / "prompts.json").read_text(encoding="utf-8"))
     assert on_disk["source"]["image"] == _IMAGE
     assert PromptsStage(tmp_path).request["image"] == _IMAGE
 
@@ -186,7 +186,7 @@ def test_an_edit_that_sends_no_picture_keeps_it_and_one_that_sends_none_clears_i
     stage.set_prompts([{"label": "A", "prompt": "two"}], image=None)
     assert stage.request["image"] is None
     stage.save()
-    assert "image" not in json.loads((tmp_path / "prompts.json").read_text(encoding="utf-8"))["source"]
+    assert "image" not in json.loads((tmp_path / ".asset-workbench" / "prompts.json").read_text(encoding="utf-8"))["source"]
 
 
 def test_a_new_batch_is_still_made_from_the_same_picture(tmp_path):

@@ -7,7 +7,7 @@ def test_recording_an_event_appends_it_to_the_log(tmp_path):
     log = EventLog(tmp_path)
     log.record("rendered", count=8, seed=5)
 
-    stored = load(tmp_path / "events.json")
+    stored = load(tmp_path / ".asset-workbench" / "events.json")
     assert len(stored) == 1
     assert stored[0]["kind"] == "rendered"
     assert stored[0]["count"] == 8
@@ -38,7 +38,8 @@ def test_a_missing_or_unreadable_log_reads_as_empty(tmp_path):
     log = EventLog(tmp_path)
     assert log.recent() == []
 
-    (tmp_path / "events.json").write_text("not json", encoding="utf-8")
+    (tmp_path / ".asset-workbench").mkdir()
+    (tmp_path / ".asset-workbench" / "events.json").write_text("not json", encoding="utf-8")
     assert log.recent() == []
 
 

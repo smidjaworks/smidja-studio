@@ -1,6 +1,6 @@
 """The per-project activity log: a timeline of what was done in a project.
 
-One ``events.json`` in the project folder, a flat list in the order things
+One ``events.json`` in the project's ``.asset-workbench/`` folder, a flat list in the order things
 happened. Each event is a ``kind``, a UTC ``at`` timestamp, and whatever detail
 that kind carries (a count, a seed, a target model). It is read fresh and
 written atomically -- the same shape as the library index -- so a project
@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from workbench_core.jsonstore import read_list, write_list
+
+from .projectdir import state_file
 
 # A project's timeline is recent history, not an archive; keep the file bounded.
 MAX_EVENTS = 200
@@ -42,7 +44,7 @@ class EventLog:
 
     def __init__(self, folder: Path) -> None:
         self.folder = Path(folder)
-        self.path = self.folder / "events.json"
+        self.path = state_file(self.folder, "events.json")
         self._lock = threading.Lock()
 
     def record(self, kind: str, **detail: object) -> dict:

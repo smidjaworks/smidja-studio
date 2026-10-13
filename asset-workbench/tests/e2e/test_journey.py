@@ -115,7 +115,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     page.get_by_role("button", name="generate", exact=True).click()
     expect(page.locator(".prow")).to_have_count(8)
     expect(page.locator(".ptext").first).to_have_text("a sprite variation 1")
-    page.get_by_role("button", name="save prompts.json").click()
+    page.get_by_role("button", name="save prompts").click()
     expect(step(page, "generate")).to_be_enabled()
     step(page, "generate").click()
 
@@ -142,7 +142,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     expect(page.locator('.build-scope img[src*="/build/pick/thumb/"]')).to_have_count(3)
     assert problems_beyond_no_project(page) == []
 
-    # The project is on the list, and prompts.json and the renders are in its folder.
+    # The project is on the list, and the saved prompts are under .asset-workbench and the renders in its folder.
     assert [e["path"] for e in get_json(wb.base, "/projects.json")["entries"]] == [str(wb.project)]
-    assert (wb.project / "prompts.json").is_file()
+    assert (wb.project / ".asset-workbench" / "prompts.json").is_file()
     assert len(get_json(wb.base, "/generate/images.json")["images"]) == 8

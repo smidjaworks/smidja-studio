@@ -146,7 +146,7 @@ def test_looks_are_grouped_saved_read_back_and_merged(workbench):
     groups = body["looks"]["groups"]
     assert [g["ids"] for g in groups] == [[ids[0], ids[2]], [ids[1]], [ids[3]]]
     assert groups[0]["summary"] == "red dress"
-    assert (workbench.project / "looks.json").is_file()
+    assert (workbench.project / ".asset-workbench" / "looks.json").is_file()
     assert get_json(workbench.base, "/gallery/looks")["looks"]["groups"] == groups
 
     status, body = post_json(workbench.base, "/gallery/looks/merge", {"group": 2, "into": 0})
@@ -226,7 +226,8 @@ def test_a_render_with_the_most_tags_allowed_is_skipped_and_named(workbench):
 
 def test_looks_saved_before_tags_read_with_none(workbench):
     ids = _renders(workbench)
-    (workbench.project / "looks.json").write_text(json.dumps(
+    (workbench.project / ".asset-workbench").mkdir(exist_ok=True)
+    (workbench.project / ".asset-workbench" / "looks.json").write_text(json.dumps(
         {"workflow": "starter:describe-qwen3vl.json", "made": "2026-10-12T10:00:00+00:00",
          "groups": [{"summary": "red dress", "ids": ids[:3]}]}), encoding="utf-8")
 

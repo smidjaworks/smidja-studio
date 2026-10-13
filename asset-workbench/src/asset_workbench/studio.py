@@ -1,11 +1,11 @@
 """One project and the stages it flows through.
 
-A project is a workspace folder. Prompts are written to it as ``prompts.json``,
-renders land under ``<folder>/renders/``, and the kept images are copied out to
+A project is a workspace folder. Its private state, the saved prompts included, is under
+``<folder>/.asset-workbench/``, renders land under ``<folder>/renders/``, and the kept images are copied out to
 the library. The build half lives in the same folder: frame sets under
 ``<folder>/frames/`` and what sprite-workbench's stages write under the
 project's output root. Building a Studio is cheap -- it only reads a
-prompts.json if one is already there -- so a folder is opened on demand and
+saved batch if one is already there -- so a folder is opened on demand and
 kept alive for the session; the build stages are made the first time a frame
 set is opened, because measuring a set's frames is not.
 """
@@ -23,6 +23,7 @@ from workbench_core import write_atomic
 from . import frameset
 from .events import EventLog
 from .generate_stage import GenerateStage
+from .projectdir import adopt_legacy, state_file
 from .prompts_stage import PromptsStage
 from .review_stage import ReviewStage
 from .waiting import WaitingRenders
@@ -49,6 +50,8 @@ class Studio:
         # was not built here: how a project that began as a plain folder of
         # frames (sprite-workbench's kind) opens straight into the build half.
         self.frames = Path(frames) if frames else None
+        # Before any stage reads its file: a project from before .asset-workbench/ existed.
+        adopt_legacy(self.folder)
         self.prompts = PromptsStage(self.folder)
         self.generate = GenerateStage(self.folder)
         self.review = ReviewStage()
@@ -69,15 +72,14 @@ class Studio:
     def pipeline(self) -> str | None:
         """The preset ref this project renders with, or None when none was chosen."""
         try:
-            value = json.loads((self.folder / "pipeline.json").read_text(encoding="utf-8"))["pipeline"]
+            value = json.loads(state_file(self.folder, "pipeline.json").read_text(encoding="utf-8"))["pipeline"]
         except (OSError, ValueError, KeyError, TypeError):
             return None
         return value if isinstance(value, str) else None
 
     @pipeline.setter
     def pipeline(self, ref: str | None) -> None:
-        self.folder.mkdir(parents=True, exist_ok=True)
-        write_atomic(self.folder / "pipeline.json", json.dumps({"pipeline": ref}, indent=2))
+        write_atomic(state_file(self.folder, "pipeline.json"), json.dumps({"pipeline": ref}, indent=2))
 
     # ---- the build half ----------------------------------------------------
 

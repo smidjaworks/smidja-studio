@@ -2121,6 +2121,14 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: defringe
+          in: query
+          required: false
+          description: How many rows of kept edge pixels to clear of the background's tint; 0 leaves them.
+          schema:
+            type: integer
+            default: 2
+            minimum: 0
         - name: everywhere
           in: query
           required: false
@@ -5244,7 +5252,7 @@ components:
             - 'null'
           additionalProperties: true
           description: |
-            The background key's knobs for this frame (`color`, `tolerance`, `soft`, `despill`, `everywhere`, `border`, as `GET /build/edit/frame/{index}` takes them); null for the page's base key.
+            The background key's knobs for this frame (`color`, `tolerance`, `soft`, `despill`, `defringe`, `everywhere`, `border`, as `GET /build/edit/frame/{index}` takes them); null for the page's base key.
         mask:
           type:
             - string

@@ -2,7 +2,7 @@
 
 It drives the ``prompt-forge`` library through whatever completer the caller
 hands it (a real one built from settings, or a fake in tests), holds the batch
-so the page can edit and cull it, and writes ``prompts.json`` on save.
+so the page can edit and cull it, and writes ``prompts.json`` (in ``.asset-workbench/``) on save.
 """
 
 from __future__ import annotations
@@ -13,6 +13,8 @@ from pathlib import Path
 from prompt_forge import generate_variations
 
 from workbench_core.jsonstore import write_atomic
+
+from .projectdir import state_file
 
 
 # "No image was sent", as opposed to None, which clears it.
@@ -133,9 +135,9 @@ class PromptsStage:
         self._load_existing()
 
     def _load_existing(self) -> None:
-        # A prompts.json left by an earlier session (or by forge-prompts) opens
+        # A prompts.json left by an earlier session opens
         # straight into the stage, so a project resumes where it left off.
-        existing = self.folder / "prompts.json"
+        existing = state_file(self.folder, "prompts.json")
         try:
             data = json.loads(existing.read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -251,11 +253,11 @@ class PromptsStage:
     def payload(self) -> dict:
         return {"count": self.count, "request": self.request, "prompts": self.prompts}
 
-    def save(self) -> Path:
-        """Write the batch as a prompts.json into the project folder."""
+    def manifest(self) -> dict:
+        """The batch as prompts.json holds it: what save writes and export hands over."""
         if not self.prompts:
             raise ValueError("there are no prompts to save")
-        manifest = {
+        return {
             "source": {
                 "anchor": self.request.get("anchor"),
                 "idea": self.request.get("idea"),
@@ -265,6 +267,10 @@ class PromptsStage:
             "count": self.count,
             "prompts": self.prompts,
         }
-        output = self.folder / "prompts.json"
+
+    def save(self) -> Path:
+        """Write the batch as prompts.json into the project's .asset-workbench folder."""
+        manifest = self.manifest()
+        output = state_file(self.folder, "prompts.json")
         write_atomic(output, json.dumps(manifest, indent=2))
         return output

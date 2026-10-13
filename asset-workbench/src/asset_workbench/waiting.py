@@ -1,7 +1,7 @@
 """The renders a project had waiting their turn, kept so a reload does not lose them.
 
 The page queues a render behind the one running and holds it in memory; this is the
-copy in the project folder (``waiting.json``). An entry is the request itself -- which
+copy in the project's ``.asset-workbench/`` (``waiting.json``). An entry is the request itself -- which
 render call it was and the body that call takes -- so the page can ask for it again
 after a reload. It is written when the render goes into the line and removed when
 the render starts or is cancelled, which makes what remains the renders that never
@@ -17,6 +17,8 @@ from pathlib import Path
 
 from workbench_core.jsonstore import read_list, write_list
 
+from .projectdir import state_file
+
 # The render calls the page can queue; anything else is refused, since the page
 # turns a kind back into a call when it resumes the list.
 KINDS = ("prompts", "more", "retry", "queue")
@@ -30,7 +32,7 @@ class WaitingRenders:
     """One project's waiting renders, backed by waiting.json in its folder."""
 
     def __init__(self, folder: Path) -> None:
-        self.path = Path(folder) / "waiting.json"
+        self.path = state_file(folder, "waiting.json")
         self._lock = threading.Lock()
 
     def list(self) -> list[dict]:

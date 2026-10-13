@@ -48,7 +48,7 @@ function Result({ result, items, setItems, showRaw, setShowRaw, asked }) {
   </div>`;
 }
 
-// `initial` is the picture an earlier describe was made from (as prompts.json keeps it): the dialog
+// `initial` is the picture an earlier describe was made from (as the saved batch keeps it): the dialog
 // then opens on the question, with that picture and the settings used, to ask again.
 export function DescribeDialog({ onInsert, onClose, initial = null }) {
   const track = useProgress();
@@ -149,7 +149,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
       anchor: lines("anchor"), rules: lines("rules"), replaceAnchor,
       source: {
         name: picked.name, preview: picked.preview,
-        // What prompts.json keeps, so the picture can be asked again later.
+        // What the saved batch keeps, so the picture can be asked again later.
         image: used && used.reference && {
           file: used.reference, name: picked.name, origin: picked.detail || "", question, shape, detail, temperature,
           ...(used.workflow ? { workflow: used.workflow } : {}),

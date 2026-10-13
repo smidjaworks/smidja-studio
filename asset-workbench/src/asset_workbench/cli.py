@@ -23,7 +23,7 @@ stages
     open      browse to a workspace folder and open it as a project.
     pipeline  import ComfyUI workflows as presets and pick the one to render with.
     prompts   an anchor prompt and a count -> a batch of variation prompts,
-              written by an LLM. Edit and cull them, then save prompts.json.
+              written by an LLM. Edit and cull them, then save them.
     generate  choose a workflow and the render knobs, and queue every prompt
               through ComfyUI, the images streaming in as they finish.
     gallery   keep or discard each render, then save the keepers into the
@@ -35,8 +35,8 @@ settings
   ~/.asset-workbench/settings.json.
 
 input
-  Given a folder, the workbench opens it as a project (prompts.json and
-  renders/ live under it). Omit it to start with nothing open and add a
+  Given a folder, the workbench opens it as a project (its state lives in
+  .asset-workbench/ under it). Omit it to start with nothing open and add a
   project from the page.
 
 examples

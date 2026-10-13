@@ -1,7 +1,7 @@
 "use strict";
 
 // Prompts stage: an anchor and a count -> a batch of variation prompts written
-// by the LLM, which the user then edits and culls before saving prompts.json.
+// by the LLM, which the user then edits and culls before saving the batch.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -17,6 +17,7 @@ import { Composer, PasteDialog } from "./own_prompts.js";
 import { RefineOnRow, RefinePanel } from "./refine_panel.js";
 import { isBusy, recordOf, useRefineLoops } from "../state/refine.js";
 import { PromptLibrary, withStyle } from "./prompt_library.js";
+import { saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
 
 // What generate does once a batch exists. "replace" is the only one that throws
@@ -32,7 +33,7 @@ let rewriteSeq = 0;
 let rowSeq = 0;
 
 // The page's fields for a prompt, without the editing and culling it adds. Tags are
-// left out too: they belong to the prompt library, not to prompts.json.
+// left out too: they belong to the prompt library, not to the saved batch.
 // `yours` marks a prompt written by hand, and is saved with it. `refine` is what its refine panel
 // kept (settings and rounds), which travels with the prompt.
 const plain = ({ label, prompt, axes, yours, refine }) => ({ label, prompt, axes, yours, refine });
@@ -58,7 +59,7 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
   const [styles, setStyles] = useState([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
   // Describing a picture: the dialog ("new" on the picker, "again" on the stored picture), the picture the
-  // batch was made from (kept in prompts.json), and how to take an insert back.
+  // batch was made from (kept with the saved batch), and how to take an insert back.
   const [describeOpen, setDescribeOpen] = useState(null);
   const [reference, setReference] = useState(null);
   const [referenceGone, setReferenceGone] = useState(false);
@@ -187,7 +188,7 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
       : r.prompt === text ? { ...r, refine }
       : { ...r, prompt: text, refine, fresh: true, rewritten: true, old: { ...plain(r), tags: r.tags } })));
   // The panel's history goes onto its row and to the server with the other edits; it is written
-  // to prompts.json by "save prompts.json", like every other change to a row.
+  // to the saved batch by "save prompts", like every other change to a row.
   const saveRefines = (updates) => {
     const next = rows.map((r, i) => (updates.has(i) ? { ...r, refine: updates.get(i) } : r));
     setRows(next);
@@ -385,6 +386,13 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
       .then((r) => { showBanner(`saved to ${r.output}`); onContinue && onContinue(); })
       .catch((e) => showBanner(e, true));
 
+  // Edits are applied first so the file is what the page shows, not the last save.
+  const exportFile = () =>
+    apply()
+      .then(() => api.prompts.exportFile())
+      .then((blob) => { saveBlob(blob, "prompts.json"); showBanner("exported prompts.json"); })
+      .catch((e) => showBanner(e, true));
+
   return html`
     <div class="stage prompts-stage">
       <div class="stage-head">
@@ -487,7 +495,9 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
               title="keep these prompts for other projects" onClick=${() => saveToLibrary(kept())}>
               save ${kept().length < rows.length ? "kept " : ""}to library</button>
             <button class="btn tonal" disabled=${rows.length === 0} onClick=${apply}>apply edits</button>
-            <button class="btn filled" disabled=${rows.length === 0} onClick=${save}>save prompts.json</button>
+            <button class="btn filled" disabled=${rows.length === 0} onClick=${save}>save prompts</button>
+            <button class="btn tonal" disabled=${rows.length === 0}
+              title="download prompts.json, for forge-prompts and comfy-batch" onClick=${exportFile}>export</button>
           </div>
         </div>
         <div class="stage-body">

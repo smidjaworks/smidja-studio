@@ -20,6 +20,7 @@ from comfy_batch import auto_map, find_source_images, load_workflow, media_of, p
 from workbench_core.jsonstore import read_list, write_atomic, write_list
 
 from .marks import apply_marks, marks_of
+from .projectdir import state_file
 
 # The index keeps the newest this many images; older run folders stay on disk.
 MAX_IMAGES = 500
@@ -95,7 +96,7 @@ class GenerateStage:
     def __init__(self, folder: Path) -> None:
         self.folder = Path(folder)
         self.renders_dir = self.folder / "renders"
-        self.index_path = self.renders_dir / "images.json"
+        self.index_path = state_file(self.folder, "images.json")
         # Every entry the index holds, files relative to the project. ``images`` is
         # the subset whose file still exists, with absolute paths for the routes.
         self._index: list[dict] = [e for e in read_list(self.index_path) if _is_entry(e)]
@@ -106,7 +107,7 @@ class GenerateStage:
         self._last_run: dict | None = None
         self._lock = threading.Lock()  # the render thread appends while requests read
         self._rendering = threading.Lock()  # held for the length of one queue()
-        self.recipe_path = self.renders_dir / "recipe.json"
+        self.recipe_path = state_file(self.folder, "recipe.json")
 
     @property
     def recipe(self) -> dict | None:
@@ -123,7 +124,6 @@ class GenerateStage:
         return data if isinstance(data, dict) and data.get("workflow") else None
 
     def save_recipe(self, recipe: dict) -> None:
-        self.renders_dir.mkdir(parents=True, exist_ok=True)
         write_atomic(self.recipe_path, json.dumps(recipe, indent=2))
 
     @property

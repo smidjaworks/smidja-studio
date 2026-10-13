@@ -43,5 +43,5 @@ Prints the usage: the optional workspace folder, `--stage`, `--port`, and
 7. **Gallery**: keep the good ones and save them into your library folder.
 
 Every step is the same work `forge-prompts` and `batch-comfy` do on the command
-line, so a prompts.json or a renders/ folder made here is readable by those tools
-and vice versa.
+line, so a `renders/` folder made here is readable by those tools and vice versa, and the prompts
+page's **export** downloads the batch as a `prompts.json` they read.

@@ -94,7 +94,25 @@ def test_the_prompts_stage_generates_and_saves(workbench):
 
     status, saved = post_json(workbench.base, "/prompts/save", {})
     assert status == 200
-    assert (workbench.project / "prompts.json").is_file()
+    assert (workbench.project / ".asset-workbench" / "prompts.json").is_file()
+
+
+def test_the_prompts_export_downloads_the_saved_batch_as_prompts_json(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+
+    with urllib.request.urlopen(workbench.base + "/prompts/export") as response:
+        disposition = response.headers["Content-Disposition"]
+        body = json.loads(response.read())
+
+    assert disposition == 'attachment; filename="prompts.json"'
+    assert body["count"] == len(body["prompts"]) > 0
+
+
+def test_exporting_with_no_prompts_is_refused(workbench):
+    with pytest.raises(urllib.error.HTTPError) as refused:
+        urllib.request.urlopen(workbench.base + "/prompts/export")
+
+    assert refused.value.code == 400
 
 
 def test_generating_with_existing_prompts_adds_after_them(workbench):
@@ -321,7 +339,7 @@ def test_the_chosen_pipeline_is_saved_with_the_project(workbench):
     status, data = put_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"})
     assert status == 200, data
     assert get_json(workbench.base, "/generate/pipeline") == {"pipeline": "global:flux.json"}
-    assert (workbench.project / "pipeline.json").is_file()
+    assert (workbench.project / ".asset-workbench" / "pipeline.json").is_file()
 
     status, data = put_json(workbench.base, "/generate/pipeline", {"pipeline": "global:nope.json"})
     assert status == 400 and "no such workflow" in data["error"]

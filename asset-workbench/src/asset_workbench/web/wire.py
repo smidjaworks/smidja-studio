@@ -61,6 +61,15 @@ def zip_response(body: bytes, filename: str) -> Response:
     )
 
 
+def json_attachment(text: str, filename: str) -> Response:
+    """A JSON document the browser saves under ``filename`` instead of showing."""
+    return Response(
+        text,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 class MarkBody(BaseModel):
     """Star and tag one or several images: set the star, replace the tags, or add and remove some."""
 
