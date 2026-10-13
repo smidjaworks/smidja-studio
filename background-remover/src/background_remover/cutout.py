@@ -16,6 +16,9 @@ from PIL import Image
 
 from .color import RGB, border_flatness, sample_background
 from .mask import DEFAULT_TOLERANCE, background_mask, unmix
+from .mask import defringe as mask_defringe
+
+DEFAULT_DEFRINGE = 2
 
 # What counts as an image. Deliberately narrow: a stray .txt or .psd in the
 # folder should be skipped rather than blow up half way through a batch.
@@ -63,12 +66,17 @@ def remove_background(
     soft: int = 0,
     despill: bool = False,
     edges: bool = True,
+    defringe: int = DEFAULT_DEFRINGE,
 ) -> Cutout:
     """Erase ``color`` from ``image``, returning a new RGBA image.
 
     By default only background connected to the border of the image goes; pass
-    ``edges=False`` to take every matching pixel wherever it sits.
+    ``edges=False`` to take every matching pixel wherever it sits. ``defringe``
+    is how many rows of kept pixels along the cut get the background's tint
+    taken back out; 0 leaves them as the key found them.
     """
+    if defringe < 0:
+        raise ValueError("defringe must be >= 0")
     rgba = np.array(image.convert("RGBA"), dtype=np.uint8)
     keep = background_mask(
         rgba, color, tolerance=tolerance, soft=soft, edges=edges
@@ -80,6 +88,9 @@ def remove_background(
 
     if despill:
         rgba[..., :3] = unmix(rgba[..., :3], now / 255.0, color, changed & (now > 0))
+    if defringe:
+        rgba[..., :3], now = mask_defringe(rgba[..., :3], was, now, color, defringe)
+        changed = now < was
     rgba[..., 3] = np.rint(now).astype(np.uint8)
 
     return Cutout(

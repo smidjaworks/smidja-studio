@@ -198,3 +198,46 @@ def test_a_sampled_cutout_records_how_busy_its_border_was(tmp_path):
     assert cutout.border_off > 0.25
     [named] = cut_out(tmp_path / "a.png", tmp_path / "p.png", color=(255, 255, 255))
     assert named.border_off is None
+
+
+def rimmed_sprite():
+    """A dark square wrapped in a one-pixel rim that is half white, half subject."""
+    image = sprite_on()
+    image.paste((132, 137, 142, 255), (7, 7, 25, 25))  # beyond the default tolerance
+    image.paste((10, 20, 30, 255), (8, 8, 24, 24))
+    return image
+
+
+def test_defringe_clears_the_pale_rim_the_key_left_opaque():
+    plain = remove_background(rimmed_sprite(), WHITE, defringe=0)
+    clean = remove_background(rimmed_sprite(), WHITE)
+
+    assert alpha(plain.image)[7, 16] == 255
+    assert np.array(plain.image)[7, 16, 0] == 132
+    assert 100 < alpha(clean.image)[7, 16] < 140
+    assert np.array(clean.image)[7, 16, 0] < 20  # the subject's colour, not grey
+    assert alpha(clean.image)[16, 16] == 255
+
+
+def test_defringe_leaves_a_white_detail_inside_the_subject_alone():
+    image = sprite_on()
+    image.paste((255, 255, 255, 255), (14, 14, 18, 18))
+
+    cutout = remove_background(image, WHITE)
+
+    assert (alpha(cutout.image)[14:18, 14:18] == 255).all()
+    assert (np.array(cutout.image)[14:18, 14:18, 0] == 255).all()
+
+
+def test_defringe_of_zero_changes_nothing_on_a_clean_cut():
+    off = remove_background(sprite_on(), WHITE, defringe=0)
+    on = remove_background(sprite_on(), WHITE)
+
+    assert np.array_equal(np.array(off.image), np.array(on.image))
+
+
+def test_a_negative_defringe_is_refused_on_the_command_line(tmp_path, capsys):
+    sprite_on().save(tmp_path / "a.png")
+
+    assert main([str(tmp_path / "a.png"), "--defringe", "-1"]) == 2
+    assert "--defringe must be >= 0" in capsys.readouterr().err

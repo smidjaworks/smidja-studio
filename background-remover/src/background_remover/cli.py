@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from .color import BUSY_SHARE, parse_color
-from .cutout import Cutout, cut_out
+from .cutout import DEFAULT_DEFRINGE, Cutout, cut_out
 from .mask import DEFAULT_TOLERANCE
 
 # A key that takes almost nothing, or almost everything, is nearly always the
@@ -32,7 +32,8 @@ edges
   --soft widens the match by a band in which pixels only fade rather than
   vanish, which is what an anti-aliased outline needs. --despill then takes the
   key colour back out of those part-transparent pixels, clearing the fringe a
-  strong background otherwise leaves behind.
+  strong background otherwise leaves behind. --defringe does the same for the
+  opaque pixels the key kept along the cut: a pale rim on a white sheet.
 
 examples
   remove-background hero.png
@@ -98,6 +99,15 @@ def _add_key_arguments(parser: argparse.ArgumentParser) -> None:
         help="take the key colour out of part-transparent edge pixels",
     )
     parser.add_argument(
+        "--defringe",
+        type=int,
+        default=DEFAULT_DEFRINGE,
+        help=(
+            "rows of kept edge pixels to clear of background tint, 0 to leave "
+            f"them (default: {DEFAULT_DEFRINGE})"
+        ),
+    )
+    parser.add_argument(
         "--everywhere",
         dest="edges",
         action="store_false",
@@ -155,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
             soft=args.soft,
             despill=args.despill,
             edges=args.edges,
+            defringe=args.defringe,
         )
     except Exception as exc:  # noqa: BLE001 - surface any failure plainly
         print(f"error: {exc}", file=sys.stderr)
@@ -169,7 +180,7 @@ def _validate(args: argparse.Namespace) -> None:
     # The input is a file or a folder, so the check names both.
     if not args.input.exists():
         raise UsageError(f"no such file or folder: {args.input}")
-    for name in ("tolerance", "soft"):
+    for name in ("tolerance", "soft", "defringe"):
         if getattr(args, name) < 0:
             raise UsageError(f"--{name} must be >= 0")
     if args.border < 1:
