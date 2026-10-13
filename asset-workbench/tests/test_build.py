@@ -224,3 +224,20 @@ def test_measuring_a_set_reports_each_frame_once_and_a_held_set_reports_nothing(
     assert studio.unmeasured_frames() is None
     studio.bench(on_progress=lambda *_: heard.append(-1))
     assert -1 not in heard
+
+
+def test_mirroring_the_open_set_makes_a_flipped_copy_and_opens_it(workbench):
+    ids = [image["id"] for image in render(workbench)[:3]]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+
+    status, built = post_json(workbench.base, "/build/frames/mirror", {"name": "deer-walk-left"})
+    assert status == 200
+    assert built["source"]["set"] == "deer-walk" and len(built["frames"]) == 3
+    state = get_json(workbench.base, "/state.json")
+    assert state["build"]["active"] == "deer-walk-left"
+    kinds = [e["kind"] for e in get_json(workbench.base, "/events.json")["events"]]
+    assert kinds[0] == "built"
+
+    assert post_json(workbench.base, "/build/frames/mirror", {"name": "deer-walk-left", "source": "deer-walk"})[0] == 409
+    assert post_json(workbench.base, "/build/frames/mirror", {"name": "x", "flip": "sideways"})[0] == 400
+    assert post_json(workbench.base, "/build/frames/mirror", {"name": "x", "source": "nope"})[0] == 404

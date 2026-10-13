@@ -28,6 +28,7 @@ MANIFEST = "frameset.json"
 
 ORDERS = ("given", "prompt", "seed")
 MODES = ("new", "add", "replace")
+FLIPS = ("horizontal", "vertical")
 
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}")
 
@@ -174,6 +175,46 @@ def import_set(
     )
 
 
+def mirror_set(
+    project: Path,
+    source: str,
+    name: str,
+    *,
+    flip: str = "horizontal",
+    mode: str = "new",
+) -> dict:
+    """A copy of the set `source` with every frame flipped, as the set `name`.
+
+    A right-facing walk becomes a left-facing one. Each frame keeps what it
+    records (render, seed, prompt, marks) and says which frame it mirrors;
+    the manifest says which set it was mirrored from.
+    """
+    if flip not in FLIPS:
+        raise ValueError(f"flip must be one of {', '.join(FLIPS)}")
+    source = clean_name(source)
+    name = clean_name(name)
+    if name == source:
+        raise ValueError("a mirrored copy needs a name of its own")
+    held = read_set(project, source)
+    folder = set_path(project, source)
+    entries = [
+        {
+            "source": folder / frame["file"],
+            "key": f"{source}/{frame['file']}",
+            "flip": flip,
+            "meta": {
+                **{k: v for k, v in frame.items() if k not in ("file", "size")},
+                "mirrored_from": f"{source}/{frame['file']}",
+            },
+        }
+        for frame in held["frames"]
+    ]
+    return _write_set(
+        project, name, entries, "mirrored_from", mode=mode, order=held.get("order", "given"),
+        source={"kind": "mirror", "set": source, "flip": flip},
+    )
+
+
 def _write_set(
     project: Path,
     name: str,
@@ -223,7 +264,13 @@ def _write_set(
         for offset, entry in enumerate(entries):
             origin = entry["source"]
             filename = f"frame_{start + offset:03d}{origin.suffix.lower() or '.png'}"
-            shutil.copy2(origin, staging / filename)
+            if entry.get("flip"):
+                with Image.open(origin) as opened:
+                    turn = (Image.Transpose.FLIP_LEFT_RIGHT if entry["flip"] == "horizontal"
+                            else Image.Transpose.FLIP_TOP_BOTTOM)
+                    opened.transpose(turn).save(staging / filename)
+            else:
+                shutil.copy2(origin, staging / filename)
             with Image.open(origin) as opened:
                 size = list(opened.size)
             frames.append({"file": filename, **entry["meta"], "size": size})
