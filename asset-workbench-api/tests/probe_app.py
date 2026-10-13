@@ -101,6 +101,11 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/projects/open", body={})  # 400
     s.call("GET", "/projects.json")
     s.call("GET", "/projects/summaries.json")
+    s.call("GET", "/projects/{entry_id}/prompts.json", f"/projects/{entry['id']}/prompts.json")
+    s.call("GET", "/projects/{entry_id}/prompts.json", "/projects/nobody/prompts.json")  # 404
+    s.call("POST", "/projects/{entry_id}/prompts/save-to-library", f"/projects/{entry['id']}/prompts/save-to-library",
+           body={"prompts": [{"prompt": "a fox", "label": "fox"}]})
+    s.call("POST", "/projects/{entry_id}/prompts/save-to-library", "/projects/nobody/prompts/save-to-library", body={"prompts": []})  # 404
     s.call("GET", "/state.json")
     s.call("GET", "/events.json")
 

@@ -103,6 +103,10 @@ paths:
     $ref: ./paths/projects.json.yaml
   /projects/summaries.json:
     $ref: ./paths/projects@summaries.json.yaml
+  /projects/{entry_id}/prompts.json:
+    $ref: ./paths/projects@{entry_id}@prompts.json.yaml
+  /projects/{entry_id}/prompts/save-to-library:
+    $ref: ./paths/projects@{entry_id}@prompts@save-to-library.yaml
   /projects/{entry_id}/preview/{index}:
     $ref: ./paths/projects@{entry_id}@preview@{index}.yaml
   /projects/add:
@@ -135,6 +139,8 @@ paths:
     $ref: ./paths/prompts@refine.yaml
   /prompts/edit:
     $ref: ./paths/prompts@edit.yaml
+  /prompts/export:
+    $ref: ./paths/prompts@export.yaml
   /prompts/save:
     $ref: ./paths/prompts@save.yaml
   /prompts/describe:

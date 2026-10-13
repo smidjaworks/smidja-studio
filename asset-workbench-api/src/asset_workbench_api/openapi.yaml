@@ -125,6 +125,50 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectSummaries'
+  /projects/{entry_id}/prompts.json:
+    get:
+      tags:
+        - Projects
+      summary: The prompts a saved project holds
+      description: Read from the project's folder, so the project need not be open. A project with no saved prompts answers an empty list.
+      operationId: getProjectPrompts
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectPrompts'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /projects/{entry_id}/prompts/save-to-library:
+    post:
+      tags:
+        - Projects
+      summary: Save a project's prompts to the library
+      description: Like `/prompt-library/add`, but filed under the project in the path and needing no open project, so the prompts place can save from any saved project.
+      operationId: saveProjectPromptsToLibrary
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddPromptsBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddedPrompts'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /projects/{entry_id}/preview/{index}:
     get:
       tags:
@@ -471,6 +515,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PromptBatch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /prompts/export:
+    get:
+      tags:
+        - Prompts
+      summary: Download the batch as a prompts.json
+      description: The open project's batch in the shape forge-prompts writes and comfy-batch reads, as an attachment. A batch with no prompts is refused.
+      operationId: exportPrompts
+      responses:
+        '200':
+          description: '`prompts.json`.'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+          headers:
+            Content-Disposition:
+              description: '`attachment; filename="prompts.json"`, so the browser saves it.'
+              schema:
+                type: string
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
@@ -6096,6 +6164,32 @@ components:
         - id
         - kind
         - body
+    ProjectPrompts:
+      type: object
+      description: The prompts a saved project holds, in the order it saved them.
+      properties:
+        project:
+          type: string
+          description: The project's label.
+        count:
+          type: integer
+          minimum: 0
+        prompts:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              prompt:
+                type: string
+            required:
+              - label
+              - prompt
+      required:
+        - project
+        - count
+        - prompts
   parameters:
     ProgressId:
       name: X-Progress-Id

@@ -53,6 +53,19 @@ def _prompt_count(folder: Path) -> int:
     return len(prompts) if isinstance(prompts, list) else 0
 
 
+def saved_prompts(folder: Path) -> list[dict]:
+    """The prompts a project saved, as ``{label, prompt}``, in the order it saved them.
+
+    A missing or half-written prompts.json reads as none, like the counts above.
+    """
+    data = _json(readable(folder, "prompts.json"))
+    items = data.get("prompts") if isinstance(data, dict) else None
+    return [
+        {"label": str(item.get("label") or ""), "prompt": item["prompt"]}
+        for item in items if isinstance(item, dict) and isinstance(item.get("prompt"), str)
+    ] if isinstance(items, list) else []
+
+
 def _sheet_count(output_root: Path) -> int:
     sheets = output_root / "sheets"
     try:

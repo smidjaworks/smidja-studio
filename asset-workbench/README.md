@@ -58,6 +58,11 @@ A **project** is a workspace folder: its `renders/` and `frames/` live
 under it, with the workbench's own state (the saved prompts among it) in a hidden `.asset-workbench/`, and kept images are copied out to the library. Several projects can be
 open at once, each as a tab along the top with its own stage and state.
 
+A rail down the left edge picks the **place**: **projects** (the tabs, the steps and the
+activity bar), the **library** of everything saved, and **prompts**. Only projects has tabs;
+the other two work with no project open, and going back to projects finds the tabs as you
+left them.
+
 See [examples/README.md](examples/README.md) for what runs without a browser and
 how the full flow goes.
 
@@ -176,6 +181,12 @@ how the full flow goes.
    swaps it into the prompt you have open for editing (it stays off until exactly one
    is open), and the bin removes it from the library, not from any batch. Newest saved
    comes first.
+
+   The **prompts** place on the rail shows the same saved prompts and styles as a page of
+   its own, without insert and replace, since there is no batch there. Its **global | project**
+   switch swaps the list for the prompts one saved project holds (picked from a
+   dropdown; the project need not be open): each has **save to library**, or save every one
+   not yet saved at once, filed under that project. The choice is remembered.
 
    A prompt can be **tagged** like an image (lower-cased, 24 characters, 12 per prompt):
    open a prompt for editing and type a tag under the text. Tags live on the page's batch
@@ -397,9 +408,9 @@ rather than failing the rest. Marks are stored with the render in `.asset-workbe
 travel into the library entry when you save, and can be changed there too. Library
 entries saved before this simply read as unmarked.
 
-The **library** button in the title bar opens every image ever saved, from any
-project, as a page of its own. It works with no project open, and the project tabs
-stay above it: pick one to go back. A search box matches prompts, tags and project
+The **library** place on the rail opens every image ever saved, from any
+project, as a page of its own. It works with no project open; pick **projects** on the
+rail to go back. A search box matches prompts, tags and project
 names; a project select and a sort (newest, oldest, starred first) narrow the list;
 a **file missing** toggle appears only when a saved file is no longer on disk, and
 those tiles are dimmed and labelled. The star and tag bar, the bulk bar and the

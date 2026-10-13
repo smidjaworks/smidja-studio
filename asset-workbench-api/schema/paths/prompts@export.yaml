@@ -1,0 +1,25 @@
+get:
+  tags:
+  - Prompts
+  summary: Download the batch as a prompts.json
+  description: >-
+    The open project's batch in the shape forge-prompts writes and comfy-batch reads, as an
+    attachment. A batch with no prompts is refused.
+  operationId: exportPrompts
+  responses:
+    '200':
+      description: '`prompts.json`.'
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
+      headers:
+        Content-Disposition:
+          description: '`attachment; filename="prompts.json"`, so the browser saves it.'
+          schema:
+            type: string
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

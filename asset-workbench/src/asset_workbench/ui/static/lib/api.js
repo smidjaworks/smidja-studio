@@ -75,6 +75,10 @@ export const projects = {
   list: () => getJson("/projects.json"),
   // What each saved project holds, by id: counts, milestones and how many previews exist.
   summaries: () => getJson("/projects/summaries.json"),
+  // The prompts a saved project holds, read from its folder (it need not be open).
+  prompts: (id) => getJson(`/projects/${encodeURIComponent(id)}/prompts.json`),
+  savePromptsToLibrary: (id, prompts) =>
+    postJson(`/projects/${encodeURIComponent(id)}/prompts/save-to-library`, { prompts }),
   previewUrl: (id, index, w, v) =>
     `/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`,
   open: (id) => postJson("/projects/open", { id }),

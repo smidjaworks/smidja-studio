@@ -109,6 +109,33 @@ ProjectSummaries:
   additionalProperties:
     $ref: '#/ProjectSummary'
 
+ProjectPrompts:
+  type: object
+  description: The prompts a saved project holds, in the order it saved them.
+  properties:
+    project:
+      type: string
+      description: The project's label.
+    count:
+      type: integer
+      minimum: 0
+    prompts:
+      type: array
+      items:
+        type: object
+        properties:
+          label:
+            type: string
+          prompt:
+            type: string
+        required:
+          - label
+          - prompt
+  required:
+    - project
+    - count
+    - prompts
+
 ProjectState:
   type: object
   description: The open project as the page sees it.

@@ -1629,3 +1629,5 @@ video.lbx-img { background: #000; }
 .exp-contact { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
 .exp-contact .hint:last-child { flex-basis: 100%; }
 .exp-caption { display: flex; flex-direction: column; gap: 6px; }
+.plib-saved { font-style: italic; }
+.plib-head .fseg { margin-left: 4px; }
