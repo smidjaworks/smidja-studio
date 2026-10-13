@@ -44,6 +44,13 @@ async function postBlob(url, payload) {
   return (await post(url, payload)).blob();
 }
 
+// A GET whose answer is a file the page offers for download.
+async function getBlob(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw await failure(response);
+  return response.blob();
+}
+
 function watching(progressId) {
   return progressId ? { "X-Progress-Id": progressId } : {};
 }
@@ -85,6 +92,8 @@ export const prompts = {
   // `image` is the picture the batch was made from; left undefined it is not sent, so the server keeps it.
   edit: (rows, image) => postJson("/prompts/edit", { prompts: rows, image }),
   save: () => postJson("/prompts/save", {}),
+  // The batch as a prompts.json file, for forge-prompts and comfy-batch to read.
+  exportFile: () => getBlob("/prompts/export"),
   // The improve step of the refine loop: a better prompt from what its renders showed.
   refine: (body, progressId) => postJson("/prompts/refine", body, watching(progressId)),
   // The copy of that picture kept in the project, by its `references/<name>` path.

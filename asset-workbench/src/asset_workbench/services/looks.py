@@ -20,6 +20,7 @@ from pathlib import Path
 from workbench_core.jsonstore import write_atomic
 
 from ..marks import clean_tags
+from ..projectdir import state_file
 
 FILE = "looks.json"
 
@@ -43,7 +44,7 @@ def clean_tag(text: str) -> str:
 def read(folder: Path, held: set[str]) -> dict | None:
     """The saved groups, keeping only renders in ``held``; None when there are none."""
     try:
-        data = json.loads((Path(folder) / FILE).read_text(encoding="utf-8"))
+        data = json.loads(state_file(folder, FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     if not isinstance(data, dict) or not isinstance(data.get("groups"), list):
@@ -68,7 +69,7 @@ def save(folder: Path, workflow: str | None, groups: list[dict], made: str | Non
         "made": made or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "groups": [{"summary": g["summary"], "ids": list(g["ids"]), "tag": g.get("tag")} for g in groups],
     }
-    write_atomic(Path(folder) / FILE, json.dumps(looks, indent=2))
+    write_atomic(state_file(folder, FILE), json.dumps(looks, indent=2))
     return looks
 
 

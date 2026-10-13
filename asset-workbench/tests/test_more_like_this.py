@@ -74,6 +74,7 @@ def test_the_render_recipe_survives_a_restart(tmp_path):
 def test_a_damaged_recipe_reads_as_no_recipe(tmp_path):
     stage = GenerateStage(tmp_path)
     stage.renders_dir.mkdir()
+    stage.recipe_path.parent.mkdir(parents=True, exist_ok=True)
     stage.recipe_path.write_text("{not json", encoding="utf-8")
     assert stage.recipe is None
 

@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 from .frameset import list_sets
+from .projectdir import readable
 
 # How many renders a card previews.
 PREVIEWS = 4
@@ -29,7 +30,7 @@ def _json(path: Path):
 
 def _render_files(folder: Path) -> list[Path]:
     """The indexed renders whose file is still there, oldest first."""
-    index = _json(folder / "renders" / "images.json")
+    index = _json(readable(folder, "images.json"))
     found = []
     for entry in index if isinstance(index, list) else []:
         if not isinstance(entry, dict) or not isinstance(entry.get("file"), str):
@@ -47,7 +48,7 @@ def preview_files(folder: Path) -> list[Path]:
 
 
 def _prompt_count(folder: Path) -> int:
-    data = _json(folder / "prompts.json")
+    data = _json(readable(folder, "prompts.json"))
     prompts = data.get("prompts") if isinstance(data, dict) else None
     return len(prompts) if isinstance(prompts, list) else 0
 

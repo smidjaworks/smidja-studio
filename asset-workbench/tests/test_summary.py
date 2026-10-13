@@ -14,9 +14,9 @@ def _render(folder, name):
 
 
 def _index(folder, files):
-    (folder / "renders").mkdir(exist_ok=True)
+    (folder / ".asset-workbench").mkdir(exist_ok=True)
     entries = [{"id": f"id{i}", "file": f} for i, f in enumerate(files)]
-    (folder / "renders" / "images.json").write_text(json.dumps(entries), encoding="utf-8")
+    (folder / ".asset-workbench" / "images.json").write_text(json.dumps(entries), encoding="utf-8")
 
 
 def test_an_empty_folder_summarizes_to_zero_at_the_first_milestone(tmp_path):
@@ -27,7 +27,8 @@ def test_an_empty_folder_summarizes_to_zero_at_the_first_milestone(tmp_path):
 
 
 def test_prompts_and_renders_move_the_stage_on(tmp_path):
-    (tmp_path / "prompts.json").write_text(json.dumps({"prompts": [{}, {}, {}]}), encoding="utf-8")
+    (tmp_path / ".asset-workbench").mkdir(exist_ok=True)
+    (tmp_path / ".asset-workbench" / "prompts.json").write_text(json.dumps({"prompts": [{}, {}, {}]}), encoding="utf-8")
     _index(tmp_path, [_render(tmp_path, f"{i}.png") for i in range(6)])
     summary = summarize(tmp_path)
     assert summary["prompts"] == 3
@@ -43,9 +44,10 @@ def test_a_render_whose_file_is_gone_is_not_counted(tmp_path):
 
 
 def test_a_broken_index_counts_zero_instead_of_failing(tmp_path):
-    (tmp_path / "renders").mkdir()
-    (tmp_path / "renders" / "images.json").write_text("{not json", encoding="utf-8")
-    (tmp_path / "prompts.json").write_text("[", encoding="utf-8")
+    (tmp_path / ".asset-workbench").mkdir()
+    (tmp_path / ".asset-workbench" / "images.json").write_text("{not json", encoding="utf-8")
+    (tmp_path / ".asset-workbench").mkdir(exist_ok=True)
+    (tmp_path / ".asset-workbench" / "prompts.json").write_text("[", encoding="utf-8")
     assert summarize(tmp_path)["renders"] == 0
 
 

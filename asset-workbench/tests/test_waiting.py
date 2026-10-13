@@ -14,7 +14,7 @@ def test_a_waiting_render_is_kept_with_its_request_and_listed_in_order(tmp_path)
     waiting.add("a", "prompts", {"indices": [0], "count": 2}, "rendering")
     waiting.add("b", "more", {"image_id": "x", "count": 4})
 
-    stored = json.loads((tmp_path / "waiting.json").read_text(encoding="utf-8"))
+    stored = json.loads((tmp_path / ".asset-workbench" / "waiting.json").read_text(encoding="utf-8"))
     assert [e["id"] for e in stored] == ["a", "b"]
     assert stored[0]["body"] == {"indices": [0], "count": 2} and stored[0]["label"] == "rendering"
     assert [e["id"] for e in WaitingRenders(tmp_path).list()] == ["a", "b"]
@@ -71,7 +71,8 @@ def test_a_missing_or_damaged_file_reads_as_nothing_waiting(tmp_path):
     waiting = WaitingRenders(tmp_path)
     assert waiting.list() == []
 
-    (tmp_path / "waiting.json").write_text(json.dumps([{"id": "a", "kind": "nope", "body": {}}, 5, "x"]), encoding="utf-8")
+    (tmp_path / ".asset-workbench").mkdir(exist_ok=True)
+    (tmp_path / ".asset-workbench" / "waiting.json").write_text(json.dumps([{"id": "a", "kind": "nope", "body": {}}, 5, "x"]), encoding="utf-8")
     assert waiting.list() == []
 
 

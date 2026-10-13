@@ -130,7 +130,7 @@ FrameEdits:
       additionalProperties: true
       description: >
         The background key's knobs for this frame (`color`, `tolerance`, `soft`,
-        `despill`, `everywhere`, `border`, as `GET /build/edit/frame/{index}` takes
+        `despill`, `defringe`, `everywhere`, `border`, as `GET /build/edit/frame/{index}` takes
         them); null for the page's base key.
     mask:
       type: [string, 'null']

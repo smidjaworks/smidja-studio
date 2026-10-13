@@ -36,6 +36,14 @@ get:
     schema:
       type: boolean
       default: false
+  - name: defringe
+    in: query
+    required: false
+    description: How many rows of kept edge pixels to clear of the background's tint; 0 leaves them.
+    schema:
+      type: integer
+      default: 2
+      minimum: 0
   - name: everywhere
     in: query
     required: false

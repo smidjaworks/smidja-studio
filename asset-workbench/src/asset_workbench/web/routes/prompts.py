@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+import json
+
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, model_validator
 
 from ...services.llm_service import LlmService
@@ -10,6 +12,7 @@ from ...services.progress import ProgressBoard
 from ...services.refine_service import improve
 from ...studio import Studio
 from ..deps import get_llm, get_progress_board, get_studio, progress_id
+from ..wire import json_attachment
 
 router = APIRouter()
 
@@ -145,6 +148,16 @@ def edit(body: EditBody, studio: Studio = Depends(get_studio)) -> dict:
     if "image" in body.model_fields_set:
         return studio.prompts.set_prompts(body.prompts, image=body.image)
     return studio.prompts.set_prompts(body.prompts)
+
+
+@router.get("/prompts/export")
+def export(studio: Studio = Depends(get_studio)):
+    """The batch as a prompts.json to download, for forge-prompts and comfy-batch."""
+    try:
+        manifest = studio.prompts.manifest()
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    return json_attachment(json.dumps(manifest, indent=2), "prompts.json")
 
 
 @router.post("/prompts/save")

@@ -78,7 +78,7 @@ def test_held_images_are_written_to_an_index_with_project_relative_paths(tmp_pat
     stage = GenerateStage(tmp_path / "project")
     _queue(stage, tmp_path)
 
-    indexed = json.loads((tmp_path / "project" / "renders" / "images.json").read_text(encoding="utf-8"))
+    indexed = json.loads((tmp_path / "project" / ".asset-workbench" / "images.json").read_text(encoding="utf-8"))
     assert len(indexed) == 1
     assert indexed[0]["id"] == stage.images[0]["id"]
     assert indexed[0]["params"]["steps"] == 20
@@ -172,7 +172,7 @@ def test_a_bad_tag_or_unknown_id_marks_nothing(tmp_path):
 def test_an_index_written_before_marks_existed_loads_as_unmarked(tmp_path):
     stage = GenerateStage(tmp_path / "project")
     _queue(stage, tmp_path)
-    index = tmp_path / "project" / "renders" / "images.json"
+    index = tmp_path / "project" / ".asset-workbench" / "images.json"
     rows = json.loads(index.read_text(encoding="utf-8"))
     for row in rows:
         row.pop("starred", None)
