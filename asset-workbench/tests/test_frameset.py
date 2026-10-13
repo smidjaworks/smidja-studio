@@ -185,3 +185,50 @@ def test_importing_nothing_is_refused(tmp_path):
 def test_a_name_that_collides_with_a_staging_folder_or_a_device_is_refused(tmp_path, renders, name):
     with pytest.raises(ValueError, match="set name"):
         frameset.build_set(tmp_path, renders, name)
+
+
+def _left_marked(folder: Path, name: str, count: int = 3) -> list[dict]:
+    """Renders with one red pixel at the left edge, so a flip is easy to see."""
+    out = []
+    for i in range(count):
+        path = folder / "renders" / f"{name}{i}.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        image = Image.new("RGBA", (8, 6), (0, 0, 0, 0))
+        image.putpixel((0, 1), (255, 0, 0, 255))
+        image.save(path)
+        out.append({"id": f"{name}{i}", "file": str(path), "seed": i, "prompt": "deer", "prompt_index": i, "tags": ["walk"]})
+    return out
+
+
+def test_a_mirrored_set_flips_every_frame_and_says_where_it_came_from(tmp_path):
+    frameset.build_set(tmp_path, _left_marked(tmp_path, "r"), "deer-walk")
+    built = frameset.mirror_set(tmp_path, "deer-walk", "deer-walk-left")
+
+    folder = tmp_path / "frames" / "deer-walk-left"
+    with Image.open(folder / "frame_000.png") as frame:
+        assert frame.getpixel((7, 1)) == (255, 0, 0, 255)  # was at the left edge
+        assert frame.getpixel((0, 1))[3] == 0
+    assert built["source"] == {"kind": "mirror", "set": "deer-walk", "flip": "horizontal"}
+    assert [f["mirrored_from"] for f in built["frames"]] == [f"deer-walk/frame_00{i}.png" for i in range(3)]
+    assert built["frames"][0]["render_id"] == "r0" and built["frames"][0]["tags"] == ["walk"]
+    # The original is untouched.
+    with Image.open(tmp_path / "frames" / "deer-walk" / "frame_000.png") as frame:
+        assert frame.getpixel((0, 1)) == (255, 0, 0, 255)
+
+
+def test_a_vertical_mirror_and_the_refusals(tmp_path):
+    frameset.build_set(tmp_path, _left_marked(tmp_path, "r"), "deer")
+    frameset.mirror_set(tmp_path, "deer", "deer-upside", flip="vertical")
+    with Image.open(tmp_path / "frames" / "deer-upside" / "frame_000.png") as frame:
+        assert frame.getpixel((0, 4)) == (255, 0, 0, 255)
+
+    with pytest.raises(FileExistsError):
+        frameset.mirror_set(tmp_path, "deer", "deer-upside", flip="vertical")
+    frameset.mirror_set(tmp_path, "deer", "deer-upside", mode="replace")  # replace is allowed
+    with pytest.raises(ValueError, match="flip must be one of"):
+        frameset.mirror_set(tmp_path, "deer", "x", flip="diagonal")
+    with pytest.raises(ValueError, match="a name of its own"):
+        frameset.mirror_set(tmp_path, "deer", "deer")
+    with pytest.raises(KeyError):
+        frameset.mirror_set(tmp_path, "nope", "nope-left")
+    assert not (tmp_path / "frames" / "x").exists()

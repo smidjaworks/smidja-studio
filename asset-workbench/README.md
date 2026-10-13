@@ -424,6 +424,14 @@ elapsed) and a **stop** button; stopping discards the partial decode and adds
 nothing. The set records where it
 came from in `frameset.json` (`source`), and each frame has no render id.
 
+**Mirrored copy.** **mirrored copy…** in the set bar makes a flipped copy of the open set
+as a set of its own (`<set>-left` by default): left to right for a walk facing the other way,
+or upside down. Each frame keeps what it recorded (render, seed, prompt, marks) and names the
+frame it mirrors (`mirrored_from`); the manifest's `source` says which set it came from. The
+copy opens, with picks, cutouts and sheets of its own, and the name, add and replace rules
+are the same as for any set (`POST /build/frames/mirror` with `name`, `flip`, `mode`, and
+`source` to mirror a set other than the open one).
+
 **The build pages.** A bar above them switches between the project's frame sets.
 The first time a set is opened every frame is measured (for pick's near-duplicate
 grouping), which takes a while on a big one; the progress strip shows

@@ -1594,3 +1594,7 @@ video.lbx-img { background: #000; }
 .cmp-range { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-secondary); }
 .cmp-range input { flex: 1; }
 .key-hints.cmp-keys { position: static; margin: 0; }
+
+/* The mirrored-copy sheet (stages/build/mirror.js). */
+.mirror-body { display: flex; flex-direction: column; gap: 14px; min-width: 380px; }
+.mirror-body .fseg { align-self: flex-start; }

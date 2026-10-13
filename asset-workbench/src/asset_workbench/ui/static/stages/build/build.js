@@ -16,6 +16,7 @@ import { SelectBox, Switch } from "../../ui/components.js";
 import * as api from "../../lib/api.js";
 import { ImportSheet } from "./framesource.js";
 import { LikenessBar, LikenessProvider, useLikeness } from "./likeness.js";
+import { MirrorSheet } from "./mirror.js";
 
 const PAGES = {
   pick: ["/build-ui/stages/pick.js", "PickStage"],
@@ -86,7 +87,7 @@ function NewerRenders({ ids, set, onAdd, onChoose }) {
   </span>`;
 }
 
-function SetBar({ state, replace, onReplace, onOpen, onNewSet, onImport, newer, onAddNewer }) {
+function SetBar({ state, replace, onReplace, onOpen, onNewSet, onImport, newer, onAddNewer, onMirror }) {
   const active = state.sets.find((s) => s.name === state.active);
   return html`<div class="setbar">
     <span class="setbar-label">frame set</span>
@@ -99,6 +100,8 @@ function SetBar({ state, replace, onReplace, onOpen, onNewSet, onImport, newer, 
     <${Switch} label="replace without asking"
       title="let every save overwrite what an earlier save wrote, without asking first"
       checked=${replace} onChange=${(e) => onReplace(e.currentTarget.checked)} />
+    <button class="btn tonal small" disabled=${!state.active} onClick=${onMirror}
+      title="a flipped copy of this set, as a set of its own">mirrored copy…</button>
     <button class="btn tonal small" onClick=${() => onImport("folder")}>import frames…</button>
     <button class="btn tonal small" onClick=${onNewSet}>new set from renders…</button>
   </div>`;
@@ -114,6 +117,8 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   const [replace, setReplace] = useState(false);
   // The import sheet, open on a source ("folder" or "video"), or null.
   const [importing, setImporting] = useState(null);
+  // The mirrored-copy sheet, open or not.
+  const [mirroring, setMirroring] = useState(false);
   // A save the server refused because it would overwrite, waiting on the person.
   const [asking, setAsking] = useState(null);
   // The likeness check on pick, kept here so the page being made again does not lose it.
@@ -226,7 +231,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   return html`<div class="project">
     <${SetBar} state=${state} replace=${replace} onReplace=${setReplace}
       onOpen=${open} onNewSet=${onNewSet} onImport=${setImporting}
-      newer=${newer} onAddNewer=${addNewer} />
+      newer=${newer} onAddNewer=${addNewer} onMirror=${() => setMirroring(true)} />
     ${asking && html`<${ReplaceAsk} message=${asking.message} onAnswer=${answer} />`}
     <div class="project build-scope">
       ${!stages || !(stages.pick.count || stages.pack.count)
@@ -243,5 +248,14 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
         : html`<div class="empty">loading…</div>`}
     </div>
     ${sheet}
+    ${mirroring && html`<${MirrorSheet} set=${state.active} taken=${taken}
+      onClose=${() => setMirroring(false)}
+      onDone=${(result) => {
+        setMirroring(false);
+        fresh.current = true;
+        showBanner(`made ${result.name}: ${result.frames.length} frames mirrored from ${result.source.set}`);
+        setTick((t) => t + 1);
+        if (onSaved) onSaved();
+      }} />`}
   </div>`;
 }

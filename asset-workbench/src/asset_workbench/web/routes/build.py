@@ -67,6 +67,14 @@ class OpenBody(BaseModel):
     name: str
 
 
+class MirrorBody(BaseModel):
+    name: str
+    flip: str = "horizontal"
+    mode: str = "new"
+    # The set to mirror; absent mirrors the open one.
+    source: str | None = None
+
+
 class LikenessBody(BaseModel):
     # Frames of the open set by their number on the pick page; absent checks them all.
     indices: list[int] | None = None
@@ -145,6 +153,12 @@ def import_frames(
         return {"cancelled": True}
     finally:
         job.done()
+
+
+@router.post("/frames/mirror")
+def mirror(body: MirrorBody, studio: Studio = Depends(get_studio)) -> dict:
+    """A flipped copy of a frame set, made and opened."""
+    return studio.mirror(body.name, flip=body.flip, mode=body.mode, source=body.source)
 
 
 @router.post("/frames/open")

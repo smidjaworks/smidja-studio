@@ -230,6 +230,14 @@ class Studio:
             shutil.rmtree(scratch, ignore_errors=True)
         return self._opened(built, mode, "video")
 
+    def mirror(self, name: str, *, flip: str = "horizontal", mode: str = "new", source: str | None = None) -> dict:
+        """A flipped copy of a set (the open one by default), opened."""
+        source = source or self.active_set
+        if source is None:
+            raise ValueError("open a frame set to mirror first")
+        built = frameset.mirror_set(self.folder, source, name, flip=flip, mode=mode)
+        return self._opened(built, mode, "mirror")
+
     def _opened(self, built: dict, mode: str, source: str) -> dict:
         with self._bench_lock:
             self._benches.pop(built["name"], None)
