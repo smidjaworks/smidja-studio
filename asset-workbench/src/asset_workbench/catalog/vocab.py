@@ -1,0 +1,89 @@
+"""The catalog's fixed vocabulary: statuses, roles, direction names and the seeded lists.
+
+Status is an ordered enum shared by everything that can be finished. A required
+slot with no row reads as ``missing``, so "missing" is derived and never needs a row.
+"""
+
+from __future__ import annotations
+
+# Lowest first: a cell shows the lowest status among its directions.
+STATUSES = ("missing", "planned", "in_progress", "needs_review", "approved")
+DONE = "approved"
+PRIORITIES = ("must", "nice")
+ROLES = ("player", "npc", "enemy", "boss", "other")
+ANIM_CATEGORIES = ("movement", "combat", "reaction", "interaction", "emote")
+BACKGROUND_TYPES = ("parallax", "scene", "tileset", "skybox", "overlay")
+AREA_KINDS = ("level", "biome", "screen")
+LINK_KINDS = ("library", "frameset")
+DIRECTION_COUNTS = (1, 2, 4, 8)
+
+# The names a direction count means everywhere; 1 direction is the empty string.
+DIRECTIONS = {
+    1: [""],
+    2: ["left", "right"],
+    4: ["up", "down", "left", "right"],
+    8: [
+        "up",
+        "up_right",
+        "right",
+        "down_right",
+        "down",
+        "down_left",
+        "left",
+        "up_left",
+    ],
+}
+ALL_DIRECTIONS = {name for names in DIRECTIONS.values() for name in names}
+
+# (name, category, loops, frames, fps): the master list a new catalog starts with.
+DEFAULT_ANIM_TYPES = (
+    ("idle", "movement", True, 6, 8),
+    ("walk", "movement", True, 8, 10),
+    ("run", "movement", True, 8, 12),
+    ("jump", "movement", False, 6, 12),
+    ("attack", "combat", False, 6, 14),
+    ("hurt", "reaction", False, 3, 12),
+    ("death", "reaction", False, 8, 10),
+)
+
+# The categories assets are filed under: children of one "Sprite" root, editable.
+DEFAULT_ASSET_TYPES = (
+    "Prop",
+    "Item",
+    "Pickup",
+    "Projectile",
+    "UI element",
+    "Icon",
+    "VFX",
+    "Destructible",
+    "Interactable",
+)
+
+# Layer presets are applied to an area; each layer becomes a real background row.
+DEFAULT_LAYER_PRESETS = {
+    "Parallax forest": [
+        ("sky", "skybox"),
+        ("far hills", "parallax"),
+        ("mid trees", "parallax"),
+        ("near trees", "parallax"),
+        ("foreground", "overlay"),
+    ],
+}
+
+
+def status_rank(status: str) -> int:
+    return STATUSES.index(status) if status in STATUSES else 0
+
+
+def directions_of(count: int) -> list[str]:
+    if count not in DIRECTIONS:
+        raise ValueError(
+            f"directions must be one of {', '.join(map(str, DIRECTION_COUNTS))}"
+        )
+    return list(DIRECTIONS[count])
+
+
+def lowest(statuses) -> str:
+    """The lowest status of a group; ``missing`` for none."""
+    found = list(statuses)
+    return min(found, key=status_rank) if found else "missing"

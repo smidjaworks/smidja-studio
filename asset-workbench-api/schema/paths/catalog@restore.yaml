@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Catalog
+  summary: Replace the catalog with a dump
+  description: >-
+    Refused (409) while the catalog has content, unless `X-Overwrite: 1` is sent. A dump with
+    a wrong row changes nothing.
+  operationId: restoreCatalog
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/Overwrite
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/DumpBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Restored
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

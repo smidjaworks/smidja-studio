@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from workbench_core import install_middleware
 
@@ -27,6 +29,7 @@ from .routes import (
     browse,
     build,
     build_ui,
+    catalog,
     describe,
     events,
     gallery,
@@ -55,6 +58,7 @@ ROUTERS = (
     generate.router,
     gallery.router,
     looks.router,
+    catalog.router,
     events.router,
     build.router,
     build_ui.router,
@@ -76,7 +80,13 @@ def create_app(
     key_store: KeyStore,
     prompt_library: PromptLibrary,
 ) -> FastAPI:
-    app = FastAPI(title="asset-workbench", redirect_slashes=False)
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        yield
+        # Windows will not delete a folder whose SQLite file is still open.
+        registry.close_all()
+
+    app = FastAPI(title="asset-workbench", redirect_slashes=False, lifespan=lifespan)
     install_middleware(app)
     app.state.registry = registry
     app.state.gallery = gallery_service

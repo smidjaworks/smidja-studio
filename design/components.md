@@ -264,6 +264,35 @@ light-theme value.
 | `.looks-bar`               | the by-look layout before anything is grouped: a bar saying what one run will take (the ticked renders, else the first 32 shown) and its button, over the gallery's own tiles so the ticked ones can be seen and changed |
 | `.look-tag`                | a group's tag in its `.look-head`, a `.tag-chip` button ("# look-a"); clicked, it becomes a `.look-tag-input` that renames the tag on Enter                                                                                          |
 
+## The catalog (asset-workbench)
+
+`stages/catalog/`, styled in the `/* The catalog */` section of `style.css`. It reuses the shared
+controls (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`, `.fseg`, `.fchip`, the dialog)
+and adds only what a coverage view needs.
+
+| class | what |
+| --- | --- |
+| `.view-switch` | the `Workflow \| Catalog` `.fseg` at the right end of `.tabs-bar`, centred on the row |
+| `.cat-view`, `.cat-bar`, `.cat-tabs`, `.cat-body` | the catalog's own tab row (underline in `--accent-brand`, a count in `.n`) and the scrolling body under it |
+| `.cat-page`, `.cat-head`, `.cat-filters`, `.cat-empty` | a tab's page: heading row, filter row, and the empty state with one button |
+| `.st` (`.missing` `.planned` `.wip` `.review` `.done` `.none`, `.full`) | a status as a word with a mark in front; colour comes from the accent tokens and is never the only signal |
+| `.dir` | one square per direction, coloured like `.st`, under a cell's status |
+| `.bar` | the completion bar beside `done / total` |
+| `.cat-matrix-wrap`, `.cat-matrix`, `.cat-rowhead`, `.cat-cell`, `.cat-done`, `.cat-pct` | the matrix: a row per character or area, a cell button per animation or layer |
+| `.cat-table`, `.cat-click`, `.pri` | plain lists (gaps, backgrounds, assets); a clickable row opens its editor, `.pri.must` is brand-coloured |
+| `.cat-drawer` (`-head`, `-body`, `-foot`) | the editor that opens over the right of the catalog; Escape closes it |
+| `.cat-field`, `.cat-grid2`, `.cat-grid3`, `.cat-notes` | form layout inside a drawer or a character's form |
+| `.cat-dirs`, `.cat-dir` | the direction picker in a cell's drawer, a toggle that carries that direction's status |
+| `.cat-link`, `.cat-linkname`, `.cat-linklist`, `.cat-linkrow` | the linked-file field and its dialog (library entries and frame sets) |
+| `.cat-split`, `.cat-list`, `.cat-main`, `.cat-item`, `.cat-form` | a list beside a form or a table (characters, assets) |
+| `.cat-section`, `.cat-inline`, `.cat-rows`, `.cat-line`, `.cat-chips`, `.cat-confirm` | Setup's lists and inline forms, requirement chips, and the confirm bar before a destructive restore |
+| `.cat-tree`, `.cat-node`, `.cat-nodebtn` | the asset-type tree |
+| `.cat-preview` | the monospace preview in the export dialog |
+
+New token: `--accent-warn-bg` (dark `#3a311b`, light `#fbf0d6`), the companion the review status
+needed. The other four statuses use `--accent-danger`, `--text-secondary`, `--accent-info` and
+`--accent-ok` with their existing backgrounds.
+
 ## States
 
 | class          | what it is                                                  |

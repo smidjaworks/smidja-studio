@@ -26,6 +26,7 @@ from .generate_stage import GenerateStage
 from .projectdir import adopt_legacy, state_file
 from .prompts_stage import PromptsStage
 from .review_stage import ReviewStage
+from .services.catalog_service import CatalogService
 from .waiting import WaitingRenders
 
 _IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
@@ -57,6 +58,8 @@ class Studio:
         self.review = ReviewStage()
         self.events = EventLog(self.folder)
         self.waiting = WaitingRenders(self.folder)
+        # The coverage tracker: its own SQLite file, made on the first write.
+        self.catalog = CatalogService(self.folder)
         self.active_set: str | None = None
         # What the describe pipeline said about a held render, by (render id, pipeline ref):
         # the likeness checks describe each picture with a ComfyUI run, so a render checked
@@ -65,6 +68,10 @@ class Studio:
         self.descriptions: dict[tuple[str, str], list[dict]] = {}
         self._benches: dict[str, object] = {}
         self._bench_lock = threading.RLock()
+
+    def close(self) -> None:
+        """Let go of what is held open on disk (the catalog's file); it is reopened if used again."""
+        self.catalog.close()
 
     # ---- the chosen pipeline -----------------------------------------------
 

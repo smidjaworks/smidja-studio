@@ -147,7 +147,10 @@ sheets/<folder>-contact.png
 by file. The two lanes meet inside `asset-workbench`, which also runs
 `sprite-workbench`'s pick, edit, pack and animate pages: renders chosen in its
 gallery become a frame set, as does a video or a folder of frames, and that
-goes on to a sheet and an animation without leaving the page.
+goes on to a sheet and an animation without leaving the page. A second view of
+each project, the **catalog**, tracks what the game needs (characters and the
+animations each should have, backgrounds by area, props and effects) against what
+exists, and writes the list of what an artist still owes you.
 
 The API between asset-workbench's page and its server is described in
 [`asset-workbench-api`](asset-workbench-api/README.md): an OpenAPI 3.1 schema of
@@ -171,7 +174,7 @@ sprite-workbench/       frame-extractor, frame-picker, background-remover, sprit
 prompt-forge/           openai
 comfy-batch/            websocket-client
 contact-sheet/          pillow
-asset-workbench/        fastapi, uvicorn, pydantic, pillow, prompt-forge, comfy-batch, contact-sheet, sprite-workbench, workbench-core (path deps)
+asset-workbench/        fastapi, uvicorn, pydantic, pillow, sqlmodel, alembic, prompt-forge, comfy-batch, contact-sheet, sprite-workbench, workbench-core (path deps)
 asset-workbench-api/    nothing (asset-workbench's HTTP API as an OpenAPI schema)
 workbench-core/         fastapi, uvicorn (asset-workbench's server scaffolding)
 samples/                a clip to try the chain on

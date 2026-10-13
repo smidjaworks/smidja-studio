@@ -1,0 +1,30 @@
+get:
+  tags:
+  - Catalog
+  summary: The status changes of one slot, background or asset
+  description: >-
+    Newest first, at most fifty.
+  operationId: getCatalogHistory
+  parameters:
+  - name: kind
+    in: query
+    required: true
+    description: What kind of thing.
+    schema:
+      type: string
+      enum: [animation, background, asset]
+  - name: id
+    in: query
+    required: true
+    description: Its id.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/History
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

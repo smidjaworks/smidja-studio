@@ -104,6 +104,13 @@ depend on it. The tools they consume know nothing about them, and no other
 cross-dependency is wanted. sprite-workbench has no command and no examples/
 of its own: it is a library, and asset-workbench's tests/e2e/ drive its pages.
 
+asset-workbench alone takes `sqlmodel` and `alembic`, for the catalog (what a game
+needs and which of it exists): one SQLite file per project, with entities, a
+repository and migrations under `src/asset_workbench/catalog/`. The migrations ship
+in the package and run when the file is first opened; a change to an entity gets a
+new revision there (`catalog/alembic.ini`), and a test fails when the two disagree.
+Every other tool keeps its state in JSON.
+
 `[tool.uv] native-tls = true` is in every `pyproject.toml` with a comment
 explaining it. This machine sits behind a TLS-inspecting proxy. Do not remove it.
 

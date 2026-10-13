@@ -1,0 +1,558 @@
+"""Reading and writing the catalog's tables.
+
+One class over one ``Session``; the service opens the session (and its transaction)
+and asks for what it needs. Every save takes a plain dict from the page, checks it
+here -- the vocabulary, the foreign ids, the names -- and raises ``ValueError`` (a 400)
+or ``KeyError`` (a 404) rather than letting the database say it in its own words.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+
+from sqlalchemy import delete
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, SQLModel, col, select
+
+from ...marks import clean_tags
+from .. import vocab
+from ..db import (
+    AnimType, Animation, Area, Asset, AssetType, Background, Character, CharacterReq,
+    LayerPreset, LayerPresetLayer, StatusLog, Tag, Template, TemplateAnim,
+)
+from ..db.base import new_id, now
+from .mapper import link_fields, row
+
+# Every table in dependency order (a parent before its children): the order a restore inserts in.
+TABLES: tuple[type[SQLModel], ...] = (
+    AnimType, Template, TemplateAnim, Character, CharacterReq, Area, LayerPreset, LayerPresetLayer,
+    Background, AssetType, Asset, Animation, Tag, StatusLog,
+)
+
+CHARACTER_FIELDS = ("name", "description", "role", "directions", "template_id", "variant_of", "artist", "license", "notes")
+BACKGROUND_FIELDS = ("area_id", "name", "type", "depth", "w", "h", "tileable", "variant", "status", "priority", "artist", "license", "notes")
+ASSET_FIELDS = ("name", "type_id", "status", "priority", "w", "h", "artist", "license", "notes")
+ANIMATION_FIELDS = ("status", "priority", "frames", "fps", "frame_w", "frame_h", "notes")
+
+
+def _name(data: dict, what: str) -> str:
+    name = " ".join(str(data.get("name") or "").split())
+    if not name:
+        raise ValueError(f"a {what} needs a name")
+    return name
+
+
+def _named(self_get, model, data: dict) -> dict:
+    """A copy of ``data`` that keeps the saved name when an update does not send one."""
+    data = dict(data)
+    if data.get("id") and "name" not in data:
+        data["name"] = self_get(model, data["id"], "item").name
+    return data
+
+
+def _one_of(value, allowed, what: str):
+    if value not in allowed:
+        raise ValueError(f"{what} must be one of {', '.join(map(str, allowed))}")
+    return value
+
+
+def _count(data: dict, key: str) -> int | None:
+    """A whole number of at least 1, or None when left blank."""
+    value = data.get(key)
+    if value in (None, ""):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"{key} must be a whole number") from None
+    if number < 1:
+        raise ValueError(f"{key} must be at least 1")
+    return number
+
+
+class CatalogRepository:
+    def __init__(self, session: Session) -> None:
+        self._s = session
+
+    # ---- helpers ----------------------------------------------------------------
+
+    def _get(self, model: type[SQLModel], key: str, what: str):
+        found = self._s.get(model, key)
+        if found is None:
+            raise KeyError(f"no such {what}")
+        return found
+
+    def _flush(self, what: str, name: str = "") -> None:
+        try:
+            self._s.flush()
+        except IntegrityError as error:
+            self._s.rollback()
+            if "UNIQUE" in str(error.orig):
+                raise ValueError(f"there is already a {what}" + (f" named {name!r}" if name else "")) from None
+            raise ValueError(f"that {what} cannot be saved: {error.orig}") from None
+
+    def _apply(self, item: SQLModel, data: dict, fields) -> None:
+        for field in fields:
+            if field in data:
+                setattr(item, field, data[field])
+        if hasattr(item, "updated"):
+            item.updated = now()
+
+    def _tags(self, kind: str, owner_id: str, tags) -> None:
+        if tags is None:
+            return
+        self._s.exec(delete(Tag).where(col(Tag.owner_kind) == kind, col(Tag.owner_id) == owner_id))
+        for tag in clean_tags(tags):
+            self._s.add(Tag(owner_kind=kind, owner_id=owner_id, tag=tag))
+
+    def _log(self, kind: str, owner_id: str, label: str, before: str, after: str) -> None:
+        if before != after:
+            self._s.add(StatusLog(owner_kind=kind, owner_id=owner_id, label=label[:160], from_status=before, to_status=after))
+
+    # ---- reading everything --------------------------------------------------------
+
+    def tags_by_owner(self) -> dict[tuple[str, str], list[str]]:
+        found: dict[tuple[str, str], list[str]] = defaultdict(list)
+        for tag in self._s.exec(select(Tag).order_by(col(Tag.tag))).all():
+            found[(tag.owner_kind, tag.owner_id)].append(tag.tag)
+        return found
+
+    def load(self) -> dict:
+        """Every table as plain data, ready for the coverage arithmetic and the page."""
+        s = self._s
+        tags = self.tags_by_owner()
+        extras: dict[str, dict[str, str]] = defaultdict(dict)
+        for req in s.exec(select(CharacterReq)).all():
+            extras[req.character_id][req.anim_type_id] = req.mode
+        template_ids: dict[str, list[str]] = defaultdict(list)
+        for link in s.exec(select(TemplateAnim)).all():
+            template_ids[link.template_id].append(link.anim_type_id)
+        layers: dict[str, list[dict]] = defaultdict(list)
+        for layer in s.exec(select(LayerPresetLayer).order_by(col(LayerPresetLayer.position))).all():
+            layers[layer.preset_id].append(row(layer))
+        return {
+            "anim_types": [row(a) for a in s.exec(select(AnimType).order_by(col(AnimType.position), col(AnimType.name))).all()],
+            "templates": [
+                row(t, anim_type_ids=template_ids[t.id]) for t in s.exec(select(Template).order_by(col(Template.name))).all()
+            ],
+            "characters": [
+                row(c, "portrait", tags=tags[("character", c.id)], extras=dict(extras[c.id]))
+                for c in s.exec(select(Character).order_by(col(Character.name))).all()
+            ],
+            "animations": [row(a, "source") for a in s.exec(select(Animation)).all()],
+            "areas": [row(a) for a in s.exec(select(Area).order_by(col(Area.position), col(Area.name))).all()],
+            "backgrounds": [
+                row(b, "source", tags=tags[("background", b.id)])
+                for b in s.exec(select(Background).order_by(col(Background.depth), col(Background.name))).all()
+            ],
+            "layer_presets": [
+                row(p, layers=layers[p.id]) for p in s.exec(select(LayerPreset).order_by(col(LayerPreset.name))).all()
+            ],
+            "asset_types": [row(t) for t in s.exec(select(AssetType).order_by(col(AssetType.position), col(AssetType.name))).all()],
+            "assets": [
+                row(a, "source", tags=tags[("asset", a.id)])
+                for a in s.exec(select(Asset).order_by(col(Asset.name))).all()
+            ],
+        }
+
+    def is_empty(self) -> bool:
+        """True while nothing has been added: only the seeded lists exist."""
+        for model in (Character, Area, Background, Asset, Animation):
+            if self._s.exec(select(model).limit(1)).first() is not None:
+                return False
+        return True
+
+    # ---- animation types and templates -----------------------------------------------
+
+    def save_anim_type(self, data: dict) -> dict:
+        data = _named(self._get, AnimType, data)
+        name = _name(data, "animation type")
+        item = self._get(AnimType, data["id"], "animation type") if data.get("id") else AnimType(name=name, category="movement")
+        if not data.get("id"):
+            item.position = len(self._s.exec(select(AnimType)).all())
+        item.name = name
+        if "category" in data or not data.get("id"):
+            item.category = _one_of(data.get("category", item.category), vocab.ANIM_CATEGORIES, "category")
+        if "loops" in data:
+            item.loops = bool(data["loops"])
+        for key in ("frames", "fps"):
+            if key in data:
+                setattr(item, key, _count(data, key))
+        self._s.add(item)
+        self._flush("animation type", name)
+        return row(item)
+
+    def remove_anim_type(self, anim_type_id: str) -> None:
+        self._s.delete(self._get(AnimType, anim_type_id, "animation type"))
+        self._flush("animation type")
+
+    def reorder_anim_types(self, ids: list[str]) -> None:
+        known = {a.id: a for a in self._s.exec(select(AnimType)).all()}
+        if set(ids) != set(known):
+            raise ValueError("the order must name every animation type once")
+        for position, anim_id in enumerate(ids):
+            known[anim_id].position = position
+
+    def save_template(self, data: dict) -> dict:
+        data = _named(self._get, Template, data)
+        name = _name(data, "template")
+        item = self._get(Template, data["id"], "template") if data.get("id") else Template(name=name)
+        item.name = name
+        if "notes" in data:
+            item.notes = str(data["notes"] or "")
+        self._s.add(item)
+        self._flush("template", name)
+        if "anim_type_ids" in data:
+            wanted = list(dict.fromkeys(data["anim_type_ids"] or []))
+            for anim_id in wanted:
+                self._get(AnimType, anim_id, "animation type")
+            self._s.exec(delete(TemplateAnim).where(col(TemplateAnim.template_id) == item.id))
+            for anim_id in wanted:
+                self._s.add(TemplateAnim(template_id=item.id, anim_type_id=anim_id))
+            self._flush("template")
+        return {"id": item.id}
+
+    def remove_template(self, template_id: str) -> None:
+        self._s.delete(self._get(Template, template_id, "template"))
+        self._flush("template")
+
+    # ---- characters -----------------------------------------------------------------
+
+    def _check_character(self, data: dict, item: Character) -> None:
+        if "role" in data:
+            _one_of(data["role"], vocab.ROLES, "role")
+        if "directions" in data:
+            data["directions"] = int(data["directions"])
+            _one_of(data["directions"], vocab.DIRECTION_COUNTS, "directions")
+        if data.get("template_id"):
+            self._get(Template, data["template_id"], "template")
+        if data.get("variant_of"):
+            parent = self._get(Character, data["variant_of"], "character")
+            if parent.id == item.id:
+                raise ValueError("a character cannot be a variant of itself")
+            if parent.variant_of:
+                raise ValueError("a variant of a variant is not kept: point at the original")
+
+    def save_character(self, data: dict) -> dict:
+        creating = not data.get("id")
+        data = _named(self._get, Character, data)
+        item = Character(name=_name(data, "character")) if creating else self._get(Character, data["id"], "character")
+        data["name"] = _name(data, "character")
+        # A variant starts as its original: same template, directions and role, until it says otherwise.
+        parent = self._s.get(Character, data["variant_of"]) if creating and data.get("variant_of") else None
+        if parent is not None:
+            data.setdefault("template_id", parent.template_id)
+            data.setdefault("directions", parent.directions)
+            data.setdefault("role", parent.role)
+        if creating and "template_id" not in data:
+            data["template_id"] = None
+        self._check_character(data, item)
+        self._apply(item, data, CHARACTER_FIELDS)
+        if "portrait" in data:
+            for key, value in link_fields(data["portrait"], "portrait").items():
+                setattr(item, key, value)
+        self._s.add(item)
+        self._flush("character", item.name)
+        self._tags("character", item.id, data.get("tags"))
+        return {"id": item.id}
+
+    def remove_character(self, character_id: str) -> None:
+        self._s.delete(self._get(Character, character_id, "character"))
+        self._s.exec(delete(Tag).where(col(Tag.owner_kind) == "character", col(Tag.owner_id) == character_id))
+        self._flush("character")
+
+    def apply_template(self, character_id: str, template_id: str | None, clear_overrides: bool) -> None:
+        character = self._get(Character, character_id, "character")
+        if template_id:
+            self._get(Template, template_id, "template")
+        character.template_id = template_id or None
+        character.updated = now()
+        if clear_overrides:
+            self._s.exec(delete(CharacterReq).where(col(CharacterReq.character_id) == character_id))
+
+    def set_requirement(self, character_id: str, anim_type_id: str, mode: str) -> None:
+        """``add`` or ``remove`` an animation against the template; ``default`` goes back to what it says."""
+        self._get(Character, character_id, "character")
+        self._get(AnimType, anim_type_id, "animation type")
+        _one_of(mode, ("add", "remove", "default"), "mode")
+        existing = self._s.get(CharacterReq, (character_id, anim_type_id))
+        if mode == "default":
+            if existing is not None:
+                self._s.delete(existing)
+        elif existing is not None:
+            existing.mode = mode
+        else:
+            self._s.add(CharacterReq(character_id=character_id, anim_type_id=anim_type_id, mode=mode))
+
+    # ---- animations (the slots) ------------------------------------------------------
+
+    def _owner_label(self, animation: Animation) -> str:
+        anim = self._s.get(AnimType, animation.anim_type_id)
+        owner = (
+            self._s.get(Character, animation.character_id) if animation.character_id
+            else self._s.get(Asset, animation.asset_id)
+        )
+        parts = [owner.name if owner else "?", anim.name if anim else "?"]
+        if animation.direction:
+            parts.append(animation.direction)
+        return " · ".join(parts)
+
+    def save_animation(self, data: dict) -> dict:
+        """Create or update one slot; found by id, or by (owner, animation type, direction)."""
+        data = dict(data)
+        if "status" in data:
+            _one_of(data["status"], vocab.STATUSES, "status")
+        if "priority" in data:
+            _one_of(data["priority"], vocab.PRIORITIES, "priority")
+        for key in ("frames", "fps", "frame_w", "frame_h"):
+            if key in data:
+                data[key] = _count(data, key)
+        item = None
+        if data.get("id"):
+            item = self._get(Animation, data["id"], "animation")
+        else:
+            character_id, asset_id = data.get("character_id"), data.get("asset_id")
+            if bool(character_id) == bool(asset_id):
+                raise ValueError("an animation belongs to a character or an asset")
+            self._get(AnimType, data.get("anim_type_id") or "", "animation type")
+            direction = data.get("direction") or ""
+            if direction and direction not in vocab.ALL_DIRECTIONS:
+                raise ValueError("unknown direction")
+            if character_id:
+                character = self._get(Character, character_id, "character")
+                if direction not in vocab.directions_of(character.directions) and direction:
+                    raise ValueError(f"{character.name} has {character.directions} directions; {direction!r} is not one")
+                owner = Animation.character_id == character_id
+            else:
+                self._get(Asset, asset_id, "asset")
+                owner = Animation.asset_id == asset_id
+            item = self._s.exec(
+                select(Animation).where(owner, Animation.anim_type_id == data["anim_type_id"], Animation.direction == direction)
+            ).first()
+            if item is None:
+                item = Animation(
+                    character_id=character_id or None, asset_id=asset_id or None,
+                    anim_type_id=data["anim_type_id"], direction=direction, status="planned",
+                )
+        before = item.status if item in self._s else "missing"
+        self._apply(item, data, ANIMATION_FIELDS)
+        if "source" in data:
+            for key, value in link_fields(data["source"], "source").items():
+                setattr(item, key, value)
+        self._s.add(item)
+        self._flush("animation")
+        self._log("animation", item.id, self._owner_label(item), before, item.status)
+        return row(item, "source")
+
+    def save_animations(self, data: dict, directions: list[str]) -> list[dict]:
+        """The same change for several directions at once (a whole cell)."""
+        return [self.save_animation({**data, "direction": direction}) for direction in directions]
+
+    def remove_animation(self, animation_id: str) -> None:
+        item = self._get(Animation, animation_id, "animation")
+        self._log("animation", item.id, self._owner_label(item), item.status, "missing")
+        self._s.delete(item)
+
+    # ---- areas, presets, backgrounds ---------------------------------------------------
+
+    def save_area(self, data: dict) -> dict:
+        data = _named(self._get, Area, data)
+        name = _name(data, "area")
+        item = self._get(Area, data["id"], "area") if data.get("id") else Area(name=name, position=len(self._s.exec(select(Area)).all()))
+        item.name = name
+        if "kind" in data:
+            item.kind = _one_of(data["kind"], vocab.AREA_KINDS, "kind")
+        if "notes" in data:
+            item.notes = str(data["notes"] or "")
+        self._s.add(item)
+        self._flush("area", name)
+        return row(item)
+
+    def remove_area(self, area_id: str) -> None:
+        self._s.delete(self._get(Area, area_id, "area"))
+        self._flush("area")
+
+    def save_layer_preset(self, data: dict) -> dict:
+        data = _named(self._get, LayerPreset, data)
+        name = _name(data, "layer preset")
+        item = self._get(LayerPreset, data["id"], "layer preset") if data.get("id") else LayerPreset(name=name)
+        item.name = name
+        self._s.add(item)
+        self._flush("layer preset", name)
+        if "layers" in data:
+            self._s.exec(delete(LayerPresetLayer).where(col(LayerPresetLayer.preset_id) == item.id))
+            for position, layer in enumerate(data["layers"] or []):
+                self._s.add(LayerPresetLayer(
+                    preset_id=item.id, name=_name(layer, "layer"),
+                    type=_one_of(layer.get("type", "parallax"), vocab.BACKGROUND_TYPES, "layer type"), position=position,
+                ))
+            self._flush("layer preset")
+        return {"id": item.id}
+
+    def remove_layer_preset(self, preset_id: str) -> None:
+        self._s.delete(self._get(LayerPreset, preset_id, "layer preset"))
+        self._flush("layer preset")
+
+    def apply_layer_preset(self, area_id: str, preset_id: str) -> list[dict]:
+        """One background per layer, status missing; layers the area already has are left alone."""
+        self._get(Area, area_id, "area")
+        self._get(LayerPreset, preset_id, "layer preset")
+        have = {b.name for b in self._s.exec(select(Background).where(Background.area_id == area_id)).all()}
+        made = []
+        layers = self._s.exec(
+            select(LayerPresetLayer).where(LayerPresetLayer.preset_id == preset_id).order_by(col(LayerPresetLayer.position))
+        ).all()
+        for layer in layers:
+            if layer.name in have:
+                continue
+            item = Background(area_id=area_id, name=layer.name, type=layer.type, depth=layer.position)
+            self._s.add(item)
+            made.append(item)
+        self._flush("background")
+        # Just made, so no tags yet; the same shape the whole-catalog read gives a background.
+        return [row(b, "source", tags=[]) for b in made]
+
+    def save_background(self, data: dict) -> dict:
+        creating = not data.get("id")
+        data = _named(self._get, Background, data)
+        item = Background(area_id=data.get("area_id") or "", name=_name(data, "background")) if creating else self._get(Background, data["id"], "background")
+        data["name"] = _name(data, "background")
+        if "area_id" in data:
+            self._get(Area, data["area_id"], "area")
+        elif creating:
+            raise ValueError("a background belongs to an area")
+        if "type" in data:
+            _one_of(data["type"], vocab.BACKGROUND_TYPES, "type")
+        if "status" in data:
+            _one_of(data["status"], vocab.STATUSES, "status")
+        if "priority" in data:
+            _one_of(data["priority"], vocab.PRIORITIES, "priority")
+        for key in ("w", "h"):
+            if key in data:
+                data[key] = _count(data, key)
+        if "depth" in data:
+            data["depth"] = int(data["depth"] or 0)
+        if "tileable" in data:
+            data["tileable"] = bool(data["tileable"])
+        before = item.status if not creating else "missing"
+        self._apply(item, data, BACKGROUND_FIELDS)
+        if "source" in data:
+            for key, value in link_fields(data["source"], "source").items():
+                setattr(item, key, value)
+        self._s.add(item)
+        self._flush("background")
+        self._tags("background", item.id, data.get("tags"))
+        self._log("background", item.id, item.name, before, item.status)
+        return {"id": item.id}
+
+    def remove_background(self, background_id: str) -> None:
+        self._s.delete(self._get(Background, background_id, "background"))
+        self._s.exec(delete(Tag).where(col(Tag.owner_kind) == "background", col(Tag.owner_id) == background_id))
+
+    # ---- asset types and assets -----------------------------------------------------
+
+    def save_asset_type(self, data: dict) -> dict:
+        data = _named(self._get, AssetType, data)
+        name = _name(data, "asset type")
+        creating = not data.get("id")
+        item = AssetType(name=name, position=len(self._s.exec(select(AssetType)).all())) if creating else self._get(AssetType, data["id"], "asset type")
+        item.name = name
+        if "parent_id" in data:
+            parent_id = data["parent_id"] or None
+            if parent_id:
+                self._get(AssetType, parent_id, "asset type")
+                seen, cursor = {item.id}, parent_id
+                while cursor:
+                    if cursor in seen:
+                        raise ValueError("an asset type cannot sit under itself")
+                    seen.add(cursor)
+                    parent = self._s.get(AssetType, cursor)
+                    cursor = parent.parent_id if parent else None
+            item.parent_id = parent_id
+        if "default_status" in data:
+            item.default_status = _one_of(data["default_status"], vocab.STATUSES, "status")
+        self._s.add(item)
+        self._flush("asset type")
+        return row(item)
+
+    def remove_asset_type(self, type_id: str) -> None:
+        # Its children go with it (the tree's cascade); the assets filed under any of them stay, untyped.
+        self._s.delete(self._get(AssetType, type_id, "asset type"))
+        self._flush("asset type")
+
+    def save_asset(self, data: dict) -> dict:
+        creating = not data.get("id")
+        data = _named(self._get, Asset, data)
+        data["name"] = _name(data, "asset")
+        item = Asset(name=data["name"]) if creating else self._get(Asset, data["id"], "asset")
+        if data.get("type_id"):
+            kind = self._get(AssetType, data["type_id"], "asset type")
+            if creating and "status" not in data:
+                data["status"] = kind.default_status
+        for field, allowed in (("status", vocab.STATUSES), ("priority", vocab.PRIORITIES)):
+            if field in data:
+                _one_of(data[field], allowed, field)
+        for key in ("w", "h"):
+            if key in data:
+                data[key] = _count(data, key)
+        before = item.status if not creating else "missing"
+        self._apply(item, data, ASSET_FIELDS)
+        if "source" in data:
+            for key, value in link_fields(data["source"], "source").items():
+                setattr(item, key, value)
+        self._s.add(item)
+        self._flush("asset", item.name)
+        self._tags("asset", item.id, data.get("tags"))
+        self._log("asset", item.id, item.name, before, item.status)
+        return {"id": item.id}
+
+    def remove_asset(self, asset_id: str) -> None:
+        self._s.delete(self._get(Asset, asset_id, "asset"))
+        self._s.exec(delete(Tag).where(col(Tag.owner_kind) == "asset", col(Tag.owner_id) == asset_id))
+
+    # ---- history ------------------------------------------------------------------
+
+    def history(self, kind: str, owner_id: str, limit: int = 50) -> list[dict]:
+        found = self._s.exec(
+            select(StatusLog)
+            .where(StatusLog.owner_kind == kind, StatusLog.owner_id == owner_id)
+            .order_by(col(StatusLog.at).desc(), col(StatusLog.id))
+            .limit(limit)
+        ).all()
+        return [row(entry) for entry in found]
+
+    # ---- dump and restore --------------------------------------------------------------
+
+    def dump(self) -> dict:
+        return {
+            "format": "asset-workbench-catalog",
+            "version": 1,
+            "tables": {
+                model.__tablename__: [item.model_dump() for item in self._s.exec(select(model)).all()]
+                for model in TABLES
+            },
+        }
+
+    def restore(self, document: dict) -> None:
+        """Replace everything with a dump's contents; nothing changes if any of it is wrong."""
+        if not isinstance(document, dict) or document.get("format") != "asset-workbench-catalog":
+            raise ValueError("that is not a catalog dump")
+        tables = document.get("tables")
+        if not isinstance(tables, dict):
+            raise ValueError("that dump has no tables")
+        built: list[tuple[type[SQLModel], list[SQLModel]]] = []
+        for model in TABLES:
+            rows = []
+            for entry in tables.get(model.__tablename__, []):
+                try:
+                    rows.append(model(**entry))
+                except Exception as error:  # a refusal of one row
+                    raise ValueError(f"a {model.__tablename__} row in the dump is wrong: {error}") from None
+            built.append((model, rows))
+        for model in reversed(TABLES):
+            self._s.exec(delete(model))
+        # The tables have no ORM relationships, so the unit of work cannot order the inserts:
+        # a table is flushed whole before the tables that point at it.
+        for _model, rows in built:
+            self._s.add_all(rows)
+            self._flush("catalog")

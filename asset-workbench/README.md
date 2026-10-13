@@ -544,6 +544,59 @@ its saved state (`~/.sprite-workbench`, or `SPRITE_WORKBENCH_HOME`) is copied in
 library folder when this app has none. The old files are not touched, and a
 marker in the home stops it happening twice.
 
+## The catalog
+
+Making and building answer "how do I get this asset"; the **catalog** answers "what does the game
+need, and which of it do I have". It is the other view of an open project: **Workflow | Catalog**,
+a switch at the right end of the project tabs. Workflow is the steps above; Catalog replaces them with
+six tabs. What it holds is the project's own (`.asset-workbench/catalog.sqlite3`), and it is made by the
+first change, so a project that never uses it leaves no file.
+
+- **Coverage** — characters down the side, animations across the top. A cell is the lowest status
+  among that animation's directions, with a square per direction under it, and a row ends in how much
+  of what it requires is approved (direction slots, not cells, so a half-drawn walk cycle reads as half
+  done). A click opens the cell in a drawer: pick the directions, set status, priority, frames, fps,
+  size, a linked file and notes, and save them all at once. *Hide complete*, *must only* and a role
+  filter narrow the rows.
+- **Characters** — name, role (player, npc, enemy, boss), 1, 2, 4 or 8 directions, portrait, artist,
+  licence, tags, notes. A character requires its **template**'s animations, plus the ones added to it
+  and minus the ones removed; a template is live, so editing it in Setup changes every character that
+  uses it. A removed requirement keeps any work already done: the row stays in the matrix, marked
+  *extra*. **Make a variant** (Goblin - Red) starts with its original's template, directions and role.
+- **Backgrounds** — areas (a level, a biome, a screen) down the side, layers across the top. A layer
+  preset applied to an area makes one background to draw per layer; a background has a type
+  (parallax, scene, tileset, skybox, overlay), depth, size, whether it tiles and a variant (night, rain).
+- **Assets** — props, items, pickups, projectiles, UI, icons, effects: a tree of types you edit
+  (Sprite › Prop › Furniture, each with the status a new asset starts as) and the assets filed under
+  them. An asset may carry animations, edited as cells like a character's.
+- **Gaps** — everything not approved, must before nice and missing before planned, by scope (the whole
+  project, one character, one area, the assets). **Export hand-off** makes the artist's list as
+  Markdown or CSV, grouped by character or area, with a preview before it downloads.
+- **Setup** — the master list of animation types, the templates, the layer presets, and a backup of the
+  whole catalog (download it as JSON; restoring over a catalog that has content asks first).
+
+A status is `missing`, `planned`, `in progress`, `review` or `approved`; a required slot with no row is
+missing without anyone having set it. A link points at a library entry or one of the project's frame
+sets and is never a copy: when its target goes, the link says so rather than disappearing. Nothing
+moves a status by itself; building a sheet does not approve anything. A change of status is kept in the
+slot's history, shown in its drawer.
+
+The catalog is the one part of the app kept in SQLite rather than JSON, because it is relational and
+edited a cell at a time. It is built the way `novel-codex-service` is: SQLModel entities, a repository
+over a session, and Alembic migrations (`src/asset_workbench/catalog/migrations/`). Nobody runs
+Alembic: the migrations ship in the package and run when a project's file is first opened, so an older
+file is brought forward, and a file from a newer app, or one that is not a database, is refused (409,
+naming it) and left untouched. To write a revision after changing an entity:
+
+```powershell
+$env:DATABASE_URL = "sqlite:///scratch.db"
+uv run alembic -c src/asset_workbench/catalog/alembic.ini upgrade head
+uv run alembic -c src/asset_workbench/catalog/alembic.ini revision --autogenerate -m "what changed"
+```
+
+and check the new file in `migrations/versions/`; a test fails if the entities and the migrations
+describe different schemas. [`spec/catalog.md`](../spec/catalog.md) is the spec.
+
 ## Settings
 
 | Setting               | Meaning                                                                                     |
@@ -590,7 +643,7 @@ the same file for `forge-prompts` and `comfy-batch`, with its `references/...` p
 to the project, so a reference picture does not travel with it), `images.json` (the index that lets a reopened project show its
 images and their parameters again), `recipe.json`, `pipeline.json`, `looks.json`,
 `waiting.json` (renders that were queued behind another and had not started; empty or
-absent when none are), and `events.json` (the activity log behind the rail — prompts
+absent when none are), `catalog.sqlite3` (the catalog, made by its first change), and `events.json` (the activity log behind the rail — prompts
 saved, batches rendered, images kept). A project from before that folder existed has
 its loose files moved in the first time it is opened; nothing is overwritten.
 Kept images are copied into the library folder and indexed in
@@ -641,7 +694,7 @@ the tests run the whole stack with no backend.
 layers that import one way, `lib/` (html, hooks, the server client), `ui/` (generic widgets,
 icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job panel and
 the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
-holds the build pages' shell) and `panels/` (activity, library, settings), under `app.js`.
+holds the build pages' shell, `stages/catalog/` the catalog's tabs) and `panels/` (activity, library, settings), under `app.js`.
 [`spec/preact-structure.md`](../spec/preact-structure.md) explains the layout and where a
 new file goes; `tests/test_ui_layers.py` fails on an import that points the wrong way.
 [`spec/ui-components.md`](../spec/ui-components.md) says which shared component a control

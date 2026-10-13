@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 3.0.0
+  version: 4.0.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -86,6 +86,8 @@ tags:
     description: Choosing which renders to keep, and checking whether they show the same character.
   - name: Library
     description: Everything kept or built, across every project.
+  - name: Catalog
+    description: What the game needs (characters and their animations, backgrounds by area, assets) and which of it exists, with the hand-off for an artist.
   - name: Frame sets
     description: The build half's input, made from renders, a folder of images or a video.
   - name: Pick
@@ -291,6 +293,64 @@ paths:
     $ref: ./paths/build@animate@save.yaml
   /quit:
     $ref: ./paths/quit.yaml
+  /catalog.json:
+    $ref: ./paths/catalog.json.yaml
+  /catalog/coverage.json:
+    $ref: ./paths/catalog@coverage.json.yaml
+  /catalog/gaps.json:
+    $ref: ./paths/catalog@gaps.json.yaml
+  /catalog/history.json:
+    $ref: ./paths/catalog@history.json.yaml
+  /catalog/export:
+    $ref: ./paths/catalog@export.yaml
+  /catalog/dump:
+    $ref: ./paths/catalog@dump.yaml
+  /catalog/restore:
+    $ref: ./paths/catalog@restore.yaml
+  /catalog/anim-types/save:
+    $ref: ./paths/catalog@anim-types@save.yaml
+  /catalog/anim-types/remove:
+    $ref: ./paths/catalog@anim-types@remove.yaml
+  /catalog/templates/save:
+    $ref: ./paths/catalog@templates@save.yaml
+  /catalog/templates/remove:
+    $ref: ./paths/catalog@templates@remove.yaml
+  /catalog/characters/save:
+    $ref: ./paths/catalog@characters@save.yaml
+  /catalog/characters/remove:
+    $ref: ./paths/catalog@characters@remove.yaml
+  /catalog/areas/save:
+    $ref: ./paths/catalog@areas@save.yaml
+  /catalog/areas/remove:
+    $ref: ./paths/catalog@areas@remove.yaml
+  /catalog/layer-presets/save:
+    $ref: ./paths/catalog@layer-presets@save.yaml
+  /catalog/layer-presets/remove:
+    $ref: ./paths/catalog@layer-presets@remove.yaml
+  /catalog/backgrounds/save:
+    $ref: ./paths/catalog@backgrounds@save.yaml
+  /catalog/backgrounds/remove:
+    $ref: ./paths/catalog@backgrounds@remove.yaml
+  /catalog/asset-types/save:
+    $ref: ./paths/catalog@asset-types@save.yaml
+  /catalog/asset-types/remove:
+    $ref: ./paths/catalog@asset-types@remove.yaml
+  /catalog/assets/save:
+    $ref: ./paths/catalog@assets@save.yaml
+  /catalog/assets/remove:
+    $ref: ./paths/catalog@assets@remove.yaml
+  /catalog/anim-types/reorder:
+    $ref: ./paths/catalog@anim-types@reorder.yaml
+  /catalog/apply-template:
+    $ref: ./paths/catalog@apply-template.yaml
+  /catalog/requirements/set:
+    $ref: ./paths/catalog@requirements@set.yaml
+  /catalog/animations/save:
+    $ref: ./paths/catalog@animations@save.yaml
+  /catalog/animations/remove:
+    $ref: ./paths/catalog@animations@remove.yaml
+  /catalog/layer-presets/apply:
+    $ref: ./paths/catalog@layer-presets@apply.yaml
 components:
   schemas:
     FrameSetSummary:
@@ -585,6 +645,102 @@ components:
       $ref: './components/schemas/workflows.yaml#/WaitingRenders'
     WaitingBody:
       $ref: './components/schemas/workflows.yaml#/WaitingBody'
+    CatalogStatus:
+      $ref: './components/schemas/catalog.yaml#/Status'
+    CatalogPriority:
+      $ref: './components/schemas/catalog.yaml#/Priority'
+    CatalogLink:
+      $ref: './components/schemas/catalog.yaml#/Link'
+    CatalogLinkInput:
+      $ref: './components/schemas/catalog.yaml#/LinkInput'
+    CatalogAnimType:
+      $ref: './components/schemas/catalog.yaml#/AnimType'
+    CatalogTemplate:
+      $ref: './components/schemas/catalog.yaml#/Template'
+    CatalogCharacter:
+      $ref: './components/schemas/catalog.yaml#/Character'
+    CatalogAnimation:
+      $ref: './components/schemas/catalog.yaml#/Animation'
+    CatalogArea:
+      $ref: './components/schemas/catalog.yaml#/Area'
+    CatalogLayerPresetLayer:
+      $ref: './components/schemas/catalog.yaml#/LayerPresetLayer'
+    CatalogBackgroundType:
+      $ref: './components/schemas/catalog.yaml#/BackgroundType'
+    CatalogLayerPreset:
+      $ref: './components/schemas/catalog.yaml#/LayerPreset'
+    CatalogBackground:
+      $ref: './components/schemas/catalog.yaml#/Background'
+    CatalogAssetType:
+      $ref: './components/schemas/catalog.yaml#/AssetType'
+    CatalogAsset:
+      $ref: './components/schemas/catalog.yaml#/Asset'
+    CatalogSummary:
+      $ref: './components/schemas/catalog.yaml#/Summary'
+    Catalog:
+      $ref: './components/schemas/catalog.yaml#/Catalog'
+    CatalogSlot:
+      $ref: './components/schemas/catalog.yaml#/Slot'
+    CatalogCell:
+      $ref: './components/schemas/catalog.yaml#/Cell'
+    CatalogCoverageRow:
+      $ref: './components/schemas/catalog.yaml#/CoverageRow'
+    CatalogCoverage:
+      $ref: './components/schemas/catalog.yaml#/Coverage'
+    CatalogWorkItem:
+      $ref: './components/schemas/catalog.yaml#/WorkItem'
+    CatalogGaps:
+      $ref: './components/schemas/catalog.yaml#/Gaps'
+    CatalogHistoryEntry:
+      $ref: './components/schemas/catalog.yaml#/HistoryEntry'
+    CatalogHistory:
+      $ref: './components/schemas/catalog.yaml#/History'
+    CatalogDump:
+      $ref: './components/schemas/catalog.yaml#/Dump'
+    CatalogAnimTypeBody:
+      $ref: './components/schemas/catalog.yaml#/AnimTypeBody'
+    CatalogTemplateBody:
+      $ref: './components/schemas/catalog.yaml#/TemplateBody'
+    CatalogCharacterBody:
+      $ref: './components/schemas/catalog.yaml#/CharacterBody'
+    CatalogApplyTemplateBody:
+      $ref: './components/schemas/catalog.yaml#/ApplyTemplateBody'
+    CatalogRequirementBody:
+      $ref: './components/schemas/catalog.yaml#/RequirementBody'
+    CatalogAnimationBody:
+      $ref: './components/schemas/catalog.yaml#/AnimationBody'
+    CatalogAreaBody:
+      $ref: './components/schemas/catalog.yaml#/AreaBody'
+    CatalogLayerBody:
+      $ref: './components/schemas/catalog.yaml#/LayerBody'
+    CatalogLayerPresetBody:
+      $ref: './components/schemas/catalog.yaml#/LayerPresetBody'
+    CatalogApplyPresetBody:
+      $ref: './components/schemas/catalog.yaml#/ApplyPresetBody'
+    CatalogBackgroundBody:
+      $ref: './components/schemas/catalog.yaml#/BackgroundBody'
+    CatalogAssetTypeBody:
+      $ref: './components/schemas/catalog.yaml#/AssetTypeBody'
+    CatalogAssetBody:
+      $ref: './components/schemas/catalog.yaml#/AssetBody'
+    CatalogDumpBody:
+      $ref: './components/schemas/catalog.yaml#/DumpBody'
+    CatalogSavedId:
+      $ref: './components/schemas/catalog.yaml#/SavedId'
+    CatalogRemoved:
+      $ref: './components/schemas/catalog.yaml#/Removed'
+    CatalogAnimationsAnswer:
+      $ref: './components/schemas/catalog.yaml#/AnimationsAnswer'
+    CatalogReorderedTypes:
+      $ref: './components/schemas/catalog.yaml#/ReorderedTypes'
+    CatalogAppliedTemplate:
+      $ref: './components/schemas/catalog.yaml#/AppliedTemplate'
+    CatalogSetRequirement:
+      $ref: './components/schemas/catalog.yaml#/SetRequirement'
+    CatalogAppliedPreset:
+      $ref: './components/schemas/catalog.yaml#/AppliedPreset'
+    CatalogRestored:
+      $ref: './components/schemas/catalog.yaml#/Restored'
   parameters:
     ProgressId:
       $ref: './components/parameters/parameters.yaml#/ProgressId'

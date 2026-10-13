@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Catalog
+  summary: Save an area
+  description: >-
+    With an `id`, updates it and keeps every field the body leaves out; without one, makes an
+    area. A name that is taken, a value outside its list or an id that is not there is refused
+    and nothing changes.
+  operationId: saveArea
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/AreaBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Area
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Catalog
+  summary: Add or remove one required animation
+  description: >-
+    Against the character's template; `default` goes back to what the template says. Work
+    already done stays in the matrix.
+  operationId: setRequirement
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/RequirementBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/SetRequirement
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -1,0 +1,24 @@
+post:
+  tags:
+  - Catalog
+  summary: Make an area's backgrounds from a preset
+  description: >-
+    One background per layer, missing; a layer the area already has is left alone.
+  operationId: applyLayerPreset
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/ApplyPresetBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/AppliedPreset
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

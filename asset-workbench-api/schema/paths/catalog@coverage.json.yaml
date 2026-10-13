@@ -1,0 +1,17 @@
+get:
+  tags:
+  - Catalog
+  summary: The coverage matrix
+  description: >-
+    A row per character and a cell per animation type. A cell is the lowest status among its
+    directions; a row's percentage counts direction slots, not cells.
+  operationId: getCatalogCoverage
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Coverage
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
