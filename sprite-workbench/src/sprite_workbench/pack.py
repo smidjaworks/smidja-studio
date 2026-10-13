@@ -317,7 +317,7 @@ class PackStage:
             for path in [output, *(export_path(output, e) for e in settings.exports)]:
                 if path.exists():
                     raise FileExistsError(
-                        f"{path} already exists; restart with --force to overwrite it"
+                        f"{path} already exists; save with overwrite on to replace it"
                     )
         return write_sheet(
             self.folder,

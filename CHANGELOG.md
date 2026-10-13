@@ -96,6 +96,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `scenes` and `scene_threshold`. A custom test is named there too, so a
   manifest still says how its picks were reached. No flag or output changed.
 
+### Removed
+
+- `sprite-workbench`'s own app: the `sprite-workbench` command and its server,
+  its projects, library and settings under `~/.sprite-workbench`, its extract
+  page and its examples. asset-workbench does all of it (a video or a folder of
+  frames opens into the same pick, edit, pack and animate pages) and copies the
+  old saved state in on its first start. What is left of sprite-workbench is a
+  library: the four stages, their routes and pages, `SaveFlow` (now told where
+  the library is by its host) and `extract_frames`. The last standalone version
+  is tagged `sprite-workbench-standalone`.
+
 ## 2026-09-11
 
 ### Added

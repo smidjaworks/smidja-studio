@@ -289,7 +289,7 @@ class PickStage:
             }
 
         if not force and output.is_dir() and any(output.iterdir()):
-            raise FileExistsError(f"{output} is not empty; restart with --force")
+            raise FileExistsError(f"{output} is not empty; save with overwrite on to replace it")
 
         return write_selected(
             self.folder,

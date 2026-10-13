@@ -1,4 +1,4 @@
-"""Video extraction behind `POST /extract` -- stage zero, from the page."""
+"""Stage zero: a video decoded into a folder of frames for the stages to open."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ from pathlib import Path
 
 from frame_extractor.extract import write_frames
 
-# Recognized as something `POST /extract` can decode, everywhere a folder is
-# browsed or an `input` is checked -- not an attempt at an exhaustive list of
+# Recognized as something `extract_frames` can decode, wherever a host browses
+# a folder or checks an input -- not an attempt at an exhaustive list of
 # every container ffmpeg/PyAV can open.
 VIDEO_SUFFIXES = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
 
@@ -26,7 +26,7 @@ def extract_frames(
     """Decode `video_str` into an output folder, defaulting to one beside it.
 
     A destination that already holds files is refused unless `force` is set;
-    a decode failure of any shape comes back as a `ValueError` so the route
+    a decode failure of any shape comes back as a `ValueError` so a host
     can answer it as a bad request rather than a crash. `on_progress` hears
     `(decoded, kept)` as the video goes by, as frame-extractor reports it.
     """

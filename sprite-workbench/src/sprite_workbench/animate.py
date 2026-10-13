@@ -306,7 +306,7 @@ class AnimateStage:
         force = self.force if force is None else force
         if not force and output.exists():
             raise FileExistsError(
-                f"{output} already exists; restart with --force to overwrite it"
+                f"{output} already exists; save with overwrite on to replace it"
             )
         return write_animation(
             self.folder,

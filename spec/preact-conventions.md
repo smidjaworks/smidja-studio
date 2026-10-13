@@ -1,9 +1,9 @@
 # Preact rules and conventions
 
-How the browser tools' pages are built. `sprite-workbench` is the reference
-implementation — every rule here is drawn from its `src/sprite_workbench/ui/static/`
-— and `asset-workbench` follows the same conventions so the two front-ends read
-as one codebase. When this document is vaguer than the code, the code wins;
+How the browser tools' pages are built. The rules were drawn from
+`sprite-workbench`'s `src/sprite_workbench/ui/static/` when it was an app of its
+own; it is now the build stages' pages, which `asset-workbench` mounts, and both
+follow the same conventions so they read as one codebase. When this document is vaguer than the code, the code wins;
 extend this file rather than diverging from it.
 
 The design language the pages wear — tokens, components, classes — lives in
@@ -39,21 +39,22 @@ JavaScript.
 
 Each `.js` file is one concern, opens with `"use strict"`, and carries a prose
 comment block saying what the module is for and why — not what each line does.
-The shared modules and their jobs:
+The shared modules and their jobs, as asset-workbench and sprite-workbench's
+stage pages have them (asset-workbench keeps them in folders; see
+[`preact-structure.md`](preact-structure.md)):
 
 | module          | owns                                                                  |
 | --------------- | --------------------------------------------------------------------- |
-| `app.js`        | what is open and which step is current; mounts everything else        |
+| `app.js`        | what is open and which step is current; mounts everything else (the host's) |
 | `html.js`       | `htm.bind(h)`, exported as `html` — bound once, shared everywhere     |
 | `api.js`        | the wire: every route the server answers, named by surface            |
-| `hooks.js`      | shared hooks (`useDebounced`, `useKnobs`, `useTheme`)                 |
+| `hooks.js`      | shared hooks (`useDebounced`, `useKnobs`; the host's `useTheme`)      |
 | `banner.js`     | the one snackbar, via a context provider and `useBanner()`            |
-| `progress.js`   | the one progress bar, via a context provider and `useProgress()`      |
-| `chrome.js`     | the title bar, tabs, stepper and `StageHead` — all presentational     |
+| `progress.js`   | the one progress bar, via a context provider and `useProgress()` (the host's) |
+| `chrome.js`     | `StageHead`, the heading row every stage opens with; the title bar, tabs and stepper are the host's |
 | `components.js` | the shared widgets (the knob row, the option strip, the lightbox)     |
-| `format.js`     | small pure formatters (path tail, byte count, date)                   |
+| `format.js`     | small pure formatters (path tail; the host's byte count and date)     |
 | `icons.js`      | inline Lucide SVGs, each drawn in `currentColor`                      |
-| `library.js`    | the library page                                                      |
 | `stages/*.js`   | one module per step; a step that grows past one file becomes a folder |
 
 Once a front-end has more than a dozen modules it stops being flat: see

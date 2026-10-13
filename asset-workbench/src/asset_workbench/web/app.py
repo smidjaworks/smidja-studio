@@ -5,8 +5,8 @@ from __future__ import annotations
 from fastapi import FastAPI
 from workbench_core import install_middleware
 
+from sprite_workbench import STAGE_ROUTERS
 from sprite_workbench.web import deps as sprite_deps
-from sprite_workbench.web.routes import animate, edit, pack, pick
 
 from ..keystore import KeyStore
 from ..services.backgrounds import BackgroundCheck
@@ -62,11 +62,6 @@ ROUTERS = (
     static.router,
 )
 
-# sprite-workbench's own stage routers, mounted whole under /build. They read
-# the open workbench and the save flow through their own dependencies, which
-# create_app points at this app's (see there).
-BUILD_STAGE_ROUTERS = (pick.router, edit.router, pack.router, animate.router)
-
 
 def create_app(
     *,
@@ -103,7 +98,8 @@ def create_app(
     app.dependency_overrides[sprite_deps.get_save_flow] = get_build_flow
     for router in ROUTERS[:-2]:
         app.include_router(router)
-    for router in BUILD_STAGE_ROUTERS:
+    # sprite-workbench's own stage routers, mounted whole under /build.
+    for router in STAGE_ROUTERS:
         app.include_router(router, prefix="/build")
     # The tail (quit, then static's catch-all) goes last, after every real route.
     for router in ROUTERS[-2:]:

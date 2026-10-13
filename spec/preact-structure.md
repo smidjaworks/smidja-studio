@@ -3,8 +3,7 @@
 How to lay out the files of a page once it outgrows a handful of modules.
 [`preact-conventions.md`](preact-conventions.md) says how a module is written; this
 says where it lives. `asset-workbench` (about thirty modules) follows it;
-`sprite-workbench` is still small enough to stay flat and will grow into the same
-shape when it needs to.
+`sprite-workbench`, now only the build stages' pages, is small enough to stay flat.
 
 ## What the guides agree on
 

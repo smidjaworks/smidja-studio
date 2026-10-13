@@ -1,4 +1,4 @@
-"""Server scaffolding shared by asset-workbench and sprite-workbench."""
+"""The localhost server scaffolding asset-workbench serves on."""
 
 from __future__ import annotations
 

@@ -193,7 +193,7 @@ class Studio:
         before anything of the old set is touched, and the scratch is removed.
         """
         # Imported here: the decoder is a heavy import a make-only session never needs.
-        from sprite_workbench.services.extraction import extract_frames
+        from sprite_workbench import extract_frames
 
         name = frameset.clean_name(name)
         if mode == "new" and frameset.set_path(self.folder, name).exists():

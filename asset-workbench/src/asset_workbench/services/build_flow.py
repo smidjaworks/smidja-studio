@@ -1,17 +1,16 @@
 """What a build save does after its stage has written: the library and the log.
 
-sprite-workbench's `SaveFlow` already runs pick, edit, pack and animate saves;
-this keeps all of that and changes only where the results are recorded. A sheet
-or animation goes into asset-workbench's one library as an entry of its own
-kind, carrying where it came from, and every save lands in the project's
-activity log beside the renders and the keeps.
+sprite-workbench's `SaveFlow` runs pick, edit, pack and animate saves and copies
+the endings into a library folder; this tells it which folder and under what
+name, and keeps the record. A sheet or animation goes into asset-workbench's
+one library as an entry of its own kind, carrying where it came from, and
+every save lands in the project's activity log beside the renders and the
+keeps.
 """
 
 from __future__ import annotations
 
 import json
-import re
-import shutil
 from pathlib import Path
 
 from sprite_workbench import SaveFlow, Workbench
@@ -21,17 +20,10 @@ from .gallery_service import GalleryService
 from .registry import Registry
 from .settings_service import SettingsService
 
-# Nothing a label can contain that a filename cannot, cross-platform.
-_UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
-
 
 def _reworded(exc: FileExistsError) -> FileExistsError:
-    """A refusal as this app should say it.
-
-    sprite-workbench tells you to restart with --force, which means nothing
-    here: the page asks, or has a switch for it.
-    """
-    base = str(exc).split("; restart with --force")[0]
+    """A refusal as this app should say it: the page asks, or has a switch for it."""
+    base = str(exc).split("; save with overwrite on")[0]
     return FileExistsError(f"{base}; turn on 'replace without asking' to overwrite it")
 
 
@@ -94,55 +86,17 @@ class BuildFlow(SaveFlow):
         gallery_service: GalleryService,
         settings: SettingsService,
     ) -> None:
+        self._registry = registry
+        self._gallery = gallery_service
         super().__init__(
-            registry,
-            gallery_service,
-            settings,
-            on_save=None,
+            library_root=settings.library_root,
+            label=lambda workbench: registry.project_identity(workbench.folder.name)[1],
             events=lambda _workbench: registry.active().events,
         )
 
     def _log(self, workbench: Workbench, kind: str, **detail: object) -> None:
         # Every build event says which frame set it belongs to.
         super()._log(workbench, kind, set=workbench.folder.name, **detail)
-
-    def _copy_to_library(
-        self, workbench: Workbench, stage: str, output: Path, manifest: dict | None = None
-    ) -> dict:
-        """Copy the finished file and its manifest into the library folder.
-
-        As sprite-workbench does, with the same remarks: no library folder,
-        a name already taken (the project's own copy stands) or a refusing disk.
-        A sheet's engine exports are written again for the copy's name.
-        """
-        extra = {"library_copy": None, "note": None}
-        root = self._settings.library_root()
-        if root is None:
-            return extra
-        subfolder = "sheets" if stage == "pack" else "anims"
-        _, label = self._registry.project_identity(workbench.folder.name)
-        name = f"{_UNSAFE_IN_NAMES.sub('_', label)}-{output.name}"
-        destination = root / subfolder / name
-        if destination.exists():
-            extra["note"] = (
-                f"{subfolder}/{name} is already in the library, "
-                "so this save stayed in the project folder"
-            )
-            return extra
-        try:
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            partial = destination.with_name(destination.name + ".part")
-            shutil.copy2(output, partial)
-            partial.replace(destination)
-            sidecar = output.with_suffix(".json")
-            if sidecar.is_file():
-                shutil.copy2(sidecar, destination.with_suffix(".json"))
-            self._export_copy(manifest, destination)
-        except OSError as exc:
-            extra["note"] = f"could not copy into the library: {exc}"
-            return extra
-        extra["library_copy"] = str(destination)
-        return extra
 
     def _record(
         self, workbench: Workbench, stage: str, manifest: dict, output: Path, extra: dict

@@ -1,22 +1,30 @@
-"""The chain in a browser: pick, edit, pack and animate with your eyes."""
+"""The build stages a browser host runs: pick, edit, pack and animate.
+
+Each stage wraps one of the chain's tools for a page, the workbench holds
+them in a chain over one folder of frames, the save flow is everything after
+a save, and `web` has their routes and `ui/static` their pages, for a host
+app to mount.
+"""
 
 from .animate import AnimateStage
 from .chain import Workbench
 from .edit import EditStage
-from .events import EventLog
 from .pack import PackStage
 from .pick import PickStage
-from .server import serve_workbench, workbench_server
-from .services.saves import SaveFlow
+from .services.extraction import VIDEO_SUFFIXES, extract_frames
+from .services.saves import EventSink, SaveFlow
+from .web.app import STAGE_ROUTERS, create_app
 
 __all__ = [
     "AnimateStage",
     "EditStage",
-    "EventLog",
+    "EventSink",
     "PackStage",
     "PickStage",
+    "STAGE_ROUTERS",
     "SaveFlow",
+    "VIDEO_SUFFIXES",
     "Workbench",
-    "serve_workbench",
-    "workbench_server",
+    "create_app",
+    "extract_frames",
 ]

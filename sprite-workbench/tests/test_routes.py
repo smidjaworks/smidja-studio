@@ -1,0 +1,364 @@
+"""The stage routes over HTTP: what the pages ask and what the saves write."""
+
+from __future__ import annotations
+
+import base64
+import json
+from io import BytesIO
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from sprite_workbench import SaveFlow, Workbench, create_app
+
+from conftest import runs_of_frames
+
+RUNS = 3
+PER_RUN = 4
+
+
+class Refused(Exception):
+    """A GET the server said no to, with its status and its message."""
+
+    def __init__(self, code: int, error: str) -> None:
+        super().__init__(f"{code}: {error}")
+        self.code = code
+        self.error = error
+
+
+@pytest.fixture(scope="module")
+def frames(tmp_path_factory) -> Path:
+    """Three distinct shots, four near-identical frames each."""
+    folder = tmp_path_factory.mktemp("frames")
+    runs_of_frames(folder, seeds=[1, 2, 3], per_run=PER_RUN)
+    return folder
+
+
+def get(client: TestClient, path: str) -> tuple[int, str, bytes]:
+    response = client.get(path)
+    if response.status_code >= 400:
+        raise Refused(response.status_code, response.json().get("error", ""))
+    return response.status_code, response.headers.get("Content-Type", ""), response.content
+
+
+def post(client: TestClient, path: str, payload: dict) -> tuple[int, dict]:
+    response = client.post(path, json=payload)
+    return response.status_code, response.json()
+
+
+@pytest.fixture()
+def site(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    with TestClient(create_app(workbench)) as client:
+        yield client, workbench, tmp_path / "out"
+
+
+def library_site(workbench: Workbench, library: Path) -> TestClient:
+    """The same stages, saving through a flow that copies into `library`."""
+    return TestClient(create_app(workbench, SaveFlow(library_root=lambda: library)))
+
+
+def test_the_pick_endpoints_serve_the_folder(site):
+    base, _, _ = site
+
+    status, _, body = get(base, "/pick/frames.json")
+    assert json.loads(body)["count"] == RUNS * PER_RUN
+
+    status, content_type, thumb = get(base, "/pick/thumb/0?w=160")
+    assert status == 200
+    assert content_type == "image/jpeg"
+    assert thumb[:2] == b"\xff\xd8"
+
+    status, content_type, frame = get(base, "/pick/frame/0")
+    assert status == 200
+    assert content_type == "image/png"
+
+    with pytest.raises(Refused) as exc:
+        get(base, "/pick/thumb/999")
+    assert exc.value.code == 404
+
+
+def test_regrouping_over_http_changes_the_runs(site):
+    base, _, _ = site
+
+    status, payload = post(
+        base, "/pick/group",
+        {
+            "unique": True,
+            "threshold": 64,
+            "compare": "last",
+            "scenes": False,
+            "scene_threshold": 0.25,
+            "pick": "first",
+        },
+    )
+
+    assert status == 200
+    assert all(frame["group"] == 0 for frame in payload["frames"])
+
+
+def test_a_body_without_knobs_is_refused_rather_than_guessed_at(site):
+    base, _, _ = site
+    status, payload = post(base, "/pick/group", {})
+    assert status == 400
+    assert "missing knob" in payload["error"]
+
+
+def test_saving_picks_writes_and_re_aims_the_chain(site):
+    base, workbench, root = site
+
+    status, payload = post(base, "/pick/save", {"indices": [0, 4, 8]})
+    assert status == 200
+    assert payload["written"] == 3
+
+    picked = root / "picked" / workbench.folder.name
+    assert sorted(p.name for p in picked.glob("frame_*")) == [
+        "frame_000000.png",
+        "frame_000004.png",
+        "frame_000008.png",
+    ]
+
+    state = workbench.state()
+    assert state["stages"]["pack"]["input"] == str(picked)
+    assert state["stages"]["pack"]["count"] == 3
+
+
+def test_saving_an_empty_selection_is_refused(site):
+    base, _, _ = site
+    status, payload = post(base, "/pick/save", {"indices": []})
+    assert status == 400
+    assert "nothing is selected" in payload["error"]
+
+
+def layer_png(size: tuple[int, int], pixels: dict) -> str:
+    """An RGBA PNG data URL of `size` with only the given pixels set."""
+    image = Image.new("RGBA", size, (0, 0, 0, 0))
+    for xy, rgba in pixels.items():
+        image.putpixel(xy, rgba)
+    buffer = BytesIO()
+    image.save(buffer, "PNG")
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
+
+
+def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
+    base, workbench, root = site
+
+    status, _, body = get(base, "/edit/frames.json")
+    assert status == 200
+    assert json.loads(body)["count"] == RUNS * PER_RUN
+
+    status, content_type, body = get(base, "/edit/source/0?w=64")
+    assert status == 200
+    assert content_type == "image/png"
+    with Image.open(BytesIO(body)) as opened:
+        assert opened.width == 64
+        assert opened.mode == "RGBA"
+
+    status, _, body = get(base, "/edit/frame/0?everywhere=true&soft=4&despill=true")
+    assert status == 200
+    assert body[:8] == b"\x89PNG\r\n\x1a\n"
+
+    with pytest.raises(Refused) as exc:
+        get(base, "/edit/frame/0?tolerance=-1")
+    assert exc.value.code == 400
+    assert "tolerance must be >= 0" in exc.value.error
+
+    # The refusals come before anything is written, so no 409 gets in the way.
+    cutouts = root / "cutouts" / workbench.folder.name
+    status, payload = post(base, "/edit/save", {"frames": {"0": {"paint": "nope"}}})
+    assert status == 400
+    assert "paint for frame 0 must be a PNG data URL" in payload["error"]
+    status, payload = post(
+        base, "/edit/save", {"frames": {"0": {"mask": layer_png((8, 8), {})}}}
+    )
+    assert status == 400
+    assert "mask for frame 0 is 8x8" in payload["error"]
+    status, payload = post(base, "/edit/save", {"frames": [1]})
+    assert status == 400
+    assert not cutouts.exists()
+
+    with Image.open(next(iter(sorted(workbench.folder.glob("*.png"))))) as opened:
+        size = opened.size
+    status, payload = post(
+        base, "/edit/save",
+        {
+            "frames": {
+                "0": {"key": {"soft": 4}},
+                "1": {
+                    "mask": layer_png(size, {(1, 1): (255, 255, 255, 255)}),
+                    "paint": layer_png(size, {(2, 2): (0, 0, 255, 255)}),
+                },
+            }
+        },
+    )
+    assert status == 200
+    assert payload["written"] == RUNS * PER_RUN
+    assert payload["keyed"] == 1
+    assert payload["edited"] == 1
+    assert payload["output"] == str(cutouts)
+    assert len(list(cutouts.glob("frame_*.png"))) == RUNS * PER_RUN
+    with Image.open(cutouts / "frame_000001.png") as edited:
+        assert edited.getpixel((1, 1))[3] == 255
+        assert edited.getpixel((3, 3))[3] == 0
+        assert edited.getpixel((2, 2)) == (0, 0, 255, 255)
+
+    state = workbench.state()
+    assert state["stages"]["pack"]["input"] == str(cutouts)
+    assert state["stages"]["animate"]["input"] == str(cutouts)
+    assert state["stages"]["pack"]["count"] == RUNS * PER_RUN
+
+    status, payload = post(base, "/edit/save", {})
+    assert status == 409
+    assert "save with overwrite on" in payload["error"]
+
+
+def test_the_pack_endpoints_lay_out_and_compose(site):
+    base, workbench, root = site
+
+    status, payload = post(base, "/pack/layout", {"mode": "grid", "columns": 3})
+    assert status == 200
+    assert payload["sheet"]["columns"] == 3
+    assert len(payload["frames"]) == RUNS * PER_RUN
+
+    response = base.post("/pack/preview", json={"mode": "grid", "columns": 3})
+    assert response.headers["Content-Type"] == "image/png"
+    assert response.content[:8] == b"\x89PNG\r\n\x1a\n"
+
+    status, payload = post(base, "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+    assert payload["output"].endswith(workbench.folder.name + ".png")
+    assert (root / "sheets" / (workbench.folder.name + ".png")).is_file()
+
+    status, payload = post(base, "/pack/save", {"mode": "grid"})
+    assert status == 409
+    assert "already exists" in payload["error"]
+
+
+def test_the_animate_endpoints_plan_play_and_save(site):
+    base, workbench, root = site
+
+    status, plan = post(base, "/animate/plan", {"format": "gif", "fps": 10})
+    assert status == 200
+    assert plan["order"] == list(range(RUNS * PER_RUN))
+    assert plan["durations"] == [100] * (RUNS * PER_RUN)
+
+    status, plan = post(
+        base, "/animate/plan",
+        {"format": "gif", "duration": 100, "repeats": ["0=2"]},
+    )
+    assert status == 200
+    assert plan["order"] == [0, 0, *range(1, RUNS * PER_RUN)]
+    assert plan["played"] == RUNS * PER_RUN + 1
+
+    status, content_type, frame = get(base, "/animate/frame/0")
+    assert status == 200
+    assert content_type == "image/png"
+
+    status, content_type, thumb = get(base, "/animate/thumb/0?w=96")
+    assert status == 200
+    assert content_type == "image/jpeg"
+    assert thumb[:2] == b"\xff\xd8"
+
+    with pytest.raises(Refused) as exc:
+        get(base, "/animate/thumb/999")
+    assert exc.value.code == 404
+
+    status, payload = post(
+        base, "/animate/save", {"format": "gif", "fps": 10, "holds": ["last=400"]}
+    )
+    assert status == 200
+    animation = payload["animation"]
+    assert animation["frames"] == RUNS * PER_RUN
+    assert (root / "anims" / (workbench.folder.name + ".gif")).is_file()
+    assert (root / "anims" / (workbench.folder.name + ".json")).is_file()
+
+
+# ---- the library: copies at save time ----------------------------------------
+
+
+def test_saving_with_a_library_set_copies_the_sheet_and_its_atlas_into_it(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    library = tmp_path / "assets"
+
+    with library_site(workbench, library) as base:
+        status, payload = post(base, "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+
+    copy = Path(payload["library_copy"])
+    name = f"{workbench.folder.name}-{workbench.folder.name}"
+    assert copy == library / "sheets" / (name + ".png")
+    assert copy.is_file()
+    assert copy.with_suffix(".json").is_file()  # the atlas travelled too
+    assert not copy.with_name(copy.name + ".part").exists()
+
+
+def test_saving_an_animation_with_a_library_set_copies_into_anims(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    library = tmp_path / "assets"
+
+    with library_site(workbench, library) as base:
+        status, payload = post(base, "/animate/save", {"format": "gif", "fps": 10})
+    assert status == 200
+
+    copy = Path(payload["library_copy"])
+    assert copy == library / "anims" / f"{workbench.folder.name}-{workbench.folder.name}.gif"
+    assert copy.is_file()
+    assert copy.with_suffix(".json").is_file()
+
+
+def test_a_name_already_in_the_library_skips_the_copy_and_says_so(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    library = tmp_path / "assets"
+    name = f"{workbench.folder.name}-{workbench.folder.name}"
+    claimed = library / "sheets" / (name + ".png")
+    claimed.parent.mkdir(parents=True)
+    claimed.write_bytes(b"someone else's")
+
+    # The save itself is not refused: the project's own output is written.
+    with library_site(workbench, library) as base:
+        status, payload = post(base, "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+
+    assert payload["library_copy"] is None
+    assert "already in the library" in payload["note"]
+    assert claimed.read_bytes() == b"someone else's"
+    assert Path(payload["output"]).is_file()
+
+
+def test_without_a_library_a_save_stays_in_the_project(site):
+    base, _, _ = site
+
+    status, payload = post(base, "/pack/save", {"mode": "grid", "columns": 3})
+    assert status == 200
+
+    assert payload["library_copy"] is None
+    assert payload["note"] is None
+
+
+def test_a_bad_animate_knob_is_a_400_not_a_crash(site):
+    base, _, _ = site
+    status, payload = post(base, "/animate/plan", {"format": "avi"})
+    assert status == 400
+    assert "format must be one of" in payload["error"]
+
+
+def test_routes_needing_a_folder_answer_409_when_none_is_open():
+    with TestClient(create_app(None)) as base:
+        status, payload = post(base, "/pick/group", {})
+        assert status == 409
+        assert "no folder open" in payload["error"]
+
+        with pytest.raises(Refused) as exc:
+            get(base, "/pick/frames.json")
+        assert exc.value.code == 409
+
+
+def test_an_unknown_route_is_a_404_in_the_same_shape(site):
+    base, _, _ = site
+
+    with pytest.raises(Refused) as exc:
+        get(base, "/no-such-route")
+    assert exc.value.code == 404
+    assert exc.value.error == "no /no-such-route"

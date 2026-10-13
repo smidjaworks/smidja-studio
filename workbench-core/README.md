@@ -1,8 +1,9 @@
 # workbench-core
 
-The localhost scaffolding that asset-workbench and sprite-workbench share, so
-a fix to it lands in both. It is a library only: no command, no pages of its
-own. The seven command-line tools do not depend on it.
+The localhost scaffolding asset-workbench serves on, kept apart from its
+pages and routes. sprite-workbench used it too while it was an app of its own.
+It is a library only: no command, no pages of its own. The eight command-line
+tools do not depend on it.
 
 ## What it holds
 

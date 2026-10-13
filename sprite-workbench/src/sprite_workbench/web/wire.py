@@ -6,12 +6,6 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict
 
 CONTENT_TYPES = {
-    ".html": "text/html; charset=utf-8",
-    ".css": "text/css; charset=utf-8",
-    # The MIME type native ES modules require; anything else and the browser
-    # refuses to run the file as JavaScript.
-    ".js": "text/javascript; charset=utf-8",
-    ".json": "application/json",
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
@@ -36,7 +30,3 @@ class KnobBody(BaseModel):
 
     def knobs(self) -> dict:
         return dict(self.__pydantic_extra__ or {})
-
-
-class IdBody(BaseModel):
-    id: str
