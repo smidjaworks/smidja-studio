@@ -1,0 +1,46 @@
+{
+  "sheet": {
+    "file": "exported.png",
+    "width": 560,
+    "height": 704
+  },
+  "source": "J:\\programming-projects\\games\\scripts\\contact-sheet\\examples\\exported",
+  "created": "2026-10-13T05:13:03+00:00",
+  "settings": {
+    "columns": 2,
+    "tile": 256,
+    "caption": "prompt",
+    "captions_from": "examples\\exported\\manifest.json",
+    "sort": "natural",
+    "recursive": false,
+    "dry_run": false
+  },
+  "count": 4,
+  "skipped": [],
+  "images": [
+    {
+      "tile": 1,
+      "file": "001_fox-girl.png",
+      "prompt": "a 2D game sprite of a fox girl, standing, weight on the left foot, white background",
+      "seed": 81241
+    },
+    {
+      "tile": 2,
+      "file": "002_fox-girl.png",
+      "prompt": "a 2D game sprite of a fox girl, stepping forward, arms swinging, white background",
+      "seed": 81242
+    },
+    {
+      "tile": 3,
+      "file": "003_fox-girl.png",
+      "prompt": "a 2D game sprite of a fox girl, mid-stride, looking ahead, white background",
+      "seed": 81243
+    },
+    {
+      "tile": 4,
+      "file": "004_fox-girl.png",
+      "prompt": "a 2D game sprite of a fox girl, turning back over the shoulder, white background",
+      "seed": 81244
+    }
+  ]
+}

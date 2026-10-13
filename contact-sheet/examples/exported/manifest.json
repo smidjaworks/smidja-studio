@@ -1,0 +1,44 @@
+{
+  "exported": "2026-10-13T09:00:00+00:00",
+  "source": "fox-girl",
+  "count": 4,
+  "skipped": [],
+  "images": [
+    {
+      "file": "001_fox-girl.png",
+      "prompt": "a 2D game sprite of a fox girl, standing, weight on the left foot, white background",
+      "seed": 81241,
+      "starred": false,
+      "tags": [
+        "walk"
+      ]
+    },
+    {
+      "file": "002_fox-girl.png",
+      "prompt": "a 2D game sprite of a fox girl, stepping forward, arms swinging, white background",
+      "seed": 81242,
+      "starred": true,
+      "tags": [
+        "walk"
+      ]
+    },
+    {
+      "file": "003_fox-girl.png",
+      "prompt": "a 2D game sprite of a fox girl, mid-stride, looking ahead, white background",
+      "seed": 81243,
+      "starred": false,
+      "tags": [
+        "walk"
+      ]
+    },
+    {
+      "file": "004_fox-girl.png",
+      "prompt": "a 2D game sprite of a fox girl, turning back over the shoulder, white background",
+      "seed": 81244,
+      "starred": false,
+      "tags": [
+        "walk"
+      ]
+    }
+  ]
+}

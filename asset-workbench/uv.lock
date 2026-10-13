@@ -57,6 +57,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "comfy-batch" },
+    { name = "contact-sheet" },
     { name = "fastapi" },
     { name = "keyring" },
     { name = "pillow" },
@@ -76,6 +77,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "comfy-batch", editable = "../comfy-batch" },
+    { name = "contact-sheet", editable = "../contact-sheet" },
     { name = "fastapi", specifier = ">=0.115.0,<0.140" },
     { name = "keyring", specifier = ">=25.0.0" },
     { name = "pillow", specifier = ">=11.0.0" },
@@ -420,6 +422,20 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "websocket-client", specifier = ">=1.7.0" }]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8.3.0" }]
+
+[[package]]
+name = "contact-sheet"
+version = "0.1.0"
+source = { editable = "../contact-sheet" }
+dependencies = [
+    { name = "pillow" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pillow", specifier = ">=11.0.0" }]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=8.3.0" }]

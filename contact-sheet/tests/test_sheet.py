@@ -1,0 +1,136 @@
+import json
+import subprocess
+import sys
+
+import pytest
+from PIL import Image, ImageFont
+
+from contact_sheet.sheet import GAP, Tile, compose, sheet_size, wrapped, write_contact_sheet
+
+
+@pytest.fixture
+def renders(tmp_path):
+    """Five renders and the manifest asset-workbench's export writes beside them."""
+    folder = tmp_path / "renders"
+    folder.mkdir()
+    images = []
+    for i in range(5):
+        name = f"{i + 1:03d}_deer.png"
+        Image.new("RGBA", (300, 200), (40 * i, 120, 80, 255)).save(folder / name)
+        images.append({"file": name, "prompt": f"a 2D pixel art deer, pose {i}", "seed": 100 + i})
+    (folder / "manifest.json").write_text(json.dumps({"images": images}))
+    return folder
+
+
+def run_cli(*args):
+    return subprocess.run([sys.executable, "-m", "contact_sheet", *[str(a) for a in args]],
+                          capture_output=True, text=True, check=False)
+
+
+def test_the_sheet_lays_out_every_image_with_its_prompt(renders, tmp_path):
+    out = tmp_path / "sheet.png"
+    manifest = write_contact_sheet(renders, out, columns=3, tile=128)
+
+    with Image.open(out) as sheet:
+        assert sheet.width == GAP + 3 * (128 + GAP)
+        assert (sheet.width, sheet.height) == (manifest["sheet"]["width"], manifest["sheet"]["height"])
+    assert [e["seed"] for e in manifest["images"]] == [100, 101, 102, 103, 104]
+    assert manifest["settings"]["caption"] == "prompt"
+    assert json.loads(out.with_suffix(".json").read_text()) == manifest
+
+
+def test_each_caption_takes_its_own_room(renders):
+    tiles = [Tile(p) for p in sorted(renders.glob("*.png"))[:2]]
+    heights = {c: sheet_size(2, columns=2, tile=128, caption=c)[1] for c in ("none", "seed", "name", "prompt")}
+    assert heights["none"] == GAP + 128 + GAP
+    assert heights["none"] < heights["seed"] == heights["name"] < heights["prompt"]
+    assert compose(tiles, columns=2, tile=128, caption="none").size == (GAP + 2 * (128 + GAP), heights["none"])
+
+
+def test_without_a_manifest_auto_captions_with_file_names(renders, tmp_path):
+    (renders / "manifest.json").unlink()
+    manifest = write_contact_sheet(renders, tmp_path / "s.png")
+    assert manifest["settings"]["caption"] == "name"
+    assert manifest["settings"]["captions_from"] is None
+
+
+def test_a_file_that_is_not_an_image_is_left_out_and_named(renders, tmp_path):
+    (renders / "006_broken.png").write_bytes(b"not a png")
+    manifest = write_contact_sheet(renders, tmp_path / "s.png")
+    assert manifest["count"] == 5 and manifest["skipped"] == ["006_broken.png"]
+
+
+def test_a_dry_run_sizes_the_sheet_and_writes_nothing(renders, tmp_path):
+    manifest = write_contact_sheet(renders, tmp_path / "out" / "s.png", dry_run=True)
+    assert manifest["sheet"]["width"] > 0
+    assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("bad, message", [
+    ({"columns": 0}, "columns"), ({"columns": 13}, "columns"), ({"tile": 10}, "tile"), ({"caption": "all"}, "caption")])
+def test_bad_settings_are_refused(renders, tmp_path, bad, message):
+    with pytest.raises(ValueError, match=message):
+        write_contact_sheet(renders, tmp_path / "s.png", **bad)
+
+
+def test_a_long_prompt_wraps_and_ends_in_an_ellipsis():
+    font = ImageFont.load_default(size=12)
+    lines = wrapped("a 2D pixel art sprite of a deer " * 10, font, 120, 3)
+    assert len(lines) == 3 and lines[-1].endswith("…")
+    assert all(font.getlength(line) <= 120 for line in lines)
+    assert wrapped("a deer", font, 120, 3) == ["a deer"]
+
+
+# --- the command line -----------------------------------------------------------
+
+
+def test_cli_runs_end_to_end(renders, tmp_path):
+    out = tmp_path / "s.png"
+    result = run_cli(renders, "-o", out, "-c", 5)
+    assert result.returncode == 0, result.stderr
+    assert "5 images on a" in result.stderr and "captioned by prompt" in result.stderr
+    assert out.is_file() and out.with_suffix(".json").is_file()
+
+
+def test_cli_refuses_to_overwrite_without_force(renders, tmp_path):
+    out = tmp_path / "s.png"
+    out.write_bytes(b"mine")
+    result = run_cli(renders, "-o", out)
+    assert result.returncode == 2 and "--force" in result.stderr
+    assert run_cli(renders, "-o", out, "--force").returncode == 0
+
+
+def test_cli_dry_run_writes_nothing(renders, tmp_path):
+    result = run_cli(renders, "-o", tmp_path / "s.png", "--dry-run")
+    assert result.returncode == 0 and "nothing written" in result.stderr
+    assert not (tmp_path / "s.png").exists()
+
+
+def test_cli_reports_a_missing_folder_and_manifest(tmp_path, renders):
+    assert run_cli(tmp_path / "nope").returncode == 2
+    result = run_cli(renders, "--manifest", tmp_path / "nope.json")
+    assert result.returncode == 2 and "no such manifest" in result.stderr
+
+
+@pytest.mark.parametrize("bad", [["-c", "0"], ["--tile", "9000"], ["--caption", "all"]])
+def test_cli_rejects_bad_values(renders, tmp_path, bad):
+    result = run_cli(renders, "-o", tmp_path / "s.png", *bad)
+    assert result.returncode == 2 and "error" in result.stderr
+
+
+def test_cli_notes_captions_from_file_names(renders, tmp_path):
+    (renders / "manifest.json").unlink()
+    result = run_cli(renders, "-o", tmp_path / "s.png")
+    assert "--manifest path/to/manifest.json" in result.stderr
+
+
+def test_a_png_with_a_bad_checksum_that_still_loads_is_laid_out(renders, tmp_path):
+    import base64
+
+    # A real 1x1 PNG whose IDAT checksum is off: browsers and Pillow's loader show it,
+    # only a strict verify refuses it.
+    (renders / "006_lax.png").write_bytes(base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="))
+    (renders / "007_cut.png").write_bytes((renders / "001_deer.png").read_bytes()[:80])
+    manifest = write_contact_sheet(renders, tmp_path / "s.png")
+    assert manifest["count"] == 6 and manifest["skipped"] == ["007_cut.png"]

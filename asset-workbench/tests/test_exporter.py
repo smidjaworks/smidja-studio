@@ -104,3 +104,54 @@ def test_a_folder_export_refuses_a_file_a_blank_path_and_nothing_to_copy(tmp_pat
     with pytest.raises(ValueError, match="none of those images"):
         export_folder([{"file": str(tmp_path / "gone.png")}], tmp_path / "out", source="x")
     assert not (tmp_path / "out").exists()
+
+
+# --- the contact sheet (drawn by the contact-sheet tool) --------------------------
+
+
+def _picture(folder, name, **extra):
+    from PIL import Image
+
+    file = folder / name
+    Image.new("RGBA", (64, 48), (200, 80, 40, 255)).save(file)
+    return {"file": str(file), "prompt": f"a deer, {name}", "seed": 7, **extra}
+
+
+def test_a_contact_sheet_carries_its_manifest_inside_the_png(tmp_path):
+    from PIL import Image
+
+    from asset_workbench.services.exporter import contact_sheet
+
+    items = [_picture(tmp_path, f"r{i}.png", seed=100 + i) for i in range(5)]
+    png, manifest = contact_sheet(items, source="proj", columns=3, tile=128)
+    sheet = Image.open(io.BytesIO(png))
+    sheet.load()
+    assert sheet.size == (manifest["sheet"]["width"], manifest["sheet"]["height"])
+    assert json.loads(sheet.text["manifest"]) == manifest
+    assert [e["seed"] for e in manifest["images"]] == [100, 101, 102, 103, 104]
+    assert manifest["source"] == "proj" and manifest["skipped"] == []
+
+
+def test_clips_and_missing_or_broken_files_are_left_out_and_named(tmp_path):
+    from asset_workbench.services.exporter import contact_sheet
+
+    keep = _picture(tmp_path, "a.png")
+    clip = {**_picture(tmp_path, "b.png"), "file": str(tmp_path / "b.mp4"), "media": "video"}
+    gone = {"file": str(tmp_path / "gone.png"), "prompt": "", "seed": 3}
+    broken = _image(tmp_path, "broken.png")
+    _, manifest = contact_sheet([keep, clip, gone, broken], source="p")
+    assert manifest["count"] == 1
+    assert sorted(manifest["skipped"]) == ["b.mp4", "broken.png", "gone.png"]
+    with pytest.raises(ValueError, match="made of pictures"):
+        contact_sheet([clip], source="p")
+
+
+@pytest.mark.parametrize(
+    "bad, message",
+    [({"columns": 0}, "columns"), ({"tile": 10}, "tile"), ({"caption": "all"}, "caption")],
+)
+def test_bad_contact_sheet_settings_are_refused(tmp_path, bad, message):
+    from asset_workbench.services.exporter import contact_sheet
+
+    with pytest.raises(ValueError, match=message):
+        contact_sheet([_picture(tmp_path, "a.png")], source="p", **bad)

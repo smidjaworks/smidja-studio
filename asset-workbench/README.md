@@ -379,7 +379,13 @@ three ways out. **Download a zip** gives the selected images numbered so two run
 seed, star and tags. **Copy to a folder** writes the same files and manifest into a
 folder you type or browse to (made if missing); a name already taken in it is kept and
 the new file gets a number (`001_deer-2.png`, `manifest-2.json`), so exporting twice
-loses nothing. **Send to the build half** (the gallery only) is the same hand-off as
+loses nothing. **Contact sheet (PNG)** (the gallery only) downloads the selected pictures
+laid out on one image, each with its prompt and seed under it, drawn by
+[`contact-sheet`](../contact-sheet/README.md): **columns** (1 to 12), **tile** (64 to 1024 px)
+and **under each** (prompt and seed, the seed only, or nothing). Clips and tracks are left
+out, and the manifest the zip would carry rides inside the PNG as a text chunk named
+`manifest`, so the download stays one file (`POST /generate/export-contact`). **Send to the
+build half** (the gallery only) is the same hand-off as
 **build sprites**. In both outputs a file gone from disk is named under `skipped`
 rather than failing the rest. Marks are stored with the render in `renders/images.json`,
 travel into the library entry when you save, and can be changed there too. Library

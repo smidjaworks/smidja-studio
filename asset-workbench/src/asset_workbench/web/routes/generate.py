@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from ...generate_stage import Busy
 from ...services.backgrounds import BackgroundCheck
 from ...services.comfy_service import ComfyService
-from ...services.exporter import export_folder, export_zip
+from ...services.exporter import contact_sheet, export_folder, export_zip
 from ...services.progress import ProgressBoard
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
@@ -266,6 +266,26 @@ def mark(body: MarkBody, studio: Studio = Depends(get_studio)) -> dict:
 def export(body: IdsBody, studio: Studio = Depends(get_studio)) -> Response:
     chosen = [studio.generate.image(image_id) for image_id in body.ids]
     return zip_response(export_zip(chosen, source=studio.folder.name), "renders.zip")
+
+
+class ContactBody(BaseModel):
+    ids: list[str] = Field(min_length=1)
+    columns: int = 4
+    tile: int = 256
+    caption: str = "prompt"
+
+
+@router.post("/generate/export-contact")
+def export_contact(body: ContactBody, studio: Studio = Depends(get_studio)) -> Response:
+    """The chosen pictures on one PNG, each with its prompt and seed under it."""
+    chosen = [studio.generate.image(image_id) for image_id in body.ids]
+    png, _ = contact_sheet(
+        chosen, source=studio.folder.name, columns=body.columns, tile=body.tile, caption=body.caption
+    )
+    return Response(
+        png, media_type="image/png",
+        headers={"Content-Disposition": 'attachment; filename="contact-sheet.png"'},
+    )
 
 
 @router.post("/generate/export-folder")

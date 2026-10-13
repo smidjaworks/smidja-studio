@@ -128,6 +128,8 @@ export const generate = {
   imageUrl: (id) => `/generate/image/${id}`,
   mark: (ids, change) => postJson("/generate/mark", { ids, ...change }),
   exportZip: (ids) => postBlob("/generate/export", { ids }),
+  // The chosen pictures on one PNG; `knobs` is { columns, tile, caption }.
+  exportContact: (ids, knobs) => postBlob("/generate/export-contact", { ids, ...knobs }),
   exportFolder: (ids, folder) => postJson("/generate/export-folder", { ids, folder }),
 };
 

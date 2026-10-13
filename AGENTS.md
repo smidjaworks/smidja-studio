@@ -1,12 +1,14 @@
 # Working in this repo
 
-Nine tools in two lanes, plus workbench-core, a library the two browser
+Ten tools in two lanes, plus workbench-core, a library the two browser
 tools share. Six turn a video into a sprite sheet, or into an
 animation: five command-line tools, plus sprite-workbench, which drives all
-five from a browser. The other three start from an idea instead of footage:
+five from a browser. The other four start from an idea instead of footage:
 prompt-forge expands one sprite prompt into a batch of variation prompts
-with an LLM, comfy-batch renders them through a running ComfyUI, and
-asset-workbench drives both from a browser in its turn. All nine are
+with an LLM, comfy-batch renders them through a running ComfyUI,
+contact-sheet lays a folder of renders out on one page with their prompts
+and seeds, and asset-workbench drives all three from a browser in its turn.
+All ten are
 separate uv projects that happen to share a repository. There is no
 workspace, no root environment, and no shared package among the
 command-line tools.
@@ -16,13 +18,13 @@ frame-extractor -> frame-picker -> background-remover -> cutouts/
                                                            |-> sprite-packer
                                                            `-> animation-builder
 
-prompt-forge -> comfy-batch -> renders/
+prompt-forge -> comfy-batch -> renders/ -> contact-sheet
 
 sprite-workbench -> serves frame-extractor, frame-picker, background-remover,
                     sprite-packer and animation-builder as one set of pages,
                     saving what the commands would
 
-asset-workbench  -> serves prompt-forge and comfy-batch the same way
+asset-workbench  -> serves prompt-forge, comfy-batch and contact-sheet the same way
 ```
 
 design/ is the design system the two browser tools share. spec/ holds the
@@ -86,7 +88,7 @@ factor it out into a common package; the projects are meant to stand alone.
 sprite-workbench and asset-workbench are the two exceptions on dependencies:
 sprite-workbench consumes frame-extractor, frame-picker, background-remover,
 sprite-packer and animation-builder as libraries, and asset-workbench
-consumes prompt-forge and comfy-batch, each through uv path sources in its
+consumes prompt-forge, comfy-batch and contact-sheet, each through uv path sources in its
 `pyproject.toml`. asset-workbench also consumes sprite-workbench, whose
 pick, edit, pack and animate stages and routes it runs for the build half of
 its flow (it repeats sprite-workbench's own path sources, since uv reads those

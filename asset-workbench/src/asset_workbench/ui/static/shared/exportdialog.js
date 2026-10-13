@@ -1,20 +1,42 @@
 "use strict";
 
 // "Export": where a chosen set of images goes. A zip to download, a copy into a
-// folder on this computer, or (when the caller can) on to the build half. It
+// folder on this computer, a contact sheet (when the caller can make one), or on to
+// the build half. It
 // chooses and reports; the caller does the work and says what happened.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowUp, IconFolder, IconX } from "../ui/icons.js";
+import { NumberField } from "../ui/components.js";
 import * as api from "../lib/api.js";
 
 const WAYS = [
   { id: "zip", title: "Download a zip", body: "The images and a manifest.json with prompt, seed, star and tags." },
   { id: "folder", title: "Copy to a folder", body: "The same files and manifest, written to a folder on this computer." },
+  { id: "contact", title: "Contact sheet (PNG)", body: "One image with them in a grid, each with its prompt and seed under it." },
   { id: "build", title: "Send to the build half", body: "Makes a frame set and opens pick, like “build sprites”." },
 ];
+
+const CAPTIONS = [["prompt", "prompt + seed"], ["seed", "seed only"], ["none", "nothing"]];
+
+// The contact sheet's settings: how many across, how big a tile, what goes underneath.
+function ContactFields({ knobs, onChange }) {
+  return html`<div class="exp-contact">
+    <${NumberField} label="columns" min="1" max="12" value=${knobs.columns}
+      onInput=${(e) => onChange({ ...knobs, columns: e.currentTarget.value })} />
+    <${NumberField} label="tile" unit="px" min="64" max="1024" step="32" value=${knobs.tile}
+      onInput=${(e) => onChange({ ...knobs, tile: e.currentTarget.value })} />
+    <div class="exp-caption"><span class="hint">under each</span>
+      <div class="fseg" role="group" aria-label="under each">
+        ${CAPTIONS.map(([id, label]) => html`<button type="button" key=${id} class=${knobs.caption === id ? "on" : ""}
+          aria-pressed=${knobs.caption === id} onClick=${() => onChange({ ...knobs, caption: id })}>${label}</button>`)}
+      </div></div>
+    <span class="hint">Drawn by the contact-sheet tool. Clips and tracks are left out; the manifest
+      (prompt, seed, star, tags of each) rides inside the PNG.</span>
+  </div>`;
+}
 
 // A folder chooser inside the dialog: the path to type, and a list to walk.
 function FolderField({ value, onChange }) {
@@ -54,11 +76,14 @@ function FolderField({ value, onChange }) {
   </div>`;
 }
 
-export function ExportDialog({ count, onClose, onZip, onFolder, onBuild }) {
+export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onContact }) {
   const [way, setWay] = useState("zip");
   const [folder, setFolder] = useState("");
   const [busy, setBusy] = useState(false);
-  const ways = WAYS.filter((w) => w.id !== "build" || onBuild);
+  const [contact, setContact] = useState({ columns: 4, tile: 256, caption: "prompt" });
+  const ways = WAYS.filter((w) => (w.id !== "build" || onBuild) && (w.id !== "contact" || onContact));
+  const contactOk = Number(contact.columns) >= 1 && Number(contact.columns) <= 12
+    && Number(contact.tile) >= 64 && Number(contact.tile) <= 1024;
 
   useEffect(() => {
     const onKey = (event) => { if (event.key === "Escape") onClose(); };
@@ -70,7 +95,9 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild }) {
     setBusy(true);
     // Each way closes the dialog itself on success (or the caller does, for build);
     // on failure it stays open with the banner, so the folder typed is not lost.
-    const done = way === "zip" ? onZip() : way === "folder" ? onFolder(folder) : onBuild();
+    const done = way === "zip" ? onZip() : way === "folder" ? onFolder(folder)
+      : way === "contact" ? onContact({ ...contact, columns: Number(contact.columns), tile: Number(contact.tile) })
+      : onBuild();
     Promise.resolve(done).then((ok) => ok !== false && onClose()).finally(() => setBusy(false));
   };
 
@@ -88,11 +115,14 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild }) {
             <span><b>${w.title}</b><span class="hint">${w.body}</span></span></button>`)}
         </div>
         ${way === "folder" && html`<${FolderField} value=${folder} onChange=${setFolder} />`}
+        ${way === "contact" && html`<${ContactFields} knobs=${contact} onChange=${setContact} />`}
       </div>
       <div class="dialog-footer">
         <button class="btn tonal" onClick=${onClose}>cancel</button>
-        <button class="btn filled" disabled=${busy || (way === "folder" && !folder.trim())} onClick=${go}>
-          ${way === "zip" ? "download zip" : way === "folder" ? "copy to folder" : "send to build"}</button>
+        <button class="btn filled" disabled=${busy || (way === "folder" && !folder.trim()) || (way === "contact" && !contactOk)}
+          onClick=${go}>
+          ${way === "zip" ? "download zip" : way === "folder" ? "copy to folder"
+            : way === "contact" ? "download contact sheet" : "send to build"}</button>
       </div>
     </div>
   </div>`;

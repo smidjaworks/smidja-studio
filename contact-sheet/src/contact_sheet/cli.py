@@ -1,0 +1,159 @@
+"""Command line entry point."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import time
+from pathlib import Path
+
+from .images import SORTS
+from .sheet import CAPTIONS, DEFAULT_COLUMNS, DEFAULT_TILE, MAX_COLUMNS, TILE_RANGE, write_contact_sheet
+
+PROGRESS_INTERVAL_S = 0.25
+
+_EPILOG = f"""\
+captions
+  auto (default)  the prompt and seed when a manifest says them, else the file name
+  prompt          the prompt, wrapped to the tile in up to three lines, and the seed
+  seed            the seed alone
+  name            the file name
+  none            the images alone
+
+  Prompts and seeds come from a manifest beside the images: the manifest.json
+  asset-workbench's export writes, or a frame set's frameset.json. --manifest
+  points at one somewhere else.
+
+layout
+  Each image is scaled to fit a square tile (--tile, {TILE_RANGE[0]}-{TILE_RANGE[1]} px) on a light ground,
+  transparency showing as the ground, in rows of --columns (at most {MAX_COLUMNS}).
+
+examples
+  contact-sheet renders/run-20261012-162200
+  contact-sheet exported -c 6 --tile 192 --caption seed
+  contact-sheet frames/deer-walk --dry-run
+"""
+
+
+class UsageError(ValueError):
+    """A misuse the command refuses before it runs: `error: {message}`, exit 2."""
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="contact-sheet",
+        description="Lay a folder of images out on one page, each with its prompt and seed underneath.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=_EPILOG,
+    )
+    parser.add_argument("input", type=Path, help="folder of images")
+    parser.add_argument(
+        "-o", "--output", type=Path, help="output sheet (default: sheets/<folder>-contact.png)"
+    )
+    parser.add_argument(
+        "-c", "--columns", type=int, default=DEFAULT_COLUMNS,
+        help=f"images per row (default: {DEFAULT_COLUMNS})",
+    )
+    parser.add_argument(
+        "--tile", type=int, default=DEFAULT_TILE, help=f"tile size in pixels (default: {DEFAULT_TILE})"
+    )
+    parser.add_argument(
+        "--caption", choices=CAPTIONS, default="auto", help="what to write under each image (default: auto)"
+    )
+    parser.add_argument("--manifest", type=Path, help="where the prompts and seeds are, if not beside the images")
+    parser.add_argument(
+        "--sort", choices=SORTS, default="natural",
+        help="image order: natural (img_9 before img_10), name, mtime, none",
+    )
+    parser.add_argument("--recursive", action="store_true", help="also lay out images in subfolders")
+    parser.add_argument("--dry-run", action="store_true", help="report the sheet it would make without writing anything")
+    parser.add_argument("--force", action="store_true", help="overwrite an existing sheet")
+    parser.add_argument("-q", "--quiet", action="store_true", help="suppress progress and the summary")
+    return parser
+
+
+def _make_progress(quiet: bool):
+    """A throttled one-line progress reporter on stderr."""
+    if quiet or not sys.stderr.isatty():
+        return None
+    last = 0.0
+
+    def report(drawn: int, total: int) -> None:
+        nonlocal last
+        now = time.monotonic()
+        if now - last < PROGRESS_INTERVAL_S and drawn < total:
+            return
+        last = now
+        print(f"\r  drawn {drawn}/{total}", end="", file=sys.stderr)
+
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        _validate(args)
+        output = args.output or Path("sheets") / f"{args.input.resolve().name}-contact.png"
+        if not args.dry_run and not args.force and output.exists():
+            raise UsageError(f"{output} already exists; pass --force to overwrite it")
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    try:
+        manifest = write_contact_sheet(
+            args.input, output,
+            columns=args.columns, tile=args.tile, caption=args.caption, manifest=args.manifest,
+            recursive=args.recursive, sort=args.sort, dry_run=args.dry_run,
+            on_progress=_make_progress(args.quiet),
+        )
+    except Exception as exc:  # noqa: BLE001 - surface any failure plainly
+        print(f"\rerror: {exc}", file=sys.stderr)
+        return 1
+
+    if not args.quiet:
+        _summarize(manifest, output, dry_run=args.dry_run, asked=args.caption)
+    return 0
+
+
+def _validate(args: argparse.Namespace) -> None:
+    if not args.input.is_dir():
+        raise UsageError(f"no such folder: {args.input}")
+    if args.manifest is not None and not args.manifest.is_file():
+        raise UsageError(f"no such manifest: {args.manifest}")
+    if not 1 <= args.columns <= MAX_COLUMNS:
+        raise UsageError(f"--columns must be 1 to {MAX_COLUMNS}")
+    if not TILE_RANGE[0] <= args.tile <= TILE_RANGE[1]:
+        raise UsageError(f"--tile must be {TILE_RANGE[0]} to {TILE_RANGE[1]}")
+
+
+def _summarize(manifest: dict, output: Path, *, dry_run: bool, asked: str) -> None:
+    sheet, settings = manifest["sheet"], manifest["settings"]
+    rows = -(-manifest["count"] // min(settings["columns"], manifest["count"]))
+    print(
+        f"\r{manifest['count']} images on a {sheet['width']}x{sheet['height']} sheet "
+        f"({min(settings['columns'], manifest['count'])} across, {rows} down, captioned by {settings['caption']})",
+        file=sys.stderr,
+    )
+    if settings["captions_from"]:
+        print(f"captions from {settings['captions_from']}", file=sys.stderr)
+    if dry_run:
+        print("dry run: nothing written", file=sys.stderr)
+    else:
+        print(f"written to {output} and {output.with_suffix('.json')}", file=sys.stderr)
+
+    if manifest["skipped"]:
+        names = ", ".join(manifest["skipped"][:3]) + (" ..." if len(manifest["skipped"]) > 3 else "")
+        print(f"\nnote: {len(manifest['skipped'])} could not be read as images and were left out: {names}",
+              file=sys.stderr)
+    if asked == "auto" and not settings["captions_from"]:
+        print(
+            "\nnote: there is no manifest beside the images, so each is captioned with its file\n"
+            "      name. If the prompts and seeds are written down elsewhere, point at them:\n"
+            "        contact-sheet <folder> --manifest path/to/manifest.json",
+            file=sys.stderr,
+        )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
