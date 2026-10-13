@@ -493,9 +493,11 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 /* The gallery's "by look" layout: one section per group, with its own actions. */
 .looks { display: flex; flex-direction: column; gap: 18px; }
 .looks-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.looks-empty { display: flex; flex-direction: column; gap: 12px; max-width: 720px; padding: 18px 20px;
+/* Before a grouping: the bar that says what a run will take, over the tiles to tick. */
+.looks-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 16px;
   background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
-.looks-empty p { margin: 0; color: var(--text-body); }
+.looks-bar-text { display: flex; flex-direction: column; gap: 3px; flex: 1 1 360px; min-width: 0; color: var(--text-body); }
+.looks-tools .hint.warn { color: var(--accent-warn, var(--text-secondary)); }
 .look-group { display: flex; flex-direction: column; gap: 10px; }
 .look-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .look-name { font-weight: 600; color: var(--text-primary); }

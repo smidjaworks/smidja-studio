@@ -87,6 +87,30 @@ RendersBody:
   required:
     - ids
 
+GroupBody:
+  type: object
+  properties:
+    ids:
+      type: array
+      description: >-
+        Between 3 and 32 renders to group afresh; repeats are dropped. With `add`, between 1 and 32,
+        and any already in a look are left out.
+      items:
+        type: string
+    workflow:
+      type: [string, 'null']
+      description: A describe preset to use instead of the saved one.
+    add:
+      type: boolean
+      default: false
+      description: >-
+        File the renders under the looks already made instead of grouping afresh. The existing
+        looks keep their place, tag and name; a new look is made only for a character none of them
+        shows, and renders the model places nowhere join the group of unplaced ones. Answers 400
+        when nothing is grouped yet or every render is in a look already.
+  required:
+    - ids
+
 MergeBody:
   type: object
   properties:
