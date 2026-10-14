@@ -325,7 +325,8 @@ function App() {
     wantedProject.current = null;
     const settle = () => setProjectSettled(true);
     if (!id || id === listedActive || !entries.some((e) => e.id === id)) {
-      seedRoute(listedActive || id);
+      // A project that is gone is ignored whole: its view and tab are not the active project's.
+      if (id && id === listedActive) seedRoute(id);
       settle();
       return;
     }

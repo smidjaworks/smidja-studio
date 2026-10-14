@@ -144,3 +144,11 @@ def test_the_step_in_the_address_is_for_the_project_reloaded_on_not_for_the_next
     # An empty project resumes on the pipeline step; it does not inherit the reloaded one's.
     expect(current_step(page)).to_have_text("pipeline")
     assert page.problems == []
+
+
+def test_a_link_to_a_project_that_is_gone_does_not_change_the_active_projects_view(workbench, page):
+    page.goto(f"{workbench.base}/#/projects/deadbeef/catalog/gaps")
+
+    expect(page.get_by_role("navigation", name="stages")).to_be_visible()
+    expect(view_switch(page).get_by_role("button", name="Workflow")).to_have_attribute("aria-pressed", "true")
+    assert page.problems == []
