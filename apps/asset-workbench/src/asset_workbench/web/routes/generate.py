@@ -483,33 +483,51 @@ class MoreBody(BaseModel):
 _MORE_IMAGE_INDEX = 1000
 
 
-def _reused_recipe(studio: Studio, comfy: ComfyService) -> dict:
-    """The recipe of the last render from the Generate step, for a render that reuses it (a row's
-    render, more like this, a refine round).
+def _name(ref: str) -> str:
+    return (ref.partition(":")[2] or ref).removesuffix(".json")
 
-    Refused when the project has since chosen another pipeline: the recipe's size, node map,
-    knobs and source images belong to the workflow it was saved with, so reusing it would
-    quietly render with the old pipeline (a picture workflow, when a video one is chosen).
+
+def _reused_recipe(studio: Studio, comfy: ComfyService, indices: list[int]) -> dict:
+    """How a render that is not the Generate step's own renders (a row's render, more like
+    this, a refine round): the way the project was last rendered, when that was with the
+    pipeline chosen now.
+
+    When the pipeline has changed since (or nothing was rendered yet), the last recipe's size,
+    node map, knobs and pictures belong to another workflow. The chosen pipeline is used
+    instead, with its saved values, and a pipeline that starts from a picture takes each
+    prompt's own (``source``, from a clip prompt written from a picture). A prompt in
+    ``indices`` without one is refused by number, since there is nothing to start it from.
     """
     recipe = studio.generate.recipe
-    if recipe is None:
-        raise ValueError("render once from the Generate step first; the settings it used are reused")
     chosen = studio.pipeline
-    if chosen:
+    if recipe is not None and not chosen:
+        return recipe
+    if recipe is not None:
         try:
             same = (comfy.resolve_workflow(chosen, studio.folder)
                     == comfy.resolve_workflow(recipe["workflow"], studio.folder))
         except (KeyError, ValueError, OSError):
             same = True  # one of them is gone; the render itself says which
-        if not same:
-            def name(ref: str) -> str:
-                return (ref.partition(":")[2] or ref).removesuffix(".json")
-
-            raise ValueError(
-                f"the last render here used {name(recipe['workflow'])}, but this project now renders with "
-                f"{name(chosen)}; render from the Generate step once so its settings are set, then this reuses them"
-            )
-    return recipe
+        if same:
+            return recipe
+    if not chosen:
+        raise ValueError("render once from the Generate step first; the settings it used are reused")
+    wanted = studio.generate.sources(comfy.resolve_workflow(chosen, studio.folder))
+    sources = None
+    if wanted:
+        if len(wanted) > 1:
+            raise ValueError(f"{_name(chosen)} starts from {len(wanted)} pictures; render it from the Generate "
+                             "step, where each is chosen")
+        listed = [p for p in studio.prompts.prompts if p["prompt"].strip()]
+        ids = [(p.get("source") or {}).get("render_id") for p in listed]
+        missing = [i for i in indices if not (0 <= i < len(ids) and ids[i])]
+        if missing:
+            numbers = ", ".join(str(i + 1).zfill(2) for i in missing)
+            raise ValueError(f"{_name(chosen)} starts from a picture, and prompt {numbers} has none of its own; "
+                             "choose its start frame on the Generate step and render it from there")
+        filler = next(i for i in ids if i)
+        sources = {wanted[0]["node"]: [i or filler for i in ids]}
+    return {"workflow": chosen, "size": None, "node_map": None, "overrides": None, "sources": sources}
 
 
 @router.post("/generate/more")
@@ -525,10 +543,10 @@ def more_like_this(
     They are rendered the way the project was last rendered and held under the
     source image's prompt, so they sit with it in the gallery.
     """
-    recipe = _reused_recipe(studio, comfy)
     source = studio.generate.image(body.image_id)
     if source.get("prompt_index") is None or not source.get("prompt"):
         raise ValueError("this image does not say which prompt made it")
+    recipe = _reused_recipe(studio, comfy, [source["prompt_index"]])
     base = secrets.randbelow(2**31 - body.count)
     items = [
         {"prompt_index": source["prompt_index"], "image_index": _MORE_IMAGE_INDEX + k,
@@ -589,9 +607,9 @@ def render_prompts_for(
     *, indices: list[int], count: int, text: str | None = None, seed: int | None = None,
 ) -> dict:
     """What ``POST /generate/prompts`` does, for a caller that is not a request (the refine runner)."""
-    recipe = _reused_recipe(studio, comfy)
     prompts = _prompt_texts(studio)
     wanted = sorted(set(indices))
+    recipe = _reused_recipe(studio, comfy, wanted)
     for index in wanted:
         if not 0 <= index < len(prompts):
             raise ValueError(f"prompt {index + 1} is not in the list")

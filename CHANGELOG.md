@@ -44,8 +44,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - asset-workbench: a prompt row's render, **more like this** and a refine round reused the
   last render from the Generate step, workflow and all. After another pipeline was chosen
   they quietly rendered with the old one, so a video pipeline still made pictures. They now
-  refuse with the reason until a render from the Generate step sets the new pipeline's
-  settings.
+  render with the chosen pipeline's own values, starting each clip from its prompt's own
+  picture, and name a prompt that has none.
+- asset-workbench: a prompt removed, culled or edited on the prompts step came back when the
+  step was left without **apply edits**, and generate rendered the old list. Leaving the step
+  now applies them.
 
 ### Changed
 

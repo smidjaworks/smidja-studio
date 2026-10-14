@@ -133,6 +133,9 @@ how the full flow goes.
    undo). In the first two the writer is shown every existing prompt so it does not
    repeat one. The rewrite icon on a row rewrites just that prompt, with an optional
    note on what to change, and **keep old** puts the earlier text back.
+   Removing, culling or editing a row is applied when you leave the step, as **apply edits**
+   would, so the next step renders the list you see. Leaving for another project leaves it
+   unapplied.
 
    **The step follows the chosen pipeline.** A chip by the title says what it makes
    (*image · a picture per prompt*, *video · a clip from a picture*), and the target model
@@ -308,8 +311,10 @@ how the full flow goes.
 
    A custom-sampler graph like H3's renders as well: comfy-batch finds its prompt on the
    video node and its seed on the seed node. A row's render, **more like this** and a refine
-   round reuse the last render from this step. When the project's pipeline has changed since
-   then, they say so and wait for a render from here, rather than rendering with the old one.
+   round reuse the last render from this step. When the project's pipeline has changed since,
+   they render with the chosen pipeline's own saved values instead of the old one's, and a
+   pipeline that starts from a picture takes each prompt's own (a clip prompt written from a
+   picture). A prompt with no picture of its own is named, and its start frame is chosen here.
 5. **Gallery** — keep or discard each render (the **keep** button under each tile; a click
    on the tile itself selects it for the bulk bar), then save the keepers into the
    library folder with an index that survives the project. The library itself is

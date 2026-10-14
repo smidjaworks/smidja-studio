@@ -11,10 +11,9 @@ def _render(workbench):
     return rendered["images"]
 
 
-def test_more_like_this_is_refused_before_anything_has_been_rendered(workbench):
-    status, data = post_json(workbench.base, "/generate/more", {"image_id": "nope", "count": 4})
-    assert status == 400
-    assert "render once" in data["error"]
+def test_more_like_this_of_an_image_that_is_not_held_is_not_found(workbench):
+    status, _ = post_json(workbench.base, "/generate/more", {"image_id": "nope", "count": 4})
+    assert status == 404
 
 
 def test_more_like_this_adds_images_under_the_same_prompt_with_new_seeds(workbench):

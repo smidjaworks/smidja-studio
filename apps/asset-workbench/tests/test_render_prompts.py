@@ -127,24 +127,66 @@ def test_rendering_some_prompts_wants_at_least_one_and_at_most_sixteen_each(work
         assert status == 400
 
 
-def test_a_row_render_refuses_to_reuse_a_recipe_from_a_pipeline_no_longer_chosen(workbench, tmp_path):
+def _import(workbench, tmp_path, name, graph):
+    import json
+
+    path = tmp_path / name
+    path.write_text(json.dumps(graph), encoding="utf-8")
+    post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": f"project:{name}"}, method="PUT")
+
+
+def test_a_row_render_after_the_pipeline_changed_renders_with_the_chosen_one(workbench, tmp_path):
+    from conftest import WORKFLOW
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json", "size": "640x640"})
+    _import(workbench, tmp_path, "other.json", WORKFLOW)
+
+    status, data = post_json(workbench.base, "/generate/prompts", {"indices": [0]})
+
+    assert status == 200 and len(data["run_image_ids"]) == 1
+    recipe = get_json(workbench.base, "/generate/coverage.json")["recipe"]
+    # The old recipe's size belonged to flux; the chosen pipeline renders with its own.
+    assert recipe["workflow"] == "project:other.json" and recipe["size"] is None
+
+
+def _start_frame_workflow():
     import json
 
     from conftest import WORKFLOW
 
+    graph = json.loads(json.dumps(WORKFLOW))
+    graph["10"] = {"class_type": "LoadImage", "inputs": {"image": "start.png"}, "_meta": {"title": "start frame"}}
+    return graph
+
+
+def test_a_row_render_on_a_picture_pipeline_starts_from_the_prompt_s_own_picture(workbench, tmp_path):
+    from conftest import FakeComfyClient
+
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    other = tmp_path / "clip.json"
-    other.write_text(json.dumps(WORKFLOW), encoding="utf-8")
-    post_json(workbench.base, "/generate/import", {"path": str(other), "scope": "project"})
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:clip.json"}, method="PUT")
+    _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    picture = made["images"][2]["id"]
+    _, written = post_json(workbench.base, "/prompts/from-sources", {"render_ids": [picture]})
+    _import(workbench, tmp_path, "i2v.json", _start_frame_workflow())
+    clients = []
+    workbench.fakes.comfy = lambda: clients.append(FakeComfyClient()) or clients[-1]
 
     status, data = post_json(workbench.base, "/generate/prompts", {"indices": [0]})
-    more, again = post_json(workbench.base, "/generate/more",
-                            {"image_id": get_json(workbench.base, "/generate/images.json")["images"][0]["id"]})
 
-    assert status == 400 and "the last render here used flux, but this project now renders with clip" in data["error"]
-    assert more == 400 and "now renders with clip" in again["error"]
+    assert status == 200, data
+    assert clients[-1].uploads[0][0].startswith(f"asset-workbench-{picture}")
+
+
+def test_a_row_render_on_a_picture_pipeline_names_the_prompt_with_no_picture(workbench, tmp_path):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    _import(workbench, tmp_path, "i2v.json", _start_frame_workflow())
+
+    status, data = post_json(workbench.base, "/generate/prompts", {"indices": [1]})
+
+    assert status == 400
+    assert "i2v starts from a picture, and prompt 02 has none of its own" in data["error"]
 
 
 def test_a_row_render_reuses_the_recipe_of_the_chosen_pipeline(workbench):
