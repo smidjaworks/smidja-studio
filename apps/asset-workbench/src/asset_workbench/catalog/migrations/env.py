@@ -1,7 +1,7 @@
 """Alembic's environment for the catalog.
 
 Two ways in. The app passes a live connection (``config.attributes["connection"]``,
-see ``db.database.upgrade``) so a project's catalog is migrated when it is opened.
+see ``db.database.upgrade``) so the catalog's file is migrated when it is opened.
 The command line, for writing a new revision, takes the file from ``-x url=...`` or
 ``DATABASE_URL``:
 

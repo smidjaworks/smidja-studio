@@ -2,8 +2,9 @@
 
 Reads answer the whole catalog, the coverage matrix or the gap list; writes are one
 ``save`` and one ``remove`` per kind of thing. A save with an ``id`` updates and keeps
-every field it does not mention; without one it creates. The catalog is the open
-project's own file (``.asset-workbench/catalog.sqlite3``), made on the first write.
+every field it does not mention; without one it creates. There is one catalog for the
+whole workbench (``catalog.sqlite3`` in its home), shared by every project and made on
+the first write; it needs no project open.
 """
 
 from __future__ import annotations
@@ -17,22 +18,21 @@ from pydantic import BaseModel
 
 from ...services.catalog_service import CatalogService
 from ...services.gallery_service import GalleryService
+from ...services.registry import Registry
 from ...services.thumbs_cache import ThumbCache
-from ...studio import IMAGE_SUFFIXES, Studio
-from ..deps import get_gallery, get_studio, get_thumb_cache
+from ...studio import IMAGE_SUFFIXES, project_sets
+from ..deps import get_catalog, get_gallery, get_registry, get_thumb_cache
 from ..imaging import thumb_response
 from ..wire import IdBody, IdsBody
 
 router = APIRouter()
 
 
-def get_catalog(studio: Studio = Depends(get_studio)) -> CatalogService:
-    return studio.catalog
-
-
 class Link(BaseModel):
     kind: str
     ref: str
+    # The folder of the project a frame set lives in; a library link has none.
+    project: str | None = None
 
 
 class AnimTypeBody(BaseModel):
@@ -172,13 +172,40 @@ def _sent(body: BaseModel) -> dict:
     return body.model_dump(exclude_unset=True)
 
 
-def _link_check(studio: Studio, gallery: GalleryService):
-    """Whether a link's target still exists: a library entry on disk, or a frame set of the project."""
-    entries = {e["id"]: e["exists"] for e in gallery.annotated_entries()}
-    sets = {s["name"] for s in studio.sets()}
+def _same(a: str, b: str) -> bool:
+    return Path(a).resolve() == Path(b).resolve()
 
-    def check(kind: str, ref: str) -> bool:
-        return entries.get(ref, False) if kind == "library" else ref in sets
+
+def _project(registry: Registry, path: str) -> dict:
+    """A project the workbench knows, by its folder. Anything else is refused, so a frame-set
+    route never reads a folder that is not a project's."""
+    found = next((p for p in registry.known() if _same(p["path"], path)), None)
+    if found is None:
+        raise KeyError(f"not a known project: {path}")
+    return found
+
+
+def _sets(project: dict) -> list[dict]:
+    return project_sets(project["path"], project["frames"])
+
+
+def _link_check(registry: Registry, gallery: GalleryService):
+    """Whether a link's target still exists: a library entry on disk, or a frame set in the
+    project the link names (one that has left the projects list counts as gone)."""
+    entries = {e["id"]: e["exists"] for e in gallery.annotated_entries()}
+    known = registry.known()
+    sets: dict[str, set[str]] = {}
+
+    def names(path: str) -> set[str]:
+        if path not in sets:
+            project = next((p for p in known if _same(p["path"], path)), None)
+            sets[path] = {s["name"] for s in _sets(project)} if project else set()
+        return sets[path]
+
+    def check(link: dict) -> bool:
+        if link["kind"] == "library":
+            return entries.get(link["ref"], False)
+        return bool(link.get("project")) and link["ref"] in names(link["project"])
 
     return check
 
@@ -187,20 +214,34 @@ def _link_check(studio: Studio, gallery: GalleryService):
 
 
 @router.get("/catalog.json")
-def catalog(studio: Studio = Depends(get_studio), gallery: GalleryService = Depends(get_gallery)) -> dict:
-    service = studio.catalog
-    return {**service.snapshot(_link_check(studio, gallery)), "exists": service.exists(), "summary": service.summary()}
+def catalog(
+    service: CatalogService = Depends(get_catalog),
+    registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    return {**service.snapshot(_link_check(registry, gallery)), "exists": service.exists(), "summary": service.summary()}
 
 
-@router.get("/catalog/frameset/{name}/thumb")
+@router.get("/catalog/framesets.json")
+def framesets(registry: Registry = Depends(get_registry)) -> dict:
+    """Every project's frame sets, for the link picker: a link can point at any of them."""
+    return {
+        "projects": [
+            {"id": p["id"], "label": p["label"], "path": p["path"], "sets": _sets(p)} for p in registry.known()
+        ]
+    }
+
+
+@router.get("/catalog/frameset/thumb")
 def frameset_thumb(
+    project: str,
     name: str,
     w: int = Query(default=320),
-    studio: Studio = Depends(get_studio),
+    registry: Registry = Depends(get_registry),
     cache: ThumbCache = Depends(get_thumb_cache),
 ) -> Response:
     """A frame set's first frame, for a portrait that points at the set rather than at one picture."""
-    held = next((s for s in studio.sets() if s["name"] == name), None)
+    held = next((s for s in _sets(_project(registry, project)) if s["name"] == name), None)
     if held is None:
         raise KeyError(name)
     try:
@@ -211,7 +252,7 @@ def frameset_thumb(
         raise KeyError(name)
     # Natural order, so frame_2 comes before frame_10 as everywhere else.
     first = min(files, key=lambda f: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", f.name.lower())])
-    return thumb_response(str(first), f"frameset:{name}", w, cache)
+    return thumb_response(str(first), f"frameset:{held['path']}", w, cache)
 
 
 @router.get("/catalog/coverage.json")
@@ -240,9 +281,9 @@ def export(
     group: str = "character",
     include: str = "gaps",
     scope: str = "project",
-    studio: Studio = Depends(get_studio),
+    service: CatalogService = Depends(get_catalog),
 ) -> Response:
-    text, extension = studio.catalog.export(Path(studio.folder).name, format, group, include, scope)
+    text, extension = service.export("", format, group, include, scope)
     media = "text/markdown; charset=utf-8" if extension == "md" else "text/csv; charset=utf-8"
     return Response(
         text, media_type=media, headers={"Content-Disposition": f'attachment; filename="hand-off.{extension}"'},

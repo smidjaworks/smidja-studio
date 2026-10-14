@@ -21,6 +21,24 @@ NoProject:
       schema:
         $ref: '../schemas/common.yaml#/Error'
 
+CatalogUnreadable:
+  description: >
+    The catalog's file (`catalog.sqlite3` in the workbench home) cannot be read: it is not
+    a database, or a newer app wrote it. The message names the file, which is left as it is.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
+CatalogConflict:
+  description: >
+    The catalog already has content and `X-Overwrite: 1` was not sent, or its file cannot
+    be read.
+  content:
+    application/json:
+      schema:
+        $ref: '../schemas/common.yaml#/Error'
+
 ProjectConflict:
   description: >
     No project is open, or the request would clash with what is there: a render

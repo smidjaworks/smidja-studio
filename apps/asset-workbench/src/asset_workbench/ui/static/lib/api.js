@@ -248,8 +248,10 @@ export const catalog = {
   gaps: ({ scope, priority, status = [] } = {}) =>
     getJson("/catalog/gaps.json" + query({ scope, priority }) +
       status.map((name, i) => `${i || scope || priority ? "&" : "?"}status=${encodeURIComponent(name)}`).join("")),
-  // A frame set's first frame, for a link that points at the set.
-  framesetThumbUrl: (name, w) => `/catalog/frameset/${encodeURIComponent(name)}/thumb${query({ w })}`,
+  // Every known project's frame sets, for a link: the catalog is shared, so any project's set will do.
+  framesets: () => getJson("/catalog/framesets.json"),
+  // A frame set's first frame, for a link that points at the set; `project` is its project's folder.
+  framesetThumbUrl: (project, name, w) => "/catalog/frameset/thumb" + query({ project, name, w }),
   history: (kind, id) => getJson("/catalog/history.json" + query({ kind, id })),
   // The hand-off as a file: format md|csv, group character|area|none, include gaps|all.
   exportFile: (params) => getBlob("/catalog/export" + query(params)),

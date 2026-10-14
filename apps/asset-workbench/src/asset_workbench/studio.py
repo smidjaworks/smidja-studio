@@ -26,7 +26,6 @@ from .generate_stage import GenerateStage
 from .projectdir import adopt_legacy, state_file
 from .prompts_stage import PromptsStage
 from .review_stage import ReviewStage
-from .services.catalog_service import CatalogService
 from .waiting import WaitingRenders
 from .services.refine_runner import RefineLoops
 
@@ -35,6 +34,28 @@ IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
 class Stopped(Exception):
     """The person asked a running import to stop; nothing was added."""
+
+
+def project_sets(folder: str | Path, frames: str | Path | None = None) -> list[dict]:
+    """A project's frame sets, without opening it: the ones built here, and the folder of
+    frames it was opened on (``frames``) when that is a set of its own. The catalog lists
+    every project's sets this way, since it is shared by all of them."""
+    built = frameset.list_sets(Path(folder))
+    external = Path(frames) if frames else None
+    if external is not None and external.is_dir() and external.name not in {s["name"] for s in built}:
+        built.append(
+            {
+                "name": external.name,
+                "path": str(external),
+                "count": sum(
+                    1 for f in external.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES
+                ),
+                "created": None,
+                "updated": None,
+                "external": True,
+            }
+        )
+    return built
 
 
 class Studio:
@@ -62,8 +83,6 @@ class Studio:
         # The refine loops, run here rather than in the page so they outlive a reload and a
         # switch to another project; kept in refine.json.
         self.refine = RefineLoops(self.folder)
-        # The coverage tracker: its own SQLite file, made on the first write.
-        self.catalog = CatalogService(self.folder)
         self.active_set: str | None = None
         # What the describe pipeline said about a held render, by (render id, pipeline ref):
         # the likeness checks describe each picture with a ComfyUI run, so a render checked
@@ -74,10 +93,8 @@ class Studio:
         self._bench_lock = threading.RLock()
 
     def close(self) -> None:
-        """Let go of what is held open on disk (the catalog's file); it is reopened if used again.
-        A refine loop still running is asked to stop."""
+        """A refine loop still running is asked to stop."""
         self.refine.close()
-        self.catalog.close()
 
     # ---- the chosen pipeline -----------------------------------------------
 
@@ -97,22 +114,7 @@ class Studio:
     # ---- the build half ----------------------------------------------------
 
     def sets(self) -> list[dict]:
-        built = frameset.list_sets(self.folder)
-        external = self._external()
-        if external is not None and external.name not in {s["name"] for s in built}:
-            built.append(
-                {
-                    "name": external.name,
-                    "path": str(external),
-                    "count": sum(
-                        1 for f in external.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES
-                    ),
-                    "created": None,
-                    "updated": None,
-                    "external": True,
-                }
-            )
-        return built
+        return project_sets(self.folder, self.frames)
 
     def renders_not_in_set(self) -> list[str]:
         """Kept renders the open frame set was not built from, oldest first.

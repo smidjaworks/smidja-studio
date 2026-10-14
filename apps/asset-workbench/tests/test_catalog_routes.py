@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import urllib.parse
 import urllib.request
 
 from conftest import get_bytes, get_json, post_json
@@ -22,31 +23,43 @@ def enemy(wb, directions=2):
     return template["id"], character["id"], t
 
 
-def test_a_project_that_added_nothing_answers_the_seeded_lists_and_makes_no_file(workbench):
+def test_a_catalog_that_added_nothing_answers_the_seeded_lists_and_makes_no_file(workbench):
     data = get_json(workbench.base, "/catalog.json")
 
     assert data["exists"] is False and len(data["anim_types"]) == 7
     assert data["summary"]["gaps"] == 0
-    assert not (workbench.project / ".asset-workbench" / "catalog.sqlite3").exists()
+    assert not (workbench.home / "catalog.sqlite3").exists()
 
 
-def test_the_first_save_makes_the_file_in_the_projects_own_folder(workbench):
+def test_the_first_save_makes_one_file_in_the_workbench_home_and_none_in_the_project(workbench):
     status, area = post_json(workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"})
 
     assert status == 200 and len(area["id"]) == 8
-    assert (workbench.project / ".asset-workbench" / "catalog.sqlite3").is_file()
+    assert (workbench.home / "catalog.sqlite3").is_file()
+    assert not (workbench.project / ".asset-workbench" / "catalog.sqlite3").exists()
     assert get_json(workbench.base, "/catalog.json")["exists"] is True
 
 
-def test_with_no_project_open_every_catalog_route_says_so(bare_workbench):
-    for path in ("/catalog.json", "/catalog/coverage.json", "/catalog/gaps.json", "/catalog/dump", "/catalog/export"):
-        try:
-            get_json(bare_workbench.base, path)
-            raise AssertionError(path)
-        except urllib.error.HTTPError as error:
-            assert error.code == 409 and json.loads(error.read())["error"] == "no project open"
-    status, body = post_json(bare_workbench.base, "/catalog/areas/save", {"name": "x"})
-    assert (status, body) == (409, {"error": "no project open"})
+def test_with_no_project_open_the_catalog_is_read_and_written_all_the_same(bare_workbench):
+    for path in ("/catalog.json", "/catalog/coverage.json", "/catalog/gaps.json", "/catalog/dump", "/catalog/framesets.json"):
+        get_json(bare_workbench.base, path)
+    status, area = post_json(bare_workbench.base, "/catalog/areas/save", {"name": "Whispering Woods"})
+
+    assert status == 200
+    assert [a["name"] for a in get_json(bare_workbench.base, "/catalog.json")["areas"]] == ["Whispering Woods"]
+
+
+def test_what_one_project_adds_is_seen_from_another(bare_workbench, tmp_path):
+    ids = []
+    for name in ("forest", "meadow"):
+        (tmp_path / name).mkdir()
+        ids.append(post_json(bare_workbench.base, "/projects/add", {"path": str(tmp_path / name)})[1]["id"])
+    post_json(bare_workbench.base, "/projects/open", {"id": ids[0]})
+    post_json(bare_workbench.base, "/catalog/areas/save", {"name": "Whispering Woods"})
+
+    post_json(bare_workbench.base, "/projects/open", {"id": ids[1]})
+
+    assert [a["name"] for a in get_json(bare_workbench.base, "/catalog.json")["areas"]] == ["Whispering Woods"]
 
 
 def test_a_character_from_a_template_shows_in_the_matrix_with_its_slots_missing(workbench):
@@ -184,16 +197,39 @@ def test_assets_and_their_types_round_trip(workbench):
     assert get_json(workbench.base, "/catalog.json")["assets"] == []
 
 
-def test_a_link_to_a_frame_set_that_exists_is_ok_and_one_to_a_missing_set_is_not(workbench):
+def test_a_link_to_a_frame_set_in_its_project_is_ok_and_one_to_a_missing_set_is_not(workbench):
+    _frame_set(workbench)
+    template, character, t = enemy(workbench, directions=2)
+    project = str(workbench.project)
+    for direction, ref in (("left", "run"), ("right", "no-such-set")):
+        post_json(workbench.base, "/catalog/animations/save", {
+            "character_id": character, "anim_type_id": t["idle"], "directions": [direction],
+            "source": {"kind": "frameset", "ref": ref, "project": project},
+        })
+
+    links = {a["direction"]: a["source"] for a in get_json(workbench.base, "/catalog.json")["animations"]}
+
+    assert links["left"] == {"kind": "frameset", "ref": "run", "project": project, "ok": True}
+    assert links["right"]["ok"] is False
+
+
+def test_a_frame_set_link_in_a_folder_that_is_not_a_project_does_not_resolve(workbench, tmp_path):
     template, character, t = enemy(workbench, directions=1)
-    post_json(workbench.base, "/projects/open", {"id": post_json(workbench.base, "/projects/add", {"path": str(workbench.project)})[1]["id"]})
     post_json(workbench.base, "/catalog/animations/save", {
-        "character_id": character, "anim_type_id": t["idle"], "source": {"kind": "frameset", "ref": "no-such-set"},
+        "character_id": character, "anim_type_id": t["idle"],
+        "source": {"kind": "frameset", "ref": "run", "project": str(tmp_path / "elsewhere")},
     })
 
-    link = get_json(workbench.base, "/catalog.json")["animations"][0]["source"]
+    assert get_json(workbench.base, "/catalog.json")["animations"][0]["source"]["ok"] is False
 
-    assert link == {"kind": "frameset", "ref": "no-such-set", "ok": False}
+
+def test_the_frame_sets_of_every_known_project_are_listed_for_the_picker(workbench):
+    _frame_set(workbench)
+
+    projects = get_json(workbench.base, "/catalog/framesets.json")["projects"]
+
+    held = next(p for p in projects if p["path"] == str(workbench.project))
+    assert [s["name"] for s in held["sets"]] == ["run"]
 
 
 def test_the_history_of_a_slots_status_is_kept(workbench):
@@ -223,8 +259,7 @@ def test_a_dump_can_be_restored_but_only_over_content_when_told_to(workbench):
 
 
 def test_a_catalog_file_that_cannot_be_read_is_a_409_naming_it_and_is_left_alone(workbench):
-    folder = workbench.project / ".asset-workbench"
-    folder.mkdir()
+    folder = workbench.home
     (folder / "catalog.sqlite3").write_bytes(b"not a database, only prose " * 20)
 
     try:
@@ -234,6 +269,11 @@ def test_a_catalog_file_that_cannot_be_read_is_a_409_naming_it_and_is_left_alone
         body = json.loads(error.read())
         assert error.code == 409 and "catalog.sqlite3" in body["error"]
     assert (folder / "catalog.sqlite3").read_bytes().startswith(b"not a database")
+
+
+def thumb(wb, name, project=None):
+    query = urllib.parse.urlencode({"project": str(project or wb.project), "name": name})
+    return f"/catalog/frameset/thumb?{query}"
 
 
 def _frame_set(wb, name="run"):
@@ -247,7 +287,7 @@ def _frame_set(wb, name="run"):
 def test_a_frame_sets_first_frame_is_served_as_a_thumbnail_for_a_portrait(workbench):
     _frame_set(workbench)
 
-    body, kind = get_bytes(workbench.base, "/catalog/frameset/run/thumb?w=96")
+    body, kind = get_bytes(workbench.base, thumb(workbench, "run") + "&w=96")
 
     assert kind == "image/jpeg" and body[:2] == bytes([0xFF, 0xD8])
 
@@ -261,7 +301,7 @@ def test_a_frame_sets_portrait_is_its_first_frame_in_natural_order(workbench):
     Image.new("RGB", (64, 64), (0, 0, 255)).save(folder / "frame_10.png")
     (folder / "frameset.json").write_text(json.dumps({"frames": ["frame_2.png", "frame_10.png"]}), encoding="utf-8")
 
-    body, _ = get_bytes(workbench.base, "/catalog/frameset/run/thumb?w=96")
+    body, _ = get_bytes(workbench.base, thumb(workbench, "run") + "&w=96")
 
     import io
     red, _, blue = Image.open(io.BytesIO(body)).convert("RGB").getpixel((10, 10))
@@ -274,7 +314,7 @@ def test_the_thumbnail_of_a_frame_set_whose_folder_has_gone_is_a_404(workbench):
     shutil.rmtree(workbench.project / "frames" / "run")
 
     try:
-        get_bytes(workbench.base, "/catalog/frameset/run/thumb")
+        get_bytes(workbench.base, thumb(workbench, "run"))
     except urllib.error.HTTPError as error:
         assert error.code == 404
     else:
@@ -283,7 +323,22 @@ def test_the_thumbnail_of_a_frame_set_whose_folder_has_gone_is_a_404(workbench):
 
 def test_the_thumbnail_of_a_frame_set_that_is_not_there_is_a_404(workbench):
     try:
-        get_bytes(workbench.base, "/catalog/frameset/nope/thumb")
+        get_bytes(workbench.base, thumb(workbench, "nope"))
+    except urllib.error.HTTPError as error:
+        assert error.code == 404
+    else:
+        raise AssertionError("expected a 404")
+
+
+def test_the_thumbnail_route_reads_no_folder_that_is_not_a_known_project(workbench, tmp_path):
+    from PIL import Image
+    folder = tmp_path / "elsewhere" / "frames" / "run"
+    folder.mkdir(parents=True)
+    Image.new("RGB", (64, 64)).save(folder / "frame_1.png")
+    (folder / "frameset.json").write_text(json.dumps({"frames": ["frame_1.png"]}), encoding="utf-8")
+
+    try:
+        get_bytes(workbench.base, thumb(workbench, "run", tmp_path / "elsewhere"))
     except urllib.error.HTTPError as error:
         assert error.code == 404
     else:

@@ -1,0 +1,16 @@
+get:
+  tags:
+  - Catalog
+  summary: Every project's frame sets
+  description: >-
+    The frame sets of every project the workbench knows (the projects list, and a folder opened
+    on the command line), grouped by project, for choosing what a link points at. The catalog is
+    shared, so a link can point at a set in any of them.
+  operationId: getCatalogFramesets
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/FrameSetsAnswer

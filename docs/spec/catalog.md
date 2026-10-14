@@ -1,11 +1,11 @@
 # Catalog
 
-Status: built (asset-workbench 4.0). This is the spec the implementation follows;
+Status: built (asset-workbench 4.0); global since 5.0. This is the spec the implementation follows;
 [`asset-workbench/README.md`](../../apps/asset-workbench/README.md#the-catalog) says how it is used.
 
 asset-workbench makes assets (prompts, generate, gallery) and builds them
 (pick, edit, pack, animate). It could not say what is **missing**. The catalog is
-a per-project tracker that does:
+a tracker, one for the whole workbench and shared by every project, that does:
 
 - What characters do I have, and which animations does each have or lack?
 - What backgrounds exist for each level or area, and what is missing?
@@ -21,15 +21,16 @@ ids), frame sets (the source of an animation) and library entries of
 
 | Question           | Decision                                                                                   |
 |--------------------|--------------------------------------------------------------------------------------------|
-| Where in the app   | The other view of an open project. Projects, Library and Prompts stay the only places.     |
-| How it is reached  | A `Workflow \| Catalog` switch at the left of the project's steps row; in the catalog the tabs take the steps' place. |
-| Storage            | One SQLite file per project: `<project>/.asset-workbench/catalog.sqlite3`.                 |
+| Where in the app   | A place in the rail of its own, beside Projects, Library and Prompts. It needs no project open. |
+| How it is reached  | The rail's **catalog**; its tabs sit in a row where a project's steps would be.            |
+| Storage            | One SQLite file for the workbench: `~/.asset-workbench/catalog.sqlite3`.                   |
 | How it is built    | SQLModel entities, a repository over a session, Alembic migrations (as `novel-codex-service`). |
 | Link to real files | Manual. The user attaches a library entry or frame set. Status is set by hand.             |
 | Status automation  | None. Building a sheet does not move a status.                                             |
 
-The placement was chosen from eight drawn on a Claude Design canvas; the reasons for
-the other seven are in [`design/decisions.md`](../design/decisions.md).
+It was first a per-project view, chosen from eight placements drawn on a Claude Design
+canvas. It became global in 5.0, because a game is made across several projects; why it
+moved is in [`design/decisions.md`](../design/decisions.md).
 
 ## Concepts
 
@@ -127,16 +128,19 @@ ones under it and leaves its assets untyped.
 
 A link is a pointer, never a copy.
 
-| Kind       | Ref                              | Resolved by                              |
-|------------|----------------------------------|------------------------------------------|
-| `library`  | library entry id                 | `GalleryService` (a file still on disk)  |
-| `frameset` | frame set name in the open project | `Studio.sets()`                        |
+| Kind       | Ref                | Project                    | Resolved by                                   |
+|------------|--------------------|----------------------------|-----------------------------------------------|
+| `library`  | library entry id   | none (the library is global) | `GalleryService` (a file still on disk)     |
+| `frameset` | frame set name     | the project's folder       | `studio.project_sets` over `Registry.known()` |
+
+A frame-set link without a project is refused. A project that has left the projects list
+counts as gone, so its sets' links read `ok: false`.
 
 A link whose target is gone comes back with `ok: false` and the page shows it as missing.
 It is not removed on its own.
 
 A link is shown as a picture: a library entry's thumbnail, a frame set's first frame
-(`GET /catalog/frameset/{name}/thumb`). A character's portrait is a 240px tile with the entry's
+(`GET /catalog/frameset/thumb?project=&name=`, which reads only from known projects). A character's portrait is a 240px tile with the entry's
 star (read from the library; a frame set has none) and a full-size button that opens the shared
 viewer. The picker is a grid of large pictures, starred first, nothing linked until "use".
 
@@ -147,22 +151,22 @@ Tags (the rules of `marks.clean_tags`: 24 characters, 12 per item), notes, artis
 
 ## Storage
 
-File: `<project>/.asset-workbench/catalog.sqlite3`, through `projectdir.state_file`. It is
-the one state file that is not JSON, because the data is relational and edited a cell at a
-time. It follows `novel-codex-service`'s way of using a database, with the differences a
-per-project file needs:
+File: `catalog.sqlite3` in the workbench home (`~/.asset-workbench`, or beside the library a
+test points the server at). It is the one state file that is not JSON, because the data is
+relational and edited a cell at a time. It follows `novel-codex-service`'s way of using a
+database, with the differences a local file needs:
 
 | `novel-codex-service`                     | here                                                              |
 |-------------------------------------------|-------------------------------------------------------------------|
-| PostgreSQL, one `DATABASE_URL`            | SQLite, one engine per open project, kept by that project's `CatalogService` |
-| `get_engine()` cached globally            | `Studio.catalog` owns the engine; `close()` lets go of the file    |
+| PostgreSQL, one `DATABASE_URL`            | SQLite, one engine, kept by the one `CatalogService` on `app.state` |
+| `get_engine()` cached globally            | the service owns the engine; `close()` lets go of the file         |
 | `Depends(get_session)` per request        | `CatalogService.read` and `.write` open a session; `write` is one transaction |
 | `alembic upgrade head` from a script      | the same migrations, run in code when a file is first opened      |
 | `uuid.uuid7` ids                          | `uuid4().hex[:8]` (this app targets Python 3.11)                  |
 
 Rules:
 
-- The file is created on the **first write**. A project with no file reads the seeded lists
+- The file is created on the **first write**. With no file, a read answers the seeded lists
   from memory (`seed.empty_catalog()`) and makes nothing. The seeds have ids derived from
   their names, so the first migration writes exactly the rows an empty read showed.
 - `PRAGMA foreign_keys = ON` and WAL mode on every connection; cascades depend on them.
@@ -172,8 +176,10 @@ Rules:
   named (`catalog/db/base.py`).
 - The model and the migrations must describe the same schema; a test compares them with
   Alembic's `compare_metadata`.
-- Closing a project, and stopping the server, dispose the engine (Windows will not delete a
-  folder whose SQLite file is open).
+- Stopping the server disposes the engine (Windows will not delete a folder whose SQLite
+  file is open).
+- 5.0 changed the schema without a migration (link columns gained `*_project`): revision 0001
+  was rewritten in place and the per-project files of 4.x were deleted, not carried over.
 
 ### Layout
 
@@ -216,7 +222,8 @@ rules are tested without a file.
   animation type it requires or has rows for; `done / total` slots and the percentage.
 - **gaps(scope)**: every required slot, background and asset not approved, ordered must
   before nice, then by status (missing first), then by owner and animation order. `scope` is
-  `project`, `character:<id>`, `area:<id>` or `assets`.
+  `project` (the whole catalog; the name is kept from when it was a project's),
+  `character:<id>`, `area:<id>` or `assets`.
 
 ## Routes
 
@@ -230,7 +237,8 @@ with an `id` updates and keeps every field the body leaves out; without one it c
 | GET    | `/catalog/coverage.json`              | the matrix                                              |
 | GET    | `/catalog/gaps.json`                  | the ordered gap list; `scope`, `priority`, `status` (repeatable) |
 | GET    | `/catalog/history.json`               | one slot's, background's or asset's status changes      |
-| GET    | `/catalog/frameset/{name}/thumb`      | a frame set's first frame as a thumbnail, for a portrait |
+| GET    | `/catalog/framesets.json`             | every known project with its frame sets, for the link picker |
+| GET    | `/catalog/frameset/thumb`             | a frame set's first frame as a thumbnail; `project`, `name`, `w` |
 | GET    | `/catalog/export`                     | `format` md\|csv, `group` character\|area\|none, `include` gaps\|all, `scope` |
 | GET    | `/catalog/dump`                       | the whole catalog as JSON                               |
 | POST   | `/catalog/restore`                    | replace it from a dump; refused over content without `X-Overwrite: 1` |
@@ -264,11 +272,10 @@ same columns plus the owner.
 
 ## The page
 
-`app.js` keeps a per-project view, `workflow | catalog`. The switch (`ViewSwitch`, a `.fseg`) is the first thing in
-the project's steps row, with a hairline after it, and is in the same place in both views. In the catalog the
-row shows the catalog's tabs (`CatalogTabs`, with counts and a "to do" chip that opens Gaps) where the steps
-were, so there is never a second row of tabs. The activity bar and the waiting-renders note belong to the
-workflow and are not drawn in the catalog; anything that jumps to a step switches back to the workflow first.
+The catalog is a place in the rail (`panels/places.js`, `#/catalog/<tab>`). Its row (`nav.cat-nav`, the
+stepper's height) holds the catalog's tabs (`CatalogTabs`, with counts and a "to do" chip that opens Gaps). The
+activity bar and the waiting-renders note belong to a project's workflow and are not drawn there; anything that
+jumps to a step goes to projects first. A link from 4.x (`#/projects/<id>/catalog/<tab>`) opens the place.
 
 Every row in the matrix is 68px and every cell 48px with its direction squares always drawn; every form
 control is 36px with its label above; directions read in compass order (clockwise from up) everywhere.
@@ -278,7 +285,7 @@ control is 36px with its label above; directions read in compass order (clockwis
 | Module            | Holds                                                                |
 |-------------------|----------------------------------------------------------------------|
 | `state.js`        | `useCatalog`: the data and the tab, held in the app because the row shows the tabs; every change reads it all again |
-| `row.js`          | `ViewSwitch` and `CatalogTabs`, what the steps row holds in each view |
+| `row.js`          | `CatalogTabs`, what the catalog's row holds                          |
 | `catalog.js`      | the page under the row: the tab on show and the drawer being edited |
 | `coverage.js`     | the matrix, with role, must-only and hide-complete filters           |
 | `cell_drawer.js`  | one cell: pick directions, set status, priority, frames, source, notes |
@@ -288,7 +295,7 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `item_drawer.js`  | a background's or an asset's editor                                  |
 | `gaps.js`         | the gap list, and the export dialog with its preview                 |
 | `setup.js`        | animation types, templates, layer presets, backup and restore        |
-| `link_field.js`   | the linked-file field (a portrait tile or one line) and the picker    |
+| `link_field.js`   | the linked-file field (a portrait tile or one line) and the picker, frame sets grouped by project |
 | `portrait.js`     | the library read once and shared, so a star shows everywhere at once  |
 
 `shared/catalog_status.js` holds the statuses, `StatusTag` and `DirectionDots`. Controls are
@@ -301,17 +308,17 @@ the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`,
   the migration, foreign keys, a file that is not a database, a file from a newer app), what a
   character requires, cells and percentages, deletes and cascades, backgrounds, assets,
   gaps, the hand-off, links, dump and restore.
-- `tests/test_catalog_routes.py`: every route over HTTP, the one error shape, 409 with no
-  project, an unreadable file.
-- `tests/e2e/test_catalog_page.py`: the switch, adding a character and editing a cell, one
+- `tests/test_catalog_routes.py`: every route over HTTP, the one error shape, working with no
+  project open and the same data from two projects, frame-set links across projects, the
+  thumbnail route refusing an unknown folder, an unreadable file.
+- `tests/e2e/test_catalog_page.py`: the rail place (also with no project open), adding a character and editing a cell, one
   direction by itself, a removed requirement kept as extra, the gap list, the hand-off
   download, presets and the backgrounds grid, an asset with an animation, Setup, a missing
-  link, persistence across a reload.
+  link, persistence across a reload in the home file.
 - `apps/asset-workbench-api/tests/test_schema.py`: the schema has the routes, parameters and bodies
   the app has, and real answers fit it.
 
 ## Not built
 
 Moving a status automatically when something is built, a history of the files behind a slot
-(only the status is kept), sharing animation types and templates across projects, and import
-from a spreadsheet.
+(only the status is kept), and import from a spreadsheet.

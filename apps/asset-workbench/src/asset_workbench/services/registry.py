@@ -46,6 +46,23 @@ class Registry:
             entry["is_active"] = entry["id"] == self.active_id
         return entries
 
+    def known(self) -> list[dict]:
+        """Every project the workbench knows: the list, and a folder opened on the command
+        line that is not on it. Each as ``{id, label, path, frames}``; the catalog reads
+        frame sets from all of them."""
+        with self._lock:
+            found = [
+                {"id": e["id"], "label": e["label"], "path": e["path"], "frames": e.get("frames")}
+                for e in self.entries()
+            ]
+            listed = {Path(p["path"]).resolve() for p in found}
+            for id, studio in self._open.items():
+                if Path(studio.folder).resolve() not in listed:
+                    folder = str(studio.folder)
+                    frames = str(studio.frames) if studio.frames else None
+                    found.append({"id": id, "label": Path(folder).name or folder, "path": folder, "frames": frames})
+            return found
+
     def add(
         self,
         folder: Path,

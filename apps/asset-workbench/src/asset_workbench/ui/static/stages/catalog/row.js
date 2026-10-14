@@ -1,21 +1,10 @@
 "use strict";
 
-// What the project's steps row holds besides the steps: the switch between the two views of a project,
-// always first and always in the same place, and, in the catalog, the catalog's tabs where the steps
-// would be. There is never a second row of tabs.
+// The row over the catalog's page: its tabs, with counts, and a "to do" chip that opens the gap list.
+// It sits where a project's steps sit, so the catalog reads as a place of its own like the others.
 
 import { html } from "../../lib/html.js";
 import { TABS } from "./state.js";
-
-export function ViewSwitch({ view, onView }) {
-  return html`<div class="view-switch fseg" role="group" aria-label="view"
-    title="the steps that make and build the assets, or what the game needs and what is missing">
-    <button type="button" class=${view === "workflow" ? "on" : ""} aria-pressed=${view === "workflow"}
-      onClick=${() => onView("workflow")}>Workflow</button>
-    <button type="button" class=${view === "catalog" ? "on" : ""} aria-pressed=${view === "catalog"}
-      onClick=${() => onView("catalog")}>Catalog</button>
-  </div>`;
-}
 
 export function CatalogTabs({ catalog }) {
   const { data, tab, setTab } = catalog;

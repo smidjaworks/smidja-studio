@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 4.5.0
+  version: 5.0.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -88,7 +88,7 @@ tags:
   - name: Library
     description: Everything kept or built, across every project.
   - name: Catalog
-    description: What the game needs (characters and their animations, backgrounds by area, assets) and which of it exists, with the hand-off for an artist.
+    description: What the game needs (characters and their animations, backgrounds by area, assets) and which of it exists, with the hand-off for an artist. One catalog for the whole workbench, shared by every project; it needs none open.
   - name: Frame sets
     description: The build half's input, made from renders, a folder of images or a video.
   - name: Pick
@@ -2711,7 +2711,7 @@ paths:
       tags:
         - Catalog
       summary: The whole catalog
-      description: 'Every list the catalog holds, with each link told whether its target still exists. A project that has added nothing answers the seeded lists and `exists: false`, and no file is made until the first write.'
+      description: 'Every list the catalog holds, with each link told whether its target still exists. There is one catalog for the whole workbench, shared by every project, and it needs no project open. Until anything is added it answers the seeded lists and `exists: false`, and no file is made until the first write.'
       operationId: getCatalog
       responses:
         '200':
@@ -2721,7 +2721,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Catalog'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/coverage.json:
     get:
       tags:
@@ -2737,7 +2737,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Coverage-2'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/gaps.json:
     get:
       tags:
@@ -2780,7 +2780,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/history.json:
     get:
       tags:
@@ -2813,17 +2813,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/History'
         '409':
-          $ref: '#/components/responses/NoProject'
-  /catalog/frameset/{name}/thumb:
+          $ref: '#/components/responses/CatalogUnreadable'
+  /catalog/framesets.json:
+    get:
+      tags:
+        - Catalog
+      summary: Every project's frame sets
+      description: The frame sets of every project the workbench knows (the projects list, and a folder opened on the command line), grouped by project, for choosing what a link points at. The catalog is shared, so a link can point at a set in any of them.
+      operationId: getCatalogFramesets
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrameSetsAnswer'
+  /catalog/frameset/thumb:
     get:
       tags:
         - Catalog
       summary: A frame set's first frame, for a portrait
-      description: The first frame of one of the open project's frame sets as a thumbnail, shown when a character's portrait points at the set rather than at a single picture.
+      description: The first frame of a frame set as a thumbnail, shown when a link points at the set rather than at a single picture. The set is named with its project's folder, which must be a project the workbench knows; any other folder is a 404, so nothing else on disk is read.
       operationId: getCatalogFramesetThumb
       parameters:
+        - name: project
+          in: query
+          required: true
+          description: The folder of the project the set is in, as the link records it.
+          schema:
+            type: string
         - name: name
-          in: path
+          in: query
           required: true
           description: The frame set's name.
           schema:
@@ -2900,7 +2920,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/dump:
     get:
       tags:
@@ -2916,7 +2936,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Dump'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/restore:
     post:
       tags:
@@ -2942,7 +2962,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
-          $ref: '#/components/responses/ProjectConflict'
+          $ref: '#/components/responses/CatalogConflict'
   /catalog/anim-types/save:
     post:
       tags:
@@ -2968,7 +2988,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/anim-types/remove:
     post:
       tags:
@@ -2992,7 +3012,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/templates/save:
     post:
       tags:
@@ -3018,7 +3038,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/templates/remove:
     post:
       tags:
@@ -3042,7 +3062,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/characters/save:
     post:
       tags:
@@ -3068,7 +3088,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/characters/remove:
     post:
       tags:
@@ -3092,7 +3112,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/areas/save:
     post:
       tags:
@@ -3118,7 +3138,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/areas/remove:
     post:
       tags:
@@ -3142,7 +3162,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/layer-presets/save:
     post:
       tags:
@@ -3168,7 +3188,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/layer-presets/remove:
     post:
       tags:
@@ -3192,7 +3212,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/backgrounds/save:
     post:
       tags:
@@ -3218,7 +3238,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/backgrounds/remove:
     post:
       tags:
@@ -3242,7 +3262,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/asset-types/save:
     post:
       tags:
@@ -3268,7 +3288,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/asset-types/remove:
     post:
       tags:
@@ -3292,7 +3312,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/assets/save:
     post:
       tags:
@@ -3318,7 +3338,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/assets/remove:
     post:
       tags:
@@ -3342,7 +3362,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/anim-types/reorder:
     post:
       tags:
@@ -3366,7 +3386,7 @@ paths:
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/apply-template:
     post:
       tags:
@@ -3392,7 +3412,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/requirements/set:
     post:
       tags:
@@ -3418,7 +3438,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/animations/save:
     post:
       tags:
@@ -3444,7 +3464,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/animations/remove:
     post:
       tags:
@@ -3468,7 +3488,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/layer-presets/apply:
     post:
       tags:
@@ -3492,7 +3512,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/NoProject'
+          $ref: '#/components/responses/CatalogUnreadable'
 components:
   schemas:
     FrameSetSummary:
@@ -7902,7 +7922,7 @@ components:
     Link:
       type: object
       description: |
-        A pointer at a file the workbench holds, never a copy. `ok` says whether the target still exists when the catalog is read (a library entry whose file is on disk, a frame set of the open project); a pointer whose target has gone stays and reads `ok: false`.
+        A pointer at a file the workbench holds, never a copy. `ok` says whether the target still exists when the catalog is read (a library entry whose file is on disk, a frame set in a project the workbench knows); a pointer whose target has gone stays and reads `ok: false`.
       properties:
         kind:
           type: string
@@ -7912,11 +7932,17 @@ components:
         ref:
           type: string
           description: A library entry's id, or a frame set's name.
+        project:
+          type:
+            - string
+            - 'null'
+          description: The folder of the project a frame set is in; null for a library entry.
         ok:
           type: boolean
       required:
         - kind
         - ref
+        - project
     Character:
       type: object
       properties:
@@ -8520,6 +8546,57 @@ components:
             $ref: '#/components/schemas/HistoryEntry'
       required:
         - history
+    FrameSetsAnswer:
+      type: object
+      description: Every known project with its frame sets, newest set first.
+      properties:
+        projects:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              path:
+                type: string
+                description: The project's folder; what a frame-set link records as `project`.
+              sets:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    path:
+                      type: string
+                    count:
+                      type: integer
+                    created:
+                      type:
+                        - string
+                        - 'null'
+                    updated:
+                      type:
+                        - string
+                        - 'null'
+                    external:
+                      type: boolean
+                      description: The folder of frames the project was opened on, not a set built in it.
+                  required:
+                    - name
+                    - path
+                    - count
+                    - created
+                    - updated
+            required:
+              - id
+              - label
+              - path
+              - sets
+      required:
+        - projects
     Dump:
       type: object
       description: The whole catalog as JSON, table by table; what `POST /catalog/restore` takes back.
@@ -8617,7 +8694,8 @@ components:
         - id
     LinkInput:
       type: object
-      description: A pointer to save; `ok` is worked out on every read and is not sent.
+      description: |
+        A pointer to save; `ok` is worked out on every read and is not sent. A frame set names the project it is in (refused with 400 without one); a library entry's `project` is ignored.
       properties:
         kind:
           type: string
@@ -8626,6 +8704,10 @@ components:
             - frameset
         ref:
           type: string
+        project:
+          type:
+            - string
+            - 'null'
       required:
         - kind
         - ref
@@ -9069,6 +9151,20 @@ components:
     Upstream:
       description: |
         ComfyUI or the prompt writer's LLM failed: unreachable, refused the key, or rejected the workflow. The message says which.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    CatalogUnreadable:
+      description: |
+        The catalog's file (`catalog.sqlite3` in the workbench home) cannot be read: it is not a database, or a newer app wrote it. The message names the file, which is left as it is.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    CatalogConflict:
+      description: |
+        The catalog already has content and `X-Overwrite: 1` was not sent, or its file cannot be read.
       content:
         application/json:
           schema:

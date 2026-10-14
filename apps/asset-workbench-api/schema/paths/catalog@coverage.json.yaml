@@ -14,4 +14,4 @@ get:
           schema:
             $ref: ../components/schemas/catalog.yaml#/Coverage
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

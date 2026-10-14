@@ -57,6 +57,10 @@ class Asset(SQLModel, table=True):
     source_ref: str | None = Field(
         default=None, sa_column=Column(VARCHAR(1024), nullable=True)
     )
+    # The project a frame-set link's set lives in (its folder's path); null for a library link.
+    source_project: str | None = Field(
+        default=None, sa_column=Column(VARCHAR(1024), nullable=True)
+    )
     artist: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     license: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     notes: str = Field(default="", sa_column=Column(VARCHAR(2048), nullable=False))

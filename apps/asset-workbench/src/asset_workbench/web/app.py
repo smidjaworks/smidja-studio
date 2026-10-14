@@ -18,6 +18,7 @@ from ..services.describe_service import DescribeService
 from ..services.gallery_service import GalleryService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
+from ..services.catalog_service import CatalogService
 from ..services.prompt_library import PromptLibrary
 from ..services.registry import Registry
 from ..services.saves import SaveFlow
@@ -82,12 +83,14 @@ def create_app(
     comfy_service: ComfyService,
     key_store: KeyStore,
     prompt_library: PromptLibrary,
+    catalog_service: CatalogService,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         yield
         # Windows will not delete a folder whose SQLite file is still open.
         registry.close_all()
+        catalog_service.close()
 
     app = FastAPI(title="asset-workbench", redirect_slashes=False, lifespan=lifespan)
     install_middleware(app)
@@ -102,6 +105,7 @@ def create_app(
     app.state.comfy = comfy_service
     app.state.key_store = key_store
     app.state.prompt_library = prompt_library
+    app.state.catalog = catalog_service
     # The extraction questions sit beside the prompt library they feed.
     app.state.describe = DescribeService(prompt_library.path.with_name("describe_presets.json"))
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service)

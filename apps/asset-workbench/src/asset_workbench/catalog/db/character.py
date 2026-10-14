@@ -43,6 +43,10 @@ class Character(SQLModel, table=True):
     portrait_ref: str | None = Field(
         default=None, sa_column=Column(VARCHAR(1024), nullable=True)
     )
+    # The project a frame-set link's set lives in (its folder's path); null for a library link.
+    portrait_project: str | None = Field(
+        default=None, sa_column=Column(VARCHAR(1024), nullable=True)
+    )
     artist: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     license: str = Field(default="", sa_column=Column(VARCHAR(128), nullable=False))
     notes: str = Field(default="", sa_column=Column(VARCHAR(2048), nullable=False))
@@ -130,6 +134,10 @@ class Animation(SQLModel, table=True):
         default=None, sa_column=Column(VARCHAR(16), nullable=True)
     )
     source_ref: str | None = Field(
+        default=None, sa_column=Column(VARCHAR(1024), nullable=True)
+    )
+    # The project a frame-set link's set lives in (its folder's path); null for a library link.
+    source_project: str | None = Field(
         default=None, sa_column=Column(VARCHAR(1024), nullable=True)
     )
     frames: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))

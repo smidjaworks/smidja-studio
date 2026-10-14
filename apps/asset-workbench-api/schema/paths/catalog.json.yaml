@@ -3,8 +3,9 @@ get:
   - Catalog
   summary: The whole catalog
   description: >-
-    Every list the catalog holds, with each link told whether its target still exists. A
-    project that has added nothing answers the seeded lists and `exists: false`, and no file
+    Every list the catalog holds, with each link told whether its target still exists. There
+    is one catalog for the whole workbench, shared by every project, and it needs no project
+    open. Until anything is added it answers the seeded lists and `exists: false`, and no file
     is made until the first write.
   operationId: getCatalog
   responses:
@@ -15,4 +16,4 @@ get:
           schema:
             $ref: ../components/schemas/catalog.yaml#/Catalog
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

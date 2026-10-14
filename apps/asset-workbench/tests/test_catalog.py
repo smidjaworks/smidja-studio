@@ -1,7 +1,7 @@
 """The catalog's file, its migrations, and the arithmetic over what it holds.
 
-Each test makes its own project folder; the catalog file is created by the first write,
-so what a test sees is what the service did.
+Each test has its own catalog file in a temporary home, created by the first write, so
+what a test sees is what the service did.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from asset_workbench.services.catalog_service import CatalogService
 
 @pytest.fixture
 def catalog(tmp_path):
-    service = CatalogService(tmp_path)
+    service = CatalogService(tmp_path / "catalog.sqlite3")
     yield service
     service.close()
 
@@ -48,7 +48,7 @@ def slot(catalog, character_id, type_id, direction="", **fields):
 # ---- the file ------------------------------------------------------------------------
 
 
-def test_a_project_with_no_catalog_reads_the_seeded_lists_and_makes_no_file(catalog):
+def test_a_catalog_with_no_file_reads_the_seeded_lists_and_makes_none(catalog):
     data = catalog.snapshot()
 
     assert [a["name"] for a in data["anim_types"]] == ["idle", "walk", "run", "jump", "attack", "hurt", "death"]
@@ -101,8 +101,8 @@ def test_foreign_keys_are_enforced_on_every_connection(tmp_path):
 
 
 def test_a_file_that_is_not_a_database_is_refused_and_left_as_it_is(tmp_path):
-    service = CatalogService(tmp_path)
-    service.path.parent.mkdir(parents=True)
+    service = CatalogService(tmp_path / "catalog.sqlite3")
+    service.path.parent.mkdir(parents=True, exist_ok=True)
     service.path.write_bytes(b"this is not a database at all, just some prose in a file " * 8)
 
     with pytest.raises(CatalogUnreadable):
@@ -112,12 +112,12 @@ def test_a_file_that_is_not_a_database_is_refused_and_left_as_it_is(tmp_path):
 
 
 def test_a_file_from_a_newer_app_is_refused_and_left_alone(tmp_path):
-    service = CatalogService(tmp_path)
+    service = CatalogService(tmp_path / "catalog.sqlite3")
     service.write(lambda r: r.save_area({"name": "Whispering Woods"}))
     service.close()
     with sqlite3.connect(service.path) as raw:
         raw.execute("update alembic_version set version_num = '9999'")
-    service = CatalogService(tmp_path)
+    service = CatalogService(tmp_path / "catalog.sqlite3")
 
     with pytest.raises(CatalogUnreadable):
         service.snapshot()
@@ -519,14 +519,24 @@ def test_an_unknown_export_option_is_refused(catalog):
 
 def test_a_link_is_stored_as_a_pointer_and_told_whether_it_still_resolves(catalog):
     template, character, types = make_enemy(catalog, directions=1)
-    slot(catalog, character, types["idle"], "", source={"kind": "frameset", "ref": "walk-cycle"})
+    slot(catalog, character, types["idle"], "", source={"kind": "frameset", "ref": "walk-cycle", "project": "C:/forest"})
 
-    seen = catalog.snapshot(lambda kind, ref: ref == "walk-cycle")["animations"][0]["source"]
-    gone = catalog.snapshot(lambda kind, ref: False)["animations"][0]["source"]
+    seen = catalog.snapshot(lambda link: link["ref"] == "walk-cycle")["animations"][0]["source"]
+    gone = catalog.snapshot(lambda link: False)["animations"][0]["source"]
 
-    assert seen == {"kind": "frameset", "ref": "walk-cycle", "ok": True}
+    assert seen == {"kind": "frameset", "ref": "walk-cycle", "project": "C:/forest", "ok": True}
     assert gone["ok"] is False
-    assert catalog.snapshot()["animations"][0]["source"] == {"kind": "frameset", "ref": "walk-cycle"}
+    assert catalog.snapshot()["animations"][0]["source"] == {"kind": "frameset", "ref": "walk-cycle", "project": "C:/forest"}
+
+
+def test_a_frame_set_link_must_name_its_project_and_a_library_link_keeps_none(catalog):
+    template, character, types = make_enemy(catalog, directions=1)
+
+    with pytest.raises(ValueError, match="names the project"):
+        slot(catalog, character, types["idle"], "", source={"kind": "frameset", "ref": "walk-cycle"})
+    slot(catalog, character, types["idle"], "", source={"kind": "library", "ref": "abc", "project": "C:/forest"})
+
+    assert catalog.snapshot()["animations"][0]["source"] == {"kind": "library", "ref": "abc", "project": None}
 
 
 def test_a_link_of_an_unknown_kind_is_refused(catalog):
@@ -545,7 +555,7 @@ def test_a_dump_restores_to_the_same_catalog(catalog, tmp_path):
     area = catalog.write(lambda r: r.save_area({"name": "Whispering Woods"}))
     catalog.write(lambda r: r.apply_layer_preset(area["id"], catalog.snapshot()["layer_presets"][0]["id"]))
     catalog.write(lambda r: r.save_asset({"name": "Lantern", "tags": ["loot"]}))
-    other = CatalogService(tmp_path / "other")
+    other = CatalogService(tmp_path / "other" / "catalog.sqlite3")
 
     other.restore(catalog.dump())
 

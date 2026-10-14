@@ -231,6 +231,14 @@ export function IconBookmark({ size = 18 }) {
 }
 
 // Lucide "library".
+// A list with ticks: the catalog, what exists and what is still missing.
+export function IconChecklist({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m3 6 1.5 1.5L7 5" /><path d="m3 12 1.5 1.5L7 11" /><path d="M3 18h4" />
+    <path d="M10 6h11" /><path d="M10 12h11" /><path d="M10 18h11" />
+  <//>`;
+}
+
 export function IconLibrary({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <path d="m16 6 4 14" /><path d="M12 6v14" /><path d="M8 8v12" /><path d="M4 4v16" />

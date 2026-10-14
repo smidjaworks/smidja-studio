@@ -1,16 +1,18 @@
 "use strict";
 
-// The rail of places down the window's left edge: projects (with its tabs and steps),
-// the library of saved images, and the prompts saved from any project. Only projects
-// has tabs, so the places stay apart from them.
+// The rail of places down the window's left edge, under the project tabs: projects (with
+// its steps), the library of saved images, the prompts saved from any project, and the
+// catalog of what the game needs. The tabs stay up in every place; choosing one goes back
+// to projects.
 
 import { html } from "../lib/html.js";
-import { IconBookmark, IconFolder, IconLibrary } from "../ui/icons.js";
+import { IconBookmark, IconChecklist, IconFolder, IconLibrary } from "../ui/icons.js";
 
 const PLACES = [
   { id: "projects", label: "projects", Icon: IconFolder, title: "your projects, with their steps" },
   { id: "library", label: "library", Icon: IconLibrary, title: "every image, sheet and animation saved from any project" },
   { id: "prompts", label: "prompts", Icon: IconBookmark, title: "prompts and styles saved from any project" },
+  { id: "catalog", label: "catalog", Icon: IconChecklist, title: "what the game needs and which of it exists, across every project" },
 ];
 
 export function PlacesRail({ place, onPlace }) {

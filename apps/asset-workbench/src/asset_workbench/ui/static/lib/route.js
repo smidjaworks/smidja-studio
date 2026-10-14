@@ -1,8 +1,11 @@
 // The address bar's half of "where you are". A hash, so every relative asset URL and the server's
 // 404s stay as they are:
 //
-//   #/projects[/<id>]/workflow[/<step>]      #/projects[/<id>]/catalog[/<tab>]
+//   #/projects[/<id>]/workflow[/<step>]      #/catalog[/<tab>]
 //   #/library                                #/prompts
+//
+// The catalog was once a view of a project (#/projects[/<id>]/catalog[/<tab>]); such a link still
+// opens it, now as the place it is.
 //
 // then `?key=value` for what a page keeps on top of that (the open image, the library's filters).
 // The path is the App's; the query belongs to whichever page wrote it, and a new path drops it.
@@ -21,11 +24,11 @@ export function hashPath(hash) {
   return split(hash).path;
 }
 
-export function formatRoute({ place, projectId = null, view, stage, tab = null }) {
+export function formatRoute({ place, projectId = null, stage, tab = null }) {
   if (place === "library") return "#/library";
   if (place === "prompts") return "#/prompts";
+  if (place === "catalog") return tab ? `#/catalog/${tab}` : "#/catalog";
   const base = projectId ? `#/projects/${encodeURIComponent(projectId)}` : "#/projects";
-  if (view === "catalog") return tab ? `${base}/catalog/${tab}` : `${base}/catalog`;
   return stage ? `${base}/workflow/${stage}` : `${base}/workflow`;
 }
 
@@ -35,9 +38,11 @@ export function parseRoute(hash, stepNames, tabNames = []) {
   const { path, query } = split(hash);
   const parts = path.replace(/^\/?/, "").split("/").filter(Boolean);
   const params = Object.fromEntries(query);
-  const route = (fields) => ({ place: "projects", projectId: null, view: "workflow", stage: null, tab: null, params, ...fields });
+  const route = (fields) => ({ place: "projects", projectId: null, stage: null, tab: null, params, ...fields });
+  const catalog = (tab) => (tab && !tabNames.includes(tab) ? null : route({ place: "catalog", tab: tab || null }));
   if (parts[0] === "library" && parts.length === 1) return route({ place: "library" });
   if (parts[0] === "prompts" && parts.length === 1) return route({ place: "prompts" });
+  if (parts[0] === "catalog" && parts.length <= 2) return catalog(parts[1]);
   if (parts[0] !== "projects") return null;
   // A project id sits before the view; the old shapes without one name the active project.
   let rest = parts.slice(1);
@@ -46,10 +51,7 @@ export function parseRoute(hash, stepNames, tabNames = []) {
     try { projectId = decodeURIComponent(rest[0]); } catch (error) { return null; }
     rest = rest.slice(1);
   }
-  if (rest[0] === "catalog" && rest.length <= 2) {
-    if (rest.length === 2 && !tabNames.includes(rest[1])) return null;
-    return route({ projectId, view: "catalog", tab: rest[1] || null });
-  }
+  if (rest[0] === "catalog" && rest.length <= 2) return catalog(rest[1]);
   if (rest[0] === "workflow" && rest.length <= 2) {
     if (rest.length === 1) return route({ projectId });
     return stepNames.includes(rest[1]) ? route({ projectId, stage: rest[1] }) : null;

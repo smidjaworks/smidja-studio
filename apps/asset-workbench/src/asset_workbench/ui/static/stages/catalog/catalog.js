@@ -1,7 +1,7 @@
 "use strict";
 
 // The catalog's page: whichever tab is on show, and the drawer being edited. The data and the tab are
-// held by `useCatalog` (state.js) in the app, because the project's steps row shows the tabs and their
+// held by `useCatalog` (state.js) in the app, because the row above the page shows the tabs and their
 // counts; this is only the body under that row.
 
 import { useState } from "../../vendor/hooks.module.js";
@@ -17,11 +17,11 @@ import { SetupTab } from "./setup.js";
 
 export function CatalogView({ catalog }) {
   const [drawer, setDrawer] = useState(null);
-  const { data, matrix, tab, setTab, act, reload, project } = catalog;
+  const { data, matrix, tab, setTab, act, reload } = catalog;
   if (data === null || matrix === null) return html`<div class="empty">reading the catalog…</div>`;
 
   const go = (name) => { setTab(name); setDrawer(null); };
-  const ctx = { data, matrix, act, open: setDrawer, reload, project };
+  const ctx = { data, matrix, act, open: setDrawer, reload };
   const close = () => setDrawer(null);
 
   return html`<div class="cat-view">

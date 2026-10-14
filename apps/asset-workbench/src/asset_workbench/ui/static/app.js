@@ -30,7 +30,7 @@ import { PlacesRail } from "./panels/places.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
 import { BuildStage } from "./stages/build/build.js";
 import { CatalogView } from "./stages/catalog/catalog.js";
-import { CatalogTabs, ViewSwitch } from "./stages/catalog/row.js";
+import { CatalogTabs } from "./stages/catalog/row.js";
 import { TABS, useCatalog } from "./stages/catalog/state.js";
 
 // The chain has two halves, joined at one seam: make (prompts to renders) and
@@ -123,7 +123,7 @@ function folderName(path) {
 // The chain as numbered steps joined by hairlines: the current one filled, a
 // step that has left evidence ticked, the rest numbers. `disabled` names steps
 // that cannot be visited yet (a draft can only be on "open").
-function Stepper({ active, done, disabled, onStep, why, notes = {}, attention = new Set(), lead = null }) {
+function Stepper({ active, done, disabled, onStep, why, notes = {}, attention = new Set() }) {
   const group = (steps, first) =>
     steps.map(
       (s, i) => html`<div class="step-slot" key=${s.id}>
@@ -143,7 +143,6 @@ function Stepper({ active, done, disabled, onStep, why, notes = {}, attention = 
       </div>`
     );
   return html`<nav class="stepper" aria-label="stages">
-    ${lead && html`${lead}<span class="step-lead-sep" role="separator"></span>`}
     <span class="step-group make"><i></i>make</span>
     ${group(MAKE_STEPS, 0)}
     <span class="step-seam" role="separator"></span>
@@ -160,11 +159,12 @@ function App() {
   const [hasFolder, setHasFolder] = useState(null);
   const [settings, setSettings] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
-  // The rail's places. Only projects has tabs and steps; the library and the prompts
-  // open with a project or without one.
+  // The rail's places. Only projects has steps; the library, the prompts and the catalog
+  // are shared by every project and open with one or without.
   const [place, setPlace] = useState(INITIAL_ROUTE?.place ?? "projects");
   const libraryOpen = place === "library";
   const promptsOpen = place === "prompts";
+  const catalogOpen = place === "catalog";
   const inProjects = place === "projects";
   const setLibraryOpen = (on) => setPlace(on ? "library" : "projects");
   // Closed until asked for: `activityOpen` shows it over the stage, `pinned` docks it beside.
@@ -175,8 +175,6 @@ function App() {
   const [draftIntent, setDraftIntent] = useState("idea");
   const [events, setEvents] = useState([]);
   const [stageById, setStageById] = useState({});
-  // Each project's other view: the make and build steps ("workflow"), or what the game needs and what is missing ("catalog").
-  const [viewById, setViewById] = useState({});
   const [pipelineById, setPipelineById] = useState({});
   // Bumped after a save, so state (the step ticks) and the tabs re-fetch.
   const [version, setVersion] = useState(0);
@@ -249,14 +247,13 @@ function App() {
   const buildOnly = buildSets > 0 && !((studio?.stages?.prompts?.count || 0) > 0);
   // Null until the project's pipeline is known and the resume effect below has picked its step.
   const stage = stageById[activeId] ?? null;
-  const view = viewById[activeId] === "catalog" ? "catalog" : "workflow";
-  const setView = (name) => setViewById((m) => ({ ...m, [activeId]: name }));
-  // The catalog's data and tab, held here because the steps row shows its tabs.
-  const catalog = useCatalog(activeId, inProjects && view === "catalog" && !!studio && !!activeId);
+  // The catalog's data and tab, held here because the row above the page shows its tabs.
+  const catalog = useCatalog(catalogOpen);
+  useEffect(() => { if (INITIAL_ROUTE?.tab) catalog.setTab(INITIAL_ROUTE.tab); }, []);
   const setStage = (id, name) => setStageById((m) => ({ ...m, [id]: name }));
   // The status strip's "view" takes you back to the stage that owns the job.
   // A refine loop's job belongs to the prompts step, where its row shows it.
-  useViewer((name) => { setView("workflow"); setStage(activeId, name === "refine" ? "prompts" : name); });
+  useViewer((name) => { setPlace("projects"); setStage(activeId, name === "refine" ? "prompts" : name); });
   const loops = useRefineLoops();
   loops.setOpener(() => { setLibraryOpen(false); setStage(activeId, "prompts"); });
   useEffect(() => loops.reset(!!activeId), [activeId]);
@@ -303,21 +300,11 @@ function App() {
     setStage(activeId, fromHash || ASKED_STAGE || resumeStage({ studio, pipeline: activePipeline, buildOnly }));
   }, [resumeReady, activeId, projectSettled]);
 
-  // The address follows the page: a hash per place, project, view and step (or catalog tab), so a
+  // The address follows the page: a hash per place, project and step (or catalog tab), so a
   // reload, Back or a pasted link returns to it. Held back while a project named in the address is
   // being opened or a step is still being resolved, so the hash asked for is not overwritten.
   const routeWritten = useRef(false);
-  const viewSeeded = useRef(false);
   const wantedProject = useRef(INITIAL_ROUTE?.projectId ?? null);
-  const seedRoute = (id) => {
-    if (INITIAL_ROUTE?.view === "catalog") setViewById((m) => (m[id] == null ? { ...m, [id]: "catalog" } : m));
-    if (INITIAL_ROUTE?.tab) catalog.setTab(INITIAL_ROUTE.tab);
-  };
-  useEffect(() => {
-    if (viewSeeded.current || !activeId || INITIAL_ROUTE?.projectId) return;
-    viewSeeded.current = true;
-    seedRoute(activeId);
-  }, [activeId]);
   // A project named in the address is opened once the list is known; one that is not there is ignored.
   useEffect(() => {
     if (projectSettled || !entriesLoaded) return;
@@ -325,12 +312,9 @@ function App() {
     wantedProject.current = null;
     const settle = () => setProjectSettled(true);
     if (!id || id === listedActive || !entries.some((e) => e.id === id)) {
-      // A project that is gone is ignored whole: its view and tab are not the active project's.
-      if (id && id === listedActive) seedRoute(id);
       settle();
       return;
     }
-    seedRoute(id);
     api.projects.open(id)
       .then((data) => landOn(data, id, null))
       .then(refreshProjects)
@@ -338,14 +322,14 @@ function App() {
       .then(settle);
   }, [entriesLoaded, projectSettled]);
   useEffect(() => {
-    if (!projectSettled || (inProjects && view === "workflow" && !stage)) return;
+    if (!projectSettled || (inProjects && !stage)) return;
     const hash = formatRoute({
-      place, projectId: inProjects ? listedActive : null, view, stage, tab: view === "catalog" ? catalog.tab : null,
+      place, projectId: inProjects ? listedActive : null, stage, tab: catalogOpen ? catalog.tab : null,
     });
     if (hashPath(location.hash) === hash.slice(1)) { routeWritten.current = true; return; }
     history[routeWritten.current ? "pushState" : "replaceState"](null, "", hash);
     routeWritten.current = true;
-  }, [place, view, stage, inProjects, listedActive, catalog.tab, projectSettled]);
+  }, [place, stage, inProjects, listedActive, catalog.tab, projectSettled]);
   useEffect(() => {
     const onHash = () => {
       const route = parseRoute(location.hash, STEP_NAMES, TAB_NAMES);
@@ -353,15 +337,14 @@ function App() {
       const target = route.projectId && route.projectId !== activeId && entries.some((e) => e.id === route.projectId)
         ? route.projectId : activeId;
       // A change of the query alone (the lightbox, Back from it) is the page's own business.
-      const same = route.place === place && (route.place !== "projects" || (
-        target === activeId && route.view === view && (!route.stage || route.stage === stage) &&
-        (!route.tab || route.tab === catalog.tab)));
+      const same = route.place === place &&
+        (route.place !== "catalog" || !route.tab || route.tab === catalog.tab) &&
+        (route.place !== "projects" || (target === activeId && (!route.stage || route.stage === stage)));
       if (same) return;
       setPlace(route.place);
+      if (route.place === "catalog" && route.tab) catalog.setTab(route.tab);
       if (route.place !== "projects" || !target) return;
       setDraftActive(false);
-      setViewById((m) => ({ ...m, [target]: route.view }));
-      if (route.tab) catalog.setTab(route.tab);
       // Setting the step here would be overwritten by openEntry's stale copy of it, so it goes along.
       if (target !== activeId) openEntry(target, route.stage);
       else if (route.stage) setStage(target, route.stage);
@@ -509,7 +492,8 @@ function App() {
   // The build steps are never locked: with no frame set they open a start page
   // (import a folder or a video, or build from renders), so the build half works alone.
 
-  // The steps span the full width above the stage and the rail, so one rule runs under both.
+  // The project tabs span the window under the title bar, in every place (as an editor's file
+  // tabs do); the rail and the page sit below them. No tab is lit outside projects.
   return html`
     <div class="shell">
       <header class="title-bar">
@@ -518,7 +502,7 @@ function App() {
         ${showProject && studio &&
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
         <span class="grow"></span>
-        ${showProject && inProjects && view === "workflow" &&
+        ${showProject && inProjects &&
         html`<button class=${"activity-btn" + (shown ? " on" : "")} aria-pressed=${shown}
           title=${pinned ? "unpin the activity bar" : "recent activity"}
           aria-label=${"activity" + (unseen ? `, ${unseen} new` : "") + (liveJob ? ", a job is running" : "")}
@@ -540,10 +524,7 @@ function App() {
         onSaved=${(saved) => { setSettings(saved); setShowSettings(false); }}
         onClose=${() => setShowSettings(false)} />`}
 
-      <div class="shell-body">
-      <${PlacesRail} place=${place} onPlace=${setPlace} />
-      <div class="shell-col">
-      ${inProjects && html`<div class="tabs-bar">
+      <div class="tabs-bar">
         <div class="tabs">
           ${tabs.map(
             (t) => html`<span class=${"tab" + (t.id === activeTab ? " on" : "")}
@@ -561,20 +542,20 @@ function App() {
           </button>
         </div>
       </div>
-      `}
+
+      <div class="shell-body">
+      <${PlacesRail} place=${place} onPlace=${setPlace} />
+      <div class="shell-col">
 
       ${inProjects && showDraft &&
       html`<${Stepper} active="open" done=${new Set()}
         disabled=${new Set(STEP_NAMES.filter((n) => n !== "open"))} onStep=${() => {}} />`}
-      ${inProjects && !showDraft && showProject && (view === "workflow"
-        ? html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
-            lead=${html`<${ViewSwitch} view=${view} onView=${setView} />`} onStep=${(name) => setStage(activeId, name)} />`
-        : html`<nav class="stepper cat-nav" aria-label="catalog">
-            <${ViewSwitch} view=${view} onView=${setView} /><span class="step-lead-sep" role="separator"></span>
-            <${CatalogTabs} catalog=${catalog} />
-          </nav>`)}
+      ${inProjects && !showDraft && showProject &&
+      html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
+        onStep=${(name) => setStage(activeId, name)} />`}
+      ${catalogOpen && html`<nav class="cat-nav" aria-label="catalog"><${CatalogTabs} catalog=${catalog} /></nav>`}
 
-      ${inProjects && !showDraft && showProject && view === "workflow" && waiting.left.length > 0 &&
+      ${inProjects && !showDraft && showProject && waiting.left.length > 0 &&
       html`<div class="waiting-note" role="status">
         <span><b>${waiting.left.length} ${waiting.left.length === 1 ? "render was" : "renders were"}</b> waiting
           when this page closed.</span>
@@ -590,13 +571,13 @@ function App() {
           ? html`<${LibraryView} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`
           : promptsOpen
           ? html`<${PromptsPlace} />`
+          : catalogOpen
+          ? html`<div class="project"><${CatalogView} catalog=${catalog} /></div>`
           : showDraft
           ? html`<div class="project">
               <${OpenStage} intent=${draftIntent} onOpened=${(data, id) => landOn(data, id, null)}
                 onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />
             </div>`
-          : showProject && view === "catalog"
-          ? html`<div class="project"><${CatalogView} catalog=${catalog} /></div>`
           : showProject
           ? html`<div class="project" key=${renewed}>
               ${stage === null
@@ -635,14 +616,14 @@ function App() {
           ? html`<${Landing} entries=${entries} onOpen=${openEntry} onNew=${addProject} />`
           : html`<div class="empty">loading…</div>`}
         </div>
-        ${showProject && inProjects && view === "workflow" && shown && html`
+        ${showProject && inProjects && shown && html`
           ${!pinned && html`<div class="rail-scrim" onClick=${closeActivity}></div>`}
           <${ActivityRail} version=${version} pinned=${pinned}
             onPin=${() => { setPin(!pinned); setActivityOpen(false); }} onClose=${closeActivity}
             onJump=${(stageName) => {
               if (!pinned) setActivityOpen(false);
               if (stageName === "library") setLibraryOpen(true);
-              else { setView("workflow"); setStage(activeId, stageName); }
+              else setStage(activeId, stageName);
             }} />`}
       </main>
       </div>

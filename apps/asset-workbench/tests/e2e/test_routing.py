@@ -7,10 +7,6 @@ import re
 from playwright.sync_api import expect
 
 
-def view_switch(page):
-    return page.get_by_role("group", name="view")
-
-
 def test_changing_the_step_writes_it_into_the_address_and_a_reload_keeps_it(workbench, page):
     page.goto(f"{workbench.base}/?stage=gallery")
     page.wait_for_url(re.compile(r"#/projects/workflow/gallery$"))
@@ -23,12 +19,12 @@ def test_changing_the_step_writes_it_into_the_address_and_a_reload_keeps_it(work
     assert page.problems == []
 
 
-def test_the_catalog_view_and_the_library_survive_a_reload(workbench, page):
+def test_the_catalog_and_the_library_survive_a_reload(workbench, page):
     page.goto(f"{workbench.base}/?stage=gallery")
-    view_switch(page).get_by_role("button", name="Catalog").click()
-    page.wait_for_url(re.compile(r"#/projects/(.+/)?catalog(/\w+)?$"))
+    page.locator(".place-catalog").click()
+    page.wait_for_url(re.compile(r"#/catalog(/\w+)?$"))
     page.reload()
-    expect(view_switch(page).get_by_role("button", name="Catalog")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
 
     page.goto(f"{workbench.base}/#/library")
     page.reload()
