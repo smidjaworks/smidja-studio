@@ -8,7 +8,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useProgressive } from "../lib/hooks.js";
-import { hashParams, setHashParams, useHashParam } from "../lib/route.js";
+import { dropHashParam, hashParams, setHashParams, useHashParam } from "../lib/route.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconExpand, IconTrash, IconX } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
@@ -129,8 +129,10 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   const [open, setOpenState] = useState(null); // index into what is shown
   const itemParam = useHashParam("item");
   const setOpen = (index) => {
+    if (index === null && dropHashParam("item")) return; // the address changes, and the viewer follows it
     setOpenState(index);
-    const id = index === null ? null : shown[Math.min(index, shown.length - 1)]?.id;
+    if (index === null) return;
+    const id = shown[Math.min(index, shown.length - 1)]?.id;
     setHashParams({ item: id ?? null }, { push: open === null && id != null });
   };
   const [exporting, setExporting] = useState(null); // the entries the export dialog is open for

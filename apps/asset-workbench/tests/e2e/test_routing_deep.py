@@ -83,8 +83,7 @@ def test_the_open_image_is_in_the_address_and_back_closes_it(workbench, page):
     page.goto(f"{workbench.base}/?stage=gallery")
     expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(len(ids))
 
-    page.keyboard.press("ArrowRight")
-    page.keyboard.press("Enter")
+    page.locator(".gallery-grid .gallery-tile .thumb").first.dblclick()
     expect(page.locator(".lbx-more")).to_be_visible()
     page.wait_for_url(re.compile(r"\?image="))
     page.reload()
@@ -155,4 +154,23 @@ def test_a_link_to_a_project_that_is_gone_does_not_change_the_active_projects_vi
 
     expect(page.get_by_role("navigation", name="stages")).to_be_visible()
     expect(view_switch(page).get_by_role("button", name="Workflow")).to_have_attribute("aria-pressed", "true")
+    assert page.problems == []
+
+
+def test_closing_the_viewer_steps_back_over_its_history_entry(workbench, page):
+    rendered(workbench)
+    page.goto(f"{workbench.base}/?stage=gallery")
+    expect(page.locator(".gallery-grid .gallery-tile").first).to_be_visible()
+    before = page.evaluate("history.length")
+    page.locator(".gallery-grid .gallery-tile .thumb").first.dblclick()
+    page.wait_for_url(re.compile(r"\?image="))
+
+    page.locator(".lbx-scrim").click(position={"x": 5, "y": 5})
+
+    expect(page.locator(".lbx-more")).to_have_count(0)
+    page.wait_for_url(re.compile(r"^(?!.*image=)"))
+    # Back from here leaves the page rather than meeting the same address a second time.
+    assert page.evaluate("history.length") == before + 1
+    page.go_back()
+    assert "image=" not in page.url
     assert page.problems == []

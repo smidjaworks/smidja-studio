@@ -72,8 +72,25 @@ export function setHashParams(updates, { push = false } = {}) {
   }
   const text = query.toString();
   const next = "#" + path + (text ? "?" + text : "");
-  if (next !== location.hash) history[push ? "pushState" : "replaceState"](null, "", next);
+  if (next !== location.hash) {
+    // An entry that was pushed remembers which keys it added, so closing can step back over it.
+    const pushed = Object.keys(updates).filter((key) => updates[key] != null && updates[key] !== "");
+    if (push) history.pushState({ pushed }, "", next);
+    else history.replaceState(history.state, "", next);
+  }
   window.dispatchEvent(new Event(PARAMS_EVENT));
+}
+
+// Take `key` out of the address. If opening it pushed a history entry, step back over that entry
+// instead (so Back does not meet the same page twice) and return true; the caller then waits for
+// the address to change. Otherwise the key is simply removed and false comes back.
+export function dropHashParam(key) {
+  if (history.state?.pushed?.includes(key)) {
+    history.back();
+    return true;
+  }
+  setHashParams({ [key]: null });
+  return false;
 }
 
 // One query value, read from the address and kept in step with it (Back, a pasted link, other writers).

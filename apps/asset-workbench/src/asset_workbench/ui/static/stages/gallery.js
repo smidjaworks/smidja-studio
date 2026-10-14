@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconCheck, IconExpand } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
-import { setHashParams, useHashParam } from "../lib/route.js";
+import { dropHashParam, setHashParams, useHashParam } from "../lib/route.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { ExportDialog } from "../shared/exportdialog.js";
@@ -67,8 +67,10 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   // The open image is in the address (?image=<id>), so a reload or a pasted link reopens it and Back closes it.
   const imageParam = useHashParam("image");
   const setOpen = (index) => {
+    if (index === null && dropHashParam("image")) return; // the address changes, and the viewer follows it
     setOpenState(index);
-    const id = index === null ? null : ordered[Math.min(index, ordered.length - 1)]?.id;
+    if (index === null) return;
+    const id = ordered[Math.min(index, ordered.length - 1)]?.id;
     setHashParams({ image: id ?? null }, { push: open === null && id != null });
   };
   // The renders the export dialog is open for, or null.
