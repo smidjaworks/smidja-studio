@@ -8,6 +8,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { PickCaption } from "../shared/pickdetail.js";
 import * as api from "../lib/api.js";
 
 function Thumb({ image, text }) {
@@ -94,6 +95,7 @@ export function SourceField({ source, slot, prompts, images, imageOf, disabled, 
                     disabled=${disabled} title=${img.prompt} aria-label=${"use this image for prompt " + (at + 1)}
                     onClick=${() => assign(img.id)}>
                     <img src=${api.generate.thumbUrl(img.id, 160)} alt=${img.prompt} loading="lazy" />
+                    <${PickCaption} img=${img} />
                   </button>`)}
                 </div>`}
             <div class="source-tools">

@@ -149,7 +149,12 @@ how the full flow goes.
    from the prompt that made it in MiniMax H3's structured form (`POST /prompts/from-sources`).
    It keeps the picture's subject, outfit, palette and style, and adds the motion, the camera
    and the sound. A render with no prompt of its own is described first through the describe
-   pipeline. Each new row is named after the prompt that made its picture (*V3 · clip*),
+   pipeline. Every tile in the grid shows the prompt it was made from, and the pane beside
+   it the whole prompt of the picture you point at, with its seed and **copy** (the start-frame
+   picker on generate and **change picture** show the same). That prompt is the clip's
+   **base prompt**: open it under a chosen picture to edit what the clip is written from (drop
+   what only suits a still, add what the clip should keep), marked *edited* with **reset**; the
+   picture itself is not changed. A clip row's **base** shows the text it was written from. Each new row is named after the prompt that made its picture (*V3 · clip*),
    shows that picture with *from V3's picture*, and keeps it as `source` (`render_id`, and
    the picture's prompt) in `prompts.json`. **Change picture** on the row picks another;
    rewriting the row writes it again from its picture. **Or start from words** unfolds the

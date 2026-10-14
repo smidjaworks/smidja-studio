@@ -11,12 +11,14 @@ import { html } from "../lib/html.js";
 import { IconX } from "../ui/icons.js";
 import { FilterBar, NO_FILTER, NoMatch, applyFilter } from "./marks.js";
 import { MediaBadge, isPicture } from "./pipeline_kind.js";
+import { PickCaption, PickDetail, usePointed } from "./pickdetail.js";
 import * as api from "../lib/api.js";
 
 export function SourcesPicker({ images, initial = [], onUse, onClose }) {
   const [chosen, setChosen] = useState(initial.filter((id) => images.some((i) => i.id === id)));
   const [filter, setFilter] = useState(NO_FILTER);
   const [last, setLast] = useState(null);
+  const pointed = usePointed(images);
 
   useEffect(() => {
     const onKey = (event) => { if (event.key === "Escape") onClose(); };
@@ -30,6 +32,7 @@ export function SourcesPicker({ images, initial = [], onUse, onClose }) {
   // Shift-click takes every picture between the last one clicked and this one, in view order.
   const click = (img, event) => {
     if (!isPicture(img)) return;
+    pointed.clicked(img.id);
     if (event.shiftKey && last) {
       const from = shown.findIndex((i) => i.id === last);
       const to = shown.findIndex((i) => i.id === img.id);
@@ -57,6 +60,7 @@ export function SourcesPicker({ images, initial = [], onUse, onClose }) {
         ${images.length === 0
           ? html`<p class="hint">the gallery is empty; render some pictures with an image pipeline first</p>`
           : html`<${FilterBar} items=${all} filter=${filter} onChange=${setFilter} shown=${shown.length} searchable=${true} />
+            <div class="pick-split">
             ${shown.length === 0
               ? html`<${NoMatch} filter=${filter} total=${all.length} onClear=${() => setFilter(NO_FILTER)} />`
               : html`<div class="picker-grid sp-grid">
@@ -68,14 +72,17 @@ export function SourcesPicker({ images, initial = [], onUse, onClose }) {
                     aria-pressed=${at >= 0} disabled=${!picture}
                     title=${picture ? img.prompt : "a clip cannot start a clip; pictures only"}
                     aria-label=${picture ? `${img.label || img.prompt}${at >= 0 ? `, chosen ${at + 1}` : ""}` : "not a picture"}
-                    onClick=${(e) => click(img, e)}>
+                    onClick=${(e) => click(img, e)} ...${pointed.handlers(img.id)}>
                     <img src=${api.generate.thumbUrl(img.id, 200)} alt="" loading="lazy" />
+                    <${PickCaption} img=${img} />
                     <${MediaBadge} item=${img} />
                     ${at >= 0 && html`<span class="sp-n">${at + 1}</span>`}
                     ${!picture && html`<span class="sp-why">not a picture</span>`}
                   </button>`;
                 })}
-              </div>`}`}
+              </div>`}
+              <${PickDetail} img=${pointed.shown} />
+            </div>`}
       </div>
       <div class="dialog-footer">
         <span><b>${n} chosen</b> <span class="hint">· click again to drop · shift-click a range</span></span>

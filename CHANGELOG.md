@@ -17,6 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   keeps that render as `source`, shows it, and can change it, and generate starts each clip
   from it (*filled from prompts*). Prompts written for pictures offer to turn into clip
   prompts from their own renders. `POST /prompts/from-sources` (schema 4.2.0).
+- asset-workbench: wherever a picture is chosen (source pictures, a start frame on generate,
+  **change picture**), each tile shows the prompt it was made from, and a pane beside the grid
+  the whole of it with its seed and **copy**. Each chosen source picture has a **base prompt**,
+  its own prompt to edit before its clip prompt is written from it, and a clip row's **base**
+  shows what it was written from. `bases` on `POST /prompts/from-sources` (schema 4.4.0).
 
 ### Changed
 

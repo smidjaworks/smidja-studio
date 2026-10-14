@@ -101,3 +101,57 @@ def test_a_video_pipeline_without_a_start_frame_takes_words_written_as_clips(wor
     page.locator("textarea").first.fill("a fox girl runs through snow")
     expect(page.get_by_role("button", name="generate", exact=True)).to_be_enabled()
     assert page.problems == []
+
+
+def test_choosing_pictures_shows_the_prompt_each_was_made_from(workbench, page, tmp_path):
+    _renders(workbench)
+    _choose(workbench, tmp_path, "wan-i2v.json")
+    page.goto(f"{workbench.base}/?stage=prompts")
+
+    page.get_by_role("region", name="source pictures").get_by_role("button", name="choose from renders").click()
+    dialog = page.get_by_role("dialog", name="choose source pictures")
+    expect(dialog.locator(".sp-tile .pk-cap").first).to_have_text(re.compile(r"a sprite variation \d"))
+    pane = dialog.get_by_role("complementary", name="the picture's prompt")
+    expect(pane).to_contain_text("point at a picture")
+
+    tile = dialog.locator(".sp-tile").nth(2)
+    tile.hover()
+    expect(pane.locator(".pick-detail-prompt")).to_have_text(tile.locator(".pk-cap").inner_text())
+    expect(pane).to_contain_text("seed")
+    assert page.problems == []
+
+
+def test_an_edited_base_prompt_is_what_the_clip_is_written_from_and_the_row_shows_it(workbench, page, tmp_path):
+    _renders(workbench)
+    _choose(workbench, tmp_path, "wan-i2v.json")
+    page.goto(f"{workbench.base}/?stage=prompts")
+    panel = page.get_by_role("region", name="source pictures")
+    panel.get_by_role("button", name="choose from renders").click()
+    dialog = page.get_by_role("dialog", name="choose source pictures")
+    dialog.locator(".sp-tile").first.click()
+    dialog.get_by_role("button", name="use 1 picture").click()
+
+    panel.get_by_role("button", name="base prompt").click()
+    base = panel.get_by_label("base prompt for picture 1")
+    expect(base).to_have_value(re.compile(r"a sprite variation \d"))
+    base.fill("a fox girl in a red cloak, side view")
+    expect(panel).to_contain_text("edited")
+    page.get_by_role("button", name="write 1 clip prompt").click()
+
+    row = page.locator(".prow").last
+    row.get_by_role("button", name="base", exact=True).click()
+    expect(row.get_by_label("written from")).to_have_text("a fox girl in a red cloak, side view")
+    assert page.problems == []
+
+
+def test_the_start_frame_picker_on_generate_shows_each_picture_s_prompt(workbench, page, tmp_path):
+    _renders(workbench)
+    _choose(workbench, tmp_path, "wan-i2v.json")
+    page.goto(f"{workbench.base}/?stage=generate")
+
+    page.get_by_role("button", name="choose from gallery").click()
+    dialog = page.get_by_role("dialog", name=re.compile("^choose"))
+    expect(dialog.locator(".pk-cap").first).to_have_text(re.compile(r"a sprite variation \d"))
+    dialog.locator(".sp-tile").nth(1).hover()
+    expect(dialog.get_by_role("complementary", name="the picture's prompt")).to_contain_text("a sprite variation")
+    assert page.problems == []

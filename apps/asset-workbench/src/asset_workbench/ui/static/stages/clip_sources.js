@@ -42,8 +42,11 @@ export function KindChip({ preset }) {
     <span class="kind-chip-name">${preset.name.replace(/\.json$/, "")}</span></span>`;
 }
 
-// The pictures chosen to write clip prompts from, with what moves in them.
-export function ClipPanel({ images, chosen, note, onNote, onChoose, onRemove, disabled }) {
+// The pictures chosen to write clip prompts from, with what moves in them. Each picture's own
+// prompt is the base its clip prompt is written from; `bases` holds the ones edited here
+// ({render id: text}), and `onBase(id, text)` changes one (null puts the picture's own back).
+export function ClipPanel({ images, chosen, note, onNote, onChoose, onRemove, disabled, bases = {}, onBase = () => {} }) {
+  const [open, setOpen] = useState({});
   const byId = new Map(images.map((i) => [i.id, i]));
   const pictures = chosen.map((id) => byId.get(id)).filter(Boolean);
   return html`<section class="clip-panel" aria-label="source pictures">
@@ -53,12 +56,28 @@ export function ClipPanel({ images, chosen, note, onNote, onChoose, onRemove, di
     </div>
     <div class="clip-row">
       <ul class="clip-strip" aria-label="chosen pictures">
-        ${pictures.map((img, i) => html`<li key=${img.id} class="clip-pic">
+        ${pictures.map((img, i) => html`<li key=${img.id} class=${"clip-pic" + (open[img.id] ? " open" : "")}>
           <img src=${api.generate.thumbUrl(img.id, 200)} alt=${img.prompt} />
           <span class="clip-n">${i + 1}</span>
           <button type="button" class="clip-drop" title="drop this picture" aria-label=${"drop picture " + (i + 1)}
             disabled=${disabled} onClick=${() => onRemove(img.id)}><${IconX} size=${11} /></button>
           <span class="clip-cap" title=${img.prompt}>${img.prompt || "no prompt; described first"}</span>
+          <button type="button" class="btn text small" aria-expanded=${!!open[img.id]}
+            onClick=${() => setOpen({ ...open, [img.id]: !open[img.id] })}>
+            ${open[img.id] ? "hide base prompt" : bases[img.id] != null ? "base prompt · edited" : "base prompt"}</button>
+          ${open[img.id] && html`<div class="clip-base">
+            <textarea aria-label=${"base prompt for picture " + (i + 1)} disabled=${disabled}
+              value=${bases[img.id] ?? img.prompt ?? ""}
+              placeholder=${img.prompt ? "" : "no prompt; the picture is described first, or write what it shows"}
+              onInput=${(e) => onBase(img.id, e.target.value === (img.prompt || "") ? null : e.target.value)}></textarea>
+            <div class="clip-base-head">
+              <span class="grow">${bases[img.id] != null
+                ? html`<span class="clip-base-edited">edited</span> · the clip is written from this, the picture stays as it is`
+                : "the clip prompt is written from this; edit it to drop what fits a still, or add what the clip should keep"}</span>
+              ${bases[img.id] != null && html`<button type="button" class="btn text small" disabled=${disabled}
+                onClick=${() => onBase(img.id, null)}>reset</button>`}
+            </div>
+          </div>`}
         </li>`)}
         <li><button type="button" class="clip-add" disabled=${disabled} onClick=${onChoose}>
           <${IconPlus} size=${16} /><span>${pictures.length ? "change pictures" : "choose from renders"}</span></button></li>
@@ -74,6 +93,7 @@ export function ClipPanel({ images, chosen, note, onNote, onChoose, onRemove, di
 // does not start from a picture, so the row keeps it but says it is not used.
 export function RowSource({ source, rows, used, pipelineName, disabled, onChange }) {
   const [gone, setGone] = useState(false);
+  const [showBase, setShowBase] = useState(false);
   const from = rows.find((r) => !r.source && r.prompt === source.prompt);
   return html`<div class=${"row-source" + (used ? "" : " unused")}>
     ${gone
@@ -84,6 +104,9 @@ export function RowSource({ source, rows, used, pipelineName, disabled, onChange
     ${!used && html`<span class="hint">not used by ${pipelineName || "this pipeline"}</span>`}
     ${used && html`<button type="button" class="btn text small" disabled=${disabled} onClick=${onChange}>
       <${IconImage} size=${12} /> change picture</button>`}
+    ${source.prompt && html`<button type="button" class="btn text small" aria-expanded=${showBase}
+      title="the text this clip prompt was written from" onClick=${() => setShowBase(!showBase)}>${showBase ? "hide base" : "base"}</button>`}
+    ${showBase && html`<p class="row-source-base" aria-label="written from">${source.prompt}</p>`}
   </div>`;
 }
 

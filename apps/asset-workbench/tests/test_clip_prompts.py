@@ -125,3 +125,45 @@ def test_a_picture_without_a_prompt_and_no_describe_pipeline_is_refused_by_name(
 
     with pytest.raises(ValueError, match="has no prompt, and it cannot be described: no describe pipeline"):
         prompt_routes._still_prompt({"prompt": "", "file": str(tmp_path / "x.png")}, None, None, None, None, _Job(), 0)
+
+
+def test_an_edited_base_is_what_the_clip_is_written_from_and_what_its_row_keeps(workbench):
+    ids = _renders(workbench)
+    asked = []
+
+    class Recording:
+        def complete(self, messages):
+            from conftest import CANNED_VARIATIONS
+
+            asked.append(messages[-1]["content"])
+            return CANNED_VARIATIONS
+
+    workbench.fakes.llm = Recording
+
+    _, data = post_json(workbench.base, "/prompts/from-sources",
+                        {"render_ids": [ids[0], ids[1]], "bases": {ids[0]: "a fox girl, red cloak, side view"}})
+
+    assert "a fox girl, red cloak, side view" in asked[0] and "a sprite variation 2" in asked[1]
+    assert data["prompts"][0]["source"]["prompt"] == "a fox girl, red cloak, side view"
+    # Still named after the picture's own prompt.
+    assert data["prompts"][0]["label"] == "V1 · clip"
+
+
+def test_a_blank_base_falls_back_to_the_picture_s_own_prompt(workbench):
+    ids = _renders(workbench)
+
+    _, data = post_json(workbench.base, "/prompts/from-sources", {"render_ids": [ids[0]], "bases": {ids[0]: "  "}})
+
+    assert data["prompts"][0]["source"]["prompt"] == "a sprite variation 1"
+
+
+def test_a_base_too_long_or_for_a_render_not_chosen_is_refused(workbench):
+    ids = _renders(workbench)
+
+    too_long, data = post_json(workbench.base, "/prompts/from-sources",
+                               {"render_ids": [ids[0]], "bases": {ids[0]: "x" * 5000}})
+    stray, other = post_json(workbench.base, "/prompts/from-sources",
+                             {"render_ids": [ids[0]], "bases": {ids[1]: "a fox"}})
+
+    assert too_long == 400 and "longer than" in data["error"]
+    assert stray == 400 and "not chosen" in other["error"]

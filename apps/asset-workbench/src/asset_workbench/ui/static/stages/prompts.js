@@ -86,6 +86,8 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   const [wordsOpen, setWordsOpen] = useState(false);
   const [clipPics, setClipPics] = useState([]);
   const [motion, setMotion] = useState("");
+  // Base prompts edited in the strip, by render id; the rest are written from the picture's own.
+  const [bases, setBases] = useState({});
   // The project's renders, for choosing pictures: "clips" picks the list, a number re-picks one row's.
   const [images, setImages] = useState([]);
   const [picking, setPicking] = useState(null);
@@ -199,7 +201,11 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
     const previous = rows;
     setBusy(true);
     setIncomplete(null);
-    const body = { render_ids: ids, note: motion.trim(), rules: rules.trim() || null, existing: replacing ? null : rows.map(plain) };
+    const edited = Object.fromEntries(ids.filter((id) => bases[id] != null).map((id) => [id, bases[id]]));
+    const body = {
+      render_ids: ids, note: motion.trim(), rules: rules.trim() || null, existing: replacing ? null : rows.map(plain),
+      bases: Object.keys(edited).length ? edited : null,
+    };
     track("writing clip prompts", (id) => api.prompts.fromSources(body, id), {
       stage: "prompts",
       outcome: (data) => (data && data.incomplete ? `Wrote ${data.added} of ${ids.length} clip prompts` : null),
@@ -208,7 +214,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
         const written = data.prompts.slice(data.prompts.length - data.added);
         setRows((rs) => (replacing ? mark(written) : [...rs, ...mark(written)]).map((r, i) => ({ ...r, index: i })));
         setIncomplete(data.incomplete ? { ...data.incomplete, wanted: ids.length } : null);
-        if (!data.incomplete) setClipPics([]);
+        if (!data.incomplete) { setClipPics([]); setBases({}); }
         if (replacing) setUndo({ rows: previous, sync: true, message: `Replaced ${previous.length} prompts with ${data.added} clip prompts` });
         onChanged && onChanged();
       })
@@ -493,6 +499,11 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
           <button type="button" class="btn tonal small" onClick=${() => setKindNoteShut(true)}>keep them as they are</button>
         </div>`}
         ${shape.fromPictures && html`<${ClipPanel} images=${images} chosen=${clipPics} note=${motion} onNote=${setMotion}
+          bases=${bases} onBase=${(id, text) => setBases((now) => {
+            const next = { ...now };
+            if (text == null) delete next[id]; else next[id] = text;
+            return next;
+          })}
           disabled=${writing} onChoose=${() => { loadImages(); setPicking("clips"); }}
           onRemove=${(id) => setClipPics((now) => now.filter((x) => x !== id))} />
           <button type="button" class="btn text small words-fold" aria-expanded=${wordsOpen}
