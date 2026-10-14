@@ -25,7 +25,9 @@ function nextEmpty(many, count, from) {
   return from;
 }
 
-export function SourceField({ source, slot, prompts, images, imageOf, disabled, onMode, onChoose, onMany }) {
+// `fromPrompts` is {prompt index: render id} when the prompts carry the picture each starts
+// from; a row still on its own picture says "from prompt".
+export function SourceField({ source, slot, prompts, images, imageOf, disabled, onMode, onChoose, onMany, fromPrompts }) {
   const each = slot.mode === "each";
   const [selected, setSelected] = useState(0);
   const at = Math.min(selected, Math.max(0, prompts.length - 1));
@@ -46,9 +48,12 @@ export function SourceField({ source, slot, prompts, images, imageOf, disabled, 
     onMany(Object.fromEntries(prompts.map((_, i) => [i, images[i % images.length].id])));
   };
 
+  const asWritten = (index) => !!fromPrompts && each && !!many[index] && fromPrompts[index] === many[index];
+  const filled = fromPrompts ? prompts.filter((_, i) => asWritten(i)).length : 0;
   return html`<div class="source-field">
     <div class="source-head">
       <span class="source-label">${source.label}</span>
+      ${filled > 0 && html`<span class="source-from" title="the pictures the clip prompts were written from">filled from prompts · ${filled} of ${prompts.length}</span>`}
       <div class="handoff-choices" role="group" aria-label=${source.label + ": which images"}>
         <button type="button" class=${"fchip" + (!each ? " on" : "")} aria-pressed=${!each}
           disabled=${disabled} onClick=${() => onMode("all")}>same for every prompt</button>
@@ -74,7 +79,8 @@ export function SourceField({ source, slot, prompts, images, imageOf, disabled, 
                   <span class="source-n">${String(index + 1).padStart(2, "0")}</span>
                   <${Thumb} image=${image} text=${on ? "…" : "none"} />
                   <span class="source-text" title=${p.prompt}>${p.label || p.prompt}</span>
-                  <span class=${"source-state " + (image ? "ok" : "warn")}>${image ? "chosen" : on ? "choosing…" : "needs an image"}</span>
+                  <span class=${"source-state " + (image ? "ok" : "warn")}>${
+                    image ? (asWritten(index) ? "from prompt" : "chosen") : on ? "choosing…" : "needs an image"}</span>
                 </button>
               </li>`;
             })}

@@ -28,6 +28,7 @@ from .prompts_stage import PromptsStage
 from .review_stage import ReviewStage
 from .services.catalog_service import CatalogService
 from .waiting import WaitingRenders
+from .services.refine_runner import RefineLoops
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
@@ -58,6 +59,9 @@ class Studio:
         self.review = ReviewStage()
         self.events = EventLog(self.folder)
         self.waiting = WaitingRenders(self.folder)
+        # The refine loops, run here rather than in the page so they outlive a reload and a
+        # switch to another project; kept in refine.json.
+        self.refine = RefineLoops(self.folder)
         # The coverage tracker: its own SQLite file, made on the first write.
         self.catalog = CatalogService(self.folder)
         self.active_set: str | None = None
@@ -70,7 +74,9 @@ class Studio:
         self._bench_lock = threading.RLock()
 
     def close(self) -> None:
-        """Let go of what is held open on disk (the catalog's file); it is reopened if used again."""
+        """Let go of what is held open on disk (the catalog's file); it is reopened if used again.
+        A refine loop still running is asked to stop."""
+        self.refine.close()
         self.catalog.close()
 
     # ---- the chosen pipeline -----------------------------------------------

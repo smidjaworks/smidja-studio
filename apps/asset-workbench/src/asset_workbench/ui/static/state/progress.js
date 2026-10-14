@@ -64,8 +64,9 @@ export function ProgressProvider({ children }) {
   // filed in the project with it, so a reload does not lose it (see state/waiting.js);
   // the file entry goes when the job starts or is cancelled.
   // opts.onId(id): told the job's id at once, so a caller can stop it before its `run` is called.
+  // opts.id: follow a job the server opened under an id of its own (a refine loop's step).
   const track = useCallback((label, run, opts = {}) => {
-    const id = newId();
+    const id = opts.id || newId();
     live.current.add(id);
     if (opts.onId) opts.onId(id);
     const lane = opts.exclusive

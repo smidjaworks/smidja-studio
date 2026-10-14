@@ -531,27 +531,36 @@ def render_prompts(
     The settings are the saved recipe, so nothing is retyped and the other prompts'
     renders are left alone; the new images are held under each prompt's number.
     """
+    return render_prompts_for(studio, comfy, board, watch, indices=body.indices, count=body.count,
+                              text=body.text, seed=body.seed)
+
+
+def render_prompts_for(
+    studio: Studio, comfy: ComfyService, board: ProgressBoard, watch: str | None,
+    *, indices: list[int], count: int, text: str | None = None, seed: int | None = None,
+) -> dict:
+    """What ``POST /generate/prompts`` does, for a caller that is not a request (the refine runner)."""
     recipe = studio.generate.recipe
     if recipe is None:
         raise ValueError("render once from the Generate step first; the settings it used are reused")
     prompts = _prompt_texts(studio)
-    wanted = sorted(set(body.indices))
+    wanted = sorted(set(indices))
     for index in wanted:
         if not 0 <= index < len(prompts):
             raise ValueError(f"prompt {index + 1} is not in the list")
-    if body.text is not None and (len(wanted) != 1 or not body.text.strip()):
+    if text is not None and (len(wanted) != 1 or not text.strip()):
         raise ValueError("text replaces the words of exactly one prompt")
-    spread = len(wanted) * body.count
-    if body.seed is not None and body.seed + spread > 2**31:
+    spread = len(wanted) * count
+    if seed is not None and seed + spread > 2**31:
         # Each image takes the next seed, so the last one must still fit a seed's range.
         raise ValueError(f"seed is too high for {spread} images; the highest is {2**31 - spread}")
-    base = body.seed if body.seed is not None else secrets.randbelow(2**31 - spread)
+    base = seed if seed is not None else secrets.randbelow(2**31 - spread)
     items = [
         {"prompt_index": index, "image_index": _MORE_IMAGE_INDEX + k,
-         "seed": base + at * body.count + k,
-         "prompt": body.text.strip() if body.text is not None else prompts[index]}
+         "seed": base + at * count + k,
+         "prompt": text.strip() if text is not None else prompts[index]}
         for at, index in enumerate(wanted)
-        for k in range(body.count)
+        for k in range(count)
     ]
     return _render_items(
         studio, comfy, board, watch, workflow=recipe["workflow"], items=items,

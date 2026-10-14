@@ -4,15 +4,22 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, model_validator
+from pathlib import Path
 
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field, model_validator
+
+from ...services.comfy_service import ComfyService
+from ...services.describe_service import DescribeService
 from ...services.llm_service import LlmService
+from ...services.motion_service import MAX_NOTE, write_motion
 from ...services.progress import ProgressBoard
 from ...services.refine_service import improve
+from ...services.settings_service import SettingsService
 from ...studio import Studio
-from ..deps import get_llm, get_progress_board, get_studio, progress_id
+from ..deps import get_comfy, get_describe, get_llm, get_progress_board, get_settings, get_studio, progress_id
 from ..wire import json_attachment
+from .describe import describe_pipeline
 
 router = APIRouter()
 
@@ -128,19 +135,132 @@ def refine(
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """The improve step of the refine loop: a better prompt from what the renders showed."""
+    return improve_prompt(
+        llm, board, watch, target=body.target, prompt=body.prompt,
+        seen=[[line.model_dump() for line in group] for group in body.seen],
+        keep=body.keep, rules=body.rules,
+        reference=None if body.reference is None else [line.model_dump() for line in body.reference],
+    )
+
+
+def improve_prompt(llm: LlmService, board: ProgressBoard, watch: str | None, *, target: str, prompt: str,
+                   seen: list[list[dict]], keep: list[str], rules: str, reference: list[dict] | None) -> dict:
+    """What ``POST /prompts/refine`` does, for a caller that is not a request (the refine runner)."""
     completer = llm.completer()
     job = board.job(watch, "improving the prompt", total=1)
     job.phase("asking the writer")
     try:
         with llm.explaining():
-            return improve(
-                completer, target=body.target, prompt=body.prompt,
-                seen=[[line.model_dump() for line in group] for group in body.seen],
-                keep=body.keep, rules=body.rules,
-                reference=None if body.reference is None else [line.model_dump() for line in body.reference],
-            )
+            return improve(completer, target=target, prompt=prompt, seen=seen, keep=keep, rules=rules,
+                           reference=reference)
     finally:
         job.done()
+
+
+class FromSourcesBody(BaseModel):
+    # This project's renders, one clip prompt each, in this order.
+    render_ids: list[str] = Field(min_length=1, max_length=64)
+    # What should happen in every clip; optional.
+    note: str = Field("", max_length=MAX_NOTE)
+    rules: str | None = None
+    # The prompts to keep, as for /prompts/generate: the new ones go after them. Absent, the
+    # batch is replaced.
+    existing: list[dict] | None = None
+
+
+# Asked of a picture that has no prompt of its own, so there is something to write the clip from.
+DESCRIBE_FOR_CLIP = (
+    "Describe this image so that someone could recreate it with an image generator: the subject, "
+    "its features and pose, the art style, the palette and the lighting, in one paragraph."
+)
+
+
+def _still_prompt(image: dict, describe: DescribeService, comfy: ComfyService,
+                  settings: SettingsService, studio: Studio, show, at: int) -> str:
+    """What the picture shows, in words: its own prompt, else what the describe pipeline reads off it.
+
+    ``show(at, **fields)`` updates the picture's row on the progress board."""
+    if (image.get("prompt") or "").strip():
+        return image["prompt"]
+    try:
+        chosen, graph = describe_pipeline(comfy, settings, studio, None)
+    except ValueError as e:
+        raise ValueError(f"a picture you chose has no prompt, and it cannot be described: {e}") from None
+    show(at, label="describing the picture")
+    file = Path(image["file"])
+    result = describe.describe(
+        comfy.client(), graph, file.read_bytes(), f"asset-workbench-describe{file.suffix.lower() or '.png'}",
+        DESCRIBE_FOR_CLIP, shape="free", temperature=0.2,
+    )
+    text = " ".join(item["text"] for item in result["items"]).strip()
+    if not text:
+        raise ValueError(f"{chosen['name']} described a picture you chose with nothing; try again")
+    return text
+
+
+@router.post("/prompts/from-sources")
+def from_sources(
+    body: FromSourcesBody,
+    studio: Studio = Depends(get_studio),
+    llm: LlmService = Depends(get_llm),
+    comfy: ComfyService = Depends(get_comfy),
+    settings: SettingsService = Depends(get_settings),
+    describe: DescribeService = Depends(get_describe),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """Clip prompts for a picture-to-video pipeline, one per chosen render, each written from
+    the prompt that made its picture and keeping that render as the row's ``source``."""
+    # Every picture is checked before the writer is asked anything, so a clip in the list
+    # costs nothing.
+    images = []
+    for render_id in body.render_ids:
+        try:
+            images.append(studio.generate.picture(render_id, "a clip starts from a picture"))
+        except KeyError:
+            raise HTTPException(status_code=404, detail="a render you chose is no longer held") from None
+    labels = {p["prompt"]: p["label"] for p in studio.prompts.prompts}
+    completer = llm.completer()
+    job = board.job(watch, "writing clip prompts", total=len(images))
+    # One item per picture as it is reached, the way /prompts/generate fills its rows in.
+    items: list[dict] = []
+
+    def show(at: int, **fields) -> None:
+        if at == len(items):
+            items.append({"index": at, "label": "", "prompt": "", "axes": [], "status": "writing"})
+        items[at].update(fields)
+        job.set_items(items)
+    written: list[dict] = []
+    incomplete = None
+    try:
+        for at, image in enumerate(images):
+            if job.should_stop():
+                break
+            show(at, label=f"picture {at + 1}", status="writing")
+            still = _still_prompt(image, describe, comfy, settings, studio, show, at)
+            show(at, label=f"picture {at + 1}", prompt=still)
+            with llm.explaining():
+                made = write_motion(completer, still_prompt=still, note=body.note, rules=body.rules or "")
+            # Named after the prompt that made the picture, when it is still in the batch.
+            label = f"{labels[still]} · clip" if still in labels else made["label"]
+            written.append({"label": label, "prompt": made["prompt"], "axes": [],
+                            "source": {"render_id": image["id"], "prompt": still}})
+            show(at, status="done", label=label, prompt=made["prompt"])
+            job.counts(at + 1, len(images))
+    except Exception as e:
+        # As /prompts/generate does: what was written is kept and the failure is said, unless
+        # nothing was, when the failure is the answer.
+        if not written:
+            raise
+        incomplete = {"reason": "error", "error": str(e)}
+    finally:
+        job.done()
+    if incomplete is None and len(written) < len(images):
+        incomplete = {"reason": "stopped", "error": None}
+    result = studio.prompts.add_written(written, body.existing)
+    if incomplete:
+        result["incomplete"] = incomplete
+    return result
 
 
 @router.post("/prompts/edit")

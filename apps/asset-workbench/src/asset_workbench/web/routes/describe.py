@@ -170,6 +170,14 @@ def describe_image(
     board: ProgressBoard = Depends(get_progress_board),
     watch: str | None = Depends(progress_id),
 ) -> dict:
+    return describe_picture(body, studio, comfy, gallery, settings, describe, board, watch)
+
+
+def describe_picture(
+    body: DescribeBody, studio: Studio, comfy: ComfyService, gallery: GalleryService,
+    settings: SettingsService, describe: DescribeService, board: ProgressBoard, watch: str | None,
+) -> dict:
+    """What ``POST /prompts/describe`` does, for a caller that is not a request (the refine runner)."""
     data, filename = _picture(body, studio, gallery)
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
 

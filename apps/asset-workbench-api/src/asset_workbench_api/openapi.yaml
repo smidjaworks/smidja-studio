@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 4.1.0
+  version: 4.3.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -73,6 +73,8 @@ tags:
     description: Watching, and stopping, a long request.
   - name: Prompts
     description: The project's batch of variation prompts, written by an LLM (prompt-forge) and edited by hand.
+  - name: Refine
+    description: Refine loops (render, describe, improve a prompt), run on the server in each project's own thread.
   - name: Describe
     description: Asking a vision model in ComfyUI what is in a picture, to write prompts from it.
   - name: Prompt library
@@ -498,6 +500,178 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '502':
           $ref: '#/components/responses/Upstream'
+  /prompts/from-sources:
+    post:
+      tags:
+        - Prompts
+      summary: Write clip prompts from the renders a clip starts from
+      description: 'For a picture-to-video pipeline: one clip prompt per chosen render, in the order given, each written by the LLM (prompt-forge''s `h3` contract) from the prompt that made its picture, plus `note` on what moves. A render with no prompt is described first through the describe pipeline. Each new prompt keeps its render as `source`. Every render is checked before the writer is asked: one that is a clip or a track is refused (400), one no longer held is not found (404). With `X-Progress-Id` each prompt shows in the job as it is written; a stop, or a failure after the first, keeps the ones finished and says so under `incomplete`.'
+      operationId: writeClipPrompts
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FromSourcesBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WrittenBatch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+        '502':
+          $ref: '#/components/responses/Upstream'
+  /refine:
+    get:
+      tags:
+        - Refine
+      summary: The active project's refine loops
+      description: Every loop of the active project, running or not. Loops of other open projects keep running; they are listed when their project is active.
+      operationId: listRefineLoops
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefineSessions'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /refine/run:
+    post:
+      tags:
+        - Refine
+      summary: Run a round, or several
+      description: Starts a round (more than one is auto-run, going round again while the proposal is new and something still differs) on a thread of the project's own, and answers at once with the loop; `GET /refine` follows it. The loop is found by `label` (`slot` settles a tie), or made from `record`. A loop already running is refused.
+      operationId: runRefine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefineRunBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefineSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /refine/stop:
+    post:
+      tags:
+        - Refine
+      summary: Stop a loop
+      description: A render under way finishes what it had; nothing after it runs.
+      operationId: stopRefine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefineId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefineSession'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /refine/resume:
+    post:
+      tags:
+        - Refine
+      summary: Resume an interrupted round
+      description: Carries on a round the server stopped part-way, from the step it reached, without rendering again what it had rendered.
+      operationId: resumeRefine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefineId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefineSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /refine/discard:
+    post:
+      tags:
+        - Refine
+      summary: Give up an interrupted round
+      description: The rounds before it stay.
+      operationId: discardRefine
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefineId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefineSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /refine/improve-again:
+    post:
+      tags:
+        - Refine
+      summary: Ask the writer again for a round
+      description: With the keep list as it is now; the round's proposal is replaced.
+      operationId: improveRefineAgain
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefineImproveBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefineSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
   /prompts/edit:
     post:
       tags:
@@ -4949,6 +5123,8 @@ components:
           description: Present when the person wrote this prompt rather than the writer.
         refine:
           $ref: '#/components/schemas/Refine'
+        source:
+          $ref: '#/components/schemas/ClipSource'
       required:
         - index
         - label
@@ -5187,6 +5363,21 @@ components:
               type: integer
               minimum: 0
               description: How many prompts the writer added this time.
+            incomplete:
+              type: object
+              description: Present when the run was stopped or failed part-way; the prompts written are kept.
+              properties:
+                reason:
+                  type: string
+                  enum:
+                    - stopped
+                    - error
+                error:
+                  type:
+                    - string
+                    - 'null'
+              required:
+                - reason
           required:
             - added
     GenerateBody:
@@ -7186,6 +7377,302 @@ components:
         - project
         - count
         - prompts
+    ClipSource:
+      type: object
+      description: |
+        The render a clip prompt starts from (written by `POST /prompts/from-sources`), which generate uses as that prompt's start frame. `prompt` is the picture's own prompt, kept so the row can say what the picture was.
+      properties:
+        render_id:
+          type: string
+          minLength: 1
+          maxLength: 80
+        prompt:
+          type: string
+      required:
+        - render_id
+        - prompt
+    FromSourcesBody:
+      type: object
+      description: |
+        The renders to write clip prompts from, one each, in this order. Without `existing` the batch is replaced; with it, those prompts are kept and the new ones go after them.
+      properties:
+        render_ids:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            type: string
+        note:
+          type: string
+          maxLength: 2000
+          default: ''
+          description: What should happen in every clip.
+        rules:
+          type:
+            - string
+            - 'null'
+        existing:
+          type:
+            - array
+            - 'null'
+          items:
+            type: object
+            additionalProperties: true
+      required:
+        - render_ids
+    RefineForm:
+      type: object
+      description: The refine panel's fields as they were when the round was asked for.
+      properties:
+        target:
+          type: string
+          maxLength: 2000
+          default: ''
+        keep:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        per:
+          type: integer
+          minimum: 1
+          maximum: 4
+          default: 2
+        same_seed:
+          type: boolean
+          default: true
+        seed:
+          type:
+            - integer
+            - 'null'
+        workflow:
+          type:
+            - string
+            - 'null'
+        picture:
+          type:
+            - object
+            - 'null'
+    RefineSession:
+      type: object
+      description: |
+        One prompt's refine loop, as the server runs it (`services/refine_runner.py`): the panel's form, every round so far, and where the round in flight is. `step` is `idle` before the first round, `render`, `describe` or `improve` while one runs, `awaiting` between rounds, `failed` when a step failed (`failure` says which and why), and `interrupted` when the server stopped part-way; `pending` then holds the round's settings, the renders it made and what was described, for `POST /refine/resume`.
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+          description: The prompt's label, which finds its row again.
+        slot:
+          type: integer
+          minimum: 0
+        form:
+          $ref: '#/components/schemas/RefineForm'
+        rounds:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/RefineRound'
+              - type: object
+                properties:
+                  'n':
+                    type: integer
+                    minimum: 1
+                  per:
+                    type:
+                      - integer
+                      - 'null'
+                  seed:
+                    type:
+                      - integer
+                      - 'null'
+        step:
+          type: string
+          enum:
+            - idle
+            - render
+            - describe
+            - improve
+            - awaiting
+            - failed
+            - interrupted
+        failure:
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                step:
+                  type: string
+                message:
+                  type: string
+              required:
+                - step
+                - message
+        auto:
+          type:
+            - integer
+            - 'null'
+          description: Rounds left to run unasked (auto-run), or null.
+        job_id:
+          type:
+            - string
+            - 'null'
+          description: The progress job of the step running now, under `GET /progress/{id}`.
+        phase:
+          type:
+            - string
+            - 'null'
+        reference:
+          oneOf:
+            - type: 'null'
+            - type: object
+              description: The picture to match, as the describe pipeline saw it.
+              properties:
+                key:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/Line'
+        stored:
+          type:
+            - object
+            - 'null'
+          description: The project's copy of the picture to match (`file` under `references/`, `name`).
+        made:
+          type: integer
+          minimum: 0
+        pending:
+          type:
+            - object
+            - 'null'
+          description: The round in flight; an uploaded picture's bytes are never sent back.
+        version:
+          type: integer
+      required:
+        - id
+        - label
+        - slot
+        - form
+        - rounds
+        - step
+        - failure
+        - made
+    RefineSessions:
+      type: object
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefineSession'
+      required:
+        - sessions
+    RefineSettings:
+      type: object
+      description: What one round is run with, the words to try and how.
+      properties:
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        target:
+          type: string
+          maxLength: 2000
+          default: ''
+        keep:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        per:
+          type: integer
+          minimum: 1
+          maximum: 4
+          default: 2
+        seed:
+          type:
+            - integer
+            - 'null'
+          description: The first seed; null draws one.
+        workflow:
+          type:
+            - string
+            - 'null'
+          description: The describe preset; null for the default.
+        rules:
+          type: string
+          maxLength: 2000
+          default: ''
+        picture:
+          type:
+            - object
+            - 'null'
+          description: |
+            The picture to match: `kind` (render, library, reference or upload), `id`, `name`, and an upload's base64 `data`.
+      required:
+        - prompt
+    RefineRunBody:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        slot:
+          type: integer
+          minimum: 0
+        record:
+          description: What the row kept from earlier rounds, for a loop the server does not have yet.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Refine'
+        form:
+          $ref: '#/components/schemas/RefineForm'
+        settings:
+          $ref: '#/components/schemas/RefineSettings'
+        rounds:
+          type: integer
+          minimum: 1
+          maximum: 5
+          default: 1
+          description: More than one is auto-run.
+      required:
+        - label
+        - slot
+        - form
+        - settings
+    RefineId:
+      type: object
+      properties:
+        id:
+          type: string
+      required:
+        - id
+    RefineImproveBody:
+      type: object
+      properties:
+        id:
+          type: string
+        'n':
+          type: integer
+          minimum: 1
+          description: The round to ask about again.
+        target:
+          type: string
+          maxLength: 2000
+          default: ''
+        keep:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        rules:
+          type: string
+          maxLength: 2000
+          default: ''
+      required:
+        - id
+        - 'n'
     AnimType:
       type: object
       description: One animation any character may need, from the master list every character shares.

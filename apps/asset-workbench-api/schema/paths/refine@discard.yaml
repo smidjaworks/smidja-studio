@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Refine
+  summary: Give up an interrupted round
+  description: >-
+    The rounds before it stay.
+  operationId: discardRefine
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/refine.yaml#/RefineId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/refine.yaml#/RefineSession
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

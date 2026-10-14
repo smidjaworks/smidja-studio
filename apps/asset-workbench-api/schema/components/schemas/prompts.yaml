@@ -23,11 +23,30 @@ Prompt:
       description: Present when the person wrote this prompt rather than the writer.
     refine:
       $ref: '#/Refine'
+    source:
+      $ref: '#/ClipSource'
   required:
     - index
     - label
     - prompt
     - axes
+
+ClipSource:
+  type: object
+  description: >
+    The render a clip prompt starts from (written by `POST /prompts/from-sources`), which
+    generate uses as that prompt's start frame. `prompt` is the picture's own prompt, kept so
+    the row can say what the picture was.
+  properties:
+    render_id:
+      type: string
+      minLength: 1
+      maxLength: 80
+    prompt:
+      type: string
+  required:
+    - render_id
+    - prompt
 
 Refine:
   type: object
@@ -259,6 +278,17 @@ WrittenBatch:
           type: integer
           minimum: 0
           description: How many prompts the writer added this time.
+        incomplete:
+          type: object
+          description: Present when the run was stopped or failed part-way; the prompts written are kept.
+          properties:
+            reason:
+              type: string
+              enum: [stopped, error]
+            error:
+              type: [string, 'null']
+          required:
+            - reason
       required:
         - added
 
@@ -298,6 +328,33 @@ GenerateBody:
     temperature:
       type: number
       default: 0.9
+
+FromSourcesBody:
+  type: object
+  description: >
+    The renders to write clip prompts from, one each, in this order. Without `existing` the
+    batch is replaced; with it, those prompts are kept and the new ones go after them.
+  properties:
+    render_ids:
+      type: array
+      minItems: 1
+      maxItems: 64
+      items:
+        type: string
+    note:
+      type: string
+      maxLength: 2000
+      default: ''
+      description: What should happen in every clip.
+    rules:
+      type: [string, 'null']
+    existing:
+      type: [array, 'null']
+      items:
+        type: object
+        additionalProperties: true
+  required:
+    - render_ids
 
 EditBody:
   type: object

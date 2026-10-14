@@ -2,13 +2,15 @@
 
 // The refine loops, one per prompt being refined: render it, have a vision model describe what
 // came out, have the writer propose a prompt closer to what is wanted, then wait for the user (or,
-// in auto-run, go round again). Each step is a tracked job under the "refine" stage, so it shows in
-// the activity bar and strip, and the render goes through the render queue.
+// in auto-run, go round again).
 //
-// The loops live in a provider at the root and not in the panel, so closing the panel, or going to
-// another step, leaves a round running. The prompt row shows how it is getting on and, when it
-// ends, the proposal (see stages/prompts.js); the panel is only drawing. A loop is found again by
-// its prompt's label, which is what survives the page building its rows afresh.
+// The loops run on the server (services/refine_runner.py), each in its own project, so a reload
+// or a switch to another project leaves a round running, and a round a stopped server cut off
+// comes back as "interrupted", to resume or discard. This is the page's view of them: it reads
+// the active project's loops (GET /refine), polls while one runs, and asks the server to run,
+// stop, resume or ask again. Each step's job is followed like any other, so it shows in the
+// activity bar and strip. A loop is found again by its prompt's label, which is what survives
+// the page building its rows afresh.
 
 import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
@@ -18,22 +20,11 @@ import * as api from "../lib/api.js";
 
 export const MAX_AUTO = 5;
 const NOTICE_MS = 12000;
-// The same question as the "All details" preset, used if the presets cannot be read.
-const FALLBACK_QUESTION =
-  "Describe this image so that someone could recreate it with an image generator. " +
-  "Cover, as separate lines where they apply: subject, features, pose, style, palette and lighting.";
-
-// How a chosen picture is named to the describe route.
-const pictureBody = (picked) =>
-  picked.kind === "render" ? { render_id: picked.id }
-    : picked.kind === "library" ? { library_id: picked.id }
-    : picked.kind === "reference" ? { reference: picked.id }
-    : { upload: { name: picked.name, data: picked.data } };
+const POLL_MS = 700;
 
 export const differing = (lines) => lines.filter((l) => l.verdict === "differs").length;
 
-// Whether auto-run should go round again: there is a proposal that is not the prompt just tried,
-// something still differs (or the writer gave no verdicts to say otherwise), and none was used before.
+// Whether auto-run should go round again (the server decides it the same way; kept for the panel).
 export function worthAnotherRound(round, rounds) {
   if (!round.proposal || round.unchanged) return false;
   if (round.lines.length > 0 && differing(round.lines) === 0) return false;
@@ -41,7 +32,6 @@ export function worthAnotherRound(round, rounds) {
   return !rounds.some((r) => norm(r.prompt) === norm(round.proposal));
 }
 
-// The pipeline is part of it: another model's description of the same picture is not the same answer.
 export const pictureKey = (picture, workflow) => `${picture.kind}:${picture.id}|${workflow || ""}`;
 
 export const isBusy = (s) => s.step === "render" || s.step === "describe" || s.step === "improve";
@@ -50,7 +40,7 @@ export const isBusy = (s) => s.step === "render" || s.step === "describe" || s.s
 // description, and every round so far. `form` is the panel's fields as they were last handed over.
 export function recordOf(s, form = s.form) {
   return {
-    target: form.target.trim(), keep: form.keep, per: form.per, same_seed: form.same_seed,
+    target: (form.target || "").trim(), keep: form.keep || [], per: form.per, same_seed: form.same_seed,
     seed: form.seed, workflow: form.workflow || null,
     picture: form.picture ? s.stored : null,
     picture_items: form.picture && s.reference ? s.reference.items : [],
@@ -68,43 +58,55 @@ const formOf = (initial) => ({
   picture: initial ? initial.picture : null,
 });
 
-let sessionSeq = 0;
-function newSession(label, slot, initial) {
+// A loop the server does not have yet: a row's kept rounds, until one is run.
+let localSeq = 0;
+function localSession(label, slot, initial) {
   return {
-    id: `rf${++sessionSeq}`, label, slot,
+    id: `local-${++localSeq}`, local: true, label, slot,
     form: formOf(initial),
     rounds: initial ? initial.rounds.map((r, i) => ({ ...r, n: i + 1 })) : [],
-    step: initial && initial.rounds.length ? "awaiting" : "idle", // idle | render | describe | improve | awaiting | failed
-    failure: null,
-    auto: null, // rounds left to run unasked, or null
-    stopped: false,
-    jobId: null,
-    // The picture to match, described once: { key, items }, and the stored copy the server made of it.
+    step: initial && initial.rounds.length ? "awaiting" : "idle",
+    failure: null, auto: null, jobId: null, phase: null,
     reference: initial && initial.picture
       ? { key: `reference:${initial.picture.file.split("/").pop()}|${initial.workflow || ""}`, items: initial.picture_items }
       : null,
     stored: initial ? initial.picture : null,
-    question: null,
-    made: initial ? initial.rounds.length : 0, // rounds so far, for numbering
+    made: initial ? initial.rounds.length : 0,
     open: false, // its panel is on screen
     unseen: false, // ended while its panel was shut, and not looked at since
     wantsOpen: false, // asked for from the toast; the prompts step opens the panel when it has the row
     changed: 0, // bumped when the rounds change, so the prompts step knows to keep them on the row
     synced: 0,
+    stopped: false,
   };
+}
+
+// The server's loop, onto the page's object for it (kept, so the panel holding it sees the change).
+function absorb(s, server) {
+  const roundsBefore = JSON.stringify(s.rounds);
+  Object.assign(s, {
+    id: server.id, local: false, label: server.label, slot: server.slot,
+    rounds: server.rounds, step: server.step, failure: server.failure, auto: server.auto,
+    jobId: server.job_id, phase: server.phase, reference: server.reference, stored: server.stored,
+    made: server.made, pending: server.pending,
+  });
+  // The panel's form is the page's while it is open; the server's otherwise.
+  if (!s.open && server.form) s.form = { ...s.form, ...server.form, seed: server.form.seed ?? s.form.seed };
+  if (!isBusy(s)) s.stopped = false;
+  if (JSON.stringify(s.rounds) !== roundsBefore) s.changed += 1;
 }
 
 const RefineContext = createContext(null);
 
 export function RefineProvider({ children }) {
   const track = useProgress();
-  const { jobs, cancel } = useJobs();
+  const { jobs } = useJobs();
   const sessions = useRef([]);
   const [, tick] = useState(0);
   const [notice, setNotice] = useState(null);
   const opener = useRef(null);
-  const latestCancel = useRef(cancel);
-  latestCancel.current = cancel;
+  const followed = useRef(new Map()); // job id -> how to settle its tracked promise
+  const project = useRef(0); // bumped on a switch, so an answer for the last project is dropped
 
   const update = useCallback((s, patch) => {
     Object.assign(s, patch);
@@ -118,151 +120,119 @@ export function RefineProvider({ children }) {
   }, [notice]);
 
   // A loop that ended with nobody watching says so wherever the user is.
-  const ended = (s, text) => {
+  const ended = (s) => {
     if (s.open) return;
-    update(s, { unseen: true });
+    s.unseen = true;
+    const last = s.rounds[s.rounds.length - 1];
+    const text = s.step === "failed" && s.failure ? `refine stopped at ${s.failure.step}`
+      : s.step === "interrupted" ? "refine was cut off; resume or discard it"
+      : !last || last.unchanged || !last.proposal ? "refine finished, nothing to change" : "the writer has a new prompt";
     setNotice({ id: s.id, text: `${s.label}: ${text}` });
   };
 
-  const fail = (s, at, error) => {
+  // Each step's job is followed as one of the page's own, under the id the server opened it with.
+  const follow = (s) => {
+    if (!s.jobId || followed.current.has(s.jobId)) return;
+    const id = s.jobId;
+    track(s.phase || "refining", () => new Promise((resolve) => followed.current.set(id, resolve)),
+      { stage: "refine", id });
+  };
+  const settleJobs = () => {
+    const live = new Set(sessions.current.filter(isBusy).map((s) => s.jobId));
+    for (const [id, resolve] of followed.current) {
+      if (!live.has(id)) { resolve(); followed.current.delete(id); }
+    }
+  };
+
+  const load = useCallback(() => {
+    const asked = project.current;
+    return api.refine.list().then((data) => {
+      if (asked !== project.current) return;
+      for (const server of data.sessions) {
+        const s = sessions.current.find((x) => x.id === server.id)
+          || sessions.current.find((x) => x.local && x.label === server.label);
+        if (s) {
+          const was = isBusy(s);
+          const made = s.rounds.length;
+          absorb(s, server);
+          // A stop ends a round with nothing to say; a new round, a failure or a cut-off one is news.
+          if (was && !isBusy(s) && (s.rounds.length > made || s.step === "failed" || s.step === "interrupted")) ended(s);
+        } else {
+          const fresh = localSession(server.label, server.slot, null);
+          absorb(fresh, server);
+          // A round cut off while no page was watching is news.
+          if (fresh.step === "interrupted") fresh.unseen = true;
+          sessions.current = [...sessions.current, fresh];
+        }
+      }
+      for (const s of sessions.current) if (isBusy(s)) follow(s);
+      settleJobs();
+      tick((n) => n + 1);
+    }).catch(() => {});
+  }, []);
+
+  // Polled while a loop runs, here or (after a reload) found running on the server.
+  const anyBusy = sessions.current.some(isBusy);
+  useEffect(() => {
+    if (!anyBusy) return undefined;
+    const timer = setInterval(load, POLL_MS);
+    return () => clearInterval(timer);
+  }, [anyBusy, load]);
+
+  const fail = (s, at, error) =>
     update(s, { failure: { step: at, message: error && error.message ? error.message : String(error) }, step: "failed" });
-    ended(s, `refine stopped at ${at}`);
-  };
-  const aborted = (s, error) => s.stopped || (error && error.cancelled);
-  const tracked = (s, label, run, opts = {}) =>
-    track(label, run, { stage: "refine", ...opts, onId: (id) => { s.jobId = id; } });
-
-  // The prompt's number in the list the server renders from. The page may have culled or applied
-  // since the round before; the label finds it, and the number it had settles a tie.
-  const resolveSlot = async (s) => {
-    try {
-      const listed = (await api.prompts.read()).prompts.filter((p) => p.prompt.trim());
-      const at = listed.map((p, i) => (p.label === s.label ? i : -1)).filter((i) => i >= 0);
-      if (at.length) s.slot = at.includes(s.slot) ? s.slot : at[0];
-    } catch (error) {
-      /* the number it had is the best left */
-    }
-    return s.slot;
-  };
-
-  // `workflow` is the pipeline chosen in the panel; null leaves the choice to the server's default.
-  const describeOnce = async (s, body, label, workflow) => {
-    const data = await tracked(s, label, (id) => api.describe.run({
-      ...body, question: s.question, shape: "labelled", detail: "normal", temperature: 0.2, workflow: workflow || null,
-    }, id));
-    return { items: data.items.map(({ label: l, text }) => ({ label: l, text })), reference: data.reference };
-  };
-
-  // One round with these words. Returns the finished round, or null if it stopped or failed.
-  const runRound = async (s, { prompt, target, picture, keep, per, seed, workflow, rules }) => {
-    let at = "render";
-    update(s, { stopped: false, failure: null, step: "render", unseen: false });
-    try {
-      if (!s.question) {
-        const state = await api.describe.state();
-        if (!state.workflow) throw new Error("no describe pipeline is set up; add one in settings, or use the bundled starter");
-        const preset = state.presets.find((p) => p.id === "all");
-        s.question = preset ? preset.text : FALLBACK_QUESTION;
-      }
-      const slot = await resolveSlot(s);
-      const rendered = await tracked(s, "rendering for refine",
-        (id) => api.generate.prompts({ indices: [slot], count: per, text: prompt, seed }, id), { exclusive: "render" });
-      const ids = rendered.run_image_ids || [];
-      if (ids.length === 0) throw new Error("the render made no images");
-      // A stop pressed during the render lets it finish what it had; nothing after it should run.
-      if (s.stopped) throw Object.assign(new Error("stopped"), { cancelled: true });
-
-      at = "describe";
-      update(s, { step: "describe" });
-      // The picture to match is described once, and again only if a different one is chosen.
-      if (picture && (!s.reference || s.reference.key !== pictureKey(picture, workflow))) {
-        const described = await describeOnce(s, pictureBody(picture), "describing the picture to match", workflow);
-        // What is kept is the project's own copy of it, which outlives a render that is later discarded.
-        update(s, {
-          reference: { key: pictureKey(picture, workflow), items: described.items },
-          stored: described.reference ? { file: described.reference, name: picture.name } : null,
-        });
-      }
-      if (!picture) update(s, { reference: null, stored: null });
-      const seen = [];
-      for (const id of ids) {
-        if (s.stopped) throw Object.assign(new Error("stopped"), { cancelled: true });
-        seen.push((await describeOnce(s, { render_id: id }, "describing a render", workflow)).items);
-      }
-
-      at = "improve";
-      update(s, { step: "improve" });
-      const improved = await tracked(s, "improving the prompt", (id) => api.prompts.refine({
-        target, prompt, seen, keep, rules: rules || "", reference: s.reference ? s.reference.items : null,
-      }, id));
-
-      const round = {
-        n: ++s.made, prompt, ids, seen, per, seed, workflow: workflow || null,
-        proposal: improved.prompt, reason: improved.reason, lines: improved.lines,
-        unchanged: improved.unchanged, note: improved.note,
-      };
-      update(s, { rounds: [...s.rounds, round], step: "awaiting", changed: s.changed + 1 });
-      return round;
-    } catch (error) {
-      if (aborted(s, error)) update(s, { step: at === "render" ? (s.rounds.length ? "awaiting" : "idle") : "awaiting" });
-      else fail(s, at, error);
-      return null;
-    }
-  };
-
-  // Round after round without asking, while it is worth it and rounds are left.
-  const runAuto = async (s, settings, left) => {
-    let current = settings;
-    let last = null;
-    for (let i = 0; i < left; i += 1) {
-      update(s, { auto: left - i });
-      const history = s.rounds;
-      const round = await runRound(s, current);
-      if (!round) break;
-      last = round;
-      if (i === left - 1 || !worthAnotherRound(round, history)) break;
-      current = { ...current, prompt: round.proposal };
-    }
-    update(s, { auto: null });
-    return last;
-  };
 
   // A run from the panel: the form as it stands goes with it, so a round that ends with the panel
   // shut is kept on the row with the settings it was run with.
   const run = async (s, form, settings, rounds) => {
     s.form = form;
-    const round = rounds > 1 ? await runAuto(s, settings, rounds) : await runRound(s, settings);
-    if (round) ended(s, round.unchanged || !round.proposal ? "refine finished, nothing to change" : "the writer has a new prompt");
+    update(s, { failure: null, unseen: false, stopped: false, step: "render" });
+    try {
+      const server = await api.refine.run({
+        label: s.label, slot: s.slot, record: s.local ? recordOf(s) : null, form, settings, rounds,
+      });
+      absorb(s, server);
+      tick((n) => n + 1);
+      load();
+    } catch (error) {
+      fail(s, "render", error);
+    }
   };
 
   const stop = (s) => {
     update(s, { stopped: true });
-    if (s.jobId) latestCancel.current(s.jobId);
+    if (!s.local) api.refine.stop(s.id).then(load).catch(() => {});
   };
 
   // Ask the writer again for a round, with the keep list as it is now.
   const improveAgain = async (s, { target, keep, rules }, round) => {
-    // An earlier stop must not make a real failure here look like another stop.
     update(s, { stopped: false, step: "improve", failure: null });
     try {
-      const improved = await tracked(s, "improving the prompt", (id) => api.prompts.refine({
-        target, prompt: round.prompt, seen: round.seen, keep, rules: rules || "",
-        reference: s.reference ? s.reference.items : null,
-      }, id));
-      update(s, {
-        rounds: s.rounds.map((r) => (r.n === round.n ? {
-          ...r, proposal: improved.prompt, reason: improved.reason, lines: improved.lines,
-          unchanged: improved.unchanged, note: improved.note,
-        } : r)),
-        step: "awaiting", changed: s.changed + 1,
-      });
+      absorb(s, await api.refine.improveAgain({ id: s.id, n: round.n, target, keep, rules }));
+      tick((n) => n + 1);
+      load();
     } catch (error) {
-      if (aborted(s, error)) update(s, { step: "awaiting" }); else fail(s, "improve", error);
+      fail(s, "improve", error);
     }
   };
 
-  // The loop for a prompt, if one was started since the page loaded. Labels are nearly always
-  // unique; when they are not, the one rendering under this number wins.
+  const resume = async (s) => {
+    update(s, { unseen: false, failure: null });
+    try {
+      absorb(s, await api.refine.resume(s.id));
+      tick((n) => n + 1);
+      load();
+    } catch (error) {
+      fail(s, (s.pending && s.pending.at) || "render", error);
+    }
+  };
+  const discard = (s) => {
+    update(s, { unseen: false });
+    api.refine.discard(s.id).then((server) => { absorb(s, server); tick((n) => n + 1); }).catch(() => {});
+  };
+
+  // The loop for a prompt, if there is one. Labels are nearly always unique; when they are not,
+  // the one under this number wins.
   const find = (label, slot) => {
     const all = sessions.current.filter((s) => s.label === label);
     return all.find((s) => s.slot === slot) || all[0] || null;
@@ -270,18 +240,22 @@ export function RefineProvider({ children }) {
   const ensure = (label, slot, initial) => {
     let s = find(label, slot);
     if (!s) {
-      s = newSession(label, slot, initial);
+      s = localSession(label, slot, initial);
       sessions.current = [...sessions.current, s];
     }
     return s;
   };
-  // Another project: its prompts are not these, so whatever was running for these stops.
-  const reset = useCallback(() => {
-    for (const s of sessions.current) if (isBusy(s)) { s.stopped = true; if (s.jobId) latestCancel.current(s.jobId); }
+  // Another project (or none): its loops are not these. They carry on on the server; the page lists
+  // the new one's.
+  const reset = useCallback((hasProject = true) => {
+    project.current += 1;
+    for (const resolve of followed.current.values()) resolve();
+    followed.current.clear();
     sessions.current = [];
     setNotice(null);
     tick((n) => n + 1);
-  }, []);
+    if (hasProject) load();
+  }, [load]);
   const show = (id) => {
     const s = sessions.current.find((x) => x.id === id);
     setNotice(null);
@@ -293,7 +267,7 @@ export function RefineProvider({ children }) {
   const jobOf = (s) => (s && s.jobId ? jobs.find((j) => j.id === s.jobId) || null : null);
 
   const value = {
-    sessions: sessions.current, find, ensure, update, run, stop, improveAgain, reset, setOpener, jobOf,
+    sessions: sessions.current, find, ensure, update, run, stop, improveAgain, resume, discard, reset, setOpener, jobOf,
   };
   return html`<${RefineContext.Provider} value=${value}>
     ${children}
@@ -307,7 +281,7 @@ export function RefineProvider({ children }) {
 
 const NO_REFINE = {
   sessions: [], find: () => null, ensure: () => null, update() {}, run() {}, stop() {}, improveAgain() {},
-  reset() {}, setOpener() {}, jobOf: () => null,
+  resume() {}, discard() {}, reset() {}, setOpener() {}, jobOf: () => null,
 };
 
 export function useRefineLoops() {

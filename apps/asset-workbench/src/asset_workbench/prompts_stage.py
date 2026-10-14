@@ -51,6 +51,7 @@ MAX_KEEP = 20
 MAX_LINES = 20
 MAX_IDS = 16
 MAX_TEXT = 4000
+MAX_ID = 80
 
 
 def _text(value) -> str | None:
@@ -125,6 +126,18 @@ def clean_refine(value) -> dict | None:
     }
 
 
+def clean_source(value) -> dict | None:
+    """The render a clip prompt was written from (``render_id``, and the picture's own prompt),
+    or None if it is not usable. Only the id is trusted to find the picture; the prompt is kept
+    so the row can say what the picture was even after the render is discarded."""
+    if not isinstance(value, dict) or not isinstance(value.get("render_id"), str):
+        return None
+    render_id = value["render_id"][:MAX_ID]
+    if not render_id:
+        return None
+    return {"render_id": render_id, "prompt": _text(value.get("prompt")) or ""}
+
+
 class PromptsStage:
     """One project's prompts: generated, edited, saved."""
 
@@ -165,6 +178,9 @@ class PromptsStage:
         # Only written when set, so a batch the writer made reads exactly as before.
         if item.get("yours") is True:
             cleaned["yours"] = True
+        source = clean_source(item.get("source"))
+        if source:
+            cleaned["source"] = source
         refine = clean_refine(item.get("refine"))
         if refine and (refine["rounds"] or refine["target"] or refine["picture"]):
             cleaned["refine"] = refine
@@ -239,6 +255,16 @@ class PromptsStage:
         if manifest.get("incomplete"):
             result["incomplete"] = manifest["incomplete"]
         return result
+
+    def add_written(self, written: list[dict], existing: list[dict] | None) -> dict:
+        """Put prompts written elsewhere (clip prompts from pictures) after ``existing``.
+
+        ``existing`` is the batch as the page holds it, as for :meth:`generate`; None
+        replaces the batch. The anchor and the settings stay as they were.
+        """
+        kept = [] if existing is None else list(existing)
+        self.prompts = [self._clean(i, p) for i, p in enumerate([*kept, *written])]
+        return {**self.payload(), "added": len(written)}
 
     def set_prompts(self, prompts: list[dict], image=KEEP) -> dict:
         """Replace the batch with an edited, culled list from the page.

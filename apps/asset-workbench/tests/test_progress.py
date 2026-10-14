@@ -359,3 +359,14 @@ def test_a_cleared_or_unknown_job_is_never_reported_as_cancelled():
 
     assert board.is_cancelled("a") is False
     assert board.is_cancelled("never-opened") is False
+
+
+def test_a_job_asked_to_stop_is_still_known_as_stopped_after_it_ended():
+    board = ProgressBoard()
+    job = board.job("a", "rendering")
+    board.job("b", "rendering").done()
+
+    board.cancel("a")
+    job.done()
+
+    assert board.was_cancelled("a") and not board.was_cancelled("b")

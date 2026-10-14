@@ -154,6 +154,16 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       if (mode === "each" && c.one) prompts.forEach((_, i) => { if (!many[i]) many[i] = c.one; });
       return { ...all, [node]: { ...c, mode, many } };
     });
+  // Clip prompts written from pictures (stages/clip_sources.js) carry the render each starts
+  // from. With one picture to choose, those are the choice until the person changes it; with
+  // several, which node a picture is for cannot be told, so nothing is filled in.
+  const fromPrompts = Object.fromEntries(prompts.map((p, i) => [i, p.source && p.source.render_id]).filter(([, id]) => id));
+  const promptPictures = Object.keys(fromPrompts).length;
+  useEffect(() => {
+    if (sources.length !== 1 || promptPictures === 0) return;
+    const node = sources[0].node;
+    setChosen((all) => (all[node] ? all : { ...all, [node]: { mode: "each", one: null, many: { ...fromPrompts } } }));
+  }, [sources, prompts]);
   const setMany = (node, many) =>
     setChosen((all) => ({ ...all, [node]: { ...(all[node] || { mode: "each", one: null }), mode: "each", many } }));
   const choose = (id) =>
@@ -329,12 +339,16 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
             ${sources.length > 0 && html`<div class="sources">
               ${sources.map((src) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
                 prompts=${prompts} images=${pictures} imageOf=${imageOf} disabled=${false}
+                fromPrompts=${sources.length === 1 && promptPictures ? fromPrompts : null}
                 onMode=${(mode) => setMode(src.node, mode)}
                 onChoose=${() => setPicking({ node: src.node, index: null })}
                 onMany=${(many) => setMany(src.node, many)} />`)}
               ${missing.length > 0 && html`<p class="hint">${"this workflow starts from a picture; choose "
                 + (missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one")
-                + " from the gallery to render"}</p>`}
+                + " from the gallery to render"}${promptPictures > 0 && promptPictures < prompts.length
+                  ? ` · the prompts written from words have no picture of their own` : ""}</p>`}
+              ${sources.length > 1 && promptPictures > 0 && html`<p class="hint">the prompts' own pictures are not filled in: this
+                pipeline takes ${sources.length} pictures, and which one each is for cannot be told</p>`}
             </div>`}
 
               </section>

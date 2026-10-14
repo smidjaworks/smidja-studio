@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Refine
+  summary: Ask the writer again for a round
+  description: >-
+    With the keep list as it is now; the round's proposal is replaced.
+  operationId: improveRefineAgain
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/refine.yaml#/RefineImproveBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/refine.yaml#/RefineSession
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
