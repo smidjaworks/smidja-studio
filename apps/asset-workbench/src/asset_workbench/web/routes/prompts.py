@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, model_validator
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService
 from ...services.llm_service import LlmService
-from ...services.motion_service import MAX_NOTE, write_motion
+from ...services.motion_service import MAX_NOTE, MAX_STILL, write_motion
 from ...services.progress import ProgressBoard
 from ...services.refine_service import improve
 from ...services.settings_service import SettingsService
@@ -166,6 +166,18 @@ class FromSourcesBody(BaseModel):
     # The prompts to keep, as for /prompts/generate: the new ones go after them. Absent, the
     # batch is replaced.
     existing: list[dict] | None = None
+    # {render id: text}: what to write a picture's clip from instead of its own prompt, as the
+    # person edited it. A blank one falls back to the picture's prompt.
+    bases: dict[str, str] | None = None
+
+    @model_validator(mode="after")
+    def _bases_fit(self) -> "FromSourcesBody":
+        for render_id, text in (self.bases or {}).items():
+            if render_id not in self.render_ids:
+                raise ValueError("a base was given for a render that was not chosen")
+            if len(text) > MAX_STILL:
+                raise ValueError(f"a base prompt is longer than {MAX_STILL} characters")
+        return self
 
 
 # Asked of a picture that has no prompt of its own, so there is something to write the clip from.
@@ -210,7 +222,8 @@ def from_sources(
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """Clip prompts for a picture-to-video pipeline, one per chosen render, each written from
-    the prompt that made its picture and keeping that render as the row's ``source``."""
+    the prompt that made its picture (or the base the person edited it into) and keeping that
+    render as the row's ``source``."""
     # Every picture is checked before the writer is asked anything, so a clip in the list
     # costs nothing.
     images = []
@@ -237,12 +250,15 @@ def from_sources(
             if job.should_stop():
                 break
             show(at, label=f"picture {at + 1}", status="writing")
-            still = _still_prompt(image, describe, comfy, settings, studio, show, at)
+            base = ((body.bases or {}).get(image["id"]) or "").strip()
+            still = base or _still_prompt(image, describe, comfy, settings, studio, show, at)
             show(at, label=f"picture {at + 1}", prompt=still)
             with llm.explaining():
                 made = write_motion(completer, still_prompt=still, note=body.note, rules=body.rules or "")
-            # Named after the prompt that made the picture, when it is still in the batch.
-            label = f"{labels[still]} · clip" if still in labels else made["label"]
+            # Named after the prompt that made the picture, when it is still in the batch; an
+            # edited base does not change which picture it is.
+            own = image.get("prompt") or ""
+            label = f"{labels[own]} · clip" if own in labels else made["label"]
             written.append({"label": label, "prompt": made["prompt"], "axes": [],
                             "source": {"render_id": image["id"], "prompt": still}})
             show(at, status="done", label=label, prompt=made["prompt"])

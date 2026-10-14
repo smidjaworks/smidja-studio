@@ -353,6 +353,15 @@ FromSourcesBody:
       items:
         type: object
         additionalProperties: true
+    bases:
+      type: [object, 'null']
+      description: >
+        `{render id: text}`: what to write a picture's clip prompt from instead of its own
+        prompt, as edited by the person, kept as the row's `source.prompt`. Each must name a
+        chosen render; a blank one falls back to the picture's prompt.
+      additionalProperties:
+        type: string
+        maxLength: 4000
   required:
     - render_ids
 
