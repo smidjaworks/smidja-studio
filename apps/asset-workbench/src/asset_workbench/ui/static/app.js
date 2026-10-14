@@ -103,7 +103,9 @@ const ASKED = new URLSearchParams(location.search);
 // The hash (#/projects/workflow/gallery) says where the page was when it was reloaded; ?stage= stays as an alias.
 const TAB_NAMES = TABS.map(([id]) => id);
 const INITIAL_ROUTE = parseRoute(location.hash, STEP_NAMES, TAB_NAMES);
-const ASKED_STAGE = INITIAL_ROUTE?.stage || (STEP_NAMES.includes(ASKED.get("stage")) ? ASKED.get("stage") : null);
+const ASKED_STAGE = STEP_NAMES.includes(ASKED.get("stage")) ? ASKED.get("stage") : null;
+// The hash's step is for the project the page was reloaded on, once; ?stage= is for every project.
+const HASH_STAGE = INITIAL_ROUTE?.stage || null;
 
 // Where a project that was set up before should open: the first step it has not finished.
 export function resumeStage({ studio, pipeline, buildOnly }) {
@@ -290,11 +292,16 @@ function App() {
   // A project opens on its first unfinished step, decided once its saved pipeline is known and then
   // left alone, so writing prompts or rendering never moves the user. A stage asked for in the
   // address wins, and so does any step the person has already moved to.
+  const hashStageUsed = useRef(false);
+  // False while a project named in the address is still being opened.
+  const [projectSettled, setProjectSettled] = useState(!INITIAL_ROUTE?.projectId);
   const resumeReady = !!studio && !!activeId && (activePipeline != null || !!checkedById[activeId]);
   useEffect(() => {
-    if (!resumeReady || stageById[activeId] != null) return;
-    setStage(activeId, ASKED_STAGE || resumeStage({ studio, pipeline: activePipeline, buildOnly }));
-  }, [resumeReady, activeId]);
+    if (!resumeReady || !projectSettled || stageById[activeId] != null) return;
+    const fromHash = hashStageUsed.current ? null : HASH_STAGE;
+    hashStageUsed.current = true;
+    setStage(activeId, ASKED_STAGE || fromHash || resumeStage({ studio, pipeline: activePipeline, buildOnly }));
+  }, [resumeReady, activeId, projectSettled]);
 
   // The address follows the page: a hash per place, project, view and step (or catalog tab), so a
   // reload, Back or a pasted link returns to it. Held back while a project named in the address is
@@ -302,7 +309,6 @@ function App() {
   const routeWritten = useRef(false);
   const viewSeeded = useRef(false);
   const wantedProject = useRef(INITIAL_ROUTE?.projectId ?? null);
-  const [projectSettled, setProjectSettled] = useState(!INITIAL_ROUTE?.projectId);
   const seedRoute = (id) => {
     if (INITIAL_ROUTE?.view === "catalog") setViewById((m) => (m[id] == null ? { ...m, [id]: "catalog" } : m));
     if (INITIAL_ROUTE?.tab) catalog.setTab(INITIAL_ROUTE.tab);

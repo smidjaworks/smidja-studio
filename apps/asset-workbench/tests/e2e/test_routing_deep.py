@@ -131,3 +131,16 @@ def test_going_back_from_the_viewer_leaves_a_new_project_draft_open(workbench, p
 
     expect(page.locator(".tab.on", has_text="new project")).to_be_visible()
     assert page.problems == []
+
+
+def test_the_step_in_the_address_is_for_the_project_reloaded_on_not_for_the_next_one_opened(workbench, page, tmp_path):
+    first, second = two_projects(workbench, tmp_path)
+    post_json(workbench.base, "/projects/open", {"id": first})
+    page.goto(f"{workbench.base}/#/projects/{first}/workflow/generate")
+    expect(current_step(page)).to_have_text("generate")
+
+    page.locator(".tab", has_text="two").first.click()
+
+    # An empty project resumes on the pipeline step; it does not inherit the reloaded one's.
+    expect(current_step(page)).to_have_text("pipeline")
+    assert page.problems == []
