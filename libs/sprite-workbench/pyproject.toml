@@ -1,0 +1,46 @@
+[project]
+name = "sprite-workbench"
+version = "0.2.0"
+description = "The build stages a browser host runs: pick, edit, pack and animate with your eyes"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "animation-builder>=0.1.0",
+    "background-remover>=0.1.0",
+    # <0.140 keeps Starlette below its 1.0 routing rewrite, whose grouped
+    # router let a catch-all answer for other methods' paths.
+    "fastapi>=0.115.0,<0.140",
+    "frame-extractor>=0.1.0",
+    "frame-picker>=0.1.0",
+    "pydantic>=2.7.0",
+    "sprite-packer>=0.1.0",
+]
+
+[dependency-groups]
+dev = [
+    # The routes are driven through FastAPI's TestClient.
+    "httpx>=0.27.0",
+    "pytest>=8.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true
+
+# One of the two projects allowed to depend on the others; asset-workbench
+# is the other. The chain tools stay standalone; this is a consumer of their
+# libraries, pointed at the siblings in this repository.
+[tool.uv.sources]
+animation-builder = { path = "../../tools/animation-builder", editable = true }
+background-remover = { path = "../../tools/background-remover", editable = true }
+frame-extractor = { path = "../../tools/frame-extractor", editable = true }
+frame-picker = { path = "../../tools/frame-picker", editable = true }
+sprite-packer = { path = "../../tools/sprite-packer", editable = true }

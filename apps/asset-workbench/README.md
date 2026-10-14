@@ -1,0 +1,732 @@
+<p><img src="src/asset_workbench/ui/static/logo.svg" alt="asset-workbench logo: a pixel 'aw' monogram, orange then blue" width="64" height="64"></p>
+
+# asset-workbench
+
+Generate game assets in the browser. Write a batch of variation prompts with an
+LLM, render them all through ComfyUI, and keep the ones worth keeping — five
+stages on one localhost page, the same work the `prompt-forge` and `comfy-batch`
+command-line tools do, driven by eye.
+
+It also turns those renders, a video or a folder of frames into a sprite sheet
+and an animation: its build half runs `sprite-workbench`'s pick, edit, pack and
+animate pages, which were an app of their own until this one took over. It is a
+FastAPI app bound to `127.0.0.1` with a vendored Preact/htm front end and no
+build step, and it is the one app here that consumes sibling tools as
+libraries (`sprite-workbench`, the library of its build stages, is the other
+project that does).
+
+## Setup
+
+```powershell
+cd asset-workbench
+uv sync
+```
+
+You provide the two backends it drives:
+
+- an **OpenAI-compatible LLM** for the prompts (a local `ollama serve`, LM Studio,
+  vLLM, or a cloud endpoint), and
+- a running **ComfyUI** for the rendering.
+
+Both are configured from the page's settings dialog (or by hand in
+`~/.asset-workbench/settings.json`): the ComfyUI host, the LLM provider / base
+URL / model, a folder of ComfyUI "Save (API Format)" workflow templates, and the
+library folder that kept images are copied into. Pick a provider (OpenAI,
+DeepSeek, GLM, Together AI, a local server, or custom) and its endpoint and a
+default model fill in; the key you add goes to your OS keyring, one per provider,
+never to the settings file. **Test connection** sends one tiny completion to the
+endpoint with the form's live values, before you save, and says why when it fails.
+
+## Usage
+
+```powershell
+# open the workbench with nothing loaded; add a project folder from the page
+uv run asset-workbench
+
+# open straight onto a workspace folder
+uv run asset-workbench my-sprites
+
+# a particular stage, a fixed port, no browser
+uv run asset-workbench my-sprites --stage generate --port 31288 --no-browser
+```
+
+`--stage` is one of `open`, `pipeline`, `prompts`, `generate` or `gallery`
+(by default the page opens a project on its first unfinished step: pipeline until one is
+chosen, then prompts, generate and the gallery), and `--port` defaults to a free one.
+
+A **project** is a workspace folder: its `renders/` and `frames/` live
+under it, with the workbench's own state (the saved prompts among it) in a hidden `.asset-workbench/`, and kept images are copied out to the library. Several projects can be
+open at once, each as a tab along the top with its own stage and state.
+
+A rail down the left edge picks the **place**: **projects** (the tabs, the steps and the
+activity bar), the **library** of everything saved, and **prompts**. Only projects has tabs;
+the other two work with no project open, and going back to projects finds the tabs as you
+left them.
+
+See [examples/README.md](examples/README.md) for what runs without a browser and
+how the full flow goes.
+
+## The five stages
+
+1. **Open** — browse to a workspace folder and open it as a project.
+2. **Pipeline** — import ComfyUI "Save (API Format)" workflows as presets and
+   pick the one the project renders with. Each preset wears its kind (image, video,
+   audio or text) as a coloured tag, inferred from the workflow's own output nodes. An
+   **open in ComfyUI** button opens the ComfyUI host in a tab and copies the chosen
+   preset's path, ready for ComfyUI's `Workflow ▸ Open` (ComfyUI can't be told to
+   preload one from outside).
+
+   **Choose pipeline** opens a dialog listing every preset already imported, in
+   three groups: *this project* (copied into `<project>/pipelines/`), *global*
+   (the `workflow_dir` folder, `~/.asset-workbench/workflows` by default, shared
+   by every project) and the bundled *starters*. A new workflow is imported into
+   either the project or all projects, and a starter can be added to either. The
+   choice is saved in `<project>/.asset-workbench/pipeline.json` as `scope:name`, so it survives a
+   restart.
+   Each preset is a card that says what it is before it is picked: its kind and what one
+   render makes (*a clip from a source image* when it has a `LoadImage` node), and **missing
+   <node>** when it uses a node this ComfyUI does not have (asked once from ComfyUI's node
+   list; nothing is claimed while ComfyUI cannot be reached). The chosen card's panel lists
+   what it needs, what it makes, the node that decided its kind ("video, because it saves
+   with VHS_VideoCombine") and whether every node is installed. When the guess is wrong,
+   **treat it as** sets the kind by hand; it is kept in `<preset>.kind` beside the preset
+   (`PUT /generate/workflows/kind`), and a starter is added to the project or globally
+   before it can be changed. Importing a workflow says what kind it came in as, and the
+   stepper's note under *pipeline* wears the kind's icon.
+   The dialog's **show** filter narrows the cards to one kind, with a count for each; a
+   text pipeline's card is dimmed among all of them, since it describes pictures rather
+   than rendering. Under the chosen pipeline, **what one render is** gives what it takes
+   and the size, length and format read from the graph's typed-in values, each naming the
+   node it came from ("832×480, EmptyHunyuanLatentVideo"); a wired value is left out
+   rather than guessed.
+   Under that, **what happens to what it makes** follows its results: an
+   image pipeline's come back into the project, the gallery and the build half. A video
+   pipeline's clips and an audio pipeline's tracks come back too (comfy-batch collects
+   what a node reports under `gifs`, `audio` and `video` as well as `images`): each is
+   thumbnailed by its first frame or its waveform, badged in the gallery, and played in
+   the viewer. Only pictures become frames, so a clip reaches the build half through
+   build's **from a video**, and a clip or a track is refused, with the reason, as a
+   source image, a picture to describe, or a frame. Generate counts in the pipeline's own
+   word: *clips per prompt*, **render 8 clips**.
+3. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
+   target model (`qwen` or `h3`), and the LLM writes that many variation prompts.
+   **Rules for the writer** is optional free text under the anchor — length,
+   style, things to leave out — applied to every variation; anything it excludes
+   is left out of the prompt rather than written as a negation. Edit the text,
+   cull the weak ones, and save the batch; the anchor and rules come back
+   when the project is reopened. Once a batch exists, **generate** says what it
+   will do: **add to batch** writes more after the ones you have, **refill culled**
+   rewrites only the culled ones, and **replace all** starts over (with a 30-second
+   undo). In the first two the writer is shown every existing prompt so it does not
+   repeat one. The rewrite icon on a row rewrites just that prompt, with an optional
+   note on what to change, and **keep old** puts the earlier text back.
+
+   **From an image** (under the anchor) starts a prompt from a picture instead of words.
+   Pick one from this project's renders, the library or a file on disk (drop, Browse or
+   paste). The picking step is a wide grid you can search (prompt, tags, seed), narrow by
+   star, tag, pipeline and run, and read under run headings, newest first; the magnify
+   button or Space opens the picture large with its prompt and a **use this one** button,
+   double-click uses a picture straight away, and the pictures you described last are
+   offered again in a **used before** row. Once chosen, the picture folds into a strip
+   with **change picture**, and you write what the model should look for. The built-in questions (all
+   details, style only, subject only, colours, outfit and gear) are starting points: edit
+   the text for one run, or **save as preset** to keep your own (a built-in you edit can
+   be reset). The picture goes to ComfyUI and is read by a workflow with a Generate Text
+   node, such as Qwen3-VL (`LoadImage -> TextGenerate -> PreviewAny`; the bundled starter
+   `describe-qwen3vl.json` is one; it keeps the node's *thinking* option on, since Qwen3-VL
+   answered with nothing for most questions without it). In **labelled lines** mode the model is also asked to answer as
+   `label: text` lines, which come back as lines to tick and edit, each tagged **to anchor**
+   (subject, features, pose) or **to rules** (style, palette, lighting; click the tag to
+   move a line). **Insert** adds the ticked lines after the anchor and to the rules,
+   **replace anchor** swaps the anchor instead, and **save style as** keeps the rule
+   lines as a style in the prompt library. An answer with no labels is shown as one block
+   with a note. **Undo insert** puts the anchor and rules back as they were. Text pipelines
+   are a fourth kind beside image, video and audio, are never offered for rendering, and
+   are chosen in the dialog when there is more than one; it starts on the `describe_workflow`
+   setting (the first one found if unset). The run shows
+   as a job and is logged as *described* in the activity bar. What the anchor was made
+   from stays with the batch: once a describe has answered, a copy of the picture goes into
+   `<project>/references/` (named by its content, so the same picture is stored once; a
+   failed run stores nothing), and **insert** records it. The **made from** row under the
+   anchor shows that picture, where it came from and **ask again**, which reopens the dialog
+   on the question step with the same picture, question and settings (**change picture**
+   still goes to the picker). `apply edits` and `save prompts` write it as
+   `source.image` (`file`, `name`, `origin`, `question`, `shape`, `detail`, `temperature`,
+   `workflow`), so it comes back when the project is reopened. If the copy has been
+   deleted the row says *image no longer stored*. Copies of pictures described but never
+   inserted are left in the folder; it is safe to delete.
+
+   **Your own prompts** need no anchor and no writer. With an empty batch, **write a prompt
+   myself** and **paste a list of prompts** sit under generate; with prompts, **add my own**
+   is in the list header. The composer opens at the end of the list: type a prompt (and an
+   optional label, which defaults to the next `Variation N`) and press Enter, which adds it
+   and opens the next; Shift+Enter is a new line and Esc closes it. **Paste several at once**
+   splits a pasted text into prompts, by blank lines, one per line or as a numbered list
+   (detected from what you paste, and changeable), removes leading numbers and bullets, leaves
+   out any prompt already in the batch or repeated above it, and flags a very short one
+   (under three words) without leaving it out. Yours carry a **yours** tag, are counted in
+   the list header, and are saved with the batch as `"yours": true` (writer prompts
+   have no such key). They behave like any other row: edit, cull, save to the library.
+   **Write variations of this one** on a row of yours makes it the anchor (the old anchor and
+   rules come back with **undo insert**) so **add to batch** writes variations of it. **Add to
+   batch** and **refill culled** keep your prompts; **replace all** throws them away too, and
+   says how many.
+
+   The **prompt library** button opens a drawer of prompts saved from any project
+   (`~/.asset-workbench/prompt_library.json`). The bookmark on a row saves that prompt, and
+   **save kept to library** saves every prompt you have not culled; a prompt already
+   saved, ignoring case and spacing, is not saved twice and the banner says how many
+   were skipped. In the drawer a search box matches the prompt, its label and the
+   project it came from, **insert** adds a saved prompt below the last one, **replace**
+   swaps it into the prompt you have open for editing (it stays off until exactly one
+   is open), and the bin removes it from the library, not from any batch. Newest saved
+   comes first.
+
+   The **prompts** place on the rail shows the same saved prompts and styles as a page of
+   its own, without insert and replace, since there is no batch there. Its **global | project**
+   switch swaps the list for the prompts one saved project holds (picked from a
+   dropdown; the project need not be open): each has **save to library**, or save every one
+   not yet saved at once, filed under that project. The choice is remembered.
+
+   A prompt can be **tagged** like an image (lower-cased, 24 characters, 12 per prompt):
+   open a prompt for editing and type a tag under the text. Tags live on the page's batch
+   and in the library, never in the saved batch, so they are gone from a batch when the
+   project is reopened; saving a prompt to the library keeps them there. Saving a prompt
+   that is already in the library adds its new tags to the saved one instead of
+   saving a second copy. The drawer shows tag chips to filter by (a prompt must carry
+   every one picked), its search matches tags too, and the cross on a saved prompt's tag
+   removes it.
+
+   The drawer's **styles** tab keeps the part of a prompt that stays the same, such as
+   "pixel art, front view, flat white background". **Save rules as style** stores the text
+   in "rules for the writer" under a name (a name already used is replaced, so naming it
+   again corrects it; styles are in `~/.asset-workbench/prompt_styles.json`). **Add to
+   rules** puts a style's line into the rules, so the prompts written next follow it, and
+   **append to all** adds it to the end of every prompt that is not culled; a prompt that
+   already says it is left alone, and a 30-second undo puts the batch back.
+
+   **Refine a prompt.** The target icon on a row opens a panel that works one prompt
+   toward what you want. Say what that is, in words, with a picture to match, or both, and
+   a **round** does three things: it renders a few images of the row's prompt (1, 2 or 4),
+   has the vision model describe each one (the *describe* pipeline, chosen in the panel
+   when there is more than one, and kept with the rounds), and asks the writer's model for a changed prompt, with a verdict per line
+   (*matches* or *differs*) and a sentence on what it changed. The panel only proposes. **Use
+   round N** puts that prompt on the row; **run round N** renders the proposal as the next
+   round, under the same row and with the row's own prompt left alone until you use one.
+   What the model saw is one table, a row per line: a line the images agree on is shown
+   once, one only some of them mention says which, and one they disagree on lists what each
+   image said. The rounds sit in the panel's header, each with how many lines still differ.
+   **keep** on a line the vision model saw (or a line typed in the panel) tells the writer
+   not to change it; **auto-run** goes round up to 5 times without asking. A render for a
+   round waits its turn in the render queue like any other. Closing the panel mid-round
+   leaves the round running: the row shows its step, with **stop** and **open**, and when
+   it ends the proposal waits on the row (**use it**, **review**, **dismiss**), with a
+   notice on whichever step you are on whose **show** brings the panel back. Switching to
+   another project stops a running round; a reload loses one in flight. The rounds and the settings are
+   kept on the prompt, so reopening the panel resumes where it stopped, and they are written
+   into the saved batch under that prompt's `refine` key by **save prompts**.
+4. **Generate** — take the pipeline's workflow and set the render knobs
+   (size, seed strategy, images per prompt), and every prompt is queued through
+   ComfyUI, the images arriving as they finish. The workbench finds the prompt,
+   seed, and size nodes in the workflow on its own. **Edit optional parameters**
+   reveals the loaded workflow's own knobs — steps, cfg, sampler, scheduler and
+   the negative prompt — read from its graph and from ComfyUI (so the sampler and
+   scheduler lists are your install's), to override for the batch; a knob the
+   workflow can't take is reported rather than dropped.
+5. **Gallery** — keep or discard each render (the **keep** button under each tile; a click
+   on the tile itself selects it for the bulk bar), then save the keepers into the
+   library folder with an index that survives the project. The library itself is
+   not a step; it has its own view (below). It can be worked from the keyboard:
+   the arrows move a ring from tile to tile, **k** keeps, **s** stars, **x**
+   selects, **enter** opens the details and **esc** clears the selection (the
+   viewer takes **k** too). **keep shown** keeps whatever the filter shows, and a
+   selection can be kept or discarded in one go. What was kept is remembered by
+   the server, so a reload still shows it.
+
+   In the viewer, **more like this** renders 4, 8 or 16 more images from that
+   image's prompt with fresh seeds (**m** jumps to the button). They are rendered
+   the way the project was last rendered, so a project has to have been rendered
+   once from Generate first; its settings (workflow, size, overrides, source
+   images) are kept in `.asset-workbench/recipe.json`. The new images land under the same
+   prompt, and the job strip shows the render while you carry on.
+
+   **Prompts, rendered again.** Once a project has been rendered, every row on
+   Prompts says where it stands (rendered, edited since, or never rendered) and has
+   its own **render** button, with the number of images it makes. A note above the
+   list counts the prompts that are behind and renders just those; the same note
+   sits on Generate. Nothing is retyped: the settings of the last render come from
+   `.asset-workbench/recipe.json`, and Generate opens with its size and images-per-prompt
+   filled in from it. A prompt is "edited" when no held image was rendered from its
+   current words, so an edit, a new prompt and a prompt that moved are all noticed
+   (a moved one is called out, since it would reorder a later frame set). Only the
+   chosen prompts are rendered, under their own numbers, and the settings the other
+   prompts were made with are left alone. The gallery's header (layout, keep shown,
+   save kept) stays at the top while the renders scroll; once the filter bars have
+   scrolled away, one slim row folds in under it with the search, a chip for each
+   filter in force (each clears with its ×), how many are shown, and **all filters**
+   to go back up. While renders are selected, the selection bar stays there too. A long
+   gallery is drawn 96 tiles at a time, and the library 120 at a time; the next batch
+   comes as you scroll near the end (or with **show N more**), and the arrow keys draw it
+   when they reach the end. Filters, counts and **keep shown** always cover everything.
+   The
+   gallery has a **by prompt** layout
+   beside the grid: the renders sit under their prompt, and the images made from the
+   words a prompt had before an edit are folded under "earlier take". **By look**
+   groups pictures (3 to 32 at a time) into the characters they show: the describe
+   pipeline reads each one and the writer's model sorts them by face, hair, outfit and
+   palette, not pose (`POST /gallery/looks`). Before anything is grouped the renders are
+   shown as tiles under a bar: the ones you tick are what gets grouped, and with none
+   ticked it takes the first 32 shown. Each
+   group ("look A · 5 images · red dress, eyes open") has **keep all**, **build sprites
+   from these** and, after the first, **merge into A**. Pictures the model left out are
+   a group of their own. The groups are kept in `<project>/.asset-workbench/looks.json`, so the layout is
+   there after a reload, and renders that arrive later wait under "not grouped yet"
+   until **group again**, or until **add these to the looks** files them under the looks
+   that exist (`POST /gallery/looks` with `add`): the old looks keep their place, tag and
+   name, and a new look is made only for a character none of them shows. Each group also tags its renders (`look-a`, `look-b`, …; the
+   pictures the model could not place get none), so a look is filtered and searched like
+   any tag and goes to the library with a kept render. Click a group's tag to rename it
+   (`POST /gallery/looks/rename`); merging and grouping again move the tags with the
+   renders, and a render that already has the most tags allowed (12) is left untagged and
+   named in the banner.
+
+   **Kept renders not in the set.** On every build page the frame set bar shows
+   "+N kept renders not in the set" when kept renders the open set was not built
+   from exist; its popover shows them and adds them at the end of the set (the
+   existing "add to it" mode). Nothing changes until that click. A set made from a
+   folder or a video has no renders to compare with and shows nothing.
+
+The two long steps show what is happening, not just a bar. Writing prompts
+streams the model's reply, so each prompt appears the moment it is complete, under
+a phase line (connecting, waiting for the model, writing, parsing) and a timer.
+Rendering lists every prompt with a tile per image: queued, running with the
+sampler's step count, then the thumbnail, or the error if that image failed. The
+finished images are kept when one fails, and **stop** ends either step early while
+keeping what it made. Away from the stage, a strip along the bottom keeps the job
+in view, and one that ended with a failure stays there until dismissed.
+When a render ends, the page keeps the same rows for that run only, under each
+prompt (a failed image shows its error in place); earlier renders are in the
+gallery. The newest run waits on the page even if you were on another step
+while it rendered (until the server restarts), and a page with no run just says how
+many images there are. Jobs run side by side: writing more prompts mid-render
+leaves the render's progress and result alone.
+
+**The render queue.** One render runs per project at a time, so a render asked for while
+another is running (more from Generate, one from a prompt row, **more like this**) waits
+behind it: the strip and the stage list it as *queued*, with a **cancel** on each, and it
+starts when the one before ends. A render that has to wait is also filed in the project
+(`.asset-workbench/waiting.json`), and comes off the file when it starts or is cancelled. If the page is
+closed or reloaded with renders still waiting, the next page offers them: **resume** runs
+them again in their order, **discard** forgets them. The one that was already running
+is not in that list; whether it finished is what the images show. A render from the refine
+panel is not kept, since the round that would have used its result is gone. If the server
+stops answering a running render, the job reads *Lost contact*, and **stop** (or two
+minutes of silence) gives up waiting so the next render is not stuck behind it; the server's
+own render, if it is still going, then refuses the next one with a message saying so.
+A workflow that starts from a picture (an img2img graph with a `LoadImage` node) shows a
+**source image** field on this step, one per such node, and it goes both ways: **same for
+every prompt** (one image, the default) or **one per prompt** (a
+filmstrip: a row per prompt with the gallery beside it, where a click on a gallery image puts it
+on the selected row and the selection moves to the next empty one, with **fill the rest with this
+one**, **cycle through the gallery** and **clear all**; switching to it starts every empty prompt
+with the single choice, and switching back keeps what was chosen). Images come from the project's gallery, so render
+(or import) one first. They are uploaded to ComfyUI when the render starts (an image used
+twice goes up once), each node is pointed at the copy for its prompt, **render N images**
+stays off until every prompt has one, and a retry uses the image chosen for its own prompt.
+Under the stepper each step carries a one-line summary (the pipeline's name, "8 prompts", "14 images",
+"3 kept", the frame count), and a step that needs a look is marked: after a run with failed images the
+generate step turns amber and reads "1 failed, retry" until they are retried.
+The step is two cards, **what** (the pipeline and any source images) and **how** (size, images
+per prompt, seeds, optional parameters), over a bar pinned to the bottom. The bar says what a
+click costs, for example "8 prompts × 2 images = 16 renders", with a time guess from how long the
+last images took, and names what stands in the way ("prompt 04 still needs a source image")
+instead of leaving the button dim without a word.
+A failed image has a **retry** button, and the run's card has **render the failed
+one again** for all of them; each is rendered again with the seed it failed on, and
+a success joins the run in its own prompt's row. A run that was stopped offers
+neither, since its missing images were never attempted.
+
+Click a finished image (in the render rows, or **details** on
+a gallery or library tile) to open it at full size beside what it was rendered
+with: prompt, negative prompt, seed, size, workflow, steps, cfg, sampler,
+scheduler, denoise and render time. Left and right step through the set, Escape
+closes. The values are the workflow's own with the batch's overrides laid over
+them, and anything the render did not record reads "not recorded". Library
+images keep only a prompt and seed, so the rest shows that way. The index
+keeps the newest 500 images, and one whose file has been deleted is skipped.
+
+Gallery tiles can be **starred** and **tagged**, apart from keep (keep means "save
+this to the library", a star means "I like this"). The star is on the thumbnail,
+shown on hover and always once set; tags are free text (lower-cased, at most 24
+characters, 12 per image), added in the viewer, where **s** stars and **t** jumps to
+the tag box. A bar above each grid filters by starred and by tags (picking several
+narrows to images that have all of them), and, in the gallery, a click on a tile selects it (shift-click takes a range; the
+library keeps a checkbox) for a bulk star, tag or untag. The gallery's bar also has a search box: every word typed
+has to appear in an image's prompt, label, seed or tags. Above the stars and tags, the gallery has a second bar: **all / kept / not kept**, a
+chip per **pipeline** (only when the renders came from more than one) and a **run**
+picker listing each run with its time, pipeline, image count and how many are kept
+(with the seconds when two started in the same minute); type in it to find a run by its
+time or pipeline. Every dropdown in the page works this way: its list stays inside the
+window, scrolling when long and opening upward near the bottom, a long one opens with a
+search field, and arrows, Enter and Escape work in it. Pipelines are alternatives; kept, pipeline and run narrow each other, and **clear**
+resets them. The counts on those chips are the whole project's, not narrowed by the
+other filters.
+
+**Sort** in the gallery's header orders the renders as rendered (the default), newest
+first, by seed, by prompt, starred first or kept first; the layouts and the keyboard follow
+it. A render whose border is not one flat colour (scenery running off the edge, a backdrop
+that shades) wears a **busy bg** badge, its title saying how much of the border is off the
+main colour: edit's sampled key would leave some of it behind. **busy background N** in the
+kept bar shows just those. The border is background-remover's `border_flatness`, measured
+once per render on a small copy (`GET /generate/backgrounds.json`).
+
+**Compare N** in the gallery's bulk bar, while two to four renders are selected, opens
+them over the gallery. **Side by side** gives each a column with keep, discard, star and
+its seed, and its prompt with the words the others lack marked; the arrow keys move
+between columns, `k` keeps, `d` discards, `s` stars and `x` drops one from the
+comparison. **Overlaid** lays two pictures over each other: a **slider** (drag the line,
+or the split control), a **flicker** that swaps them twice a second (space pauses) and
+their **difference**, where only what changed is lit; **keep A** and **keep B** keep from
+there, and **next B** steps B through the rest of the selection. Escape goes back with
+the selection as it was.
+
+**Export N...** in the bulk bar (in the gallery and in the library) opens a dialog with
+three ways out. **Download a zip** gives the selected images numbered so two runs'
+`prompt-000_0.png` do not collide, with a `manifest.json` giving each one's prompt,
+seed, star and tags. **Copy to a folder** writes the same files and manifest into a
+folder you type or browse to (made if missing); a name already taken in it is kept and
+the new file gets a number (`001_deer-2.png`, `manifest-2.json`), so exporting twice
+loses nothing. **Contact sheet (PNG)** (the gallery only) downloads the selected pictures
+laid out on one image, each with its prompt and seed under it, drawn by
+[`contact-sheet`](../../tools/contact-sheet/README.md): **columns** (1 to 12), **tile** (64 to 1024 px)
+and **under each** (prompt and seed, the seed only, or nothing). Clips and tracks are left
+out, and the manifest the zip would carry rides inside the PNG as a text chunk named
+`manifest`, so the download stays one file (`POST /generate/export-contact`). **Send to the
+build half** (the gallery only) is the same hand-off as
+**build sprites**. In both outputs a file gone from disk is named under `skipped`
+rather than failing the rest. Marks are stored with the render in `.asset-workbench/images.json`,
+travel into the library entry when you save, and can be changed there too. Library
+entries saved before this simply read as unmarked.
+
+The **library** place on the rail opens every image ever saved, from any
+project, as a page of its own. It works with no project open; pick **projects** on the
+rail to go back. A search box matches prompts, tags and project
+names; a project select and a sort (newest, oldest, starred first) narrow the list;
+a **file missing** toggle appears only when a saved file is no longer on disk, and
+those tiles are dimmed and labelled. The star and tag bar, the bulk bar and the
+viewer work as in the gallery, and the tag counts follow the search and project
+picked. The grid shows 120 at a time, with a button for more. The gallery ends with
+a link to it, and the activity rail's kept rows open it.
+
+Only the last three leave anything on disk (`.asset-workbench/`, `renders/`, and the
+library index); open and pipeline just choose what the later stages work on.
+
+### The build half
+
+Renders become sprites without leaving the project. The stepper has two halves
+joined at one seam: **make** (open, pipeline, prompts, generate, gallery) and
+**build** (pick, edit, pack, animate). The build steps are sprite-workbench's own
+pages, mounted in this one. They need a frame set, but not the make half: with
+none, each opens a start page with three doors (see **Import frames** below).
+
+**Build sprites.** Select renders in the gallery (click a tile, or shift-click for a range) and the bulk
+bar offers **build sprites**. The sheet names the frame set, orders its frames
+(prompt order, seed, or as selected), lists what will arrive, notes frames of
+different sizes, and chooses where to land: pick, edit (cut out) or pack. A name
+already used is refused unless you choose to add to the set (renders it already
+holds are skipped) or replace it (the old set stays until the new one is
+complete). The set is a copy in `<project>/frames/<name>/` (`frame_000.png`, ...
+plus `frameset.json`, which records each frame's render id, seed, prompt, size
+and marks); the renders themselves are never touched.
+**Check they match** asks the describe pipeline about each render (3 to 32 at a time)
+and the writer's model whether they show the same character, the way pick's likeness
+check does for frames (`POST /generate/likeness`). Each frame gets **same** or
+**differs** with what differs; **leave out** drops a render from the set before it is
+built, and **put back** returns them. Descriptions are cached per render and pipeline, so
+a render checked again (or grouped by look in the gallery) is not described twice.
+
+**Import frames.** The build half works on its own. A frame set can also come from
+**a folder of images** (copied in natural order, `frame_2` before `frame_10`) or
+**a video** (decoded into frames, with an optional start, end and frame cap). The
+start page offers both, as does **import frames...** in the set bar; on the open
+page, **open and start from frames or video** lands on pick. The name, add and
+replace rules are the same as for renders. A video import shows a progress card in the sheet (frames kept so far, time
+elapsed) and a **stop** button; stopping discards the partial decode and adds
+nothing. The set records where it
+came from in `frameset.json` (`source`), and each frame has no render id.
+
+**Mirrored copy.** **mirrored copy…** in the set bar makes a flipped copy of the open set
+as a set of its own (`<set>-left` by default): left to right for a walk facing the other way,
+or upside down. Each frame keeps what it recorded (render, seed, prompt, marks) and names the
+frame it mirrors (`mirrored_from`); the manifest's `source` says which set it came from. The
+copy opens, with picks, cutouts and sheets of its own, and the name, add and replace rules
+are the same as for any set (`POST /build/frames/mirror` with `name`, `flip`, `mode`, and
+`source` to mirror a set other than the open one).
+
+**The build pages.** A bar above them switches between the project's frame sets.
+The first time a set is opened every frame is measured (for pick's near-duplicate
+grouping), which takes a while on a big one; the progress strip shows
+"measuring frames" with a count, a percentage, the time left and a clock until it
+is done. If the count has not moved for 20 seconds the strip turns amber and says so.
+They write under the project's output root (`<project>/out/` unless the project
+was added with another), and a save is refused when it would overwrite an earlier
+one. The page asks instead of failing: an inline bar under the set bar says
+"deer-walk.png already exists ... Replace it?" with **replace** (the same save is
+sent again, allowed to overwrite) and **keep the old one** (nothing is written).
+The **replace without asking** switch in the set bar skips the question.
+Saving a sheet or an animation records it in the library, and every build save
+lands in the activity rail (blue rows, with a **build** filter).
+
+**Pixel snap** on pack: a render asked for pixel art is painted in soft blocks of
+several screen pixels. **snap to the art's grid** finds the block size (or takes the
+one typed in **pixel size**), takes one colour per block and packs the frames at their
+true size; **colours** shares one palette between them, shown as swatches, and **keep
+size** scales the clean pixels back up. The first frame is shown before and after, and
+the small sheet is drawn larger with its pixels square (`pack-sprites --pixel-snap`).
+
+**The loop seam** on animate: when the step from the last played frame back to the first
+is much bigger than the steps between the others, the loop jumps there. The strip marks
+the seam after its last tile, and a card shows the two frames with **show the seam**
+(stand on the last frame, so ▶ is the jump), **play there and back** (turns boomerang on)
+and **it is fine**.
+
+**Play from the sheet** on pack: **play** beside the preview animates the packed sheet itself,
+each frame cut from it at the box the atlas gives and put back at its offset (as an engine
+reading the atlas would), at the fps under the exports. A small copy of the sheet marks the
+cell playing, and a line says whether every box lies inside the sheet in packing order and
+how many trimmed frames were put back.
+
+**Engine exports** on pack: ticking Godot, Aseprite or Unity under **also write, for**
+writes that engine's file beside the sheet (`<set>.tres`, `<set>.aseprite.json`,
+`<set>.png.meta`; see sprite-packer's README), as one animation whose name, fps and
+loop sit under the switches. The save button counts them ("save sheet + 2 exports"),
+the banner names them, and the library's copy gets them written again for its own name.
+
+**Check likeness** on pick asks whether the frames show the same character. The
+describe pipeline describes each frame (the picked ones when three or more are picked,
+else all of them, up to 32), and the writer's model compares the descriptions, letting
+pose and expression change but not face, hair, outfit, palette or style. Frames that do
+not look like the rest are tagged **odd**, and the **odd ones out** filter beside pick's
+knobs shows just those, each with what differs, **it is fine** and **unpick it**. A
+reply not in the format asked for is refused, not guessed at. `POST /build/likeness`
+takes `indices` and `workflow`, both optional; the check is recorded in the activity log.
+
+**The library** holds every kind: stills, clips, tracks, sheets and animations, with a filter and
+a badge for each. Click a tile to see how it was made (the renders and seeds, the
+frame set, the steps taken), with **open the frame set** and **the renders** to go
+back to the project that made it. Tags and stars set on the renders carry onto a
+sheet or animation built from them. `GET /library.json?kind=` filters by kind;
+entries saved before this read as stills.
+
+Under the page: `POST /build/frames/build` makes a set from renders,
+`POST /build/frames/import` from a folder or a video (`GET /browse?pick=video`
+lists videos for it), `/build/frames/open`
+switches, `GET /build/state.json` is what the pages are mounted with, and
+sprite-workbench's own routers answer under `/build/pick/*`, `/build/edit/*`,
+`/build/pack/*` and `/build/animate/*`. Its page code is served from its own package
+under `/build-ui/`; the few modules that must be one instance with this page's
+(Preact, htm, the banner) are mapped onto this page's copies by the import map in
+`index.html`, and its stylesheet is served scoped to the build pages
+(`.build-scope`, see `web/scopecss.py`). `tests/test_importmap.py` fails if the
+two copies of a mapped file ever differ.
+
+Every route, with its body, its answer and its failures, is described in
+[`asset-workbench-api`](../asset-workbench-api/README.md), whose tests fail when
+this server and that schema differ.
+
+Not yet: building from library stills, reordering frames by hand in the sheet,
+and the build pages' own "extract a video" step (the import above replaces it).
+
+sprite-workbench no longer runs on its own (its last standalone version is tagged
+`sprite-workbench-standalone`). On the first start after the build half arrived,
+its saved state (`~/.sprite-workbench`, or `SPRITE_WORKBENCH_HOME`) is copied in: its projects
+(each keeps its frame folder as its one frame set), its library entries, and its
+library folder when this app has none. The old files are not touched, and a
+marker in the home stops it happening twice.
+
+## The catalog
+
+Making and building answer "how do I get this asset"; the **catalog** answers "what does the game
+need, and which of it do I have". It is the other view of an open project: **Workflow | Catalog**,
+a switch at the left of the project's steps row. Workflow is the steps above; in Catalog the same row shows the catalog's tabs in place of the steps, so there is never a second row of tabs. It has six tabs. What it holds is the project's own (`.asset-workbench/catalog.sqlite3`), and it is made by the
+first change, so a project that never uses it leaves no file.
+
+- **Coverage** — characters down the side, animations across the top. A cell is the lowest status
+  among that animation's directions, with a square per direction under it, and a row ends in how much
+  of what it requires is approved (direction slots, not cells, so a half-drawn walk cycle reads as half
+  done). A click opens the cell in a drawer: pick the directions, set status, priority, frames, fps,
+  size, a linked file and notes, and save them all at once. *Hide complete*, *must only* and a role
+  filter narrow the rows.
+- **Characters** — name, role (player, npc, enemy, boss), 1, 2, 4 or 8 directions, portrait, artist,
+  licence, tags, notes. A character requires its **template**'s animations, plus the ones added to it
+  and minus the ones removed; a template is live, so editing it in Setup changes every character that
+  uses it. A removed requirement keeps any work already done: the row stays in the matrix, marked
+  *extra*. **Make a variant** (Fox Girl - Ember) starts with its original's template, directions and role.
+- **Backgrounds** — areas (a level, a biome, a screen) down the side, layers across the top. A layer
+  preset applied to an area makes one background to draw per layer; a background has a type
+  (parallax, scene, tileset, skybox, overlay), depth, size, whether it tiles and a variant (night, rain).
+- **Assets** — props, items, pickups, projectiles, UI, icons, effects: a tree of types you edit
+  (Sprite › Prop › Furniture, each with the status a new asset starts as) and the assets filed under
+  them. An asset may carry animations, edited as cells like a character's.
+- **Gaps** — everything not approved, must before nice and missing before planned, by scope (the whole
+  project, one character, one area, the assets). **Export hand-off** makes the artist's list as
+  Markdown or CSV, grouped by character or area, with a preview before it downloads.
+- **Setup** — the master list of animation types, the templates, the layer presets, and a backup of the
+  whole catalog (download it as JSON; restoring over a catalog that has content asks first).
+
+A status is `missing`, `planned`, `in progress`, `review` or `approved`; a required slot with no row is
+missing without anyone having set it. A link points at a library entry or one of the project's frame
+sets and is never a copy: when its target goes, the link says so rather than disappearing. A character's
+portrait shows as a picture beside its form, with a *starred* badge when the library entry is starred and a
+button for the full-size viewer; the list shows it in place of the initials. *Change* opens a grid of large
+pictures, starred ones first under their own heading, with a *starred only* filter; a click chooses (a blue
+edge and a check), *use as portrait* links, and the corner button, Space or the viewer's own button show a
+picture at full size first. Nothing
+moves a status by itself; building a sheet does not approve anything. A change of status is kept in the
+slot's history, shown in its drawer.
+
+The catalog is the one part of the app kept in SQLite rather than JSON, because it is relational and
+edited a cell at a time. It is built the way `novel-codex-service` is: SQLModel entities, a repository
+over a session, and Alembic migrations (`src/asset_workbench/catalog/migrations/`). Nobody runs
+Alembic: the migrations ship in the package and run when a project's file is first opened, so an older
+file is brought forward, and a file from a newer app, or one that is not a database, is refused (409,
+naming it) and left untouched. To write a revision after changing an entity:
+
+```powershell
+$env:DATABASE_URL = "sqlite:///scratch.db"
+uv run alembic -c src/asset_workbench/catalog/alembic.ini upgrade head
+uv run alembic -c src/asset_workbench/catalog/alembic.ini revision --autogenerate -m "what changed"
+```
+
+and check the new file in `migrations/versions/`; a test fails if the entities and the migrations
+describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is the spec.
+
+## Settings
+
+| Setting               | Meaning                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------- |
+| `comfy_host`          | ComfyUI address (default `http://127.0.0.1:8188`)                                           |
+| `llm_provider`        | which preset the picker is on: `local`, `openai`, `deepseek`, `glm`, `togetherai`, `custom` |
+| `llm_base_url`        | OpenAI-compatible endpoint (filled from the provider, editable)                             |
+| `llm_model`           | the model the endpoint serves                                                               |
+| `llm_timeout`         | seconds one request to the writer may take before it counts as unreachable (default 120; edit `settings.json`) |
+| `target_model`        | default formatting rules: `qwen` or `h3`                                                    |
+| `workflow_dir`        | folder of API-format workflow templates                                                     |
+| `library_path`        | folder kept images are copied into                                                          |
+| `describe_workflow`   | the text pipeline describe and refine start on (a preset ref; unset = first)                |
+| `open_browser`        | whether a launched workbench opens a tab                                                    |
+
+The LLM key is **not** a setting: it lives in the operating system's credential
+store (Windows Credential Manager, macOS Keychain, the Secret Service on Linux)
+under the `asset-workbench` service, one entry per provider, so `settings.json`
+carries no secret and a screen-share or a copied response cannot leak one. The
+API never returns a key; the page is told only which providers have one set. Set
+or clear it from the page. An older install with a plaintext `llm_api_key` still in
+`settings.json` is migrated into the keyring on the next start and the plaintext
+is removed. A stored key is only ever sent to the URL it was saved with or the
+provider's own: testing a different, unsaved base URL needs the key typed in the
+form, so a mistyped or hostile URL cannot carry a stored key off the machine.
+
+## Local only
+
+The server binds to `127.0.0.1`, and it also refuses what binding alone does not
+stop. A request whose `Host` is not `127.0.0.1`, `localhost` or `[::1]` gets a
+403 (that is DNS rebinding: a web page reaching the server under its own name),
+and so does any write whose `Origin` is a different site. `comfy_host` and
+`llm_base_url` must be `http://` or `https://` URLs. One render runs per project
+at a time; a second queue request answers 409 until the first finishes or is
+stopped.
+
+## Output
+
+Under each project folder: `renders/` (one
+`run-<time>/` folder per render, each with its images and `comfy-batch`'s
+`manifest.json`), and `.asset-workbench/`, the workbench's own state, in the way of an
+IDE's settings folder: `prompts.json` (the saved batch; **export** on the prompts page downloads
+the same file for `forge-prompts` and `comfy-batch`, with its `references/...` paths still relative
+to the project, so a reference picture does not travel with it), `images.json` (the index that lets a reopened project show its
+images and their parameters again), `recipe.json`, `pipeline.json`, `looks.json`,
+`waiting.json` (renders that were queued behind another and had not started; empty or
+absent when none are), `catalog.sqlite3` (the catalog, made by its first change), and `events.json` (the activity log behind the rail — prompts
+saved, batches rendered, images kept). A project from before that folder existed has
+its loose files moved in the first time it is opened; nothing is overwritten.
+Kept images are copied into the library folder and indexed in
+`~/.asset-workbench/library.json`; saved prompts and styles are in
+`~/.asset-workbench/prompt_library.json` and `prompt_styles.json`. Projects and settings live in
+`~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
+
+The **activity** button in the title bar opens a rail listing those recent events
+newest first, grouped by day. It is closed until you ask for it and then takes no
+width: it opens as a drawer over the right edge of the stage, and Escape, a click
+outside it or its close button shuts it. **Pin** (in the rail's header) docks it
+beside the stage instead, so the stage gives up its width, and that choice is
+remembered; the button then un-docks it. The button carries a count of events newer
+than the last time the rail was open for that project (a project opened for the first
+time starts at zero), and a pulsing blue dot while a render or prompt-writing job of
+this page is running. The counters at the top (all, prompts, renders, kept) are also
+the filter. A running job is pinned above the history with its progress and a stop
+button. Render rows show thumbnails of their images and a chevron that expands the
+workflow, seed and count; a prompts row quotes the first prompt written. Each row
+jumps back to the stage that produced it, except a render row, which opens that
+batch's images (the event records their ids). The images are held in memory only, so
+after a restart an old render row says they are gone.
+
+## As a library
+
+The stages are plain Python, driven by whatever client you hand them:
+
+```python
+from asset_workbench import Studio
+from prompt_forge import Client
+
+studio = Studio("my-sprites")
+studio.prompts.generate(Client(model="qwen2.5:14b", base_url="http://127.0.0.1:11434/v1"),
+                        anchor="a 2D pixel art sprite of a deer", idea=None, count=8,
+                        target_model="qwen", axes=[], model="qwen2.5:14b",
+                        base_url="http://127.0.0.1:11434/v1", temperature=0.9)
+```
+
+`serve_studio(...)` and `studio_server(...)` start the web app. The latter also
+takes `projects_path`, `gallery_path` and `settings_path` to keep its state out
+of `~/.asset-workbench/`, `key_store` for an in-memory stand-in for the keyring,
+and `llm_factory` and `comfy_factory` for injecting fake clients, which is how
+the tests run the whole stack with no backend.
+
+## The page's source
+
+`src/asset_workbench/ui/static/` is Preact with htm and no build step. Its modules sit in
+layers that import one way, `lib/` (html, hooks, the server client), `ui/` (generic widgets,
+icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job panel and
+the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
+holds the build pages' shell, `stages/catalog/` the catalog's tabs) and `panels/` (activity, library, settings), under `app.js`.
+[`spec/preact-structure.md`](../../docs/spec/preact-structure.md) explains the layout and where a
+new file goes; `tests/test_ui_layers.py` fails on an import that points the wrong way.
+[`spec/ui-components.md`](../../docs/spec/ui-components.md) says which shared component a control
+should be, and the contract a reusable one keeps (props, keyboard, roles, placement).
+
+## Tests
+
+```powershell
+uv run pytest                      # everything
+uv run pytest --ignore=tests/e2e   # the fast suite, no browser
+uv run pytest tests/e2e            # the browser tests only
+```
+
+There are two suites, in separate folders (`tests/README.md` says which a new test
+belongs in). The regular tests in `tests/` run the library and the server over HTTP and
+need no browser. The e2e tests in `tests/e2e/` (marked `e2e`, so `-m "not e2e"` also skips
+them) drive the real page in Chrome through
+[pytest-playwright](https://playwright.dev/python/), a dev dependency of this project
+only. `test_page_smoke.py` selects renders, builds sets, imports a folder or a video,
+answers the replace question, and checks the library, the rail's layout, the activity log,
+the generate page's latest run and retry, and jobs that run side by side;
+`test_journey.py` runs one whole journey (folder of images to a packed sheet in the
+library) in the light and the dark theme. Playwright uses the Chrome or Edge already
+installed rather than downloading its own (`playwright install` is not needed, and
+may be blocked by a TLS-inspecting proxy); set `CHROME` to pick one. The e2e tests are
+skipped when no such browser is found. A page test's `page.problems` lists every
+console error, uncaught exception and failed request, so a silent 404 fails it.
+
+Offline: the suite brings the real app up on a picked port but injects a fake LLM
+completer and a fake ComfyUI client, so the three stages, the save flow, and the
+library are exercised end to end with no network, no model, and no ComfyUI.

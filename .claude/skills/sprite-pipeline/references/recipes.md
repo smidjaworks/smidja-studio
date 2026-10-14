@@ -6,10 +6,10 @@ of the first tool used.
 
 ## "sprite sheet" from a video
 
-The documented end-to-end run over `samples/fox-girl.mp4`, from `frame-extractor/`:
+The documented end-to-end run over `samples/fox-girl.mp4`, from `tools/frame-extractor/`:
 
 ```powershell
-uv run extract-frames ../samples/<name>.mp4
+uv run extract-frames ../../samples/<name>.mp4
 uv run --project ../frame-picker pick-frames frames/<name> --unique --pick sharpest
 uv run --project ../background-remover remove-background picked/<name> --soft 40 --despill
 uv run --project ../sprite-packer pack-sprites cutouts --trim
