@@ -12,6 +12,7 @@ import { IconPlus, IconX } from "../../ui/icons.js";
 import { TagEditor } from "../../shared/marks.js";
 import { Avatar, Ring } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
+import { linkThumb, useLibrary } from "./portrait.js";
 import * as api from "../../lib/api.js";
 
 const ROLES = ["player", "npc", "enemy", "boss", "other"];
@@ -74,7 +75,6 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
   const row = matrix.rows.find((r) => r.character_id === draft.id);
   return html`<div class="panel cat-form">
     <div class="cat-row head">
-      <${Avatar} name=${draft.name || "?"} size="l" />
       <div class="grow"><h2>${fresh ? (draft.variant_of ? "New variant" : "New character") : draft.name || "Character"}</h2>
         ${!fresh && html`<div class="hint">${draft.role} · ${draft.directions === 1 ? "1 direction" : draft.directions + " directions"}${row && row.total ? ` · ${row.done} of ${row.total} approved` : ""}</div>`}</div>
       ${!fresh && !draft.variant_of && html`<button type="button" class="btn tonal" onClick=${() => onVariant(draft.id)}>make a variant</button>`}
@@ -84,32 +84,36 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
         : html`<button type="button" class="btn tonal" onClick=${() => setConfirming(true)}>delete</button>`)}
       <button type="button" class="btn filled" disabled=${!draft.name.trim()} onClick=${save}>${fresh ? "add" : "save"}</button>
     </div>
-    <div class="cat-grid3">
-      <${TextField} label="name" value=${draft.name} placeholder="Fox Girl" onInput=${(e) => set({ name: e.currentTarget.value })} />
-      <div class="knob cat-field"><span class="knob-label">role</span>
-        <${SelectBox} label="role" value=${draft.role} options=${ROLES} onChange=${(e) => set({ role: e.currentTarget.value })} /></div>
-      <div class="knob cat-field"><span class="knob-label">directions</span>
-        <div class="fseg wide" role="group" aria-label="directions">
-          ${DIRECTIONS.map((n) => html`<button type="button" key=${n} class=${draft.directions === n ? "on" : ""}
-            aria-pressed=${draft.directions === n} onClick=${() => set({ directions: n })}>${n}</button>`)}
-        </div></div>
+    <div class="cat-portrait-row">
+      <${LinkField} portrait=${true} label="portrait" subject=${draft.name.trim()} value=${draft.portrait} onChange=${(portrait) => set({ portrait })} />
+      <div class="cat-portrait-fields">
+        <div class="cat-grid3 identity">
+          <${TextField} label="name" value=${draft.name} placeholder="Fox Girl" onInput=${(e) => set({ name: e.currentTarget.value })} />
+          <div class="knob cat-field"><span class="knob-label">role</span>
+            <${SelectBox} label="role" value=${draft.role} options=${ROLES} onChange=${(e) => set({ role: e.currentTarget.value })} /></div>
+          <div class="knob cat-field"><span class="knob-label">directions</span>
+            <div class="fseg wide" role="group" aria-label="directions">
+              ${DIRECTIONS.map((n) => html`<button type="button" key=${n} class=${draft.directions === n ? "on" : ""}
+                aria-pressed=${draft.directions === n} onClick=${() => set({ directions: n })}>${n}</button>`)}
+            </div></div>
+        </div>
+        <label class="knob cat-field"><span class="knob-label">description</span>
+          <textarea class="cat-notes" rows="2" aria-label="description" value=${draft.description}
+            onInput=${(e) => set({ description: e.currentTarget.value })}></textarea></label>
+        <div class="cat-grid3">
+          <div class="knob cat-field"><span class="knob-label">variant of</span>
+            <${SelectBox} label="variant of" value=${draft.variant_of || ""} placeholder="not a variant"
+              options=${[{ value: "", label: "not a variant" }, ...originals.map((c) => ({ value: c.id, label: c.name }))]}
+              onChange=${(e) => set({ variant_of: e.currentTarget.value })} /></div>
+          <${TextField} label="artist" value=${draft.artist} onInput=${(e) => set({ artist: e.currentTarget.value })} />
+          <${TextField} label="license" value=${draft.license} onInput=${(e) => set({ license: e.currentTarget.value })} />
+        </div>
+        <div class="knob cat-field">
+          <${TagEditor} tags=${draft.tags} suggestions=${[]} inputRef=${tagBox}
+            onAdd=${(tag) => set({ tags: [...new Set([...draft.tags, tag.toLowerCase()])] })}
+            onRemove=${(tag) => set({ tags: draft.tags.filter((t) => t !== tag) })} /></div>
+      </div>
     </div>
-    <label class="knob cat-field"><span class="knob-label">description</span>
-      <textarea class="cat-notes" rows="2" aria-label="description" value=${draft.description}
-        onInput=${(e) => set({ description: e.currentTarget.value })}></textarea></label>
-    <div class="cat-grid2">
-      <${LinkField} label="portrait or reference" value=${draft.portrait} onChange=${(portrait) => set({ portrait })} />
-      <div class="knob cat-field"><span class="knob-label">variant of</span>
-        <${SelectBox} label="variant of" value=${draft.variant_of || ""} placeholder="not a variant"
-          options=${[{ value: "", label: "not a variant" }, ...originals.map((c) => ({ value: c.id, label: c.name }))]}
-          onChange=${(e) => set({ variant_of: e.currentTarget.value })} /></div>
-      <${TextField} label="artist" value=${draft.artist} onInput=${(e) => set({ artist: e.currentTarget.value })} />
-      <${TextField} label="license" value=${draft.license} onInput=${(e) => set({ license: e.currentTarget.value })} />
-    </div>
-    <div class="knob cat-field">
-      <${TagEditor} tags=${draft.tags} suggestions=${[]} inputRef=${tagBox}
-        onAdd=${(tag) => set({ tags: [...new Set([...draft.tags, tag.toLowerCase()])] })}
-        onRemove=${(tag) => set({ tags: draft.tags.filter((t) => t !== tag) })} /></div>
     <label class="knob cat-field"><span class="knob-label">notes</span>
       <textarea class="cat-notes" rows="2" aria-label="notes" value=${draft.notes}
         onInput=${(e) => set({ notes: e.currentTarget.value })}></textarea></label>
@@ -124,6 +128,7 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
 }
 
 export function CharactersTab({ data, matrix, act }) {
+  const { byId } = useLibrary();
   const [chosen, setChosen] = useState(data.characters[0]?.id ?? "new");
   const [variantOf, setVariantOf] = useState("");
   const selected = data.characters.find((c) => c.id === chosen);
@@ -141,7 +146,7 @@ export function CharactersTab({ data, matrix, act }) {
       ${order.length === 0 ? html`<p class="hint">No characters yet. Fill in the form and add the first.</p>` : html`<div class="panel">
         ${order.map((c) => html`<button type="button" key=${c.id} class=${"cat-item" + (c.id === chosen ? " on" : "") + (c.variant_of ? " variant" : "")}
           aria-pressed=${c.id === chosen} onClick=${() => { setVariantOf(""); setChosen(c.id); }}>
-          <${Avatar} name=${c.name} />
+          <${Avatar} name=${c.name} src=${linkThumb(c.portrait, byId, 96)} starred=${!!(c.portrait && c.portrait.kind === "library" && byId.get(c.portrait.ref)?.starred)} />
           <span class="grow"><b>${c.name}</b><span class="hint">${c.variant_of ? "variant" : c.role} · ${c.directions === 1 ? "1 direction" : c.directions + " directions"}${c.template_id ? " · " + (data.templates.find((t) => t.id === c.template_id)?.name || "") : ""}</span></span>
           <${Ring} percent=${matrix.rows.find((r) => r.character_id === c.id)?.percent ?? 0} />
         </button>`)}</div>`}

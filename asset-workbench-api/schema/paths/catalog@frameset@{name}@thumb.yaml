@@ -1,0 +1,28 @@
+get:
+  tags:
+  - Catalog
+  summary: A frame set's first frame, for a portrait
+  description: >-
+    The first frame of one of the open project's frame sets as a thumbnail, shown when a
+    character's portrait points at the set rather than at a single picture.
+  operationId: getCatalogFramesetThumb
+  parameters:
+  - name: name
+    in: path
+    required: true
+    description: The frame set's name.
+    schema:
+      type: string
+  - $ref: ../components/parameters/parameters.yaml#/ThumbWidth
+  responses:
+    '200':
+      description: A JPEG thumbnail, flattened over white.
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

@@ -233,6 +233,7 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/catalog/gaps.json", f"/catalog/gaps.json?scope=character:{goblin['id']}&priority=must&status=missing&status=planned")
     s.call("GET", "/catalog/gaps.json", "/catalog/gaps.json?scope=everything")  # 400
     s.call("GET", "/catalog/history.json", f"/catalog/history.json?kind=animation&id={cell['animations'][0]['id']}")
+    s.call("GET", "/catalog/frameset/{name}/thumb", "/catalog/frameset/nope/thumb")  # 404
     s.call("GET", "/catalog/export", "/catalog/export?format=md&group=character")
     s.call("GET", "/catalog/export", "/catalog/export?format=csv&group=none&include=all")
     s.call("GET", "/catalog/export", "/catalog/export?format=pdf")  # 400

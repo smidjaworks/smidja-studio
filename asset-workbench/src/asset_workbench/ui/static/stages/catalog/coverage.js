@@ -10,10 +10,12 @@ import { html } from "../../lib/html.js";
 import { Avatar, DirectionSquares, Ring, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
 import { IconPlus } from "../../ui/icons.js";
 import { ExportCatalog } from "./gaps.js";
+import { linkThumb, useLibrary } from "./portrait.js";
 
 const ROLES = ["all", "player", "npc", "enemy", "boss", "other"];
 
 export function CoverageTab({ data, matrix, open, onGo }) {
+  const { byId } = useLibrary();
   const [role, setRole] = useState("all");
   const [mustOnly, setMustOnly] = useState(false);
   const [hideDone, setHideDone] = useState(false);
@@ -67,7 +69,7 @@ export function CoverageTab({ data, matrix, open, onGo }) {
             const character = characters.get(row.character_id);
             return html`<div class=${"cat-r" + (character.variant_of ? " variant" : "")} role="row" key=${row.character_id} style=${grid}>
               <div class="cat-who" role="rowheader">
-                <${Avatar} name=${character.name} />
+                <${Avatar} name=${character.name} src=${linkThumb(character.portrait, byId, 96)} />
                 <div><b>${character.name}</b>
                   <small>${character.variant_of ? "variant" : character.role} · ${character.directions === 1 ? "1 direction" : character.directions + " directions"}</small></div>
               </div>

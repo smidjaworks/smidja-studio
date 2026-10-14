@@ -234,3 +234,28 @@ def test_a_catalog_file_that_cannot_be_read_is_a_409_naming_it_and_is_left_alone
         body = json.loads(error.read())
         assert error.code == 409 and "catalog.sqlite3" in body["error"]
     assert (folder / "catalog.sqlite3").read_bytes().startswith(b"not a database")
+
+
+def _frame_set(wb, name="run"):
+    from PIL import Image
+    folder = wb.project / "frames" / name
+    folder.mkdir(parents=True)
+    Image.new("RGBA", (64, 64), (200, 80, 40, 255)).save(folder / "frame_001.png")
+    (folder / "frameset.json").write_text(json.dumps({"frames": ["frame_001.png"]}), encoding="utf-8")
+
+
+def test_a_frame_sets_first_frame_is_served_as_a_thumbnail_for_a_portrait(workbench):
+    _frame_set(workbench)
+
+    body, kind = get_bytes(workbench.base, "/catalog/frameset/run/thumb?w=96")
+
+    assert kind == "image/jpeg" and body[:2] == bytes([0xFF, 0xD8])
+
+
+def test_the_thumbnail_of_a_frame_set_that_is_not_there_is_a_404(workbench):
+    try:
+        get_bytes(workbench.base, "/catalog/frameset/nope/thumb")
+    except urllib.error.HTTPError as error:
+        assert error.code == 404
+    else:
+        raise AssertionError("expected a 404")

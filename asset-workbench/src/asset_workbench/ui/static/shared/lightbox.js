@@ -55,8 +55,9 @@ function TextBlock({ label, text, onCopy }) {
 // onKeep/kept are passed only by the stage that owns a keep selection (the
 // gallery), and onMark(item, change) by one that can star and tag; knownTags are
 // the tags used elsewhere, offered when adding one.
-// onUse(item) adds a "use this one" button and Enter, for a picker that opens the viewer to choose.
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, knownTags = [] }) {
+// onUse(item) adds a button (labelled useLabel) and Enter, for a picker that opens the viewer to choose;
+// heading replaces the "image" in the title ("portrait for Fox Girl · 1 of 8").
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, knownTags = [], useLabel = "use this one", heading = "" }) {
   const item = items[index];
   const last = items.length - 1;
   const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));
@@ -65,7 +66,8 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
 
   useEffect(() => {
     const onKey = (event) => {
-      if (event.key === "Escape") return onClose();
+      // A dialog under the viewer (a picker) listens for Escape too: closing the viewer must not close it.
+      if (event.key === "Escape") { event.stopPropagation(); return onClose(); }
       // Typing a tag must not step images or toggle the star.
       const target = event.target;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
@@ -94,11 +96,11 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       <${Media} item=${item} />
       <button class="btn tonal small lbx-nav next" aria-label="next image"
         disabled=${index === last} onClick=${() => go(1)}><${Chevron} dir=${1} /></button>
-      <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onUse ? "enter uses it · " : ""}esc closes</div>
+      <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
     </div>
     <aside class="lbx-panel" aria-label="image details">
       <div class="lbx-head">
-        <span class="lbx-title">${unitOf(mediaOf(item), 1)} ${index + 1} of ${items.length}</span>
+        <span class="lbx-title">${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${index + 1} of ${items.length}</span>
         <span class="grow"></span>
         <button class="icon-btn" aria-label="close" onClick=${onClose}><${IconX} size=${14} /></button>
       </div>
@@ -131,7 +133,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       <div class="lbx-foot">
         <a class="btn tonal" href=${item.fullSrc || item.src} target="_blank" rel="noopener">open full file</a>
         <span class="grow"></span>
-        ${onUse && html`<button class="btn filled" onClick=${() => onUse(item)}>use this one</button>`}
+        ${onUse && html`<button class="btn filled" onClick=${() => onUse(item)}>${useLabel}</button>`}
         ${onKeep && !onMark && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
           ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}
       </div>

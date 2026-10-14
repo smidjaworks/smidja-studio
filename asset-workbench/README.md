@@ -576,7 +576,12 @@ first change, so a project that never uses it leaves no file.
 
 A status is `missing`, `planned`, `in progress`, `review` or `approved`; a required slot with no row is
 missing without anyone having set it. A link points at a library entry or one of the project's frame
-sets and is never a copy: when its target goes, the link says so rather than disappearing. Nothing
+sets and is never a copy: when its target goes, the link says so rather than disappearing. A character's
+portrait shows as a picture beside its form, with a *starred* badge when the library entry is starred and a
+button for the full-size viewer; the list shows it in place of the initials. *Change* opens a grid of large
+pictures, starred ones first under their own heading, with a *starred only* filter; a click chooses (a blue
+edge and a check), *use as portrait* links, and the corner button, Space or the viewer's own button show a
+picture at full size first. Nothing
 moves a status by itself; building a sheet does not approve anything. A change of status is kept in the
 slot's history, shown in its drawer.
 

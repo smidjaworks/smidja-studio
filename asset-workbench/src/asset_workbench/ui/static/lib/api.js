@@ -225,6 +225,8 @@ export const catalog = {
   gaps: ({ scope, priority, status = [] } = {}) =>
     getJson("/catalog/gaps.json" + query({ scope, priority }) +
       status.map((name, i) => `${i || scope || priority ? "&" : "?"}status=${encodeURIComponent(name)}`).join("")),
+  // A frame set's first frame, for a link that points at the set.
+  framesetThumbUrl: (name, w) => `/catalog/frameset/${encodeURIComponent(name)}/thumb${query({ w })}`,
   history: (kind, id) => getJson("/catalog/history.json" + query({ kind, id })),
   // The hand-off as a file: format md|csv, group character|area|none, include gaps|all.
   exportFile: (params) => getBlob("/catalog/export" + query(params)),
