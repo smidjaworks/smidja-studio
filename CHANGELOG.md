@@ -5,6 +5,33 @@ version numbers in their `pyproject.toml`; this file records the collection.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 5.3
+
+### Added
+
+- background-remover 0.2.0: `-m/--method` picks how the background is told from the sprite.
+  `smooth` is the key as it was and stays the default. The rest never fade a pixel, for pixel
+  art: `pixel` (the same match with hard edges), `checker` (both squares of a painted
+  transparency checkerboard), `outline` (everything outside a dark outline, whatever the
+  background) and `halo` (a hard key, then the pale rim on the cut repainted in the sprite's own
+  colours). `--grid auto|N` first snaps an upscaled render to its pixel grid, detected as
+  sprite-packer's `--pixel-snap` detects it. A smooth run over upscaled pixel art says so and
+  names the command. `examples/pixel-art/` holds a frame of the sample clip painted as an image
+  model paints pixel art, on white, a checkerboard and a gradient.
+- asset-workbench: the edit step's background removal has a method picker that shows only that
+  method's knobs, a pixel-grid choice (off, auto, a size), and the method in the step's history.
+  "compare methods" swaps the workspace for the active frame keyed every way side by side,
+  zoomed and panned together; "use this" sets the panel to that method and keys the frames. A
+  method that refuses the frame (a checkerboard key on a flat border) leaves the grid and says
+  why in its header.
+  `GET /build/edit/frame/{index}` takes `method`, `grid`, `halo_width`, `halo_tolerance`,
+  `outline_dark` and `outline_gap` (schema 4.1.0).
+
+### Fixed
+
+- background-remover: the note for a busy border named a `--color` flag the command does not
+  have; it now gives the colour as the positional argument it is.
+
 ## 5.2
 
 ### Added

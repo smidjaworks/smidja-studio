@@ -20,6 +20,7 @@ router = APIRouter()
 
 
 def _knobs(
+    method: str = Query(default="smooth"),
     color: str = Query(default=""),
     tolerance: int = Query(default=12),
     soft: int = Query(default=0),
@@ -27,9 +28,15 @@ def _knobs(
     defringe: int = Query(default=2),
     everywhere: bool = Query(default=False),
     border: int = Query(default=1),
+    grid: str = Query(default="off"),
+    halo_width: int = Query(default=2),
+    halo_tolerance: int = Query(default=128),
+    outline_dark: int = Query(default=60),
+    outline_gap: int = Query(default=1),
 ) -> dict:
     """The page's key knobs off the query string; the stage checks their values."""
     return {
+        "method": method,
         "color": color,
         "tolerance": tolerance,
         "soft": soft,
@@ -37,6 +44,11 @@ def _knobs(
         "defringe": defringe,
         "everywhere": everywhere,
         "border": border,
+        "grid": grid,
+        "halo_width": halo_width,
+        "halo_tolerance": halo_tolerance,
+        "outline_dark": outline_dark,
+        "outline_gap": outline_gap,
     }
 
 

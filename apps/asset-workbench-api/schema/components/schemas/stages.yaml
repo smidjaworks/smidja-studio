@@ -129,9 +129,10 @@ FrameEdits:
       type: [object, 'null']
       additionalProperties: true
       description: >
-        The background key's knobs for this frame (`color`, `tolerance`, `soft`,
-        `despill`, `defringe`, `everywhere`, `border`, as `GET /build/edit/frame/{index}` takes
-        them); null for the page's base key.
+        The background key's knobs for this frame (`method`, `color`, `tolerance`, `soft`,
+        `despill`, `defringe`, `everywhere`, `border`, `grid`, `halo_width`, `halo_tolerance`,
+        `outline_dark`, `outline_gap`, as `GET /build/edit/frame/{index}` takes them); null
+        for the page's base key.
     mask:
       type: [string, 'null']
       description: A PNG data URL the frame's size; its alpha replaces the keyed alpha.

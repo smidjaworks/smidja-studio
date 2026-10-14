@@ -39,6 +39,7 @@ import {
 import { OptionsBar, ToolRail } from "./toolbars.js";
 import { EditPanel } from "./panel.js";
 import { Filmstrip } from "./filmstrip.js";
+import { CompareView, VARIANTS } from "./compare.js";
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 32;
@@ -57,6 +58,7 @@ export function EditStage({ stage, onSaved, onContinue }) {
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [previewMask, setPreviewMask] = useState(false);
+  const [comparing, setComparing] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [altHeld, setAltHeld] = useState(false);
   const [hovering, setHovering] = useState(false);
@@ -76,7 +78,7 @@ export function EditStage({ stage, onSaved, onContinue }) {
   const fitted = useRef(null);
   // Fresh values for the keyboard and pointer handlers, which are bound once.
   const live = useRef({});
-  live.current = { settings, zoom, pan, active, checked, previewMask, spaceHeld, altHeld, frames };
+  live.current = { settings, zoom, pan, active, checked, previewMask, comparing, spaceHeld, altHeld, frames };
 
   const setSettings = (patch) => {
     setSettingsState((was) => {
@@ -130,7 +132,8 @@ export function EditStage({ stage, onSaved, onContinue }) {
   }, [checked]);
 
   // Draw the whole active frame whenever something other than a stroke
-  // changed it; strokes draw their own dirty rects as they go.
+  // changed it; strokes draw their own dirty rects as they go. Closing
+  // compare mounts a fresh canvas, which needs drawing too.
   useLayoutEffect(() => {
     if (!frame || !canvas.current) return;
     if (canvas.current.width !== frame.width || canvas.current.height !== frame.height) {
@@ -141,7 +144,7 @@ export function EditStage({ stage, onSaved, onContinue }) {
     display.current = ctx.createImageData(frame.width, frame.height);
     composite(frame, display.current, fullRect(frame), previewMask);
     ctx.putImageData(display.current, 0, 0);
-  }, [frame, frame && frame.version, previewMask, tick]);
+  }, [frame, frame && frame.version, previewMask, comparing, tick]);
 
   const markDirty = (rect) => {
     dirty.current = unionRect(dirty.current, rect);
@@ -358,11 +361,13 @@ export function EditStage({ stage, onSaved, onContinue }) {
 
   // ---- actions
 
-  async function removeBackground() {
+  // ``patch`` is a change to the panel's knobs that a caller has just set and
+  // that React may not have applied yet: compare's "use this".
+  async function removeBackground(patch = {}) {
     const indices = targetIndices();
     setBusy(true);
     try {
-      const knobs = bgKnobs(live.current.settings.bg);
+      const knobs = bgKnobs({ ...live.current.settings.bg, ...patch });
       const changed = [];
       for (const index of indices) {
         const f = await ensureLoaded(folder, index);
@@ -454,6 +459,8 @@ export function EditStage({ stage, onSaved, onContinue }) {
       } else if (ctrl && key === "y") {
         event.preventDefault();
         redo();
+      } else if (key === "escape" && live.current.comparing) {
+        setComparing(false);
       } else if (key === " ") {
         event.preventDefault();
         setSpaceHeld(true);
@@ -503,6 +510,18 @@ export function EditStage({ stage, onSaved, onContinue }) {
   const target = batchCount > 1 ? `${batchCount} frames` : "this frame";
   const cursorPx = Math.max(4, settings.size * zoom);
 
+  // Compare keys the frame under the panel's knobs, each method and grid in turn.
+  const knobsFor = (variant) => bgKnobs({ ...settings.bg, method: variant.method, grid: variant.grid });
+  const compareKey = JSON.stringify({ ...bgKnobs(settings.bg), method: null, grid: null });
+  const bgGrid = settings.bg.grid === "auto" ? "auto" : "off";
+  const inUse = (VARIANTS.find((v) => v.method === settings.bg.method && v.grid === bgGrid) || {}).id;
+  const useVariant = (variant) => {
+    const patch = { method: variant.method, grid: variant.grid };
+    setBg(patch);
+    setComparing(false);
+    removeBackground(patch);
+  };
+
   const toggleChecked = (index) =>
     setChecked((was) => {
       const next = new Set(was);
@@ -524,7 +543,19 @@ export function EditStage({ stage, onSaved, onContinue }) {
     <div class="edit-body">
       <${ToolRail} current=${current} onPick=${(id) => setSettings({ tool: id })} />
 
-      <div
+      ${comparing && frame
+        ? html`<${CompareView}
+            index=${active}
+            frame=${frame}
+            frameCount=${frames.length}
+            knobsFor=${knobsFor}
+            baseKey=${compareKey}
+            inUse=${inUse}
+            busy=${busy}
+            onUse=${useVariant}
+            onClose=${() => setComparing(false)}
+          />`
+        : html`<div
         class=${"edit-viewport" + (current === "hand" ? " hand" : "")}
         ref=${viewport}
         onPointerDown=${onPointerDown}
@@ -561,7 +592,7 @@ export function EditStage({ stage, onSaved, onContinue }) {
         </div>
         <div class="hud bottom-left hud-hint">${currentTool.hint}</div>
         ${!frame && html`<div class="hud centre hud-hint">loading frame…</div>`}
-      </div>
+      </div>`}
 
       <${EditPanel}
         frame=${frame}
@@ -571,7 +602,9 @@ export function EditStage({ stage, onSaved, onContinue }) {
         target=${target}
         previewMask=${previewMask}
         onTogglePreview=${() => setPreviewMask((p) => !p)}
-        onRemoveBackground=${removeBackground}
+        comparing=${comparing}
+        onToggleCompare=${() => setComparing((c) => !c)}
+        onRemoveBackground=${() => removeBackground()}
         keyedCount=${keyedCount}
         frameCount=${frames.length}
         batchCount=${batchCount}

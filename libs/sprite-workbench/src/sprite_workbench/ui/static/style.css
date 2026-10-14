@@ -541,6 +541,89 @@ canvas.pixels {
   text-align: center;
 }
 
+/* Compare methods: the workspace as a grid of the frame keyed every way. */
+.compare {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 14px 14px;
+  background: var(--bg-app);
+  overflow: auto;
+}
+.compare-head { display: flex; align-items: center; gap: 10px; }
+.compare-head .zoom-box { display: inline-flex; align-items: center; }
+.compare-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+.compare-meta { font-size: 11px; color: var(--text-secondary); }
+.compare-refused { color: var(--text-tertiary); }
+.compare-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(200px, 1fr);
+  gap: 12px;
+}
+.compare-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  min-height: 0;
+  border: 2px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-bar);
+}
+.compare-tile.on { border-color: var(--accent-brand); }
+.compare-view {
+  position: relative;
+  flex: 1;
+  min-height: 160px;
+  overflow: hidden;
+  border-radius: 3px;
+  cursor: grab;
+  touch-action: none;
+  background-color: var(--checker-base);
+  background-image:
+    linear-gradient(45deg, var(--checker-dark) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--checker-dark) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--checker-dark) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--checker-dark) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+.compare-view:active { cursor: grabbing; }
+.compare-view img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  image-rendering: pixelated;
+  user-select: none;
+  pointer-events: none;
+}
+.compare-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+.compare-foot { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 2px; }
+.compare-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+.compare-stat { font-size: 11px; color: var(--text-secondary); }
+
 .edit-panel {
   width: 232px;
   flex: none;
@@ -598,6 +681,9 @@ canvas.pixels {
 .pair { display: flex; gap: 6px; }
 .pair .btn { flex: 1; }
 .panel-hint { margin: 0; font-size: 10.5px; color: var(--text-tertiary); line-height: 1.45; }
+/* A shared Select in the properties panel: label left, the list filling the rest. */
+.panel-body .knob { display: flex; font-size: 11px; }
+.panel-body .knob .select { flex: 1; min-width: 0; }
 .history { gap: 2px; }
 .history-item {
   display: flex;

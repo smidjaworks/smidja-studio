@@ -276,3 +276,57 @@ def test_forced_save_writes_over_the_earlier_cutouts(frames, tmp_path):
 def test_a_negative_defringe_is_refused():
     with pytest.raises(ValueError):
         edit_settings({"defringe": -1})
+
+
+def test_the_method_defaults_to_smooth_and_an_unknown_one_is_refused():
+    assert edit_settings({}).method == "smooth"
+    with pytest.raises(ValueError, match="method must be one of"):
+        edit_settings({"method": "magic"})
+
+
+def test_a_hard_method_drops_the_fades_the_page_still_holds():
+    settings = edit_settings({"method": "pixel", "soft": 8, "despill": True, "defringe": 3})
+
+    assert (settings.soft, settings.despill, settings.defringe) == (0, False, 0)
+
+
+def test_smooth_drops_the_grid_and_outline_drops_the_colour():
+    assert edit_settings({"grid": "auto"}).grid is None
+    outline = edit_settings({"method": "outline", "color": "#ffffff", "everywhere": True})
+    assert outline.color is None
+    assert outline.edges is True
+
+
+@pytest.mark.parametrize(("raw", "grid"), [("off", None), ("", None), ("auto", "auto"), ("8", 8), (8, 8), (1, None)])
+def test_the_grid_arrives_as_off_auto_or_a_cell_size(raw, grid):
+    assert edit_settings({"method": "pixel", "grid": raw}).grid == grid
+
+
+def test_a_bad_grid_is_refused():
+    with pytest.raises(ValueError, match="grid must be off, auto or a cell size"):
+        edit_settings({"method": "pixel", "grid": "huge"})
+    with pytest.raises(ValueError, match="grid must be >= 1"):
+        edit_settings({"method": "pixel", "grid": 0})
+
+
+def test_the_pixel_method_keys_hard_and_keeps_the_eye(stage):
+    png = stage.frame_png(0, {"method": "pixel", "soft": 10})
+
+    with Image.open(BytesIO(png)) as opened:
+        assert {v for v, n in enumerate(opened.getchannel("A").histogram()) if n} == {0, 255}
+    assert alpha_at(png, 26, 26) == 255
+
+
+def test_the_outline_method_samples_no_colour(stage):
+    cutout = stage.cutout(0, {"method": "outline", "outline_dark": 80})
+
+    assert cutout.color is None
+    assert cutout.method == "outline"
+
+
+def test_a_save_records_the_method_its_key_used(stage):
+    summary = stage.save({0: {"key": {"method": "halo", "grid": "auto"}}})
+
+    settings = summary["cutouts"][0]["settings"]
+    assert settings["method"] == "halo"
+    assert settings["grid"] == "auto"
