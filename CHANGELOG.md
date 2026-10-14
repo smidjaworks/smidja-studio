@@ -28,6 +28,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: the address also names the project (`#/projects/<id>/...`), the catalog
+  tab, the open gallery or library image (`?image=`, `?item=`) and the library's filters, so
+  a reload or a pasted link brings them back.
 - `asset-workbench-api`: asset-workbench's HTTP API as an OpenAPI 3.1 schema,
   split under `schema/` and bundled with Redocly into a package
   (`get_schema_path`, `get_schema_content`) and a Redoc page. Written from the

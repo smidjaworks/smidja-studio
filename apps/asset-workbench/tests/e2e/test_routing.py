@@ -26,7 +26,7 @@ def test_changing_the_step_writes_it_into_the_address_and_a_reload_keeps_it(work
 def test_the_catalog_view_and_the_library_survive_a_reload(workbench, page):
     page.goto(f"{workbench.base}/?stage=gallery")
     view_switch(page).get_by_role("button", name="Catalog").click()
-    page.wait_for_url(re.compile(r"#/projects/catalog$"))
+    page.wait_for_url(re.compile(r"#/projects/(.+/)?catalog(/\w+)?$"))
     page.reload()
     expect(view_switch(page).get_by_role("button", name="Catalog")).to_have_attribute("aria-pressed", "true")
 

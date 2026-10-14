@@ -10,6 +10,7 @@ import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconCheck, IconExpand } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
+import { setHashParams, useHashParam } from "../lib/route.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { ExportDialog } from "../shared/exportdialog.js";
@@ -62,7 +63,14 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const [building, setBuilding] = useState(null);
   const [kept, setKept] = useState(() => new Set());
   const [libraryCount, setLibraryCount] = useState(0);
-  const [open, setOpen] = useState(null); // index into the shown renders
+  const [open, setOpenState] = useState(null); // index into the shown renders
+  // The open image is in the address (?image=<id>), so a reload or a pasted link reopens it and Back closes it.
+  const imageParam = useHashParam("image");
+  const setOpen = (index) => {
+    setOpenState(index);
+    const id = index === null ? null : ordered[Math.min(index, ordered.length - 1)]?.id;
+    setHashParams({ image: id ?? null }, { push: open === null && id != null });
+  };
   // The renders the export dialog is open for, or null.
   const [exporting, setExporting] = useState(null);
   // The ids of the renders being compared, or null.
@@ -301,6 +309,14 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
     ? []
     : ordered.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }));
   const at = Math.min(open ?? 0, lightboxItems.length - 1);
+
+  const openId = open === null ? null : ordered[at]?.id ?? null;
+  useEffect(() => {
+    if (imageParam === openId) return;
+    if (imageParam === null) { setOpenState(null); return; }
+    const index = ordered.findIndex((img) => img.id === imageParam);
+    if (index >= 0) setOpenState(index);
+  }, [imageParam, ordered.length]);
 
   const toggleEarlier = (index) =>
     setUnfolded((set) => {
