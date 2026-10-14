@@ -5,6 +5,28 @@ version numbers in their `pyproject.toml`; this file records the collection.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 5.4
+
+### Added
+
+- asset-workbench: the prompts step follows the chosen pipeline. A chip by the title names
+  what it makes, and the target model follows its kind (`qwen` for pictures, `h3` for clips)
+  until one is picked by hand. A video pipeline that starts from a picture is written for
+  from pictures: choose renders (in order, with search and filters), add what moves, and
+  each becomes one clip prompt written from the prompt that made its picture. Each row
+  keeps that render as `source`, shows it, and can change it, and generate starts each clip
+  from it (*filled from prompts*). Prompts written for pictures offer to turn into clip
+  prompts from their own renders. `POST /prompts/from-sources` (schema 4.2.0).
+
+### Changed
+
+- asset-workbench: refine loops run on the server, each in its own project, instead of in the
+  page. A reload shows a round still going, and opening another project no longer stops it.
+  Each step is kept in `.asset-workbench/refine.json`, so a round the server stopped part-way
+  comes back as *cut off*, to **resume** from the step it reached (without rendering again)
+  or **discard**. `GET /refine`, `POST /refine/run`, `/stop`, `/resume`, `/discard` and
+  `/improve-again` (schema 4.3.0).
+
 ## 5.3
 
 ### Added

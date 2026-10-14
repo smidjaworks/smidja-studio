@@ -259,7 +259,7 @@ function App() {
   useViewer((name) => { setView("workflow"); setStage(activeId, name === "refine" ? "prompts" : name); });
   const loops = useRefineLoops();
   loops.setOpener(() => { setLibraryOpen(false); setStage(activeId, "prompts"); });
-  useEffect(() => loops.reset(), [activeId]);
+  useEffect(() => loops.reset(!!activeId), [activeId]);
   const activePipeline = activeId ? pipelineById[activeId] ?? null : null;
   const [checkedById, setCheckedById] = useState({}); // projects whose saved pipeline has been looked up
   // Renders that were waiting behind another when the page last went away. A resumed one that
@@ -616,7 +616,7 @@ function App() {
                     comfyHost=${settings?.comfy_host} onChanged=${bump}
                     onContinue=${() => setStage(activeId, "prompts")} />`
                 : stage === "prompts"
-                ? html`<${PromptsStage} onChanged=${bump}
+                ? html`<${PromptsStage} pipeline=${activePipeline} onChanged=${bump}
                     onContinue=${() => setStage(activeId, "generate")}
                     onGallery=${() => setStage(activeId, "gallery")} />`
                 : stage === "generate"

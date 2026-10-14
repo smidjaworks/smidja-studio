@@ -93,6 +93,8 @@ export const projects = {
 export const prompts = {
   read: () => getJson("/prompts.json"),
   generate: (body, progressId) => postJson("/prompts/generate", body, watching(progressId)),
+  // Clip prompts for a picture-to-video pipeline: one per render, each keeping its render as `source`.
+  fromSources: (body, progressId) => postJson("/prompts/from-sources", body, watching(progressId)),
   // `image` is the picture the batch was made from; left undefined it is not sent, so the server keeps it.
   edit: (rows, image) => postJson("/prompts/edit", { prompts: rows, image }),
   save: () => postJson("/prompts/save", {}),
@@ -102,6 +104,16 @@ export const prompts = {
   refine: (body, progressId) => postJson("/prompts/refine", body, watching(progressId)),
   // The copy of that picture kept in the project, by its `references/<name>` path.
   referenceUrl: (file, w) => `/prompts/reference/${encodeURIComponent(String(file).split("/").pop())}/thumb${query({ w })}`,
+};
+
+// The refine loops of the active project, which run on the server (state/refine.js watches them).
+export const refine = {
+  list: () => getJson("/refine"),
+  run: (body) => postJson("/refine/run", body),
+  stop: (id) => postJson("/refine/stop", { id }),
+  resume: (id) => postJson("/refine/resume", { id }),
+  discard: (id) => postJson("/refine/discard", { id }),
+  improveAgain: (body) => postJson("/refine/improve-again", body),
 };
 
 export const generate = {

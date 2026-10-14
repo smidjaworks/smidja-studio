@@ -17,6 +17,10 @@ import { Composer, PasteDialog } from "./own_prompts.js";
 import { RefineOnRow, RefinePanel } from "./refine_panel.js";
 import { isBusy, recordOf, useRefineLoops } from "../state/refine.js";
 import { PromptLibrary, withStyle } from "./prompt_library.js";
+import { ClipPanel, KindChip, RowSource, TARGET_FOR_KIND, picturesOf, usePipelineShape } from "./clip_sources.js";
+import { SourcesPicker } from "../shared/sourcespicker.js";
+import { ImagePicker } from "../shared/imagepicker.js";
+import { isPicture } from "../shared/pipeline_kind.js";
 import { saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
 
@@ -35,11 +39,11 @@ let rowSeq = 0;
 // The page's fields for a prompt, without the editing and culling it adds. Tags are
 // left out too: they belong to the prompt library, not to the saved batch.
 // `yours` marks a prompt written by hand, and is saved with it. `refine` is what its refine panel
-// kept (settings and rounds), which travels with the prompt.
-const plain = ({ label, prompt, axes, yours, refine }) => ({ label, prompt, axes, yours, refine });
+// kept (settings and rounds), which travels with the prompt. `source` is the render a clip prompt starts from.
+const plain = ({ label, prompt, axes, yours, refine, source }) => ({ label, prompt, axes, yours, refine, source });
 const tagsOf = (row) => row.tags || [];
 
-export function PromptsStage({ onChanged, onContinue, onGallery }) {
+export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   const track = useProgress();
   const { job, cancel } = useJob("prompts");
   const showBanner = useBanner();
@@ -76,6 +80,17 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
   const loops = useRefineLoops();
   const anchorRef = useRef(null);
   const writing = busy || !!job;
+  // The chosen pipeline decides how prompts are started: words for pictures, pictures for clips.
+  const shape = usePipelineShape(pipeline);
+  const [targetPinned, setTargetPinned] = useState(false);
+  const [wordsOpen, setWordsOpen] = useState(false);
+  const [clipPics, setClipPics] = useState([]);
+  const [motion, setMotion] = useState("");
+  // The project's renders, for choosing pictures: "clips" picks the list, a number re-picks one row's.
+  const [images, setImages] = useState([]);
+  const [picking, setPicking] = useState(null);
+  const [kindNoteShut, setKindNoteShut] = useState(false);
+  const fromPictures = shape.fromPictures && !wordsOpen;
 
   useEffect(() => {
     api.prompts
@@ -89,6 +104,14 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
       })
       .catch(() => {});
   }, []);
+
+  // The target model follows the pipeline's kind until the person picks one themselves.
+  useEffect(() => {
+    const wanted = TARGET_FOR_KIND[shape.kind];
+    if (wanted && !targetPinned) setTarget(wanted);
+  }, [shape.kind, targetPinned]);
+  const loadImages = () => api.generate.images().then((d) => setImages(d.images)).catch(() => {});
+  useEffect(() => { if (shape.fromPictures) loadImages(); }, [shape.fromPictures]);
 
   const loadSaved = () =>
     api.promptLibrary.list().then((d) => setSaved(d.entries)).catch((e) => showBanner(e, true));
@@ -111,8 +134,11 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
   const culledCount = rows.filter((r) => r.culled).length;
   // With nothing yet, or nothing culled to refill, the choice falls back to what
   // makes sense: a first batch is a plain generate.
-  const effective = rows.length === 0 ? "replace" : mode === "refill" && !culledCount ? "add" : mode;
+  const effective = rows.length === 0 ? "replace"
+    : mode === "refill" && (!culledCount || fromPictures) ? "add" : mode;
   const toWrite = effective === "refill" ? culledCount : Number(count);
+  // A video pipeline is written for in clips, whatever starts them.
+  const unitWord = shape.kind === "video" ? "clip prompts" : "prompts";
 
   // One call to the writer. Every row goes along as "already written" (culled
   // ones too, so a rejected idea is not written again); `place` says what to do
@@ -166,10 +192,40 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
     }
   };
 
+  // Clip prompts from the chosen pictures, one each, added after the batch (or in place of it,
+  // with the same undo a replace has). The pictures stay chosen until the prompts arrive.
+  const writeClips = (ids) => {
+    const replacing = effective === "replace" && rows.length > 0;
+    const previous = rows;
+    setBusy(true);
+    setIncomplete(null);
+    const body = { render_ids: ids, note: motion.trim(), rules: rules.trim() || null, existing: replacing ? null : rows.map(plain) };
+    track("writing clip prompts", (id) => api.prompts.fromSources(body, id), {
+      stage: "prompts",
+      outcome: (data) => (data && data.incomplete ? `Wrote ${data.added} of ${ids.length} clip prompts` : null),
+    })
+      .then((data) => {
+        const written = data.prompts.slice(data.prompts.length - data.added);
+        setRows((rs) => (replacing ? mark(written) : [...rs, ...mark(written)]).map((r, i) => ({ ...r, index: i })));
+        setIncomplete(data.incomplete ? { ...data.incomplete, wanted: ids.length } : null);
+        if (!data.incomplete) setClipPics([]);
+        if (replacing) setUndo({ rows: previous, sync: true, message: `Replaced ${previous.length} prompts with ${data.added} clip prompts` });
+        onChanged && onChanged();
+      })
+      .catch((e) => showBanner(e, true))
+      .finally(() => setBusy(false));
+  };
+  // Another picture for one clip prompt; its words stay, and say what the old picture was until rewritten.
+  const changePicture = (index, id) => {
+    const img = images.find((i) => i.id === id);
+    setRows((rs) => rs.map((r, i) => (i === index ? { ...r, source: { render_id: id, prompt: img ? img.prompt : "" } } : r)));
+  };
+
   // Rewrite one row. The old text stays on the row until the new one arrives, so
   // a stopped or failed rewrite loses nothing, and "keep old" puts it back.
   const rewrite = (index) => {
     const row = rows[index];
+    if (row.source) { rewriteClip(index); return; }
     // The row is found again by this tag, not by position: it may be removed or
     // moved while the writer works, and a position would then hit another row.
     const uid = `rw${++rewriteSeq}`;
@@ -178,9 +234,32 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
       asked: 1, keep: true, nudge: row.nudge, label: "rewriting a prompt",
       place: (written, rs) => rs.map((r) =>
         r.uid !== uid ? r : written.length
-          ? { ...written[0], fresh: true, rewritten: true, old: { ...plain(row), tags: row.tags }, tags: row.tags }
+          ? { ...written[0], source: row.source, fresh: true, rewritten: true, old: { ...plain(row), tags: row.tags }, tags: row.tags }
           : { ...r, regen: false, editing: false, rewriting: false }),
     });
+  };
+  // A clip prompt is rewritten from its picture, with the note on what to change.
+  const rewriteClip = (index) => {
+    const row = rows[index];
+    const uid = `rw${++rewriteSeq}`;
+    setRows((rs) => rs.map((r, i) => (i === index ? { ...r, uid, regen: false, editing: false, rewriting: true } : r)));
+    setBusy(true);
+    const body = {
+      render_ids: [row.source.render_id], note: [motion.trim(), (row.nudge || "").trim()].filter(Boolean).join("\n"),
+      rules: rules.trim() || null, existing: rows.map(plain),
+    };
+    track("rewriting a clip prompt", (id) => api.prompts.fromSources(body, id), { stage: "prompts" })
+      .then((data) => {
+        const written = data.prompts.slice(data.prompts.length - data.added);
+        setRows((rs) => rs.map((r) => (r.uid !== uid ? r : written.length
+          ? { ...written[0], label: r.label, fresh: true, rewritten: true, old: { ...plain(r), tags: r.tags }, tags: r.tags }
+          : { ...r, rewriting: false })));
+      })
+      .catch((e) => {
+        showBanner(e, true);
+        setRows((rs) => rs.map((r) => (r.uid === uid ? { ...r, rewriting: false } : r)));
+      })
+      .finally(() => setBusy(false));
   };
   // A prompt chosen in the refine panel goes in as a rewrite does, so "keep old" brings the old one back.
   const useRefined = (index, text, refine) =>
@@ -397,16 +476,32 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
     <div class="stage prompts-stage">
       <div class="stage-head">
         <span class="stage-title">write variation prompts</span>
+        <${KindChip} preset=${shape.preset} />
         <span class="grow"></span>
         <button type="button" class=${"btn tonal small" + (libraryOpen ? " on" : "")} aria-expanded=${libraryOpen}
           onClick=${() => setLibraryOpen(!libraryOpen)}><${IconBookmark} size=${13} /> prompt library
           <span class="pcount">${saved.length + styles.length}</span></button>
       </div>
       <div class="stage-body">
-        <label class="field"><span>anchor prompt (or a rough idea)</span>
+        ${shape.fromPictures && !kindNoteShut && rows.some((r) => !r.culled) && !rows.some((r) => r.source) && html`<div class="kind-note" role="status">
+          <${IconImage} size=${16} />
+          <span>These ${kept().length} prompts were written for pictures. <b>${shape.preset.name.replace(/\.json$/, "")}</b> makes a clip from a picture${
+            picturesOf(rows, images).length ? `, and ${picturesOf(rows, images).length} of their renders are here to start from` : ""}.</span>
+          <span class="grow"></span>
+          <button type="button" class="btn filled small" disabled=${writing}
+            onClick=${() => { setWordsOpen(false); setClipPics(picturesOf(rows, images)); setPicking("clips"); }}>turn them into clip prompts</button>
+          <button type="button" class="btn tonal small" onClick=${() => setKindNoteShut(true)}>keep them as they are</button>
+        </div>`}
+        ${shape.fromPictures && html`<${ClipPanel} images=${images} chosen=${clipPics} note=${motion} onNote=${setMotion}
+          disabled=${writing} onChoose=${() => { loadImages(); setPicking("clips"); }}
+          onRemove=${(id) => setClipPics((now) => now.filter((x) => x !== id))} />
+          <button type="button" class="btn text small words-fold" aria-expanded=${wordsOpen}
+            onClick=${() => setWordsOpen(!wordsOpen)}>${wordsOpen ? "back to pictures" : "or start from words (anchor prompt, from an image)"}</button>`}
+        ${(!shape.fromPictures || wordsOpen) && html`<label class="field"><span>${
+          shape.kind === "video" && !shape.needsPicture ? "anchor: the subject and what happens (no picture to start from)" : "anchor prompt (or a rough idea)"}</span>
           <textarea ref=${anchorRef} value=${anchor} onInput=${(e) => setAnchor(e.target.value)}
-            placeholder="A 2D pixel art sprite of a deer, side view, flat white background"></textarea></label>
-        <div class="describe-row">
+            placeholder="A 2D pixel art sprite of a deer, side view, flat white background"></textarea></label>`}
+        ${(!shape.fromPictures || wordsOpen) && html`<div class="describe-row">
           <button type="button" class="btn tonal small" onClick=${() => setDescribeOpen("new")}>
             <${IconImage} size=${13} /> from an image</button>
           ${(fromPrompt || reference) && html`<span class="made-from">
@@ -420,22 +515,23 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
                   : html`<button type="button" class="btn tonal small" onClick=${() => setDescribeOpen("again")}>ask again</button>`}`}
             ${describeUndo && html`<button type="button" class="btn text small" onClick=${undoDescribe}>undo insert</button>`}
           </span>`}
-        </div>
+        </div>`}
         <label class="field"><span>rules for the writer (optional)</span>
           <textarea value=${rules} onInput=${(e) => setRules(e.target.value)}
             placeholder="keep each prompt under 40 words, no background description, no wings"></textarea>
           <span class="hint">length, style, things to leave out; applied to every variation</span></label>
         <div class="fields">
           <${Select} label="target model" value=${target}
+            title=${!targetPinned && TARGET_FOR_KIND[shape.kind] === target ? "from the pipeline: " + shape.kind + " is written for " + target : ""}
             options=${TARGET_MODELS}
-            onChange=${(e) => setTarget(e.currentTarget.value)} />
+            onChange=${(e) => { setTarget(e.currentTarget.value); setTargetPinned(true); }} />
           <${TextField} label="axes (optional, comma-separated)" value=${axes}
             placeholder="element, rarity tier"
             onInput=${(e) => setAxes(e.currentTarget.value)} />
         </div>
         <div class="genbar">
           <div class="genmodes" role="group" aria-label="what generate does">
-            ${rows.length > 0 && MODES.map(([id, text, Ico]) => html`<button key=${id}
+            ${rows.length > 0 && MODES.filter(([id]) => !(fromPictures && id === "refill")).map(([id, text, Ico]) => html`<button key=${id}
               class=${"genmode" + (effective === id ? " on" : "")}
               aria-pressed=${effective === id} disabled=${id === "refill" && !culledCount}
               title=${id === "refill" && !culledCount ? "cull a prompt first" : ""}
@@ -443,16 +539,29 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
               <${Ico} size=${14} />${text}
               ${id === "refill" && html`<span class="pcount">${culledCount}</span>`}</button>`)}
           </div>
-          <${NumberField} label=${effective === "add" ? "how many more" : "how many"} min="1"
-            value=${toWrite} disabled=${effective === "refill"}
-            onInput=${(e) => setCount(e.currentTarget.value)} />
+          ${fromPictures
+            ? html`<span class="clip-count">one prompt per picture · <b>${clipPics.length} picture${clipPics.length === 1 ? "" : "s"}</b></span>`
+            : html`<${NumberField} label=${effective === "add" ? "how many more" : "how many"} min="1"
+              value=${toWrite} disabled=${effective === "refill"}
+              onInput=${(e) => setCount(e.currentTarget.value)} />`}
           <span class="grow"></span>
-          <button class=${"btn filled" + (effective === "replace" && rows.length ? " danger" : "")}
+          ${fromPictures
+            ? html`<button class=${"btn filled" + (effective === "replace" && rows.length ? " danger" : "")}
+                disabled=${writing || clipPics.length === 0} onClick=${() => writeClips(clipPics)}>
+                ${writing ? "writing…" : effective === "replace" && rows.length
+                  ? `replace all ${rows.length} with ${clipPics.length} clip prompts`
+                  : `write ${clipPics.length} clip prompt${clipPics.length === 1 ? "" : "s"}`}</button>`
+            : html`<button class=${"btn filled" + (effective === "replace" && rows.length ? " danger" : "")}
             disabled=${writing || !anchor.trim() || !toWrite} onClick=${generate}>
-            ${writing ? "writing…" : effective === "add" ? `add ${toWrite} prompts`
+            ${writing ? "writing…" : effective === "add" ? `add ${toWrite} ${unitWord}`
               : effective === "refill" ? `refill ${toWrite} culled`
-              : rows.length ? `replace all ${rows.length}` : "generate"}</button>
-          ${rows.length > 0 && html`<p class="hint genhelp">${
+              : rows.length ? `replace all ${rows.length}` : "generate"}</button>`}
+          ${fromPictures && html`<p class="hint genhelp">${clipPics.length === 0
+            ? "Choose the renders to start from; each becomes one clip prompt, and generate starts each clip from its picture."
+            : effective === "replace" && rows.length
+            ? `Throws away all ${rows.length} and writes ${clipPics.length} clip prompts. You can undo it afterwards.`
+            : `Adds ${clipPics.length} after the ${rows.length} you have. Each keeps its picture, so generate starts each clip from it.`}</p>`}
+          ${!fromPictures && rows.length > 0 && html`<p class="hint genhelp">${
             effective === "add"
               ? `Writes ${toWrite} new after the ${rows.length} you have. Yours stay, and the writer sees them so it does not repeat one.`
               : effective === "refill"
@@ -521,11 +630,15 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
                     ${row.rewritten && row.old && html`<button class="btn text small"
                       onClick=${() => keepOld(i)}>keep old</button>`}</div>
                   <div class="ptext" onClick=${() => !row.culled && toggle(i, "editing")}>${row.prompt}</div>
+                  ${row.source && !row.editing && html`<${RowSource} source=${row.source} rows=${rows}
+                    used=${shape.needsPicture} pipelineName=${shape.preset && shape.preset.name.replace(/\.json$/, "")}
+                    disabled=${writing} onChange=${() => { loadImages(); setPicking(i); }} />`}
                   ${!row.editing && tagsOf(row).length > 0 && html`<div class="tag-row">
                     ${tagsOf(row).map((tag) => html`<span class="tag-chip" key=${tag}>${tag}</span>`)}</div>`}
                   ${refining[i] && !row.editing && html`<${RefineOnRow} s=${refining[i]} job=${loops.jobOf(refining[i])}
                     onOpen=${() => openRefine(i)} onStop=${() => loops.stop(refining[i])}
                     onDismiss=${() => loops.update(refining[i], { unseen: false })}
+                    onResume=${() => loops.resume(refining[i])} onDiscard=${() => loops.discard(refining[i])}
                     onUse=${(text) => useLoopProposal(i, text)} />`}
                   ${!row.editing && html`<${RowTakes} rr=${rr} at=${i} onOpen=${onGallery} />`}
                   <div class="peditor">
@@ -596,6 +709,13 @@ export function PromptsStage({ onChanged, onContinue, onGallery }) {
       ${refineAt >= 0 && html`<${RefinePanel} key=${refineRid} row=${rows[refineAt]} slot=${rr.states[refineAt].slot}
         rules=${rules} onUse=${(text, refine) => useRefined(refineAt, text, refine)}
         onSave=${(refine) => saveRefine(refineAt, refine)} onClose=${() => setRefineRid(null)} />`}
+
+      ${picking === "clips" && html`<${SourcesPicker} images=${images} initial=${clipPics}
+        onUse=${(ids) => { setClipPics(ids); setPicking(null); }} onClose=${() => setPicking(null)} />`}
+      ${typeof picking === "number" && rows[picking] && html`<${ImagePicker} images=${images.filter(isPicture)}
+        title=${"choose the picture prompt " + (picking + 1) + " starts from"}
+        current=${rows[picking].source && rows[picking].source.render_id}
+        onPick=${(id) => { changePicture(picking, id); setPicking(null); }} onClose=${() => setPicking(null)} />`}
 
       ${describeOpen && html`<${DescribeDialog} initial=${describeOpen === "again" ? reference : null}
         onInsert=${insertDescribed} onClose=${() => setDescribeOpen(null)} />`}

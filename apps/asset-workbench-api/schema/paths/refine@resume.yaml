@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Refine
+  summary: Resume an interrupted round
+  description: >-
+    Carries on a round the server stopped part-way, from the step it reached, without
+    rendering again what it had rendered.
+  operationId: resumeRefine
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/refine.yaml#/RefineId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/refine.yaml#/RefineSession
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

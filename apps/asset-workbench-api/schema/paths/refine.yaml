@@ -1,0 +1,17 @@
+get:
+  tags:
+  - Refine
+  summary: The active project's refine loops
+  description: >-
+    Every loop of the active project, running or not. Loops of other open projects keep
+    running; they are listed when their project is active.
+  operationId: listRefineLoops
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/refine.yaml#/RefineSessions
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

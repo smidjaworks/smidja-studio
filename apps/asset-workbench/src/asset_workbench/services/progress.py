@@ -18,6 +18,7 @@ import time
 from collections.abc import Callable
 
 Report = Callable[[int, "int | None"], None]
+MAX_STOPPED = 64
 
 EMPTY: dict = {
     "label": None, "phase": None, "done": 0, "total": None,
@@ -74,6 +75,9 @@ class ProgressBoard:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._entries: dict[str, dict] = {}
+        # Jobs asked to stop that have since ended, newest last: the refine runner asks after a
+        # step's job is over whether the person stopped it, to know not to go on.
+        self._stopped: list[str] = []
 
     def job(self, id: str | None, label: str, total: int | None = None) -> Job:
         """Open a job under ``id``. With no id nobody is watching, so the job
@@ -128,4 +132,12 @@ class ProgressBoard:
         if id is None:
             return
         with self._lock:
-            self._entries.pop(id, None)
+            entry = self._entries.pop(id, None)
+            if entry and entry["cancelled"]:
+                self._stopped = [*self._stopped[-(MAX_STOPPED - 1):], id]
+
+    def was_cancelled(self, id: str) -> bool:
+        """Whether ``id`` was asked to stop, while it runs or after it ended."""
+        with self._lock:
+            entry = self._entries.get(id)
+            return bool(entry and entry["cancelled"]) or id in self._stopped

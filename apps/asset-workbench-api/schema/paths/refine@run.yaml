@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Refine
+  summary: Run a round, or several
+  description: >-
+    Starts a round (more than one is auto-run, going round again while the proposal is new
+    and something still differs) on a thread of the project's own, and answers at once with
+    the loop; `GET /refine` follows it. The loop is found by `label` (`slot` settles a tie), or
+    made from `record`. A loop already running is refused.
+  operationId: runRefine
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/refine.yaml#/RefineRunBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/refine.yaml#/RefineSession
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

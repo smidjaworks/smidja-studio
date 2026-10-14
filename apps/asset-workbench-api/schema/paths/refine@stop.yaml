@@ -1,0 +1,24 @@
+post:
+  tags:
+  - Refine
+  summary: Stop a loop
+  description: >-
+    A render under way finishes what it had; nothing after it runs.
+  operationId: stopRefine
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/refine.yaml#/RefineId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/refine.yaml#/RefineSession
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

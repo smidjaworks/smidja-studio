@@ -134,6 +134,37 @@ how the full flow goes.
    repeat one. The rewrite icon on a row rewrites just that prompt, with an optional
    note on what to change, and **keep old** puts the earlier text back.
 
+   **The step follows the chosen pipeline.** A chip by the title says what it makes
+   (*image · a picture per prompt*, *video · a clip from a picture*), and the target model
+   follows its kind (`qwen` for an image pipeline, `h3` for a video one) until you pick one
+   yourself. An image pipeline is written for in words, as above. A video pipeline with no
+   picture to start from (text to video) is too, with *clip prompts* in the button.
+
+   A **video pipeline that starts from a picture** (it has a `LoadImage` node) is written
+   for from pictures. **Source pictures** leads the step: **choose from renders** opens a
+   grid of this project's renders, with search, star and tag filters, where the order you
+   click is the prompt order (each tile wears its number; shift-click takes a range; a clip
+   or a track is shown but cannot be chosen). Add an optional **what moves** note for every
+   clip, and **write N clip prompts** asks the writer for one prompt per picture, written
+   from the prompt that made it in MiniMax H3's structured form (`POST /prompts/from-sources`).
+   It keeps the picture's subject, outfit, palette and style, and adds the motion, the camera
+   and the sound. A render with no prompt of its own is described first through the describe
+   pipeline. Each new row is named after the prompt that made its picture (*V3 · clip*),
+   shows that picture with *from V3's picture*, and keeps it as `source` (`render_id`, and
+   the picture's prompt) in `prompts.json`. **Change picture** on the row picks another;
+   rewriting the row writes it again from its picture. **Or start from words** unfolds the
+   anchor, *from an image* and the writer's usual buttons for the odd prompt you would
+   rather word yourself. Prompts written for pictures, met with such a pipeline, get a note
+   offering to **turn them into clip prompts**, with each prompt's starred (or newest) render
+   already chosen; **keep them as they are** dismisses it. Back on an image pipeline, a
+   clip row keeps its picture, dimmed, with *not used by* the pipeline.
+
+   On **generate**, a pipeline with one `LoadImage` node starts as *one per prompt* with
+   each clip prompt's picture already in place, under *filled from prompts · N of M*, and
+   each such row says *from prompt*. A prompt written from words still needs a picture
+   chosen. With several `LoadImage` nodes nothing is filled in, since which node a
+   picture is for cannot be told.
+
    **From an image** (under the anchor) starts a prompt from a picture instead of words.
    Pick one from this project's renders, the library or a file on disk (drop, Browse or
    paste). The picking step is a wide grid you can search (prompt, tags, seed), narrow by
@@ -234,10 +265,16 @@ how the full flow goes.
    round waits its turn in the render queue like any other. Closing the panel mid-round
    leaves the round running: the row shows its step, with **stop** and **open**, and when
    it ends the proposal waits on the row (**use it**, **review**, **dismiss**), with a
-   notice on whichever step you are on whose **show** brings the panel back. Switching to
-   another project stops a running round; a reload loses one in flight. The rounds and the settings are
-   kept on the prompt, so reopening the panel resumes where it stopped, and they are written
-   into the saved batch under that prompt's `refine` key by **save prompts**.
+   notice on whichever step you are on whose **show** brings the panel back. The loop runs
+   on the server, in its own project (`/refine`, `services/refine_runner.py`), so a reload
+   shows the round still going, and switching to another project leaves it running. Each step
+   is written to `<project>/.asset-workbench/refine.json`. A round the server stopped
+   part-way (closed, or crashed) comes back on its row as *cut off at …*, with the renders it
+   had made kept: **resume** carries on from that step without rendering again, and
+   **discard** gives the round up. A round waiting for another render shows *waiting for the
+   render queue*. The rounds and the settings are kept on the prompt, so reopening the panel
+   resumes where it stopped, and they are written into the saved batch under that prompt's
+   `refine` key by **save prompts**.
 4. **Generate** — take the pipeline's workflow and set the render knobs
    (size, seed strategy, images per prompt), and every prompt is queued through
    ComfyUI, the images arriving as they finish. The workbench finds the prompt,

@@ -17,6 +17,8 @@ import * as api from "../lib/api.js";
 
 const COUNTS = [1, 2, 4];
 const STEPS = [["render", "1 · render"], ["describe", "2 · describe"], ["improve", "3 · improve the prompt"]];
+// What the server says while a round's render waits for another render to finish.
+const QUEUED = "waiting for the render queue";
 const STEP_TEXT = { render: "rendering", describe: "describing the renders", improve: "improving the prompt" };
 
 // Which words of `proposal` are new and which of `before` were dropped, so the change reads at a glance.
@@ -117,7 +119,7 @@ function Seen({ round, keep, onKeep }) {
 
 // How a refine loop is getting on, shown on its prompt row: the steps while a round runs, and,
 // when one ends with the panel shut, its proposal (or why it stopped) until it is looked at.
-export function RefineOnRow({ s, job, onOpen, onStop, onUse, onDismiss }) {
+export function RefineOnRow({ s, job, onOpen, onStop, onUse, onDismiss, onResume, onDiscard }) {
   const last = s.rounds[s.rounds.length - 1] || null;
   if (isBusy(s)) {
     const at = STEPS.findIndex(([x]) => x === s.step);
@@ -125,9 +127,21 @@ export function RefineOnRow({ s, job, onOpen, onStop, onUse, onDismiss }) {
       <span class="rf-chip live"><span class="rf-dot"></span>refining · round ${s.rounds.length + 1}${s.auto ? ` · auto-run, ${s.auto} left` : ""}</span>
       <div class="rf-onrow-bar">
         <span class="rf-mini" aria-hidden="true">${STEPS.map(([id], k) => html`<span key=${id} class=${k < at ? "done" : k === at ? "now" : ""}></span>`)}</span>
-        <span class="hint grow">${job && job.queued ? "waiting for the render queue" : (job && job.phase) || STEP_TEXT[s.step] + "…"}${progressOf(job)}</span>
+        <span class="hint grow">${(job && job.queued) || s.phase === QUEUED ? QUEUED : (job && job.phase) || STEP_TEXT[s.step] + "…"}${progressOf(job)}</span>
         <button type="button" class="btn text small" disabled=${s.stopped} onClick=${onStop}>${s.stopped ? "stopping…" : "stop"}</button>
         <button type="button" class="btn tonal small" onClick=${onOpen}>open</button>
+      </div>
+    </div>`;
+  }
+  // The server stopped part-way through a round; what it had rendered and described is kept.
+  if (s.step === "interrupted") {
+    const at = (s.pending && s.pending.at) || "render";
+    return html`<div class="rf-onrow" role="status" aria-label="refine interrupted">
+      <div class="rf-onrow-bar warn">
+        <span class="grow">Round ${s.rounds.length + 1} was cut off at <b>${STEP_TEXT[at] || at}</b> when the server stopped${
+          s.pending && s.pending.ids ? `; its ${s.pending.ids.length} render${s.pending.ids.length === 1 ? " is" : "s are"} kept` : ""}.</span>
+        <button type="button" class="btn text small" onClick=${onDiscard}>discard</button>
+        <button type="button" class="btn filled small" onClick=${onResume}>resume</button>
       </div>
     </div>`;
   }
@@ -172,7 +186,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
   const job = loops.jobOf(s);
   const { rounds, step, failure, auto } = s;
   const busy = isBusy(s);
-  const waiting = !!job && job.queued;
+  const waiting = (!!job && job.queued) || s.phase === QUEUED;
   const start = s.form;
   const [target, setTarget] = useState(start.target);
   const [picture, setPicture] = useState(start.picture ? (start.picture.kind ? start.picture : storedPicture(start.picture)) : null);

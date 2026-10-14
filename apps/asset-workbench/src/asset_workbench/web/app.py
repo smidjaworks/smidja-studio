@@ -25,6 +25,7 @@ from ..services.settings_service import SettingsService
 from ..services.thumbs_cache import ThumbCache
 from . import errors
 from .deps import get_bench, get_build_flow
+from .refine_steps import RefineSteps
 from .routes import (
     browse,
     build,
@@ -40,6 +41,7 @@ from .routes import (
     prompt_library as prompt_library_routes,
     prompts,
     quit,
+    refine,
     settings,
     state,
     static,
@@ -53,6 +55,7 @@ ROUTERS = (
     browse.router,
     progress.router,
     prompts.router,
+    refine.router,
     prompt_library_routes.router,
     describe.router,
     generate.router,
@@ -102,6 +105,8 @@ def create_app(
     # The extraction questions sit beside the prompt library they feed.
     app.state.describe = DescribeService(prompt_library.path.with_name("describe_presets.json"))
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service)
+    # What a refine loop's steps call, for a loop running in its own project (studio.refine).
+    app.state.refine_steps = RefineSteps(app.state)
     # The stage routers ask for "the open workbench" and "the save flow";
     # answer with the active frame set's stages and the build flow.
     app.dependency_overrides[sprite_deps.get_workbench] = get_bench

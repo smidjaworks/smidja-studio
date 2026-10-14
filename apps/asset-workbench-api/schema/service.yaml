@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 4.1.0
+  version: 4.3.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -74,6 +74,8 @@ tags:
     description: Watching, and stopping, a long request.
   - name: Prompts
     description: The project's batch of variation prompts, written by an LLM (prompt-forge) and edited by hand.
+  - name: Refine
+    description: Refine loops (render, describe, improve a prompt), run on the server in each project's own thread.
   - name: Describe
     description: Asking a vision model in ComfyUI what is in a picture, to write prompts from it.
   - name: Prompt library
@@ -139,6 +141,20 @@ paths:
     $ref: ./paths/prompts@generate.yaml
   /prompts/refine:
     $ref: ./paths/prompts@refine.yaml
+  /prompts/from-sources:
+    $ref: ./paths/prompts@from-sources.yaml
+  /refine:
+    $ref: ./paths/refine.yaml
+  /refine/run:
+    $ref: ./paths/refine@run.yaml
+  /refine/stop:
+    $ref: ./paths/refine@stop.yaml
+  /refine/resume:
+    $ref: ./paths/refine@resume.yaml
+  /refine/discard:
+    $ref: ./paths/refine@discard.yaml
+  /refine/improve-again:
+    $ref: ./paths/refine@improve-again.yaml
   /prompts/edit:
     $ref: ./paths/prompts@edit.yaml
   /prompts/export:

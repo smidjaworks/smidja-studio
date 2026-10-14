@@ -1,0 +1,230 @@
+RefineSession:
+  type: object
+  description: >
+    One prompt's refine loop, as the server runs it (`services/refine_runner.py`): the panel's
+    form, every round so far, and where the round in flight is. `step` is `idle` before the
+    first round, `render`, `describe` or `improve` while one runs, `awaiting` between rounds,
+    `failed` when a step failed (`failure` says which and why), and `interrupted` when the
+    server stopped part-way; `pending` then holds the round's settings, the renders it made
+    and what was described, for `POST /refine/resume`.
+  properties:
+    id:
+      type: string
+    label:
+      type: string
+      description: The prompt's label, which finds its row again.
+    slot:
+      type: integer
+      minimum: 0
+    form:
+      $ref: '#/RefineForm'
+    rounds:
+      type: array
+      items:
+        allOf:
+          - $ref: ./prompts.yaml#/RefineRound
+          - type: object
+            properties:
+              n:
+                type: integer
+                minimum: 1
+              per:
+                type: [integer, 'null']
+              seed:
+                type: [integer, 'null']
+    step:
+      type: string
+      enum: [idle, render, describe, improve, awaiting, failed, interrupted]
+    failure:
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            step:
+              type: string
+            message:
+              type: string
+          required: [step, message]
+    auto:
+      type: [integer, 'null']
+      description: Rounds left to run unasked (auto-run), or null.
+    job_id:
+      type: [string, 'null']
+      description: The progress job of the step running now, under `GET /progress/{id}`.
+    phase:
+      type: [string, 'null']
+    reference:
+      oneOf:
+        - type: 'null'
+        - type: object
+          description: The picture to match, as the describe pipeline saw it.
+          properties:
+            key:
+              type: string
+            items:
+              type: array
+              items:
+                $ref: ./prompts.yaml#/Line
+    stored:
+      type: [object, 'null']
+      description: The project's copy of the picture to match (`file` under `references/`, `name`).
+    made:
+      type: integer
+      minimum: 0
+    pending:
+      type: [object, 'null']
+      description: The round in flight; an uploaded picture's bytes are never sent back.
+    version:
+      type: integer
+  required:
+    - id
+    - label
+    - slot
+    - form
+    - rounds
+    - step
+    - failure
+    - made
+
+RefineSessions:
+  type: object
+  properties:
+    sessions:
+      type: array
+      items:
+        $ref: '#/RefineSession'
+  required:
+    - sessions
+
+RefineForm:
+  type: object
+  description: The refine panel's fields as they were when the round was asked for.
+  properties:
+    target:
+      type: string
+      maxLength: 2000
+      default: ''
+    keep:
+      type: array
+      maxItems: 20
+      items:
+        type: string
+    per:
+      type: integer
+      minimum: 1
+      maximum: 4
+      default: 2
+    same_seed:
+      type: boolean
+      default: true
+    seed:
+      type: [integer, 'null']
+    workflow:
+      type: [string, 'null']
+    picture:
+      type: [object, 'null']
+
+RefineSettings:
+  type: object
+  description: What one round is run with, the words to try and how.
+  properties:
+    prompt:
+      type: string
+      minLength: 1
+      maxLength: 4000
+    target:
+      type: string
+      maxLength: 2000
+      default: ''
+    keep:
+      type: array
+      maxItems: 20
+      items:
+        type: string
+    per:
+      type: integer
+      minimum: 1
+      maximum: 4
+      default: 2
+    seed:
+      type: [integer, 'null']
+      description: The first seed; null draws one.
+    workflow:
+      type: [string, 'null']
+      description: The describe preset; null for the default.
+    rules:
+      type: string
+      maxLength: 2000
+      default: ''
+    picture:
+      type: [object, 'null']
+      description: >
+        The picture to match: `kind` (render, library, reference or upload), `id`, `name`, and
+        an upload's base64 `data`.
+  required:
+    - prompt
+
+RefineRunBody:
+  type: object
+  properties:
+    label:
+      type: string
+      minLength: 1
+      maxLength: 200
+    slot:
+      type: integer
+      minimum: 0
+    record:
+      description: What the row kept from earlier rounds, for a loop the server does not have yet.
+      oneOf:
+        - type: 'null'
+        - $ref: ./prompts.yaml#/Refine
+    form:
+      $ref: '#/RefineForm'
+    settings:
+      $ref: '#/RefineSettings'
+    rounds:
+      type: integer
+      minimum: 1
+      maximum: 5
+      default: 1
+      description: More than one is auto-run.
+  required:
+    - label
+    - slot
+    - form
+    - settings
+
+RefineId:
+  type: object
+  properties:
+    id:
+      type: string
+  required:
+    - id
+
+RefineImproveBody:
+  type: object
+  properties:
+    id:
+      type: string
+    n:
+      type: integer
+      minimum: 1
+      description: The round to ask about again.
+    target:
+      type: string
+      maxLength: 2000
+      default: ''
+    keep:
+      type: array
+      maxItems: 20
+      items:
+        type: string
+    rules:
+      type: string
+      maxLength: 2000
+      default: ''
+  required:
+    - id
+    - n
