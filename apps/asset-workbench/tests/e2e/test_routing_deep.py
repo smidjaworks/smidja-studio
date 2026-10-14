@@ -94,3 +94,24 @@ def test_the_open_image_is_in_the_address_and_back_closes_it(workbench, page):
     expect(page.locator(".lbx-more")).to_have_count(0)
     assert "image=" not in page.url
     assert page.problems == []
+
+
+def current_step(page):
+    return page.get_by_role("navigation", name="stages").locator("[aria-current=step] .step-name")
+
+
+def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was_last_on(workbench, page, tmp_path):
+    first, second = two_projects(workbench, tmp_path)
+    post_json(workbench.base, "/projects/open", {"id": first})
+    page.goto(f"{workbench.base}/?stage=gallery")
+    page.wait_for_url(re.compile(rf"#/projects/{first}/workflow/gallery$"))
+    page.goto(f"{workbench.base}/#/projects/{second}/workflow/pipeline")
+    page.wait_for_url(re.compile(rf"#/projects/{second}/workflow/pipeline$"))
+    expect(current_step(page)).to_have_text("pipeline")
+
+    page.goto(f"{workbench.base}/#/projects/{first}/workflow/prompts")
+
+    expect(current_step(page)).to_have_text("prompts")
+    page.wait_for_timeout(300)
+    assert page.url.endswith(f"#/projects/{first}/workflow/prompts")
+    assert page.problems == []

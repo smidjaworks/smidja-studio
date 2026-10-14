@@ -350,9 +350,10 @@ function App() {
       if (!target) return;
       setDraftActive(false);
       setViewById((m) => ({ ...m, [target]: route.view }));
-      if (route.stage) setStage(target, route.stage);
       if (route.tab) catalog.setTab(route.tab);
-      if (target !== activeId) openEntry(target);
+      // Setting the step here would be overwritten by openEntry's stale copy of it, so it goes along.
+      if (target !== activeId) openEntry(target, route.stage);
+      else if (route.stage) setStage(target, route.stage);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -383,10 +384,11 @@ function App() {
     refreshProjects();
   }
 
-  function openEntry(id) {
+  // `name` is a step asked for by the address; it wins over the one the project was last on.
+  function openEntry(id, name) {
     api.projects
       .open(id)
-      .then((data) => landOn(data, id, stageById[id]))
+      .then((data) => landOn(data, id, name ?? stageById[id]))
       .catch((e) => showBanner(e, true));
   }
 
