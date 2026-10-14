@@ -300,7 +300,7 @@ function App() {
     if (!resumeReady || !projectSettled || stageById[activeId] != null) return;
     const fromHash = hashStageUsed.current ? null : HASH_STAGE;
     hashStageUsed.current = true;
-    setStage(activeId, ASKED_STAGE || fromHash || resumeStage({ studio, pipeline: activePipeline, buildOnly }));
+    setStage(activeId, fromHash || ASKED_STAGE || resumeStage({ studio, pipeline: activePipeline, buildOnly }));
   }, [resumeReady, activeId, projectSettled]);
 
   // The address follows the page: a hash per place, project, view and step (or catalog tab), so a

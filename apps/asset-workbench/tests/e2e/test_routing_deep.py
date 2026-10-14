@@ -96,6 +96,10 @@ def test_the_open_image_is_in_the_address_and_back_closes_it(workbench, page):
     assert page.problems == []
 
 
+def view_switch(page):
+    return page.get_by_role("group", name="view")
+
+
 def current_step(page):
     return page.get_by_role("navigation", name="stages").locator("[aria-current=step] .step-name")
 
