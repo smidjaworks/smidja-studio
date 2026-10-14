@@ -5,6 +5,17 @@ version numbers in their `pyproject.toml`; this file records the collection.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 5.0
+
+### Changed
+
+- The repository root is grouped by role instead of flat: `tools/` (the eight
+  command-line tools), `apps/` (asset-workbench, asset-workbench-api), `libs/`
+  (sprite-workbench, workbench-core) and `docs/` (design, spec). The ComfyUI
+  sample workflow moved from `comfy-pipelines/` to `samples/workflows/`. uv path
+  sources, example scripts and doc links follow; each project is still its own
+  uv project.
+
 ## Unreleased
 
 ### Added

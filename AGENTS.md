@@ -33,7 +33,7 @@ asset-workbench  -> serves prompt-forge, comfy-batch and contact-sheet as one se
 
 design/ is the design system asset-workbench and sprite-workbench's pages
 share. spec/ holds the conventions CONTRIBUTING.md delegates to;
-spec/ui-components.md says which shared component a page's control must be, so
+docs/spec/ui-components.md says which shared component a page's control must be, so
 never hand-roll a dropdown, number field or switch.
 
 `README.md` is the tour. `CONTRIBUTING.md` is the spec for how a tool is built
@@ -46,7 +46,7 @@ Inside a tool's folder, never at the root. Each project has its own lockfile and
 its own `.venv`, so syncing one leaves the others alone.
 
 ```powershell
-cd sprite-packer
+cd tools/sprite-packer
 uv sync                  # optional; uv run syncs on demand
 uv run pytest
 uv run pack-sprites frames/run

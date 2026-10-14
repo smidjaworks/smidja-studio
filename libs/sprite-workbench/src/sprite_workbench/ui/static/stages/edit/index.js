@@ -1,0 +1,597 @@
+"use strict";
+
+// The edit stage: a workspace from docs/spec/new_partial_design.html. A tool rail
+// (hand, restore brush, eraser, colour brush, magic eraser), an options bar
+// that follows the tool, the frame on a checkerboard at its own pixels,
+// a properties panel where background removal is an explicit action -- on
+// this frame or on a checked batch -- with the frame's history beside it,
+// and a filmstrip of every frame underneath.
+//
+// This module is the workspace's state and its pointer and keyboard work:
+// zoom and pan, strokes as they happen, the batch. The frames themselves
+// and their history live in store.js, the arithmetic in pixels.js and
+// tools.js, and the bars, panel and filmstrip are props-only components
+// beside this file. Save sends, per touched frame, the key's knobs and the
+// two layers as PNGs; the server keys the frame again with the same
+// library call and bakes the layers in.
+
+import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { html } from "../../html.js";
+import * as api from "../../api.js";
+import { useBanner } from "../../banner.js";
+import { composite, fullRect, imageDataOf, thumbOf, unionRect } from "./pixels.js";
+import { BRUSH_LIKE, TOOLS, brushFor, stamp, toolById, wand } from "./tools.js";
+import {
+  SETTINGS,
+  applyKey,
+  bgKnobs,
+  canRedo,
+  canUndo,
+  ensureLoaded,
+  exportStore,
+  jumpTo,
+  recordStroke,
+  recordWand,
+  resetFrame,
+  storeFor,
+  touched,
+} from "./store.js";
+import { OptionsBar, ToolRail } from "./toolbars.js";
+import { EditPanel } from "./panel.js";
+import { Filmstrip } from "./filmstrip.js";
+
+const MIN_ZOOM = 0.25;
+const MAX_ZOOM = 32;
+
+function pct(share) {
+  return `${Math.round(share * 100)}%`;
+}
+
+export function EditStage({ stage, onSaved, onContinue }) {
+  const folder = stage.input;
+  const store = storeFor(folder);
+  const [frames, setFrames] = useState([]);
+  const [active, setActive] = useState(0);
+  const [checked, setChecked] = useState(() => new Set());
+  const [settings, setSettingsState] = useState(() => ({ ...SETTINGS, bg: { ...SETTINGS.bg } }));
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [previewMask, setPreviewMask] = useState(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [altHeld, setAltHeld] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(store.saved);
+  const [tick, setTick] = useState(0);
+  const showBanner = useBanner();
+
+  const viewport = useRef(null);
+  const canvas = useRef(null);
+  const cursorEl = useRef(null);
+  const display = useRef(null);
+  const dirty = useRef(null);
+  const raf = useRef(0);
+  const stroke = useRef(null);
+  const drag = useRef(null);
+  const fitted = useRef(null);
+  // Fresh values for the keyboard and pointer handlers, which are bound once.
+  const live = useRef({});
+  live.current = { settings, zoom, pan, active, checked, previewMask, spaceHeld, altHeld, frames };
+
+  const setSettings = (patch) => {
+    setSettingsState((was) => {
+      const next = { ...was, ...patch, bg: { ...was.bg, ...(patch.bg || {}) } };
+      Object.assign(SETTINGS, next);
+      return next;
+    });
+  };
+  const setBg = (patch) => setSettings({ bg: patch });
+
+  const frame = store.frames.get(active) || null;
+  const effectiveTool = () => {
+    const { settings: s, spaceHeld: space, altHeld: alt } = live.current;
+    if (space) return "hand";
+    if (alt && s.tool === "eraser") return "restore";
+    return s.tool;
+  };
+  const bump = () => setTick((t) => t + 1);
+
+  useEffect(() => {
+    api.edit
+      .frames()
+      .then((data) => setFrames(data.frames))
+      .catch((error) => showBanner(error, true));
+  }, []);
+
+  // The active frame: load it, fit it the first time its size is seen.
+  useEffect(() => {
+    let cancelled = false;
+    ensureLoaded(folder, active)
+      .then((loaded) => {
+        if (cancelled) return;
+        const size = loaded.width + "x" + loaded.height;
+        if (fitted.current !== size) {
+          fitted.current = size;
+          fit(loaded);
+        }
+        bump();
+      })
+      .catch((error) => showBanner(error, true));
+    return () => {
+      cancelled = true;
+    };
+  }, [folder, active]);
+
+  // Checked frames are stroke targets, so they have to be in memory.
+  useEffect(() => {
+    checked.forEach((index) => {
+      ensureLoaded(folder, index).then(bump).catch((error) => showBanner(error, true));
+    });
+  }, [checked]);
+
+  // Draw the whole active frame whenever something other than a stroke
+  // changed it; strokes draw their own dirty rects as they go.
+  useLayoutEffect(() => {
+    if (!frame || !canvas.current) return;
+    if (canvas.current.width !== frame.width || canvas.current.height !== frame.height) {
+      canvas.current.width = frame.width;
+      canvas.current.height = frame.height;
+    }
+    const ctx = canvas.current.getContext("2d");
+    display.current = ctx.createImageData(frame.width, frame.height);
+    composite(frame, display.current, fullRect(frame), previewMask);
+    ctx.putImageData(display.current, 0, 0);
+  }, [frame, frame && frame.version, previewMask, tick]);
+
+  const markDirty = (rect) => {
+    dirty.current = unionRect(dirty.current, rect);
+    if (!raf.current) raf.current = requestAnimationFrame(flushDraw);
+  };
+
+  const flushDraw = () => {
+    raf.current = 0;
+    const rect = dirty.current;
+    dirty.current = null;
+    const f = store.frames.get(live.current.active);
+    if (!rect || !f || !display.current || !canvas.current) return;
+    composite(f, display.current, rect, live.current.previewMask);
+    canvas.current.getContext("2d").putImageData(display.current, 0, 0, rect.x, rect.y, rect.w, rect.h);
+  };
+
+  // ---- zoom and pan
+
+  function fit(f) {
+    const v = viewport.current;
+    if (!v || !f) return;
+    const vw = v.clientWidth;
+    const vh = v.clientHeight;
+    let z = Math.min(MAX_ZOOM, (vw - 40) / f.width, (vh - 40) / f.height);
+    z = z >= 1 ? Math.floor(z) : Math.max(MIN_ZOOM, z);
+    setZoom(z);
+    setPan({ x: Math.round((vw - f.width * z) / 2), y: Math.round((vh - f.height * z) / 2) });
+  }
+
+  function zoomBy(factor, centre) {
+    const { zoom: z0, pan: p0 } = live.current;
+    const v = viewport.current;
+    const c = centre || { x: v.clientWidth / 2, y: v.clientHeight / 2 };
+    const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z0 * factor));
+    setPan({ x: c.x - ((c.x - p0.x) * z) / z0, y: c.y - ((c.y - p0.y) * z) / z0 });
+    setZoom(z);
+  }
+
+  // ---- pointer work
+
+  const viewportPoint = (event) => {
+    const r = viewport.current.getBoundingClientRect();
+    return { x: event.clientX - r.left, y: event.clientY - r.top };
+  };
+
+  const pixelAt = (event) => {
+    const r = canvas.current.getBoundingClientRect();
+    const f = store.frames.get(live.current.active);
+    return {
+      x: ((event.clientX - r.left) / r.width) * f.width,
+      y: ((event.clientY - r.top) / r.height) * f.height,
+    };
+  };
+
+  const pressureOf = (event) =>
+    live.current.settings.pressure && event.pointerType === "pen" && event.pressure > 0
+      ? event.pressure
+      : 1;
+
+  // The frames a stroke or a key lands on: the active one and every
+  // checked one that is loaded and the same size.
+  const targetFrames = () => {
+    const { active: a, checked: c } = live.current;
+    const first = store.frames.get(a);
+    if (!first) return [];
+    const list = [first];
+    c.forEach((index) => {
+      const f = store.frames.get(index);
+      if (f && f !== first && f.width === first.width && f.height === first.height) list.push(f);
+    });
+    return list;
+  };
+
+  const targetIndices = () => {
+    const { active: a, checked: c } = live.current;
+    return [a, ...[...c].filter((i) => i !== a)];
+  };
+
+  // After an op landed on some frames: new thumbs, a fresh full draw.
+  const finishOps = (touchedFrames) => {
+    touchedFrames.forEach((f) => {
+      f.version++;
+      f.thumb = thumbOf(f);
+    });
+    if (raf.current) {
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
+      dirty.current = null;
+    }
+    bump();
+  };
+
+  function stampAll(p, pressure) {
+    const s = stroke.current;
+    const set = live.current.settings;
+    const radius = Math.max(0.5, set.size / 2);
+    const hardness = set.hardness / 100;
+    const strength = (set.opacity / 100) * pressure;
+    const cx = Math.floor(p.x) + 0.5;
+    const cy = Math.floor(p.y) + 0.5;
+    const from = s.last || { x: cx, y: cy };
+    const dist = Math.hypot(cx - from.x, cy - from.y);
+    const steps = s.last ? Math.max(1, Math.ceil(dist / Math.max(0.5, radius / 2))) : 0;
+    for (let k = 0; k <= steps; k++) {
+      const t = steps ? k / steps : 1;
+      const x = from.x + (cx - from.x) * t;
+      const y = from.y + (cy - from.y) * t;
+      for (const target of s.targets) {
+        const rect = stamp(target.frame, x, y, radius, hardness, strength, target.apply);
+        if (rect) {
+          target.rect = unionRect(target.rect, rect);
+          if (target.frame.index === live.current.active) markDirty(rect);
+        }
+      }
+    }
+    s.last = { x: cx, y: cy };
+  }
+
+  function endStroke() {
+    const s = stroke.current;
+    if (!s) return;
+    stroke.current = null;
+    const changed = [];
+    for (const target of s.targets) {
+      if (!target.rect) continue;
+      recordStroke(target.frame, s.tool, s.layer, target.rect, target.before);
+      changed.push(target.frame);
+    }
+    finishOps(changed);
+  }
+
+  const startPan = (event) => {
+    drag.current = { pointerId: event.pointerId, from: viewportPoint(event), pan: live.current.pan };
+    viewport.current.setPointerCapture(event.pointerId);
+  };
+
+  const onPointerDown = (event) => {
+    // The middle button pans under any tool, as in Figma.
+    if (event.button === 1) {
+      event.preventDefault();
+      startPan(event);
+      return;
+    }
+    if (event.button !== 0) return;
+    const which = effectiveTool();
+    if (which === "hand") {
+      startPan(event);
+      return;
+    }
+    if (!store.frames.get(live.current.active)) return;
+    const p = pixelAt(event);
+    if (which === "wand") {
+      const f0 = store.frames.get(live.current.active);
+      const px = Math.floor(p.x);
+      const py = Math.floor(p.y);
+      if (px < 0 || py < 0 || px >= f0.width || py >= f0.height) return;
+      const changed = [];
+      for (const f of targetFrames()) {
+        const before = f.mask.slice();
+        const rect = wand(f, px, py, live.current.settings.tolerance, live.current.settings.contiguous);
+        if (!rect) continue;
+        recordWand(f, rect, before);
+        changed.push(f);
+      }
+      finishOps(changed);
+      return;
+    }
+    const layer = which === "colour" ? "paint" : "mask";
+    stroke.current = {
+      tool: which,
+      layer,
+      last: null,
+      targets: targetFrames().map((f) => ({
+        frame: f,
+        before: f[layer].slice(),
+        rect: null,
+        apply: brushFor(f, which, live.current.settings.colour),
+      })),
+    };
+    viewport.current.setPointerCapture(event.pointerId);
+    stampAll(p, pressureOf(event));
+  };
+
+  const onPointerMove = (event) => {
+    if (cursorEl.current) {
+      const p = viewportPoint(event);
+      cursorEl.current.style.left = p.x + "px";
+      cursorEl.current.style.top = p.y + "px";
+    }
+    if (drag.current) {
+      const p = viewportPoint(event);
+      setPan({
+        x: drag.current.pan.x + (p.x - drag.current.from.x),
+        y: drag.current.pan.y + (p.y - drag.current.from.y),
+      });
+      return;
+    }
+    if (!stroke.current) return;
+    const samples = event.getCoalescedEvents ? event.getCoalescedEvents() : [event];
+    for (const sample of samples.length ? samples : [event]) {
+      stampAll(pixelAt(sample), pressureOf(sample));
+    }
+  };
+
+  const onPointerUp = () => {
+    drag.current = null;
+    endStroke();
+  };
+
+  const onWheel = (event) => {
+    event.preventDefault();
+    zoomBy(event.deltaY < 0 ? 1.25 : 0.8, viewportPoint(event));
+  };
+
+  // ---- actions
+
+  async function removeBackground() {
+    const indices = targetIndices();
+    setBusy(true);
+    try {
+      const knobs = bgKnobs(live.current.settings.bg);
+      const changed = [];
+      for (const index of indices) {
+        const f = await ensureLoaded(folder, index);
+        const keyed = await imageDataOf(await api.edit.keyed(index, knobs));
+        applyKey(f, keyed, knobs);
+        changed.push(f);
+      }
+      finishOps(changed);
+    } catch (error) {
+      showBanner(error, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function reset() {
+    if (!frame) return;
+    resetFrame(frame);
+    finishOps([frame]);
+  }
+
+  function undo() {
+    const f = store.frames.get(live.current.active);
+    if (!canUndo(f)) return;
+    jumpTo(f, f.cursor - 1);
+    finishOps([f]);
+  }
+
+  function redo() {
+    const f = store.frames.get(live.current.active);
+    if (!canRedo(f)) return;
+    jumpTo(f, f.cursor + 1);
+    finishOps([f]);
+  }
+
+  function jumpHistory(cursor) {
+    if (!frame) return;
+    jumpTo(frame, cursor);
+    finishOps([frame]);
+  }
+
+  function stepFrame(delta) {
+    const n = live.current.frames.length;
+    if (!n) return;
+    setActive((a) => (a + delta + n) % n);
+  }
+
+  async function save() {
+    setBusy(true);
+    try {
+      const data = await api.edit.save(exportStore(store));
+      showBanner(
+        `written to ${data.output} (${data.written} images, ${data.keyed} keyed, ` +
+          `${data.edited} edited by hand, ${pct(data.cleared)} cleared)`
+      );
+      store.saved = true;
+      setSaved(true);
+      if (onSaved) onSaved();
+      return true;
+    } catch (error) {
+      showBanner(error, true);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // One button, two presses: the first saves and says what was written,
+  // the second moves on -- a re-save would only be refused anyway.
+  async function saveAndContinue() {
+    if (saved) {
+      if (onContinue) onContinue();
+    } else {
+      await save();
+    }
+  }
+
+  // ---- keys
+
+  useEffect(() => {
+    const inField = (event) => event.target.closest("input, select, textarea");
+    const down = (event) => {
+      if (inField(event)) return;
+      const key = event.key.toLowerCase();
+      const ctrl = event.ctrlKey || event.metaKey;
+      if (ctrl && key === "z") {
+        event.preventDefault();
+        event.shiftKey ? redo() : undo();
+      } else if (ctrl && key === "y") {
+        event.preventDefault();
+        redo();
+      } else if (key === " ") {
+        event.preventDefault();
+        setSpaceHeld(true);
+      } else if (key === "alt") {
+        event.preventDefault();
+        setAltHeld(true);
+      } else if (key === "[" || key === "]") {
+        const s = live.current.settings;
+        const step = key === "[" ? -Math.max(1, Math.round(s.size / 10)) : Math.max(1, Math.round(s.size / 10));
+        setSettings({ size: Math.max(1, Math.min(200, s.size + step)) });
+      } else if (key === "+" || key === "=") {
+        zoomBy(1.5);
+      } else if (key === "-") {
+        zoomBy(1 / 1.5);
+      } else if (key === "0") {
+        fit(store.frames.get(live.current.active));
+      } else if (key === "arrowleft") {
+        stepFrame(-1);
+      } else if (key === "arrowright") {
+        stepFrame(1);
+      } else {
+        const picked = TOOLS.find((t) => t.key === key);
+        if (picked && !ctrl) setSettings({ tool: picked.id });
+      }
+    };
+    const up = (event) => {
+      const key = event.key.toLowerCase();
+      if (key === " ") setSpaceHeld(false);
+      if (key === "alt") setAltHeld(false);
+    };
+    document.addEventListener("keydown", down);
+    document.addEventListener("keyup", up);
+    return () => {
+      document.removeEventListener("keydown", down);
+      document.removeEventListener("keyup", up);
+    };
+  }, []);
+
+  // ---- derived
+
+  const current = effectiveTool();
+  const currentTool = toolById(current);
+  const brushLike = BRUSH_LIKE.has(current);
+  const keyedCount = [...store.frames.values()].filter((f) => f.key).length;
+  const batch = checked.size > 1 || (checked.size === 1 && !checked.has(active));
+  const batchCount = targetIndices().length;
+  const target = batchCount > 1 ? `${batchCount} frames` : "this frame";
+  const cursorPx = Math.max(4, settings.size * zoom);
+
+  const toggleChecked = (index) =>
+    setChecked((was) => {
+      const next = new Set(was);
+      next.has(index) ? next.delete(index) : next.add(index);
+      return next;
+    });
+
+  return html`<div class="edit-page">
+    <${OptionsBar}
+      tool=${currentTool}
+      settings=${settings}
+      setSettings=${setSettings}
+      canUndo=${canUndo(frame)}
+      canRedo=${canRedo(frame)}
+      onUndo=${undo}
+      onRedo=${redo}
+    />
+
+    <div class="edit-body">
+      <${ToolRail} current=${current} onPick=${(id) => setSettings({ tool: id })} />
+
+      <div
+        class=${"edit-viewport" + (current === "hand" ? " hand" : "")}
+        ref=${viewport}
+        onPointerDown=${onPointerDown}
+        onMouseDown=${(event) => event.button === 1 && event.preventDefault()}
+        onPointerMove=${onPointerMove}
+        onPointerUp=${onPointerUp}
+        onPointerCancel=${onPointerUp}
+        onLostPointerCapture=${onPointerUp}
+        onPointerLeave=${() => setHovering(false)}
+        onPointerEnter=${() => setHovering(true)}
+        onWheel=${onWheel}
+      >
+        ${frame &&
+        html`<div
+          class="frame-wrap"
+          style=${`left:${pan.x}px;top:${pan.y}px;width:${frame.width * zoom}px;height:${frame.height * zoom}px`}
+        >
+          <canvas class="pixels" ref=${canvas}></canvas>
+        </div>`}
+        ${brushLike &&
+        html`<div class="brush-cursor" ref=${cursorEl}
+             style=${`width:${cursorPx}px;height:${cursorPx}px;display:${hovering ? "block" : "none"}`}></div>`}
+        <div class="hud top-left">
+          <span class="hud-chip">frame ${active + 1}/${frames.length}</span>
+          ${frame && html`<span class="hud-chip">${frame.width}×${frame.height}</span>`}
+          ${batch && html`<span class="hud-chip batch">batch · ${batchCount} frames</span>`}
+        </div>
+        <div class="hud bottom-right zoom-box">
+          <button title="zoom out (-)" onClick=${() => zoomBy(1 / 1.5)}>−</button>
+          <span class="zoom-label">${Math.round(zoom * 100)}%</span>
+          <button title="zoom in (+)" onClick=${() => zoomBy(1.5)}>+</button>
+          <span class="vsep"></span>
+          <button class="fit" title="fit (0)" onClick=${() => fit(frame)}>fit</button>
+        </div>
+        <div class="hud bottom-left hud-hint">${currentTool.hint}</div>
+        ${!frame && html`<div class="hud centre hud-hint">loading frame…</div>`}
+      </div>
+
+      <${EditPanel}
+        frame=${frame}
+        bg=${settings.bg}
+        setBg=${setBg}
+        busy=${busy}
+        target=${target}
+        previewMask=${previewMask}
+        onTogglePreview=${() => setPreviewMask((p) => !p)}
+        onRemoveBackground=${removeBackground}
+        keyedCount=${keyedCount}
+        frameCount=${frames.length}
+        batchCount=${batchCount}
+        onSelectAll=${() => setChecked(new Set(frames.map((f) => f.index)))}
+        onClearChecked=${() => setChecked(new Set())}
+        onJump=${jumpHistory}
+        canReset=${touched(frame)}
+        onReset=${reset}
+        saved=${saved}
+        onSaveAndContinue=${saveAndContinue}
+      />
+    </div>
+
+    <${Filmstrip}
+      frames=${frames}
+      held=${store.frames}
+      active=${active}
+      checked=${checked}
+      onSelect=${setActive}
+      onToggleChecked=${toggleChecked}
+    />
+  </div>`;
+}

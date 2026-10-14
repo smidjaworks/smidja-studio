@@ -34,14 +34,14 @@ exactly what the command would.
 
 | folder                                               | command             |                                                                                                                       |
 | ---------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [`frame-extractor`](frame-extractor/README.md)       | `extract-frames`    | extract the frames of an mp4 as PNGs                                                                                  |
-| [`frame-picker`](frame-picker/README.md)             | `pick-frames`       | thin a folder of frames down to the ones worth keeping, by pipeline or by hand                                        |
-| [`background-remover`](background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges                                                   |
-| [`sprite-packer`](sprite-packer/README.md)           | `pack-sprites`      | pack a folder of images into a sprite sheet plus an atlas                                                             |
-| [`animation-builder`](animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp                                                          |
+| [`frame-extractor`](tools/frame-extractor/README.md)       | `extract-frames`    | extract the frames of an mp4 as PNGs                                                                                  |
+| [`frame-picker`](tools/frame-picker/README.md)             | `pick-frames`       | thin a folder of frames down to the ones worth keeping, by pipeline or by hand                                        |
+| [`background-remover`](tools/background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges                                                   |
+| [`sprite-packer`](tools/sprite-packer/README.md)           | `pack-sprites`      | pack a folder of images into a sprite sheet plus an atlas                                                             |
+| [`animation-builder`](tools/animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp                                                          |
 
 Each README covers its own tool in full: every flag, what the output looks like,
-and how to call it as a library instead. [`sprite-workbench`](sprite-workbench/README.md)
+and how to call it as a library instead. [`sprite-workbench`](libs/sprite-workbench/README.md)
 is not a tool of its own any more but the pick, edit, pack and animate pages
 asset-workbench runs, with the cutouts, the sheet and the animation drawn live.
 
@@ -49,7 +49,7 @@ Each tool also has an `examples/` folder: sample frames, every documented comman
 run against them, and the output each one printed. They are meant to be run —
 
 ```powershell
-cd sprite-packer
+cd tools/sprite-packer
 pwsh examples/run.ps1   # or: bash examples/run.sh
 ```
 
@@ -62,9 +62,9 @@ five folders are five consecutive stages of one piece of footage.
 character animating against white. The whole chain over it:
 
 ```powershell
-cd frame-extractor
+cd tools/frame-extractor
 
-uv run extract-frames ../samples/fox-girl.mp4
+uv run extract-frames ../../samples/fox-girl.mp4
 uv run --project ../frame-picker pick-frames frames/fox-girl --unique --pick sharpest
 uv run --project ../background-remover remove-background picked/fox-girl --soft 40 --despill
 uv run --project ../sprite-packer pack-sprites cutouts --trim
@@ -108,7 +108,7 @@ open a project, and choose **open and start from frames or video** with
 `frames/fox-girl` or the clip itself.
 
 ```powershell
-uv run --project ../asset-workbench asset-workbench
+uv run --project ../../apps/asset-workbench asset-workbench
 ```
 
 `uv run --project ../<tool>` runs a sibling tool in its own environment without
@@ -137,10 +137,10 @@ sheets/<folder>-contact.png
 
 | folder                                         | command           |                                                                            |
 | ---------------------------------------------- | ----------------- | -------------------------------------------------------------------------- |
-| [`prompt-forge`](prompt-forge/README.md)       | `forge-prompts`   | expand one sprite prompt into a batch of variation prompts with an LLM     |
-| [`comfy-batch`](comfy-batch/README.md)         | `batch-comfy`     | render a batch of prompts through ComfyUI and collect the images           |
-| [`contact-sheet`](contact-sheet/README.md)     | `contact-sheet`   | lay a folder of images out on one page, each with its prompt and seed      |
-| [`asset-workbench`](asset-workbench/README.md) | `asset-workbench` | write prompts, render them, and keep the best — the two above in a browser |
+| [`prompt-forge`](tools/prompt-forge/README.md)       | `forge-prompts`   | expand one sprite prompt into a batch of variation prompts with an LLM     |
+| [`comfy-batch`](tools/comfy-batch/README.md)         | `batch-comfy`     | render a batch of prompts through ComfyUI and collect the images           |
+| [`contact-sheet`](tools/contact-sheet/README.md)     | `contact-sheet`   | lay a folder of images out on one page, each with its prompt and seed      |
+| [`asset-workbench`](apps/asset-workbench/README.md) | `asset-workbench` | write prompts, render them, and keep the best — the two above in a browser |
 
 `asset-workbench` does this lane's work with the results on screen. A
 `prompts.json` or `renders/` folder is handed between the command-line tools
@@ -153,7 +153,7 @@ animations each should have, backgrounds by area, props and effects) against wha
 exists, and writes the list of what an artist still owes you.
 
 The API between asset-workbench's page and its server is described in
-[`asset-workbench-api`](asset-workbench-api/README.md): an OpenAPI 3.1 schema of
+[`asset-workbench-api`](apps/asset-workbench-api/README.md): an OpenAPI 3.1 schema of
 every route, with a Redoc page (`docs/api.html`) and tests that check it against
 the running app.
 
@@ -193,7 +193,7 @@ Python 3.11 and uv. The examples are written for PowerShell on Windows, but
 nothing in the tools is platform-specific.
 
 ```powershell
-cd frame-extractor
+cd tools/frame-extractor
 uv sync
 uv run pytest
 ```

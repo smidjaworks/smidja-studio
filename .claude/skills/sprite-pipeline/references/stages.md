@@ -1,11 +1,11 @@
 # Stages: the judgment calls
 
 Only the decisions each tool leaves to you. For every flag and its default, see the tool's
-own README: [frame-extractor](../../../../frame-extractor/README.md),
-[frame-picker](../../../../frame-picker/README.md),
-[background-remover](../../../../background-remover/README.md),
-[sprite-packer](../../../../sprite-packer/README.md),
-[animation-builder](../../../../animation-builder/README.md).
+own README: [frame-extractor](../../../../tools/frame-extractor/README.md),
+[frame-picker](../../../../tools/frame-picker/README.md),
+[background-remover](../../../../tools/background-remover/README.md),
+[sprite-packer](../../../../tools/sprite-packer/README.md),
+[animation-builder](../../../../tools/animation-builder/README.md).
 
 ## extract-frames
 

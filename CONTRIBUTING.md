@@ -6,7 +6,7 @@ Work happens inside a tool's folder, not at the root.
 ## Setup
 
 ```powershell
-cd sprite-packer
+cd tools/sprite-packer
 uv sync
 ```
 
@@ -48,7 +48,7 @@ arguments, calls into the library, and prints the summary; it holds no logic of
 its own. That is what makes every tool importable as well as runnable, and it is
 worth preserving. How `cli.py` itself is arranged — the parser split, the
 `UsageError` idiom, the five moves of `main` — is specified in
-[`spec/cli-conventions.md`](spec/cli-conventions.md).
+[`docs/spec/cli-conventions.md`](docs/spec/cli-conventions.md).
 
 The public API is whatever `__init__.py` lists in `__all__`. Keep that list
 sorted and keep it honest — the READMEs document it as the supported surface.
