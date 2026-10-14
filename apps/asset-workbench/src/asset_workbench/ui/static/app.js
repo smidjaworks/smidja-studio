@@ -5,9 +5,10 @@
 // and settings live here; each stage fetches and owns its own data.
 
 import { render } from "./vendor/preact.module.js";
-import { useEffect, useState } from "./vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
 import { useTheme } from "./lib/hooks.js";
+import { formatRoute, parseRoute } from "./lib/route.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
 import { ProgressProvider, useLiveJob, useViewer } from "./state/progress.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
@@ -99,7 +100,9 @@ function seenNow(events) {
 const ASKED = new URLSearchParams(location.search);
 // A stage named in the address (--stage) is where every project opens; without one, a project
 // resumes on its first unfinished step (see resumeStage).
-const ASKED_STAGE = STEP_NAMES.includes(ASKED.get("stage")) ? ASKED.get("stage") : null;
+// The hash (#/projects/workflow/gallery) says where the page was when it was reloaded; ?stage= stays as an alias.
+const INITIAL_ROUTE = parseRoute(location.hash, STEP_NAMES);
+const ASKED_STAGE = INITIAL_ROUTE?.stage || (STEP_NAMES.includes(ASKED.get("stage")) ? ASKED.get("stage") : null);
 
 // Where a project that was set up before should open: the first step it has not finished.
 export function resumeStage({ studio, pipeline, buildOnly }) {
@@ -156,7 +159,7 @@ function App() {
   const [showSettings, setShowSettings] = useState(false);
   // The rail's places. Only projects has tabs and steps; the library and the prompts
   // open with a project or without one.
-  const [place, setPlace] = useState("projects");
+  const [place, setPlace] = useState(INITIAL_ROUTE?.place ?? "projects");
   const libraryOpen = place === "library";
   const promptsOpen = place === "prompts";
   const inProjects = place === "projects";
@@ -290,6 +293,35 @@ function App() {
     if (!resumeReady || stageById[activeId] != null) return;
     setStage(activeId, ASKED_STAGE || resumeStage({ studio, pipeline: activePipeline, buildOnly }));
   }, [resumeReady, activeId]);
+
+  // The address follows the page: a hash per place, view and step, so a reload (or Back) returns to it.
+  // Held back while a project's step is still being resolved, so the hash asked for is not overwritten.
+  const routeWritten = useRef(false);
+  const viewSeeded = useRef(false);
+  useEffect(() => {
+    if (viewSeeded.current || !activeId) return;
+    viewSeeded.current = true;
+    if (INITIAL_ROUTE?.view === "catalog" && viewById[activeId] == null) setView("catalog");
+  }, [activeId]);
+  useEffect(() => {
+    if (inProjects && view === "workflow" && !stage) return;
+    const hash = formatRoute({ place, view, stage });
+    if (location.hash === hash) { routeWritten.current = true; return; }
+    history[routeWritten.current ? "pushState" : "replaceState"](null, "", hash);
+    routeWritten.current = true;
+  }, [place, view, stage, inProjects]);
+  useEffect(() => {
+    const onHash = () => {
+      const route = parseRoute(location.hash, STEP_NAMES);
+      if (!route) return;
+      setPlace(route.place);
+      if (route.place !== "projects" || !activeId) return;
+      setView(route.view);
+      if (route.stage) setStage(activeId, route.stage);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [activeId]);
 
   // The chosen pipeline's kind, for the icon on its stepper note. Looked up again when the
   // choice changes or anything is saved (a kind set by hand in the pipeline dialog bumps).

@@ -63,6 +63,10 @@ activity bar), the **library** of everything saved, and **prompts**. Only projec
 the other two work with no project open, and going back to projects finds the tabs as you
 left them.
 
+The address follows the page, so a reload or Back lands where you were: `#/projects/workflow/<step>`,
+`#/projects/catalog`, `#/library` or `#/prompts`. The project itself is not in it (the workbench
+remembers which one is active), and `?stage=<step>` still works as a way in.
+
 See [examples/README.md](examples/README.md) for what runs without a browser and
 how the full flow goes.
 

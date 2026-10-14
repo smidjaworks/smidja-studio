@@ -5,6 +5,14 @@ version numbers in their `pyproject.toml`; this file records the collection.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 5.1
+
+### Added
+
+- asset-workbench: the address follows the page. A reload or Back lands on the
+  same place, view and step (`#/projects/workflow/<step>`, `#/projects/catalog`,
+  `#/library`, `#/prompts`); `?stage=` still works as a way in.
+
 ## 5.0
 
 ### Changed
