@@ -312,13 +312,14 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
     : ordered.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }));
   const at = Math.min(open ?? 0, lightboxItems.length - 1);
 
+  const orderKey = ordered.map((img) => img.id).join(",");
   const openId = open === null ? null : ordered[at]?.id ?? null;
   useEffect(() => {
     if (imageParam === openId) return;
     if (imageParam === null) { setOpenState(null); return; }
     const index = ordered.findIndex((img) => img.id === imageParam);
     if (index >= 0) setOpenState(index);
-  }, [imageParam, ordered.length]);
+  }, [imageParam, orderKey]); // the order too: a re-sort keeps the length but moves the image
 
   const toggleEarlier = (index) =>
     setUnfolded((set) => {

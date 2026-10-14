@@ -194,13 +194,14 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   // Drawn a batch at a time, the next coming as the end is scrolled near.
   const batches = useProgressive(shown.length, PAGE);
   const visible = shown.slice(0, batches.limit);
+  const orderKey = shown.map((e) => e.id).join(",");
   const openId = open === null ? null : shown[Math.min(open, shown.length - 1)]?.id ?? null;
   useEffect(() => {
     if (itemParam === openId) return;
     if (itemParam === null) { setOpenState(null); return; }
     const index = shown.findIndex((e) => e.id === itemParam);
     if (index >= 0) setOpenState(index);
-  }, [itemParam, shown.length]);
+  }, [itemParam, orderKey]); // the order too: a re-sort keeps the length but moves the image
   const lightboxItems = open === null ? [] : shown.map((e) => ({ ...e, src: api.library.imageUrl(e.id) }));
 
   return html`<div class="stage library">
