@@ -8,6 +8,7 @@ project's own file (``.asset-workbench/catalog.sqlite3``), made on the first wri
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -202,10 +203,15 @@ def frameset_thumb(
     held = next((s for s in studio.sets() if s["name"] == name), None)
     if held is None:
         raise KeyError(name)
-    images = sorted(f for f in Path(held["path"]).iterdir() if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES)
-    if not images:
+    try:
+        files = [f for f in Path(held["path"]).iterdir() if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES]
+    except OSError:  # the set is listed but its folder has gone: the same 404 as a set that is not there
+        raise KeyError(name) from None
+    if not files:
         raise KeyError(name)
-    return thumb_response(str(images[0]), f"frameset:{name}", w, cache)
+    # Natural order, so frame_2 comes before frame_10 as everywhere else.
+    first = min(files, key=lambda f: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", f.name.lower())])
+    return thumb_response(str(first), f"frameset:{name}", w, cache)
 
 
 @router.get("/catalog/coverage.json")

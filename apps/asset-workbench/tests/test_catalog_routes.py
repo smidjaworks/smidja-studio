@@ -252,6 +252,35 @@ def test_a_frame_sets_first_frame_is_served_as_a_thumbnail_for_a_portrait(workbe
     assert kind == "image/jpeg" and body[:2] == bytes([0xFF, 0xD8])
 
 
+def test_a_frame_sets_portrait_is_its_first_frame_in_natural_order(workbench):
+    from PIL import Image
+    folder = workbench.project / "frames" / "run"
+    folder.mkdir(parents=True)
+    # frame_10 sorts before frame_2 as plain text; the portrait must be frame_2.
+    Image.new("RGB", (64, 64), (255, 0, 0)).save(folder / "frame_2.png")
+    Image.new("RGB", (64, 64), (0, 0, 255)).save(folder / "frame_10.png")
+    (folder / "frameset.json").write_text(json.dumps({"frames": ["frame_2.png", "frame_10.png"]}), encoding="utf-8")
+
+    body, _ = get_bytes(workbench.base, "/catalog/frameset/run/thumb?w=96")
+
+    import io
+    red, _, blue = Image.open(io.BytesIO(body)).convert("RGB").getpixel((10, 10))
+    assert red > blue
+
+
+def test_the_thumbnail_of_a_frame_set_whose_folder_has_gone_is_a_404(workbench):
+    import shutil
+    _frame_set(workbench)
+    shutil.rmtree(workbench.project / "frames" / "run")
+
+    try:
+        get_bytes(workbench.base, "/catalog/frameset/run/thumb")
+    except urllib.error.HTTPError as error:
+        assert error.code == 404
+    else:
+        raise AssertionError("expected a 404")
+
+
 def test_the_thumbnail_of_a_frame_set_that_is_not_there_is_a_404(workbench):
     try:
         get_bytes(workbench.base, "/catalog/frameset/nope/thumb")
