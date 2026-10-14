@@ -5,6 +5,22 @@ version numbers in their `pyproject.toml`; this file records the collection.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 5.2
+
+### Added
+
+- asset-workbench: the address also names the project (`#/projects/<id>/...`), the catalog
+  tab, the open gallery or library image (`?image=`, `?item=`) and the library's filters, so
+  a reload or a pasted link brings them back.
+
+### Fixed
+
+- asset-workbench: Back to another project keeps the step the address names; a query-only change
+  (the viewer) no longer dismisses a draft; the address's step applies to the project reloaded on
+  only; a missing project's view is not applied to the active one; closing the viewer steps back
+  over its history entry; a re-sort keeps the open image; a frame set's portrait is its first
+  frame in natural order.
+
 ## 5.1
 
 ### Added
@@ -28,9 +44,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- asset-workbench: the address also names the project (`#/projects/<id>/...`), the catalog
-  tab, the open gallery or library image (`?image=`, `?item=`) and the library's filters, so
-  a reload or a pasted link brings them back.
 - `asset-workbench-api`: asset-workbench's HTTP API as an OpenAPI 3.1 schema,
   split under `schema/` and bundled with Redocly into a package
   (`get_schema_path`, `get_schema_content`) and a Redoc page. Written from the
