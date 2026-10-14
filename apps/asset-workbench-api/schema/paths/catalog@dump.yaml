@@ -13,4 +13,4 @@ get:
           schema:
             $ref: ../components/schemas/catalog.yaml#/Dump
     '409':
-      $ref: ../components/responses/errors.yaml#/NoProject
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

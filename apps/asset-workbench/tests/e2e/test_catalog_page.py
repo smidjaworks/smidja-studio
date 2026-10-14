@@ -1,5 +1,4 @@
-"""The catalog in the real page: the view switch beside the project tabs, the matrix and the cell
-drawer, the gap list and its hand-off, backgrounds, assets and the setup lists. The data is made
+"""The catalog in the real page: its place in the rail, the matrix and the cell drawer, the gap list and its hand-off, backgrounds, assets and the setup lists. The data is made
 through the routes where that is only setting the scene, and through the page where the page is
 what is being tested."""
 
@@ -9,12 +8,12 @@ import re
 
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json
+from conftest import get_json, post_json, problems_beyond_no_project
 
 
 def open_catalog(workbench, page, tab="Coverage"):
     page.goto(f"{workbench.base}/?stage=gallery")
-    page.get_by_role("group", name="view").get_by_role("button", name="Catalog").click()
+    page.locator(".place-catalog").click()
     page.get_by_role("tab", name=re.compile(rf"^{tab}")).click()
 
 
@@ -31,33 +30,37 @@ def enemy(workbench, directions=2):
     return goblin["id"], kinds
 
 
-def test_the_switch_swaps_the_steps_for_the_catalog_tabs_in_the_same_row_and_does_not_move(workbench, page):
+def test_the_catalog_is_a_place_in_the_rail_whose_tabs_sit_where_the_steps_were(workbench, page):
     page.goto(f"{workbench.base}/?stage=gallery")
-    switch = page.get_by_role("group", name="view")
     steps = page.get_by_role("navigation", name="stages")
     expect(steps).to_be_visible()
-    expect(switch.get_by_role("button", name="Workflow")).to_have_attribute("aria-pressed", "true")
-    before = switch.bounding_box()
     row = steps.bounding_box()
 
-    switch.get_by_role("button", name="Catalog").click()
+    page.locator(".place-catalog").click()
 
     catalog_row = page.get_by_role("navigation", name="catalog")
+    expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
     expect(catalog_row).to_be_visible()
     expect(steps).to_have_count(0)
     expect(page.get_by_role("button", name="activity")).to_have_count(0)
     expect(page.get_by_role("heading", name="No characters yet")).to_be_visible()
-    # The same row, the same pill, the same place: the tabs take the steps' place, not a row of their own.
-    after = switch.bounding_box()
-    assert (after["x"], after["y"], after["width"]) == (before["x"], before["y"], before["width"])
+    # A row of its own height in the steps' place, and no project tab is lit.
     assert catalog_row.bounding_box()["y"] == row["y"] and catalog_row.bounding_box()["height"] == row["height"]
-    assert page.locator(".stepper").count() == 1
     expect(page.locator(".cat-tabs")).to_have_count(1)
+    expect(page.locator(".tabs .tab.on")).to_have_count(0)
 
-    switch.get_by_role("button", name="Workflow").click()
+    page.locator(".place-projects").click()
     expect(steps).to_be_visible()
     expect(page.locator(".cat-view")).to_have_count(0)
     assert page.problems == []
+
+
+def test_the_catalog_opens_with_no_project_open(bare_workbench, page):
+    page.goto(f"{bare_workbench.base}/")
+    page.locator(".place-catalog").click()
+
+    expect(page.get_by_role("heading", name="No characters yet")).to_be_visible()
+    assert problems_beyond_no_project(page) == []
 
 
 def test_every_row_of_the_matrix_and_every_cell_has_the_same_height(workbench, page):
@@ -248,24 +251,25 @@ def test_setup_adds_an_animation_type_and_a_template_the_characters_tab_can_use(
 def test_a_link_to_a_frame_set_that_is_gone_is_shown_as_missing_in_the_drawer(workbench, page):
     goblin, kinds = enemy(workbench, directions=1)
     post_json(workbench.base, "/catalog/animations/save", {
-        "character_id": goblin, "anim_type_id": kinds["idle"], "status": "needs_review", "source": {"kind": "frameset", "ref": "goblin-idle"},
+        "character_id": goblin, "anim_type_id": kinds["idle"], "status": "needs_review",
+        "source": {"kind": "frameset", "ref": "goblin-idle", "project": str(workbench.project)},
     })
     open_catalog(workbench, page)
 
     page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
 
-    expect(page.get_by_role("dialog", name="Moss Imp idle")).to_contain_text("goblin-idle (missing)")
+    expect(page.get_by_role("dialog", name="Moss Imp idle")).to_contain_text("goblin-idle · project (missing)")
     assert page.problems == []
 
 
-def test_the_catalog_is_kept_per_project_and_comes_back_after_a_reload(workbench, page):
+def test_the_catalog_is_one_file_in_the_workbench_home_and_comes_back_after_a_reload(workbench, page):
     enemy(workbench)
     open_catalog(workbench, page)
     expect(page.locator(".cat-r[role=row]").filter(has_text="Moss Imp")).to_be_visible()
 
     page.reload()
-    page.get_by_role("group", name="view").get_by_role("button", name="Catalog").click()
 
     expect(page.locator(".cat-r[role=row]").filter(has_text="Moss Imp")).to_be_visible()
-    assert (workbench.project / ".asset-workbench" / "catalog.sqlite3").is_file()
+    assert (workbench.home / "catalog.sqlite3").is_file()
+    assert not (workbench.project / ".asset-workbench" / "catalog.sqlite3").exists()
     assert page.problems == []

@@ -6,6 +6,7 @@ from fastapi import HTTPException, Request
 
 from ..keystore import KeyStore
 from ..services.backgrounds import BackgroundCheck
+from ..services.catalog_service import CatalogService
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
 from ..services.gallery_service import GalleryService
@@ -25,6 +26,10 @@ def get_registry(request: Request) -> Registry:
 
 def get_gallery(request: Request) -> GalleryService:
     return request.app.state.gallery
+
+
+def get_catalog(request: Request) -> CatalogService:
+    return request.app.state.catalog
 
 
 def get_prompt_library(request: Request) -> PromptLibrary:

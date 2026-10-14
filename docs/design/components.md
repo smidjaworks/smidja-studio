@@ -17,12 +17,14 @@ table's job, in [`README.md`](README.md#tokens).
 
 A stage is a column: a `.stage-head` heading row, an optional `.knobs` row
 closed by a hairline, then its content. The two fixed bars above every stage —
-the `.title-bar` and the `.tabs-bar` — plus the `.stepper` belong to the page
-shell (asset-workbench's `app.js`), not the stage.
+the `.title-bar` and the `.tabs-bar`, both the window's full width and shown in
+every place — plus the places rail (`.places`) under them and the `.stepper`
+belong to the page shell (asset-workbench's `app.js`), not the stage.
 
 ```
-.title-bar     app mark · name · open folder · theme switch      (44px, fixed)
-.tabs-bar      project tabs · + · library                        (fixed)
+.title-bar     app mark · name · open folder · activity · settings · theme switch   (44px, fixed)
+.tabs-bar      project tabs · + new                              (fixed, full width, every place)
+.places | ...  the rail down the left edge; beside it, in projects only:
 .stepper       open — pipeline — prompts — generate — gallery | pick — edit — pack — animate
 .stage-head    stage title · count · folder · actions
 .knobs         the stage's inline controls
@@ -109,7 +111,7 @@ both open with it.
 | component / class  | class         | props                                                      | what it is                                                                |
 | ------------------ | ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------- |
 | the title bar      | `.title-bar`  | —                                                          | 44px bar: `.app-mark`, `.title`, `.subtitle` path, theme `Switch`         |
-| the project tabs   | `.tabs-bar`   | —                                                          | the tab strip and a `.tab-add` "+"                                        |
+| the project tabs   | `.tabs-bar`   | —                                                          | the tab strip and a `.tab-add` "+", full width under the title bar        |
 | `Stepper(props)`   | `.stepper`    | `active, done, disabled, onStep, why, notes, attention`    | the steps as `.step` buttons joined by `.step-link` hairlines             |
 | `StageHead(props)` | `.stage-head` | `title, count, folder, actions, children`                  | the heading row every stage opens with                                    |
 

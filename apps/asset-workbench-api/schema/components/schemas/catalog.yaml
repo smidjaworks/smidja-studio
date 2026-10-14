@@ -14,8 +14,8 @@ Link:
   type: object
   description: >
     A pointer at a file the workbench holds, never a copy. `ok` says whether the target still
-    exists when the catalog is read (a library entry whose file is on disk, a frame set of the
-    open project); a pointer whose target has gone stays and reads `ok: false`.
+    exists when the catalog is read (a library entry whose file is on disk, a frame set in a
+    project the workbench knows); a pointer whose target has gone stays and reads `ok: false`.
   properties:
     kind:
       type: string
@@ -23,19 +23,26 @@ Link:
     ref:
       type: string
       description: A library entry's id, or a frame set's name.
+    project:
+      type: [string, 'null']
+      description: The folder of the project a frame set is in; null for a library entry.
     ok:
       type: boolean
-  required: [kind, ref]
+  required: [kind, ref, project]
 
 LinkInput:
   type: object
-  description: A pointer to save; `ok` is worked out on every read and is not sent.
+  description: >
+    A pointer to save; `ok` is worked out on every read and is not sent. A frame set names
+    the project it is in (refused with 400 without one); a library entry's `project` is ignored.
   properties:
     kind:
       type: string
       enum: [library, frameset]
     ref:
       type: string
+    project:
+      type: [string, 'null']
   required: [kind, ref]
 
 AnimType:
@@ -739,3 +746,34 @@ Restored:
       type: boolean
       const: true
   required: [restored]
+
+FrameSetsAnswer:
+  type: object
+  description: Every known project with its frame sets, newest set first.
+  properties:
+    projects:
+      type: array
+      items:
+        type: object
+        properties:
+          id: {type: string}
+          label: {type: string}
+          path:
+            type: string
+            description: The project's folder; what a frame-set link records as `project`.
+          sets:
+            type: array
+            items:
+              type: object
+              properties:
+                name: {type: string}
+                path: {type: string}
+                count: {type: integer}
+                created: {type: [string, 'null']}
+                updated: {type: [string, 'null']}
+                external:
+                  type: boolean
+                  description: The folder of frames the project was opened on, not a set built in it.
+              required: [name, path, count, created, updated]
+        required: [id, label, path, sets]
+  required: [projects]

@@ -15,10 +15,10 @@ import { saveBlob } from "../../lib/download.js";
 import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 
-// The scopes the list and the export both offer: the whole project, one character, one area, the assets.
+// The scopes the list and the export both offer: the whole catalog, one character, one area, the assets.
 export function scopeOptions(data) {
   return [
-    { value: "project", label: "whole project" },
+    { value: "project", label: "whole catalog" },
     ...data.characters.map((c) => ({ value: `character:${c.id}`, label: c.name, detail: "character" })),
     ...data.areas.map((a) => ({ value: `area:${a.id}`, label: a.name, detail: "area" })),
     ...(data.assets.length ? [{ value: "assets", label: "assets" }] : []),

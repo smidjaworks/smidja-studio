@@ -8,6 +8,25 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-10-14 · The catalog is one for the whole workbench, and a place in the rail
+This overturns the 2026-10-13 entry below. A game is usually made across several projects (one per
+character, one per area), so a catalog per project split what the game needs into pieces no one view
+could add up. There is now one catalog, `catalog.sqlite3` in the workbench home, and it is no longer
+project-level data. That reverses the reason it was kept out of the rail, so it became a fourth place
+beside Projects, Library and Prompts. The `Workflow | Catalog` switch is gone, and the steps row belongs
+to the workflow again. The catalog's tabs sit in a row of the same height where the steps would be.
+
+A frame set is the one thing a link pointed at inside a project, so a frame-set link now records the
+project's folder too. The picker lists the sets of every known project, grouped by project. The thumbnail
+route reads only from folders the workbench knows as projects. The old per-project files were not
+migrated; nothing depended on them yet.
+
+## 2026-10-14 · The project tabs span the window, above the rail
+The tabs sat in the column beside the places rail and vanished outside Projects. They now run the full
+width under the title bar, in every place, with the rail and the page below them, the way an editor's file
+tabs sit over its side bar (ComfyUI's workflow tabs were the reference). Outside Projects no tab is lit;
+choosing one goes back to that project's steps. The title bar is unchanged.
+
 ## 2026-10-15 · A character's portrait is a picture, with its star
 The portrait field showed the library entry's id, the picker listed 40px thumbnails, and nothing said
 whether a picture was starred. Redrawn on real screenshots (boards 9 to 13) and built.
@@ -52,6 +71,8 @@ The sample world in placeholders, examples and tests is the Fox Girl one (Fox Gi
 Old Tinker, Stag King; Whispering Woods; Lantern), matching `samples/fox-girl.mp4`.
 
 ## 2026-10-13 · The catalog is a view of the project, not a place or a step
+
+*Superseded on 2026-10-14: the catalog became global and a place in the rail (above).*
 
 The catalog tracks what a game needs (characters and their animations, backgrounds by area, assets)
 against what exists. It is project-level data, so it could not sit beside Projects, Library and Prompts

@@ -3,12 +3,19 @@ get:
   - Catalog
   summary: A frame set's first frame, for a portrait
   description: >-
-    The first frame of one of the open project's frame sets as a thumbnail, shown when a
-    character's portrait points at the set rather than at a single picture.
+    The first frame of a frame set as a thumbnail, shown when a link points at the set rather
+    than at a single picture. The set is named with its project's folder, which must be a
+    project the workbench knows; any other folder is a 404, so nothing else on disk is read.
   operationId: getCatalogFramesetThumb
   parameters:
+  - name: project
+    in: query
+    required: true
+    description: The folder of the project the set is in, as the link records it.
+    schema:
+      type: string
   - name: name
-    in: path
+    in: query
     required: true
     description: The frame set's name.
     schema:

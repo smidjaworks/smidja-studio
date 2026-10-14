@@ -272,7 +272,8 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .count { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 
 /* Project tabs: one per known folder, the current one on a panel with a brand
-   underline; a "+" starts a new project. A full-bleed band below the title. */
+   underline; a "+" starts a new project. A full-bleed band below the title, over
+   the rail and the page, shown in every place. */
 .tabs-bar {
   flex: none; display: flex; align-items: stretch;
   border-bottom: 1px solid var(--border-subtle); background: var(--bg-app);
@@ -346,8 +347,8 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 /* The clock lives in the rail's own header; the title bar only shows it where the
    rail is off-screen (narrow windows). */
 
-/* The places rail: projects, library and prompts, down the left edge under the title bar.
-   The project tabs, the stepper and the stage sit in the column beside it. */
+/* The places rail: projects, library and prompts, down the left edge under the project tabs.
+   The stepper and the stage sit in the column beside it. */
 .shell-body { flex: 1; min-height: 0; display: flex; }
 .shell-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .places {
@@ -1651,11 +1652,9 @@ video.lbx-img { background: #000; }
 }
 :root[data-theme="light"] { --id-0: #c4601f; --id-1: #a8382a; --id-2: #3d7a49; --id-3: #476a99; --id-4: #7352a8; --id-5: #8f6c14; }
 
-/* The switch: first in the steps row, the same place in both views. */
-.step-lead-sep { width: 1px; height: 24px; margin: 0 16px; background: var(--border-strong); flex: none; }
-.view-switch { flex: none; }
-.view-switch button { height: 28px; padding: 0 14px; }
-.cat-nav { gap: 0; }
+/* The catalog's row: its tabs where a project's steps would be, the same height and rule. */
+.cat-nav { flex: none; display: flex; align-items: center; height: 58px; box-sizing: border-box; padding: 0 20px;
+  border-bottom: 1px solid var(--border-subtle); }
 .cat-tabs { display: flex; align-self: stretch; gap: 2px; }
 .cat-tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; margin-bottom: -1px; border: none; border-bottom: 2px solid transparent;
   background: none; color: var(--text-secondary); font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap; }

@@ -1,8 +1,8 @@
-"""One project's catalog behind the routes.
+"""The catalog behind the routes: one for the whole workbench, shared by every project.
 
-The file is ``<project>/.asset-workbench/catalog.sqlite3``. It is made on the first
-write; a project that never added anything reads the seeded lists from memory and
-leaves no file. The first time a file is opened its schema is brought up to date
+The file is ``catalog.sqlite3`` in the workbench home (``~/.asset-workbench``). It is made
+on the first write; until then a read answers the seeded lists from memory and leaves no
+file. The first time a file is opened its schema is brought up to date
 (Alembic, see ``catalog/db/database.py``), so an older file keeps working and a newer
 one than this app understands is refused rather than touched.
 """
@@ -19,12 +19,11 @@ from sqlmodel import Session
 from ..catalog import coverage, export, seed
 from ..catalog.db import CatalogUnreadable, open_engine, upgrade
 from ..catalog.repository import CatalogRepository
-from ..projectdir import state_file
 
 FILENAME = "catalog.sqlite3"
 
-# Does this link still point at something? (kind, ref) -> bool; the route knows the library and the frame sets.
-LinkCheck = Callable[[str, str], bool]
+# Does this link still point at something? link -> bool; the route knows the library and the frame sets.
+LinkCheck = Callable[[dict], bool]
 
 
 def _with_health(data: dict, check: LinkCheck | None) -> dict:
@@ -32,7 +31,7 @@ def _with_health(data: dict, check: LinkCheck | None) -> dict:
     if check is None:
         return data
     def mark(link):
-        return {**link, "ok": bool(check(link["kind"], link["ref"]))} if link else link
+        return {**link, "ok": bool(check(link))} if link else link
     for key, field in (("characters", "portrait"), ("animations", "source"), ("backgrounds", "source"), ("assets", "source")):
         for item in data[key]:
             item[field] = mark(item.get(field))
@@ -40,8 +39,8 @@ def _with_health(data: dict, check: LinkCheck | None) -> dict:
 
 
 class CatalogService:
-    def __init__(self, folder: str | Path) -> None:
-        self.path = state_file(folder, FILENAME)
+    def __init__(self, path: str | Path) -> None:
+        self.path = Path(path)
         self._engine: Engine | None = None
         self._lock = threading.RLock()  # opening and migrating happens once, and writes go one at a time
 
@@ -64,7 +63,7 @@ class CatalogService:
             return self._engine
 
     def close(self) -> None:
-        """Let go of the file (a project closed, or a test finished)."""
+        """Let go of the file (the server stopping, or a test finished)."""
         with self._lock:
             if self._engine is not None:
                 self._engine.dispose()
@@ -73,7 +72,7 @@ class CatalogService:
     # ---- the two ways in --------------------------------------------------------------
 
     def read(self, work: Callable[[CatalogRepository], object], empty: Callable[[], object]):
-        """Run ``work`` on the file; ``empty()`` stands in when the project has no catalog yet."""
+        """Run ``work`` on the file; ``empty()`` stands in while there is no file yet."""
         engine = self._open(create=False)
         if engine is None:
             return empty()
@@ -110,7 +109,7 @@ class CatalogService:
     def history(self, kind: str, owner_id: str) -> list[dict]:
         return self.read(lambda repo: repo.history(kind, owner_id), list)
 
-    def export(self, project: str, fmt: str, group: str, include: str, scope: str) -> tuple[str, str]:
+    def export(self, title: str, fmt: str, group: str, include: str, scope: str) -> tuple[str, str]:
         """The hand-off as (text, file extension)."""
         if fmt not in ("md", "csv"):
             raise ValueError("format is md or csv")
@@ -123,7 +122,7 @@ class CatalogService:
         if fmt == "csv":
             return export.to_csv(listing), "csv"
         directions = {c["id"]: c["directions"] for c in data["characters"]}
-        return export.to_markdown(project, listing, directions, group), "md"
+        return export.to_markdown(title, listing, directions, group), "md"
 
     def dump(self) -> dict:
         return self.read(lambda repo: repo.dump(), lambda: {"format": "asset-workbench-catalog", "version": 1, "tables": {}})

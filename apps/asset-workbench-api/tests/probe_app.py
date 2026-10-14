@@ -21,6 +21,7 @@ import tempfile
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -85,7 +86,7 @@ def session(s: Session, root: Path) -> None:
     walk = frames(root / "walk")
 
     s.call("GET", "/state.json")  # 409: nothing open yet
-    s.call("GET", "/catalog.json")  # 409: nothing open yet
+    s.call("GET", "/catalog.json")  # the catalog needs no project open
     s.call("POST", "/settings", body={"comfy_host": NOWHERE, "llm_provider": "local", "llm_base_url": NOWHERE + "/v1"})
     s.call("GET", "/settings.json")
     s.call("POST", "/settings", body={"no_such_setting": 1})  # 400
@@ -204,7 +205,7 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/catalog/requirements/set", body={"character_id": goblin["id"], "anim_type_id": kinds["run"], "mode": "sometimes"})  # 400
     cell = s.call("POST", "/catalog/animations/save", body={
         "character_id": goblin["id"], "anim_type_id": kinds["idle"], "directions": ["left", "right"], "status": "in_progress",
-        "source": {"kind": "frameset", "ref": "walk"}, "frames": 6, "fps": 8, "notes": "club swing"})
+        "source": {"kind": "frameset", "ref": "walk", "project": str(project)}, "frames": 6, "fps": 8, "notes": "club swing"})
     s.call("POST", "/catalog/animations/save", body={"id": cell["animations"][0]["id"], "status": "approved"})
     s.call("POST", "/catalog/animations/save", body={"character_id": goblin["id"], "anim_type_id": kinds["idle"], "status": "done"})  # 400
     s.call("POST", "/catalog/animations/remove", body={"id": cell["animations"][1]["id"]})
@@ -233,7 +234,8 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/catalog/gaps.json", f"/catalog/gaps.json?scope=character:{goblin['id']}&priority=must&status=missing&status=planned")
     s.call("GET", "/catalog/gaps.json", "/catalog/gaps.json?scope=everything")  # 400
     s.call("GET", "/catalog/history.json", f"/catalog/history.json?kind=animation&id={cell['animations'][0]['id']}")
-    s.call("GET", "/catalog/frameset/{name}/thumb", "/catalog/frameset/nope/thumb")  # 404
+    s.call("GET", "/catalog/framesets.json")
+    s.call("GET", "/catalog/frameset/thumb", "/catalog/frameset/thumb?" + urllib.parse.urlencode({"project": str(project), "name": "nope"}))  # 404
     s.call("GET", "/catalog/export", "/catalog/export?format=md&group=character")
     s.call("GET", "/catalog/export", "/catalog/export?format=csv&group=none&include=all")
     s.call("GET", "/catalog/export", "/catalog/export?format=pdf")  # 400

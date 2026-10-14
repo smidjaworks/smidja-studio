@@ -1,6 +1,6 @@
 "use strict";
 
-// What a link points at, as a picture. A link is only a pointer ({kind, ref}), so to show it this reads
+// What a link points at, as a picture. A link is only a pointer ({kind, ref, project}), so to show it this reads
 // the library once, shared by everything on the page, so a star changed in the viewer shows in the
 // character list at once. A frame set has no star: it shows its first frame.
 
@@ -38,15 +38,21 @@ export function markLibrary(ids, change) {
 // The thumbnail a link shows, or "" when its target is gone or unknown.
 export function linkThumb(link, byId, width) {
   if (!link || link.ok === false) return "";
-  if (link.kind === "frameset") return api.catalog.framesetThumbUrl(link.ref, width);
+  if (link.kind === "frameset") return api.catalog.framesetThumbUrl(link.project, link.ref, width);
   const entry = byId.get(link.ref);
   return entry && entry.exists !== false ? api.library.thumbUrl(link.ref, width) : "";
 }
 
-// Its name for people: the library entry's label (or prompt), the frame set's name.
+// The last part of a folder's path, for naming the project a frame set is in.
+export function folderLabel(path) {
+  const parts = String(path || "").split(/[\\/]/).filter(Boolean);
+  return parts.length ? parts[parts.length - 1] : String(path || "");
+}
+
+// Its name for people: the library entry's label (or prompt), the frame set's name and its project.
 export function linkLabel(link, byId) {
   if (!link) return "";
-  if (link.kind === "frameset") return link.ref;
+  if (link.kind === "frameset") return link.project ? `${link.ref} · ${folderLabel(link.project)}` : link.ref;
   const entry = byId.get(link.ref);
   return entry ? entry.label || entry.prompt || link.ref : link.ref;
 }

@@ -18,6 +18,7 @@ from workbench_core import LocalServer, serve
 
 from . import gallery, migrate, projects, settings
 from .keystore import KeyringStore, KeyStore
+from .services.catalog_service import CatalogService
 from .services.comfy_service import ComfyService
 from .services.gallery_service import GalleryService
 from .services.prompt_library import PromptLibrary
@@ -81,6 +82,9 @@ def studio_server(
     if studio is not None:
         registry.bootstrap(studio)
     gallery_service = GalleryService(gallery_path or gallery.default_path())
+    # Beside the image library, so a server pointed at a test's files keeps its
+    # saved prompts and its catalog there too.
+    home = gallery_path.parent if gallery_path else settings.home()
     app = create_app(
         registry=registry,
         gallery_service=gallery_service,
@@ -91,11 +95,9 @@ def studio_server(
         llm_service=LlmService(settings_service, key_store, llm_factory),
         comfy_service=ComfyService(settings_service, comfy_factory),
         key_store=key_store,
-        # Beside the image library, so a server pointed at a test's files keeps
-        # its saved prompts there too.
-        prompt_library=PromptLibrary(
-            (gallery_path.parent if gallery_path else settings.home()) / "prompt_library.json"
-        ),
+        prompt_library=PromptLibrary(home / "prompt_library.json"),
+        # One catalog for every project: what the game needs and which of it exists.
+        catalog_service=CatalogService(home / "catalog.sqlite3"),
     )
     server = LocalServer(app, port)
     app.state.server = server

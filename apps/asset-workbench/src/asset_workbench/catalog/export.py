@@ -41,9 +41,9 @@ def _directions_text(item: dict, every: int | None) -> str:
     return ", ".join(_direction(d) for d in chosen)
 
 
-def to_markdown(project: str, listing: dict, directions_of: dict[str, int], group: str = "character") -> str:
+def to_markdown(title: str, listing: dict, directions_of: dict[str, int], group: str = "character") -> str:
     """``directions_of`` maps an owner id to its direction count, so a full set reads "all 8"."""
-    lines = [f"# Hand-off: {project}", ""]
+    lines = [f"# Hand-off: {title}" if title else "# Hand-off", ""]
     items = _fold(listing["items"])
     if not items:
         return "\n".join([*lines, "Nothing is missing.", ""])

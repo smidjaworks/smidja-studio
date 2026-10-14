@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 4.5.0
+  version: 5.0.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -89,7 +89,7 @@ tags:
   - name: Library
     description: Everything kept or built, across every project.
   - name: Catalog
-    description: What the game needs (characters and their animations, backgrounds by area, assets) and which of it exists, with the hand-off for an artist.
+    description: What the game needs (characters and their animations, backgrounds by area, assets) and which of it exists, with the hand-off for an artist. One catalog for the whole workbench, shared by every project; it needs none open.
   - name: Frame sets
     description: The build half's input, made from renders, a folder of images or a video.
   - name: Pick
@@ -319,8 +319,10 @@ paths:
     $ref: ./paths/catalog@gaps.json.yaml
   /catalog/history.json:
     $ref: ./paths/catalog@history.json.yaml
-  /catalog/frameset/{name}/thumb:
-    $ref: ./paths/catalog@frameset@{name}@thumb.yaml
+  /catalog/framesets.json:
+    $ref: ./paths/catalog@framesets.json.yaml
+  /catalog/frameset/thumb:
+    $ref: ./paths/catalog@frameset@thumb.yaml
   /catalog/export:
     $ref: ./paths/catalog@export.yaml
   /catalog/dump:

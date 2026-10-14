@@ -58,23 +58,25 @@ A **project** is a workspace folder: its `renders/` and `frames/` live
 under it, with the workbench's own state (the saved prompts among it) in a hidden `.asset-workbench/`, and kept images are copied out to the library. Several projects can be
 open at once, each as a tab along the top with its own stage and state.
 
-A rail down the left edge picks the **place**: **projects** (the tabs, the steps and the
-activity bar), the **library** of everything saved, and **prompts**. Only projects has tabs;
-the other two work with no project open, and going back to projects finds the tabs as you
-left them.
+The project tabs run across the window under the title bar. Below them, a rail down the left
+edge picks the **place**: **projects** (the steps and the activity bar), the **library** of
+everything saved, **prompts**, and the **catalog**. The tabs stay up in every place but are only
+lit in projects; choosing one goes back to that project's steps. The other three places are shared
+by every project and work with none open.
 
 The address follows the page, so a reload, Back or a pasted link lands where you were:
 
 | Address                                       | Page                                   |
 |-----------------------------------------------|----------------------------------------|
 | `#/projects/<id>/workflow/<step>`             | a project's make or build step         |
-| `#/projects/<id>/catalog/<tab>`               | a project's catalog, on a tab          |
+| `#/catalog/<tab>`                             | the catalog, on a tab                  |
 | `#/projects/<id>/workflow/gallery?image=<id>` | the gallery with an image open         |
 | `#/library?kind=&q=&project=&sort=&missing=1&item=<id>` | the library, filtered, with an image open |
 | `#/prompts`                                   | the prompts place                      |
 
 The older forms without `<id>` open the active project, an unknown `<id>` is ignored, and `?stage=<step>`
-still works as a way in. Opening an image pushes a history entry (Back closes it); typing in a filter does not.
+still works as a way in. A link from when the catalog was a project's view (`#/projects/<id>/catalog/<tab>`)
+opens the catalog on that tab. Opening an image pushes a history entry (Back closes it); typing in a filter does not.
 
 See [examples/README.md](examples/README.md) for what runs without a browser and
 how the full flow goes.
@@ -629,9 +631,10 @@ marker in the home stops it happening twice.
 ## The catalog
 
 Making and building answer "how do I get this asset"; the **catalog** answers "what does the game
-need, and which of it do I have". It is the other view of an open project: **Workflow | Catalog**,
-a switch at the left of the project's steps row. Workflow is the steps above; in Catalog the same row shows the catalog's tabs in place of the steps, so there is never a second row of tabs. It has six tabs. What it holds is the project's own (`.asset-workbench/catalog.sqlite3`), and it is made by the
-first change, so a project that never uses it leaves no file.
+need, and which of it do I have". It is a place in the rail of its own, and there is one for the whole
+workbench: every project sees the same characters, backgrounds and assets, and it opens with no project
+open. Its tabs sit where a project's steps would. It has six tabs. It is kept in
+`~/.asset-workbench/catalog.sqlite3`, made by the first change.
 
 - **Coverage** — characters down the side, animations across the top. A cell is the lowest status
   among that animation's directions, with a square per direction under it, and a row ends in how much
@@ -651,14 +654,14 @@ first change, so a project that never uses it leaves no file.
   (Sprite › Prop › Furniture, each with the status a new asset starts as) and the assets filed under
   them. An asset may carry animations, edited as cells like a character's.
 - **Gaps** — everything not approved, must before nice and missing before planned, by scope (the whole
-  project, one character, one area, the assets). **Export hand-off** makes the artist's list as
+  catalog, one character, one area, the assets). **Export hand-off** makes the artist's list as
   Markdown or CSV, grouped by character or area, with a preview before it downloads.
 - **Setup** — the master list of animation types, the templates, the layer presets, and a backup of the
   whole catalog (download it as JSON; restoring over a catalog that has content asks first).
 
 A status is `missing`, `planned`, `in progress`, `review` or `approved`; a required slot with no row is
-missing without anyone having set it. A link points at a library entry or one of the project's frame
-sets and is never a copy: when its target goes, the link says so rather than disappearing. A character's
+missing without anyone having set it. A link points at a library entry or a frame set in any project the workbench
+knows (the link records the project's folder, and the picker groups the sets by project) and is never a copy: when its target goes, the link says so rather than disappearing. A character's
 portrait shows as a picture beside its form, with a *starred* badge when the library entry is starred and a
 button for the full-size viewer; the list shows it in place of the initials. *Change* opens a grid of large
 pictures, starred ones first under their own heading, with a *starred only* filter; a click chooses (a blue
@@ -670,7 +673,7 @@ slot's history, shown in its drawer.
 The catalog is the one part of the app kept in SQLite rather than JSON, because it is relational and
 edited a cell at a time. It is built the way `novel-codex-service` is: SQLModel entities, a repository
 over a session, and Alembic migrations (`src/asset_workbench/catalog/migrations/`). Nobody runs
-Alembic: the migrations ship in the package and run when a project's file is first opened, so an older
+Alembic: the migrations ship in the package and run when the file is first opened, so an older
 file is brought forward, and a file from a newer app, or one that is not a database, is refused (409,
 naming it) and left untouched. To write a revision after changing an entity:
 
@@ -729,7 +732,7 @@ the same file for `forge-prompts` and `comfy-batch`, with its `references/...` p
 to the project, so a reference picture does not travel with it), `images.json` (the index that lets a reopened project show its
 images and their parameters again), `recipe.json`, `pipeline.json`, `looks.json`,
 `waiting.json` (renders that were queued behind another and had not started; empty or
-absent when none are), `catalog.sqlite3` (the catalog, made by its first change), and `events.json` (the activity log behind the rail — prompts
+absent when none are), and `events.json` (the activity log behind the rail — prompts
 saved, batches rendered, images kept). A project from before that folder existed has
 its loose files moved in the first time it is opened; nothing is overwritten.
 Kept images are copied into the library folder and indexed in

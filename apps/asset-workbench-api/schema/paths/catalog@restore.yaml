@@ -24,4 +24,4 @@ post:
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '409':
-      $ref: ../components/responses/errors.yaml#/ProjectConflict
+      $ref: ../components/responses/errors.yaml#/CatalogConflict

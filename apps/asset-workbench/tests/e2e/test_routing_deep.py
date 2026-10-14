@@ -59,9 +59,9 @@ def test_an_unknown_project_in_the_address_is_ignored(workbench, page):
 
 def test_the_catalog_tab_comes_back_after_a_reload(workbench, page):
     page.goto(f"{workbench.base}/?stage=gallery")
-    page.get_by_role("group", name="view").get_by_role("button", name="Catalog").click()
+    page.locator(".place-catalog").click()
     page.get_by_role("tab", name=re.compile(r"^Gaps")).click()
-    page.wait_for_url(re.compile(r"/catalog/gaps$"))
+    page.wait_for_url(re.compile(r"#/catalog/gaps$"))
 
     page.reload()
 
@@ -93,10 +93,6 @@ def test_the_open_image_is_in_the_address_and_back_closes_it(workbench, page):
     expect(page.locator(".lbx-more")).to_have_count(0)
     assert "image=" not in page.url
     assert page.problems == []
-
-
-def view_switch(page):
-    return page.get_by_role("group", name="view")
 
 
 def current_step(page):
@@ -149,11 +145,12 @@ def test_the_step_in_the_address_is_for_the_project_reloaded_on_not_for_the_next
     assert page.problems == []
 
 
-def test_a_link_to_a_project_that_is_gone_does_not_change_the_active_projects_view(workbench, page):
+def test_an_old_link_to_a_projects_catalog_opens_the_catalog_place_on_its_tab(workbench, page):
     page.goto(f"{workbench.base}/#/projects/deadbeef/catalog/gaps")
 
-    expect(page.get_by_role("navigation", name="stages")).to_be_visible()
-    expect(view_switch(page).get_by_role("button", name="Workflow")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
+    expect(page.get_by_role("tab", name=re.compile(r"^Gaps"))).to_have_attribute("aria-selected", "true")
+    page.wait_for_url(re.compile(r"#/catalog/gaps$"))
     assert page.problems == []
 
 

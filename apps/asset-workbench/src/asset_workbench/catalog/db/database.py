@@ -1,4 +1,4 @@
-"""The engine for one project's catalog file, and bringing its schema up to date.
+"""The engine for the catalog's file, and bringing its schema up to date.
 
 Unlike a service with one database, every project has its own file
 (``<project>/.asset-workbench/catalog.sqlite3``), so an engine is made per path and

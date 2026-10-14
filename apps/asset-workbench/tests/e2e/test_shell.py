@@ -100,22 +100,48 @@ def test_the_library_opens_with_no_project_open(bare_workbench, page):
     assert problems_beyond_no_project(page) == []
 
 
-def test_only_the_projects_place_has_tabs_and_steps_and_going_back_finds_them_as_left(workbench, page):
+def test_the_tabs_stay_in_every_place_lit_only_in_projects_and_going_back_finds_the_step_as_left(workbench, page):
     page.goto(f"{workbench.base}/?stage=prompts")
     expect(page.locator(".tabs-bar")).to_be_visible()
+    expect(page.locator(".tabs .tab.on")).to_have_count(1)
     expect(page.locator(".place-projects")).to_have_attribute("aria-current", "page")
 
     page.locator(".place-library").click()
-    expect(page.locator(".tabs-bar")).to_have_count(0)
+    expect(page.locator(".tabs-bar")).to_be_visible()
+    expect(page.locator(".tabs .tab.on")).to_have_count(0)
     expect(page.locator(".stepper")).to_have_count(0)
 
     page.locator(".place-prompts").click()
-    expect(page.locator(".tabs-bar")).to_have_count(0)
+    expect(page.locator(".tabs-bar")).to_be_visible()
+    expect(page.locator(".tabs .tab.on")).to_have_count(0)
     expect(page.locator(".place-prompts")).to_have_attribute("aria-current", "page")
 
     page.locator(".place-projects").click()
-    expect(page.locator(".tabs-bar")).to_be_visible()
+    expect(page.locator(".tabs .tab.on")).to_have_count(1)
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
+    assert page.problems == []
+
+
+def test_choosing_a_tab_from_the_library_goes_back_to_that_projects_steps(workbench, page):
+    page.goto(f"{workbench.base}/?stage=prompts")
+    page.locator(".place-library").click()
+    expect(page.locator(".place-library")).to_have_attribute("aria-current", "page")
+
+    page.locator(".tabs .tab").first.click()
+    expect(page.locator(".place-projects")).to_have_attribute("aria-current", "page")
+    expect(page.locator(".tabs .tab").first).to_have_class(re.compile(r"\bon\b"))
+    expect(page.locator(".step.on .step-name")).to_have_text("prompts")
+    assert page.problems == []
+
+
+def test_the_tabs_span_the_window_between_the_title_bar_and_the_rail(workbench, page):
+    page.goto(f"{workbench.base}/?stage=prompts")
+    title, tabs, places = (page.locator(s).bounding_box() for s in (".title-bar", ".tabs-bar", ".places"))
+    width = page.evaluate("document.documentElement.clientWidth")
+
+    assert tabs["x"] == 0 and tabs["width"] == width
+    assert tabs["y"] == title["y"] + title["height"]
+    assert places["y"] == tabs["y"] + tabs["height"]
     assert page.problems == []
 
 

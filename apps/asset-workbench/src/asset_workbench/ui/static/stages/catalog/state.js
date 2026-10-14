@@ -28,8 +28,9 @@ function stored() {
   }
 }
 
-// `enabled` is whether the catalog is the view on show; nothing is fetched while it is not.
-export function useCatalog(project, enabled) {
+// `enabled` is whether the catalog is the place on show; nothing is fetched while it is not. There is
+// one catalog for every project, so opening another project does not read it again.
+export function useCatalog(enabled) {
   const showBanner = useBanner();
   const [data, setData] = useState(null);
   const [matrix, setMatrix] = useState(null);
@@ -45,7 +46,7 @@ export function useCatalog(project, enabled) {
     setData(null);
     setMatrix(null);
     reload();
-  }, [project, enabled]);
+  }, [enabled]);
 
   // Run a change, then read everything again. A refusal is shown and resolves to undefined.
   const act = (promise, message) =>
@@ -62,5 +63,5 @@ export function useCatalog(project, enabled) {
     }
   };
 
-  return { data, matrix, tab, setTab, reload, act, project };
+  return { data, matrix, tab, setTab, reload, act };
 }

@@ -1,7 +1,7 @@
 "use strict";
 
 // A field that points at a file the workbench already holds: a library entry (a sheet, an
-// animation, a still) or one of the project's frame sets. It stores only the pointer; nothing is
+// animation, a still) or a frame set in any known project. It stores only the pointer; nothing is
 // copied, and a pointer whose target has gone is shown as broken rather than dropped. A portrait
 // shows as a picture with its star and a full-size button; other links show a small thumbnail and the
 // name. Choosing happens in a grid of large pictures, starred ones first, and nothing is linked until
@@ -12,12 +12,22 @@ import { html } from "../../lib/html.js";
 import { IconAlert, IconCheck, IconExpand, IconImage, IconStar, IconX } from "../../ui/icons.js";
 import { Lightbox } from "../../shared/lightbox.js";
 import * as api from "../../lib/api.js";
-import { entrySize, linkLabel, linkThumb, markLibrary, useLibrary } from "./portrait.js";
+import { entrySize, folderLabel, linkLabel, linkThumb, markLibrary, useLibrary } from "./portrait.js";
 
 const KIND_WORD = { library: "library", frameset: "frame set" };
 
 export function describeLink(link) {
-  return link ? `${KIND_WORD[link.kind]} · ${link.ref}` : "";
+  return link ? `${KIND_WORD[link.kind]} · ${link.ref}${link.project ? " · " + link.project : ""}` : "";
+}
+
+// What is chosen in the picker, as one string: a library entry by id, a frame set by its project and name.
+const keyOf = (link) => (link.kind === "frameset" ? "frameset:" + JSON.stringify([link.project, link.ref]) : `${link.kind}:${link.ref}`);
+function linkOf(key) {
+  const at = key.indexOf(":");
+  const kind = key.slice(0, at);
+  if (kind !== "frameset") return { kind, ref: key.slice(at + 1) };
+  const [project, ref] = JSON.parse(key.slice(at + 1));
+  return { kind, ref, project };
 }
 
 function Star({ on, small }) {
@@ -39,15 +49,15 @@ function itemOf(entry) {
 function LinkDialog({ current, title, useLabel, onPick, onClose }) {
   const { entries } = useLibrary();
   const [kind, setKind] = useState(current?.kind || "library");
-  const [sets, setSets] = useState(null);
+  const [projects, setProjects] = useState(null); // every known project, with its frame sets
   const [query, setQuery] = useState("");
   const [starredOnly, setStarredOnly] = useState(false);
-  const [chosen, setChosen] = useState(current ? `${current.kind}:${current.ref}` : "");
+  const [chosen, setChosen] = useState(current ? keyOf(current) : "");
   const [viewing, setViewingState] = useState(null); // index into what is shown, while the viewer is open
   // Escape closes the viewer or the dialog, never both: the listener reads this, not a render's copy of it.
   const viewingNow = useRef(null);
   const setViewing = (at) => { viewingNow.current = at; setViewingState(at); };
-  useEffect(() => { api.build.sets().then((d) => setSets(d.sets)).catch(() => setSets([])); }, []);
+  useEffect(() => { api.catalog.framesets().then((d) => setProjects(d.projects)).catch(() => setProjects([])); }, []);
   useEffect(() => {
     const onKey = (event) => { if (event.key === "Escape" && viewingNow.current === null) onClose(); };
     window.addEventListener("keydown", onKey);
@@ -60,14 +70,18 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
     .filter((e) => !starredOnly || e.starred);
   const starred = library.filter((e) => e.starred);
   const rest = library.filter((e) => !e.starred);
-  const framesets = (sets || []).filter((s) => !needle || s.name.toLowerCase().includes(needle));
+  const sets = (projects || []).flatMap((p) => p.sets.map((s) => ({ ...s, project: p.path, projectLabel: p.label })));
+  const framesets = sets.filter((s) => !needle || `${s.name} ${s.projectLabel}`.toLowerCase().includes(needle));
+  const byProject = (projects || []).map((p) => ({ ...p, sets: framesets.filter((s) => s.project === p.path) }))
+    .filter((p) => p.sets.length > 0);
   // What the viewer steps through is the grid as drawn: starred first, then the rest.
   const shown = kind === "library" ? [...starred, ...rest] : [];
   const choose = (key) => setChosen(key);
-  const linkOf = (key) => { const at = key.indexOf(":"); return { kind: key.slice(0, at), ref: key.slice(at + 1) }; };
   const use = (key) => { if (key) onPick(linkOf(key)); };
   const chosenEntry = chosen.startsWith("library:") ? every.find((e) => e.id === chosen.slice(8)) : null;
-  const chosenSet = chosen.startsWith("frameset:") ? (sets || []).find((s) => s.name === chosen.slice(9)) : null;
+  const chosenLink = chosen ? linkOf(chosen) : null;
+  const chosenSet = chosenLink?.kind === "frameset"
+    ? sets.find((s) => s.name === chosenLink.ref && s.project === chosenLink.project) || null : null;
 
   const keys = (key, indexInShown) => (event) => {
     if (event.key === " " && kind === "library") { event.preventDefault(); setViewing(indexInShown); }
@@ -101,7 +115,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
       <div class="pk-bar">
         <div class="fseg" role="group" aria-label="what to link">
           <button type="button" class=${kind === "library" ? "on" : ""} aria-pressed=${kind === "library"} onClick=${() => setKind("library")}>library <span class="mono hint">${every.length}</span></button>
-          <button type="button" class=${kind === "frameset" ? "on" : ""} aria-pressed=${kind === "frameset"} onClick=${() => setKind("frameset")}>frame sets <span class="mono hint">${(sets || []).length}</span></button>
+          <button type="button" class=${kind === "frameset" ? "on" : ""} aria-pressed=${kind === "frameset"} onClick=${() => setKind("frameset")}>frame sets <span class="mono hint">${sets.length}</span></button>
         </div>
         <input type="search" class="plib-search" aria-label="search" placeholder="search by name or prompt" value=${query}
           onInput=${(e) => setQuery(e.currentTarget.value)} />
@@ -117,25 +131,26 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
               <div class="pk-grid">${starred.map(card)}</div>`}
               ${rest.length > 0 && html`${starred.length > 0 && html`<div class="pk-grp"><b>Everything else</b> <span class="mono hint">${rest.length}</span></div>`}
               <div class="pk-grid">${rest.map(card)}</div>`}`
-          : sets === null ? html`<p class="hint">reading the frame sets…</p>`
-            : framesets.length === 0 ? html`<p class="hint">this project has no frame sets yet</p>`
-            : html`<div class="pk-grid">${framesets.map((set) => {
-                const key = `frameset:${set.name}`;
+          : projects === null ? html`<p class="hint">reading the frame sets…</p>`
+            : byProject.length === 0 ? html`<p class="hint">${sets.length ? "no frame set matches" : "no project has frame sets yet; build one from the gallery or import frames"}</p>`
+            : byProject.map((p) => html`<div class="pk-grp" key=${"grp:" + p.path} title=${p.path}><b>${p.label}</b> <span class="mono hint">${p.sets.length}</span></div>
+              <div class="pk-grid" key=${"grid:" + p.path}>${p.sets.map((set) => {
+                const key = keyOf({ kind: "frameset", ref: set.name, project: set.project });
                 return html`<div key=${key} class=${"pc" + (chosen === key ? " sel" : "")}>
-                  <div class="im"><button type="button" class="pc-pick" aria-label=${`frame set ${set.name}`} aria-pressed=${chosen === key}
+                  <div class="im"><button type="button" class="pc-pick" aria-label=${`frame set ${set.name} in ${set.projectLabel}`} aria-pressed=${chosen === key}
                     onClick=${() => choose(key)} onDblClick=${() => use(key)} onKeyDown=${keys(key, -1)}>
-                    <img class="pic" src=${api.catalog.framesetThumbUrl(set.name, 320)} alt="" loading="lazy" /></button>
+                    <img class="pic" src=${api.catalog.framesetThumbUrl(set.project, set.name, 320)} alt="" loading="lazy" /></button>
                     <span class="bd kind">${set.count} frame${set.count === 1 ? "" : "s"}</span>
                     ${chosen === key && html`<span class="bd chk" aria-hidden="true"><${IconCheck} size=${13} /></span>`}</div>
-                  <div class="tx"><b>${set.name}</b><small>frame set</small></div>
+                  <div class="tx"><b>${set.name}</b><small>frame set · ${set.projectLabel}</small></div>
                 </div>`;
-              })}</div>`}
+              })}</div>`)}
       </div>
       <div class="pk-foot">
         ${chosen
-          ? html`<span class="pk-th"><img class="pic" src=${chosenEntry ? api.library.thumbUrl(chosenEntry.id, 96) : chosenSet ? api.catalog.framesetThumbUrl(chosenSet.name, 96) : ""} alt="" /></span>
+          ? html`<span class="pk-th"><img class="pic" src=${chosenEntry ? api.library.thumbUrl(chosenEntry.id, 96) : chosenSet ? api.catalog.framesetThumbUrl(chosenSet.project, chosenSet.name, 96) : ""} alt="" /></span>
             <span class="pk-chosen"><b>${chosenEntry ? chosenEntry.label || chosenEntry.prompt || chosenEntry.id : chosenSet ? chosenSet.name : chosen}</b>
-              <small class="hint">${chosenEntry ? (chosenEntry.starred ? "starred · " : "") + "library" : "frame set"}</small></span>`
+              <small class="hint">${chosenEntry ? (chosenEntry.starred ? "starred · " : "") + "library" : chosenSet ? "frame set · " + chosenSet.projectLabel : "frame set"}</small></span>`
           : html`<span class="hint">choose a picture</span>`}
         <span class="grow"></span>
         <span class="hint pk-keys">space shows it full size · enter uses it · double-click uses it</span>
@@ -164,7 +179,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
   const dialog = choosing && html`<${LinkDialog} current=${value} title=${title} useLabel=${useLabel} onClose=${() => setChoosing(false)}
     onPick=${(link) => { setChoosing(false); onChange(link); }} />`;
   const viewer = viewing && value && !gone && html`<${Viewer} index=${0} heading=${portrait ? `Portrait${subject ? " for " + subject : ""}` : ""}
-    items=${[value.kind === "library" && entry ? itemOf(entry) : { id: value.ref, src: api.catalog.framesetThumbUrl(value.ref, 640), prompt: value.ref, kind: "still" }]}
+    items=${[value.kind === "library" && entry ? itemOf(entry) : { id: value.ref, src: api.catalog.framesetThumbUrl(value.project, value.ref, 640), prompt: value.ref, kind: "still" }]}
     onIndex=${() => {}} onClose=${() => setViewing(false)} />`;
 
   if (!portrait) {
@@ -198,7 +213,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
             onClick=${() => setViewing(true)}><${IconExpand} size=${14} /></button>
         </div>`}
     ${value && html`<div class="pt-cap"><b class=${gone ? "broken" : ""}>${name}${gone ? " (missing)" : ""}</b>
-      <small>${gone ? "choose another, or clear it" : value.kind === "frameset" ? "frame set · shows its first frame" : `library · ${entry ? entry.kind : ""}${entrySize(entry) ? " · " + entrySize(entry) : ""}`}</small></div>
+      <small>${gone ? "choose another, or clear it" : value.kind === "frameset" ? `frame set in ${folderLabel(value.project)} · shows its first frame` : `library · ${entry ? entry.kind : ""}${entrySize(entry) ? " · " + entrySize(entry) : ""}`}</small></div>
       <div class="cat-row"><button type="button" class="btn tonal small grow" onClick=${() => setChoosing(true)}>change</button>
         <button type="button" class="btn text small" onClick=${() => onChange(null)}>clear</button></div>`}
     ${dialog}${viewer}

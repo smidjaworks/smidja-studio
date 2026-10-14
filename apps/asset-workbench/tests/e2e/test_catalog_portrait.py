@@ -48,7 +48,7 @@ def fox_girl(workbench, entry=None):
 
 def open_characters(workbench, page):
     page.goto(f"{workbench.base}/?stage=gallery")
-    page.get_by_role("group", name="view").get_by_role("button", name="Catalog").click()
+    page.locator(".place-catalog").click()
     page.get_by_role("tab", name=re.compile("^Characters")).click()
 
 
