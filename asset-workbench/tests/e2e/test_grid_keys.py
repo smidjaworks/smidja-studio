@@ -100,7 +100,7 @@ def test_clicking_a_tile_selects_it_shift_click_takes_a_range_and_keep_is_its_ow
 
     tiles.nth(1).locator(".thumb img").click()
     expect(tiles.nth(1)).to_have_class(re.compile(r"\bpicked\b"))
-    expect(tiles.nth(1).locator(".sel-box")).to_have_attribute("aria-pressed", "true")
+    expect(tiles.locator(".sel-box")).to_have_count(0)
     expect(tiles.nth(1)).not_to_have_class(re.compile(r"\bkept\b"))
     bulk = page.get_by_role("group", name="selected images")
     expect(bulk).to_contain_text("1 selected")

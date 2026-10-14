@@ -53,7 +53,7 @@ def test_a_clip_is_left_out_of_a_frame_set_with_a_word_on_why(workbench, page):
     _render(workbench, MediaComfyClient)
     page.goto(f"{workbench.base}/?stage=gallery")
 
-    page.locator(".gallery-tile").first.get_by_role("button", name="select for bulk marks").click()
+    page.locator(".gallery-tile").first.locator(".thumb img").click()
     page.get_by_role("button", name=re.compile("build sprites")).click()
 
     expect(page.locator(".snackbar")).to_contain_text("a frame set is made of pictures; open a clip with build's from a video")

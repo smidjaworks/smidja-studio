@@ -1235,9 +1235,17 @@ video.lbx-img { background: #000; }
 .gallery-tile:focus-within .star-btn, .gallery-tile:focus-within .sel-box { opacity: 1; }
 .star-btn.on { opacity: 1; background: var(--accent-brand); color: var(--accent-brand-text); }
 .sel-box.on { opacity: 1; background: var(--accent-info); border-color: var(--accent-info); }
-.gallery-tile.picked { border-color: var(--accent-info); box-shadow: 0 0 0 1px var(--accent-info); }
-/* The keyboard cursor: a ring outside the tile, apart from the kept and picked borders. */
-.gallery-tile.cursor { outline: 2px solid var(--accent-info); outline-offset: 3px; }
+/* Selected: one blue edge drawn inside the tile, plus a light wash over the picture so the
+   selection reads from across the grid; the tile's own size and corners do not change. */
+.gallery-tile.picked { border-color: var(--accent-info); box-shadow: inset 0 0 0 1px var(--accent-info); }
+.gallery-tile.picked .thumb { position: relative; }
+.gallery-tile.picked .thumb::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: color-mix(in srgb, var(--accent-info) 16%, transparent);
+}
+/* The keyboard cursor: a faint ring just outside the tile, quieter than a selection. */
+.gallery-tile.cursor { outline: 1px solid var(--border-input); outline-offset: 3px; }
+.gallery-tile.cursor:focus-visible, .gallery-tile.cursor.picked { outline-color: var(--accent-info); }
 /* Pinned to the bottom of the view like the render bar, so they are in sight however many images
    there are; the negative margins stretch the bar over the stage body's padding. */
 .key-hints { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 16px -24px -24px;

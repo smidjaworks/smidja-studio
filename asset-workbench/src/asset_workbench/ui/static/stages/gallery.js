@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconCheck, IconExpand } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
-import { Marks, MarksBulk, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
+import { Marks, MarksBulk, NO_FILTER, NoMatch, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages } from "../shared/gallery_scope.js";
@@ -309,7 +309,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       return next;
     });
 
-  // Clicking a tile selects it for the bulk bar, as its checkbox does, and shift-click takes
+  // Clicking a tile selects it for the bulk bar, and shift-click takes
   // the range from the tile clicked last; keeping is the caption's own button (and k), so
   // a click never keeps something by surprise. The keyboard cursor follows the click.
   const lastClicked = useRef(null);
@@ -329,12 +329,11 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const tile = (img, at) => html`<div class=${"gallery-tile" + (kept.has(img.id) ? " kept" : "") +
       (renders.selected.has(img.id) ? " picked" : "") + (at === cursor ? " cursor" : "")}
     data-at=${at} onClick=${(e) => clickTile(e, img, at)} key=${img.id}>
-    <div class="thumb" onDblClick=${(e) => { if (!e.target.closest("button, [role=checkbox], input")) setOpen(ordered.indexOf(img)); }}>
+    <div class="thumb" onDblClick=${(e) => { if (!e.target.closest("button, input")) setOpen(ordered.indexOf(img)); }}>
       <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
       <${MediaBadge} item=${img} />
       ${busy.has(img.id) && html`<span class="busy-badge"
         title=${`busy background: ${Math.round(backgrounds[img.id].off * 100)}% of the border is off its main colour, so edit's sampled key will leave some of it`}>busy bg</span>`}
-      <${SelectBox} on=${renders.selected.has(img.id)} onClick=${() => renders.toggleSelected(img.id)} />
       <${StarButton} on=${img.starred} onClick=${() => renders.apply([img.id], { starred: !img.starred })} />
     </div>
     <div class="cap"><span class="name">seed ${img.seed}</span>

@@ -129,7 +129,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     tiles = page.locator(".gallery-grid .gallery-tile")
     expect(tiles).to_have_count(8)
     for index in range(3):
-        tiles.nth(index).locator(".sel-box").click()
+        tiles.nth(index).locator(".thumb img").click()
     page.locator(".bulk-build").click()
     sheet = page.locator(".dialog.wide")
     expect(sheet).to_contain_text("build sprites from 3 images")

@@ -360,8 +360,8 @@ this to the library", a star means "I like this"). The star is on the thumbnail,
 shown on hover and always once set; tags are free text (lower-cased, at most 24
 characters, 12 per image), added in the viewer, where **s** stars and **t** jumps to
 the tag box. A bar above each grid filters by starred and by tags (picking several
-narrows to images that have all of them), and the checkbox on a tile selects it for
-a bulk star, tag or untag. The gallery's bar also has a search box: every word typed
+narrows to images that have all of them), and, in the gallery, a click on a tile selects it (shift-click takes a range; the
+library keeps a checkbox) for a bulk star, tag or untag. The gallery's bar also has a search box: every word typed
 has to appear in an image's prompt, label, seed or tags. Above the stars and tags, the gallery has a second bar: **all / kept / not kept**, a
 chip per **pipeline** (only when the renders came from more than one) and a **run**
 picker listing each run with its time, pipeline, image count and how many are kept
