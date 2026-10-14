@@ -22,6 +22,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the whole of it with its seed and **copy**. Each chosen source picture has a **base prompt**,
   its own prompt to edit before its clip prompt is written from it, and a clip row's **base**
   shows what it was written from. `bases` on `POST /prompts/from-sources` (schema 4.4.0).
+- comfy-batch 0.2.0: a workflow built on a custom sampler renders, as ComfyUI's MiniMax H3
+  template is. The prompt is found through its guider (`BasicGuider.conditioning`,
+  `CFGGuider.positive`), in a `prompt` widget as well as `text` (`auto_map.positive_widget`).
+  A seed wired from a seed node is set on that node. `--steps`, `--sampler` and the rest go to
+  the node that holds them (`BasicScheduler`, `KSamplerSelect`), and a size wired from a
+  resolution selector is left alone rather than overwritten.
+- asset-workbench: generate's how card shows a video pipeline's own knobs, from where its
+  graph holds them:
+  - **aspect ratio** and **megapixels** for a graph sized by a resolution selector;
+  - **duration** in seconds, with the frames it becomes on H3's 17-frame grid, or **frames**;
+  - **steps**;
+  - the **frame rate**, shown as fixed.
+
+  They go with the render as overrides, come back from the saved recipe, and leave the
+  optional parameters. The render bar says how long each clip is.
+  `GET /generate/knobs`, and `recipe.overrides` on `GET /generate/coverage.json` (schema 4.5.0).
+
+### Fixed
+
+- asset-workbench: a prompt row's render, **more like this** and a refine round reused the
+  last render from the Generate step, workflow and all. After another pipeline was chosen
+  they quietly rendered with the old one, so a video pipeline still made pictures. They now
+  refuse with the reason until a render from the Generate step sets the new pipeline's
+  settings.
 
 ### Changed
 

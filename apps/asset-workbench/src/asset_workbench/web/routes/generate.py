@@ -5,12 +5,14 @@ from __future__ import annotations
 import secrets
 from pathlib import Path
 
+from comfy_batch import load_workflow
 from comfy_batch.client import ComfyError
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from ...generate_stage import Busy
+from ...services.media_knobs import media_knobs
 from ...services.backgrounds import BackgroundCheck
 from ...services.comfy_service import ComfyService
 from ...services.exporter import contact_sheet, export_folder, export_zip
@@ -224,6 +226,26 @@ def params(
         object_info = None
     return {"fields": studio.generate.params(workflow_path, object_info),
             "live": object_info is not None}
+
+
+@router.get("/generate/knobs")
+def knobs(
+    workflow: str,
+    studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
+) -> dict:
+    """A video pipeline's own arguments, where its graph holds them: size (an aspect ratio and
+    megapixels, or a width and height), length (seconds or frames), frame rate and steps.
+
+    Each names its node and widget, so the page sends a change as an override. ComfyUI is
+    asked for its node info for the aspect ratios it offers; offline, only the saved one is.
+    """
+    workflow_path = comfy.resolve_workflow(workflow, studio.folder)
+    try:
+        object_info = comfy.client().object_info()
+    except (ComfyError, OSError, ValueError):  # ComfyUI being down must not hide the knobs
+        object_info = None
+    return {**media_knobs(load_workflow(workflow_path), object_info), "live": object_info is not None}
 
 
 @router.get("/generate/sources")
@@ -461,6 +483,35 @@ class MoreBody(BaseModel):
 _MORE_IMAGE_INDEX = 1000
 
 
+def _reused_recipe(studio: Studio, comfy: ComfyService) -> dict:
+    """The recipe of the last render from the Generate step, for a render that reuses it (a row's
+    render, more like this, a refine round).
+
+    Refused when the project has since chosen another pipeline: the recipe's size, node map,
+    knobs and source images belong to the workflow it was saved with, so reusing it would
+    quietly render with the old pipeline (a picture workflow, when a video one is chosen).
+    """
+    recipe = studio.generate.recipe
+    if recipe is None:
+        raise ValueError("render once from the Generate step first; the settings it used are reused")
+    chosen = studio.pipeline
+    if chosen:
+        try:
+            same = (comfy.resolve_workflow(chosen, studio.folder)
+                    == comfy.resolve_workflow(recipe["workflow"], studio.folder))
+        except (KeyError, ValueError, OSError):
+            same = True  # one of them is gone; the render itself says which
+        if not same:
+            def name(ref: str) -> str:
+                return (ref.partition(":")[2] or ref).removesuffix(".json")
+
+            raise ValueError(
+                f"the last render here used {name(recipe['workflow'])}, but this project now renders with "
+                f"{name(chosen)}; render from the Generate step once so its settings are set, then this reuses them"
+            )
+    return recipe
+
+
 @router.post("/generate/more")
 def more_like_this(
     body: MoreBody,
@@ -474,9 +525,7 @@ def more_like_this(
     They are rendered the way the project was last rendered and held under the
     source image's prompt, so they sit with it in the gallery.
     """
-    recipe = studio.generate.recipe
-    if recipe is None:
-        raise ValueError("render once from the Generate step first; the settings it used are reused")
+    recipe = _reused_recipe(studio, comfy)
     source = studio.generate.image(body.image_id)
     if source.get("prompt_index") is None or not source.get("prompt"):
         raise ValueError("this image does not say which prompt made it")
@@ -504,7 +553,7 @@ def coverage(studio: Studio = Depends(get_studio)) -> dict:
     recipe = studio.generate.recipe
     summary = None
     if recipe:
-        summary = {key: recipe.get(key) for key in ("workflow", "size", "images_per_prompt")}
+        summary = {key: recipe.get(key) for key in ("workflow", "size", "images_per_prompt", "overrides")}
     return {**studio.generate.coverage(_prompt_texts(studio)), "recipe": summary}
 
 
@@ -540,9 +589,7 @@ def render_prompts_for(
     *, indices: list[int], count: int, text: str | None = None, seed: int | None = None,
 ) -> dict:
     """What ``POST /generate/prompts`` does, for a caller that is not a request (the refine runner)."""
-    recipe = studio.generate.recipe
-    if recipe is None:
-        raise ValueError("render once from the Generate step first; the settings it used are reused")
+    recipe = _reused_recipe(studio, comfy)
     prompts = _prompt_texts(studio)
     wanted = sorted(set(indices))
     for index in wanted:

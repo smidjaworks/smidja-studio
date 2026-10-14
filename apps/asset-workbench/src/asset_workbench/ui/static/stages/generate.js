@@ -11,6 +11,7 @@ import { Lightbox } from "../shared/lightbox.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { SourceField } from "./generate_sources.js";
 import { RenderBar } from "./generate_bar.js";
+import { ClipKnobs, VIDEO_SIZES, clipLength, initialValues, knobKeys, knobOverrides, useKnobs } from "./generate_knobs.js";
 import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { useBanner } from "../ui/banner.js";
 import { Combo, NumberField, Select, Switch, TextField } from "../ui/components.js";
@@ -46,6 +47,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [strategy, setStrategy] = useState("increment");
   const [scope, setScope] = useState("image");
   const [perPrompt, setPerPrompt] = useState(1);
+  // How the project was last rendered, for the clip's knobs to start where they were left.
+  const [recipe, setRecipe] = useState(null);
+  const [knobValues, setKnobValues] = useState({});
   const [images, setImages] = useState([]);
   // Only pictures can be a source image; a clip or a track from an earlier render cannot.
   const pictures = images.filter(isPicture);
@@ -111,6 +115,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   // Come back to what the last render used instead of the defaults.
   useEffect(() => {
     api.generate.coverage().then((d) => {
+      setRecipe(d.recipe || null);
       if (d.recipe?.size) setSize(d.recipe.size);
       if (d.recipe?.images_per_prompt) setPerPrompt(d.recipe.images_per_prompt);
     }).catch(() => {});
@@ -196,9 +201,23 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
 
   const setVal = (key, v) => setValues((prev) => ({ ...prev, [key]: v }));
 
+  // A video pipeline's own knobs (size, length, steps), read from where its graph holds them.
+  const kind = kindOf(preset?.type);
+  const knobs = useKnobs(pipeline, preset ? kind : null);
+  useEffect(() => {
+    if (!knobs) return;
+    const same = recipe && (recipe.workflow === pipeline);
+    setKnobValues(initialValues(knobs, same ? recipe.overrides : null));
+  }, [knobs, recipe && recipe.workflow]);
+  // The optional parameters leave out what the card already shows.
+  const shown = knobs ? knobKeys(knobs) : new Set();
+  const optional = fields.filter((f) => !shown.has(`${f.node}::${f.widget}`));
+  const aspectSized = !!(knobs && knobs.size && knobs.size.mode === "aspect");
+  const length = clipLength(knobs, knobValues);
+
   const buildOverrides = () => {
     const overrides = {};
-    for (const f of fields) {
+    for (const f of optional) {
       let raw = values[`${f.node}::${f.widget}`];
       if (raw === "" || raw == null) continue;
       let v = raw;
@@ -211,10 +230,11 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   };
 
   const addOverrides = (body) => {
-    if (advanced && fields.length) {
-      const overrides = buildOverrides();
-      if (Object.keys(overrides).length) body.overrides = overrides;
+    const overrides = advanced && fields.length ? buildOverrides() : {};
+    for (const [node, widgets] of Object.entries(knobOverrides(knobs, knobValues))) {
+      overrides[node] = { ...(overrides[node] || {}), ...widgets };
     }
+    if (Object.keys(overrides).length) body.overrides = overrides;
   };
 
   // Render the given failed images again, each with the seed it failed on. The
@@ -224,7 +244,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     setBusy((n) => n + 1);
     const body = {
       workflow: pipeline,
-      size: size.trim() || null,
+      size: aspectSized ? null : size.trim() || null,
       items: picked.map((f) => ({ prompt_index: f.prompt_index, image_index: f.image_index, seed: f.seed })),
     };
     if (sources.length) body.sources = sourceBody();
@@ -240,7 +260,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     setBusy((n) => n + 1);
     const body = {
       workflow: pipeline,
-      size: size.trim() || null,
+      size: aspectSized ? null : size.trim() || null,
       seed: Number(seed),
       seed_strategy: strategy,
       seed_scope: scope,
@@ -354,9 +374,14 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
               </section>
               <section class="recipe-card" aria-label="how to render">
                 <div class="recipe-label">how</div>
+            ${knobs && html`<${ClipKnobs} knobs=${knobs} values=${knobValues} onChange=${setKnobValues} />`}
             <div class="fields">
-              <${Combo} label="size (optional, WxH)" value=${size} placeholder="768x768"
-                options=${SIZES} onInput=${(e) => setSize(e.currentTarget.value)} />
+              ${aspectSized
+                ? html`<div class="knob"><span class="knob-label">size</span>
+                    <span class="hint">set by the aspect ratio and megapixels above (${knobs.size.source})</span></div>`
+                : html`<${Combo} label="size (optional, WxH)" value=${size}
+                    placeholder=${knobs && knobs.size ? `${knobs.size.width}x${knobs.size.height}` : kind === "video" ? "832x480" : "768x768"}
+                    options=${kind === "video" ? VIDEO_SIZES : SIZES} onInput=${(e) => setSize(e.currentTarget.value)} />`}
               <${NumberField} label=${unit[1] + " per prompt"} min="1" max="64" unit=${unit[1]} value=${perPrompt}
                 onInput=${(e) => setPerPrompt(e.currentTarget.value)} />
               <${NumberField} label="base seed" min="0" stepper=${false} value=${seed}
@@ -388,7 +413,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
                 : html`
                   ${!paramsLive &&
                   html`<p class="hint">ComfyUI offline — showing saved values; sampler and scheduler are free text</p>`}
-                  <div class="fields">${fields.map(paramField)}</div>
+                  <div class="fields">${optional.map(paramField)}</div>
                   ${skipped.length > 0 &&
                   html`<p class="note">note: left ${skipped.join(", ")} unchanged — the
                     mapped node has no such widget. Pin it in the pipeline step.</p>`}
@@ -436,6 +461,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         </div>
       </div>`}
       <${RenderBar} prompts=${prompts.length} per=${per} seconds=${seconds} blocker=${blocker} unit=${unit}
+        each=${length && length.seconds ? `≈ ${Number(length.seconds.toFixed(1))} s each` : ""}
         rendering=${rendering} waiting=${queued.length} onRender=${queue} />
       ${picking != null && html`<${ImagePicker} images=${pictures}
         title=${"choose " + (sources.find((s) => s.node === picking.node)?.label || "a source image") +

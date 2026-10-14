@@ -288,6 +288,28 @@ how the full flow goes.
    the negative prompt — read from its graph and from ComfyUI (so the sampler and
    scheduler lists are your install's), to override for the batch; a knob the
    workflow can't take is reported rather than dropped.
+
+   For a **video pipeline** the **how** card shows the clip's own knobs, read from where its
+   graph holds them (`GET /generate/knobs`), each naming its node:
+   - **size:** a graph that sets it with a resolution selector, as ComfyUI's MiniMax H3
+     template does, gets **aspect ratio** (your install's list) and **megapixels**, with the
+     size they come to (*≈ 704 × 704*), and the plain size box steps aside. A graph that
+     types its size into the latent keeps the size box, with video sizes offered.
+   - **duration:** in seconds, when the graph has a primitive titled duration, and the frames
+     it becomes. H3's template rounds a duration to its legal lengths (5, 22, 39 … frames at
+     24 fps), so 4 s reads *→ 107 frames ≈ 4.46 s*. A graph with a frame count typed in gets
+     **frames** instead.
+   - **steps:** on the scheduler or the sampler. They leave the optional parameters, so
+     nothing shows twice.
+   - **frame rate:** shown as fixed. The model renders at its own.
+
+   The render bar adds how long each clip is, and the values go with the render as
+   overrides, so the next visit starts on them.
+
+   A custom-sampler graph like H3's renders as well: comfy-batch finds its prompt on the
+   video node and its seed on the seed node. A row's render, **more like this** and a refine
+   round reuse the last render from this step. When the project's pipeline has changed since
+   then, they say so and wait for a render from here, rather than rendering with the old one.
 5. **Gallery** — keep or discard each render (the **keep** button under each tile; a click
    on the tile itself selects it for the bulk bar), then save the keepers into the
    library folder with an index that survives the project. The library itself is

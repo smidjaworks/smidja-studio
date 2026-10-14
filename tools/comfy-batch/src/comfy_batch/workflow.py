@@ -6,6 +6,12 @@ A workflow exported with "Save (API Format)" is a flat map of node id to
 *positive* text encoder (by tracing the sampler's ``positive`` wire, not by
 matching strings), the seed widget, and the latent-size node, so a prompt, a seed,
 and a size can be patched into an otherwise untouched graph.
+
+A custom sampler (``SamplerCustomAdvanced``) has no ``positive`` input: its prompt
+comes through a guider (``BasicGuider.conditioning``, ``CFGGuider.positive``), and
+the node that makes the conditioning may hold the prompt as ``prompt`` rather than
+``text`` (MiniMax H3's ``MiniMaxH3ImageToVideo``). Its seed comes from a noise node,
+whose seed may itself be wired from a seed node.
 """
 
 from __future__ import annotations
@@ -35,11 +41,15 @@ class NodeMap:
     seed_node: str
     seed_widget: str
     latent: str | None
+    # The widget on ``positive`` that holds the prompt: ``text`` on a text encoder,
+    # ``prompt`` on a node that encodes its own (MiniMax H3's image-to-video node).
+    positive_widget: str = "text"
 
     def as_dict(self) -> dict:
         return {
             "sampler": self.sampler,
             "positive": self.positive,
+            "positive_widget": self.positive_widget,
             "negative": self.negative,
             "seed_node": self.seed_node,
             "seed_widget": self.seed_widget,
@@ -109,23 +119,52 @@ def _id_key(node_id: str):
     return (0, int(node_id)) if str(node_id).isdigit() else (1, str(node_id))
 
 
-def _trace_text(graph: dict, link, depth: int = 0) -> str | None:
-    """Follow a conditioning link back to the node that owns the ``text`` widget."""
+# The widgets a node holds its prompt in, in the order they are looked for.
+PROMPT_WIDGETS = ("text", "prompt")
+
+
+def _prompt_widget(node: dict) -> str | None:
+    inputs = node.get("inputs", {})
+    return next((w for w in PROMPT_WIDGETS if isinstance(inputs.get(w), str)), None)
+
+
+def _trace_prompt(graph: dict, link, depth: int = 0) -> tuple[str, str] | None:
+    """Follow a conditioning link back to the node that owns the prompt, and its widget."""
     if not _is_link(link) or depth > _MAX_DEPTH:
         return None
     node_id = str(link[0])
     node = graph.get(node_id)
     if node is None:
         return None
-    inputs = node.get("inputs", {})
-    if isinstance(inputs.get("text"), str):
-        return node_id
-    for value in inputs.values():
+    widget = _prompt_widget(node)
+    if widget:
+        return node_id, widget
+    for value in node.get("inputs", {}).values():
         if _is_link(value):
-            found = _trace_text(graph, value, depth + 1)
+            found = _trace_prompt(graph, value, depth + 1)
             if found:
                 return found
     return None
+
+
+def _trace_text(graph: dict, link, depth: int = 0) -> str | None:
+    """Follow a conditioning link back to the node that owns the prompt."""
+    found = _trace_prompt(graph, link, depth)
+    return found[0] if found else None
+
+
+def _conditioning(graph: dict, inputs: dict, which: str):
+    """The sampler's ``positive`` or ``negative`` wire; for a custom sampler, the guider's."""
+    if which in inputs:
+        return inputs[which]
+    guider = inputs.get("guider")
+    if not _is_link(guider):
+        return None
+    guider_inputs = graph.get(str(guider[0]), {}).get("inputs", {})
+    if which in guider_inputs:  # CFGGuider and DualCFGGuider name both
+        return guider_inputs[which]
+    # BasicGuider has one conditioning and no negative.
+    return guider_inputs.get("conditioning") if which == "positive" else None
 
 
 def _resolve_seed(graph: dict, sampler_id: str, inputs: dict) -> tuple[str, str]:
@@ -146,10 +185,14 @@ def _resolve_seed(graph: dict, sampler_id: str, inputs: dict) -> tuple[str, str]
     )
 
 
-def _seed_on(graph: dict, node_id: str) -> tuple[str, str]:
+def _seed_on(graph: dict, node_id: str, depth: int = 0) -> tuple[str, str]:
     inputs = graph.get(node_id, {}).get("inputs", {})
     for widget in ("noise_seed", "seed", "value"):
         if widget in inputs:
+            # A seed wired from a seed node is set there: writing a number over the wire
+            # would leave that node's own value doing nothing.
+            if _is_link(inputs[widget]) and depth < _MAX_DEPTH:
+                return _seed_on(graph, str(inputs[widget][0]), depth + 1)
             return node_id, widget
     return node_id, "seed"
 
@@ -166,6 +209,9 @@ def _trace_latent_size(graph: dict, link, depth: int = 0) -> str | None:
         return None  # img2img: the size comes from the source image, not a widget
     inputs = node.get("inputs", {})
     if "width" in inputs and "height" in inputs:
+        # A size wired from elsewhere (a resolution selector) is set there, not here.
+        if _is_link(inputs["width"]) or _is_link(inputs["height"]):
+            return None
         return node_id
     for name in ("latent", "samples", "latent_image"):
         if _is_link(inputs.get(name)):
@@ -217,13 +263,18 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
 
     inputs = graph[sampler_id].get("inputs", {})
 
-    positive = overrides.get("positive") or _trace_text(graph, inputs.get("positive"))
-    if not positive:
-        raise ValueError(
-            "could not trace the positive prompt node from the sampler; "
-            "pass --node-map positive=<id>"
-        )
-    negative = overrides.get("negative") or _trace_text(graph, inputs.get("negative"))
+    if "positive" in overrides:
+        positive = overrides["positive"]
+        positive_widget = _prompt_widget(graph.get(positive, {})) or "text"
+    else:
+        found = _trace_prompt(graph, _conditioning(graph, inputs, "positive"))
+        if not found:
+            raise ValueError(
+                "could not trace the positive prompt node from the sampler; "
+                "pass --node-map positive=<id>"
+            )
+        positive, positive_widget = found
+    negative = overrides.get("negative") or _trace_text(graph, _conditioning(graph, inputs, "negative"))
 
     if "seed" in overrides:
         seed_node, seed_widget = _seed_on(graph, overrides["seed"])
@@ -237,6 +288,7 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
     return NodeMap(
         sampler=sampler_id,
         positive=positive,
+        positive_widget=positive_widget,
         negative=negative,
         seed_node=seed_node,
         seed_widget=seed_widget,
@@ -276,6 +328,23 @@ def _sampler_field(name: str, value, spec) -> dict | None:
             "options": options, "value": value}
 
 
+def knob_nodes(graph: dict, node_map: NodeMap) -> list[str]:
+    """The nodes that hold the sampler's knobs: the sampler, and for a custom sampler the
+    sampler and scheduler nodes wired into it (``KSamplerSelect``, ``BasicScheduler``)."""
+    inputs = graph.get(node_map.sampler, {}).get("inputs", {})
+    return [node_map.sampler] + [
+        str(inputs[name][0]) for name in ("sampler", "sigmas") if _is_link(inputs.get(name))
+    ]
+
+
+def knob_node(graph: dict, node_map: NodeMap, widget: str) -> str:
+    """The node a knob (``steps``, ``cfg`` ...) is set on: the first that holds it, else the sampler."""
+    for node_id in knob_nodes(graph, node_map):
+        if widget in graph.get(node_id, {}).get("inputs", {}):
+            return node_id
+    return node_map.sampler
+
+
 def param_fields(
     graph: dict, node_map: NodeMap, object_info: dict | None = None
 ) -> list[dict]:
@@ -288,20 +357,20 @@ def param_fields(
     no value to set -- and the seed widget is left out, since the batch's seed
     strategy already drives it. The negative prompt comes last, as free text.
     """
-    sampler = graph.get(node_map.sampler, {})
-    inputs = sampler.get("inputs", {})
-    spec = _input_spec(object_info, sampler.get("class_type"))
-
-    # object_info's order reads best (steps, cfg, sampler_name, ...); fall back to
-    # the graph's own order when there is no spec.
-    names = list(spec) if spec else list(inputs)
     fields: list[dict] = []
-    for name in names:
-        if name not in inputs or name in _SEED_WIDGETS or _is_link(inputs[name]):
-            continue
-        field = _sampler_field(name, inputs[name], spec.get(name) if spec else None)
-        field["node"] = node_map.sampler
-        fields.append(field)
+    for node_id in knob_nodes(graph, node_map):
+        node = graph.get(node_id, {})
+        inputs = node.get("inputs", {})
+        spec = _input_spec(object_info, node.get("class_type"))
+        # object_info's order reads best (steps, cfg, sampler_name, ...); fall back to
+        # the graph's own order when there is no spec.
+        names = list(spec) if spec else list(inputs)
+        for name in names:
+            if name not in inputs or name in _SEED_WIDGETS or _is_link(inputs[name]):
+                continue
+            field = _sampler_field(name, inputs[name], spec.get(name) if spec else None)
+            field["node"] = node_id
+            fields.append(field)
 
     if node_map.negative is not None:
         text = graph.get(node_map.negative, {}).get("inputs", {}).get("text")
@@ -356,7 +425,7 @@ def inject(
     :func:`resolve_render_params`, applied last.
     """
     patched = copy.deepcopy(graph)
-    patched[node_map.positive]["inputs"]["text"] = prompt
+    patched[node_map.positive]["inputs"][node_map.positive_widget] = prompt
     patched[node_map.seed_node]["inputs"][node_map.seed_widget] = seed
     if node_map.latent and width and height:
         patched[node_map.latent]["inputs"]["width"] = width

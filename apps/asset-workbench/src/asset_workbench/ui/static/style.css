@@ -2008,3 +2008,18 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .clip-pic .clip-drop { left: 96px; right: auto; }
 .row-source-base { flex-basis: 100%; margin: 0; font-size: 12px; line-height: 1.45; color: var(--text-secondary);
   padding: 8px 10px; border-left: 2px solid var(--border-input); white-space: pre-wrap; }
+
+/* A video pipeline's own knobs in generate's how card (stages/generate_knobs.js). */
+.clip-knobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 12px; align-items: end;
+  padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--border-subtle); }
+.knob-readout { display: flex; flex-direction: column; gap: 3px; padding-bottom: 6px; min-width: 0; }
+.knob-readout.wide { grid-column: span 2; }
+.knob-readout .hint { font-size: 11px; }
+.knob-fixed { height: 34px; display: flex; align-items: center; padding: 0 10px; border-radius: var(--radius-sm);
+  background: var(--bg-panel-raised); color: var(--text-secondary); font-size: 12.5px; }
+@media (max-width: 760px) {
+  .clip-knobs { grid-template-columns: minmax(0, 1fr); }
+  .knob-readout.wide { grid-column: auto; }
+}
+.clip-knobs .knob { flex-direction: column; align-items: stretch; gap: 6px; font-size: 12px; }
+.clip-knobs .dd, .clip-knobs .knob .select { width: 100%; }

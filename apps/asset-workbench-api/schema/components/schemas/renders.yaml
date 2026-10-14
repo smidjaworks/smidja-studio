@@ -443,6 +443,11 @@ Coverage:
               type: [string, 'null']
             images_per_prompt:
               type: [integer, 'null']
+            overrides:
+              description: The knob overrides it was rendered with, so generate starts on them again.
+              oneOf:
+                - type: 'null'
+                - $ref: '#/RenderOverrides'
           required:
             - workflow
             - size
