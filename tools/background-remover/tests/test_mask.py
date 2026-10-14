@@ -1,7 +1,15 @@
 import numpy as np
 import pytest
 
-from background_remover.mask import background_mask, distance, edge_connected, unmix
+from background_remover.mask import (
+    background_mask,
+    checker_mask,
+    distance,
+    edge_connected,
+    outline_mask,
+    restroke,
+    unmix,
+)
 
 WHITE = (255, 255, 255)
 
@@ -133,3 +141,131 @@ def test_unmix_leaves_pixels_it_was_not_pointed_at():
     untouched = unmix(rgb, alpha, (0, 255, 0), np.array([[False]]))
 
     assert untouched[0, 0].tolist() == [128, 128, 0]
+
+
+def test_a_mask_without_soft_is_only_keep_or_erase():
+    image = canvas()
+    image[4:12, 4:12] = (10, 10, 10, 255)
+    image[3, 4:12] = (240, 240, 240, 255)  # a blend a smooth key would fade
+
+    keep = background_mask(image, WHITE, tolerance=20)
+
+    assert set(np.unique(keep).tolist()) <= {0.0, 1.0}
+
+
+LIGHT, DARK = (255, 255, 255), (204, 204, 204)
+
+
+def checkerboard(size=16, square=4):
+    y, x = np.mgrid[0:size, 0:size]
+    light = ((x // square + y // square) % 2) == 0
+    image = np.zeros((size, size, 4), dtype=np.uint8)
+    image[light] = (*LIGHT, 255)
+    image[~light] = (*DARK, 255)
+    return image
+
+
+def test_a_checker_mask_clears_both_squares_and_keeps_the_sprite():
+    image = checkerboard()
+    image[5:11, 5:11] = (180, 40, 40, 255)
+
+    keep = checker_mask(image, (LIGHT, DARK))
+
+    assert keep[0, 0] == 0 and keep[0, 4] == 0
+    assert keep[8, 8] == 1
+    assert keep.sum() == 36
+
+
+def test_a_checker_colour_walled_inside_the_sprite_is_kept():
+    image = checkerboard()
+    image[4:12, 4:12] = (180, 40, 40, 255)
+    image[7:9, 7:9] = (*DARK, 255)  # a grey detail the same as a square
+
+    assert checker_mask(image, (LIGHT, DARK))[8, 8] == 1
+
+
+def outlined(background):
+    """A red body inside a dark ring, on ``background``."""
+    image = background.copy()
+    image[4:12, 4:12] = (20, 20, 20, 255)
+    image[5:11, 5:11] = (200, 60, 40, 255)
+    return image
+
+
+def test_an_outline_mask_keeps_what_the_outline_encloses_on_a_gradient():
+    ramp = np.linspace(120, 250, 16).astype(np.uint8)
+    gradient = np.zeros((16, 16, 4), dtype=np.uint8)
+    gradient[..., 0] = ramp[None, :]
+    gradient[..., 1] = ramp[:, None]
+    gradient[..., 2] = 180
+    gradient[..., 3] = 255
+
+    keep = outline_mask(outlined(gradient))
+
+    assert keep[4:12, 4:12].all()
+    assert keep.sum() == 64
+
+
+def test_an_outline_mask_closes_a_one_pixel_break():
+    image = outlined(canvas())
+    image[4, 7] = (255, 255, 255, 255)  # a gap in the top of the ring
+
+    closed = outline_mask(image, gap=1)
+    leaky = outline_mask(image, gap=0)
+
+    assert closed[8, 8] == 1
+    assert closed[0, 0] == 0
+    assert leaky[8, 8] == 0
+
+
+def test_an_outline_mask_refuses_a_darkness_off_the_scale():
+    with pytest.raises(ValueError):
+        outline_mask(canvas(), dark=300)
+
+
+def haloed():
+    """A sprite after a hard key: dark outline, red body, and a pale rim the
+    key left on the outline's outer side."""
+    rgb = np.full((16, 16, 3), 255, dtype=np.uint8)
+    alpha = np.zeros((16, 16), dtype=np.uint8)
+    alpha[3:13, 3:13] = 255
+    rgb[3:13, 3:13] = (230, 230, 230)  # the halo
+    rgb[4:12, 4:12] = (20, 20, 20)
+    rgb[5:11, 5:11] = (200, 60, 40)
+    return rgb, alpha
+
+
+def test_restroke_repaints_the_pale_rim_with_the_outline_colour():
+    rgb, alpha = haloed()
+
+    out, repainted = restroke(rgb, alpha, WHITE, width=2, tolerance=64)
+
+    assert out[3, 8].tolist() == [20, 20, 20]
+    assert repainted == 10 * 10 - 8 * 8
+
+
+def test_restroke_brings_in_no_colour_the_sprite_did_not_have():
+    rgb, alpha = haloed()
+    kept = alpha > 0
+    before = {tuple(c) for c in rgb[kept].tolist()} - {(230, 230, 230)}
+
+    out, _ = restroke(rgb, alpha, WHITE)
+
+    assert {tuple(c) for c in out[kept].tolist()} == before
+
+
+def test_restroke_leaves_pixels_far_from_the_key_alone():
+    rgb, alpha = haloed()
+
+    out, _ = restroke(rgb, alpha, WHITE, width=2)
+
+    assert np.array_equal(out[4:12, 4:12], rgb[4:12, 4:12])
+
+
+def test_restroke_of_zero_width_changes_nothing():
+    rgb, alpha = haloed()
+
+    out, repainted = restroke(rgb, alpha, WHITE, width=0)
+
+    assert repainted == 0
+    assert np.array_equal(out, rgb)

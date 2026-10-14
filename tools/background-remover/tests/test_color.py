@@ -1,7 +1,7 @@
 import pytest
 from PIL import Image
 
-from background_remover.color import parse_color, sample_background
+from background_remover.color import parse_color, sample_background, sample_checker
 
 
 def test_parse_hex_name_and_triple():
@@ -77,3 +77,32 @@ def test_a_transparent_border_has_nothing_left_to_key():
 
     assert border_flatness(Image.new("RGBA", (16, 16), (0, 0, 0, 0))) == (1.0, None)
     assert not is_busy(Image.new("RGBA", (16, 16), (0, 0, 0, 0)))
+
+
+def painted_checkerboard(size=32, square=4, light=(250, 250, 250), dark=(200, 200, 200)):
+    image = Image.new("RGBA", (size, size), (*light, 255))
+    for y in range(0, size, square):
+        for x in range(0, size, square):
+            if (x // square + y // square) % 2:
+                image.paste((*dark, 255), (x, y, x + square, y + square))
+    return image
+
+
+def test_sample_checker_finds_both_squares():
+    first, second = sample_checker(painted_checkerboard())
+
+    assert {first, second} == {(250, 250, 250), (200, 200, 200)}
+
+
+def test_sample_checker_refuses_a_border_of_one_colour():
+    with pytest.raises(ValueError, match="not a checkerboard"):
+        sample_checker(Image.new("RGBA", (16, 16), (255, 255, 255, 255)))
+
+
+def test_sample_checker_does_not_split_one_noisy_colour_into_two():
+    image = Image.new("RGBA", (16, 16), (255, 255, 255, 255))
+    for x in range(0, 16, 2):
+        image.putpixel((x, 0), (247, 249, 246, 255))  # grain across a bin edge
+
+    with pytest.raises(ValueError):
+        sample_checker(image)

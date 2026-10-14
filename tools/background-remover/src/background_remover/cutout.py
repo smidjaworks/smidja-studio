@@ -14,11 +14,32 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from .color import RGB, border_flatness, sample_background
-from .mask import DEFAULT_TOLERANCE, background_mask, unmix
+from .color import RGB, border_flatness, sample_background, sample_checker
+from .grid import Grid, detect_grid, from_cells, to_cells
+from .mask import (
+    DEFAULT_HALO_TOLERANCE,
+    DEFAULT_HALO_WIDTH,
+    DEFAULT_OUTLINE_DARK,
+    DEFAULT_OUTLINE_GAP,
+    DEFAULT_TOLERANCE,
+    background_mask,
+    checker_mask,
+    outline_mask,
+    restroke,
+    unmix,
+)
 from .mask import defringe as mask_defringe
 
 DEFAULT_DEFRINGE = 2
+
+# How the background is told from the sprite. smooth is the original key, made
+# for anti-aliased pictures; the rest never fade a pixel, which is what pixel art
+# needs, and differ in what they call background.
+METHODS = ("smooth", "pixel", "checker", "outline", "halo")
+DEFAULT_METHOD = "smooth"
+
+# A key is one colour, a checkerboard's two, or none for outline.
+Key = RGB | tuple[RGB, RGB] | None
 
 # What counts as an image. Deliberately narrow: a stray .txt or .psd in the
 # folder should be skipped rather than blow up half way through a batch.
@@ -34,13 +55,19 @@ class Cutout:
     """One image with its background gone, and what that cost."""
 
     image: Image.Image
-    color: RGB
+    color: Key
     removed: int  # pixels taken all the way to transparent
     softened: int  # pixels left partly transparent
     path: Path | None = None  # what it was read from
     output: Path | None = None  # where it was (or would be) written
     # With a sampled key: the share of the border off its main colour (0 is flat).
     border_off: float | None = None
+    method: str = DEFAULT_METHOD
+    grid: Grid | None = None  # the grid the picture was snapped to, if any
+    repainted: int = 0  # halo pixels given a sprite colour
+    # With smooth: the cell of a pixel grid the picture looks drawn on, a hint
+    # that a hard method would serve it better.
+    blocky: int | None = None
 
     @property
     def size(self) -> tuple[int, int]:
@@ -58,26 +85,143 @@ class Cutout:
         return (self.removed + self.softened) / self.total
 
 
+def _is_pair(color: Key) -> bool:
+    return isinstance(color, tuple) and len(color) == 2 and isinstance(color[0], tuple)
+
+
+def _check_knobs(
+    method: str,
+    color: Key,
+    *,
+    soft: int,
+    despill: bool,
+    defringe: int,
+    edges: bool,
+    grid: Grid | int | str | None,
+) -> None:
+    """Refuse a setting the method would quietly ignore."""
+    if method not in METHODS:
+        raise ValueError(f"unknown method {method!r}; choose one of {', '.join(METHODS)}")
+    if method != "smooth":
+        for name, value in (("soft", soft), ("despill", despill), ("defringe", defringe)):
+            if value:
+                raise ValueError(f"{name} only applies to the smooth method, not {method}")
+    elif grid is not None:
+        raise ValueError("a grid only applies to the pixel, checker, outline and halo methods")
+    if method == "outline":
+        if color is not None:
+            raise ValueError("the outline method keys no colour; leave it out")
+        if not edges:
+            raise ValueError("the outline method always works from the edge")
+    elif method == "checker":
+        if not _is_pair(color):
+            raise ValueError("the checker method needs the checkerboard's two colours")
+    elif color is None or _is_pair(color):
+        raise ValueError(f"the {method} method needs one colour")
+
+
+def resolve_grid(rgba: np.ndarray, grid: Grid | int | str | None) -> Grid | None:
+    """``grid`` as a ``Grid``: ``"auto"`` detects one (or None), a number is a cell size."""
+    if grid is None or isinstance(grid, Grid):
+        return grid
+    if grid == "auto":
+        return detect_grid(rgba)
+    if isinstance(grid, int) and not isinstance(grid, bool) and grid >= 1:
+        # A one-pixel grid is no grid: every pixel is its own cell already.
+        return None if grid == 1 else Grid(grid)
+    raise ValueError(f"grid must be 'auto' or a cell size of at least 1, not {grid!r}")
+
+
 def remove_background(
     image: Image.Image,
-    color: RGB,
+    color: Key,
     *,
+    method: str = DEFAULT_METHOD,
     tolerance: int = DEFAULT_TOLERANCE,
     soft: int = 0,
     despill: bool = False,
     edges: bool = True,
-    defringe: int = DEFAULT_DEFRINGE,
+    defringe: int | None = None,
+    grid: Grid | int | str | None = None,
+    halo_width: int = DEFAULT_HALO_WIDTH,
+    halo_tolerance: int = DEFAULT_HALO_TOLERANCE,
+    outline_dark: int = DEFAULT_OUTLINE_DARK,
+    outline_gap: int = DEFAULT_OUTLINE_GAP,
 ) -> Cutout:
-    """Erase ``color`` from ``image``, returning a new RGBA image.
+    """Erase the background from ``image``, returning a new RGBA image.
 
-    By default only background connected to the border of the image goes; pass
-    ``edges=False`` to take every matching pixel wherever it sits. ``defringe``
-    is how many rows of kept pixels along the cut get the background's tint
-    taken back out; 0 leaves them as the key found them.
+    ``method`` picks how (see ``METHODS``). ``color`` is the key: one colour,
+    the checker method's two, or None for outline. By default only background
+    connected to the border of the image goes; pass ``edges=False`` to take
+    every matching pixel wherever it sits. ``defringe`` is how many rows of kept
+    pixels along the cut get the background's tint taken back out; None is 2
+    for smooth and 0 for the rest, which refuse any other value.
+
+    The methods other than smooth never fade a pixel: each one is kept as it
+    was or cleared. ``grid`` -- ``"auto"``, a cell size, or a ``Grid`` -- first
+    snaps the picture to the pixel grid it was drawn on, one flat colour per
+    cell, and keys the cells; the result is still the original size. The
+    halo's width then counts in cells, which is to say in art pixels.
     """
+    if defringe is None:
+        defringe = DEFAULT_DEFRINGE if method == "smooth" else 0
     if defringe < 0:
         raise ValueError("defringe must be >= 0")
+    _check_knobs(
+        method, color, soft=soft, despill=despill, defringe=defringe, edges=edges, grid=grid
+    )
+
     rgba = np.array(image.convert("RGBA"), dtype=np.uint8)
+    if method == "smooth":
+        return _smooth(
+            rgba, color, tolerance=tolerance, soft=soft, despill=despill,
+            edges=edges, defringe=defringe,
+        )
+
+    snapped = resolve_grid(rgba, grid)
+    work = to_cells(rgba, snapped) if snapped else rgba.copy()
+    if method == "outline":
+        keep = outline_mask(work, dark=outline_dark, gap=outline_gap)
+    elif method == "checker":
+        keep = checker_mask(work, color, tolerance=tolerance, edges=edges)
+    else:
+        keep = background_mask(work, color, tolerance=tolerance, edges=edges)
+
+    work[..., 3] = np.where(keep > 0, work[..., 3], 0)
+    touched = np.zeros(work.shape[:2], dtype=bool)
+    if method == "halo":
+        before = work[..., :3].copy()
+        work[..., :3], _ = restroke(
+            work[..., :3], work[..., 3], color, width=halo_width, tolerance=halo_tolerance
+        )
+        touched = (work[..., :3] != before).any(axis=2)
+    out = from_cells(work, snapped, image.size) if snapped else work
+    # Counted at full size, so a repainted cell counts as the pixels it covers.
+    repainted = from_cells(touched, snapped, image.size) if snapped else touched
+
+    gone = (out[..., 3] == 0) & (rgba[..., 3] > 0)
+    return Cutout(
+        image=Image.fromarray(out, mode="RGBA"),
+        color=color,
+        removed=int(np.count_nonzero(gone)),
+        softened=0,
+        method=method,
+        grid=snapped,
+        repainted=int(np.count_nonzero(repainted)),
+    )
+
+
+def _smooth(
+    rgba: np.ndarray,
+    color: RGB,
+    *,
+    tolerance: int,
+    soft: int,
+    despill: bool,
+    edges: bool,
+    defringe: int,
+) -> Cutout:
+    """The original key: fades where a pixel is part background, and clears the tint."""
     keep = background_mask(
         rgba, color, tolerance=tolerance, soft=soft, edges=edges
     )
@@ -99,6 +243,25 @@ def remove_background(
         removed=int(np.count_nonzero(changed & (now <= 0))),
         softened=int(np.count_nonzero(changed & (now > 0))),
     )
+
+
+def sample_key(
+    image: Image.Image,
+    method: str = DEFAULT_METHOD,
+    *,
+    color: RGB | None = None,
+    border: int = 1,
+) -> Key:
+    """The key ``method`` wants for ``image``: the named colour, or one read off the border.
+
+    checker samples its two colours and outline keys none, so a named colour is
+    refused for both rather than dropped.
+    """
+    if method in ("checker", "outline"):
+        if color is not None:
+            raise ValueError(f"the {method} method takes no colour; leave it out")
+        return sample_checker(image, border=max(2, border)) if method == "checker" else None
+    return color if color is not None else sample_background(image, border=border)
 
 
 def find_images(folder: str | Path, *, recursive: bool = False) -> list[Path]:
@@ -155,7 +318,8 @@ def cut_out(
     """Cut the background out of a file or a folder of them.
 
     With ``color`` left as None each image is keyed on its own sampled border
-    colour, so a batch of mismatched captures still comes out right.
+    colour, so a batch of mismatched captures still comes out right. The rest
+    of ``options`` go to ``remove_background``, ``method`` among them.
     """
     source = Path(source)
     if not source.exists():
@@ -177,10 +341,15 @@ def cut_out(
         with Image.open(path) as opened:
             image = opened.convert("RGBA")
 
-        key = color if color is not None else sample_background(image, border=border)
+        method = options.get("method", DEFAULT_METHOD)
+        key = sample_key(image, method, color=color, border=border)
         cutout = remove_background(image, key, **options)
-        if color is None:
+        # A busy border is news for a key sampled off it; outline samples nothing.
+        if color is None and method in ("smooth", "pixel", "halo"):
             cutout.border_off = round(1 - border_flatness(image, border=max(2, border))[0], 3)
+        if method == "smooth":
+            found = detect_grid(np.asarray(image))
+            cutout.blocky = found.cell if found else None
         cutout.path = path
         cutout.output = target
 

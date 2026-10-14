@@ -1,22 +1,58 @@
 """Remove a flat background colour from an image."""
 
-from .color import border_flatness, border_pixels, is_busy, parse_color, sample_background
-from .cutout import Cutout, cut_out, find_images, plan, remove_background
-from .mask import background_mask, distance, edge_connected, unmix
+from .color import (
+    border_flatness,
+    border_pixels,
+    is_busy,
+    parse_color,
+    sample_background,
+    sample_checker,
+)
+from .cutout import (
+    METHODS,
+    Cutout,
+    cut_out,
+    find_images,
+    plan,
+    remove_background,
+    resolve_grid,
+    sample_key,
+)
+from .grid import Grid, detect_grid, from_cells, to_cells
+from .mask import (
+    background_mask,
+    checker_mask,
+    distance,
+    edge_connected,
+    outline_mask,
+    restroke,
+    unmix,
+)
 
 __all__ = [
+    "METHODS",
     "Cutout",
+    "Grid",
     "background_mask",
     "border_flatness",
     "border_pixels",
+    "checker_mask",
     "cut_out",
+    "detect_grid",
     "distance",
     "edge_connected",
     "find_images",
+    "from_cells",
     "is_busy",
+    "outline_mask",
     "parse_color",
     "plan",
     "remove_background",
+    "resolve_grid",
+    "restroke",
     "sample_background",
+    "sample_checker",
+    "sample_key",
+    "to_cells",
     "unmix",
 ]

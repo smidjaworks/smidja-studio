@@ -130,6 +130,156 @@ def _grow(mask: np.ndarray) -> np.ndarray:
     return out
 
 
+def _layers(kept: np.ndarray, width: int) -> list[np.ndarray]:
+    """``layers[i]`` is the kept pixels ``i + 1`` steps in from the removed region."""
+    layers: list[np.ndarray] = []
+    reached = ~kept
+    for _ in range(width):
+        layer = _grow(reached) & kept & ~reached
+        if not layer.any():
+            break
+        layers.append(layer)
+        reached = reached | layer
+    return layers
+
+
+def _neighbours(array: np.ndarray, fill) -> list[np.ndarray]:
+    """``array`` shifted one step each way, with ``fill`` where the shift ran off the edge."""
+    out = []
+    for axis, step in ((0, 1), (0, -1), (1, 1), (1, -1)):
+        shifted = np.roll(array, step, axis=axis)
+        edge = [slice(None)] * array.ndim
+        edge[axis] = 0 if step == 1 else -1
+        shifted[tuple(edge)] = fill
+        out.append(shifted)
+    return out
+
+
+def checker_mask(
+    rgba: np.ndarray,
+    colors: tuple[tuple[int, int, int], tuple[int, int, int]],
+    *,
+    tolerance: int = DEFAULT_TOLERANCE,
+    edges: bool = True,
+) -> np.ndarray:
+    """An alpha multiplier of 0 or 1 that takes both squares of a checkerboard.
+
+    Image models asked for a transparent background often paint the editor's
+    grey-and-white checkerboard instead. Either colour is background, and the
+    reachability rule still guards a matching colour walled inside the sprite.
+    """
+    if tolerance < 0:
+        raise ValueError("tolerance must be >= 0")
+    gap = np.minimum(distance(rgba[..., :3], colors[0]), distance(rgba[..., :3], colors[1]))
+    near = np.where(rgba[..., 3] == 0, 0, gap) <= tolerance
+    if edges:
+        near = edge_connected(near)
+    return np.where(near, 0.0, 1.0).astype(np.float32)
+
+
+DEFAULT_OUTLINE_DARK = 60
+DEFAULT_OUTLINE_GAP = 1
+
+
+def luma(rgb: np.ndarray) -> np.ndarray:
+    """Perceived brightness, 0..255 (Rec. 601 weights)."""
+    return rgb[..., :3].astype(np.float32) @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+
+
+def outline_mask(
+    rgba: np.ndarray,
+    *,
+    dark: int = DEFAULT_OUTLINE_DARK,
+    gap: int = DEFAULT_OUTLINE_GAP,
+) -> np.ndarray:
+    """An alpha multiplier of 0 or 1 keeping the dark outline and all it encloses.
+
+    The background's colour plays no part, so a gradient or a busy backdrop goes
+    as readily as a flat one -- provided the sprite has a closed dark outline.
+    ``gap`` closes breaks in it up to about twice that wide: the wall is grown
+    before the flood so the fill cannot slip through, and the flood is grown
+    back afterwards so the pixels the wall borrowed return to the background.
+    """
+    if not 0 <= dark <= 255:
+        raise ValueError("outline darkness must be between 0 and 255")
+    if gap < 0:
+        raise ValueError("outline gap must be >= 0")
+
+    wall = (luma(rgba) <= dark) & (rgba[..., 3] > 0)
+    closed = wall
+    for _ in range(gap):
+        closed = _grow(closed)
+    outside = edge_connected(~closed)
+    for _ in range(gap):
+        outside = _grow(outside) & ~wall
+    return np.where(outside, 0.0, 1.0).astype(np.float32)
+
+
+DEFAULT_HALO_WIDTH = 2
+DEFAULT_HALO_TOLERANCE = 128
+
+
+def restroke(
+    rgb: np.ndarray,
+    alpha: np.ndarray,
+    color: tuple[int, int, int],
+    *,
+    width: int = DEFAULT_HALO_WIDTH,
+    tolerance: int = DEFAULT_HALO_TOLERANCE,
+) -> tuple[np.ndarray, int]:
+    """Repaint the pale rim a hard key leaves, in the sprite's own colours.
+
+    An image model paints the outline of pixel art a little toward the
+    background, so after the key a ring of near-background pixels survives on
+    the cut. In the ``width`` rows of kept pixels next to the cut, every pixel
+    within ``tolerance`` of the key is halo. Innermost first, each takes the
+    colour of its kept, non-halo neighbour farthest from the key -- a colour the
+    sprite already has, never a blend, so the palette stays the palette. Alpha
+    is untouched: the silhouette keeps its shape.
+
+    Returns the new ``rgb`` and how many pixels were repainted.
+    """
+    if width < 0 or tolerance < 0:
+        raise ValueError("halo width and tolerance must be >= 0")
+    out = rgb.copy()
+    kept = alpha > 0
+    layers = _layers(kept, width)
+    if not layers:
+        return out, 0
+
+    rim = np.zeros_like(kept)
+    for layer in layers:
+        rim |= layer
+    halo = rim & (distance(rgb, color) <= tolerance)
+    clean = kept & ~halo
+    repainted = 0
+
+    for layer in reversed(layers):
+        todo = layer & halo
+        # A halo pixel walled in by other halo pixels of its own layer waits for
+        # one of them to be repainted, so go round until the layer stops moving.
+        while todo.any():
+            far = distance(out, color).astype(np.int32)
+            best = np.full(kept.shape, -1, dtype=np.int32)
+            colour = np.zeros_like(out)
+            for near_ok, near_far, near_rgb in zip(
+                _neighbours(clean, False),
+                _neighbours(far, -1),
+                _neighbours(out, 0),
+            ):
+                better = todo & near_ok & (near_far > best)
+                best = np.where(better, near_far, best)
+                colour[better] = near_rgb[better]
+            done = todo & (best >= 0)
+            if not done.any():
+                break
+            out[done] = colour[done]
+            clean |= done
+            todo &= ~done
+            repainted += int(np.count_nonzero(done))
+    return out, repainted
+
+
 # Below this per-channel gap the sprite colour is too close to the key to tell
 # a blend from the real thing, so a white eye next to a white sheet is left be.
 MIN_CONTRAST = 24
@@ -159,15 +309,7 @@ def defringe(
         return out_rgb, out_alpha
 
     kept = now > 0
-    # layers[i] is the kept pixels i+1 steps from the removed region.
-    layers: list[np.ndarray] = []
-    reached = ~kept
-    for _ in range(width):
-        layer = _grow(reached) & kept & ~reached
-        if not layer.any():
-            break
-        layers.append(layer)
-        reached = reached | layer
+    layers = _layers(kept, width)
     if not layers:
         return out_rgb, out_alpha
 

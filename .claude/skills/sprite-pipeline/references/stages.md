@@ -49,6 +49,17 @@ This is the stage most worth looking at. The numbers won't show a halo.
   - background trapped inside the subject (between arm and body, through a window) that
     should go → `--everywhere`, but only if the subject has no same-coloured parts such as
     eye whites or teeth. Check the probe for exactly that.
+- **Pixel art takes a different method** (`-m`). The default `smooth` fades every edge,
+  which smears pixel art; the others keep each pixel whole or clear it. Pick by the probe:
+  - upscaled pixel art (an image model's "pixel art", blocks of 6–16 px with soft edges;
+    a smooth run prints a `note:` naming the block size) → `-m pixel --grid auto -t 24`
+  - a pale ring left round the sprite by a hard key → `-m halo -t 24` (add `--grid auto`
+    for upscaled art); the ring is repainted in the outline's colour, not cleared
+  - a painted grey-and-white "transparency" checkerboard → `-m checker -t 24 --grid auto`
+  - a gradient or busy backdrop behind a sprite with a closed dark outline →
+    `-m outline --grid auto`; it keeps background enclosed by the outline (between legs)
+  - `--soft`, `--despill` and `--defringe` are `smooth`'s only; the CLI refuses them with
+    another method, and `--grid` with `smooth`.
 - A `note:` saying almost nothing matched usually means the wrong colour, or `-t` is too low.
   Almost everything matched means the subject went with the background, so lower `-t`.
 - A folder of images is keyed per image unless you name a colour. Keep it that way when
