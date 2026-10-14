@@ -125,3 +125,33 @@ def test_rendering_some_prompts_wants_at_least_one_and_at_most_sixteen_each(work
     for body in ({"indices": []}, {"indices": [0], "count": 0}, {"indices": [0], "count": 17}):
         status, _ = post_json(workbench.base, "/generate/prompts", body)
         assert status == 400
+
+
+def test_a_row_render_refuses_to_reuse_a_recipe_from_a_pipeline_no_longer_chosen(workbench, tmp_path):
+    import json
+
+    from conftest import WORKFLOW
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    other = tmp_path / "clip.json"
+    other.write_text(json.dumps(WORKFLOW), encoding="utf-8")
+    post_json(workbench.base, "/generate/import", {"path": str(other), "scope": "project"})
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:clip.json"}, method="PUT")
+
+    status, data = post_json(workbench.base, "/generate/prompts", {"indices": [0]})
+    more, again = post_json(workbench.base, "/generate/more",
+                            {"image_id": get_json(workbench.base, "/generate/images.json")["images"][0]["id"]})
+
+    assert status == 400 and "the last render here used flux, but this project now renders with clip" in data["error"]
+    assert more == 400 and "now renders with clip" in again["error"]
+
+
+def test_a_row_render_reuses_the_recipe_of_the_chosen_pipeline(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    post_json(workbench.base, "/generate/queue", {"workflow": "global:flux.json"})
+
+    status, data = post_json(workbench.base, "/generate/prompts", {"indices": [0]})
+
+    assert status == 200 and len(data["run_image_ids"]) == 1

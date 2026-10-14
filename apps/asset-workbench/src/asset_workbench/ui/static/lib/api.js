@@ -126,6 +126,8 @@ export const generate = {
   setKind: (ref, kind) => sendJson("PUT", "/generate/workflows/kind", { ref, kind }),
   params: (workflow) => getJson(`/generate/params${query({ workflow })}`),
   sources: (workflow) => getJson(`/generate/sources${query({ workflow })}`),
+  // A video pipeline's own knobs (size, length, frame rate, steps), where its graph holds them.
+  knobs: (workflow) => getJson(`/generate/knobs${query({ workflow })}`),
   images: () => getJson("/generate/images.json"),
   // Each picture's border: how much is off its main colour, and whether that is busy.
   backgrounds: () => getJson("/generate/backgrounds.json"),

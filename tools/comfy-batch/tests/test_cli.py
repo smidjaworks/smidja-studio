@@ -2,7 +2,7 @@ import json
 import subprocess
 import sys
 
-from test_workflow import txt2img
+from test_workflow import custom_sampler_video, txt2img
 
 
 def run_cli(*args):
@@ -131,3 +131,16 @@ def test_cli_counts_clips_and_tracks_in_its_summary(comfy_server, tmp_path):
     assert result.returncode == 0, result.stderr
     assert "2 videos, 2 audio tracks from 2 prompts" in result.stderr
     assert sorted(p.suffix for p in out.glob("prompt-*")) == [".flac", ".flac", ".mp4", ".mp4"]
+
+
+def test_cli_sets_a_custom_sampler_s_steps_on_its_scheduler_and_maps_its_prompt(tmp_path):
+    workflow = tmp_path / "h3.json"
+    workflow.write_text(json.dumps(custom_sampler_video()), encoding="utf-8")
+    prompts = tmp_path / "prompts.json"
+    prompts.write_text(json.dumps(["a fox girl bows"]), encoding="utf-8")
+
+    result = run_cli(prompts, "--workflow", workflow, "--dry-run", "--steps", "25")
+
+    assert result.returncode == 0, result.stderr
+    assert "mapped positive=104" in result.stderr and "seed=121.seed" in result.stderr
+    assert "9.steps" in result.stderr

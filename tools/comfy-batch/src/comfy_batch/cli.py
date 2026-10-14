@@ -12,7 +12,7 @@ from pathlib import Path
 from .batch import run_batch
 from .client import ComfyClient
 from .seeds import SCOPES, STRATEGIES
-from .workflow import NodeMap, auto_map, load_workflow
+from .workflow import NodeMap, auto_map, knob_node, load_workflow
 
 PROGRESS_INTERVAL_S = 0.25
 DEFAULT_HOST = "http://127.0.0.1:8188"
@@ -268,7 +268,7 @@ _SAMPLER_FLAGS = {
 
 
 def _value_overrides(
-    args: argparse.Namespace, node_map: NodeMap
+    args: argparse.Namespace, node_map: NodeMap, graph: dict
 ) -> tuple[dict, list[str]]:
     """Turn the render-knob flags into a ``{node: {widget: value}}`` override map.
 
@@ -281,7 +281,8 @@ def _value_overrides(
     for flag, widget in _SAMPLER_FLAGS.items():
         value = getattr(args, flag)
         if value is not None:
-            overrides.setdefault(node_map.sampler, {})[widget] = value
+            # A custom sampler keeps its steps on the scheduler, its sampler on KSamplerSelect.
+            overrides.setdefault(knob_node(graph, node_map, widget), {})[widget] = value
     if args.negative is not None:
         if node_map.negative is None:
             unmapped.append("negative")
@@ -303,7 +304,7 @@ def _prepare(
     node_overrides = parse_node_map(args.node_map) if args.node_map else None
     node_map = auto_map(graph, node_overrides)
     size = parse_size(args.size) if args.size else None
-    values, unmapped = _value_overrides(args, node_map)
+    values, unmapped = _value_overrides(args, node_map, graph)
     if args.prompts_file is not None:
         if not args.prompts_file.is_file():
             raise ValueError(f"no such prompts file: {args.prompts_file}")

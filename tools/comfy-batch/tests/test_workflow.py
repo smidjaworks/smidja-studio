@@ -7,6 +7,7 @@ from comfy_batch.workflow import (
     auto_map,
     find_source_images,
     inject,
+    knob_node,
     load_workflow,
     param_fields,
     resolve_overrides,
@@ -253,3 +254,81 @@ def test_the_source_image_widget_can_be_overridden_like_any_other_literal():
 
     assert patch == {"10": {"image": "mine.png"}} and skipped == []
 
+
+
+def custom_sampler_video() -> dict:
+    """A graph shaped like ComfyUI's MiniMax H3 template: a custom sampler whose prompt is on
+    the image-to-video node (``prompt``, not ``text``), behind a BasicGuider; a seed wired
+    from a seed node into RandomNoise; steps on BasicScheduler; size wired from a selector."""
+    return {
+        "92": {"class_type": "SaveVideo", "inputs": {"filename_prefix": "video/H3", "video": ["91", 0]}},
+        "91": {"class_type": "CreateVideo", "inputs": {"fps": 24, "images": ["10", 0]}},
+        "10": {"class_type": "VAEDecode", "inputs": {"samples": ["14", 0], "vae": ["11", 0]}},
+        "11": {"class_type": "VAELoader", "inputs": {"vae_name": "h3_vae.safetensors"}},
+        "115": {"class_type": "ResolutionSelector", "inputs": {"aspect_ratio": "1:1 (Square)", "megapixels": 0.5}},
+        "121": {"class_type": "SeedNode", "inputs": {"seed": 1015}},
+        "15": {"class_type": "RandomNoise", "inputs": {"noise_seed": ["121", 0]}},
+        "17": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": "res_multistep"}},
+        "9": {"class_type": "BasicScheduler", "inputs": {"scheduler": "simple", "steps": 20, "denoise": 1,
+                                                         "model": ["6", 0]}},
+        "6": {"class_type": "UNETLoader", "inputs": {"unet_name": "h3.safetensors"}},
+        "104": {"class_type": "MiniMaxH3ImageToVideo", "inputs": {
+            "prompt": "a fox girl bows", "width": ["115", 0], "height": ["115", 1], "length": 101,
+            "clip": ["13", 0], "vae": ["11", 0]}},
+        "13": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen3vl.safetensors", "type": "minimax"}},
+        "16": {"class_type": "BasicGuider", "inputs": {"model": ["6", 0], "conditioning": ["104", 0]}},
+        "14": {"class_type": "SamplerCustomAdvanced", "inputs": {
+            "noise": ["15", 0], "guider": ["16", 0], "sampler": ["17", 0], "sigmas": ["9", 0],
+            "latent_image": ["104", 1]}},
+    }
+
+
+def test_a_custom_sampler_s_prompt_is_found_through_its_guider_on_a_prompt_widget():
+    node_map = auto_map(custom_sampler_video())
+
+    assert (node_map.sampler, node_map.positive, node_map.positive_widget) == ("14", "104", "prompt")
+    assert node_map.negative is None
+
+
+def test_a_seed_wired_from_a_seed_node_is_set_on_that_node():
+    node_map = auto_map(custom_sampler_video())
+
+    assert (node_map.seed_node, node_map.seed_widget) == ("121", "seed")
+
+
+def test_a_size_wired_from_a_selector_is_not_one_to_set():
+    assert auto_map(custom_sampler_video()).latent is None
+
+
+def test_a_custom_sampler_offers_the_knobs_of_its_sampler_and_scheduler_nodes():
+    graph = custom_sampler_video()
+
+    fields = param_fields(graph, auto_map(graph))
+
+    assert [(f["node"], f["widget"]) for f in fields] == [
+        ("17", "sampler_name"), ("9", "scheduler"), ("9", "steps"), ("9", "denoise")]
+
+
+def test_inject_writes_the_prompt_to_the_widget_the_node_holds_it_in():
+    graph = custom_sampler_video()
+
+    patched = inject(graph, auto_map(graph), prompt="a fox girl waves", seed=7)
+
+    assert patched["104"]["inputs"]["prompt"] == "a fox girl waves" and "text" not in patched["104"]["inputs"]
+    assert patched["121"]["inputs"]["seed"] == 7
+    assert patched["15"]["inputs"]["noise_seed"] == ["121", 0]
+
+
+def test_a_pinned_positive_node_keeps_the_widget_it_holds_its_prompt_in():
+    node_map = auto_map(custom_sampler_video(), {"positive": "104"})
+
+    assert node_map.positive_widget == "prompt"
+
+
+def test_a_knob_is_set_on_the_node_that_holds_it():
+    graph = custom_sampler_video()
+    node_map = auto_map(graph)
+
+    assert knob_node(graph, node_map, "steps") == "9"
+    assert knob_node(graph, node_map, "sampler_name") == "17"
+    assert knob_node(graph, node_map, "cfg") == "14"

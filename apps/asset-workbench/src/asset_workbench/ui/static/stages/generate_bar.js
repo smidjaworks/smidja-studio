@@ -23,11 +23,12 @@ export function costLine(prompts, per, seconds, unit = IMAGES) {
 }
 
 // While a render runs the button stays live: another press waits its turn.
-export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting = 0, unit = IMAGES, onRender }) {
+// `each` says how long one clip is, for a video pipeline whose graph says so.
+export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting = 0, unit = IMAGES, each = "", onRender }) {
   const { line, note, total } = costLine(prompts, per, seconds, unit);
   return html`<div class="render-bar" role="region" aria-label="render">
     <div class="render-cost">
-      <span class="render-line">${line}</span>
+      <span class="render-line">${line}${each ? ` · ${each}` : ""}</span>
       ${note && html`<span class="hint">${note}</span>`}
     </div>
     <span class="grow"></span>

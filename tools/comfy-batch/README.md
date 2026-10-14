@@ -57,12 +57,20 @@ input is a literal or a link `[source_id, index]`. comfy-batch:
 - **finds the positive prompt node** by following the sampler's `positive` link back
   through any conditioning nodes to the encoder that owns the `text` widget. This is
   wiring, not string-matching, so it tells positive from negative even though both
-  are `CLIPTextEncode`.
+  are `CLIPTextEncode`. A custom sampler (`SamplerCustomAdvanced`) has no `positive`
+  input, so its guider is followed instead (`BasicGuider.conditioning`,
+  `CFGGuider.positive`). The prompt may sit in a `prompt` widget rather than `text`, as on
+  MiniMax H3's `MiniMaxH3ImageToVideo`; the manifest's `auto_map.positive_widget` says which.
 - **finds the seed** on the sampler (`seed`, or `noise_seed`), following a link out
-  to an external seed node if there is one.
+  to an external seed node if there is one. A custom sampler's seed is on its noise node
+  (`RandomNoise`), and when that is wired from a seed node (`SeedNode`), it is set there.
 - **finds the latent size** by tracing `latent_image` back to an `EmptyLatentImage`.
-  An img2img graph (the latent comes from a `VAEEncode`) has no size to set, and the
-  manifest says so.
+  An img2img graph (the latent comes from a `VAEEncode`) has no size to set, and nor
+  does one whose width and height are wired from another node (a resolution selector);
+  the manifest says so.
+- **finds the render knobs** on the sampler; for a custom sampler, on the nodes wired into
+  it, `KSamplerSelect` (`sampler_name`) and `BasicScheduler` (`steps`, `scheduler`,
+  `denoise`).
 
 When a graph is exotic, pin nodes yourself and your choice wins:
 
@@ -146,7 +154,7 @@ by kind:
                 "seed_scope": "image", "base_seed": 0, "images_per_prompt": 1,
                 "size": null, "node_map_overrides": {},
                 "overrides": { "3": { "steps": 30 } }, "overrides_skipped": [] },
-  "auto_map": { "sampler": "3", "positive": "6", "negative": "7",
+  "auto_map": { "sampler": "3", "positive": "6", "positive_widget": "text", "negative": "7",
                 "seed_node": "3", "seed_widget": "seed", "latent": "5" },
   "count": 8,
   "images": [

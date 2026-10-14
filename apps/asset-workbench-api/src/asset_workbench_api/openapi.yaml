@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 4.4.0
+  version: 4.5.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -1141,6 +1141,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Pipeline'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/knobs:
+    get:
+      tags:
+        - Workflows
+      summary: A video pipeline's own knobs
+      description: 'Where the preset''s graph holds what a clip is: its size (a resolution selector''s aspect ratio and megapixels, or a latent''s width and height), its length (a primitive titled duration, in seconds, with the frame counts a math node rounds it to; or a frame count typed into a node), its frame rate (shown, not set) and its steps. Each names its node and widget, so a change is sent as an override with the render. A value wired from elsewhere is left out, never guessed. ComfyUI is asked for the aspect ratios it offers; offline only the saved one is, and `live` is false.'
+      operationId: getMediaKnobs
+      parameters:
+        - $ref: '#/components/parameters/WorkflowRef'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaKnobs'
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
@@ -5965,6 +5985,11 @@ components:
                   type:
                     - integer
                     - 'null'
+                overrides:
+                  description: The knob overrides it was rendered with, so generate starts on them again.
+                  oneOf:
+                    - type: 'null'
+                    - $ref: '#/components/schemas/RenderOverrides'
               required:
                 - workflow
                 - size
@@ -7682,6 +7707,141 @@ components:
       required:
         - id
         - 'n'
+    KnobAt:
+      type: object
+      description: A knob as the graph holds it, and the node it is set on.
+      properties:
+        node:
+          type: string
+        widget:
+          type: string
+        value:
+          type: number
+        source:
+          type: string
+          description: The node's title, else its class.
+      required:
+        - node
+        - widget
+        - value
+        - source
+    MediaKnobs:
+      type: object
+      properties:
+        size:
+          oneOf:
+            - type: 'null'
+            - type: object
+              description: A resolution selector's aspect ratio and megapixels (`aspect`).
+              properties:
+                mode:
+                  const: aspect
+                node:
+                  type: string
+                source:
+                  type: string
+                aspect:
+                  type: object
+                  properties:
+                    widget:
+                      type: string
+                    value:
+                      type: string
+                    options:
+                      type: array
+                      items:
+                        type: string
+                  required:
+                    - widget
+                    - value
+                    - options
+                megapixels:
+                  type: object
+                  properties:
+                    widget:
+                      type: string
+                    value:
+                      type: number
+                  required:
+                    - widget
+                    - value
+                multiple:
+                  type:
+                    - number
+                    - 'null'
+              required:
+                - mode
+                - node
+                - source
+                - aspect
+                - megapixels
+                - multiple
+            - type: object
+              description: A width and height typed into the latent node (`wh`).
+              properties:
+                mode:
+                  const: wh
+                node:
+                  type: string
+                source:
+                  type: string
+                width:
+                  type: integer
+                height:
+                  type: integer
+              required:
+                - mode
+                - node
+                - source
+                - width
+                - height
+        duration:
+          description: A length in seconds; `snap` says how the graph rounds it to frames.
+          oneOf:
+            - type: 'null'
+            - allOf:
+                - $ref: '#/components/schemas/KnobAt'
+                - type: object
+                  properties:
+                    snap:
+                      oneOf:
+                        - type: 'null'
+                        - type: object
+                          properties:
+                            per_second:
+                              type: number
+                            min:
+                              type: integer
+                            step:
+                              type: integer
+                          required:
+                            - per_second
+                            - min
+                            - step
+                  required:
+                    - snap
+        frames:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/KnobAt'
+        fps:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/KnobAt'
+        steps:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/KnobAt'
+        live:
+          type: boolean
+          description: Whether ComfyUI answered, so the aspect ratios are its own.
+      required:
+        - size
+        - duration
+        - frames
+        - fps
+        - steps
+        - live
     AnimType:
       type: object
       description: One animation any character may need, from the master list every character shares.
