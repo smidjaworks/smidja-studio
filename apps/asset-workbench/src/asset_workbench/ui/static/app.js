@@ -8,7 +8,7 @@ import { render } from "./vendor/preact.module.js";
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
 import { useTheme } from "./lib/hooks.js";
-import { formatRoute, parseRoute } from "./lib/route.js";
+import { formatRoute, hashPath, parseRoute } from "./lib/route.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
 import { ProgressProvider, useLiveJob, useViewer } from "./state/progress.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
@@ -31,7 +31,7 @@ import { PromptsPlace } from "./panels/prompts_place.js";
 import { BuildStage } from "./stages/build/build.js";
 import { CatalogView } from "./stages/catalog/catalog.js";
 import { CatalogTabs, ViewSwitch } from "./stages/catalog/row.js";
-import { useCatalog } from "./stages/catalog/state.js";
+import { TABS, useCatalog } from "./stages/catalog/state.js";
 
 // The chain has two halves, joined at one seam: make (prompts to renders) and
 // build (frames to sheet and animation, sprite-workbench's own pages).
@@ -101,7 +101,8 @@ const ASKED = new URLSearchParams(location.search);
 // A stage named in the address (--stage) is where every project opens; without one, a project
 // resumes on its first unfinished step (see resumeStage).
 // The hash (#/projects/workflow/gallery) says where the page was when it was reloaded; ?stage= stays as an alias.
-const INITIAL_ROUTE = parseRoute(location.hash, STEP_NAMES);
+const TAB_NAMES = TABS.map(([id]) => id);
+const INITIAL_ROUTE = parseRoute(location.hash, STEP_NAMES, TAB_NAMES);
 const ASKED_STAGE = INITIAL_ROUTE?.stage || (STEP_NAMES.includes(ASKED.get("stage")) ? ASKED.get("stage") : null);
 
 // Where a project that was set up before should open: the first step it has not finished.
@@ -178,8 +179,9 @@ function App() {
   // Bumped after a save, so state (the step ticks) and the tabs re-fetch.
   const [version, setVersion] = useState(0);
 
+  const [entriesLoaded, setEntriesLoaded] = useState(false);
   const refreshProjects = () =>
-    api.projects.list().then((d) => setEntries(d.entries)).catch(() => {});
+    api.projects.list().then((d) => { setEntries(d.entries); setEntriesLoaded(true); }).catch(() => setEntriesLoaded(true));
   const bump = () => setVersion((v) => v + 1);
   const shown = pinned || activityOpen;
   const setPin = (next) => {
@@ -294,34 +296,67 @@ function App() {
     setStage(activeId, ASKED_STAGE || resumeStage({ studio, pipeline: activePipeline, buildOnly }));
   }, [resumeReady, activeId]);
 
-  // The address follows the page: a hash per place, view and step, so a reload (or Back) returns to it.
-  // Held back while a project's step is still being resolved, so the hash asked for is not overwritten.
+  // The address follows the page: a hash per place, project, view and step (or catalog tab), so a
+  // reload, Back or a pasted link returns to it. Held back while a project named in the address is
+  // being opened or a step is still being resolved, so the hash asked for is not overwritten.
   const routeWritten = useRef(false);
   const viewSeeded = useRef(false);
+  const wantedProject = useRef(INITIAL_ROUTE?.projectId ?? null);
+  const [projectSettled, setProjectSettled] = useState(!INITIAL_ROUTE?.projectId);
+  const seedRoute = (id) => {
+    if (INITIAL_ROUTE?.view === "catalog") setViewById((m) => (m[id] == null ? { ...m, [id]: "catalog" } : m));
+    if (INITIAL_ROUTE?.tab) catalog.setTab(INITIAL_ROUTE.tab);
+  };
   useEffect(() => {
-    if (viewSeeded.current || !activeId) return;
+    if (viewSeeded.current || !activeId || INITIAL_ROUTE?.projectId) return;
     viewSeeded.current = true;
-    if (INITIAL_ROUTE?.view === "catalog" && viewById[activeId] == null) setView("catalog");
+    seedRoute(activeId);
   }, [activeId]);
+  // A project named in the address is opened once the list is known; one that is not there is ignored.
   useEffect(() => {
-    if (inProjects && view === "workflow" && !stage) return;
-    const hash = formatRoute({ place, view, stage });
-    if (location.hash === hash) { routeWritten.current = true; return; }
+    if (projectSettled || !entriesLoaded) return;
+    const id = wantedProject.current;
+    wantedProject.current = null;
+    const settle = () => setProjectSettled(true);
+    if (!id || id === listedActive || !entries.some((e) => e.id === id)) {
+      seedRoute(listedActive || id);
+      settle();
+      return;
+    }
+    seedRoute(id);
+    api.projects.open(id)
+      .then((data) => landOn(data, id, null))
+      .then(refreshProjects)
+      .catch((e) => showBanner(e, true))
+      .then(settle);
+  }, [entriesLoaded, projectSettled]);
+  useEffect(() => {
+    if (!projectSettled || (inProjects && view === "workflow" && !stage)) return;
+    const hash = formatRoute({
+      place, projectId: inProjects ? listedActive : null, view, stage, tab: view === "catalog" ? catalog.tab : null,
+    });
+    if (hashPath(location.hash) === hash.slice(1)) { routeWritten.current = true; return; }
     history[routeWritten.current ? "pushState" : "replaceState"](null, "", hash);
     routeWritten.current = true;
-  }, [place, view, stage, inProjects]);
+  }, [place, view, stage, inProjects, listedActive, catalog.tab, projectSettled]);
   useEffect(() => {
     const onHash = () => {
-      const route = parseRoute(location.hash, STEP_NAMES);
+      const route = parseRoute(location.hash, STEP_NAMES, TAB_NAMES);
       if (!route) return;
       setPlace(route.place);
-      if (route.place !== "projects" || !activeId) return;
-      setView(route.view);
-      if (route.stage) setStage(activeId, route.stage);
+      if (route.place !== "projects") return;
+      const target = route.projectId && route.projectId !== activeId && entries.some((e) => e.id === route.projectId)
+        ? route.projectId : activeId;
+      if (!target) return;
+      setDraftActive(false);
+      setViewById((m) => ({ ...m, [target]: route.view }));
+      if (route.stage) setStage(target, route.stage);
+      if (route.tab) catalog.setTab(route.tab);
+      if (target !== activeId) openEntry(target);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, [activeId]);
+  });
 
   // The chosen pipeline's kind, for the icon on its stepper note. Looked up again when the
   // choice changes or anything is saved (a kind set by hand in the pipeline dialog bumps).

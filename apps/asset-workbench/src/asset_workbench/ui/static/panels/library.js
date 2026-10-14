@@ -8,6 +8,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useProgressive } from "../lib/hooks.js";
+import { hashParams, setHashParams, useHashParam } from "../lib/route.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconExpand, IconTrash, IconX } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
@@ -109,14 +110,29 @@ function savedOn(iso) {
 export function LibraryView({ onOpenSet, onOpenRenders }) {
   const showBanner = useBanner();
   const [entries, setEntries] = useState(null);
-  const [kind, setKind] = useState("all");
+  // The filters and the open image are kept in the address (?kind=&q=&project=&sort=&missing=1&item=<id>),
+  // so a reload or a pasted link brings the same view back.
+  const asked = hashParams();
+  const [kind, setKind] = useState(asked.kind || "all");
   const [focus, setFocus] = useState(null); // the entry whose lineage the drawer shows
-  const [query, setQuery] = useState("");
-  const [project, setProject] = useState("all");
-  const [sort, setSort] = useState("newest");
-  const [missingOnly, setMissingOnly] = useState(false);
+  const [query, setQuery] = useState(asked.q || "");
+  const [project, setProject] = useState(asked.project || "all");
+  const [sort, setSort] = useState(asked.sort || "newest");
+  const [missingOnly, setMissingOnly] = useState(asked.missing === "1");
+  useEffect(() => {
+    setHashParams({
+      kind: kind === "all" ? null : kind, q: query, project: project === "all" ? null : project,
+      sort: sort === "newest" ? null : sort, missing: missingOnly ? "1" : null,
+    });
+  }, [kind, query, project, sort, missingOnly]);
 
-  const [open, setOpen] = useState(null); // index into what is shown
+  const [open, setOpenState] = useState(null); // index into what is shown
+  const itemParam = useHashParam("item");
+  const setOpen = (index) => {
+    setOpenState(index);
+    const id = index === null ? null : shown[Math.min(index, shown.length - 1)]?.id;
+    setHashParams({ item: id ?? null }, { push: open === null && id != null });
+  };
   const [exporting, setExporting] = useState(null); // the entries the export dialog is open for
 
   const load = () =>
@@ -176,6 +192,13 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   // Drawn a batch at a time, the next coming as the end is scrolled near.
   const batches = useProgressive(shown.length, PAGE);
   const visible = shown.slice(0, batches.limit);
+  const openId = open === null ? null : shown[Math.min(open, shown.length - 1)]?.id ?? null;
+  useEffect(() => {
+    if (itemParam === openId) return;
+    if (itemParam === null) { setOpenState(null); return; }
+    const index = shown.findIndex((e) => e.id === itemParam);
+    if (index >= 0) setOpenState(index);
+  }, [itemParam, shown.length]);
   const lightboxItems = open === null ? [] : shown.map((e) => ({ ...e, src: api.library.imageUrl(e.id) }));
 
   return html`<div class="stage library">
