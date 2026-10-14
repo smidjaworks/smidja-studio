@@ -301,6 +301,8 @@ paths:
     $ref: ./paths/catalog@gaps.json.yaml
   /catalog/history.json:
     $ref: ./paths/catalog@history.json.yaml
+  /catalog/frameset/{name}/thumb:
+    $ref: ./paths/catalog@frameset@{name}@thumb.yaml
   /catalog/export:
     $ref: ./paths/catalog@export.yaml
   /catalog/dump:

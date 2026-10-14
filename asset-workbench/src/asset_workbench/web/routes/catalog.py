@@ -16,8 +16,10 @@ from pydantic import BaseModel
 
 from ...services.catalog_service import CatalogService
 from ...services.gallery_service import GalleryService
-from ...studio import Studio
-from ..deps import get_gallery, get_studio
+from ...services.thumbs_cache import ThumbCache
+from ...studio import IMAGE_SUFFIXES, Studio
+from ..deps import get_gallery, get_studio, get_thumb_cache
+from ..imaging import thumb_response
 from ..wire import IdBody, IdsBody
 
 router = APIRouter()
@@ -187,6 +189,23 @@ def _link_check(studio: Studio, gallery: GalleryService):
 def catalog(studio: Studio = Depends(get_studio), gallery: GalleryService = Depends(get_gallery)) -> dict:
     service = studio.catalog
     return {**service.snapshot(_link_check(studio, gallery)), "exists": service.exists(), "summary": service.summary()}
+
+
+@router.get("/catalog/frameset/{name}/thumb")
+def frameset_thumb(
+    name: str,
+    w: int = Query(default=320),
+    studio: Studio = Depends(get_studio),
+    cache: ThumbCache = Depends(get_thumb_cache),
+) -> Response:
+    """A frame set's first frame, for a portrait that points at the set rather than at one picture."""
+    held = next((s for s in studio.sets() if s["name"] == name), None)
+    if held is None:
+        raise KeyError(name)
+    images = sorted(f for f in Path(held["path"]).iterdir() if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES)
+    if not images:
+        raise KeyError(name)
+    return thumb_response(str(images[0]), f"frameset:{name}", w, cache)
 
 
 @router.get("/catalog/coverage.json")

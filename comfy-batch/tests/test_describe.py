@@ -83,3 +83,61 @@ def test_the_sample_workflow_in_comfy_pipelines_can_describe():
     if not sample.exists():
         pytest.skip("the sample workflow is not checked out")
     assert describe_workflow_ok(json.loads(sample.read_text(encoding="utf-8"))) is None
+
+
+class _Scripted:
+    """A client that answers each run from a list, recording the thinking value it was asked with."""
+
+    def __init__(self, answers):
+        self.answers, self.asked = list(answers), []
+
+    def upload_image(self, data, filename):
+        return filename
+
+    def queue(self, graph):
+        self.asked.append(graph["6"]["inputs"].get("thinking"))
+        return f"job-{len(self.asked)}"
+
+    def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+        return {"outputs": {"7": {"text": [self.answers.pop(0)]}}}
+
+
+def _thinking_graph(on):
+    graph = json.loads(json.dumps(DESCRIBE))
+    graph["6"]["inputs"]["thinking"] = on
+    return graph
+
+
+def test_an_empty_answer_with_thinking_off_is_asked_again_with_it_on():
+    client = _Scripted(["", "subject: a fox"])
+
+    text = describe_image(client, _thinking_graph(False), PNG_1x1, "fox.png", "x")
+
+    assert text == "subject: a fox"
+    assert client.asked == [False, True]
+
+
+def test_an_answer_with_thinking_off_is_not_asked_twice():
+    client = _Scripted(["subject: a fox"])
+
+    describe_image(client, _thinking_graph(False), PNG_1x1, "fox.png", "x")
+
+    assert client.asked == [False]
+
+
+def test_still_nothing_with_thinking_on_says_so_without_asking_a_third_time():
+    client = _Scripted(["", ""])
+
+    with pytest.raises(ComfyError, match="no text"):
+        describe_image(client, _thinking_graph(False), PNG_1x1, "fox.png", "x")
+
+    assert client.asked == [False, True]
+
+
+def test_a_node_whose_thinking_is_already_on_is_not_retried():
+    client = _Scripted([""])
+
+    with pytest.raises(ComfyError, match="no text"):
+        describe_image(client, _thinking_graph(True), PNG_1x1, "fox.png", "x")
+
+    assert client.asked == [True]

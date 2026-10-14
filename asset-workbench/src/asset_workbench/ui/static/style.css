@@ -1817,6 +1817,74 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .cat-linkrow:hover { border-color: var(--border-input); background: var(--bg-panel-hover); }
 .cat-linkrow img { width: 40px; height: 40px; object-fit: contain; background: var(--bg-app); border-radius: 4px; flex: none; }
 .cat-linkrow .hint { display: block; }
+.cat-linkthumb { width: 36px; height: 36px; border-radius: 6px; background: var(--bg-app); border: 1px solid var(--border-strong); overflow: hidden; flex: none; }
+
+/* A picture that stands for a link: pixel art stays crisp and shows whole. */
+.pic { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+
+/* The portrait tile on the character page, 240px so the form beside it never shifts. */
+.cat-portrait-row { display: flex; gap: 24px; align-items: flex-start; }
+.cat-portrait-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.cat-grid3.identity { grid-template-columns: 2fr 1fr 1.2fr; }
+.pt-col { display: flex; flex-direction: column; gap: 12px; width: 240px; flex: none; }
+.pt { position: relative; width: 240px; height: 240px; border-radius: 12px; background: var(--bg-input); border: 1px solid var(--border-strong); overflow: hidden; flex: none; }
+.pt > .pic { padding: 8px; }
+.pt.none, .pt.broken { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px;
+  font: inherit; font-size: 12.5px; color: var(--text-body); border: 1.5px dashed var(--border-input); background: transparent; cursor: pointer; }
+.pt.none:hover { border-color: var(--accent-info); }
+.pt.broken { border-color: var(--accent-danger); background: var(--accent-danger-bg); cursor: default; }
+.pt-glyph { display: inline-flex; color: var(--text-tertiary); }
+.pt.broken .pt-glyph { color: var(--accent-danger); }
+.pt-cap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pt-cap b { font-size: 12.5px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-cap b.broken { color: var(--accent-danger); }
+.pt-cap small { font-size: 11.5px; color: var(--text-secondary); }
+
+/* Badges over a picture: the star (the brand orange marks a star), the full-size button, the check. */
+.bd { position: absolute; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 26px; border-radius: 13px;
+  font: inherit; font-size: 11.5px; font-weight: 600; }
+.bd.star { left: 8px; top: 8px; padding: 0 10px 0 8px; background: var(--accent-brand); color: var(--accent-brand-text); border: 1px solid var(--accent-brand); }
+.bd.star.off { background: var(--bg-panel); color: var(--text-secondary); border-color: var(--border-strong); font-weight: 500; }
+.bd.sm { height: 22px; left: 6px; top: 6px; }
+.bd.sm.dot { width: 22px; padding: 0; }
+.bd.big { right: 8px; top: 8px; width: 28px; height: 28px; padding: 0; border-radius: 8px; cursor: pointer;
+  background: rgba(20, 22, 26, .78); color: #e6e6e8; border: 1px solid rgba(255, 255, 255, .22); }
+.bd.big:hover { background: rgba(20, 22, 26, .95); }
+.bd.kind { left: 8px; bottom: 8px; height: 22px; padding: 0 9px; font-weight: 500; background: rgba(20, 22, 26, .78); color: #e6e6e8; border: 1px solid rgba(255, 255, 255, .18); }
+.bd.chk { right: 8px; bottom: 8px; width: 24px; height: 24px; padding: 0; background: var(--accent-info); color: #fff; border-radius: 50%; }
+
+/* The list's round mark becomes the portrait; a small star when it is starred. */
+.avw { position: relative; display: inline-flex; flex: none; }
+.av.ph { background: var(--bg-input); border: 1px solid var(--border-strong); overflow: hidden; padding: 0; }
+.av.ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; image-rendering: pixelated; }
+.avw .mini { position: absolute; right: -4px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--accent-brand); color: var(--accent-brand-text); border: 1px solid var(--bg-panel); }
+
+/* The picker: large pictures, starred ones first. */
+.dialog.wide.pk { width: min(1040px, 94vw); height: min(780px, 90vh); max-height: none; display: flex; flex-direction: column; }
+.pk-bar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); flex: none; }
+.pk-bar .plib-search { flex: 1; min-width: 0; }
+.pk-body { flex: 1; overflow-y: auto; padding: 4px 14px 14px; min-height: 0; }
+.pk-grp { display: flex; align-items: center; gap: 8px; height: 40px; font-size: 12px; color: var(--text-secondary); }
+.pk-grp b { color: var(--text-primary); font-weight: 600; }
+.pk-grp svg { color: var(--accent-brand); }
+.pk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.pc { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pc .im { position: relative; aspect-ratio: 1; border-radius: 10px; background: var(--bg-input); border: 1px solid var(--border-strong); overflow: hidden; }
+.pc .im:hover { border-color: var(--text-secondary); }
+.pc.sel .im { border: 2px solid var(--accent-info); box-shadow: 0 0 0 3px var(--accent-info-bg); }
+.pc-pick { display: block; width: 100%; height: 100%; padding: 6px; border: none; background: none; cursor: pointer; }
+.pc-pick:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.pc .bd.big { opacity: 0; }
+.pc .im:hover .bd.big, .pc .im:focus-within .bd.big { opacity: 1; }
+.pc .tx { display: flex; flex-direction: column; min-width: 0; padding: 0 2px; }
+.pc .tx b { font-size: 12.5px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pc .tx small { font-size: 11.5px; color: var(--text-secondary); }
+.pk-foot { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border-subtle); flex: none; }
+.pk-th { width: 44px; height: 44px; border-radius: 8px; background: var(--bg-input); border: 1px solid var(--border-strong); overflow: hidden; flex: none; }
+.pk-chosen { display: flex; flex-direction: column; min-width: 0; }
+.pk-chosen b { font-size: 12.5px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-keys { white-space: nowrap; }
 
 /* Characters and assets: a list beside a form or a table. */
 .cat-split { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 24px; align-items: start; }

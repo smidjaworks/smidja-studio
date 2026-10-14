@@ -8,6 +8,20 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-10-15 · A character's portrait is a picture, with its star
+The portrait field showed the library entry's id, the picker listed 40px thumbnails, and nothing said
+whether a picture was starred. Redrawn on real screenshots (boards 9 to 13) and built.
+
+**The tile.** A 240px tile beside the form, so the form never shifts, with a "starred" badge (the brand
+orange, the colour that already means a star) or "not starred", and a corner button for full size. A
+broken link and an empty one have their own tile. The list's round mark becomes the portrait, with a
+small star.
+
+**The picker.** Large pictures instead of lines, starred first under their own heading, a "starred only"
+filter, and a choice that is made before it is committed: a click selects, "use as portrait" links. The
+viewer opens from the corner button or Space; it is the gallery's own viewer with a use button and the
+star toggle, and Escape closes only the viewer. Frame sets show their first frame and have no star.
+
 ## 2026-10-14 · The catalog redesigned: one row, one grid
 
 The shipped catalog (below) had visual bugs and a switch in the wrong place, so it was redrawn on real

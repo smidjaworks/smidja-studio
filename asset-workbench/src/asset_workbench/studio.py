@@ -29,7 +29,7 @@ from .review_stage import ReviewStage
 from .services.catalog_service import CatalogService
 from .waiting import WaitingRenders
 
-_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
 
 class Stopped(Exception):
@@ -99,7 +99,7 @@ class Studio:
                     "name": external.name,
                     "path": str(external),
                     "count": sum(
-                        1 for f in external.iterdir() if f.suffix.lower() in _IMAGE_SUFFIXES
+                        1 for f in external.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES
                     ),
                     "created": None,
                     "updated": None,
@@ -170,7 +170,7 @@ class Studio:
         if not folder.is_dir():
             raise ValueError(f"no such folder: {path}")
         files = sorted(
-            (f for f in folder.iterdir() if f.suffix.lower() in _IMAGE_SUFFIXES and f.is_file()),
+            (f for f in folder.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES and f.is_file()),
             key=lambda f: [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", f.name)],
         )
         if not files:

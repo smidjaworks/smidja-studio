@@ -254,7 +254,7 @@ def test_a_link_to_a_frame_set_that_is_gone_is_shown_as_missing_in_the_drawer(wo
 
     page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
 
-    expect(page.get_by_role("dialog", name="Moss Imp idle")).to_contain_text("frame set · goblin-idle (missing)")
+    expect(page.get_by_role("dialog", name="Moss Imp idle")).to_contain_text("goblin-idle (missing)")
     assert page.problems == []
 
 

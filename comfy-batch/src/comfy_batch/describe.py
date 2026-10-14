@@ -24,6 +24,17 @@ def find_text_node(graph: dict) -> str | None:
     return None
 
 
+def has_thinking(graph: dict) -> bool:
+    """Whether the text node has a thinking switch that is a plain value, not wired from elsewhere."""
+    node = find_text_node(graph)
+    return bool(node) and isinstance(graph[node]["inputs"].get("thinking"), bool)
+
+
+def can_think(graph: dict) -> bool:
+    """Whether that switch is there and off, so asking again with it on could change the answer."""
+    return has_thinking(graph) and not graph[find_text_node(graph)]["inputs"]["thinking"]
+
+
 def describe_workflow_ok(graph: dict) -> str | None:
     """Why a graph cannot describe an image, or ``None`` when it can."""
     if find_text_node(graph) is None:
@@ -41,6 +52,7 @@ def patch_describe(
     seed: int | None = None,
     temperature: float | None = None,
     max_length: int | None = None,
+    thinking: bool | None = None,
 ) -> dict:
     """A copy of ``graph`` with the picture, the question and the sampling set.
 
@@ -60,6 +72,7 @@ def patch_describe(
         ("sampling_mode.seed", seed),
         ("sampling_mode.temperature", temperature),
         ("max_length", max_length),
+        ("thinking", thinking),
     ):
         if value is not None and key in inputs and not isinstance(inputs[key], list):
             inputs[key] = value
@@ -80,18 +93,24 @@ def describe_image(
 ) -> str:
     """Upload ``data``, run the graph with ``instruction``, return the model's text."""
     name = client.upload_image(data, filename)
-    patched = patch_describe(
-        graph, image=name, instruction=instruction, seed=seed,
-        temperature=temperature, max_length=max_length,
-    )
-    prompt_id = client.queue(patched)
-    entry = client.await_prompt(prompt_id, on_node=on_node)
-    texts = collect_text(entry)
+
+    def ask(thinking: bool | None) -> list[str]:
+        patched = patch_describe(
+            graph, image=name, instruction=instruction, seed=seed,
+            temperature=temperature, max_length=max_length, thinking=thinking,
+        )
+        prompt_id = client.queue(patched)
+        return collect_text(client.await_prompt(prompt_id, on_node=on_node))
+
+    texts = ask(None)
+    if not texts and can_think(graph):
+        # Seen with Qwen3-VL on ComfyUI 0.38: with thinking off the node reports success and an
+        # empty answer for many questions. When the node has the switch and it is off, ask again
+        # with it on rather than failing a whole batch over a setting the workflow could not know.
+        texts = ask(True)
     if not texts:
-        # Seen with Qwen3-VL on ComfyUI 0.38: with thinking off the node reports success and
-        # an empty answer for many questions, so the likely cause is worth naming.
         raise ComfyError(
-            "ComfyUI finished but the workflow produced no text; if the Generate Text node has "
-            "a thinking option, turn it on (some vision models answer nothing without it)"
+            "ComfyUI finished but the workflow produced no text"
+            + ("" if has_thinking(graph) else "; if the Generate Text node has a thinking option, turn it on (some vision models answer nothing without it)")
         )
     return "\n".join(texts).strip()

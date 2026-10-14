@@ -6,6 +6,7 @@
 // status also has its word, and planned and in progress have their own shape of mark.
 
 import { html } from "../lib/html.js";
+import { IconStar } from "../ui/icons.js";
 
 // Lowest first, as the server orders them: a cell shows the lowest among its directions.
 export const STATUSES = [
@@ -41,7 +42,7 @@ export function DirectionSquares({ slots }) {
 }
 
 // The round mark of a character, area or asset: its initials on one of six identity colours, chosen
-// from the name so it never changes. (A linked portrait would replace it.)
+// from the name so it never changes. A linked portrait replaces it.
 const IDENTITIES = 6;
 
 function identity(name) {
@@ -55,8 +56,12 @@ export function initials(name) {
   return ((words[0] || "?")[0] + (words.length > 1 ? words[1][0] : "")).toUpperCase();
 }
 
-export function Avatar({ name, size = "m" }) {
-  return html`<span class=${`av av-${identity(name)} ${size}`} aria-hidden="true">${initials(name)}</span>`;
+// `src` is a linked portrait's thumbnail and replaces the initials; `starred` adds the small star
+// that says the picture is starred in the library.
+export function Avatar({ name, size = "m", src = "", starred = false }) {
+  if (!src) return html`<span class=${`av av-${identity(name)} ${size}`} aria-hidden="true">${initials(name)}</span>`;
+  return html`<span class="avw" aria-hidden="true"><span class=${`av ph ${size}`}><img src=${src} alt="" loading="lazy" /></span>
+    ${starred && html`<span class="mini"><${IconStar} size=${9} filled=${true} /></span>`}</span>`;
 }
 
 // How much of a row is approved, as a ring.

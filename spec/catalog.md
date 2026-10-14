@@ -135,6 +135,11 @@ A link is a pointer, never a copy.
 A link whose target is gone comes back with `ok: false` and the page shows it as missing.
 It is not removed on its own.
 
+A link is shown as a picture: a library entry's thumbnail, a frame set's first frame
+(`GET /catalog/frameset/{name}/thumb`). A character's portrait is a 240px tile with the entry's
+star (read from the library; a frame set has none) and a full-size button that opens the shared
+viewer. The picker is a grid of large pictures, starred first, nothing linked until "use".
+
 ### Shared on everything
 
 Tags (the rules of `marks.clean_tags`: 24 characters, 12 per item), notes, artist, licence,
@@ -225,6 +230,7 @@ with an `id` updates and keeps every field the body leaves out; without one it c
 | GET    | `/catalog/coverage.json`              | the matrix                                              |
 | GET    | `/catalog/gaps.json`                  | the ordered gap list; `scope`, `priority`, `status` (repeatable) |
 | GET    | `/catalog/history.json`               | one slot's, background's or asset's status changes      |
+| GET    | `/catalog/frameset/{name}/thumb`      | a frame set's first frame as a thumbnail, for a portrait |
 | GET    | `/catalog/export`                     | `format` md\|csv, `group` character\|area\|none, `include` gaps\|all, `scope` |
 | GET    | `/catalog/dump`                       | the whole catalog as JSON                               |
 | POST   | `/catalog/restore`                    | replace it from a dump; refused over content without `X-Overwrite: 1` |
@@ -282,7 +288,8 @@ control is 36px with its label above; directions read in compass order (clockwis
 | `item_drawer.js`  | a background's or an asset's editor                                  |
 | `gaps.js`         | the gap list, and the export dialog with its preview                 |
 | `setup.js`        | animation types, templates, layer presets, backup and restore        |
-| `link_field.js`   | the linked-file field and its dialog                                 |
+| `link_field.js`   | the linked-file field (a portrait tile or one line) and the picker    |
+| `portrait.js`     | the library read once and shared, so a star shows everywhere at once  |
 
 `shared/catalog_status.js` holds the statuses, `StatusTag` and `DirectionDots`. Controls are
 the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`, `.fseg`,

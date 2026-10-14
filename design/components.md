@@ -284,7 +284,11 @@ and adds only what a coverage view needs.
 | `.cat-drawer` (`-head`, `-body`, `-foot`) | the editor that opens over the right of the catalog; Escape closes it |
 | `.cat-compass`, `.cat-dir`, `.cat-quick`, `.dot` | the direction picker: a compass around the character for 8, a plus for 4, a pair for 2, each square carrying its status dot |
 | `.cat-field`, `.cat-grid2`, `.cat-grid3`, `.cat-notes`, `.fseg.wide` | form layout: labels above, 36px controls, two or three columns |
-| `.cat-link`, `.cat-linkname`, `.cat-linklist`, `.cat-linkrow` | the linked-file field and its dialog (library entries and frame sets) |
+| `.cat-link`, `.cat-linkname`, `.cat-linkthumb` | the one-line linked-file field with its 36px thumbnail |
+| `.pt` (`.none` `.broken`), `.pt-col`, `.pt-cap`, `.cat-portrait-row` | the 240px portrait tile and its caption, beside the form |
+| `.bd` (`.star` `.star.off` `.big` `.kind` `.chk`) | badges over a picture: the star (brand orange), full size, kind, the check |
+| `.avw`, `.av.ph`, `.mini` | the round mark showing a portrait, with a small star |
+| `.pk`, `.pk-bar`, `.pk-body`, `.pk-grp`, `.pk-grid`, `.pc` (`.sel`), `.pc-pick`, `.pk-foot` | the picker: large pictures, starred first, choice shown in the footer |
 | `.cat-split`, `.cat-list`, `.cat-main`, `.cat-item`, `.cat-form` | a list beside a form or a table (characters, assets) |
 | `.cat-section`, `.cat-inline`, `.cat-rows`, `.cat-line`, `.cat-chips`, `.cat-confirm` | Setup's lists and inline forms, requirement chips, and the confirm bar before a destructive restore |
 | `.cat-tree`, `.cat-node`, `.cat-nodebtn` | the asset-type tree |
