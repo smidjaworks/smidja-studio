@@ -115,3 +115,19 @@ def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was
     page.wait_for_timeout(300)
     assert page.url.endswith(f"#/projects/{first}/workflow/prompts")
     assert page.problems == []
+
+
+def test_going_back_from_the_viewer_leaves_a_new_project_draft_open(workbench, page):
+    rendered(workbench)
+    page.goto(f"{workbench.base}/?stage=gallery")
+    expect(page.locator(".gallery-grid .gallery-tile").first).to_be_visible()
+    page.locator(".gallery-grid .gallery-tile .thumb").first.dblclick()
+    page.wait_for_url(re.compile(r"\?image="))
+    # The viewer is still up; the draft is opened under it, as a click on a tab would from outside it.
+    page.get_by_title("open a new project").dispatch_event("click")
+    expect(page.locator(".tab.on", has_text="new project")).to_be_visible()
+
+    page.go_back()
+
+    expect(page.locator(".tab.on", has_text="new project")).to_be_visible()
+    assert page.problems == []

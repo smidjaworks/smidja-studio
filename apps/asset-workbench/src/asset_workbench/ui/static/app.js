@@ -343,11 +343,15 @@ function App() {
     const onHash = () => {
       const route = parseRoute(location.hash, STEP_NAMES, TAB_NAMES);
       if (!route) return;
-      setPlace(route.place);
-      if (route.place !== "projects") return;
       const target = route.projectId && route.projectId !== activeId && entries.some((e) => e.id === route.projectId)
         ? route.projectId : activeId;
-      if (!target) return;
+      // A change of the query alone (the lightbox, Back from it) is the page's own business.
+      const same = route.place === place && (route.place !== "projects" || (
+        target === activeId && route.view === view && (!route.stage || route.stage === stage) &&
+        (!route.tab || route.tab === catalog.tab)));
+      if (same) return;
+      setPlace(route.place);
+      if (route.place !== "projects" || !target) return;
       setDraftActive(false);
       setViewById((m) => ({ ...m, [target]: route.view }));
       if (route.tab) catalog.setTab(route.tab);
