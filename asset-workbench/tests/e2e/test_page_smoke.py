@@ -172,7 +172,7 @@ def test_a_person_can_select_renders_build_a_set_and_land_on_pick(workbench, pag
 
     page.goto(f"{workbench.base}/?stage=gallery")
     for index in range(3):
-        page.locator(".gallery-tile .sel-box").nth(index).click()
+        page.locator(".gallery-tile .thumb img").nth(index).click()
     page.locator(".bulk-build").click()
 
     sheet = page.locator(".dialog.wide")
@@ -200,7 +200,7 @@ def test_a_name_typed_before_the_suggestion_arrives_is_not_overwritten(workbench
     page.route("**/build/frames/sets", lambda route: held.append(route))
 
     page.goto(f"{workbench.base}/?stage=gallery")
-    page.locator(".gallery-tile .sel-box").first.click()
+    page.locator(".gallery-tile .thumb img").first.click()
     page.locator(".bulk-build").click()
     name = page.locator(".dialog.wide").get_by_label("frame set name")
     name.fill("deer-walk")
@@ -221,8 +221,8 @@ def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:2], "name": "frames"})
 
     page.goto(f"{workbench.base}/?stage=gallery")
-    page.locator(".gallery-tile .sel-box").nth(0).click()
-    page.locator(".gallery-tile .sel-box").nth(2).click()
+    page.locator(".gallery-tile .thumb img").nth(0).click()
+    page.locator(".gallery-tile .thumb img").nth(2).click()
     page.locator(".bulk-build").click()
 
     sheet = page.locator(".dialog.wide")
@@ -835,8 +835,8 @@ def test_the_gallery_search_narrows_the_renders_and_the_selection_exports_as_a_z
     expect(page.locator(".gallery-tile")).to_have_count(8)
 
     page.get_by_label("search prompts, tags and seeds").fill("frost")
-    page.locator(".gallery-tile .sel-box").nth(0).click()
-    page.locator(".gallery-tile .sel-box").nth(1).click()
+    page.locator(".gallery-tile .thumb img").nth(0).click()
+    page.locator(".gallery-tile .thumb img").nth(1).click()
     page.get_by_role("button", name="export 2…").click()
     with page.expect_download() as download:
         page.get_by_role("button", name="download zip").click()
@@ -918,8 +918,8 @@ def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_
     page.get_by_role("button", name=re.compile(r"^kept\s*2$")).click()
     expect(tiles).to_have_count(2)
 
-    tiles.nth(0).locator(".sel-box").click()
-    tiles.nth(1).locator(".sel-box").click()
+    tiles.nth(0).locator(".thumb img").click()
+    tiles.nth(1).locator(".thumb img").click()
     target = tmp_path / "exported"
     for expected in (["manifest.json"], ["manifest-2.json"]):
         page.get_by_role("button", name="export 2…").click()

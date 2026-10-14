@@ -76,7 +76,7 @@ def test_the_selection_bar_stays_in_the_header_while_scrolled(workbench, page):
     _scroll(page, 100000)
     expect(page.get_by_role("group", name="filters, folded")).to_be_visible()
 
-    page.locator(".gallery-tile").last.get_by_role("button", name="select for bulk marks").click()
+    page.locator(".gallery-tile").last.locator(".thumb img").click()
     bulk = page.get_by_role("group", name="selected images")
     expect(bulk).to_be_visible()
     assert bulk.evaluate("(el) => !!el.closest('.gallery-top')")
