@@ -25,13 +25,20 @@ from io import BytesIO
 from pathlib import Path
 
 from background_remover import (
+    METHODS,
     Cutout,
     parse_color,
     remove_background,
-    sample_background,
+    sample_key,
 )
-from background_remover.cutout import DEFAULT_DEFRINGE
-from background_remover.mask import DEFAULT_TOLERANCE
+from background_remover.cutout import DEFAULT_DEFRINGE, DEFAULT_METHOD
+from background_remover.mask import (
+    DEFAULT_HALO_TOLERANCE,
+    DEFAULT_HALO_WIDTH,
+    DEFAULT_OUTLINE_DARK,
+    DEFAULT_OUTLINE_GAP,
+    DEFAULT_TOLERANCE,
+)
 from frame_picker.images import find_images
 from PIL import Image
 
@@ -56,15 +63,26 @@ class EditSettings:
     defringe: int
     edges: bool
     border: int
+    method: str = DEFAULT_METHOD
+    grid: int | str | None = None  # None: off; "auto"; or a cell size
+    halo_width: int = DEFAULT_HALO_WIDTH
+    halo_tolerance: int = DEFAULT_HALO_TOLERANCE
+    outline_dark: int = DEFAULT_OUTLINE_DARK
+    outline_gap: int = DEFAULT_OUTLINE_GAP
 
     @property
     def key(self) -> tuple:
         """What a cached preview was made under."""
-        return (self.color, self.tolerance, self.soft, self.despill, self.defringe, self.edges, self.border)
+        return (
+            self.color, self.tolerance, self.soft, self.despill, self.defringe, self.edges,
+            self.border, self.method, self.grid, self.halo_width, self.halo_tolerance,
+            self.outline_dark, self.outline_gap,
+        )
 
     def as_knobs(self) -> dict:
         """The settings in the page's own words, for a summary."""
         return {
+            "method": self.method,
             "color": _hex(self.color) if self.color else None,
             "tolerance": self.tolerance,
             "soft": self.soft,
@@ -72,14 +90,43 @@ class EditSettings:
             "defringe": self.defringe,
             "everywhere": not self.edges,
             "border": self.border,
+            "grid": "off" if self.grid is None else self.grid,
+            "halo_width": self.halo_width,
+            "halo_tolerance": self.halo_tolerance,
+            "outline_dark": self.outline_dark,
+            "outline_gap": self.outline_gap,
         }
 
 
+def _grid_knob(raw: object) -> int | str | None:
+    """The grid off the wire: off (or nothing), auto, or a cell size."""
+    if raw in (None, "", "off"):
+        return None
+    if raw == "auto":
+        return "auto"
+    if isinstance(raw, str):
+        try:
+            raw = int(raw)
+        except ValueError:
+            raise ValueError(f"grid must be off, auto or a cell size, not {raw!r}") from None
+    cell = _whole(raw, "grid", minimum=1)
+    return None if cell == 1 else cell
+
+
 def edit_settings(knobs: dict) -> EditSettings:
-    """Turn the page's key knobs into remover arguments, or raise why not."""
+    """Turn the page's key knobs into remover arguments, or raise why not.
+
+    The page keeps every knob whatever the method, so the ones the method does
+    not read are set to what it expects here -- no fade for a hard method, no
+    grid for smooth, no colour where the method samples its own or keys none --
+    instead of reaching the library, which would refuse them.
+    """
+    method = knobs.get("method") or DEFAULT_METHOD
+    if method not in METHODS:
+        raise ValueError(f"method must be one of {', '.join(METHODS)}, not {method!r}")
     color = knobs.get("color")
     named = parse_color(str(color)) if color not in (None, "") else None
-    return EditSettings(
+    settings = dict(
         color=named,
         tolerance=_whole(knobs.get("tolerance", DEFAULT_TOLERANCE), "tolerance", minimum=0),
         soft=_whole(knobs.get("soft", 0), "soft", minimum=0),
@@ -87,7 +134,28 @@ def edit_settings(knobs: dict) -> EditSettings:
         defringe=_whole(knobs.get("defringe", DEFAULT_DEFRINGE), "defringe", minimum=0),
         edges=not bool(knobs.get("everywhere")),
         border=_whole(knobs.get("border", 1), "border", minimum=1),
+        method=method,
+        grid=_grid_knob(knobs.get("grid")),
+        halo_width=_whole(knobs.get("halo_width", DEFAULT_HALO_WIDTH), "halo_width", minimum=0),
+        halo_tolerance=_whole(
+            knobs.get("halo_tolerance", DEFAULT_HALO_TOLERANCE), "halo_tolerance", minimum=0
+        ),
+        outline_dark=_whole(
+            knobs.get("outline_dark", DEFAULT_OUTLINE_DARK), "outline_dark", minimum=0
+        ),
+        outline_gap=_whole(knobs.get("outline_gap", DEFAULT_OUTLINE_GAP), "outline_gap", minimum=0),
     )
+    if settings["outline_dark"] > 255:
+        raise ValueError("outline_dark must be <= 255")
+    if method == "smooth":
+        settings["grid"] = None
+    else:
+        settings.update(soft=0, despill=False, defringe=0)
+    if method in ("checker", "outline"):
+        settings["color"] = None
+    if method == "outline":
+        settings["edges"] = True
+    return EditSettings(**settings)
 
 
 @dataclass(frozen=True)
@@ -201,17 +269,21 @@ class EditStage:
 
     def _keyed(self, index: int, settings: EditSettings) -> Cutout:
         image = self._original(index)
-        key = settings.color
-        if key is None:
-            key = sample_background(image, border=settings.border)
+        key = sample_key(image, settings.method, color=settings.color, border=settings.border)
         cutout = remove_background(
             image,
             key,
+            method=settings.method,
             tolerance=settings.tolerance,
             soft=settings.soft,
             despill=settings.despill,
             defringe=settings.defringe,
             edges=settings.edges,
+            grid=settings.grid,
+            halo_width=settings.halo_width,
+            halo_tolerance=settings.halo_tolerance,
+            outline_dark=settings.outline_dark,
+            outline_gap=settings.outline_gap,
         )
         cutout.path = self.paths[index]
         return cutout

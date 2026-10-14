@@ -6,58 +6,109 @@
 // only; the arithmetic behind every button lives in index.js and store.js.
 
 import { html } from "../../html.js";
-import { Check } from "../../components.js";
+import { Check, Select } from "../../components.js";
 
-function BackgroundSection({ bg, setBg, busy, hasFrame, target, previewMask, onTogglePreview, onRemove }) {
+// background-remover's methods, and what each is for, in one line.
+const METHODS = {
+  smooth: "anti-aliased art and video frames: fades and defringes the edge",
+  pixel: "pixel art: the same key with hard edges, nothing faded",
+  checker: "a painted transparency checkerboard: both squares go",
+  outline: "a sprite with a closed dark outline, on any background",
+  halo: "pixel art with a pale rim: hard key, rim repainted in sprite colours",
+};
+
+// One labelled slider; every knob below is one.
+function Range({ label, unit = "", title, min, max, value, onInput }) {
+  return html`<div class="field" title=${title}>
+    <span class="field-label">${label} <b>${value}${unit}</b></span>
+    <input type="range" min=${min} max=${max} value=${value}
+           onInput=${(e) => onInput(Number(e.currentTarget.value))} />
+  </div>`;
+}
+
+function Pills({ label, value, options, onPick }) {
+  return html`<div class="field">
+    <span class="field-label">${label}</span>
+    <div class="pills">
+      ${options.map(
+        ([key, text]) => html`<button key=${key} class=${"pill" + (value === key ? " on" : "")}
+                                      onClick=${() => onPick(key)}>${text}</button>`
+      )}
+    </div>
+  </div>`;
+}
+
+function BackgroundSection({
+  bg, setBg, busy, hasFrame, target, previewMask, onTogglePreview, comparing, onToggleCompare, onRemove,
+}) {
+  const method = bg.method;
+  const smooth = method === "smooth";
+  // checker samples its two colours and outline keys none, so neither has a colour to pick.
+  const keyed = method !== "checker" && method !== "outline";
   return html`<section class="panel-section">
     <div class="panel-head"><span>background removal</span></div>
     <div class="panel-body">
-      <div class="field">
-        <span class="field-label">mode</span>
-        <div class="pills">
-          <button class=${"pill" + (bg.mode === "auto" ? " on" : "")}
-                  onClick=${() => setBg({ mode: "auto" })}>auto</button>
-          <button class=${"pill" + (bg.mode === "colour" ? " on" : "")}
-                  onClick=${() => setBg({ mode: "colour" })}>colour key</button>
-        </div>
-      </div>
-      ${bg.mode === "colour"
+      <${Select} label="method" title=${METHODS[method]} value=${method}
+        options=${Object.keys(METHODS)}
+        onChange=${(e) => setBg({ method: e.currentTarget.value })} />
+      <p class="panel-hint">${METHODS[method]}</p>
+      ${keyed && html`<${Pills} label="mode" value=${bg.mode}
+          options=${[["auto", "auto"], ["colour", "colour key"]]}
+          onPick=${(mode) => setBg({ mode })} />`}
+      ${keyed && bg.mode === "colour"
         ? html`<div class="field row">
             <span class="field-label">colour</span>
             <input type="color" class="swatch" value=${bg.colour}
                    onInput=${(e) => setBg({ colour: e.currentTarget.value })} />
           </div>`
-        : html`<div class="field">
-            <span class="field-label">sample depth <b>${bg.border}px</b></span>
-            <input type="range" min="1" max="8" value=${bg.border}
-                   onInput=${(e) => setBg({ border: Number(e.currentTarget.value) })} />
-          </div>`}
-      <div class="field">
-        <span class="field-label">tolerance <b>${bg.tolerance}</b></span>
-        <input type="range" min="0" max="128" value=${bg.tolerance}
-               onInput=${(e) => setBg({ tolerance: Number(e.currentTarget.value) })} />
-      </div>
-      <div class="field">
-        <span class="field-label">edge feather <b>${bg.soft}px</b></span>
-        <input type="range" min="0" max="64" value=${bg.soft}
-               onInput=${(e) => setBg({ soft: Number(e.currentTarget.value) })} />
-      </div>
-      <div class="field" title="clears the pale rim of background colour left on kept edge pixels">
-        <span class="field-label">defringe <b>${bg.defringe}px</b></span>
-        <input type="range" min="0" max="8" value=${bg.defringe}
-               onInput=${(e) => setBg({ defringe: Number(e.currentTarget.value) })} />
-      </div>
-      <${Check} label="despill faded edges" checked=${bg.despill}
-        onChange=${(e) => setBg({ despill: e.currentTarget.checked })} />
-      <${Check} label="everywhere, not just from the edge" checked=${bg.everywhere}
-        onChange=${(e) => setBg({ everywhere: e.currentTarget.checked })} />
+        : method !== "outline" &&
+          html`<${Range} label="sample depth" unit="px" min="1" max="8" value=${bg.border}
+                 onInput=${(border) => setBg({ border })} />`}
+      ${!smooth && html`<${Pills} label="pixel grid" value=${bg.grid}
+          options=${[["off", "off"], ["auto", "auto"], ["size", "size"]]}
+          onPick=${(grid) => setBg({ grid })} />`}
+      ${!smooth && bg.grid === "size" &&
+        html`<${Range} label="cell" unit="px" title="how many pixels one art pixel spans"
+               min="2" max="64" value=${bg.cell} onInput=${(cell) => setBg({ cell })} />`}
+      ${method === "outline"
+        ? html`
+            <${Range} label="outline darkness" title="how dark a pixel must be to count as outline"
+              min="0" max="255" value=${bg.outlineDark} onInput=${(outlineDark) => setBg({ outlineDark })} />
+            <${Range} label="close gaps" unit="px" title="bridges breaks in the outline up to twice this wide"
+              min="0" max="6" value=${bg.outlineGap} onInput=${(outlineGap) => setBg({ outlineGap })} />`
+        : html`<${Range} label="tolerance" min="0" max="128" value=${bg.tolerance}
+                 onInput=${(tolerance) => setBg({ tolerance })} />`}
+      ${method === "halo" &&
+        html`
+          <${Range} label="halo width" unit="px" title="rows of kept pixels along the cut to repaint"
+            min="0" max="8" value=${bg.haloWidth} onInput=${(haloWidth) => setBg({ haloWidth })} />
+          <${Range} label="halo tolerance" title="how near the background a kept pixel may be and count as halo"
+            min="0" max="255" value=${bg.haloTolerance} onInput=${(haloTolerance) => setBg({ haloTolerance })} />`}
+      ${smooth &&
+        html`
+          <${Range} label="edge feather" unit="px" min="0" max="64" value=${bg.soft}
+            onInput=${(soft) => setBg({ soft })} />
+          <${Range} label="defringe" unit="px" min="0" max="8" value=${bg.defringe}
+            title="clears the pale rim of background colour left on kept edge pixels"
+            onInput=${(defringe) => setBg({ defringe })} />
+          <${Check} label="despill faded edges" checked=${bg.despill}
+            onChange=${(e) => setBg({ despill: e.currentTarget.checked })} />`}
+      ${method !== "outline" &&
+        html`<${Check} label="everywhere, not just from the edge" checked=${bg.everywhere}
+          onChange=${(e) => setBg({ everywhere: e.currentTarget.checked })} />`}
       <button class="btn filled stacked" disabled=${busy || !hasFrame} onClick=${onRemove}>
         <span>remove background</span>
         <small>applies to ${target}</small>
       </button>
-      <button class=${"btn tonal small" + (previewMask ? " on" : "")} onClick=${onTogglePreview}>
-        ${previewMask ? "show frame" : "preview mask"}
-      </button>
+      <div class="pair">
+        <button class=${"btn tonal small" + (previewMask ? " on" : "")} disabled=${comparing} onClick=${onTogglePreview}>
+          ${previewMask ? "show frame" : "preview mask"}
+        </button>
+        <button class=${"btn tonal small" + (comparing ? " on" : "")} disabled=${!hasFrame}
+                title="the frame keyed every way, side by side" onClick=${onToggleCompare}>
+          ${comparing ? "close compare" : "compare methods"}
+        </button>
+      </div>
     </div>
   </section>`;
 }
@@ -111,6 +162,8 @@ export function EditPanel({
   target,
   previewMask,
   onTogglePreview,
+  comparing,
+  onToggleCompare,
   onRemoveBackground,
   keyedCount,
   frameCount,
@@ -132,6 +185,8 @@ export function EditPanel({
       target=${target}
       previewMask=${previewMask}
       onTogglePreview=${onTogglePreview}
+      comparing=${comparing}
+      onToggleCompare=${onToggleCompare}
       onRemove=${onRemoveBackground}
     />
     <${FramesSection}

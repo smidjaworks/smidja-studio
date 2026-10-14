@@ -6,6 +6,19 @@ get:
   operationId: getKeyedFrame
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/FrameIndex
+  - name: method
+    in: query
+    required: false
+    description: >
+      How the background is told from the sprite. `smooth` fades and defringes the edge;
+      the rest never fade a pixel, for pixel art. `pixel` is the same match with hard edges,
+      `checker` takes both colours of a painted checkerboard, `outline` everything outside a
+      dark outline, and `halo` a hard key with the pale rim repainted in the sprite's colours.
+      Knobs a method does not read are set aside rather than refused.
+    schema:
+      type: string
+      enum: [smooth, pixel, checker, outline, halo]
+      default: smooth
   - name: color
     in: query
     required: false
@@ -58,6 +71,48 @@ get:
     schema:
       type: integer
       default: 1
+  - name: grid
+    in: query
+    required: false
+    description: >
+      Snap the picture to its pixel grid before keying, one flat colour per cell: `off`,
+      `auto` to detect the cell, or the cell size in pixels. Not read by `smooth`.
+    schema:
+      type: string
+      default: 'off'
+  - name: halo_width
+    in: query
+    required: false
+    description: "`halo`: rows of kept pixels along the cut to repaint."
+    schema:
+      type: integer
+      default: 2
+      minimum: 0
+  - name: halo_tolerance
+    in: query
+    required: false
+    description: "`halo`: how near the background colour a kept pixel may be and count as halo."
+    schema:
+      type: integer
+      default: 128
+      minimum: 0
+  - name: outline_dark
+    in: query
+    required: false
+    description: "`outline`: how dark, 0-255, a pixel must be to count as outline."
+    schema:
+      type: integer
+      default: 60
+      minimum: 0
+      maximum: 255
+  - name: outline_gap
+    in: query
+    required: false
+    description: "`outline`: close breaks in the outline up to twice this many pixels wide."
+    schema:
+      type: integer
+      default: 1
+      minimum: 0
   responses:
     '200':
       description: A PNG.

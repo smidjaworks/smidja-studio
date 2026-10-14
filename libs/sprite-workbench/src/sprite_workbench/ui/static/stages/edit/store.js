@@ -37,7 +37,10 @@ export const SETTINGS = {
   colour: "#ff3b30",
   tolerance: 30,
   contiguous: true,
-  bg: { mode: "auto", colour: "#ffffff", tolerance: 12, soft: 0, despill: false, defringe: 2, everywhere: false, border: 1 },
+  bg: {
+    method: "smooth", mode: "auto", colour: "#ffffff", tolerance: 12, soft: 0, despill: false, defringe: 2,
+    everywhere: false, border: 1, grid: "off", cell: 8, haloWidth: 2, haloTolerance: 128, outlineDark: 60, outlineGap: 1,
+  },
 };
 
 export function storeFor(folder) {
@@ -59,6 +62,13 @@ export function bgKnobs(bg) {
     defringe: bg.defringe,
     everywhere: bg.everywhere,
     border: bg.border,
+    method: bg.method,
+    // "size" is the page's word for a grid the user counted; the server takes the number.
+    grid: bg.grid === "size" ? bg.cell : bg.grid,
+    halo_width: bg.haloWidth,
+    halo_tolerance: bg.haloTolerance,
+    outline_dark: bg.outlineDark,
+    outline_gap: bg.outlineGap,
   };
 }
 
@@ -184,7 +194,8 @@ export function applyKey(frame, keyed, knobs) {
   frame.base = new Uint8ClampedArray(keyed.data);
   frame.mask = alphaOf(frame.base);
   frame.key = knobs;
-  pushOp(frame, { type: "key", label: "remove background", before, after: snapshot(frame, false) });
+  const label = knobs.method && knobs.method !== "smooth" ? `remove background (${knobs.method})` : "remove background";
+  pushOp(frame, { type: "key", label, before, after: snapshot(frame, false) });
 }
 
 // Back to the original pixels, as one undoable op.

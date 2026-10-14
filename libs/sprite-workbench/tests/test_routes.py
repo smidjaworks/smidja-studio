@@ -165,6 +165,17 @@ def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
     assert exc.value.code == 400
     assert "tolerance must be >= 0" in exc.value.error
 
+    # The page sends every knob whatever the method; a hard method drops the fades.
+    status, _, body = get(base, "/edit/frame/0?method=pixel&grid=auto&soft=4&despill=true")
+    assert status == 200
+    with Image.open(BytesIO(body)) as opened:
+        assert {v for v, n in enumerate(opened.getchannel("A").histogram()) if n} <= {0, 255}
+
+    with pytest.raises(Refused) as exc:
+        get(base, "/edit/frame/0?method=magic")
+    assert exc.value.code == 400
+    assert "method must be one of" in exc.value.error
+
     # The refusals come before anything is written, so no 409 gets in the way.
     cutouts = root / "cutouts" / workbench.folder.name
     status, payload = post(base, "/edit/save", {"frames": {"0": {"paint": "nope"}}})
