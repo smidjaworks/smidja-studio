@@ -31,8 +31,8 @@ asset-workbench  -> serves prompt-forge, comfy-batch and contact-sheet as one se
                     commands would
 ```
 
-design/ is the design system asset-workbench and sprite-workbench's pages
-share. spec/ holds the conventions CONTRIBUTING.md delegates to;
+docs/design/ is the design system asset-workbench and sprite-workbench's pages
+share. docs/spec/ holds the conventions CONTRIBUTING.md delegates to;
 docs/spec/ui-components.md says which shared component a page's control must be, so
 never hand-roll a dropdown, number field or switch.
 
