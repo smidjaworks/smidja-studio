@@ -43,6 +43,18 @@ From `sprite-packer/` (or `animation-builder/`), for a folder of cutouts:
 uv run pack-sprites <folder> --trim
 ```
 
+## "cut out" pixel-art renders
+
+For a folder of image-model "pixel art" (soft-edged blocks on a flat background),
+from `tools/background-remover/`:
+
+```powershell
+uv run remove-background <folder> -m pixel --grid auto -t 24
+```
+
+`-m halo` instead when the probe still shows a pale ring, `-m checker` for a painted
+checkerboard, `-m outline` for a busy backdrop; `stages.md` says which.
+
 ## Single stage
 
 For "just extract", "just pick", "just cut out", "just pack" or "just animate", run the one

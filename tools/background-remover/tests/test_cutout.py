@@ -2,10 +2,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from background_remover.cli import main
-from background_remover.cutout import cut_out, plan, remove_background
+from background_remover.cutout import cut_out, plan, remove_background, sample_key
 
 WHITE = (255, 255, 255)
 
@@ -181,7 +181,7 @@ def test_cli_notes_a_border_that_is_not_one_flat_colour(tmp_path, capsys):
     assert main([str(tmp_path / "a.png"), "-o", str(tmp_path / "o.png")]) == 0
     err = capsys.readouterr().err
     assert "note: the border of 1 of 1 image is not one flat colour (a.png:" in err
-    assert "remove-background <input> --color '#ffffff' --tolerance 40" in err
+    assert "remove-background <input> '#ffffff' --tolerance 40" in err
 
 
 def test_cli_says_nothing_of_the_border_when_the_colour_is_named_or_flat(tmp_path, capsys):
@@ -241,3 +241,193 @@ def test_a_negative_defringe_is_refused_on_the_command_line(tmp_path, capsys):
 
     assert main([str(tmp_path / "a.png"), "--defringe", "-1"]) == 2
     assert "--defringe must be >= 0" in capsys.readouterr().err
+
+
+def blocky_sprite(cell=8):
+    """Pixel art upscaled by ``cell`` and blurred, the way an image model paints it."""
+    # Shaded all over, as pixel art is: its many edges are what show the grid.
+    art = Image.new("RGBA", (24, 24), (255, 255, 255, 255))
+    shades = [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)]
+    for y in range(4, 20):
+        for x in range(5, 19):
+            art.putpixel((x, y), shades[(x * 7 + y * 3) % 3])
+    big = art.resize((24 * cell, 24 * cell), Image.Resampling.NEAREST)
+    return big.filter(ImageFilter.GaussianBlur(1.2))
+
+
+def test_smooth_fades_a_blurred_block_edge_but_pixel_does_not():
+    image = blocky_sprite()
+
+    smooth = remove_background(image, WHITE, tolerance=20)
+    hard = remove_background(image, WHITE, method="pixel", tolerance=20)
+
+    assert len(np.unique(alpha(smooth.image))) > 2
+    assert set(np.unique(alpha(hard.image)).tolist()) == {0, 255}
+    assert hard.softened == 0
+
+
+def test_a_grid_snaps_the_cut_to_whole_blocks():
+    cutout = remove_background(blocky_sprite(), WHITE, method="pixel", grid="auto", tolerance=20)
+
+    assert cutout.grid is not None and cutout.grid.cell == 8
+    kept = alpha(cutout.image) > 0
+    assert kept.sum() == (14 * 8) * (16 * 8)
+    assert kept[32:160, 40:152].all()
+
+
+def test_halo_repaints_the_rim_a_hard_key_leaves():
+    image = sprite_on()
+    image.paste((225, 225, 225, 255), (7, 7, 25, 25))
+    image.paste((10, 20, 30, 255), (8, 8, 24, 24))
+
+    plain = remove_background(image, WHITE, method="pixel")
+    halo = remove_background(image, WHITE, method="halo")
+
+    assert np.array(plain.image)[7, 16, :3].tolist() == [225, 225, 225]
+    assert np.array(halo.image)[7, 16, :3].tolist() == [10, 20, 30]
+    assert halo.repainted == 18 * 18 - 16 * 16
+
+
+def test_checker_clears_a_painted_checkerboard():
+    image = Image.new("RGBA", (32, 32), (255, 255, 255, 255))
+    for y in range(0, 32, 4):
+        for x in range(0, 32, 4):
+            if (x // 4 + y // 4) % 2:
+                image.paste((204, 204, 204, 255), (x, y, x + 4, y + 4))
+    image.paste((10, 20, 30, 255), (8, 8, 24, 24))
+
+    cutout = remove_background(image, sample_key(image, "checker"), method="checker")
+
+    assert cutout.removed == 32 * 32 - 16 * 16
+
+
+def test_outline_takes_no_colour_and_keeps_the_ringed_body():
+    image = Image.new("RGBA", (32, 32), (90, 160, 220, 255))
+    image.paste((15, 15, 15, 255), (8, 8, 24, 24))
+    image.paste((240, 200, 60, 255), (9, 9, 23, 23))
+
+    cutout = remove_background(image, sample_key(image, "outline"), method="outline")
+
+    assert cutout.color is None
+    assert cutout.removed == 32 * 32 - 16 * 16
+
+
+@pytest.mark.parametrize(
+    ("method", "knobs"),
+    [
+        ("pixel", {"soft": 10}),
+        ("pixel", {"despill": True}),
+        ("halo", {"defringe": 2}),
+        ("smooth", {"grid": "auto"}),
+        ("outline", {"edges": False}),
+    ],
+)
+def test_a_setting_the_method_would_ignore_is_refused(method, knobs):
+    color = None if method == "outline" else WHITE
+    with pytest.raises(ValueError):
+        remove_background(sprite_on(), color, method=method, **knobs)
+
+
+def test_an_unknown_method_is_refused():
+    with pytest.raises(ValueError, match="unknown method"):
+        remove_background(sprite_on(), WHITE, method="magic")
+
+
+def test_a_named_colour_is_refused_for_outline_and_checker():
+    for method in ("outline", "checker"):
+        with pytest.raises(ValueError):
+            sample_key(sprite_on(), method, color=WHITE)
+
+
+def test_cut_out_samples_the_key_each_method_wants(tmp_path):
+    blocky_sprite().save(tmp_path / "a.png")
+
+    (cutout,) = cut_out(tmp_path / "a.png", tmp_path / "o.png", method="halo", grid="auto")
+
+    assert cutout.method == "halo"
+    assert cutout.color == (255, 255, 255)
+    assert (tmp_path / "o.png").exists()
+
+
+def test_cli_keys_a_render_hard_on_its_grid(tmp_path, capsys):
+    blocky_sprite().save(tmp_path / "a.png")
+    out = tmp_path / "o.png"
+
+    assert main([str(tmp_path / "a.png"), "-o", str(out), "-m", "pixel", "--grid", "auto"]) == 0
+
+    assert "pixel, 8px grid" in capsys.readouterr().err
+    assert set(np.unique(alpha(Image.open(out))).tolist()) == {0, 255}
+
+
+def test_cli_dry_run_writes_nothing_for_a_hard_method(tmp_path):
+    blocky_sprite().save(tmp_path / "a.png")
+
+    assert main([str(tmp_path / "a.png"), "-o", str(tmp_path / "o"), "-m", "halo", "--dry-run"]) == 0
+
+    assert not (tmp_path / "o").exists()
+
+
+def test_cli_protects_an_existing_output_for_a_hard_method(tmp_path, capsys):
+    blocky_sprite().save(tmp_path / "a.png")
+    (tmp_path / "o.png").write_bytes(b"keep me")
+
+    assert main([str(tmp_path / "a.png"), "-o", str(tmp_path / "o.png"), "-m", "pixel"]) == 1
+
+    assert "--force" in capsys.readouterr().err
+    assert (tmp_path / "o.png").read_bytes() == b"keep me"
+
+
+def test_cli_suggests_a_hard_method_for_upscaled_pixel_art(tmp_path, capsys):
+    blocky_sprite().save(tmp_path / "a.png")
+
+    assert main([str(tmp_path / "a.png"), "-o", str(tmp_path / "o.png")]) == 0
+
+    assert "--method pixel --grid auto" in capsys.readouterr().err
+
+
+def test_cli_says_when_no_grid_was_found(tmp_path, capsys):
+    sprite_on().save(tmp_path / "a.png")
+    argv = [str(tmp_path / "a.png"), "-o", str(tmp_path / "o.png"), "-m", "pixel", "--grid", "auto"]
+
+    assert main(argv) == 0
+
+    assert "no pixel grid found" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("argv", "complaint"),
+    [
+        (["-m", "pixel", "--soft", "4"], "--soft is the smooth method's"),
+        (["-m", "halo", "--despill"], "--despill is the smooth method's"),
+        (["--grid", "auto"], "--grid needs a hard method"),
+        (["-m", "pixel", "--halo-width", "1"], "--halo-width needs --method halo"),
+        (["-m", "halo", "--outline-dark", "40"], "--outline-dark needs --method outline"),
+        (["-m", "outline", "--everywhere"], "drop --everywhere"),
+        (["-m", "outline", "--outline-dark", "300"], "between 0 and 255"),
+        (["-m", "halo", "--halo-width", "-1"], "--halo-width must be >= 0"),
+    ],
+)
+def test_cli_refuses_a_flag_the_method_would_ignore(tmp_path, capsys, argv, complaint):
+    sprite_on().save(tmp_path / "a.png")
+
+    assert main([str(tmp_path / "a.png"), *argv]) == 2
+
+    assert complaint in capsys.readouterr().err
+
+
+def test_cli_refuses_a_colour_for_outline(tmp_path, capsys):
+    sprite_on().save(tmp_path / "a.png")
+
+    assert main([str(tmp_path / "a.png"), "white", "-m", "outline"]) == 2
+
+    assert "leave the colour out" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("value", ["0", "big", "-3"])
+def test_cli_refuses_a_grid_that_is_not_auto_or_a_size(tmp_path, value):
+    sprite_on().save(tmp_path / "a.png")
+
+    with pytest.raises(SystemExit) as exit_:
+        main([str(tmp_path / "a.png"), "-m", "pixel", "--grid", value])
+
+    assert exit_.value.code == 2

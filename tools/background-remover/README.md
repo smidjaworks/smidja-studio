@@ -53,8 +53,16 @@ worst image and the colour to give instead:
 note: the border of 1 of 1 image is not one flat colour (a.png: 44% off
       its main colour), so a sampled key leaves some background behind. Name the
       colour and widen the match:
-        remove-background <input> --color '#ffffff' --tolerance 40
+        remove-background <input> '#ffffff' --tolerance 40
 ```
+
+Pixel art wants a different key altogether, one that never fades a pixel:
+
+```powershell
+uv run remove-background render.png --method pixel --grid auto
+```
+
+See [Pixel art](#pixel-art) for that and the other methods.
 
 ## Examples
 
@@ -125,6 +133,64 @@ and that colour back. A colour too close to the key to tell blend from subject
 Distance is measured per channel: `--tolerance 8` means no channel is more than
 8 away from the key colour, not a diagonal through colour space.
 
+## Pixel art
+
+Everything above is the `smooth` method, the default. It is built for
+anti-aliased pictures, where an edge pixel really is part subject and part
+background, so fading it is right. Pixel art has no such pixels. An image model
+asked for pixel art still paints soft, blurred block edges, and the smooth key
+fades every one of them, so the sprite comes out with a smeared rim.
+
+`-m/--method` picks another way to tell background from sprite. Each one keeps a
+pixel as it was or clears it, nothing in between:
+
+| method    | what goes                                                         | reads                                            |
+| --------- | ----------------------------------------------------------------- | ------------------------------------------------ |
+| `smooth`  | the key above: matching, reachable pixels, faded at the edge      | colour, `-t`, `-s`, `--despill`, `--defringe`    |
+| `pixel`   | the same match, with hard edges                                   | colour, `-t`                                     |
+| `checker` | both squares of a painted transparency checkerboard               | `-t` (the colours are sampled)                   |
+| `outline` | everything outside the sprite's dark outline, any background      | `--outline-dark`, `--outline-gap`                |
+| `halo`    | `pixel`, then the pale rim on the cut repainted in sprite colours | colour, `-t`, `--halo-width`, `--halo-tolerance` |
+
+A flag the method does not read is refused rather than ignored: `--soft` with
+`--method pixel` is a usage error, not a silent no-op.
+
+**`--grid`** goes with any of them but `smooth`. `--grid auto` finds the grid
+the art was drawn on, a block of N screen pixels per art pixel, and snaps the
+picture to it before the key: each block becomes the one colour most of its
+middle is, so the blur between blocks is gone before anything is keyed. The cut
+then follows the blocks, and the output is still the input's size. The
+detection is sprite-packer's `--pixel-snap auto`, copied, so a render keyed here
+and packed there is read as the same grid. When it finds none a note says so;
+`--grid 8` names the size instead.
+
+**`halo`** is for the ring a hard key leaves: blurred outline pixels too far from
+the background to key, too pale to be the sprite. For `--halo-width` rows of kept
+pixels along the cut (default 2), any pixel within `--halo-tolerance` of the key
+(default 128) is halo. Innermost first, each takes the colour of its neighbour
+inside it that is furthest from the key. That is usually the outline, so the
+ring becomes a clean outline. The pixels stay opaque, and no blended colour
+appears: the palette stays the sprite's own.
+
+**`checker`** samples the two commonest colours around the border and keys
+either, still only where the fill can reach from the edge. A border of one
+colour is refused, since that is not a checkerboard.
+
+**`outline`** ignores colour. Pixels darker than `--outline-dark` (luma, default
+60) are the wall, and everything the fill reaches from the edge without crossing
+it goes, so a gradient or a busy backdrop clears as readily as a flat one. Breaks
+in the outline up to twice `--outline-gap` wide (default 1) are bridged. It needs
+a closed dark outline, and it keeps background walled in by one, between legs or
+under an arm, as the colour key keeps the whites of the eyes.
+
+A `smooth` run that looks like upscaled pixel art says so:
+
+```
+note: this looks like upscaled pixel art (8px blocks), which the smooth key
+      fades at every block edge. Key it hard on its grid:
+        remove-background <input> --method pixel --grid auto
+```
+
 ## Folders
 
 Point it at a directory to do the lot. Each image is keyed on **its own**
@@ -140,21 +206,27 @@ uv run remove-background frames/run --recursive -o clean/
 
 ## Options
 
-| flag              | default              |                                                 |
-| ----------------- | -------------------- | ----------------------------------------------- |
-| `input`           | —                    | image, or folder of images                      |
-| `color`           | sampled              | colour to remove: `#rrggbb`, a name, or `r,g,b` |
-| `-o, --output`    | `cutouts/<name>.png` | output file or folder                           |
-| `-t, --tolerance` | `12`                 | how far a channel may stray and still be erased |
-| `-s, --soft`      | `0`                  | fade, rather than erase, over this much further |
-| `--despill`       | off                  | take the key colour out of faded edge pixels    |
-| `--defringe`      | `2`                  | rows of kept edge pixels to clear of key tint   |
-| `--everywhere`    | off                  | ignore reachability; take every matching pixel  |
-| `--border`        | `1`                  | how deep to sample the background from          |
-| `--recursive`     | off                  | include subfolders                              |
-| `--dry-run`       | off                  | report what would go, write nothing             |
-| `--force`         | off                  | overwrite an existing output                    |
-| `-q, --quiet`     | off                  | no per-image output                             |
+| flag               | default              |                                                   |
+| ------------------ | -------------------- | ------------------------------------------------- |
+| `input`            | —                    | image, or folder of images                        |
+| `color`            | sampled              | colour to remove: `#rrggbb`, a name, or `r,g,b`   |
+| `-o, --output`     | `cutouts/<name>.png` | output file or folder                             |
+| `-t, --tolerance`  | `12`                 | how far a channel may stray and still be erased   |
+| `-s, --soft`       | `0`                  | fade, rather than erase, over this much further   |
+| `--despill`        | off                  | take the key colour out of faded edge pixels      |
+| `--defringe`       | `2`                  | rows of kept edge pixels to clear of key tint     |
+| `--everywhere`     | off                  | ignore reachability; take every matching pixel    |
+| `--border`         | `1`                  | how deep to sample the background from            |
+| `-m, --method`     | `smooth`             | `smooth`, `pixel`, `checker`, `outline` or `halo` |
+| `--grid`           | off                  | snap to the pixel grid first: `auto` or a size    |
+| `--halo-width`     | `2`                  | `halo`: rows of kept pixels to repaint            |
+| `--halo-tolerance` | `128`                | `halo`: how near the key a kept pixel is halo     |
+| `--outline-dark`   | `60`                 | `outline`: how dark (luma) the outline is         |
+| `--outline-gap`    | `1`                  | `outline`: bridge breaks up to twice this wide    |
+| `--recursive`      | off                  | include subfolders                                |
+| `--dry-run`        | off                  | report what would go, write nothing               |
+| `--force`          | off                  | overwrite an existing output                      |
+| `-q, --quiet`      | off                  | no per-image output                               |
 
 ## Output
 
@@ -169,7 +241,14 @@ The summary says what went:
 written to cutouts/hero.png
 ```
 
-and speaks up when a key plainly missed, or took the subject with it.
+A method other than `smooth` names itself, the grid it snapped to, and for
+`halo` how many pixels it repainted:
+
+```
+256x256, #ffffff, pixel, 8px grid: 51% cleared (33600 pixels)
+```
+
+It speaks up when a key plainly missed, or took the subject with it.
 
 ## As a library
 
@@ -182,6 +261,20 @@ cutout = remove_background(image, sample_background(image), soft=40, despill=Tru
 cutout.image.save("hero-cut.png")
 print(cutout.removed, cutout.softened, cutout.cleared)
 ```
+
+The other methods take the same call. `sample_key` gives the key each one
+wants (one colour, a checkerboard's two, or none for outline):
+
+```python
+from background_remover import remove_background, sample_key
+
+key = sample_key(image, "halo")
+cutout = remove_background(image, key, method="halo", grid="auto", tolerance=24)
+print(cutout.grid, cutout.repainted)
+```
+
+`detect_grid`, `to_cells` and `from_cells` are the grid snap on its own, and
+`checker_mask`, `outline_mask` and `restroke` the pieces the methods are made of.
 
 `border_flatness(image)` returns the share of the border that is its main
 colour, and the colour; `is_busy(image)` says whether that share is too low for

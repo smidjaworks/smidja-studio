@@ -107,6 +107,45 @@ def border_flatness(
     return float(near.mean()), colour
 
 
+# The second colour of a checkerboard has to be at least this share of the
+# border, or the border is one colour with some noise and not a checkerboard.
+CHECKER_SHARE = 0.15
+
+
+def _main_colour(pixels: np.ndarray) -> np.ndarray:
+    """The mean of the commonest coarse colour bin among ``pixels`` (n, 3)."""
+    codes = ((pixels[:, 0] >> 3) << 10) | ((pixels[:, 1] >> 3) << 5) | (pixels[:, 2] >> 3)
+    values, counts = np.unique(codes, return_counts=True)
+    return pixels[codes == values[counts.argmax()]].mean(axis=0)
+
+
+def sample_checker(image: Image.Image, *, border: int = 2) -> tuple[RGB, RGB]:
+    """The two colours of a checkerboard painted around ``image``.
+
+    The first is the border's main colour; everything near it is set aside and
+    the main colour of what is left is the second. Noise that splits one colour
+    across two bins therefore cannot pass for the other square.
+    """
+    rgba = np.asarray(image.convert("RGBA"), dtype=np.uint8)
+    edge = border_pixels(rgba, border)
+    opaque = edge[edge[:, 3] > 0][:, :3].astype(np.int32)
+    if opaque.shape[0] == 0:
+        raise ValueError("the border of this image is already transparent; nothing to sample")
+
+    first = _main_colour(opaque)
+    rest = opaque[np.abs(opaque - first).sum(axis=1) > FLAT_TOLERANCE]
+    if rest.shape[0] < CHECKER_SHARE * opaque.shape[0]:
+        raise ValueError(
+            "the border is one colour, not a checkerboard; "
+            "use the pixel or smooth method instead"
+        )
+    return _rounded(first), _rounded(_main_colour(rest))
+
+
+def _rounded(colour: np.ndarray) -> RGB:
+    return int(round(colour[0])), int(round(colour[1])), int(round(colour[2]))
+
+
 def is_busy(image: Image.Image, *, border: int = 2) -> bool:
     """Whether the border is too mixed for a sampled key to clear it."""
     share, _ = border_flatness(image, border=border)

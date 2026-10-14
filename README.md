@@ -36,7 +36,7 @@ exactly what the command would.
 | ---------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | [`frame-extractor`](tools/frame-extractor/README.md)       | `extract-frames`    | extract the frames of an mp4 as PNGs                                                                                  |
 | [`frame-picker`](tools/frame-picker/README.md)             | `pick-frames`       | thin a folder of frames down to the ones worth keeping, by pipeline or by hand                                        |
-| [`background-remover`](tools/background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges                                                   |
+| [`background-remover`](tools/background-remover/README.md) | `remove-background` | key a flat background colour out of an image, judged from its edges; hard-edged methods for pixel art                 |
 | [`sprite-packer`](tools/sprite-packer/README.md)           | `pack-sprites`      | pack a folder of images into a sprite sheet plus an atlas                                                             |
 | [`animation-builder`](tools/animation-builder/README.md)   | `build-animation`   | play a folder of images back as a gif, apng or animated webp                                                          |
 

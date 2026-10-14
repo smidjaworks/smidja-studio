@@ -1,6 +1,6 @@
 [project]
 name = "background-remover"
-version = "0.1.0"
+version = "0.2.0"
 description = "Key a flat background colour out of an image, judged from its edges"
 readme = "README.md"
 authors = [
