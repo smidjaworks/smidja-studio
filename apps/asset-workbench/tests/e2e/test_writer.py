@@ -120,3 +120,23 @@ def test_a_refine_round_whose_writer_fails_stops_at_improve_and_try_again_finish
     expect(panel.get_by_label("round 1")).to_contain_text("forest-green", timeout=15000)
     expect(panel.get_by_role("alert")).to_have_count(0)
     assert page.problems == []
+
+
+def test_a_prompt_removed_and_left_without_applying_stays_removed_on_generate_and_on_return(workbench, page):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
+    post_json(workbench.base, "/prompts/save", {})
+    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    page.goto(f"{workbench.base}/?stage=prompts")
+    rows = page.locator(".prow")
+    expect(rows).to_have_count(8)
+
+    rows.first.get_by_title("remove").click()
+    rows.nth(1).get_by_title("keep / cull").click()
+    expect(rows).to_have_count(7)
+    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile("^generate$"))).click()
+
+    expect(page.get_by_text("6 prompts ready")).to_be_visible()
+    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile("^prompts$"))).click()
+    expect(page.locator(".prow")).to_have_count(6)
+    expect(page.locator(".prow").first.locator(".ptext")).to_have_text("a sprite variation 2")
+    assert page.problems == []

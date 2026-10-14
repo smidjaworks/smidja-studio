@@ -71,6 +71,8 @@ export const cancelJob = (id) => postJson("/progress/" + encodeURIComponent(id) 
 // pick is "folder" (dirs only) or "workflow" (dirs + .json presets).
 export const browse = (path, pick) => getJson("/browse" + query({ path, pick }));
 
+let openedProject = null;
+
 export const projects = {
   list: () => getJson("/projects.json"),
   // What each saved project holds, by id: counts, milestones and how many previews exist.
@@ -81,7 +83,10 @@ export const projects = {
     postJson(`/projects/${encodeURIComponent(id)}/prompts/save-to-library`, { prompts }),
   previewUrl: (id, index, w, v) =>
     `/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`,
-  open: (id) => postJson("/projects/open", { id }),
+  open: (id) => postJson("/projects/open", { id }).then((data) => { openedProject = id; return data; }),
+  // The project the page last opened, so something applied on leaving a step can tell the
+  // project is still the one it was made in (the server writes to whichever is open).
+  opened: () => openedProject,
   add: (path) => postJson("/projects/add", { path }),
   remove: (id) => postJson("/projects/remove", { id }),
   openPath: (path) =>
@@ -90,13 +95,17 @@ export const projects = {
     ),
 };
 
+// An edit still on its way (the prompts step applies what was changed as it is left); a read
+// waits for it, so the next step never shows the list from before.
+let promptsEdit = Promise.resolve();
+
 export const prompts = {
-  read: () => getJson("/prompts.json"),
+  read: () => promptsEdit.catch(() => {}).then(() => getJson("/prompts.json")),
   generate: (body, progressId) => postJson("/prompts/generate", body, watching(progressId)),
   // Clip prompts for a picture-to-video pipeline: one per render, each keeping its render as `source`.
   fromSources: (body, progressId) => postJson("/prompts/from-sources", body, watching(progressId)),
   // `image` is the picture the batch was made from; left undefined it is not sent, so the server keeps it.
-  edit: (rows, image) => postJson("/prompts/edit", { prompts: rows, image }),
+  edit: (rows, image) => (promptsEdit = postJson("/prompts/edit", { prompts: rows, image })),
   save: () => postJson("/prompts/save", {}),
   // The batch as a prompts.json file, for forge-prompts and comfy-batch to read.
   exportFile: () => getBlob("/prompts/export"),

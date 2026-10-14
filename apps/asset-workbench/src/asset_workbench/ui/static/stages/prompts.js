@@ -94,10 +94,25 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   const [kindNoteShut, setKindNoteShut] = useState(false);
   const fromPictures = shape.fromPictures && !wordsOpen;
 
+  // What the server holds, as the page last saw it; leaving with a different list applies it, so a
+  // removed, culled or edited prompt does not come back on the next step (or the next visit).
+  const synced = useRef(null);
+  const latest = useRef({ rows: [], reference: null, busy: false });
+  const project = useRef(api.projects.opened());
+  useEffect(() => () => {
+    const { rows: now, reference: picture, busy: writingNow } = latest.current;
+    const kept = now.filter((r) => !r.culled).map(plain);
+    // Left for another project: the server already writes to that one, so this list stays unapplied.
+    if (api.projects.opened() !== project.current) return;
+    if (writingNow || synced.current === null || JSON.stringify(kept) === synced.current) return;
+    api.prompts.edit(kept, picture).catch(() => {});
+  }, []);
+
   useEffect(() => {
     api.prompts
       .read()
       .then((data) => {
+        synced.current = JSON.stringify(data.prompts.map(plain));
         setRows(data.prompts);
         if (data.defaults?.target_model) setTarget(data.defaults.target_model);
         if (data.request?.anchor) setAnchor(data.request.anchor);
@@ -356,11 +371,13 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   // Only the kept prompts are committed; a culled one stays in the list until
   // then, so a review is reversible right up to apply/save.
   const kept = () => rows.filter((r) => !r.culled);
+  latest.current = { rows, reference, busy: writing };
   const apply = () =>
     api.prompts
       .edit(kept().map(plain), reference)
       // The server keeps the order, so each row gets back the tags and the identity it had.
       .then((data) => {
+        synced.current = JSON.stringify(data.prompts.map(plain));
         const sent = kept();
         setRows(data.prompts.map((row, i) => ({ ...row, tags: tagsOf(sent[i] || {}), rid: (sent[i] || {}).rid })));
         onChanged && onChanged();
