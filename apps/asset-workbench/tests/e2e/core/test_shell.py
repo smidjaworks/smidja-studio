@@ -103,6 +103,7 @@ def test_the_library_opens_with_no_project_open(bare_workbench, page):
     assert problems_beyond_no_project(page) == []
 
 
+@pytest.mark.allow_problems
 def test_the_landing_page_shows_no_project_tabs_but_the_other_places_still_do(bare_workbench, page):
     page.goto(f"{bare_workbench.base}/")
     expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
