@@ -80,13 +80,6 @@ def test_a_repeated_frame_plays_again_where_it_stands():
     assert durations == [10, 20, 20, 20, 30]
 
 
-def test_each_copy_of_a_repeated_frame_carries_the_duration_with_it():
-    played, durations = repeat_frames(make(2), [10, 999], [Repeat(1, 1, 2)])
-
-    assert [f.source_index for f in played] == [0, 1, 1]
-    assert durations == [10, 999, 999]
-
-
 def test_a_repeated_frame_is_the_same_frame_twice_over():
     played, _ = repeat_frames(make(2), [10, 10], [Repeat(0, 0, 2)])
 

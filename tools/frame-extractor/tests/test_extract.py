@@ -1,9 +1,8 @@
 import json
-import subprocess
-import sys
 
 import av
 import pytest
+from conftest import run_cli
 from PIL import Image
 
 from frame_extractor.extract import iter_frames, write_frames
@@ -91,17 +90,14 @@ def test_dry_run_writes_nothing(video, tmp_path):
     out = tmp_path / "nothing"
     manifest = write_frames(video, out, dry_run=True)
 
+    assert manifest["frames_decoded"] == TOTAL
     assert manifest["frames_extracted"] == TOTAL
     assert not out.exists()
 
 
 def test_cli_runs_end_to_end(video, tmp_path):
     out = tmp_path / "cli"
-    result = subprocess.run(
-        [sys.executable, "-m", "frame_extractor", str(video), "-o", str(out)],
-        capture_output=True,
-        text=True,
-    )
+    result = run_cli(video, "-o", out)
 
     assert result.returncode == 0, result.stderr
     assert len(list(out.glob("*.png"))) == TOTAL
@@ -112,18 +108,7 @@ def test_cli_refuses_a_nonempty_output_dir(video, tmp_path):
     out.mkdir()
     (out / "keep.txt").write_text("mine")
 
-    result = subprocess.run(
-        [sys.executable, "-m", "frame_extractor", str(video), "-o", str(out)],
-        capture_output=True,
-        text=True,
-    )
+    result = run_cli(video, "-o", out)
 
     assert result.returncode == 2
     assert "--force" in result.stderr
-
-
-def test_manifest_records_the_decode_count(video, tmp_path):
-    manifest = write_frames(video, tmp_path / "counted", dry_run=True)
-
-    assert manifest["frames_decoded"] == TOTAL
-    assert manifest["frames_extracted"] == TOTAL
