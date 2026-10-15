@@ -95,6 +95,8 @@ def list_sets(project: Path) -> list[dict]:
                 "count": len(data.get("frames", [])),
                 "created": data.get("created"),
                 "updated": data.get("updated"),
+                # What it was made from, when it was made from another set.
+                "from": (data.get("source") or {}).get("set"),
             }
         )
     return sorted(found, key=lambda s: s.get("updated") or s.get("created") or "", reverse=True)
@@ -215,6 +217,63 @@ def mirror_set(
     )
 
 
+# What each way of making a set from another calls the link, in the frames and the history.
+DERIVED = {"remove-background": "background removed from", "resize": "resized from"}
+
+
+def derive_set(
+    project: Path,
+    source: str,
+    name: str,
+    images: list[tuple[str, Image.Image]],
+    *,
+    op: str,
+    detail: dict | None = None,
+) -> dict:
+    """A new set of ``images`` made from the set ``source``, which is left as it was.
+
+    ``images`` pairs each picture with the name of the frame it was made from
+    (the file edit read, which has its set frame's name), so a frame keeps
+    what its source recorded (render, seed, prompt) and says which it came
+    from; the manifest says which set and how.
+    """
+    if op not in DERIVED:
+        raise ValueError(f"op must be one of {', '.join(DERIVED)}")
+    source = clean_name(source)
+    name = clean_name(name)
+    if name == source:
+        raise ValueError("a set made from another needs a name of its own")
+    try:
+        held = {frame["file"]: frame for frame in read_set(project, source)["frames"]}
+    except KeyError:
+        held = {}  # a folder of frames opened as a set records nothing per frame
+    entries = [
+        {
+            "image": image,
+            "key": f"{source}/{file}",
+            "meta": {
+                **{k: v for k, v in held.get(file, {}).items() if k not in ("file", "size")},
+                "derived_from": f"{source}/{file}",
+            },
+        }
+        for file, image in images
+    ]
+    return _write_set(
+        project, name, entries, "derived_from", mode="new", order="given",
+        source={"kind": op, "set": source, **(detail or {})},
+    )
+
+
+def free_name(project: Path, wanted: str) -> str:
+    """``wanted``, or ``wanted-2``, ``wanted-3`` ... whichever no set has yet."""
+    taken = {s["name"] for s in list_sets(project)}
+    name, n = wanted, 1
+    while name in taken or set_path(project, name).exists():
+        n += 1
+        name = f"{wanted}-{n}"
+    return name
+
+
 def _write_set(
     project: Path,
     name: str,
@@ -227,8 +286,9 @@ def _write_set(
 ) -> dict:
     """The shared half of building: refusals, copy, manifest, swap into place.
 
-    Each entry is ``{"source": Path, "key": ..., "meta": {...}}``; `key_field`
-    is the frame field `add` uses to tell what the set already holds.
+    Each entry is ``{"source": Path, "key": ..., "meta": {...}}``, or carries an
+    ``image`` to save as PNG in place of a file to copy; `key_field` is the frame
+    field `add` uses to tell what the set already holds.
     """
     if mode not in MODES:
         raise ValueError(f"mode must be one of {', '.join(MODES)}")
@@ -262,6 +322,11 @@ def _write_set(
                 shutil.copy2(destination / frame["file"], staging / frame["file"])
         start = len(frames)
         for offset, entry in enumerate(entries):
+            if "image" in entry:
+                filename = f"frame_{start + offset:03d}.png"
+                entry["image"].save(staging / filename)
+                frames.append({"file": filename, **entry["meta"], "size": list(entry["image"].size)})
+                continue
             origin = entry["source"]
             filename = f"frame_{start + offset:03d}{origin.suffix.lower() or '.png'}"
             if entry.get("flip"):

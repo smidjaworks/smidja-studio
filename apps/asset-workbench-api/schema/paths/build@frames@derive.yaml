@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Frame sets
+  summary: Remove the background from, or resize, the open set as a new set
+  description: >
+    Edit's "remove background" and "resize": the open set's frames, with the edit
+    page's hand work, keyed or resized into a new set named after it (`<set>-nobg`,
+    `<set>-64`, `-2` and on when taken), recorded as made from it and opened.
+  operationId: deriveFrameSet
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/build.yaml#/DeriveBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/DerivedSet
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/ProjectConflict

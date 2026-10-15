@@ -1,19 +1,24 @@
-"""Background removal on edit: the method picker shows each method's knobs, and pixel keys hard."""
+"""Background removal on edit: the method picker shows each method's knobs, pixel keys hard,
+and the frames keyed are a new set made from the open one, which stays as it was."""
 
 from __future__ import annotations
 
-from io import BytesIO
+from pathlib import Path
 
 from PIL import Image
 import pytest
 from playwright.sync_api import expect
 
-from conftest import get_bytes, open_section
 from e2e.conftest import import_set, open_stage, painted_art
 
 
-def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_with_hard_edges(workbench, page, tmp_path):
-    import_set(workbench, tmp_path, painted_art, count=2)
+def files_of(folder: Path) -> dict[str, bytes]:
+    return {p.name: p.read_bytes() for p in folder.iterdir()}
+
+
+def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new_set(workbench, page, tmp_path):
+    source = import_set(workbench, tmp_path, painted_art, count=2) / "deer"
+    before = files_of(source)
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
     method = panel.get_by_label("method")
@@ -27,19 +32,22 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_with_hard_
     expect(panel.get_by_text("pixel art: the same key with hard edges")).to_be_visible()
     panel.locator(".pill", has_text="auto").last.click()
 
-    with page.expect_response("**/build/edit/frame/**") as answer:
+    expect(panel.get_by_role("button", name="remove background")).to_contain_text("new set from this frame")
+    with page.expect_response("**/build/frames/derive") as answer:
         panel.get_by_role("button", name="remove background").click()
     assert answer.value.status == 200
-    assert "method=pixel" in answer.value.url and "grid=auto" in answer.value.url
-    # The page reads the answer as a blob, which leaves Playwright no body to
-    # show, so the same request is made again here.
-    keyed_png, _ = get_bytes(workbench.base, answer.value.url.split(workbench.base, 1)[1])
-    with Image.open(BytesIO(keyed_png)) as keyed:
+    sent = answer.value.request.post_data_json
+    assert sent["op"] == "remove-background" and sent["indices"] == [0]
+    assert sent["knobs"]["method"] == "pixel" and sent["knobs"]["grid"] == "auto"
+    built = answer.value.json()
+    assert built["name"] == "deer-nobg"
+    with Image.open(Path(built["path"]) / built["frames"][0]["file"]) as keyed:
         used = {v for v, n in enumerate(keyed.getchannel("A").histogram()) if n}
     assert used == {0, 255}
-    open_section(panel, "history")
-    expect(panel.locator(".history-item", has_text="remove background (pixel)")).to_be_visible()
-    open_section(panel, "background")
+    # The new set is open on edit, and the one it was made from is untouched.
+    expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
+    expect(page.locator(".banner, .snackbar").first).to_contain_text("made deer-nobg from deer")
+    assert files_of(source) == before
 
     # outline keys no colour and reads no tolerance: its own two knobs instead.
     method.select_option("outline")
@@ -80,15 +88,14 @@ def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(
     styles = {compare.locator(f'[data-variant="{v}"] img').get_attribute("style") for v in ("smooth", "pixel", "halo")}
     assert len(styles) == 1
 
-    with page.expect_response("**/build/edit/frame/**") as answer:
+    with page.expect_response("**/build/frames/derive") as answer:
         compare.locator('[data-variant="pixel-grid"]').get_by_role("button", name="use this").click()
-    assert "method=pixel" in answer.value.url and "grid=auto" in answer.value.url
+    sent = answer.value.request.post_data_json
+    assert sent["knobs"]["method"] == "pixel" and sent["knobs"]["grid"] == "auto"
     expect(compare).to_have_count(0)
     expect(page.locator(".edit-viewport")).to_be_visible()
     expect(panel.get_by_label("method")).to_have_value("pixel")
-    open_section(panel, "history")
-    expect(panel.locator(".history-item", has_text="remove background (pixel)")).to_be_visible()
-    open_section(panel, "background")
+    expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
 
     # Escape closes it as well.
     panel.get_by_role("button", name="compare methods").click()

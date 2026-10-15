@@ -96,6 +96,9 @@ function SetBar({ state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer
       options=${state.sets.map((s) => ({ value: s.name, label: `${s.name} · ${s.count} frames` }))}
       onChange=${(e) => onOpen(e.currentTarget.value)} />
     ${active && active.external && html`<span class="setbar-note">a folder of frames, not built from renders</span>`}
+    ${active && active.from && state.sets.some((s) => s.name === active.from) &&
+      html`<button type="button" class="btn text small setbar-from" title=${`open ${active.from}, the set this one was made from; it was not changed`}
+                   onClick=${() => onOpen(active.from)}>↩ from ${active.from}</button>`}
     <${NewerRenders} ids=${newer} set=${state.active} onAdd=${onAddNewer} onChoose=${onNewSet} />
     <span class="grow"></span>
     <${Switch} label="replace without asking"
@@ -195,6 +198,18 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
       })
       .catch((e) => showBanner(e, true));
 
+  // Edit's "remove background" and "resize": a new set made from the open one, opened in
+  // its place; the open one stays as it was, the way back.
+  const derive = (body) =>
+    api.build.derive(body).then((built) => {
+      fresh.current = true;
+      const sized = built.resize ? ` at ${built.resize.to[0]}×${built.resize.to[1]}` : "";
+      showBanner(`made ${built.name}${sized} from ${built.source.set}; ${built.source.set} is unchanged`);
+      setTick((t) => t + 1);
+      if (onSaved) onSaved();
+      return built;
+    });
+
   const open = (setName) =>
     api.build
       .open(setName)
@@ -244,6 +259,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
             onContinue=${onContinue} /><//>`
         : Page
         ? html`<${Page} key=${name + ":" + input + ":" + added} stage=${stages[name]}
+            onDerive=${name === "edit" ? derive : undefined}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} />`
         : html`<div class="empty">loading…</div>`}

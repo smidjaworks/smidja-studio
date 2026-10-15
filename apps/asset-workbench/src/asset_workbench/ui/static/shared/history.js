@@ -131,6 +131,8 @@ const FORWARD = {
   "packed from": "packed into",
   "animated from": "animated into",
   "mirrored from": "mirrored into",
+  "background removed from": "background removed into",
+  "resized from": "resized into",
   "more like": "rendered again as",
 };
 

@@ -224,3 +224,34 @@ def test_a_vertical_mirror_and_the_refusals(tmp_path):
     with pytest.raises(KeyError):
         frameset.mirror_set(tmp_path, "nope", "nope-left")
     assert not (tmp_path / "frames" / "x").exists()
+
+
+def test_a_derived_set_holds_the_new_pictures_and_says_what_each_was_made_from(tmp_path):
+    frameset.build_set(tmp_path, _left_marked(tmp_path, "r"), "deer")
+    before = {p.name: p.read_bytes() for p in (tmp_path / "frames" / "deer").iterdir()}
+    small = [(f"frame_00{i}.png", Image.new("RGBA", (4, 4), (0, 0, 255, 255))) for i in range(3)]
+
+    built = frameset.derive_set(tmp_path, "deer", "deer-4", small, op="resize", detail={"size": "4x4"})
+
+    assert built["source"] == {"kind": "resize", "set": "deer", "size": "4x4"}
+    assert [f["derived_from"] for f in built["frames"]] == [f"deer/frame_00{i}.png" for i in range(3)]
+    assert built["frames"][0]["render_id"] == "r0" and built["frames"][0]["size"] == [4, 4]
+    with Image.open(tmp_path / "frames" / "deer-4" / "frame_000.png") as frame:
+        assert frame.size == (4, 4)
+    assert {p.name: p.read_bytes() for p in (tmp_path / "frames" / "deer").iterdir()} == before
+    listed = {s["name"]: s for s in frameset.list_sets(tmp_path)}
+    assert listed["deer-4"]["from"] == "deer" and listed["deer"]["from"] is None
+
+
+def test_a_derived_set_refuses_its_own_name_a_taken_one_and_an_unknown_op(tmp_path):
+    frameset.build_set(tmp_path, _left_marked(tmp_path, "r"), "deer")
+    one = [("frame_000.png", Image.new("RGBA", (4, 4)))]
+    with pytest.raises(ValueError, match="a name of its own"):
+        frameset.derive_set(tmp_path, "deer", "deer", one, op="resize")
+    with pytest.raises(ValueError, match="op must be one of"):
+        frameset.derive_set(tmp_path, "deer", "deer-x", one, op="blur")
+    frameset.derive_set(tmp_path, "deer", "deer-nobg", one, op="remove-background")
+    with pytest.raises(FileExistsError):
+        frameset.derive_set(tmp_path, "deer", "deer-nobg", one, op="remove-background")
+    assert frameset.free_name(tmp_path, "deer-nobg") == "deer-nobg-2"
+    assert frameset.free_name(tmp_path, "deer-64") == "deer-64"

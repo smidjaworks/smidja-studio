@@ -60,6 +60,7 @@ def project_sets(folder: str | Path, frames: str | Path | None = None) -> list[d
                 ),
                 "created": None,
                 "updated": None,
+                "from": None,
                 "external": True,
             }
         )
@@ -293,6 +294,48 @@ class Studio:
         built = frameset.mirror_set(self.folder, source, name, flip=flip, mode=mode)
         self._link_set(built, [{**self.set_node(source), "role": "mirrored from"}], op="mirror", detail=flip)
         return self._opened(built, mode, "mirror")
+
+    def derive(
+        self,
+        op: str,
+        *,
+        frames: dict | None = None,
+        key: dict | None = None,
+        indices: list[int] | None = None,
+        size: dict | None = None,
+    ) -> dict:
+        """The open set's frames, keyed or resized, as a new set made from it, opened.
+
+        The open set is not touched: it is the way back. ``frames`` is the edit
+        page's hand work, baked in; ``key`` with ``indices`` is "remove
+        background" on those frames (every one when None), ``size`` is a resize
+        of the whole set. The answer is the new set, with the resize's info.
+        """
+        source = self.active_set
+        if source is None:
+            raise ValueError("open a frame set first")
+        stage = self.bench(source).edit
+        if op == "remove-background":
+            if key is None:
+                raise ValueError("removing the background needs the key's knobs")
+            images, info = stage.composed_set(frames, key=key, indices=indices)
+            suffix, detail = "nobg", {"method": key.get("method") or "smooth"}
+        elif op == "resize":
+            if size is None:
+                raise ValueError("a resize needs a size")
+            images, info = stage.composed_set(frames, size=size)
+            width, height = info["to"]
+            suffix = "art" if info["size"] == "art" else str(width) if width == height else f"{width}x{height}"
+            detail = {"size": f"{width}x{height}"}
+        else:
+            raise ValueError(f"op must be one of {', '.join(frameset.DERIVED)}")
+        # Room for the suffix inside a set name's 64 characters.
+        name = frameset.free_name(self.folder, f"{source[:52].rstrip(' .')}-{suffix}")
+        named = list(zip((path.name for path in stage.paths), images))
+        built = frameset.derive_set(self.folder, source, name, named, op=op, detail=detail)
+        self._link_set(built, [{**self.set_node(source), "role": frameset.DERIVED[op]}],
+                       op=op, detail=next(iter(detail.values())))
+        return {**self._opened(built, "new", op), "resize": info}
 
     def set_node(self, name: str) -> dict:
         """A frame set of this project as the history names and shows it: by its first frame."""

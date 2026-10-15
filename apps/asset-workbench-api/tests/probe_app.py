@@ -184,6 +184,10 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/build/animate/thumb/{index}", "/build/animate/thumb/0")
     s.call("POST", "/build/animate/save", body={"format": "gif", "fps": 8})
     s.call("POST", "/build/frames/mirror", body={"name": "walk-left"})
+    s.call("POST", "/build/frames/derive",
+           body={"op": "remove-background", "knobs": {"color": "#ffffff"}, "indices": [0]})
+    s.call("POST", "/build/frames/derive", body={"op": "resize", "size": {"width": 16, "resample": "nearest"}})
+    s.call("POST", "/build/frames/derive", body={"op": "resize"})  # 400
     s.call("POST", "/build/frames/open", body={"name": "walk"})
     s.call("POST", "/build/frames/open", body={"name": "nope"})  # 404
     library = s.call("GET", "/library.json")

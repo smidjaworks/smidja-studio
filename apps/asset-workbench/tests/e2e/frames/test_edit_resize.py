@@ -1,4 +1,4 @@
-"""Resize on edit: a size in the panel, the frame shown at it, and a save that writes it."""
+"""Resize on edit: a size in the panel, the frame shown at it, and a resize that makes a new set."""
 
 from __future__ import annotations
 
@@ -11,8 +11,9 @@ from conftest import SIZE, open_section
 from e2e.conftest import import_set, open_stage, painted_art
 
 
-def test_a_size_shows_the_saved_frame_and_the_save_writes_every_frame_at_it(workbench, page, tmp_path):
-    import_set(workbench, tmp_path, painted_art)
+def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workbench, page, tmp_path):
+    source = import_set(workbench, tmp_path, painted_art) / "deer"
+    before = {p.name: p.read_bytes() for p in source.iterdir()}
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
     panel.get_by_label("method").select_option("pixel")
@@ -20,13 +21,15 @@ def test_a_size_shows_the_saved_frame_and_the_save_writes_every_frame_at_it(work
     open_section(panel, "frames")
     panel.get_by_role("button", name="select all").click()
     open_section(panel, "background")
-    expect(panel.get_by_role("button", name="remove background")).to_contain_text("3 frames")
-    with page.expect_response(lambda r: "/build/edit/frame/2" in r.url):
+    expect(panel.get_by_role("button", name="remove background")).to_contain_text("new set from 3 frames")
+    with page.expect_response("**/build/frames/derive") as keyed:
         panel.get_by_role("button", name="remove background").click()
+    assert keyed.value.json()["name"] == "deer-nobg"
+    expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
 
     open_section(panel, "size")
     size = panel.locator(".size-section")
-    expect(size.get_by_text("frames are saved at their own size.")).to_be_visible()
+    expect(size.get_by_text("pick a size to resize to.")).to_be_visible()
     with page.expect_response("**/build/edit/resize") as answer:
         size.locator(".pill", has_text="32").click()
     assert answer.value.status == 200
@@ -55,16 +58,22 @@ def test_a_size_shows_the_saved_frame_and_the_save_writes_every_frame_at_it(work
         size.locator(".pill", has_text="art").click()
     expect(size.locator(".size-readout")).to_have_text("192×192 · 8 px grid → 14×16")
     expect(size.get_by_label("resample")).to_have_count(0)
-    with page.expect_response("**/build/edit/save") as saved:
-        panel.get_by_role("button", name="save & continue to pack").click()
-    body = saved.value.json()
+    with page.expect_response("**/build/frames/derive") as made:
+        size.get_by_role("button", name="resize · new set").click()
+    body = made.value.json()
+    assert body["name"] == "deer-nobg-art" and body["source"]["set"] == "deer-nobg"
     assert body["resize"]["size"] == "art" and body["resize"]["to"] == [14, 16]
     sizes = set()
-    for path in Path(body["output"]).glob("*.png"):
-        with Image.open(path) as cutout:
-            sizes.add(cutout.size)
+    for path in Path(body["path"]).glob("*.png"):
+        with Image.open(path) as frame:
+            sizes.add(frame.size)
     assert sizes == {(14, 16)}
-    expect(page.locator(".banner, .snackbar").first).to_contain_text("at 14×16 (snap)")
+    expect(page.locator(".banner, .snackbar").first).to_contain_text("made deer-nobg-art at 14×16")
+    expect(page.locator(".setbar-from")).to_have_text("↩ from deer-nobg")
+    # The set it all began with was never written to; the way back is one click.
+    assert {p.name: p.read_bytes() for p in source.iterdir()} == before
+    page.locator(".setbar-from").click()
+    expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
 
 
 def test_a_custom_size_waits_for_both_sides_and_a_size_is_remembered(workbench, page, tmp_path):

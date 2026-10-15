@@ -15,12 +15,16 @@ FrameSetSummary:
     updated:
       type: [string, 'null']
       format: date-time
+    from:
+      type: [string, 'null']
+      description: The set it was made from (mirrored, background removed, resized); the way back.
   required:
     - name
     - path
     - count
     - created
     - updated
+    - from
 
 FrameSetList:
   type: object
@@ -49,8 +53,8 @@ FrameSetFrame:
   type: object
   description: >
     One frame of a set and where it came from: a render (`render_id`, `seed`,
-    `prompt`), an imported file (`source_file`), or another set's frame flipped
-    (`mirrored_from`).
+    `prompt`), an imported file (`source_file`), another set's frame flipped
+    (`mirrored_from`), or keyed or resized (`derived_from`).
   properties:
     file:
       type: string
@@ -80,6 +84,9 @@ FrameSetFrame:
       type: string
     mirrored_from:
       type: string
+    derived_from:
+      type: string
+      description: The `<set>/<file>` this frame is, with its background removed or resized.
   required:
     - file
     - size
@@ -107,12 +114,14 @@ FrameSet:
         $ref: '#/FrameSetFrame'
     source:
       type: object
-      description: What an imported or mirrored set was made from.
+      description: >
+        What an imported, mirrored or derived set was made from; a derived one also
+        says the key's `method` or the `size` (`WxH`).
       additionalProperties: true
       properties:
         kind:
           type: string
-          enum: [folder, video, mirror]
+          enum: [folder, video, mirror, remove-background, resize]
         path:
           type: string
         set:
@@ -216,6 +225,47 @@ MirrorBody:
       description: The set to mirror; the open one when left out.
   required:
     - name
+
+DeriveBody:
+  type: object
+  description: >
+    The open set made into a new one, which is opened; the open set is not changed.
+  properties:
+    op:
+      type: string
+      enum: [remove-background, resize]
+    frames:
+      type: [object, 'null']
+      description: The edit page's hand work per frame, baked in, as `/build/edit/save` takes it.
+      additionalProperties:
+        type: object
+    knobs:
+      type: [object, 'null']
+      description: remove-background's key knobs, as `/build/edit/frame/{index}` takes them.
+      additionalProperties: true
+    indices:
+      type: [array, 'null']
+      description: The frames remove-background keys; every frame when left out.
+      items:
+        type: integer
+    size:
+      type: [object, 'null']
+      description: resize's size, as `/build/edit/save` takes it.
+      additionalProperties: true
+  required:
+    - op
+
+DerivedSet:
+  allOf:
+    - $ref: '#/FrameSet'
+    - type: object
+      properties:
+        resize:
+          description: What the resize did; null for remove-background.
+          type: [object, 'null']
+          additionalProperties: true
+      required:
+        - resize
 
 NewerRenders:
   type: object

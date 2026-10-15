@@ -50,6 +50,18 @@ uv run asset-workbench
   the page's mask and composites the page's paint, writing the same file
   the command would. A save that carries a size then resizes the whole set
   as one, and a preview answers one frame as that save would write it.
+  `composed_set` hands back every frame with the page's hand work, keyed
+  and resized, and writes nothing, for a host that makes a new set of them.
+  The edit page takes the host's `onDerive(body)` the same way: given one,
+  **remove background** and **resize** leave the frames alone and hand it
+  the hand work with the key or the size; without it the key lands on the
+  page, undoably, and the size is applied at save.
+  `composed_set` hands back every frame with the page's hand work, keyed
+  and resized, and writes nothing, for a host that makes a new set of them.
+  The edit page takes the host's `onDerive(body)` the same way: given one,
+  **remove background** and **resize** leave the frames alone and hand it
+  the hand work with the key or the size; without it the key lands on the
+  page, undoably, and the size is applied at save.
 - `resize.py` is edit's resize: sprite-packer's pixel snap on the set's
   one detected grid, a crop to the box holding every frame's sprite, and the
   fit (pad, crop or stretch) at the centre or the feet, with a `note` when

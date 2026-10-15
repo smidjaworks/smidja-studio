@@ -750,6 +750,10 @@ canvas.pixels {
 .row-value { min-width: 34px; text-align: right; color: var(--text-primary); font-family: var(--font-mono); font-weight: 400; }
 .action-row { display: flex; gap: 6px; align-items: stretch; }
 .action-row .btn.stacked { flex: 1; min-width: 0; }
+.resize-row { align-items: center; }
+/* The readout takes what the button leaves, cut short; its title has the rest. */
+.resize-row .size-readout { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.resize-row .btn { flex: none; margin-left: auto; }
 .btn.square { width: 34px; flex: none; padding: 0; justify-content: center; }
 .panel-body { padding: 2px 16px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 11px; color: var(--text-secondary);
   animation: panel-open .18s ease-out; }

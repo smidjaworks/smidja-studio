@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from conftest import get_json, post_json, render
 
 
@@ -234,3 +237,31 @@ def test_mirroring_the_open_set_makes_a_flipped_copy_and_opens_it(workbench):
     assert post_json(workbench.base, "/build/frames/mirror", {"name": "deer-walk-left", "source": "deer-walk"})[0] == 409
     assert post_json(workbench.base, "/build/frames/mirror", {"name": "x", "flip": "sideways"})[0] == 400
     assert post_json(workbench.base, "/build/frames/mirror", {"name": "x", "source": "nope"})[0] == 404
+
+
+def test_removing_the_background_or_resizing_makes_a_new_set_from_the_open_one(workbench):
+    ids = [image["id"] for image in render(workbench)[:3]]
+    source = Path(post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[1]["path"])
+    before = {p.name: p.read_bytes() for p in source.iterdir()}
+
+    status, keyed = post_json(workbench.base, "/build/frames/derive",
+                              {"op": "remove-background", "knobs": {"method": "smooth", "color": "#ffffff"}, "indices": [0]})
+    assert status == 200, keyed
+    assert keyed["name"] == "deer-walk-nobg"
+    assert keyed["source"] == {"kind": "remove-background", "set": "deer-walk", "method": "smooth"}
+    assert get_json(workbench.base, "/state.json")["build"]["active"] == "deer-walk-nobg"
+
+    status, sized = post_json(workbench.base, "/build/frames/derive",
+                              {"op": "resize", "size": {"width": 16, "height": 16, "resample": "nearest"}})
+    assert status == 200, sized
+    # Made from the set open then: the one the background was removed from.
+    assert sized["name"] == "deer-walk-nobg-16" and sized["source"]["set"] == "deer-walk-nobg"
+    assert {tuple(f["size"]) for f in sized["frames"]} == {(16, 16)}
+    assert sized["resize"]["to"] == [16, 16]
+    assert {p.name: p.read_bytes() for p in source.iterdir()} == before
+
+    history = get_json(workbench.base, "/lineage.json?kind=frameset&id=deer-walk-nobg-16")
+    assert "resized from" in json.dumps(history)
+
+    assert post_json(workbench.base, "/build/frames/derive", {"op": "blur"})[0] == 400
+    assert post_json(workbench.base, "/build/frames/derive", {"op": "resize"})[0] == 400

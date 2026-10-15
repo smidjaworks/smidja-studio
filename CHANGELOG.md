@@ -9,11 +9,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: edit's **remove background** and a new **resize · new set** make a new
+  frame set from the open one instead of changing it (`deer-nobg`, `deer-64`), with the
+  page's brush work baked in, and open it. Each frame names the frame it was made from, the
+  item history links the sets, and **↩ from deer** in the set bar goes back.
+  `POST /build/frames/derive` in the API (5.5.0); sprite-workbench's
+  `EditStage.composed_set` and the edit page's `onDerive` are the seams.
 - asset-workbench: delete renders from the gallery. **Delete** takes the selection, or the
   tile under the keyboard cursor; a bin on each tile, **delete N** in the selection bar and
   **delete** in the viewer do the same. It asks first, then deletes the files from the
   project's renders folder (library copies stay). `POST /generate/delete` in the API. The
   library's **remove** asks first too, and **Delete** removes the selection or the open item.
+
+### Fixed
+
+- sprite-workbench: picks saved again over earlier ones reach edit and animate. The pages
+  held frames by folder path and the browser cached their pictures; each stage's state now
+  carries a `revision` they key on. A forced pick or edit save also clears what the earlier
+  one wrote, so un-picked frames no longer linger in `picked/` and `cutouts/`.
 
 ### Changed
 

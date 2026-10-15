@@ -2,7 +2,8 @@
 
 // The properties panel at the right of the edit workspace: background
 // removal as an explicit action with its knobs, the size the whole set is
-// saved at (with what the server's preview says it will do), the batch of checked
+// resized to, or saved at when the host keeps no sets (with what the server's
+// preview says it will do), the batch of checked
 // frames, the active frame's history, and the reset / save foot. Each section
 // folds to a line that says what it is set to, and one is open at a time, so
 // the panel fits without scrolling. Props only; the arithmetic behind every
@@ -66,7 +67,7 @@ function bgSummary(bg) {
 
 function BackgroundSection({
   bg, setBg, busy, hasFrame, target, previewMask, onTogglePreview, comparing, onToggleCompare, onRemove,
-  open, onToggle, more, onToggleMore,
+  open, onToggle, more, onToggleMore, derives,
 }) {
   const method = bg.method;
   const smooth = method === "smooth";
@@ -138,7 +139,7 @@ function BackgroundSection({
     <div class="action-row">
       <button class="btn filled stacked" disabled=${busy || !hasFrame} onClick=${onRemove}>
         <span>remove background</span>
-        <small>applies to ${target}</small>
+        <small>${derives ? `new set from ${target}` : `applies to ${target}`}</small>
       </button>
       <button type="button" class=${"btn tonal square" + (previewMask ? " on" : "")} disabled=${comparing}
               title=${previewMask ? "show frame" : "preview mask"}
@@ -183,12 +184,13 @@ function sizeSummary(resize, info) {
   return `${side} · ${resize.fit} · ${resize.anchor}`;
 }
 
-function SizeSection({ resize, setResize, info, frameCount, open, onToggle }) {
+function SizeSection({ resize, setResize, info, frameCount, open, onToggle, derives, ready, busy, onResize }) {
   const art = resize.preset === "art";
   const resizing = resize.preset !== "source";
   return html`<${Section} title="size" summary=${sizeSummary(resize, info)} open=${open} onToggle=${onToggle}
                           className="size-section">
-    <${Select} label="size" title=${`every frame${frameCount ? ` · ${frameCount}` : ""} is saved at this size`}
+    <${Select} label="size"
+      title=${`every frame${frameCount ? ` · ${frameCount}` : ""} is ${derives ? "resized to" : "saved at"} this size`}
       value=${resize.preset} options=${SIZE_PRESETS}
       onChange=${(e) => setResize({ preset: e.currentTarget.value })} />
     <${Pills} value=${resize.preset} options=${QUICK_SIZES} onPick=${(preset) => setResize({ preset })} />
@@ -215,9 +217,15 @@ function SizeSection({ resize, setResize, info, frameCount, open, onToggle }) {
       html`<${Check} label="trim to the sprite first" checked=${resize.trim}
         onChange=${(e) => setResize({ trim: e.currentTarget.checked })} />`}
     ${art && html`<p class="panel-hint">one pixel per painted block, nothing scaled</p>`}
-    ${resizing && info && html`<p class="panel-hint size-readout">${readout(info)}</p>`}
+    ${resizing && info && !derives && html`<p class="panel-hint size-readout">${readout(info)}</p>`}
     ${resizing && info && info.note && html`<p class="panel-hint size-note">${info.note}</p>`}
-    ${!resizing && html`<p class="panel-hint">frames are saved at their own size.</p>`}
+    ${!resizing && html`<p class="panel-hint">${derives ? "pick a size to resize to." : "frames are saved at their own size."}</p>`}
+    ${derives &&
+      html`<div class="action-row resize-row">
+        ${resizing && info && html`<p class="panel-hint size-readout" title=${readout(info)}>${readout(info)}</p>`}
+        <button class="btn filled" disabled=${busy || !ready} onClick=${onResize}
+                title=${`a new set of all ${frameCount} frames at this size; this one stays as it is`}>resize · new set</button>
+      </div>`}
   <//>`;
 }
 
@@ -280,6 +288,9 @@ export function EditPanel({
   resize,
   setResize,
   resizeInfo,
+  derives,
+  resizeReady,
+  onResize,
   section,
   onSection,
   moreKnobs,
@@ -302,8 +313,10 @@ export function EditPanel({
       onRemove=${onRemoveBackground}
       more=${moreKnobs}
       onToggleMore=${onToggleMore}
+      derives=${derives}
     />
-    <${SizeSection} ...${fold("size")} resize=${resize} setResize=${setResize} info=${resizeInfo} frameCount=${frameCount} />
+    <${SizeSection} ...${fold("size")} resize=${resize} setResize=${setResize} info=${resizeInfo} frameCount=${frameCount}
+      derives=${derives} ready=${resizeReady} busy=${busy} onResize=${onResize} />
     <${FramesSection}
       ...${fold("frames")}
       keyedCount=${keyedCount}

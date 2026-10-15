@@ -293,6 +293,38 @@ def test_forced_save_from_fewer_frames_leaves_none_of_the_earlier_cutouts(frames
     assert sorted(p.name for p in output.glob("*.png")) == ["frame_000001.png"]
 
 
+def test_a_composed_set_keys_the_chosen_frames_keeps_their_paint_and_writes_nothing(stage, frames):
+    before = {p.name: p.read_bytes() for p in frames.iterdir()}
+    paint = layer({(40, 40): (0, 0, 255, 255)})
+    images, info = stage.composed_set(
+        {"1": {"mask": mask_of({(0, 0)}), "paint": paint}, "2": {"mask": mask_of({(0, 0)})}},
+        key={},
+        indices=[0, 1],
+    )
+
+    assert info is None
+    assert len(images) == FRAMES
+    assert images[0].getpixel((0, 0))[3] == 0  # keyed
+    assert images[1].getpixel((0, 0))[3] == 0  # keyed: the key's alpha replaced the mask
+    assert images[1].getpixel((40, 40)) == (0, 0, 255, 255)  # the paint stayed on top
+    assert images[2].getpixel((30, 30))[3] == 0  # not keyed, its own mask in force
+    assert images[3].getpixel((0, 0)) == (255, 255, 255, 255)  # untouched
+    assert {p.name: p.read_bytes() for p in frames.iterdir()} == before
+    assert not stage.output.exists()
+
+
+def test_a_composed_set_resizes_every_frame_as_one(stage):
+    images, info = stage.composed_set(key={}, size={"width": 16, "height": 16, "resample": "nearest"})
+
+    assert {image.size for image in images} == {(16, 16)}
+    assert info["to"] == [16, 16]
+
+
+def test_a_composed_set_refuses_a_frame_it_does_not_have(stage):
+    with pytest.raises(ValueError, match="no frame 9 to key"):
+        stage.composed_set(key={}, indices=[9])
+
+
 def test_the_method_defaults_to_smooth():
     assert edit_settings({}).method == "smooth"
 

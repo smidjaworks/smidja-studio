@@ -325,6 +325,38 @@ class EditStage:
             image = Image.alpha_composite(image, edit.paint)
         return image
 
+    def composed_set(
+        self,
+        frames: dict | None = None,
+        *,
+        key: dict | None = None,
+        indices: list[int] | None = None,
+        size: dict | None = None,
+    ) -> tuple[list[Image.Image], dict | None]:
+        """Every frame with the page's hand work, then keyed, then resized. Never writes.
+
+        What a host makes a new set of, leaving the folder read as it is.
+        ``key`` keys the frames in ``indices`` (every frame when None) as the
+        page's "remove background" does: the key replaces the base and its
+        alpha the mask, and the paint stays on top. ``size`` resizes the whole
+        set as one, as a save would; the info is None without it.
+        """
+        edits = self.decode_edits(frames)
+        if key is not None:
+            settings = edit_settings(key)
+            chosen = range(len(self.paths)) if indices is None else indices
+            for raw in chosen:
+                index = _frame_index(raw)
+                if not 0 <= index < len(self.paths):
+                    raise ValueError(f"no frame {index} to key")
+                held = edits.get(index)
+                edits[index] = FrameEdits(key=settings, mask=None, paint=held.paint if held else None)
+        resize = resize_settings(size)
+        images = [self._composed(index, edits.get(index)) for index in range(len(self.paths))]
+        if resize is None:
+            return images, None
+        return resize_set(images, resize)
+
     def resized_preview(self, index: int, frames: dict | None, size: dict | None) -> tuple[bytes, dict]:
         """Frame ``index`` as a save under ``size`` would write it, and the resize's info.
 
@@ -336,9 +368,7 @@ class EditStage:
             raise ValueError("a preview needs a size")
         if not 0 <= index < len(self.paths):
             raise IndexError(index)
-        edits = self.decode_edits(frames)
-        images = [self._composed(i, edits.get(i)) for i in range(len(self.paths))]
-        resized, info = resize_set(images, settings)
+        resized, info = self.composed_set(frames, size=size)
         buffer = BytesIO()
         resized[index].save(buffer, "PNG")
         return buffer.getvalue(), info

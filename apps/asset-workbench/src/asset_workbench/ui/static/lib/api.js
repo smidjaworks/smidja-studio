@@ -254,6 +254,7 @@ export const build = {
   open: (name) => postJson("/build/frames/open", { name }),
   make: (body) => postJson("/build/frames/build", body),
   mirror: (body) => postJson("/build/frames/mirror", body),
+  derive: (body) => postJson("/build/frames/derive", body),
   // The kept renders the open set was not built from.
   newer: () => getJson("/build/frames/newer"),
   importFrames: (body, progressId) => postJson("/build/frames/import", body, watching(progressId)),

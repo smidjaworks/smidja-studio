@@ -54,7 +54,7 @@ Origin:
   properties:
     op:
       type: string
-      enum: [render, more, keep, build, extract, mirror, pack, animate]
+      enum: [render, more, keep, build, extract, mirror, remove-background, resize, pack, animate]
     at:
       type: string
       format: date-time
