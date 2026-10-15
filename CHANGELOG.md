@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- sprite-workbench: edit's panel fits without scrolling. Background, size, frames and
+  history fold to one line that says what each is set to (`size 64×64 · pad · centre`), and
+  one is open at a time, remembered across reloads. A slider is one row (label, track,
+  value); sample depth, despill and everywhere wait behind **more**; preview mask and
+  compare are icon buttons beside **remove background**. The ten size pills become a size
+  list with source, art, 128, 64 and 32 a click away, and the **→ 64×64** chip on the canvas
+  opens the size section.
 - asset-workbench, sprite-workbench: the pick page, decluttered. It opens with the suggested
   frames picked, and the picks follow the knobs until one is changed by hand (**back to
   suggestions** returns to that). The picks sit in a tray along the page's foot, in the order
