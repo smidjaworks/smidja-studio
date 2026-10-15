@@ -16,6 +16,27 @@ uv run pytest tests/e2e            # e2e only (or: -m e2e)
 Anything under `tests/e2e/` is marked `e2e` automatically (see `pytest_collection_modifyitems`
 in `conftest.py`), so the marker and the folder cannot drift apart.
 
+## Where a test file goes
+
+Both suites are grouped by feature area, and `tests/e2e/` repeats the same area folders:
+
+| folder | what lives there |
+|---|---|
+| `core/` | the server and its routes, projects and their folders, the CLI, events, preferences, the shell and routing on the page |
+| `make/` | prompts, generate, review, progress and ComfyUI, pipeline kinds (image, video, audio), the prompt library |
+| `refine/` | the refine loop, describe-from-image, likeness and looks, more like this |
+| `gallery/` | the gallery, marks, thumbnails, lineage and history, exports and the contact sheet |
+| `frames/` | frame sets and the build stages: pick, edit, pack and animate |
+| `catalog/` | the catalog (what a game needs) and its page |
+| `llm/` | providers, API keys and settings |
+| `ui/` | the page's own code: scoped CSS, the import map and the layer rules (regular only) |
+
+Each folder is a package (it has an `__init__.py`), so two areas can both have a `test_x.py`. Import
+another test file by its package path (`from make.test_source_images import _img2img`), never by
+bare name. Reach the app's source or the sample files with `SRC` and `SAMPLES` from `conftest.py`
+rather than counting `.parents`, so moving a file never breaks a path. Do not name an area `build`:
+pytest skips folders called that.
+
 ## Which one a new test belongs in
 
 - Checks a rule, a route's answer, a file written, a state machine: **regular**. Start the app
@@ -23,20 +44,24 @@ in `conftest.py`), so the marker and the folder cannot drift apart.
   the page is involved (a click, a layout, what is on screen), it is an e2e test.
 - Needs a click, a rendered element, a console error or a theme: **e2e**. These are slower and
   can be timing sensitive, so keep each to one behaviour, wait on what the page shows
-  (`expect(...)`) and never on a `sleep`, and finish with `assert page.problems == []`.
+  (`expect(...)`) and never on a `sleep`. The `page` fixture fails the test if the page logged an
+  error; a test that provokes one on purpose carries `@pytest.mark.allow_problems`.
 
 ## e2e files
 
-- `test_page_smoke.py`: one behaviour per test (select renders, build a set, the pipeline dialog,
-  the generate page's latest run, retry, jobs that overlap).
-- `test_shell.py`: what is around the steps: the landing page and project tabs, the library with
-  nothing open, the settings dialog (saving, the connection test, the API key) and the theme.
-- `test_writer.py`: the writer model through the page: rewriting one prompt, refilling culled
+- `core/test_page_smoke.py`: one behaviour per test (select renders, build a set, the pipeline
+  dialog, the generate page's latest run, retry, jobs that overlap).
+- `core/test_shell.py`: what is around the steps: the landing page and project tabs, the library
+  with nothing open, the settings dialog (saving, the connection test, the API key) and the theme.
+- `make/test_writer.py`: the writer model through the page: rewriting one prompt, refilling culled
   ones, and a writer that cannot be reached (in the prompts step and in a refine round).
-- `test_controls.py`: the shared dropdown where it is hard on it: a long list (it stays in the
+- `core/test_controls.py`: the shared dropdown where it is hard on it: a long list (it stays in the
   window, scrolls and can be searched), a list inside a dialog that scrolls, and closing it.
-- `test_journey.py`: whole paths. The build half, from a folder of images to a packed sheet in
-  both themes, and the make half, from the landing page to renders kept and a frame set on pick.
+- `core/test_journey.py`: whole paths. The build half, from a folder of images to a packed sheet,
+  and the make half, from the landing page to renders kept and a frame set on pick.
+
+Helpers the e2e files share (`rendered`, `open_refine`, `import_set`, `hold_comfy`, ...) are in
+`tests/e2e/conftest.py`, imported as `from e2e.conftest import ...`.
 
 All use the shared fixtures in `tests/conftest.py`: `workbench` (the running app with fakes),
 `bare_workbench` (the same with no project open, so the page starts on the landing page; check

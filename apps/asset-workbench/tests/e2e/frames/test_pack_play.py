@@ -6,7 +6,7 @@ import re
 
 from playwright.sync_api import expect
 
-from e2e.test_animate_seam import dot_set
+from e2e.frames.test_animate_seam import dot_set
 from e2e.conftest import open_stage
 
 

@@ -8,13 +8,14 @@ Skipped when no browser is installed (see conftest.py).
 
 from __future__ import annotations
 
+from conftest import SRC
 import re
 
 import pytest
 from playwright.sync_api import expect
 
 from conftest import get_json, post_json
-from test_build import make_video
+from frames.test_build import make_video
 from e2e.conftest import (
     PICK_THUMBS,
     Proposes,
@@ -512,7 +513,7 @@ def test_a_page_opened_mid_render_waits_for_it_and_then_shows_its_result(workben
 
 def test_a_workflow_that_starts_from_a_picture_renders_once_one_is_chosen_from_the_gallery(workbench, page, tmp_path):
     from conftest import FakeComfyClient
-    from test_source_images import _first_image, _img2img
+    from make.test_source_images import _first_image, _img2img
 
     ref = _img2img(workbench, tmp_path)
     _first_image(workbench)  # something in the gallery to start from
@@ -537,7 +538,7 @@ def test_a_workflow_that_starts_from_a_picture_renders_once_one_is_chosen_from_t
 
 def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_for_all(workbench, page, tmp_path):
     from conftest import FakeComfyClient
-    from test_source_images import _first_image, _img2img
+    from make.test_source_images import _first_image, _img2img
 
     ref = _img2img(workbench, tmp_path)
     _first_image(workbench)  # eight images in the gallery, eight prompts
@@ -569,7 +570,7 @@ def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_f
 
 
 def test_the_render_bar_states_the_cost_and_why_it_cannot_be_pressed(workbench, page, tmp_path):
-    from test_source_images import _first_image, _img2img
+    from make.test_source_images import _first_image, _img2img
 
     ref = _img2img(workbench, tmp_path)
     _first_image(workbench)
@@ -612,7 +613,7 @@ def test_the_cost_line_reads_plainly_and_only_guesses_a_time_from_earlier_images
 
 
 def test_the_filmstrip_helpers_fill_the_rest_cycle_the_gallery_and_clear(workbench, page, tmp_path):
-    from test_source_images import _first_image, _img2img
+    from make.test_source_images import _first_image, _img2img
 
     ref = _img2img(workbench, tmp_path)
     _first_image(workbench)
@@ -659,8 +660,8 @@ def test_each_step_says_what_it_holds_and_a_failed_render_marks_generate(workben
 
 
 def test_pipeline_cards_say_what_a_preset_needs_and_what_comfyui_lacks(workbench, page, tmp_path):
-    from test_pipeline_cards import Installed
-    from test_source_images import _img2img
+    from make.test_pipeline_cards import Installed
+    from make.test_source_images import _img2img
 
     _img2img(workbench, tmp_path)
     Installed.lacking = {"VAEDecode"}
@@ -1552,7 +1553,7 @@ def test_refine_describes_with_the_pipeline_chosen_in_its_panel_and_remembers_it
     from pathlib import Path
 
     # A second describe pipeline in the project, which lists first and so is the default.
-    starter = Path(__file__).parents[2] / "src/asset_workbench/starters/describe-qwen3vl.json"
+    starter = SRC / "starters/describe-qwen3vl.json"
     copy = tmp_path / "describe-copy.json"
     copy.write_text(starter.read_text(encoding="utf-8"), encoding="utf-8")
     post_json(workbench.base, "/generate/import", {"path": str(copy), "scope": "project"})

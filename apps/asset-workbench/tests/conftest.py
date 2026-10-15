@@ -21,6 +21,10 @@ from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
 from asset_workbench.studio import Studio
 
+# Where the app and the sample files live, so a test's folder depth never matters.
+SRC = Path(__file__).resolve().parents[1] / "src" / "asset_workbench"
+SAMPLES = Path(__file__).resolve().parents[3] / "samples"
+
 def pytest_collection_modifyitems(items):
     """Everything under tests/e2e/ is an e2e test, so `-m "not e2e"` skips the
     browser without naming the folder."""
