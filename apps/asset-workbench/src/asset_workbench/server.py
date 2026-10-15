@@ -16,7 +16,7 @@ from pathlib import Path
 
 from workbench_core import LocalServer, serve
 
-from . import gallery, migrate, projects, settings
+from . import gallery, lineage, migrate, projects, settings
 from .keystore import KeyringStore, KeyStore
 from .services.catalog_service import CatalogService
 from .services.comfy_service import ComfyService
@@ -85,6 +85,8 @@ def studio_server(
     # Beside the image library, so a server pointed at a test's files keeps its
     # saved prompts and its catalog there too.
     home = gallery_path.parent if gallery_path else settings.home()
+    # The history of what was made from what, too: renders record it from their own thread.
+    lineage.keep_in(gallery_path.parent if gallery_path else None)
     app = create_app(
         registry=registry,
         gallery_service=gallery_service,

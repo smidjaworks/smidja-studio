@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
 import { applyRememberedTheme, useTheme } from "./lib/hooks.js";
 import { loadPrefs, pref, prefStore, setPref } from "./lib/prefs.js";
-import { formatRoute, hashPath, parseRoute } from "./lib/route.js";
+import { formatRoute, hashPath, parseRoute, setHashParams } from "./lib/route.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
 import { ProgressProvider, useLiveJob, useViewer } from "./state/progress.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
@@ -27,6 +27,7 @@ import { PromptsStage } from "./stages/prompts.js";
 import { GenerateStage } from "./stages/generate.js";
 import { GalleryStage } from "./stages/gallery.js";
 import { LibraryView } from "./panels/library.js";
+import { OPEN_ITEM_EVENT } from "./shared/history.js";
 import { PlacesRail } from "./panels/places.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
 import { BuildStage } from "./stages/build/build.js";
@@ -317,6 +318,9 @@ function App() {
   // reload, Back or a pasted link returns to it. Held back while a project named in the address is
   // being opened or a step is still being resolved, so the hash asked for is not overwritten.
   const routeWritten = useRef(false);
+  // What a history step asks to open once the place or step it lives in is shown: the
+  // query the route write below would drop ({item} for the library, {image} for the gallery).
+  const pendingParams = useRef(null);
   const wantedProject = useRef(INITIAL_ROUTE?.projectId ?? null);
   // A project named in the address is opened once the list is known; one that is not there is ignored.
   useEffect(() => {
@@ -339,9 +343,14 @@ function App() {
     const hash = formatRoute({
       place, projectId: inProjects ? listedActive : null, stage, tab: catalogOpen ? catalog.tab : null,
     });
-    if (hashPath(location.hash) === hash.slice(1)) { routeWritten.current = true; return; }
-    history[routeWritten.current ? "pushState" : "replaceState"](null, "", hash);
+    if (hashPath(location.hash) !== hash.slice(1)) {
+      history[routeWritten.current ? "pushState" : "replaceState"](null, "", hash);
+    }
     routeWritten.current = true;
+    if (pendingParams.current) {
+      setHashParams(pendingParams.current);
+      pendingParams.current = null;
+    }
   }, [place, stage, inProjects, listedActive, catalog.tab, projectSettled]);
   useEffect(() => {
     const onHash = () => {
@@ -416,6 +425,33 @@ function App() {
       .then(([data, id]) => landOn(data, id, "gallery"))
       .catch((e) => showBanner(e, true));
   }
+
+  // A step of an item's history was opened (shared/history.js): go where the item is and
+  // open it there. A render of another project opens that project's gallery.
+  function openHistoryNode(node) {
+    const show = (params, there) => {
+      if (there) setHashParams(params, { push: true });
+      else pendingParams.current = params;
+    };
+    if (node.kind === "library") {
+      show({ item: node.id }, place === "library");
+      setPlace("library");
+    } else if (node.kind === "frameset") {
+      openFrameSet({ project_path: node.project, set: node.id });
+    } else if (node.here) {
+      show({ image: node.id }, inProjects && stage === "gallery");
+      setPlace("projects");
+      setStage(activeId, "gallery");
+    } else {
+      pendingParams.current = { image: node.id };
+      openRenders({ project_path: node.project });
+    }
+  }
+  useEffect(() => {
+    const onOpen = (event) => openHistoryNode(event.detail);
+    window.addEventListener(OPEN_ITEM_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_ITEM_EVENT, onOpen);
+  });
 
   function removeEntry(id) {
     api.projects

@@ -1,0 +1,22 @@
+get:
+  tags:
+  - History
+  summary: A history snapshot's thumbnail
+  description: Taken when a link was made; it outlives the item it shows.
+  operationId: getHistoryThumb
+  parameters:
+  - name: name
+    in: path
+    required: true
+    schema:
+      type: string
+  responses:
+    '200':
+      description: A JPEG thumbnail.
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

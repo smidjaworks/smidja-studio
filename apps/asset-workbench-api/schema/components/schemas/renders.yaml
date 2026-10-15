@@ -36,6 +36,8 @@ Render:
       type: array
       items:
         type: string
+    origin:
+      $ref: lineage.yaml#/Origin
   required:
     - id
     - prompt_index

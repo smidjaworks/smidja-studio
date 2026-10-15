@@ -12,6 +12,7 @@ import { dropHashParam, hashParams, setHashParams, useHashParam } from "../lib/r
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconExpand, IconTrash, IconX } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
+import { History } from "../shared/history.js";
 // Named apart from marks.js's SelectBox, which is a tile's selection tick.
 import { SelectBox as Dropdown } from "../ui/components.js";
 import {
@@ -83,13 +84,15 @@ function LineageDrawer({ entry, onClose, onOpenSet, onOpenRenders }) {
       <button class="icon-btn" aria-label="close" title="close" onClick=${onClose}><${IconX} size=${14} /></button>
     </div>
     ${prompt && html`<div class="lib-drawer-prompt mono" title=${prompt}>${prompt}</div>`}
-    ${steps.length > 0 && html`<div class="cap">how it was made</div>
+    ${entry.origin && html`<${History} key=${entry.id} kind="library" id=${entry.id} />`}
+    ${!entry.origin && steps.length > 0 && html`<div class="cap">how it was made</div>
       <ol class="lineage">
         ${steps.map(([title, detail], i) => html`<li key=${i} class=${i < 2 ? "make" : "build"}>
           <span class="lineage-dot"></span><div><b>${title}</b>${detail && html`<span class="mono hint">${detail}</span>`}</div></li>`)}
       </ol>`}
-    ${steps.length === 0 && html`<div class="hint">${kindOf(entry) === "still"
-      ? "A kept render. Its seed and settings are in the viewer (details)." : "Nothing is recorded of how this was made."}</div>`}
+    ${!entry.origin && steps.length === 0 && html`<div class="hint">${kindOf(entry) === "still"
+      ? "Kept before history was recorded: its prompt and seed are in the viewer (details)."
+      : "Nothing is recorded of how this was made."}</div>`}
     ${canOpen && html`<div class="cap">go back to</div>
       <div class="lib-drawer-actions">
         <button class="btn filled small" onClick=${() => onOpenSet(lineage)}>
@@ -286,6 +289,8 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     ${open !== null && lightboxItems.length > 0 && html`<${Lightbox} items=${lightboxItems}
       index=${Math.min(open, lightboxItems.length - 1)} onIndex=${setOpen} onClose=${() => setOpen(null)}
       onMark=${(item, change) => marked.apply([item.id], change)}
+      historyOf=${(item) => ({ kind: "library", id: item.id,
+        empty: item.origin ? undefined : "Kept before history was recorded, so where it came from is not known." })}
       knownTags=${[...new Set(all.flatMap(tagsOf))]} />`}
   </div>`;
 }

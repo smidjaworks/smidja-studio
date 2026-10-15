@@ -20,7 +20,7 @@ from pathlib import Path
 
 from workbench_core import write_atomic
 
-from . import frameset
+from . import frameset, lineage
 from .events import EventLog
 from .generate_stage import GenerateStage
 from .preferences import Preferences
@@ -35,6 +35,13 @@ IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
 class Stopped(Exception):
     """The person asked a running import to stop; nothing was added."""
+
+
+def _span(start: float | None, end: float | None) -> str | None:
+    """The part of a clip a set was decoded from, as the history says it ("0.5–2 s")."""
+    if start is None and end is None:
+        return None
+    return f"{start or 0:g}–{end:g} s" if end is not None else f"from {start:g} s"
 
 
 def project_sets(folder: str | Path, frames: str | Path | None = None) -> list[dict]:
@@ -168,6 +175,13 @@ class Studio:
             for render_id in render_ids
         ]
         built = frameset.build_set(self.folder, renders, name, order=order, mode=mode)
+        counts: dict[str, int] = {}
+        for render in renders:
+            counts[render["id"]] = counts.get(render["id"], 0) + 1
+        self._link_set(built, [
+            {**self.generate.history_node(render), "role": "frames of", "count": counts[render["id"]]}
+            for render in {r["id"]: r for r in renders}.values()
+        ], op="build")
         with self._bench_lock:
             self._benches.pop(built["name"], None)
         self.active_set = built["name"]
@@ -255,6 +269,14 @@ class Studio:
             built = frameset.import_set(self.folder, files, name, source=source, mode=mode)
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
+        if render_id is not None:
+            try:
+                clip = self.generate.image(render_id)
+            except KeyError:
+                clip = None
+            if clip is not None:
+                self._link_set(built, [{**self.generate.history_node(clip), "role": "frames of",
+                                        "count": len(files)}], op="extract", detail=_span(start, end))
         return self._opened(built, mode, "video")
 
     def import_render(self, render_id: str, name: str, **decode) -> dict:
@@ -269,7 +291,25 @@ class Studio:
         if source is None:
             raise ValueError("open a frame set to mirror first")
         built = frameset.mirror_set(self.folder, source, name, flip=flip, mode=mode)
+        self._link_set(built, [{**self.set_node(source), "role": "mirrored from"}], op="mirror", detail=flip)
         return self._opened(built, mode, "mirror")
+
+    def set_node(self, name: str) -> dict:
+        """A frame set of this project as the history names and shows it: by its first frame."""
+        try:
+            frames = frameset.read_set(self.folder, name)["frames"]
+        except (KeyError, ValueError, OSError):
+            frames = []
+        first = frameset.set_path(self.folder, name) / frames[0]["file"] if frames else None
+        return lineage.node(lineage.ref("frameset", self.folder, name), file=first, label=name,
+                            prompt=frames[0].get("prompt") if frames else None)
+
+    def _link_set(self, built: dict, parents: list[dict], *, op: str, detail: str | None = None) -> None:
+        """Record what a set was made from. The set stands whether or not the home can be written."""
+        try:
+            lineage.default().record(self.set_node(built["name"]), parents, op=op, detail=detail)
+        except OSError:
+            pass
 
     def _opened(self, built: dict, mode: str, source: str) -> dict:
         with self._bench_lock:

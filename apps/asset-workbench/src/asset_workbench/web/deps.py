@@ -11,6 +11,7 @@ from ..services.catalog_service import CatalogService
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
 from ..services.gallery_service import GalleryService
+from ..services.lineage_service import LineageService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
 from ..services.prompt_library import PromptLibrary
@@ -27,6 +28,10 @@ def get_registry(request: Request) -> Registry:
 
 def get_gallery(request: Request) -> GalleryService:
     return request.app.state.gallery
+
+
+def get_lineage(request: Request) -> LineageService:
+    return request.app.state.lineage
 
 
 def get_catalog(request: Request) -> CatalogService:

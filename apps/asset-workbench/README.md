@@ -607,11 +607,33 @@ reply not in the format asked for is refused, not guessed at. `POST /build/liken
 takes `indices` and `workflow`, both optional; the check is recorded in the activity log.
 
 **The library** holds every kind: stills, clips, tracks, sheets and animations, with a filter and
-a badge for each. Click a tile to see how it was made (the renders and seeds, the
-frame set, the steps taken), with **open the frame set** and **the renders** to go
-back to the project that made it. Tags and stars set on the renders carry onto a
-sheet or animation built from them. `GET /library.json?kind=` filters by kind;
-entries saved before this read as stills.
+a badge for each. Click a tile to see how it was made, with **open the frame set** and
+**the renders** to go back to the project that made it. Tags and stars set on the renders
+carry onto a sheet or animation built from them. A kept still keeps its render's settings,
+so the viewer shows them. `GET /library.json?kind=` filters by kind; entries saved before
+this read as stills.
+
+**History.** Every item remembers what it was made from. The viewer (in the gallery and the
+library) and the library's drawer show it as a chain: a clip's **start frame** was that still,
+which was rendered **from the prompt** … ; a sheet was **packed from** a frame set, whose
+frames were **7 frames of** a clip, whose start frame was a still. Each step is a card with a
+snapshot, the workflow and seed, and how long ago; clicking it goes to that item, in this
+project, another one (opened by its folder), the library or the build pages. Under the chain,
+**made from this** groups what came of the item by how it was used ("start frame of 8 clips",
+"kept as 1 still in the library"), each tile counting what was made from it in turn.
+
+A link is recorded when the thing is made: a render whose pipeline takes a picture (each
+`LoadImage` node's title names the role, e.g. "start frame"), **more like this**, keeping to
+the library, building a set from renders, decoding a clip into a set, mirroring a set, and
+packing or animating one (the pick and edit steps between are named). Links live in
+`~/.asset-workbench/lineage.json`, child to parent across every project, and each made item
+carries its own as `origin` too. Every item in a link keeps a snapshot (a small thumbnail in
+`lineage-thumbs/`, its prompt, seed and workflow), so a parent that was removed from the
+library, or fell out of its project's newest 500 renders, still shows: as **gone**, or as
+**no longer held** with **open the file** while the file is on disk. Items made before history
+was kept have none. `GET /lineage.json?kind=render|library|frameset&id=&project=` answers with
+the chain back and two steps forward; `GET /lineage/thumb/{name}` and `GET /lineage/file`
+serve the snapshots and the files.
 
 Under the page: `POST /build/frames/build` makes a set from renders,
 `POST /build/frames/import` from a folder or a video (`GET /browse?pick=video`
@@ -768,7 +790,8 @@ saved, batches rendered, images kept). A project from before that folder existed
 its loose files moved in the first time it is opened; nothing is overwritten.
 Kept images are copied into the library folder and indexed in
 `~/.asset-workbench/library.json`; saved prompts and styles are in
-`~/.asset-workbench/prompt_library.json` and `prompt_styles.json`. Projects and settings live in
+`~/.asset-workbench/prompt_library.json` and `prompt_styles.json`; what was made from what is in
+`~/.asset-workbench/lineage.json`, with its snapshots in `lineage-thumbs/`. Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
 The **activity** button in the title bar opens a rail listing those recent events

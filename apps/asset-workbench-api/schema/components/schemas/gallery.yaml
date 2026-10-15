@@ -118,6 +118,16 @@ LibraryEntry:
       type: integer
     provenance:
       $ref: '#/Provenance'
+    render_id:
+      type: string
+      description: A kept render's id in its project, from when it was kept.
+    project_path:
+      type: string
+      description: A kept render's project folder.
+    params:
+      $ref: renders.yaml#/RenderParams
+    origin:
+      $ref: lineage.yaml#/Origin
   required:
     - id
     - kind

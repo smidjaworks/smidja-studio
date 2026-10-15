@@ -1,0 +1,44 @@
+get:
+  tags:
+  - History
+  summary: The file of an item in a history
+  description: >-
+    For an item the app no longer holds whose file is still on disk: a render past its
+    project's newest 500, or an entry removed from the library.
+  operationId: getHistoryFile
+  parameters:
+  - name: kind
+    in: query
+    required: true
+    schema:
+      $ref: ../components/schemas/lineage.yaml#/ItemKind
+  - name: id
+    in: query
+    required: true
+    schema:
+      type: string
+  - name: project
+    in: query
+    required: false
+    schema:
+      type: string
+  responses:
+    '200':
+      description: The file.
+      content:
+        image/*:
+          schema:
+            type: string
+            format: binary
+        video/*:
+          schema:
+            type: string
+            format: binary
+        audio/*:
+          schema:
+            type: string
+            format: binary
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

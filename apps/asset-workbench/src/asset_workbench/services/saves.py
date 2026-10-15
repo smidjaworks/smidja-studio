@@ -14,7 +14,7 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import gallery
+from .. import gallery, lineage
 from ..studio import Studio
 from .gallery_service import GalleryService
 from .registry import Registry
@@ -77,7 +77,11 @@ class SaveFlow:
                     notes.append(f"could not copy {source.name}: {exc}")
                     continue
                 recorded = destination
-            entries.append(gallery.make_entry(image, recorded, project_label=label))
+            entry = gallery.make_entry(image, recorded, project_label=label, project_path=studio.folder)
+            origin = _kept_from(studio, image, entry)
+            if origin is not None:
+                entry["origin"] = origin
+            entries.append(entry)
             saved += 1
 
         if entries:
@@ -85,3 +89,18 @@ class SaveFlow:
         if self._on_save is not None:
             self._on_save("keep", saved, root)
         return {"saved": saved, "library": str(root) if root else None, "notes": notes}
+
+
+def _kept_from(studio: Studio, image: dict, entry: dict) -> dict | None:
+    """Link a library entry to the render it was kept from; the origin it carries."""
+    child = lineage.node(
+        lineage.ref("library", None, entry["id"]),
+        file=entry["file"], label=entry.get("label"), prompt=entry.get("prompt"), seed=entry.get("seed"),
+        workflow=(entry.get("params") or {}).get("workflow"), media=entry["kind"],
+    )
+    try:
+        return lineage.default().record(
+            child, [{**studio.generate.history_node(image), "role": "kept from"}], op="keep"
+        )
+    except OSError:
+        return None  # the entry is kept either way; only the link back is lost

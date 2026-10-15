@@ -15,10 +15,14 @@ from pathlib import Path
 
 from sprite_workbench import SaveFlow, Workbench
 
-from .. import frameset, gallery
+from .. import frameset, gallery, lineage
 from .gallery_service import GalleryService
 from .registry import Registry
 from .settings_service import SettingsService
+
+
+# The build steps a sheet's history names between it and its frame set.
+STEP_WORDS = {"pick": "picked", "edit": "cut out"}
 
 
 def _reworded(exc: FileExistsError) -> FileExistsError:
@@ -111,23 +115,43 @@ class BuildFlow(SaveFlow):
         """Add the finished sheet or animation to the library, with its lineage."""
         project_id, label = self._registry.project_identity(workbench.folder.name)
         recorded = Path(extra["library_copy"]) if extra["library_copy"] else output
-        self._gallery.append(
-            [
-                gallery.make_build_entry(
-                    stage,
-                    manifest,
-                    recorded,
-                    project_label=label,
-                    provenance={
-                        **self._provenance(workbench, stage),
-                        "project_id": project_id,
-                        # By path as well: a project opened from the command line
-                        # has no id to reopen it by, but can always be added again.
-                        "project_path": str(self._registry.active().folder),
-                    },
-                )
-            ]
+        provenance = self._provenance(workbench, stage)
+        entry = gallery.make_build_entry(
+            stage,
+            manifest,
+            recorded,
+            project_label=label,
+            provenance={
+                **provenance,
+                "project_id": project_id,
+                # By path as well: a project opened from the command line
+                # has no id to reopen it by, but can always be added again.
+                "project_path": str(self._registry.active().folder),
+            },
         )
+        origin = self._link(entry, provenance)
+        if origin is not None:
+            entry["origin"] = origin
+        self._gallery.append([entry])
+
+    def _link(self, entry: dict, provenance: dict) -> dict | None:
+        """Link a sheet or animation to the frame set it was made from, saying which
+        build steps ran between them; the origin the library entry carries."""
+        studio = self._registry.active()
+        done = [STEP_WORDS[s] for s in provenance["steps"] if s in STEP_WORDS]
+        child = lineage.node(
+            lineage.ref("library", None, entry["id"]),
+            file=entry["file"], label=entry.get("label"), prompt=entry.get("prompt"), media=entry["kind"],
+        )
+        role = "packed from" if entry["kind"] == "sheet" else "animated from"
+        try:
+            return lineage.default().record(
+                child, [{**studio.set_node(provenance["set"]), "role": role, "count": entry.get("count")}],
+                op="pack" if entry["kind"] == "sheet" else "animate",
+                detail=", ".join(done) or None,
+            )
+        except OSError:
+            return None  # the entry is recorded either way; only the link back is lost
 
     @staticmethod
     def _provenance(workbench: Workbench, stage: str) -> dict:

@@ -36,6 +36,9 @@ def _no_real_sprite_workbench_home(tmp_path, monkeypatch):
     own ~/.sprite-workbench and copy it into the test's home.
     """
     monkeypatch.setenv("SPRITE_WORKBENCH_HOME", str(tmp_path / "no-sprite-workbench-home"))
+    # And the workbench's own home: a render or a keep records its history there, and a
+    # test that drives a stage without a server must not write into the machine's.
+    monkeypatch.setenv("ASSET_WORKBENCH_HOME", str(tmp_path / "workbench-home"))
 
 
 PNG_1x1 = base64.b64decode(

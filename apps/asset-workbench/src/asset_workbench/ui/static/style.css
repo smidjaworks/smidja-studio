@@ -1403,6 +1403,92 @@ video.lbx-img { background: #000; }
 .lineage li .hint { font-size: 11px; line-height: 1.45; }
 @media (max-width: 900px) { .lib-drawer { width: 260px; } }
 
+/* History (shared/history.js): a rail down the chain of what an item was made from, a pill
+   on it for how each step was used, then a strip of what was made from the item. */
+.k-frames { --kind: var(--accent-ok); }
+.k-build { --kind: var(--accent-info); }
+.hist-summary { font-size: 11px; }
+.hist-chain { list-style: none; margin: 6px 0 0; padding: 0 0 0 16px; position: relative; }
+.hist-chain::before {
+  content: ""; position: absolute; left: 5px; top: 8px; bottom: 18px; width: 2px; border-radius: 1px;
+  background: linear-gradient(var(--accent-brand), var(--border-strong));
+}
+.hist-level { position: relative; display: flex; flex-direction: column; gap: 5px; padding-bottom: 12px; }
+.hist-role {
+  position: relative; align-self: flex-start; padding: 1px 8px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .02em;
+  color: color-mix(in srgb, var(--accent-brand) 78%, var(--text-primary));
+  background: color-mix(in srgb, var(--accent-brand) 14%, transparent);
+}
+.hist-role::before {
+  content: ""; position: absolute; left: -15px; top: 50%; width: 6px; height: 6px; margin-top: -5px;
+  border-radius: 50%; background: var(--bg-panel); border: 2px solid var(--accent-brand);
+}
+.lib-drawer .hist-role::before { background: var(--bg-bar); }
+.hist-root .hist-role { color: var(--text-secondary); background: var(--bg-panel-raised); }
+.hist-root .hist-role::before { border-color: var(--text-tertiary); }
+.hist-card { display: flex; flex-direction: column; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-panel-raised); }
+.hist-card-main {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; margin: 0; border: 0;
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: inherit;
+}
+.hist-card-main:hover:not(:disabled) { background: var(--bg-panel-hover); }
+.hist-card-main:focus-visible, .hist-tile:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.hist-card-main:disabled { cursor: default; }
+.hist-thumb {
+  width: var(--hist-thumb); height: var(--hist-thumb); flex: none; border-radius: 6px; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 1.5px var(--kind, var(--border-strong));
+  background: repeating-conic-gradient(var(--bg-panel-raised) 0% 25%, var(--bg-app) 0% 50%) 0 0 / 10px 10px;
+}
+.hist-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.hist-thumb.k-build img { object-fit: contain; }
+.hist-thumb-none { font-size: 13px; font-weight: 700; text-transform: uppercase; color: var(--kind, var(--text-tertiary)); }
+.hist-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.hist-card-title, .hist-card-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist-card-title { font-size: 12.5px; color: var(--text-primary); }
+.hist-card-title b { font-weight: 600; }
+.hist-card-title .mono { font-size: 11px; color: var(--text-secondary); }
+.hist-card-meta { font-size: 11px; color: var(--text-secondary); }
+.hist-card-when { flex: none; align-self: flex-start; margin-top: 2px; font-size: 10.5px; color: var(--text-tertiary); }
+.hist-card.gone { border-style: dashed; background: transparent; }
+.hist-card.gone .hist-thumb img { filter: grayscale(1); opacity: .5; }
+.hist-card.gone .hist-card-meta { color: var(--text-tertiary); }
+.hist-card.on-disk .hist-card-meta { color: var(--accent-warn); }
+.hist-file { align-self: flex-end; margin: -4px 10px 6px; font-size: 11px; color: var(--accent-info); }
+.hist-branch { font-size: 10.5px; }
+.hist-fold .btn { align-self: flex-start; }
+.hist-prompt {
+  margin: 0; padding: 6px 10px; font-size: 12px; line-height: 1.45; color: var(--text-body);
+  background: var(--bg-panel-raised); border-left: 2px solid var(--border-strong); border-radius: 0 6px 6px 0;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere;
+}
+.hist-made { margin-top: 4px; display: flex; flex-direction: column; gap: 6px; }
+.hist-strip { list-style: none; margin: 0; padding: 2px 2px 6px; display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; }
+.hist-strip > li { scroll-snap-align: start; flex: none; }
+.hist-tile {
+  position: relative; display: flex; flex-direction: column; gap: 3px; width: 76px; padding: 5px; margin: 0;
+  border: 1px solid transparent; border-radius: var(--radius-md); background: none; color: inherit; font: inherit;
+  text-align: left; cursor: pointer;
+}
+.hist-tile:hover:not(:disabled) { background: var(--bg-panel-hover); border-color: var(--border-subtle); }
+.hist-tile:disabled { cursor: default; }
+.hist-tile.gone .hist-thumb img { filter: grayscale(1); opacity: .5; }
+.hist-tile-name { font-size: 10.5px; color: var(--text-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hist-tile-when { font-size: 10px; color: var(--text-tertiary); }
+.hist-group { display: flex; flex-direction: column; gap: 4px; }
+.hist-group-label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-body); }
+.hist-group-label b { font-weight: 600; }
+.hist-group .hist-role::before { display: none; }
+.hist-tile-more {
+  position: absolute; top: 8px; right: 8px; padding: 0 5px; border-radius: 999px; font-size: 10px; font-weight: 700;
+  color: var(--accent-brand-text); background: var(--accent-brand);
+}
+.hist-tile-rest { align-self: center; font-size: 11px; padding: 0 6px; }
+.hist-empty { margin: 0; font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
+.hist-skeleton { display: flex; flex-direction: column; gap: 6px; }
+.hist-skeleton span { display: block; height: 52px; border-radius: var(--radius-md); background: var(--bg-panel-raised); }
+
 /* Export dialog, and the review stage's kept / pipeline / run bar. */
 .exp-body { display: flex; flex-direction: column; gap: 12px; }
 .exp-ways { display: flex; flex-direction: column; gap: 8px; }

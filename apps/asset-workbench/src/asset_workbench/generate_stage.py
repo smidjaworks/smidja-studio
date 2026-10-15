@@ -19,6 +19,7 @@ from pathlib import Path
 from comfy_batch import auto_map, find_source_images, load_workflow, media_of, param_fields, run_batch
 from workbench_core.jsonstore import read_list, write_atomic, write_list
 
+from . import lineage
 from .marks import apply_marks, marks_of
 from .projectdir import state_file
 
@@ -80,6 +81,20 @@ def _batch_params(
     return params
 
 
+def source_ids(chosen: dict | None, count: int) -> list[dict[str, str]]:
+    """Which held render each of ``count`` prompts starts from, by ``LoadImage`` node.
+
+    The ids behind what :meth:`GenerateStage.use_sources` uploads (one image for every
+    prompt, or a list with one per prompt), so each render can say what it was made from.
+    """
+    per_prompt: list[dict[str, str]] = [{} for _ in range(count)]
+    for node, pick in (chosen or {}).items():
+        ids = [pick] * count if isinstance(pick, str) else list(pick)
+        for index in range(min(count, len(ids))):
+            per_prompt[index][node] = ids[index]
+    return per_prompt
+
+
 def _seconds_between(start: str | None, end: str | None) -> float | None:
     """Seconds from one ISO timestamp to another, or ``None`` if either is missing."""
     if not start or not end:
@@ -88,6 +103,14 @@ def _seconds_between(start: str | None, end: str | None) -> float | None:
         return round((datetime.fromisoformat(end) - datetime.fromisoformat(start)).total_seconds(), 1)
     except ValueError:
         return None
+
+
+def _source_roles(graph: dict) -> dict[str, str]:
+    """What each ``LoadImage`` node of a workflow is for, by its title ("start frame")."""
+    try:
+        return {source["node"]: source["label"] for source in find_source_images(graph)}
+    except Exception:  # noqa: BLE001 -- a graph we can't read names its sources plainly
+        return {}
 
 
 class GenerateStage:
@@ -222,11 +245,15 @@ class GenerateStage:
         overrides: dict | None = None,
         prompt_overrides: list[dict | None] | None = None,
         recipe: dict | None = None,
+        source_renders: list[dict[str, str]] | None = None,
         on_progress=None,
         on_event=None,
         should_stop=None,
     ) -> dict:
         """Render every prompt and hold the images.
+
+        ``source_renders`` is :func:`source_ids` for the sources the run was given: each
+        image records the renders its prompt started from (see :meth:`_link`).
 
         Each image is held, and given its id, the moment it is saved -- so the page
         can show it while the rest are still rendering, and a failure part-way
@@ -243,7 +270,7 @@ class GenerateStage:
             return self._queue(
                 client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
                 images_per_prompt, node_map_overrides, overrides, prompt_overrides,
-                on_progress, on_event, should_stop,
+                source_renders, on_progress, on_event, should_stop,
             )
         finally:
             self._rendering.release()
@@ -251,7 +278,7 @@ class GenerateStage:
     def _queue(
         self, client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
         images_per_prompt, node_map_overrides, overrides, prompt_overrides,
-        on_progress, on_event, should_stop,
+        source_renders, on_progress, on_event, should_stop,
     ) -> dict:
         # Forget the last outcome first: a run that dies before finishing must not
         # leave the page (and retry) showing the previous run's failures.
@@ -263,10 +290,17 @@ class GenerateStage:
         batch_params = _batch_params(
             graph, node_map_overrides, overrides, Path(workflow_path).name, size
         )
+        roles = _source_roles(graph)
+
+        def made_from(image: dict) -> list[tuple[str, str]]:
+            at = image.get("prompt_index")
+            if not source_renders or at is None or not 0 <= at < len(source_renders):
+                return []
+            return [(render_id, roles.get(node, "source image")) for node, render_id in source_renders[at].items()]
 
         def hold(event: dict) -> None:
             if event["event"] == "done":
-                ids = [self._hold(image, batch_params) for image in event["images"]]
+                ids = [self._hold(image, batch_params, made_from(image)) for image in event["images"]]
                 run_ids.extend(ids)
                 event = {**event, "image_ids": ids}
             if on_event is not None:
@@ -320,11 +354,15 @@ class GenerateStage:
         overrides: dict | None = None,
         prompt_overrides: list[dict | None] | None = None,
         recipe: dict | None = None,
+        source_renders: list[dict[str, str]] | None = None,
         on_progress=None,
         on_event=None,
         should_stop=None,
     ) -> dict:
         """Render again the images that failed, each with the seed it failed on.
+
+        An item may carry ``from_id``, the render it is more of ("more like this"); it is
+        recorded as what the new image was made from, beside its prompt's ``source_renders``.
 
         ``items`` are ``{"prompt_index", "image_index", "prompt", "seed"}``. Every
         one is its own one-image batch so a failure stays with its tile; the held
@@ -340,19 +378,30 @@ class GenerateStage:
                 self.save_recipe({**(self.recipe or {}), **recipe})
             return self._retry(
                 client, workflow_path, items, size, node_map_overrides, overrides,
-                prompt_overrides, on_progress, on_event, should_stop,
+                prompt_overrides, source_renders, on_progress, on_event, should_stop,
             )
         finally:
             self._rendering.release()
 
     def _retry(
         self, client, workflow_path, items, size, node_map_overrides, overrides,
-        prompt_overrides, on_progress, on_event, should_stop,
+        prompt_overrides, source_renders, on_progress, on_event, should_stop,
     ) -> dict:
         graph = load_workflow(workflow_path)
         batch_params = _batch_params(
             graph, node_map_overrides, overrides, Path(workflow_path).name, size
         )
+        roles = _source_roles(graph)
+
+        def made_from(item: dict) -> list[tuple[str, str]]:
+            links = []
+            at = item["prompt_index"]
+            if source_renders and 0 <= at < len(source_renders):
+                links = [(render_id, roles.get(node, "source image"))
+                         for node, render_id in source_renders[at].items()]
+            if item.get("from_id"):
+                links.append((item["from_id"], "more like"))
+            return links
         run_ids: list[str] = []
         outcomes: list[dict] = []
         stopped = False
@@ -372,7 +421,7 @@ class GenerateStage:
             def hold(event: dict, at=at, item=item, ids=ids) -> None:
                 if event["event"] == "done":
                     made = [
-                        self._hold({**image, "prompt_index": item["prompt_index"]}, batch_params)
+                        self._hold({**image, "prompt_index": item["prompt_index"]}, batch_params, made_from(item))
                         for image in event["images"]
                     ]
                     ids.extend(made)
@@ -456,7 +505,14 @@ class GenerateStage:
             path = base.with_name(f"{base.name}-{n}")
         return path
 
-    def _hold(self, image: dict, batch_params: dict | None = None) -> str:
+    def _hold(self, image: dict, batch_params: dict | None = None,
+              made_from: list[tuple[str, str]] | None = None) -> str:
+        """Hold one saved image and give it its id.
+
+        ``made_from`` is ``[(render id, role)]``: the held renders this one was made from
+        (a start frame, an init image, the render it is more of). They are linked in the
+        history, and the entry carries the link as its ``origin``.
+        """
         params = dict(batch_params or {})
         # The requested size is None unless overridden; keep the batch's value then.
         if image.get("width") and image.get("height"):
@@ -475,6 +531,10 @@ class GenerateStage:
             "starred": False,
             "tags": [],
         }
+        if made_from:
+            origin = self._link(entry, made_from)
+            if origin is not None:
+                entry["origin"] = origin
         with self._lock:
             self.images.append(entry)
             self._index.append({**entry, "file": self._relative(entry["file"])})
@@ -483,6 +543,34 @@ class GenerateStage:
             del self.images[:-MAX_IMAGES]
             write_list(self.index_path, self._index)
         return entry["id"]
+
+    def history_node(self, image: dict) -> dict:
+        """A held render as the history names and shows it (see `lineage.node`)."""
+        return lineage.node(
+            lineage.ref("render", self.folder, image["id"]),
+            file=image.get("file"),
+            prompt=image.get("prompt"),
+            seed=image.get("seed"),
+            workflow=(image.get("params") or {}).get("workflow"),
+            media=image.get("media"),
+        )
+
+    def _link(self, entry: dict, made_from: list[tuple[str, str]]) -> dict | None:
+        parents = []
+        for render_id, role in made_from:
+            try:
+                parents.append({**self.history_node(self.image(render_id)), "role": role})
+            except KeyError:
+                continue  # dropped from the index since it was chosen; the new render still stands
+        if not parents:
+            return None
+        op = "more" if all(role == "more like" for _, role in made_from) else "render"
+        try:
+            return lineage.default().record(self.history_node(entry), parents, op=op)
+        except OSError:
+            # The history is a record beside the render, not part of it: a home that
+            # cannot be written to must not lose the image that was just made.
+            return None
 
     def _relative(self, file: str) -> str:
         """A file path as the index stores it: relative to the project when inside it."""

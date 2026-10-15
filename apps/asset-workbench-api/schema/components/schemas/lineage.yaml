@@ -1,0 +1,182 @@
+ItemKind:
+  type: string
+  enum: [render, library, frameset]
+  description: >
+    Where an item of a history lives: a render is held by a project, a library entry by
+    the workbench, a frame set by a project's frames/ folder.
+
+ItemRef:
+  type: object
+  description: How a link names an item.
+  properties:
+    kind:
+      $ref: '#/ItemKind'
+    project:
+      type: [string, 'null']
+      description: The project folder holding a render or frame set; null for a library entry.
+    id:
+      type: string
+      description: A render's or library entry's id, or a frame set's name.
+  required:
+    - kind
+    - project
+    - id
+
+Snapshot:
+  type: object
+  description: What the parent looked like when it was used, kept so it still shows once it is gone.
+  properties:
+    label:
+      type: string
+    prompt:
+      type: string
+    seed:
+      type: [integer, 'null']
+    workflow:
+      type: string
+    media:
+      type: string
+    file:
+      type: string
+    thumb:
+      type: string
+      description: The snapshot thumbnail's name, served at /lineage/thumb/{name}.
+    at:
+      type: string
+      format: date-time
+
+Origin:
+  type: object
+  description: >
+    What an item was made from, carried by the item itself: a render made with a start
+    frame or an init image, or "more like" another; a library entry kept from a render; a
+    sheet or animation packed from a frame set.
+  properties:
+    op:
+      type: string
+      enum: [render, more, keep, build, extract, mirror, pack, animate]
+    at:
+      type: string
+      format: date-time
+    detail:
+      type: string
+      description: 'What else is worth saying: the build steps between a set and a sheet, a part of a clip.'
+    inputs:
+      type: array
+      items:
+        type: object
+        properties:
+          ref:
+            $ref: '#/ItemRef'
+          role:
+            type: string
+            description: How it was used, e.g. "start frame" (a LoadImage node's title), "kept from", "frames of".
+          count:
+            type: integer
+            description: How many of the item's frames came from it.
+          snapshot:
+            $ref: '#/Snapshot'
+        required:
+          - ref
+          - role
+  required:
+    - op
+    - at
+    - inputs
+
+ItemHistoryNode:
+  type: object
+  description: One item of a history, and whether the app can still open it.
+  properties:
+    key:
+      type: string
+    kind:
+      $ref: '#/ItemKind'
+    id:
+      type: string
+    project:
+      type: [string, 'null']
+    project_name:
+      type: [string, 'null']
+    here:
+      type: boolean
+      description: Whether it is in the project open now.
+    label:
+      type: string
+    prompt:
+      type: string
+    seed:
+      type: [integer, 'null']
+    workflow:
+      type: string
+    media:
+      type: string
+      description: A render's media (image, video, audio), or a library entry's kind.
+    at:
+      type: string
+      format: date-time
+    thumb:
+      type: [string, 'null']
+      description: The snapshot's URL.
+    state:
+      type: string
+      enum: [held, on disk, gone]
+      description: >
+        held: the app can open it. on disk: only its file is left (a render past its
+        project's newest 500, an entry removed from the library). gone: neither.
+    parents:
+      type: array
+      description: What it was made from, each with its own parents (on the walk back).
+      items:
+        $ref: '#/ItemHistoryLink'
+    children:
+      type: array
+      description: What was made from it, each with its own children (on the walk forward).
+      items:
+        $ref: '#/ItemHistoryLink'
+  required:
+    - key
+    - kind
+    - id
+    - project
+    - here
+    - thumb
+    - state
+
+ItemHistoryLink:
+  type: object
+  properties:
+    role:
+      type: string
+    op:
+      type: string
+    at:
+      type: string
+      format: date-time
+    count:
+      type: integer
+    detail:
+      type: string
+    node:
+      $ref: '#/ItemHistoryNode'
+  required:
+    - role
+    - op
+    - node
+
+ItemHistory:
+  type: object
+  description: >
+    An item's history: back to the first thing it was made from, and two steps forward.
+    `recorded` is false for an item no link names (made before history was kept, or from
+    nothing but its prompt with nothing made from it).
+  properties:
+    recorded:
+      type: boolean
+    item:
+      oneOf:
+        - $ref: '#/ItemHistoryNode'
+        - type: 'null'
+  required:
+    - recorded
+    - item
