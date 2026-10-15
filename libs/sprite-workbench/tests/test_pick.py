@@ -10,7 +10,6 @@ from PIL import Image, ImageFilter
 
 from sprite_workbench.pick import PickStage
 
-from conftest import runs_of_frames
 
 SIZE = 256
 RUNS = 3
@@ -26,12 +25,9 @@ def shot(seed: int) -> Image.Image:
 
 
 @pytest.fixture()
-def frames(tmp_path: Path) -> Path:
+def frames(make_frames) -> Path:
     """Two distinct shots, three near-identical frames each."""
-    folder = tmp_path / "frames"
-    folder.mkdir()
-    runs_of_frames(folder, seeds=[1, 2], per_run=3)
-    return folder
+    return make_frames([1, 2])
 
 
 @pytest.fixture(scope="module")

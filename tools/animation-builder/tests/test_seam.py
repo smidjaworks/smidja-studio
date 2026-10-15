@@ -1,5 +1,6 @@
 import math
 
+from conftest import run_cli
 from PIL import Image, ImageDraw
 
 from animation_builder.seam import difference, loop_seam, small
@@ -66,19 +67,9 @@ def _folder(tmp_path, frames, name):
     return folder
 
 
-def _run(*args):
-    import subprocess
-    import sys
-
-    return subprocess.run(
-        [sys.executable, "-m", "animation_builder", *[str(a) for a in args]],
-        capture_output=True, text=True, check=False,
-    )
-
-
 def test_the_cli_notes_a_loop_that_jumps_and_names_the_fix(tmp_path):
     folder = _folder(tmp_path, sliding(), "slide")
-    result = _run(folder, "-o", tmp_path / "slide.gif")
+    result = run_cli(folder, "-o", tmp_path / "slide.gif")
     assert result.returncode == 0, result.stderr
     assert "note: the loop jumps from f_7 back to f_0" in result.stderr
     assert "build-animation <folder> --boomerang" in result.stderr
@@ -90,6 +81,6 @@ def test_the_cli_notes_a_loop_that_jumps_and_names_the_fix(tmp_path):
 
 
 def test_the_cli_is_quiet_about_a_loop_that_closes_and_a_boomerang(tmp_path):
-    assert "loop jumps" not in _run(_folder(tmp_path, circling(), "round"), "-o", tmp_path / "r.gif").stderr
-    result = _run(_folder(tmp_path, sliding(), "slide"), "-o", tmp_path / "s.gif", "--boomerang")
+    assert "loop jumps" not in run_cli(_folder(tmp_path, circling(), "round"), "-o", tmp_path / "r.gif").stderr
+    result = run_cli(_folder(tmp_path, sliding(), "slide"), "-o", tmp_path / "s.gif", "--boomerang")
     assert "loop jumps" not in result.stderr

@@ -1,8 +1,7 @@
 import json
-import subprocess
-import sys
 
 import pytest
+from conftest import run_cli
 from PIL import Image, ImageFont
 
 from contact_sheet.sheet import GAP, Tile, compose, sheet_size, wrapped, write_contact_sheet
@@ -20,11 +19,6 @@ def renders(tmp_path):
         images.append({"file": name, "prompt": f"a 2D pixel art deer, pose {i}", "seed": 100 + i})
     (folder / "manifest.json").write_text(json.dumps({"images": images}))
     return folder
-
-
-def run_cli(*args):
-    return subprocess.run([sys.executable, "-m", "contact_sheet", *[str(a) for a in args]],
-                          capture_output=True, text=True, check=False)
 
 
 def test_the_sheet_lays_out_every_image_with_its_prompt(renders, tmp_path):

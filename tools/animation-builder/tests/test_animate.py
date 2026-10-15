@@ -1,10 +1,9 @@
 """Building the three formats, and driving the whole thing from the CLI."""
 
 import json
-import subprocess
-import sys
 
 import pytest
+from conftest import run_cli
 from PIL import Image
 
 from animation_builder.animate import resolve_format, write_animation
@@ -44,14 +43,6 @@ def frame_count(path):
     with Image.open(path) as opened:
         return opened.n_frames
 
-
-def run_cli(*args):
-    return subprocess.run(
-        [sys.executable, "-m", "animation_builder", *[str(a) for a in args]],
-        capture_output=True,
-        text=True,
-        check=False,  # the exit code is what several of these tests assert on
-    )
 
 
 # --- what comes out -------------------------------------------------------
@@ -384,41 +375,26 @@ def test_cli_reports_a_missing_folder(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("flag", "value"),
+    "args, message",
     [
-        ("--durations", "abc"),
-        ("--durations", "100x0"),
-        ("--hold", "x=1"),
-        ("--repeat", "x=1"),
-        ("--repeat", "3=0"),
-        ("--background", "not-a-colour"),
-        ("--resize", "wide"),
+        (["--durations", "abc"], "error:"),
+        (["--durations", "100x0"], "error:"),
+        (["--hold", "x=1"], "error:"),
+        (["--repeat", "x=1"], "error:"),
+        (["--repeat", "3=0"], "error:"),
+        (["--background", "not-a-colour"], "error:"),
+        (["--resize", "wide"], "error:"),
+        (["--durations", "80,90,100,110"], "does not fit 6 frames"),
+        (["--fps", "8", "-d", "100"], "not allowed with"),
+        (["--colors", "1"], "error:"),
+        (["--quality", "101"], "error:"),
+        (["--loop", "-1"], "error:"),
     ],
 )
-def test_cli_rejects_a_spec_it_cannot_read(folder, tmp_path, flag, value):
-    result = run_cli(folder, "-o", tmp_path / "out.gif", flag, value)
+def test_cli_rejects_a_bad_value(folder, tmp_path, args, message):
+    result = run_cli(folder, "-o", tmp_path / "out.gif", *args)
     assert result.returncode == 2
-    assert "error:" in result.stderr
-
-
-def test_cli_rejects_a_pattern_that_does_not_fit(folder, tmp_path):
-    result = run_cli(folder, "-o", tmp_path / "out.gif", "--durations", "80,90,100,110")
-    assert result.returncode == 2
-    assert "does not fit 6 frames" in result.stderr
-
-
-def test_cli_rejects_a_rate_and_a_duration_together(folder, tmp_path):
-    result = run_cli(folder, "-o", tmp_path / "out.gif", "--fps", "8", "-d", "100")
-    assert result.returncode == 2
-    assert "not allowed with" in result.stderr
-
-
-@pytest.mark.parametrize(
-    ("flag", "value"), [("--colors", "1"), ("--quality", "101"), ("--loop", "-1")]
-)
-def test_cli_rejects_a_value_outside_its_range(folder, tmp_path, flag, value):
-    result = run_cli(folder, "-o", tmp_path / "out.gif", flag, value)
-    assert result.returncode == 2
+    assert message in result.stderr
 
 
 def test_cli_says_what_gif_did_to_the_timings(folder, tmp_path):

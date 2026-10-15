@@ -644,7 +644,7 @@ sprite-workbench's own routers answer under `/build/pick/*`, `/build/edit/*`,
 under `/build-ui/`; the few modules that must be one instance with this page's
 (Preact, htm, the banner) are mapped onto this page's copies by the import map in
 `index.html`, and its stylesheet is served scoped to the build pages
-(`.build-scope`, see `web/scopecss.py`). `tests/test_importmap.py` fails if the
+(`.build-scope`, see `web/scopecss.py`). `tests/ui/test_importmap.py` fails if the
 two copies of a mapped file ever differ.
 
 Every route, with its body, its answer and its failures, is described in
@@ -839,7 +839,7 @@ icons, the banner), `state/` (the job provider), `shared/` (lightbox, marks, job
 the build hand-off, used by more than one stage), `stages/` (one per step; `stages/build/`
 holds the build pages' shell, `stages/catalog/` the catalog's tabs) and `panels/` (activity, library, settings), under `app.js`.
 [`spec/preact-structure.md`](../../docs/spec/preact-structure.md) explains the layout and where a
-new file goes; `tests/test_ui_layers.py` fails on an import that points the wrong way.
+new file goes; `tests/ui/test_ui_layers.py` fails on an import that points the wrong way.
 [`spec/ui-components.md`](../../docs/spec/ui-components.md) says which shared component a control
 should be, and the contract a reusable one keeps (props, keyboard, roles, placement).
 

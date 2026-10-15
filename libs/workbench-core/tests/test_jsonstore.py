@@ -1,5 +1,7 @@
 import threading
 
+import pytest
+
 from workbench_core import read_list, write_atomic, write_list
 
 
@@ -9,19 +11,11 @@ def test_a_list_written_comes_back_as_it_was(tmp_path):
     assert read_list(path) == [{"a": 1}, "b"]
 
 
-def test_a_missing_file_reads_as_an_empty_list(tmp_path):
-    assert read_list(tmp_path / "none.json") == []
-
-
-def test_a_file_that_is_not_a_list_reads_as_an_empty_list(tmp_path):
+@pytest.mark.parametrize("text", [None, '{"a": 1}', "not json"])
+def test_a_file_that_is_missing_or_not_a_list_reads_as_an_empty_list(tmp_path, text):
     path = tmp_path / "items.json"
-    path.write_text('{"a": 1}', encoding="utf-8")
-    assert read_list(path) == []
-
-
-def test_a_file_that_is_not_json_reads_as_an_empty_list(tmp_path):
-    path = tmp_path / "items.json"
-    path.write_text("not json", encoding="utf-8")
+    if text is not None:
+        path.write_text(text, encoding="utf-8")
     assert read_list(path) == []
 
 

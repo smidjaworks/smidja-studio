@@ -1,0 +1,163 @@
+"""Helpers the e2e tests share: seeding a project over HTTP, opening a stage, holding a render.
+
+tests/e2e/ is a package, so this module is `e2e.conftest`; the fast suite's helpers
+(`post_json`, the fakes) stay in tests/conftest.py and are imported from there.
+The `page` fixture, with its `page.problems` check, is in tests/conftest.py too.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import threading
+import time
+from pathlib import Path
+
+import pytest
+from PIL import Image, ImageFilter
+from playwright.sync_api import expect
+
+from conftest import FakeComfyClient, get_json, post_json, render
+
+
+def eventually(check, seconds: float = 10.0) -> None:
+    """Wait for a plain Python condition (a file on disk, a box's size) to hold."""
+    end = time.time() + seconds
+    while not check():
+        assert time.time() < end, "timed out waiting for the condition"
+        time.sleep(0.05)
+
+
+PICK_THUMBS = '.grid img[src*="/build/pick/thumb/"]'
+
+
+# ---- seeding a project over HTTP --------------------------------------------
+
+
+def seed_prompts(workbench, count: int = 8, anchor: str = "a deer") -> None:
+    """Write `count` prompts from `anchor` and save them, ready to render."""
+    post_json(workbench.base, "/prompts/generate", {"anchor": anchor, "count": count})
+    post_json(workbench.base, "/prompts/save", {})
+
+
+def render_runs(workbench, runs: int = 1, count: int = 8, anchor: str = "a deer") -> list[str]:
+    """Seed prompts, queue the flux workflow `runs` times, and return every render's id."""
+    seed_prompts(workbench, count, anchor)
+    for _ in range(runs):
+        post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    return [image["id"] for image in get_json(workbench.base, "/generate/images.json")["images"]]
+
+
+def rendered(workbench) -> list[str]:
+    """Eight prompts rendered once; the ids of the eight images."""
+    return [image["id"] for image in render(workbench)]
+
+
+def choose_pipeline(workbench, pipeline: str = "global:flux.json"):
+    return post_json(workbench.base, "/generate/pipeline", {"pipeline": pipeline}, method="PUT")
+
+
+@pytest.fixture()
+def built(workbench):
+    """Eight renders, three of them built into the frame set "deer-walk"."""
+    ids = rendered(workbench)[:3]
+    status, _ = post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    assert status == 200
+    return workbench
+
+
+def built_and_saved(workbench) -> None:
+    ids = rendered(workbench)[:3]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    assert post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})[0] == 200
+    assert post_json(workbench.base, "/build/animate/save", {"format": "gif", "fps": 8})[0] == 200
+
+
+def painted_art(n: int, block: int = 8, blur: float = 1.0, background=(255, 255, 255, 255)) -> Image.Image:
+    """Pixel art as an image model paints it: blocks, soft at the edges, `n` varies the shades."""
+    shades = [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)]
+    art = Image.new("RGBA", (24, 24), background)
+    for y in range(4, 20):
+        for x in range(5, 19):
+            art.putpixel((x, y), shades[(x * 7 + y * 3 + n) % 3])
+    big = art.resize((24 * block, 24 * block), Image.Resampling.NEAREST)
+    return big.filter(ImageFilter.GaussianBlur(blur))
+
+
+def import_set(workbench, tmp_path: Path, make, count: int = 3, name: str = "deer", prefix: str = "walk") -> Path:
+    """Write `count` images, `make(n)` each, to a folder and import it as the frame set `name`.
+    Returns the frame set's folder."""
+    folder = tmp_path / f"{name}-source"
+    folder.mkdir()
+    for n in range(count):
+        make(n).save(folder / f"{prefix}_{n}.png")
+    status, built_set = post_json(
+        workbench.base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": name}
+    )
+    assert status == 200, built_set
+    return Path(built_set["path"]).parent
+
+
+# ---- driving the page --------------------------------------------------------
+
+
+def open_stage(page, workbench, stage: str) -> None:
+    page.goto(f"{workbench.base}/?stage={stage}")
+
+
+def step(page, name):
+    """One step in the stage rail, by its name."""
+    return page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(rf"^{name}$")))
+
+
+def settle(page):
+    """Wait out the drawer's slide-in, which moves its box while it runs."""
+    page.wait_for_function("document.getAnimations().filter(a => a.animationName === 'rail-in').length === 0")
+
+
+def open_activity(page):
+    """The activity bar is closed until the title bar's button opens it."""
+    page.get_by_role("button", name=re.compile(r"^activity")).click()
+    expect(page.locator(".rail")).to_be_visible()
+    settle(page)
+
+
+def hold_comfy(workbench, at: int | None = 2):
+    """Make ComfyUI stop at its `at`-th image (the first call, when None) until released.
+    Returns (reached, release): wait on `reached`, set `release` to go on."""
+    reached, release = threading.Event(), threading.Event()
+
+    def hold(n):
+        if (at is None and not reached.is_set()) or n == at:
+            reached.set()
+            release.wait(20)
+
+    workbench.fakes.comfy = lambda: FakeComfyClient(on_wait=hold)
+    return reached, release
+
+
+def hold_the_refine_render(workbench):
+    """Hold the first render a refine round makes until released; describing is left alone."""
+    return hold_comfy(workbench, at=None)
+
+
+# ---- refining a prompt -------------------------------------------------------
+
+
+class Proposes:
+    """A writer that answers the improve step with a fixed proposal."""
+
+    def complete(self, messages):
+        return json.dumps({"prompt": "a sprite variation 1, forest-green cloak", "reason": "the cloak was teal",
+                           "lines": [{"label": "palette", "verdict": "differs"}, {"label": "style", "verdict": "matches"}]})
+
+
+def open_refine(workbench, page):
+    rendered(workbench)
+    workbench.fakes.llm = Proposes
+    open_stage(page, workbench, "prompts")
+    page.get_by_role("button", name="refine this prompt").first.click()
+    panel = page.get_by_role("dialog", name="refine a prompt")
+    expect(panel.get_by_role("button", name="start round 1")).to_be_disabled()
+    panel.get_by_label("what you want").fill("a deer with a forest-green cloak")
+    return panel
