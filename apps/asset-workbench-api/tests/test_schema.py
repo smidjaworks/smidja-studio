@@ -81,6 +81,20 @@ def escape(path: str) -> str:
     return path.replace("~", "~0").replace("/", "~1")
 
 
+@pytest.fixture
+def shared_operations():
+    """The served spec, the bundled one, and each operation both describe.
+
+    The pairs are ``(key, served, described)``. An operation only one side has is
+    left out here; the routes test names it.
+    """
+    app = json.loads(probe("openapi"))
+    doc = spec()
+    ours = operations(doc)
+    pairs = [(key, op, ours[key]) for key, op in operations(app).items() if key in ours]
+    return app, doc, pairs
+
+
 # ---- the package --------------------------------------------------------------
 
 
@@ -126,29 +140,22 @@ def test_the_schema_has_exactly_the_routes_the_app_serves():
 
 
 @needs_app
-def test_each_operation_takes_the_parameters_the_app_reads():
-    app = json.loads(probe("openapi"))
-    doc = spec()
-    for key, op in operations(app).items():
-        if key not in operations(doc):
-            continue  # the routes test names it
+def test_each_operation_takes_the_parameters_the_app_reads(shared_operations):
+    _, doc, pairs = shared_operations
+    for key, op, ours_op in pairs:
         theirs = {(p["in"], p["name"]) for p in op.get("parameters", [])}
         ours = {
             (p["in"], p["name"])
-            for p in (deref(p, doc) for p in operations(doc)[key].get("parameters", []))
+            for p in (deref(p, doc) for p in ours_op.get("parameters", []))
             if p["in"] != "header"  # headers the app reads off the request, which FastAPI cannot see
         }
         assert ours == theirs, f"{key[0]} {key[1]}"
 
 
 @needs_app
-def test_each_request_body_has_the_fields_the_app_declares():
-    app = json.loads(probe("openapi"))
-    doc = spec()
-    for key, op in operations(app).items():
-        if key not in operations(doc):
-            continue  # the routes test names it
-        ours = operations(doc)[key]
+def test_each_request_body_has_the_fields_the_app_declares(shared_operations):
+    app, doc, pairs = shared_operations
+    for key, op, ours in pairs:
         if "requestBody" not in op:
             assert "requestBody" not in ours, f"{key[0]} {key[1]} takes no body"
             continue

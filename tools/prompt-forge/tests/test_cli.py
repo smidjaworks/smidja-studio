@@ -2,6 +2,8 @@ import json
 import subprocess
 import sys
 
+import pytest
+
 
 def run_cli(*args):
     return subprocess.run(
@@ -104,11 +106,11 @@ def test_cli_needs_a_model_for_a_real_run():
     assert "--model" in result.stderr
 
 
-def test_cli_rejects_bad_values(tmp_path):
-    for bad in (["--count", "0"], ["--temperature", "-1"]):
-        result = run_cli("a deer", "--dry-run", *bad)
-        assert result.returncode == 2, bad
-        assert "error:" in result.stderr
+@pytest.mark.parametrize("bad", [["--count", "0"], ["--temperature", "-1"]])
+def test_cli_rejects_bad_values(bad):
+    result = run_cli("a deer", "--dry-run", *bad)
+    assert result.returncode == 2
+    assert "error:" in result.stderr
 
 
 def test_cli_notes_when_the_model_returns_fewer_than_asked(chat_server, tmp_path):

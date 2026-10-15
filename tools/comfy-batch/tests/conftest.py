@@ -95,3 +95,17 @@ def comfy_server():
     yield start
     for server in servers:
         server.shutdown()
+
+
+def write_json(path, data):
+    """Write ``data`` as JSON at ``path`` and hand the path back."""
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return path
+
+
+def write_inputs(tmp_path, graph, prompts, workflow_name="workflow.json"):
+    """A workflow file and a prompts file side by side; returns both paths."""
+    return (
+        write_json(tmp_path / workflow_name, graph),
+        write_json(tmp_path / "prompts.json", prompts),
+    )
