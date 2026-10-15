@@ -54,7 +54,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
 
         # Pick: all three frames are there; carry on to pack through the stepper.
         expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "walk")
-        expect(page.locator('.build-scope img[src*="/build/pick/thumb/"]')).to_have_count(3)
+        expect(page.locator('.build-scope .grid img[src*="/build/pick/thumb/"]')).to_have_count(3)
         page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^pack$"))).click()
 
         # Pack and save the sheet.
@@ -139,7 +139,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
 
     expect(page.locator(".step.on .step-name")).to_have_text("pick")
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-run")
-    expect(page.locator('.build-scope img[src*="/build/pick/thumb/"]')).to_have_count(3)
+    expect(page.locator('.build-scope .grid img[src*="/build/pick/thumb/"]')).to_have_count(3)
     assert problems_beyond_no_project(page) == []
 
     # The project is on the list, and the saved prompts are under .asset-workbench and the renders in its folder.

@@ -6,7 +6,7 @@
 // pick's own knobs shows just those, each with "it is fine" and "unpick it".
 //
 // The pick page is sprite-workbench's; it takes the tags and the filter as props and draws
-// this bar above its grid (see its README). The check's state lives with the build page,
+// this bar at the end of its knob row (see its README). The check's state lives with the build page,
 // so the page being made again (a frame added to the set) does not lose it.
 
 import { createContext } from "../../vendor/preact.module.js";
@@ -59,7 +59,8 @@ export function useLikeness(set) {
   };
 }
 
-// The bar the pick page draws above its grid; it is handed the frames and the selection.
+// The bar the pick page draws in its knob row; it is handed the frames and the selection.
+// Why the check cannot run yet is the button's title, so the row stays one line.
 export function LikenessBar({ frames, selected, setSelected }) {
   const like = useContext(LikenessContext);
   const { job, cancel } = useJob("likeness");
@@ -103,7 +104,6 @@ export function LikenessBar({ frames, selected, setSelected }) {
         <span class="hint">${odd.length
           ? `${odd.length} of ${result.checked.length} checked look${odd.length === 1 ? "s" : ""} different from the rest`
           : `the ${result.checked.length} checked look like the same character`}${result.agree ? ` · they agree on ${result.agree}` : ""}</span>`}
-      ${!running && !result && why && html`<span class="hint">${why}</span>`}
     </div>
     ${!running && filter === "odd" && odd.length > 0 && html`<div class="likeness-cards">
       ${odd.map((o) => html`<div class="likeness-card" key=${o.index} role="group" aria-label=${`frame ${o.index + 1}`}>

@@ -1446,6 +1446,12 @@ video.lbx-img { background: #000; }
 
 /* The build half's start page, and the import sheet's file list. */
 .start-doors { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+/* The set bar's "new set…" chooser: four doors, each a line and what it does. */
+.newset-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.newset-door { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; text-align: left; border: 1px solid var(--border-input); border-radius: 8px; background: var(--bg-panel-raised); color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.newset-door b { color: var(--text-primary); font-size: 13px; font-weight: 600; }
+.newset-door:hover:not(:disabled) { border-color: var(--accent-brand); }
+.newset-door:disabled { opacity: .5; cursor: default; }
 .import-list { max-height: 260px; overflow-y: auto; }
 .import-list li.on button { background: var(--accent-info-bg); color: var(--text-primary); }
 /* A rendered clip being decoded: its poster and prompt, in place of the browser. */
@@ -1586,7 +1592,9 @@ video.lbx-img { background: #000; }
 .rf-mini span.now { background: var(--accent-brand); }
 .rf-notice { z-index: 1200; }
 /* The likeness check on pick (stages/build/likeness.js), drawn inside the pick page. */
-.likeness { display: flex; flex-direction: column; gap: 10px; padding: 10px 24px 0; }
+/* Drawn in pick's knob row; with the odd frames' cards open it takes a line of its own at the end. */
+.likeness { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.likeness:has(.likeness-cards) { flex-basis: 100%; order: 10; padding-top: 4px; }
 .likeness-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .likeness .likeness-row .hint { padding: 0; }
 .likeness-cards { display: flex; flex-wrap: wrap; gap: 10px; }

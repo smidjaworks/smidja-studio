@@ -1,4 +1,4 @@
-"""A mirrored copy of the open frame set, made from the set bar."""
+"""A mirrored copy of the open frame set, made from the set bar's "new set…"."""
 
 from __future__ import annotations
 
@@ -24,10 +24,15 @@ def marked_set(workbench, tmp_path, name="deer", count=3):
     return Path(built["path"]).parent
 
 
-def test_a_mirrored_copy_is_made_from_the_set_bar_and_opened(workbench, page, tmp_path):
+def open_mirror(page):
+    page.get_by_role("button", name="new set…").click()
+    page.get_by_role("dialog", name="new frame set").get_by_role("button", name="mirrored copy of").click()
+
+
+def test_a_mirrored_copy_is_made_from_new_set_in_the_set_bar_and_opened(workbench, page, tmp_path):
     root = marked_set(workbench, tmp_path)
     page.goto(f"{workbench.base}/?stage=pick")
-    page.get_by_role("button", name="mirrored copy…").click()
+    open_mirror(page)
     sheet = page.get_by_role("dialog", name="mirrored copy")
     name = sheet.get_by_label("new frame set")
     expect(name).to_have_value("deer-left")
@@ -38,7 +43,7 @@ def test_a_mirrored_copy_is_made_from_the_set_bar_and_opened(workbench, page, tm
 
     expect(sheet).to_have_count(0)
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-left")
-    expect(page.locator('.build-scope img[src*="/build/pick/thumb/"]')).to_have_count(3)
+    expect(page.locator('.build-scope .grid img[src*="/build/pick/thumb/"]')).to_have_count(3)
     with Image.open(root / "deer-left" / "frame_000.png") as frame:
         assert frame.getpixel((15, 2)) == (255, 0, 0, 255)
     manifest = json.loads((root / "deer-left" / "frameset.json").read_text(encoding="utf-8"))
@@ -51,7 +56,7 @@ def test_a_taken_name_is_refused_until_replace_is_switched_on(workbench, page, t
     assert post_json(workbench.base, "/build/frames/mirror", {"name": "deer-left"})[0] == 200
     post_json(workbench.base, "/build/frames/open", {"name": "deer"})
     page.goto(f"{workbench.base}/?stage=pick")
-    page.get_by_role("button", name="mirrored copy…").click()
+    open_mirror(page)
     sheet = page.get_by_role("dialog", name="mirrored copy")
     make = sheet.get_by_role("button", name="make deer-left")
     expect(make).to_be_disabled()
@@ -61,7 +66,7 @@ def test_a_taken_name_is_refused_until_replace_is_switched_on(workbench, page, t
     expect(sheet).to_have_count(0)
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-left")
 
-    page.get_by_role("button", name="mirrored copy…").click()
+    open_mirror(page)
     expect(page.get_by_role("dialog", name="mirrored copy")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog", name="mirrored copy")).to_have_count(0)

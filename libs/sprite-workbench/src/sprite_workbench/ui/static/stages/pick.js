@@ -1,7 +1,8 @@
 "use strict";
 
 // The pick stage: the folder arrives measured; the selection leaves as a
-// list of indices.
+// list of indices. It opens with the suggested frames picked, and while the
+// person has not changed that by hand the picks follow the knobs.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
@@ -9,8 +10,9 @@ import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { remember, remembered, useKnobs } from "../hooks.js";
 import { StageHead } from "../chrome.js";
-import { Lightbox, Select, Slider, Switch } from "../components.js";
+import { Lightbox, NumberField, Select, Slider, Switch } from "../components.js";
 import { tileInRow } from "../gridnav.js";
+import { PicksTray } from "./pick_tray.js";
 
 const EMPTY_KNOBS = {
   unique: true,
@@ -25,9 +27,29 @@ function fmt(sharp) {
   return sharp >= 1000 ? (sharp / 1000).toFixed(1) + "k" : String(Math.round(sharp));
 }
 
+const KEYS = "arrows move · space or click picks · shift-click takes a range · l or double-click enlarges";
+
+// "runs: t 5 · vs last · no cuts": the folded grouping knobs, said in one line.
+function groupingSummary(knobs) {
+  const cuts = knobs.scenes ? `cuts at ${knobs.scene_threshold}` : "no cuts";
+  return `runs: t ${knobs.threshold} · vs ${knobs.compare} · ${cuts}`;
+}
+
+function suggestedOf(frames) {
+  return new Set(frames.filter((frame) => frame.suggested).map((frame) => frame.index));
+}
+
+function sameSet(a, b) {
+  if (a.size !== b.size) return false;
+  for (const item of a) if (!b.has(item)) return false;
+  return true;
+}
+
+// Runs alternate two tones along the tiles' feet, so where one ends shows without a badge.
 function cellClass(frame, isSelected, flagged, hidden) {
   return (
     "cell" +
+    (frame.group % 2 ? " run-b" : " run-a") +
     (isSelected ? " selected" : "") +
     (frame.suggested ? " suggested" : "") +
     (flagged ? " flagged" : "") +
@@ -38,13 +60,22 @@ function cellClass(frame, isSelected, flagged, hidden) {
 // A host page that embeds this stage may add to it; none of these is set when
 // this is the whole page. `marks` puts a tag on frames ({index: {text, title}}),
 // `only` shows just the frames listed (an array of indices, or null for all),
-// and `Toolbar` is drawn between the knobs and the grid, handed the frames and
-// the selection so it can change it.
-export function PickStage({ stage, onSaved, marks = null, only = null, Toolbar = null }) {
+// and `Toolbar` is drawn at the end of the knob row, handed the frames and the
+// selection so it can change it. With `onContinue`, a save goes on to the next
+// stage.
+export function PickStage({ stage, onSaved, onContinue = null, marks = null, only = null, Toolbar = null }) {
   const [frames, setFrames] = useState([]);
   const [selected, setSelected] = useState(() => new Set());
-  const [zoom, setZoomNow] = useState(() => remembered("pick.view", { zoom: 120 }).zoom);
-  const setZoom = (value) => { setZoomNow(value); remember("pick.view", { zoom: value }); };
+  // True until the selection is changed by hand: each regroup then picks its suggestions.
+  const following = useRef(true);
+  const [view, setViewNow] = useState(() => remembered("pick.view", { zoom: 120, grouping: false }));
+  const setView = (name, value) =>
+    setViewNow((now) => {
+      const next = { ...now, [name]: value };
+      remember("pick.view", next);
+      return next;
+    });
+  const zoom = view.zoom;
   const [enlarged, setEnlarged] = useState(false);
   const [focus, setFocus] = useState(0);
   const lastClicked = useRef(null);
@@ -83,6 +114,7 @@ export function PickStage({ stage, onSaved, marks = null, only = null, Toolbar =
             saved.length <= data.frames.length &&
             saved.every((i) => Number.isInteger(i) && i >= 0 && i < data.frames.length)
           ) {
+            following.current = false;
             setSelected(new Set(saved));
           }
         } catch (error) {
@@ -93,27 +125,35 @@ export function PickStage({ stage, onSaved, marks = null, only = null, Toolbar =
   }, []);
 
   useEffect(() => {
+    if (following.current) setSelected(suggestedOf(frames));
+  }, [frames]);
+
+  // Only a selection made by hand is held; one that follows the suggestions is
+  // worked out again, and the empty start before the frames arrive is no choice.
+  useEffect(() => {
+    if (!frames.length) return;
     try {
-      sessionStorage.setItem(
-        "pick:" + stage.input,
-        JSON.stringify([...selected])
-      );
+      if (following.current) sessionStorage.removeItem("pick:" + stage.input);
+      else sessionStorage.setItem("pick:" + stage.input, JSON.stringify([...selected]));
     } catch (error) {
       /* a selection that will not persist is a disappointment, not a stop */
     }
   }, [selected, stage.input]);
 
-  const toggle = (i) =>
+  const toggle = (i) => {
+    following.current = false;
     setSelected((set) => {
       const next = new Set(set);
       next.has(i) ? next.delete(i) : next.add(i);
       return next;
     });
+  };
 
   const onClick = (event, i) => {
     if (event.shiftKey && lastClicked.current !== null) {
       const lo = Math.min(lastClicked.current, i);
       const hi = Math.max(lastClicked.current, i);
+      following.current = false;
       setSelected((set) => {
         const next = new Set(set);
         for (let j = lo; j <= hi; j++) next.add(j);
@@ -163,16 +203,22 @@ export function PickStage({ stage, onSaved, marks = null, only = null, Toolbar =
     if (cell) cell.focus({ preventScroll: false });
   }, [focus]);
 
-  const useSuggestions = () =>
-    setSelected(
-      new Set(frames.filter((frame) => frame.suggested).map((frame) => frame.index))
-    );
+  const suggested = suggestedOf(frames);
+  const backToSuggestions = () => {
+    following.current = true;
+    setSelected(suggested);
+  };
+  const clear = () => {
+    following.current = false;
+    setSelected(new Set());
+  };
 
   const save = async () => {
     try {
       const data = await api.pick.save([...selected].sort((a, b) => a - b));
       showBanner(`written to ${data.output} (${data.written} frames)`);
       if (onSaved) onSaved();
+      if (onContinue) onContinue();
     } catch (error) {
       showBanner(error, true);
     }
@@ -180,60 +226,70 @@ export function PickStage({ stage, onSaved, marks = null, only = null, Toolbar =
 
   const count = selected.size;
   const focused = frames[focus];
+  const offSuggestions = frames.length > 0 && !sameSet(selected, suggested);
+  const picks = [...selected].sort((a, b) => a - b);
+  // A pick clicked in the tray: the grid scrolls to it and the cursor lands on it.
+  const find = (i) => {
+    const cell = grid.current && grid.current.children[i];
+    if (cell) cell.scrollIntoView({ block: "center", behavior: "smooth" });
+    setFocus(i);
+  };
+  const unpick = (i) => {
+    following.current = false;
+    setSelected((set) => { const next = new Set(set); next.delete(i); return next; });
+  };
 
   return html`<div class="stage">
     <${StageHead}
       title="pick candidates"
-      count=${`${count} of ${frames.length} selected`}
+      count=${html`<span title=${KEYS}>${count} of ${frames.length} picked</span>`}
       folder=${stage.input}
-      actions=${html`<button class="btn tonal" title="keep the frame each run would give up"
-            disabled=${!frames.length} onClick=${useSuggestions}>
-          use suggestions
-        </button>
-        <button class="btn tonal" disabled=${!count}
-                onClick=${() => setSelected(new Set())}>clear</button>
-        <button class="btn filled" disabled=${!count} onClick=${save}>
-          save ${count || ""} ${count === 1 ? "pick" : "picks"}
-        </button>`}
+      actions=${html`${offSuggestions && html`<button class="btn text"
+            title="pick the frame each run would give up, and follow the knobs again"
+            onClick=${backToSuggestions}>back to suggestions</button>`}
+        <button class="btn tonal" disabled=${!count} onClick=${clear}>clear</button>`}
     />
     <div class="knobs">
       <${Switch} label="near-duplicates"
         title="end a run when the picture stops looking the same"
         checked=${knobs.unique}
         onChange=${(e) => setKnob("unique", e.currentTarget.checked)} />
-      <${Slider} label="t" title="hash distance that ends a run" min="0" max="64"
-        value=${knobs.threshold}
-        onInput=${(e) => setKnob("threshold", Number(e.currentTarget.value))} />
-      <${Select} label="compare" title="what each frame is measured against"
-        value=${knobs.compare} options=${["last", "first", "all"]}
-        onChange=${(e) => setKnob("compare", e.currentTarget.value)} />
       <${Select} label="keep" title="which frame of a run to keep"
         value=${knobs.pick} options=${["first", "middle", "sharpest"]}
         onChange=${(e) => setKnob("pick", e.currentTarget.value)} />
-      <${Switch} label="scenes" title="end a run on a scene cut"
-        checked=${knobs.scenes}
-        onChange=${(e) => setKnob("scenes", e.currentTarget.checked)} />
-      <label class="knob" title="histogram distance that counts as a cut">cut
-        <input type="number" class="select number" min="0" max="1" step="0.01"
-               value=${knobs.scene_threshold}
-               onInput=${(e) =>
-                 setKnob("scene_threshold", Number(e.currentTarget.value))} />
-      </label>
+      <button type="button" class="btn text grouping-toggle" aria-label="run grouping"
+        aria-expanded=${view.grouping && knobs.unique} disabled=${!knobs.unique}
+        title=${knobs.unique ? "what ends a run" : "frames are not grouped into runs while near-duplicates is off"}
+        onClick=${() => setView("grouping", !view.grouping)}>
+        ${groupingSummary(knobs)} ${view.grouping && knobs.unique ? "▴" : "▾"}
+      </button>
+      ${Toolbar && html`<${Toolbar} frames=${frames} selected=${selected} setSelected=${setSelected} />`}
       <span class="grow"></span>
       <${Slider} label="size" title="thumbnail size" min="80" max="320"
-        value=${zoom} onInput=${(e) => setZoom(Number(e.currentTarget.value))} />
+        value=${zoom} onInput=${(e) => setView("zoom", Number(e.currentTarget.value))} />
+      ${view.grouping && knobs.unique && html`<div class="knobs-more" role="group" aria-label="run grouping knobs">
+        <${Slider} label="t" title="hash distance that ends a run" min="0" max="64"
+          value=${knobs.threshold}
+          onInput=${(e) => setKnob("threshold", Number(e.currentTarget.value))} />
+        <${Select} label="compare" title="what each frame is measured against"
+          value=${knobs.compare} options=${["last", "first", "all"]}
+          onChange=${(e) => setKnob("compare", e.currentTarget.value)} />
+        <${Switch} label="scenes" title="end a run on a scene cut"
+          checked=${knobs.scenes}
+          onChange=${(e) => setKnob("scenes", e.currentTarget.checked)} />
+        <${NumberField} label="cut" title="histogram distance that counts as a cut"
+          min="0" max="1" step="0.01" value=${knobs.scene_threshold}
+          onInput=${(e) => setKnob("scene_threshold", Number(e.currentTarget.value))} />
+      </div>`}
     </div>
-    ${Toolbar && html`<${Toolbar} frames=${frames} selected=${selected} setSelected=${setSelected} />`}
-    <p class="hint">arrows move · space or click picks · shift-click
-      takes a range · l or double-click enlarges</p>
     ${frames.length
       ? html`<div class="grid" ref=${grid} tabIndex="0" onKeyDown=${onGridKey}
-                   style=${`--cell: ${zoom}px`}>
+                   title=${KEYS} style=${`--cell: ${zoom}px`}>
           ${frames.map(
             (frame, i) => html`<div key=${i}
               class=${cellClass(frame, selected.has(i), !!(marks && marks[i]), !!only && !only.includes(i))}
               tabIndex="-1"
-              title=${frame.name + " - sharpness " + frame.sharpness}
+              title=${`${frame.name} - run ${frame.group} of ${frame.group_size} - sharpness ${frame.sharpness}`}
               onClick=${(event) => onClick(event, i)}
               onDblclick=${() => {
                 setFocus(i);
@@ -242,14 +298,18 @@ export function PickStage({ stage, onSaved, marks = null, only = null, Toolbar =
               <img loading="lazy" draggable="false" alt=${frame.name}
                    src=${api.pick.thumbUrl(i, Math.min(640, Math.round(zoom * 2)))} />
               <span class="badge">
-                #${frame.group} x${frame.group_size} ${fmt(frame.sharpness)}
+                run ${frame.group} ×${frame.group_size} · ${fmt(frame.sharpness)}
               </span>
-              <span class="mark">auto</span>
+              <span class="mark" title="suggested, not picked"></span>
               ${marks && marks[i] && html`<span class="flag" title=${marks[i].title || ""}>${marks[i].text}</span>`}
             </div>`
           )}
         </div>`
       : html`<div class="empty">no frames found in this folder</div>`}
+    ${frames.length > 0 && html`<${PicksTray} picks=${picks} frames=${frames} onFind=${find} onUnpick=${unpick}
+      onSave=${save} saveLabel=${`save ${count || ""} ${count === 1 ? "pick" : "picks"}${onContinue ? " →" : ""}`}
+      saveTitle=${onContinue ? "save the picks and go on to edit" : "save the picks"}
+      next=${onContinue ? "then edit: cut them out" : ""} />`}
     ${enlarged && focused
       ? html`<${Lightbox} src=${api.pick.frameUrl(focus)}
           caption=${focused.name + " - run " + focused.group + " of " +

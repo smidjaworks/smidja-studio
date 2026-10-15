@@ -1,0 +1,172 @@
+"""Pick, decluttered: it opens on the suggestions, the grouping knobs fold away, the picks
+sit in a tray along the foot with the save, and new sets start from one button."""
+
+from __future__ import annotations
+
+import random
+import re
+
+from PIL import Image, ImageDraw
+from playwright.sync_api import expect
+
+from conftest import post_json
+from test_page_smoke import PICK_THUMBS
+
+
+def two_runs(workbench, tmp_path, name="poses"):
+    """Six frames, two looks of three: blocky noise from two seeds, far apart as hashes go."""
+    folder = tmp_path / name
+    folder.mkdir()
+    looks = []
+    for seed in (1, 2):
+        rng = random.Random(seed)
+        image = Image.new("L", (64, 64))
+        draw = ImageDraw.Draw(image)
+        for y in range(0, 64, 8):
+            for x in range(0, 64, 8):
+                draw.rectangle((x, y, x + 7, y + 7), fill=rng.choice((0, 255)))
+        looks.append(image)
+    for i in range(6):
+        looks[i // 3].save(folder / f"f_{i}.png")
+    status, _ = post_json(workbench.base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": name})
+    assert status == 200
+
+
+def picked(page):
+    return page.locator(".grid .cell.selected")
+
+
+def open_pick(workbench, page, tmp_path):
+    two_runs(workbench, tmp_path)
+    page.goto(f"{workbench.base}/?stage=pick")
+    expect(page.locator(PICK_THUMBS)).to_have_count(6)
+
+
+def test_pick_opens_with_the_suggested_frames_picked_and_a_knob_change_follows_them(workbench, page, tmp_path):
+    open_pick(workbench, page, tmp_path)
+    cells = page.locator(".grid .cell")
+    expect(picked(page)).to_have_count(2)
+    expect(cells.nth(0)).to_have_class(re.compile(r"\bselected\b"))
+    expect(cells.nth(3)).to_have_class(re.compile(r"\bselected\b"))
+    expect(page.get_by_role("button", name="back to suggestions")).to_have_count(0)
+
+    page.get_by_label("keep").select_option("middle")
+    expect(cells.nth(1)).to_have_class(re.compile(r"\bselected\b"))
+    expect(cells.nth(4)).to_have_class(re.compile(r"\bselected\b"))
+    expect(picked(page)).to_have_count(2)
+    assert page.problems == []
+
+
+def test_after_a_frame_is_unpicked_by_hand_a_knob_change_keeps_the_selection_and_offers_back_to_suggestions(workbench, page, tmp_path):
+    open_pick(workbench, page, tmp_path)
+    cells = page.locator(".grid .cell")
+    expect(picked(page)).to_have_count(2)
+    cells.nth(3).click()
+    expect(picked(page)).to_have_count(1)
+    back = page.get_by_role("button", name="back to suggestions")
+    expect(back).to_be_visible()
+
+    page.get_by_label("keep").select_option("middle")
+    page.wait_for_timeout(800)  # the regroup has landed, and changed nothing picked
+    expect(picked(page)).to_have_count(1)
+    expect(cells.nth(0)).to_have_class(re.compile(r"\bselected\b"))
+
+    back.click()
+    expect(picked(page)).to_have_count(2)
+    expect(cells.nth(1)).to_have_class(re.compile(r"\bselected\b"))
+    expect(page.get_by_role("button", name="back to suggestions")).to_have_count(0)
+    assert page.problems == []
+
+
+def test_the_tray_shows_the_picks_in_order_finds_one_in_the_grid_and_unpicks_with_its_cross(workbench, page, tmp_path):
+    open_pick(workbench, page, tmp_path)
+    tray = page.get_by_role("region", name="your picks")
+    expect(tray).to_contain_text("2 frames")
+    finds = tray.get_by_role("button", name=re.compile(r"^find frame"))
+    expect(finds).to_have_count(2)
+    expect(finds.nth(0)).to_have_accessible_name("find frame 1")
+    expect(finds.nth(1)).to_have_accessible_name("find frame 4")
+
+    finds.nth(1).click()
+    expect(page.locator(".grid .cell").nth(3)).to_be_focused()
+
+    tray.get_by_role("button", name="unpick frame 4").click()
+    expect(finds).to_have_count(1)
+    expect(picked(page)).to_have_count(1)
+    expect(tray.get_by_role("button", name="save 1 pick →")).to_be_enabled()
+
+    tray.get_by_role("button", name="unpick frame 1").click()
+    expect(tray).to_contain_text("nothing picked yet")
+    expect(tray.get_by_role("button", name=re.compile(r"^save"))).to_be_disabled()
+    assert page.problems == []
+
+
+def test_the_tray_stays_at_the_foot_of_the_window_while_the_grid_scrolls(workbench, page, tmp_path):
+    open_pick(workbench, page, tmp_path)
+    page.set_viewport_size({"width": 1100, "height": 560})
+    page.get_by_label("size").fill("320")
+    page.mouse.move(500, 400)
+    page.mouse.wheel(0, 400)
+    page.wait_for_timeout(300)
+    save = page.get_by_role("region", name="your picks").get_by_role("button", name=re.compile(r"^save"))
+    box = save.bounding_box()
+    assert box is not None and box["y"] + box["height"] <= 560
+    # Nothing sits over it: the save is what a click at its middle lands on.
+    hit = page.evaluate(
+        "([x, y]) => document.elementFromPoint(x, y).closest('.picks-save') !== null",
+        [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2],
+    )
+    assert hit
+    assert page.problems == []
+
+
+def test_saving_picks_goes_on_to_edit(workbench, page, tmp_path):
+    open_pick(workbench, page, tmp_path)
+    page.get_by_role("region", name="your picks").get_by_role("button", name="save 2 picks →").click()
+    expect(page.locator(".step.on .step-name")).to_have_text("edit", timeout=10000)
+    assert page.problems == []
+
+
+def test_run_grouping_folds_away_and_its_summary_follows_the_knobs(workbench, page, tmp_path):
+    open_pick(workbench, page, tmp_path)
+    toggle = page.get_by_role("button", name="run grouping")
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    expect(toggle).to_contain_text("runs: t 5 · vs last · no cuts")
+    knobs = page.get_by_role("group", name="run grouping knobs")
+    expect(knobs).to_have_count(0)
+
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-expanded", "true")
+    knobs.get_by_text("scenes").click()
+    expect(toggle).to_contain_text("cuts at 0.25")
+    knobs.get_by_label("cut").fill("0.4")
+    expect(toggle).to_contain_text("cuts at 0.4")
+
+    # Open stays open across a reload; with near-duplicates off there is nothing to group.
+    page.reload()
+    expect(page.get_by_role("group", name="run grouping knobs")).to_be_visible()
+    page.get_by_text("near-duplicates").click()
+    expect(page.get_by_role("button", name="run grouping")).to_be_disabled()
+    expect(page.get_by_role("group", name="run grouping knobs")).to_have_count(0)
+    assert page.problems == []
+
+
+def test_new_set_offers_folder_video_renders_and_mirror_in_one_place(workbench, page, tmp_path):
+    open_pick(workbench, page, tmp_path)
+    page.get_by_role("button", name="new set…").click()
+    chooser = page.get_by_role("dialog", name="new frame set")
+    for door in ("from a folder of images", "from a video", "from your renders", "mirrored copy of poses"):
+        expect(chooser.get_by_role("button", name=door)).to_be_enabled()
+    page.keyboard.press("Escape")
+    expect(chooser).to_have_count(0)
+
+    page.get_by_role("button", name="new set…").click()
+    chooser.get_by_role("button", name="from a video").click()
+    expect(chooser).to_have_count(0)
+    expect(page.get_by_role("dialog", name="import frames")).to_be_visible()
+    page.get_by_role("dialog", name="import frames").get_by_role("button", name="cancel").click()
+
+    page.get_by_role("button", name="new set…").click()
+    chooser.get_by_role("button", name="from your renders").click()
+    expect(page.locator(".step.on .step-name")).to_have_text("gallery")
+    assert page.problems == []
