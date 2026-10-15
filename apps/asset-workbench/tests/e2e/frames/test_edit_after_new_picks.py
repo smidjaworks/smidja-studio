@@ -1,0 +1,39 @@
+"""Picks saved again over the same folder reach edit and animate, not what was there before."""
+
+from __future__ import annotations
+
+from PIL import Image
+from playwright.sync_api import expect
+
+from conftest import post_json
+from e2e.conftest import import_set, open_stage, step
+
+
+def sized(n: int) -> Image.Image:
+    """Frame n is 40, 60 or 80 pixels wide and 40 high, so its size says which frame it is."""
+    return Image.new("RGBA", (40 + 20 * n, 40), (200, 80 + 60 * n, 40, 255))
+
+
+def test_new_picks_saved_over_old_ones_replace_the_frames_edit_holds(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, sized)
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
+    open_stage(page, workbench, "edit")
+    hud = page.locator(".edit-viewport .hud.top-left")
+    expect(hud).to_contain_text("frame 1/2")
+    expect(hud).to_contain_text("40×40")
+    expect(page.locator(".film-tile")).to_have_count(2)
+
+    # Back to pick, the picks saved again over the same folder, and on to edit
+    # in the same page: the session's frames and the browser's cache are both stale.
+    step(page, "pick").click()
+    status, _ = post_json(workbench.base, "/build/pick/save", {"indices": [2]}, headers={"X-Overwrite": "1"})
+    assert status == 200
+    step(page, "edit").click()
+
+    expect(hud).to_contain_text("frame 1/1")
+    expect(hud).to_contain_text("80×40")
+    tile = page.locator(".film-tile img")
+    expect(tile).to_have_count(1)
+    expect(tile).to_have_js_property("complete", True)
+    assert tile.evaluate("img => img.naturalWidth / img.naturalHeight") == 2
+    expect(page.get_by_role("button", name="save & continue to pack")).to_be_visible()
