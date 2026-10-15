@@ -271,6 +271,9 @@ export function EditStage({ stage, onSaved, onContinue }) {
     return list;
   };
 
+  // Read through `live`, so the keys' handler (bound once) checks the frames there are now.
+  const checkAll = () => setChecked(new Set(live.current.frames.map((f) => f.index)));
+
   const targetIndices = () => {
     const { active: a, checked: c } = live.current;
     return [a, ...[...c].filter((i) => i !== a)];
@@ -514,6 +517,9 @@ export function EditStage({ stage, onSaved, onContinue }) {
       } else if (ctrl && key === "y") {
         event.preventDefault();
         redo();
+      } else if (ctrl && key === "a") {
+        event.preventDefault();
+        checkAll();
       } else if (key === "escape" && live.current.comparing) {
         setComparing(false);
       } else if (key === " ") {
@@ -684,7 +690,7 @@ export function EditStage({ stage, onSaved, onContinue }) {
         keyedCount=${keyedCount}
         frameCount=${frames.length}
         batchCount=${batchCount}
-        onSelectAll=${() => setChecked(new Set(frames.map((f) => f.index)))}
+        onSelectAll=${checkAll}
         onClearChecked=${() => setChecked(new Set())}
         onJump=${jumpHistory}
         canReset=${touched(frame)}
@@ -708,6 +714,8 @@ export function EditStage({ stage, onSaved, onContinue }) {
       checked=${checked}
       onSelect=${setActive}
       onToggleChecked=${toggleChecked}
+      onCheckAll=${checkAll}
+      onClearChecked=${() => setChecked(new Set())}
     />
   </div>`;
 }

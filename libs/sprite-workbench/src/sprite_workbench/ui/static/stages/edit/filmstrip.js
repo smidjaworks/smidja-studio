@@ -3,13 +3,23 @@
 // The filmstrip under the workspace: one tile per frame in the folder,
 // showing the edited pixels once the frame has been touched and the
 // server's thumbnail until then, with a check to put it in the batch.
+// Select all and clear lead the strip, so the batch is one click away
+// whichever panel section is open.
 
 import { html } from "../../html.js";
 import * as api from "../../api.js";
 
 // `held` is the store's map of loaded frames, read for thumbs and key marks.
-export function Filmstrip({ frames, held, active, checked, onSelect, onToggleChecked }) {
+export function Filmstrip({ frames, held, active, checked, onSelect, onToggleChecked, onCheckAll, onClearChecked }) {
+  const all = frames.length > 0 && frames.every((f) => checked.has(f.index));
   return html`<div class="filmstrip">
+    <div class="film-batch" role="group" aria-label="batch">
+      <span class="film-count">${checked.size}/${frames.length} checked</span>
+      <button type="button" class="btn tonal small" title="check every frame (ctrl+A)"
+              disabled=${all} onClick=${onCheckAll}>select all</button>
+      <button type="button" class="btn text small" disabled=${checked.size === 0}
+              onClick=${onClearChecked}>clear</button>
+    </div>
     ${frames.map((f) => {
       const loaded = held.get(f.index);
       const on = f.index === active;

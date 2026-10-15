@@ -80,3 +80,25 @@ def test_the_seldom_touched_knobs_wait_behind_more_and_the_saved_size_chip_opens
     # The chip sits on the canvas; clicking it must not have painted a stroke.
     open_section(panel, "history")
     expect(panel.locator(".history-item")).to_have_count(1)
+
+
+def test_the_filmstrip_checks_every_frame_whatever_section_is_open_and_ctrl_a_does_the_same(workbench, page, tmp_path):
+    sprite_set(workbench, tmp_path, count=3)
+    open_stage(page, workbench, "edit")
+    strip = page.locator(".filmstrip")
+    count = strip.locator(".film-count")
+    expect(count).to_have_text("0/3 checked")
+    expect(strip.get_by_role("button", name="clear")).to_be_disabled()
+
+    # Background is the open section, and the strip's own select all still reaches every frame.
+    expect(page.locator(".edit-panel").get_by_label("method")).to_be_visible()
+    strip.get_by_role("button", name="select all").click()
+    expect(count).to_have_text("3/3 checked")
+    expect(strip.locator(".tile-check.on")).to_have_count(3)
+    expect(page.locator(".hud-chip.batch")).to_have_text("batch · 3 frames")
+    expect(strip.get_by_role("button", name="select all")).to_be_disabled()
+
+    strip.get_by_role("button", name="clear").click()
+    expect(count).to_have_text("0/3 checked")
+    page.keyboard.press("Control+a")
+    expect(count).to_have_text("3/3 checked")

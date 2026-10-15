@@ -836,6 +836,25 @@ canvas.pixels {
   background: var(--bg-bar);
   border-top: 1px solid var(--border-subtle);
 }
+/* Leads the strip and stays put while the tiles scroll under it. */
+.film-batch {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 92px;
+  margin-left: -12px;
+  padding: 0 12px;
+  background: var(--bg-bar);
+  border-right: 1px solid var(--border-subtle);
+}
+.film-count { font-size: 10.5px; color: var(--text-secondary); text-align: center; white-space: nowrap; }
+.film-batch .btn { justify-content: center; }
 .film-tile {
   position: relative;
   flex: none;
