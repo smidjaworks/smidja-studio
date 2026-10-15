@@ -7,6 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+
+- asset-workbench: delete renders from the gallery. **Delete** takes the selection, or the
+  tile under the keyboard cursor; a bin on each tile, **delete N** in the selection bar and
+  **delete** in the viewer do the same. It asks first, then deletes the files from the
+  project's renders folder (library copies stay). `POST /generate/delete` in the API. The
+  library's **remove** asks first too, and **Delete** removes the selection or the open item.
+
 ### Changed
 
 - sprite-workbench: edit's panel fits without scrolling. Background, size, frames and

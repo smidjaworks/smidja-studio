@@ -6,7 +6,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { IconArrowRight, IconCheck, IconStar, IconX } from "../ui/icons.js";
+import { IconArrowRight, IconCheck, IconStar, IconTrash, IconX } from "../ui/icons.js";
 
 export const MAX_TAGS = 12;
 
@@ -163,7 +163,7 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
 }
 
 // Over the grid while tiles are selected: star them, tag them, untag them.
-export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport, onKeep, onDiscard, onCompare }) {
+export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport, onKeep, onDiscard, onCompare, onDelete, deleteLabel = "delete" }) {
   const [draft, setDraft] = useState("");
   const [untagging, setUntagging] = useState(false);
   return html`<div class="bulk" role="group" aria-label="selected images">
@@ -185,6 +185,8 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
         aria-expanded=${untagging} onClick=${() => setUntagging(!untagging)}>untag…</button>
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick=${onClear}>clear selection</button>
+      ${onDelete && html`<button type="button" class="btn text small bulk-delete" onClick=${onDelete}>
+        <${IconTrash} size=${12} /> ${deleteLabel} ${count}</button>`}
       ${onCompare && count >= 2 && html`<button type="button" class="btn tonal small bulk-compare"
         disabled=${count > 4} title=${count > 4 ? "compare takes 2 to 4 renders" : "see them side by side"}
         onClick=${onCompare}>compare ${count}</button>`}
@@ -230,6 +232,8 @@ export function useMarked(list, setList, mark, showBanner) {
     });
   // Shift-click: every id between the last one clicked and this one joins the selection.
   const selectMany = (ids) => setSelected((set) => new Set([...set, ...ids]));
+  // Items that are gone (deleted, removed) leave the selection too.
+  const deselect = (ids) => setSelected((set) => new Set([...set].filter((id) => !ids.includes(id))));
   const bulk = {
     items: chosen,
     count: chosen.length,
@@ -240,7 +244,7 @@ export function useMarked(list, setList, mark, showBanner) {
     onUntag: (tag) => apply(chosen.map((i) => i.id), { remove_tags: [tag] }),
     onClear: () => setSelected(new Set()),
   };
-  return { filter, setFilter, shown, selected, toggleSelected, selectMany, bulk, apply };
+  return { filter, setFilter, shown, selected, toggleSelected, selectMany, deselect, bulk, apply };
 }
 
 // `onBuild`, when given, adds "build sprites" to the bulk bar and is called with
@@ -249,21 +253,23 @@ export function useMarked(list, setList, mark, showBanner) {
 // for "compare", offered while 2 to 4 are selected. `searchable` turns on the search box.
 // `bulk={false}` leaves the selection bar out, for a page that draws it elsewhere with
 // `MarksBulk` (the gallery keeps it in its fixed header while the tiles scroll).
-export function Marks({ marked, items, onBuild, onExport, onKeep, onDiscard, searchable, bulk = true }) {
+// `onDelete` adds a button that gets rid of them, worded by `deleteLabel` ("delete", "remove").
+export function Marks({ marked, items, onBuild, onExport, onKeep, onDiscard, onDelete, deleteLabel, searchable, bulk = true }) {
   return html`${items.length > 0 && html`<${FilterBar} items=${items} filter=${marked.filter}
       onChange=${marked.setFilter} shown=${marked.shown.length} searchable=${searchable} />`}
     ${bulk && html`<${MarksBulk} marked=${marked} onBuild=${onBuild} onExport=${onExport}
-      onKeep=${onKeep} onDiscard=${onDiscard} />`}`;
+      onKeep=${onKeep} onDiscard=${onDiscard} onDelete=${onDelete} deleteLabel=${deleteLabel} />`}`;
 }
 
-export function MarksBulk({ marked, onBuild, onExport, onKeep, onDiscard, onCompare }) {
+export function MarksBulk({ marked, onBuild, onExport, onKeep, onDiscard, onCompare, onDelete, deleteLabel }) {
   if (marked.selected.size === 0) return null;
   return html`<${BulkBar} ...${marked.bulk}
     onCompare=${onCompare ? () => onCompare(marked.bulk.items) : undefined}
     onBuild=${onBuild ? () => onBuild(marked.bulk.items) : undefined}
     onExport=${onExport ? () => onExport(marked.bulk.items) : undefined}
     onKeep=${onKeep ? () => onKeep(marked.bulk.items) : undefined}
-    onDiscard=${onDiscard ? () => onDiscard(marked.bulk.items) : undefined} />`;
+    onDiscard=${onDiscard ? () => onDiscard(marked.bulk.items) : undefined}
+    onDelete=${onDelete ? () => onDelete(marked.bulk.items) : undefined} deleteLabel=${deleteLabel} />`;
 }
 
 export function SelectBox({ on, onClick }) {

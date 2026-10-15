@@ -15,7 +15,7 @@ import { BatchView } from "./batchview.js";
 import { clock, useLiveJob } from "../state/progress.js";
 import {
   IconArrowRight, IconCheck, IconChevronDown, IconClock, IconExpand, IconFilm, IconFolder,
-  IconImage, IconLibrary, IconPencil, IconPin, IconX,
+  IconImage, IconLibrary, IconPencil, IconPin, IconTrash, IconX,
 } from "../ui/icons.js";
 
 const THUMBS = 4;
@@ -84,6 +84,12 @@ const SHAPES = {
     chips: ["to library"],
     stage: "library",
     open: "open library",
+  }),
+  deleted: (e) => ({
+    icon: IconTrash,
+    label: `deleted ${e.count} render${e.count === 1 ? "" : "s"}`,
+    chips: [],
+    stage: null,
   }),
   // The build half: each save names its frame set and jumps to its own step.
   built: (e) => ({

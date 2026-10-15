@@ -34,11 +34,11 @@ def test_queue_renders_each_prompt_and_holds_the_images(tmp_path):
     assert stage.images[0]["prompt"] == "a red fox"
 
 
-def _queue(stage, tmp_path, **kwargs):
+def _queue(stage, tmp_path, prompts=("a red fox",), **kwargs):
     return stage.queue(
         FakeComfyClient(),
         workflow_path=_workflow_file(tmp_path),
-        prompts=["a red fox"],
+        prompts=list(prompts),
         size=None,
         seed=0,
         seed_strategy="increment",
@@ -167,6 +167,46 @@ def test_a_bad_tag_or_unknown_id_marks_nothing(tmp_path):
         stage.mark([image_id, "nope"], starred=True)
 
     assert stage.images[0]["starred"] is False
+
+
+def test_deleting_images_drops_them_and_their_files_and_survives_a_new_stage(tmp_path):
+    stage = GenerateStage(tmp_path / "project")
+    _queue(stage, tmp_path, prompts=["a red fox", "a grey fox"])
+    gone, stays = stage.images[0], stage.images[1]
+
+    assert stage.delete([gone["id"]]) == []
+
+    assert not Path(gone["file"]).exists()
+    assert Path(stays["file"]).is_file()
+    assert gone["id"] not in {i["id"] for i in stage.images}
+    again = GenerateStage(tmp_path / "project")
+    assert gone["id"] not in {i["id"] for i in again.images}
+    assert stays["id"] in {i["id"] for i in again.images}
+
+
+def test_an_unknown_id_deletes_nothing(tmp_path):
+    stage = GenerateStage(tmp_path / "project")
+    _queue(stage, tmp_path)
+    before = [i["id"] for i in stage.images]
+
+    with pytest.raises(KeyError):
+        stage.delete([before[0], "nope"])
+
+    assert [i["id"] for i in stage.images] == before
+    assert all(Path(i["file"]).is_file() for i in stage.images)
+
+
+def test_a_file_that_cannot_be_deleted_is_reported_and_its_entry_still_goes(tmp_path, monkeypatch):
+    stage = GenerateStage(tmp_path / "project")
+    _queue(stage, tmp_path)
+    stuck = stage.images[0]
+
+    def refuse(self, missing_ok=False):
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(Path, "unlink", refuse)
+    assert stage.delete([stuck["id"]]) == [stuck["file"]]
+    assert stuck["id"] not in {i["id"] for i in stage.images}
 
 
 def test_an_index_written_before_marks_existed_loads_as_unmarked(tmp_path):

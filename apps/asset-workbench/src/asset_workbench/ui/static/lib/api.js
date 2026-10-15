@@ -167,6 +167,8 @@ export const generate = {
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/generate/image/${id}`,
   mark: (ids, change) => postJson("/generate/mark", { ids, ...change }),
+  // Out of the gallery and off the disk; library copies stay.
+  remove: (ids) => postJson("/generate/delete", { ids }),
   exportZip: (ids) => postBlob("/generate/export", { ids }),
   // The chosen pictures on one PNG; `knobs` is { columns, tile, caption }.
   exportContact: (ids, knobs) => postBlob("/generate/export-contact", { ids, ...knobs }),

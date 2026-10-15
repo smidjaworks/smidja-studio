@@ -319,6 +319,29 @@ def test_marking_an_unknown_image_is_404_and_a_bad_tag_is_400(workbench):
     assert status == 400 and "at most" in body["error"]
 
 
+def test_deleting_renders_drops_them_from_the_gallery_the_kept_set_and_the_disk(workbench):
+    held = render(workbench, 3)
+    gone, stays = held[0], held[1]
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [gone["id"], stays["id"]]})
+
+    status, body = post_json(workbench.base, "/generate/delete", {"ids": [gone["id"]]})
+
+    assert status == 200
+    assert body == {"deleted": 1, "kept": 1, "left": []}
+    listed = {i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"]}
+    assert gone["id"] not in listed and stays["id"] in listed
+    assert not Path(gone["file"]).exists()
+
+
+def test_deleting_an_unknown_render_is_404_and_deletes_nothing(workbench):
+    held = render(workbench, 3)
+
+    status, _ = post_json(workbench.base, "/generate/delete", {"ids": [held[0]["id"], "nope"]})
+
+    assert status == 404
+    assert len(get_json(workbench.base, "/generate/images.json")["images"]) == len(held)
+
+
 def test_the_chosen_pipeline_is_saved_with_the_project(workbench):
     assert get_json(workbench.base, "/generate/pipeline") == {"pipeline": None}
 
