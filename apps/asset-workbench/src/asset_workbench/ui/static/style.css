@@ -601,7 +601,9 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 /* A non-clickable tile: a render preview or a library entry, not a keep toggle. */
 .gallery-tile.static { cursor: default; }
 .gallery-tile.static:hover { border-color: var(--border-strong); }
-.gallery-tile.kept { border-color: var(--accent-ok); outline: 2px solid var(--accent-ok); outline-offset: -2px; }
+/* Every state draws on the tile's one edge (its border plus an inset shadow), never a second
+   ring: kept is green, selected is blue and wins over kept, the cursor thickens whichever it is. */
+.gallery-tile.kept { border-color: var(--accent-ok); box-shadow: inset 0 0 0 1px var(--accent-ok); }
 .gallery-tile.kept .kept-mark { color: var(--accent-ok); }
 .gallery-tile .thumb {
   position: relative; display: flex; align-items: center; justify-content: center; height: 150px;
@@ -1247,11 +1249,11 @@ video.lbx-img { background: #000; }
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background: color-mix(in srgb, var(--accent-info) 16%, transparent);
 }
-/* The keyboard cursor: a faint ring just outside the tile, quieter than a selection. */
-.gallery-tile.cursor { outline: 1px solid var(--border-input); outline-offset: 3px; }
-.gallery-tile.cursor:focus-visible { outline-color: var(--accent-info); }
-/* On a selected tile the cursor thickens the selection's own edge rather than adding a second ring. */
-.gallery-tile.cursor.picked { outline: none; box-shadow: inset 0 0 0 2px var(--accent-info); }
+/* The keyboard cursor on a plain tile: a brighter edge, quieter than a selection. */
+.gallery-tile.cursor { border-color: var(--text-tertiary); box-shadow: inset 0 0 0 1px var(--text-tertiary); }
+/* On a kept or selected tile it thickens that edge rather than adding a ring of its own. */
+.gallery-tile.cursor.kept { box-shadow: inset 0 0 0 2px var(--accent-ok); }
+.gallery-tile.cursor.picked { border-color: var(--accent-info); box-shadow: inset 0 0 0 2px var(--accent-info); }
 /* Pinned to the bottom of the view like the render bar, so they are in sight however many images
    there are; the negative margins stretch the bar over the stage body's padding. */
 .key-hints { position: sticky; bottom: 0; z-index: 4; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 16px -24px -24px;
@@ -1383,7 +1385,9 @@ video.lbx-img { background: #000; }
 .lib-kinds { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .lib-split { flex: 1; min-height: 0; display: flex; }
 .lib-split .stage-body { flex: 1; min-width: 0; overflow: auto; }
-.gallery-tile.focus { border-color: var(--accent-info); box-shadow: 0 0 0 1px var(--accent-info); }
+.gallery-tile.focus { border-color: var(--accent-info); box-shadow: inset 0 0 0 1px var(--accent-info); }
+/* Focused and selected: the one edge thickens, as the gallery's cursor does on a selection. */
+.gallery-tile.focus.picked { box-shadow: inset 0 0 0 2px var(--accent-info); }
 .gallery-tile .kind-badge.kind-sheet { color: var(--accent-info); }
 .gallery-tile .kind-badge.kind-animation { color: var(--accent-ok); }
 .gallery-tile:not(.static) .kind-badge { cursor: default; }
