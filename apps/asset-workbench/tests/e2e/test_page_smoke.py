@@ -1327,6 +1327,9 @@ def test_the_gallery_is_reviewed_from_the_keyboard_and_kept_marks_survive_a_relo
     page.keyboard.press("k")
     page.keyboard.press("x")
     expect(tiles.nth(1)).to_have_class(re.compile(r"\bpicked\b"))
+    # Selected under the cursor, the tile keeps one edge: no second ring outside it.
+    expect(tiles.nth(1)).to_have_class(re.compile(r"\bcursor\b"))
+    assert tiles.nth(1).evaluate("e => getComputedStyle(e).outlineStyle") == "none"
     page.keyboard.press("s")
     expect(tiles.nth(1).locator(".star-btn")).to_have_attribute("aria-pressed", "true")
     expect(page.locator(".stage-head .count")).to_have_text("2 kept")

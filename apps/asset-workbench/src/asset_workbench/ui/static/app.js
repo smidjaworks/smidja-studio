@@ -492,6 +492,8 @@ function App() {
   const showDraft = draftActive;
   const showProject = !draftActive && hasFolder === true;
   const showEmpty = !draftActive && hasFolder === false;
+  // The landing page lists the projects itself, so tabs above it would only repeat it.
+  const onLanding = inProjects && showEmpty;
   const activeTab = !inProjects ? null : draftActive ? DRAFT_ID : activeId;
 
   const s = studio ? studio.stages : {};
@@ -573,7 +575,7 @@ function App() {
         onSaved=${(saved) => { setSettings(saved); setShowSettings(false); }}
         onClose=${() => setShowSettings(false)} />`}
 
-      <div class="tabs-bar">
+      ${!onLanding && html`<div class="tabs-bar">
         <div class="tabs">
           ${tabs.map(
             (t) => html`<span class=${"tab" + (t.id === activeTab ? " on" : "")}
@@ -590,7 +592,7 @@ function App() {
             <${IconPlus} size=${14} /> new
           </button>
         </div>
-      </div>
+      </div>`}
 
       <div class="shell-body">
       <${PlacesRail} place=${place} onPlace=${setPlace} />
