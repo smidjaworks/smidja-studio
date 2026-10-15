@@ -4,31 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PIL import Image, ImageFilter
+from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import SIZE, open_section, post_json
-
-
-def painted_set(workbench, tmp_path, block=8, count=3):
-    """Pixel art as an image model paints it, a sprite on white with margin around it."""
-    folder = tmp_path / "painted"
-    folder.mkdir()
-    shades = [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)]
-    for n in range(count):
-        art = Image.new("RGBA", (24, 24), (255, 255, 255, 255))
-        for y in range(4, 20):
-            for x in range(5, 19):
-                art.putpixel((x, y), shades[(x * 7 + y * 3 + n) % 3])
-        big = art.resize((24 * block, 24 * block), Image.Resampling.NEAREST)
-        big.filter(ImageFilter.GaussianBlur(1.0)).save(folder / f"walk_{n}.png")
-    status, _ = post_json(workbench.base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": "deer"})
-    assert status == 200
+from conftest import SIZE, open_section
+from e2e.conftest import import_set, open_stage, painted_art
 
 
 def test_a_size_shows_the_saved_frame_and_the_save_writes_every_frame_at_it(workbench, page, tmp_path):
-    painted_set(workbench, tmp_path)
-    page.goto(f"{workbench.base}/?stage=edit")
+    import_set(workbench, tmp_path, painted_art)
+    open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
     panel.get_by_label("method").select_option("pixel")
     panel.locator(".pill", has_text="auto").last.click()  # the pixel grid, not the key mode
@@ -80,12 +65,11 @@ def test_a_size_shows_the_saved_frame_and_the_save_writes_every_frame_at_it(work
             sizes.add(cutout.size)
     assert sizes == {(14, 16)}
     expect(page.locator(".banner, .snackbar").first).to_contain_text("at 14×16 (snap)")
-    assert page.problems == []
 
 
 def test_a_custom_size_waits_for_both_sides_and_a_size_is_remembered(workbench, page, tmp_path):
-    painted_set(workbench, tmp_path, count=1)
-    page.goto(f"{workbench.base}/?stage=edit")
+    import_set(workbench, tmp_path, painted_art, count=1)
+    open_stage(page, workbench, "edit")
     open_section(page.locator(".edit-panel"), "size")
     size = page.locator(".edit-panel .size-section")
     size.get_by_label(SIZE).select_option("custom")
@@ -105,4 +89,3 @@ def test_a_custom_size_waits_for_both_sides_and_a_size_is_remembered(workbench, 
     size = page.locator(".edit-panel .size-section")
     expect(size.get_by_label(SIZE)).to_have_value("custom")
     expect(size.get_by_label("height")).to_have_value("20")
-    assert page.problems == []

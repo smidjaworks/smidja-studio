@@ -5,10 +5,11 @@ from __future__ import annotations
 
 import re
 
+import pytest
 from playwright.sync_api import expect
 
 from conftest import get_json, post_json
-from test_page_smoke import rendered
+from e2e.conftest import open_stage, rendered
 
 
 def two_projects(workbench, tmp_path):
@@ -24,7 +25,7 @@ def two_projects(workbench, tmp_path):
 def test_the_address_names_the_active_project_and_opening_it_from_a_link_switches(workbench, page, tmp_path):
     first, second = two_projects(workbench, tmp_path)
     post_json(workbench.base, "/projects/open", {"id": first})
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     page.wait_for_url(re.compile(rf"#/projects/{first}/workflow/prompts$"))
 
     page.goto(f"{workbench.base}/#/projects/{second}/workflow/pipeline")
@@ -40,25 +41,26 @@ def test_the_address_names_the_active_project_and_opening_it_from_a_link_switche
     assert active() == second
     page.wait_for_timeout(300)
     assert page.url.endswith(f"#/projects/{second}/workflow/pipeline")
-    assert page.problems == []
 
 
-def test_the_old_shape_without_a_project_still_opens(workbench, page):
-    page.goto(f"{workbench.base}/#/projects/workflow/prompts")
+@pytest.mark.parametrize(
+    "fragment, step",
+    [
+        ("nowhere/at/all", "pipeline"),
+        ("projects/workflow/prompts", "prompts"),
+        ("projects/nosuchid/workflow/prompts", "prompts"),
+    ],
+)
+def test_an_address_without_a_known_project_opens_the_step_it_names_or_where_the_project_resumes(workbench, page, fragment, step):
+    page.goto(f"{workbench.base}/#/{fragment}")
 
-    expect(page.get_by_role("navigation", name="stages").get_by_role("button", name="prompts")).to_have_attribute("aria-current", "step")
-    assert page.problems == []
-
-
-def test_an_unknown_project_in_the_address_is_ignored(workbench, page):
-    page.goto(f"{workbench.base}/#/projects/nosuchid/workflow/prompts")
-
-    expect(page.get_by_role("navigation", name="stages").get_by_role("button", name="prompts")).to_have_attribute("aria-current", "step")
-    assert page.problems == []
+    stages = page.get_by_role("navigation", name="stages")
+    expect(stages).to_be_visible()
+    expect(stages.get_by_role("button", name=step)).to_have_attribute("aria-current", "step")
 
 
 def test_the_catalog_tab_comes_back_after_a_reload(workbench, page):
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     page.locator(".place-catalog").click()
     page.get_by_role("tab", name=re.compile(r"^Gaps")).click()
     page.wait_for_url(re.compile(r"#/catalog/gaps$"))
@@ -66,7 +68,6 @@ def test_the_catalog_tab_comes_back_after_a_reload(workbench, page):
     page.reload()
 
     expect(page.get_by_role("tab", name=re.compile(r"^Gaps"))).to_have_attribute("aria-selected", "true")
-    assert page.problems == []
 
 
 def test_the_library_filters_are_written_to_the_address_and_kept_over_a_reload(workbench, page):
@@ -75,12 +76,11 @@ def test_the_library_filters_are_written_to_the_address_and_kept_over_a_reload(w
 
     expect(page.locator(".stage.library")).to_be_visible()
     assert "q=fox" in page.url and "sort=oldest" in page.url
-    assert page.problems == []
 
 
 def test_the_open_image_is_in_the_address_and_back_closes_it(workbench, page):
     ids = rendered(workbench)
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(len(ids))
 
     page.locator(".gallery-grid .gallery-tile .thumb").first.dblclick()
@@ -92,7 +92,6 @@ def test_the_open_image_is_in_the_address_and_back_closes_it(workbench, page):
     page.go_back()
     expect(page.locator(".lbx-more")).to_have_count(0)
     assert "image=" not in page.url
-    assert page.problems == []
 
 
 def current_step(page):
@@ -102,7 +101,7 @@ def current_step(page):
 def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was_last_on(workbench, page, tmp_path):
     first, second = two_projects(workbench, tmp_path)
     post_json(workbench.base, "/projects/open", {"id": first})
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     page.wait_for_url(re.compile(rf"#/projects/{first}/workflow/gallery$"))
     page.goto(f"{workbench.base}/#/projects/{second}/workflow/pipeline")
     page.wait_for_url(re.compile(rf"#/projects/{second}/workflow/pipeline$"))
@@ -113,12 +112,11 @@ def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was
     expect(current_step(page)).to_have_text("prompts")
     page.wait_for_timeout(300)
     assert page.url.endswith(f"#/projects/{first}/workflow/prompts")
-    assert page.problems == []
 
 
 def test_going_back_from_the_viewer_leaves_a_new_project_draft_open(workbench, page):
     rendered(workbench)
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-grid .gallery-tile").first).to_be_visible()
     page.locator(".gallery-grid .gallery-tile .thumb").first.dblclick()
     page.wait_for_url(re.compile(r"\?image="))
@@ -129,7 +127,6 @@ def test_going_back_from_the_viewer_leaves_a_new_project_draft_open(workbench, p
     page.go_back()
 
     expect(page.locator(".tab.on", has_text="new project")).to_be_visible()
-    assert page.problems == []
 
 
 def test_the_step_in_the_address_is_for_the_project_reloaded_on_not_for_the_next_one_opened(workbench, page, tmp_path):
@@ -142,7 +139,6 @@ def test_the_step_in_the_address_is_for_the_project_reloaded_on_not_for_the_next
 
     # An empty project resumes on the pipeline step; it does not inherit the reloaded one's.
     expect(current_step(page)).to_have_text("pipeline")
-    assert page.problems == []
 
 
 def test_an_old_link_to_a_projects_catalog_opens_the_catalog_place_on_its_tab(workbench, page):
@@ -151,12 +147,11 @@ def test_an_old_link_to_a_projects_catalog_opens_the_catalog_place_on_its_tab(wo
     expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
     expect(page.get_by_role("tab", name=re.compile(r"^Gaps"))).to_have_attribute("aria-selected", "true")
     page.wait_for_url(re.compile(r"#/catalog/gaps$"))
-    assert page.problems == []
 
 
 def test_closing_the_viewer_steps_back_over_its_history_entry(workbench, page):
     rendered(workbench)
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-grid .gallery-tile").first).to_be_visible()
     before = page.evaluate("history.length")
     page.locator(".gallery-grid .gallery-tile .thumb").first.dblclick()
@@ -170,4 +165,3 @@ def test_closing_the_viewer_steps_back_over_its_history_entry(workbench, page):
     assert page.evaluate("history.length") == before + 1
     page.go_back()
     assert "image=" not in page.url
-    assert page.problems == []

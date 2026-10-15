@@ -6,13 +6,15 @@ from __future__ import annotations
 
 import re
 
+import pytest
 from playwright.sync_api import expect
 
 from conftest import get_json, post_json, problems_beyond_no_project
+from e2e.conftest import open_stage
 
 
 def open_catalog(workbench, page, tab="Coverage"):
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     page.locator(".place-catalog").click()
     page.get_by_role("tab", name=re.compile(rf"^{tab}")).click()
 
@@ -31,7 +33,7 @@ def enemy(workbench, directions=2):
 
 
 def test_the_catalog_is_a_place_in_the_rail_whose_tabs_sit_where_the_steps_were(workbench, page):
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     steps = page.get_by_role("navigation", name="stages")
     expect(steps).to_be_visible()
     row = steps.bounding_box()
@@ -52,9 +54,9 @@ def test_the_catalog_is_a_place_in_the_rail_whose_tabs_sit_where_the_steps_were(
     page.locator(".place-projects").click()
     expect(steps).to_be_visible()
     expect(page.locator(".cat-view")).to_have_count(0)
-    assert page.problems == []
 
 
+@pytest.mark.allow_problems
 def test_the_catalog_opens_with_no_project_open(bare_workbench, page):
     page.goto(f"{bare_workbench.base}/")
     page.locator(".place-catalog").click()
@@ -78,7 +80,6 @@ def test_every_row_of_the_matrix_and_every_cell_has_the_same_height(workbench, p
 
     assert heights == {68}
     assert cell_heights == {48}
-    assert page.problems == []
 
 
 def test_a_character_added_in_the_page_shows_in_the_matrix_and_editing_a_cell_moves_its_percentage(workbench, page):
@@ -108,7 +109,6 @@ def test_a_character_added_in_the_page_shows_in_the_matrix_and_editing_a_cell_mo
     expect(drawer).to_have_count(0)
     expect(row.locator(".cat-pct")).to_contain_text("2 / 4")
     expect(row.get_by_role("button", name="Moss Imp idle: approved, 2 of 2 approved")).to_be_visible()
-    assert page.problems == []
 
 
 def test_one_direction_of_a_cell_can_be_set_by_itself_and_the_cell_shows_the_lowest(workbench, page):
@@ -127,7 +127,6 @@ def test_one_direction_of_a_cell_can_be_set_by_itself_and_the_cell_shows_the_low
     expect(cell).to_have_attribute("aria-label", "Moss Imp idle: missing, 1 of 2 approved")
     saved = [a for a in get_json(workbench.base, "/catalog.json")["animations"] if a["character_id"] == goblin]
     assert [(a["direction"], a["status"]) for a in saved] == [("left", "approved")]
-    assert page.problems == []
 
 
 def test_removing_a_requirement_in_the_page_keeps_it_visible_as_extra_when_work_exists(workbench, page):
@@ -141,7 +140,6 @@ def test_removing_a_requirement_in_the_page_keeps_it_visible_as_extra_when_work_
     cell = page.get_by_role("button", name=re.compile("Moss Imp attack"))
     expect(cell).to_be_visible()
     expect(page.locator(".cat-r[role=row]").filter(has_text="Moss Imp")).to_contain_text("extra")
-    assert page.problems == []
 
 
 def test_the_gap_list_is_ordered_narrowed_and_opens_the_cell_it_names(workbench, page):
@@ -160,7 +158,6 @@ def test_the_gap_list_is_ordered_narrowed_and_opens_the_cell_it_names(workbench,
 
     rows.first.click()
     expect(page.get_by_role("dialog", name="Moss Imp idle")).to_be_visible()
-    assert page.problems == []
 
 
 def test_the_hand_off_previews_the_markdown_and_downloads_it(workbench, page):
@@ -180,7 +177,6 @@ def test_the_hand_off_previews_the_markdown_and_downloads_it(workbench, page):
         dialog.get_by_role("button", name="download .md").click()
     assert download.value.suggested_filename == "hand-off.md"
     expect(dialog).to_have_count(0)
-    assert page.problems == []
 
 
 def test_a_layer_preset_applied_to_an_area_fills_the_backgrounds_grid_and_a_cell_can_be_approved(workbench, page):
@@ -201,7 +197,6 @@ def test_a_layer_preset_applied_to_an_area_fills_the_backgrounds_grid_and_a_cell
 
     expect(row.locator(".cat-pct")).to_contain_text("1 / 5")
     expect(row.get_by_role("button", name="Whispering Woods sky: approved")).to_be_visible()
-    assert page.problems == []
 
 
 def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
@@ -225,7 +220,6 @@ def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
     assets = get_json(workbench.base, "/catalog.json")
     assert [a["name"] for a in assets["assets"]] == ["Lantern"]
     assert [(a["status"], a["direction"]) for a in assets["animations"]] == [("in_progress", "")]
-    assert page.problems == []
 
 
 def test_setup_adds_an_animation_type_and_a_template_the_characters_tab_can_use(workbench, page):
@@ -245,7 +239,6 @@ def test_setup_adds_an_animation_type_and_a_template_the_characters_tab_can_use(
     data = get_json(workbench.base, "/catalog.json")
     assert [t["name"] for t in data["templates"]] == ["Shielded"]
     assert "block" in [a["name"] for a in data["anim_types"]]
-    assert page.problems == []
 
 
 def test_a_link_to_a_frame_set_that_is_gone_is_shown_as_missing_in_the_drawer(workbench, page):
@@ -259,7 +252,6 @@ def test_a_link_to_a_frame_set_that_is_gone_is_shown_as_missing_in_the_drawer(wo
     page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
 
     expect(page.get_by_role("dialog", name="Moss Imp idle")).to_contain_text("goblin-idle · project (missing)")
-    assert page.problems == []
 
 
 def test_the_catalog_is_one_file_in_the_workbench_home_and_comes_back_after_a_reload(workbench, page):
@@ -272,4 +264,3 @@ def test_the_catalog_is_one_file_in_the_workbench_home_and_comes_back_after_a_re
     expect(page.locator(".cat-r[role=row]").filter(has_text="Moss Imp")).to_be_visible()
     assert (workbench.home / "catalog.sqlite3").is_file()
     assert not (workbench.project / ".asset-workbench" / "catalog.sqlite3").exists()
-    assert page.problems == []

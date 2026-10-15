@@ -1,14 +1,8 @@
-from conftest import get_json, post_json
+from conftest import capture_comfy, get_json, post_json, render
 
 
 def _rendered(workbench, count=4, per=1):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": count})
-    post_json(workbench.base, "/prompts/save", {})
-    status, result = post_json(
-        workbench.base, "/generate/queue", {"workflow": "flux.json", "images_per_prompt": per}
-    )
-    assert status == 200, result
-    return result["images"]
+    return render(workbench, count, per)
 
 
 def _edit(workbench, index, text):
@@ -162,15 +156,13 @@ def _start_frame_workflow():
 
 
 def test_a_row_render_on_a_picture_pipeline_starts_from_the_prompt_s_own_picture(workbench, tmp_path):
-    from conftest import FakeComfyClient
 
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     picture = made["images"][2]["id"]
     _, written = post_json(workbench.base, "/prompts/from-sources", {"render_ids": [picture]})
     _import(workbench, tmp_path, "i2v.json", _start_frame_workflow())
-    clients = []
-    workbench.fakes.comfy = lambda: clients.append(FakeComfyClient()) or clients[-1]
+    clients = capture_comfy(workbench)
 
     status, data = post_json(workbench.base, "/generate/prompts", {"indices": [0]})
 

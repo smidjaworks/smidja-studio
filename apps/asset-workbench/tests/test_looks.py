@@ -4,7 +4,7 @@ the gallery's "by look" groups (/gallery/looks), both from the describe pipeline
 import json
 
 import pytest
-from conftest import FakeComfyClient, FakeCompleter, MediaComfyClient, get_json, post_json
+from conftest import Answers, FakeCompleter, MediaComfyClient, capture_comfy, get_json, post_json, render
 
 from asset_workbench.services import looks as looks_store
 from asset_workbench.services.likeness_service import (
@@ -12,16 +12,6 @@ from asset_workbench.services.likeness_service import (
 )
 
 PICTURE = [{"label": "hair", "text": "orange, with an ornament"}, {"label": "outfit", "text": "red dress"}]
-
-
-class _Answers(FakeCompleter):
-    def __init__(self, reply):
-        self.reply = reply
-        self.messages = None
-
-    def complete(self, messages):
-        self.messages = messages
-        return self.reply
 
 
 def _groups(*groups):
@@ -32,7 +22,7 @@ def _groups(*groups):
 
 
 def test_groups_come_back_counted_from_zero_largest_first():
-    answers = _Answers(_groups(([4], "eyes closed"), ([1, 2, 3], "red dress, ornament")))
+    answers = Answers(_groups(([4], "eyes closed"), ([1, 2, 3], "red dress, ornament")))
 
     assert group_looks(answers, [PICTURE] * 4) == [
         {"pictures": [0, 1, 2], "summary": "red dress, ornament"},
@@ -43,7 +33,7 @@ def test_groups_come_back_counted_from_zero_largest_first():
 
 
 def test_a_picture_in_two_groups_stays_in_the_first_and_a_made_up_number_is_dropped():
-    answers = _Answers(_groups(([1, 2, 9], "a"), (["2", 3, True], "b")))
+    answers = Answers(_groups(([1, 2, 9], "a"), (["2", 3, True], "b")))
 
     assert group_looks(answers, [PICTURE] * 3) == [
         {"pictures": [0, 1], "summary": "a"},
@@ -52,7 +42,7 @@ def test_a_picture_in_two_groups_stays_in_the_first_and_a_made_up_number_is_drop
 
 
 def test_pictures_left_out_of_every_group_are_put_together_last():
-    groups = group_looks(_Answers(_groups(([1, 2], "red dress"))), [PICTURE] * 4)
+    groups = group_looks(Answers(_groups(([1, 2], "red dress"))), [PICTURE] * 4)
 
     assert groups[-1] == {"pictures": [2, 3], "summary": UNPLACED}
 
@@ -60,12 +50,12 @@ def test_pictures_left_out_of_every_group_are_put_together_last():
 @pytest.mark.parametrize("reply", ["not json", json.dumps({"groups": "x"}), _groups(([9], "none real"))])
 def test_a_reply_without_usable_groups_is_refused(reply):
     with pytest.raises(ValueError):
-        group_looks(_Answers(reply), [PICTURE] * 3)
+        group_looks(Answers(reply), [PICTURE] * 3)
 
 
 def test_too_few_pictures_are_refused():
     with pytest.raises(ValueError, match="between 3 and 32"):
-        group_looks(_Answers(_groups(([1], "a"))), [PICTURE] * 2)
+        group_looks(Answers(_groups(([1], "a"))), [PICTURE] * 2)
 
 
 # ---- over HTTP ---------------------------------------------------------------
@@ -82,27 +72,13 @@ class _TwoLooks(FakeCompleter):
 
 
 def _renders(workbench, count=4):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    post_json(workbench.base, "/prompts/save", {})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    return [image["id"] for image in rendered["images"][:count]]
-
-
-def _counting(workbench):
-    clients = []
-
-    def make():
-        clients.append(FakeComfyClient())
-        return clients[-1]
-
-    workbench.fakes.comfy = make
-    return clients
+    return [image["id"] for image in render(workbench)[:count]]
 
 
 def test_the_odd_render_is_named_by_its_id_with_the_reason(workbench):
     ids = _renders(workbench)
     workbench.fakes.llm = _SaysTheSecondIsOdd
-    clients = _counting(workbench)
+    clients = capture_comfy(workbench)
 
     status, body = post_json(workbench.base, "/generate/likeness", {"ids": ids})
 
@@ -117,7 +93,7 @@ def test_the_odd_render_is_named_by_its_id_with_the_reason(workbench):
 def test_a_render_described_once_is_not_described_again(workbench):
     ids = _renders(workbench)
     workbench.fakes.llm = _SaysTheSecondIsOdd
-    clients = _counting(workbench)
+    clients = capture_comfy(workbench)
 
     post_json(workbench.base, "/generate/likeness", {"ids": ids[:3]})
     workbench.fakes.llm = _TwoLooks
@@ -248,7 +224,7 @@ def _adds(*groups):
 
 
 def test_new_pictures_are_filed_under_a_look_or_into_a_new_one_counted_from_zero():
-    answers = _Answers(_adds((2, [1], ""), (None, [3, 2], "blue cape"), (1, [4], "")))
+    answers = Answers(_adds((2, [1], ""), (None, [3, 2], "blue cape"), (1, [4], "")))
 
     assert add_to_looks(answers, KNOWN, [PICTURE] * 4) == {
         "into": {0: [3], 1: [0]}, "new": [{"pictures": [1, 2], "summary": "blue cape"}], "left": [],
@@ -258,7 +234,7 @@ def test_new_pictures_are_filed_under_a_look_or_into_a_new_one_counted_from_zero
 
 
 def test_a_made_up_look_or_picture_is_dropped_and_what_is_not_placed_is_left():
-    answers = _Answers(_adds((9, [1], ""), (1, [2, 2, 9], ""), (None, [2], "dup")))
+    answers = Answers(_adds((9, [1], ""), (1, [2, 2, 9], ""), (None, [2], "dup")))
 
     assert add_to_looks(answers, KNOWN, [PICTURE] * 3) == {"into": {0: [1]}, "new": [], "left": [0, 2]}
 
@@ -266,14 +242,14 @@ def test_a_made_up_look_or_picture_is_dropped_and_what_is_not_placed_is_left():
 @pytest.mark.parametrize("reply", ["not json", json.dumps({"groups": "x"}), _adds((1, [9], ""))])
 def test_a_reply_that_files_nothing_is_refused(reply):
     with pytest.raises(ValueError, match="writer's model"):
-        add_to_looks(_Answers(reply), KNOWN, [PICTURE])
+        add_to_looks(Answers(reply), KNOWN, [PICTURE])
 
 
 def test_there_must_be_looks_and_a_picture_to_add():
     with pytest.raises(ValueError, match="no looks"):
-        add_to_looks(_Answers(_adds((1, [1], ""))), [], [PICTURE])
+        add_to_looks(Answers(_adds((1, [1], ""))), [], [PICTURE])
     with pytest.raises(ValueError, match="between 1 and 32"):
-        add_to_looks(_Answers(_adds((1, [1], ""))), KNOWN, [])
+        add_to_looks(Answers(_adds((1, [1], ""))), KNOWN, [])
 
 
 def test_added_keeps_the_old_groups_in_place_and_tags_new_ones_with_a_free_tag():

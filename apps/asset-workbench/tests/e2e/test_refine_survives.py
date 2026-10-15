@@ -9,7 +9,14 @@ import json
 from playwright.sync_api import expect
 
 from conftest import post_json
-from test_page_smoke import _Proposes, hold_the_refine_render, open_refine
+from e2e.conftest import (
+    Proposes,
+    choose_pipeline,
+    hold_the_refine_render,
+    open_refine,
+    open_stage,
+    seed_prompts,
+)
 
 
 def test_a_round_under_way_survives_a_reload_and_ends_with_its_proposal_on_the_row(workbench, page):
@@ -27,17 +34,15 @@ def test_a_round_under_way_survives_a_reload_and_ends_with_its_proposal_on_the_r
     expect(proposal).to_contain_text("forest-green cloak", timeout=15000)
     proposal.get_by_role("button", name="use it").click()
     expect(row.locator(".ptext")).to_have_text("a sprite variation 1, forest-green cloak")
-    assert page.problems == []
 
 
 def test_a_round_cut_off_by_a_stopped_server_is_offered_to_resume_and_finishes(bare_workbench, page, tmp_path):
     wb = bare_workbench
     _, entry = post_json(wb.base, "/projects/add", {"path": str(wb.project)})
     post_json(wb.base, "/projects/open", {"id": entry["id"]})
-    post_json(wb.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    post_json(wb.base, "/prompts/save", {})
+    seed_prompts(wb)
     _, made = post_json(wb.base, "/generate/queue", {"workflow": "flux.json"})
-    post_json(wb.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    choose_pipeline(wb)
     # As the last server left it: the round rendered, then stopped while describing.
     cut = {
         "id": "rf-cut", "label": "V1", "slot": 0, "step": "describe", "rounds": [], "made": 0,
@@ -54,9 +59,9 @@ def test_a_round_cut_off_by_a_stopped_server_is_offered_to_resume_and_finishes(b
     post_json(wb.base, "/projects/remove", {"id": entry["id"]})
     _, entry = post_json(wb.base, "/projects/add", {"path": str(wb.project)})
     post_json(wb.base, "/projects/open", {"id": entry["id"]})
-    post_json(wb.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
-    wb.fakes.llm = _Proposes
-    page.goto(f"{wb.base}/?stage=prompts")
+    choose_pipeline(wb)
+    wb.fakes.llm = Proposes
+    open_stage(page, wb, "prompts")
 
     row = page.locator(".prow").first
     cut_off = row.get_by_role("status", name="refine interrupted")
@@ -65,4 +70,3 @@ def test_a_round_cut_off_by_a_stopped_server_is_offered_to_resume_and_finishes(b
     cut_off.get_by_role("button", name="resume").click()
 
     expect(row.get_by_role("status", name="refine proposal")).to_contain_text("forest-green cloak", timeout=15000)
-    assert page.problems == []

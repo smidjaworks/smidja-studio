@@ -7,7 +7,7 @@ import time
 from playwright.sync_api import expect
 
 from conftest import get_json, post_json
-from test_page_smoke import built_and_saved, rendered
+from e2e.conftest import built_and_saved, choose_pipeline, open_stage, rendered
 
 
 def _remembered(workbench, key):
@@ -23,7 +23,7 @@ def _remembered(workbench, key):
 
 def test_the_gallery_keeps_its_sort_and_layout_across_a_reload(workbench, page):
     rendered(workbench)
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-tile")).to_have_count(8)
 
     sort = page.get_by_role("combobox", name="sort")
@@ -37,13 +37,12 @@ def test_the_gallery_keeps_its_sort_and_layout_across_a_reload(workbench, page):
         "aria-pressed", "true"
     )
     assert _remembered(workbench, "gallery.sort") == ("newest", "newest")
-    assert page.problems == []
 
 
 def test_a_size_typed_on_generate_wins_over_the_last_render_and_is_shared(workbench, page):
     rendered(workbench)
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
-    page.goto(f"{workbench.base}/?stage=generate")
+    choose_pipeline(workbench)
+    open_stage(page, workbench, "generate")
     size = page.get_by_label("size (optional, WxH)")
     size.fill("640x640")
     size.blur()
@@ -51,20 +50,18 @@ def test_a_size_typed_on_generate_wins_over_the_last_render_and_is_shared(workbe
 
     page.reload()
     expect(page.get_by_label("size (optional, WxH)")).to_have_value("640x640")
-    assert page.problems == []
 
 
 def test_a_project_that_never_chose_a_size_starts_on_the_last_one_chosen_anywhere(workbench, page):
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
+    choose_pipeline(workbench)
     post_json(workbench.base, "/preferences", {"values": {"generate.size.image": "512x768"}, "scope": "global"})
-    page.goto(f"{workbench.base}/?stage=generate")
+    open_stage(page, workbench, "generate")
     expect(page.get_by_label("size (optional, WxH)")).to_have_value("512x768")
-    assert page.problems == []
 
 
 def test_the_pack_knobs_are_where_they_were_left_after_a_reload(workbench, page):
     built_and_saved(workbench)
-    page.goto(f"{workbench.base}/?stage=pack")
+    open_stage(page, workbench, "pack")
     padding = page.get_by_label("padding")
     padding.fill("6")
     padding.blur()
@@ -73,7 +70,6 @@ def test_the_pack_knobs_are_where_they_were_left_after_a_reload(workbench, page)
 
     page.reload()
     expect(page.get_by_label("padding")).to_have_value("6")
-    assert page.problems == []
 
 
 def test_the_theme_follows_the_server_not_the_port_the_page_was_served_on(workbench, page):
@@ -82,4 +78,3 @@ def test_the_theme_follows_the_server_not_the_port_the_page_was_served_on(workbe
     page.goto(workbench.base)
     page.wait_for_function("document.documentElement.dataset.theme === 'light'")
     assert page.evaluate("localStorage.getItem('asset-workbench:theme')") == "light"
-    assert page.problems == []

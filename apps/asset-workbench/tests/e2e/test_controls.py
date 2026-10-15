@@ -8,7 +8,7 @@ import shutil
 from playwright.sync_api import expect
 
 from conftest import get_json, post_json
-from test_page_smoke import open_refine
+from e2e.conftest import open_refine, open_stage, seed_prompts
 
 # Whether the middle of an element is really what the page shows there: false when a
 # scrolling parent clips it or it is off the window.
@@ -26,8 +26,7 @@ def _inside_window(page, locator) -> bool:
 
 
 def test_a_long_run_list_stays_inside_the_window_scrolls_and_can_be_searched(workbench, page, tmp_path):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
-    post_json(workbench.base, "/prompts/save", {})
+    seed_prompts(workbench, 3)
     for _ in range(13):
         assert post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})[0] == 200
     other = tmp_path / "other.json"
@@ -35,7 +34,7 @@ def test_a_long_run_list_stays_inside_the_window_scrolls_and_can_be_searched(wor
     post_json(workbench.base, "/generate/import", {"path": str(other), "scope": "global"})
     assert post_json(workbench.base, "/generate/queue", {"workflow": "global:other.json"})[0] == 200
     page.set_viewport_size({"width": 1200, "height": 600})
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     tiles = page.locator(".gallery-tile")
     expect(tiles.first).to_be_visible()
     # From the server: the page draws a long gallery a batch at a time.
@@ -61,7 +60,6 @@ def test_a_long_run_list_stays_inside_the_window_scrolls_and_can_be_searched(wor
     page.get_by_role("combobox", name="run").click()
     page.keyboard.type("nothing like it")
     expect(listing).to_contain_text("nothing matches")
-    assert page.problems == []
 
 
 def test_a_list_inside_a_scrolling_dialog_is_not_clipped_and_opens_upward_near_the_bottom(workbench, page, tmp_path):
@@ -86,7 +84,6 @@ def test_a_list_inside_a_scrolling_dialog_is_not_clipped_and_opens_upward_near_t
         assert page.locator(".dd-list").bounding_box()["y"] < picker.bounding_box()["y"]
     last.click()
     expect(picker).to_have_text("describe-qwen3vl.json")
-    assert page.problems == []
 
 
 def test_escape_or_a_click_elsewhere_closes_a_list_and_leaves_its_value(workbench, page):
@@ -112,4 +109,3 @@ def test_escape_or_a_click_elsewhere_closes_a_list_and_leaves_its_value(workbenc
     count.click()
     page.get_by_role("option", name="5×").click()
     expect(count).to_have_text("5×")
-    assert page.problems == []

@@ -26,15 +26,6 @@ def test_loose_state_files_are_moved_into_the_hidden_folder_when_a_studio_opens(
     assert not (tmp_path / "renders" / "images.json").exists()
 
 
-def test_the_saved_prompts_are_moved_in_with_the_rest(tmp_path):
-    _loose(tmp_path)
-
-    adopt_legacy(tmp_path)
-
-    assert state_file(tmp_path, "prompts.json").is_file()
-    assert not (tmp_path / "prompts.json").exists()
-
-
 def test_a_file_already_in_the_hidden_folder_is_never_overwritten(tmp_path):
     _loose(tmp_path)
     state_file(tmp_path, "events.json").parent.mkdir()

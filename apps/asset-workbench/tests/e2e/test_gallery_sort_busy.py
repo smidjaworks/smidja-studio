@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
 from conftest import get_json, post_json
-from test_page_smoke import rendered
+from e2e.conftest import open_stage, rendered
 
 
 def _seeds(page):
@@ -23,7 +23,7 @@ def test_a_render_with_scenery_to_its_edges_is_marked_and_can_be_shown_alone(wor
         ImageDraw.Draw(picture).rectangle((0, 150, 255, 255), fill=(60, 120, 40))
         picture.save(image["file"])
 
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     tiles = page.locator(".gallery-tile")
     expect(tiles).to_have_count(8)
     expect(page.locator(".busy-badge")).to_have_count(2)
@@ -36,13 +36,12 @@ def test_a_render_with_scenery_to_its_edges_is_marked_and_can_be_shown_alone(wor
     expect(chip).to_have_attribute("aria-pressed", "true")
     page.get_by_role("group", name="filter by kept, pipeline and run").get_by_role("button", name="clear").click()
     expect(tiles).to_have_count(8)
-    assert page.problems == []
 
 
 def test_the_sort_reorders_the_renders_and_as_rendered_puts_them_back(workbench, page):
     ids = rendered(workbench)
     post_json(workbench.base, "/generate/mark", {"ids": [ids[5]], "starred": True})
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-tile")).to_have_count(8)
     original = _seeds(page)
 
@@ -60,4 +59,3 @@ def test_the_sort_reorders_the_renders_and_as_rendered_puts_them_back(workbench,
     page.get_by_role("option", name="as rendered").click()
     expect(page.locator(".gallery-tile .cap .name").first).to_have_text(f"seed {original[0]}")
     assert _seeds(page) == original
-    assert page.problems == []

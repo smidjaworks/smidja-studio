@@ -11,7 +11,8 @@ from pathlib import Path
 import pytest
 from playwright.sync_api import expect
 
-from conftest import WORKFLOW, FakeComfyClient, MediaComfyClient, get_json, post_json
+from conftest import WORKFLOW, FakeComfyClient, MediaComfyClient, post_json
+from e2e.conftest import seed_prompts
 
 SHOTS = os.environ.get("HISTORY_SHOTS")  # a folder to drop screenshots in while working on the look
 
@@ -46,7 +47,8 @@ def chain(workbench, tmp_path):
     return {"base": base, "still": still, "clip": clip}
 
 
-def test_the_viewer_shows_a_clips_start_frame_and_opens_it(chain, page):
+def test_the_viewer_and_the_library_drawer_lead_a_clip_and_a_sheet_back_to_the_still(chain, page):
+    # The viewer shows a clip's start frame, and opening it goes to the still.
     page.goto(f"{chain['base']}/#/projects/workflow/gallery?image={chain['clip']}")
     viewer = page.get_by_role("dialog", name="image details")
     history = viewer.get_by_role("region", name="history")
@@ -62,10 +64,8 @@ def test_the_viewer_shows_a_clips_start_frame_and_opens_it(chain, page):
     expect(made.first).to_be_visible()
     assert made.count() >= 2  # the clips, and the library entry it was kept as
     _shot(page, "viewer-still")
-    assert page.problems == []
 
-
-def test_the_library_drawer_leads_a_sheet_back_to_the_still(chain, page):
+    # The library's drawer leads a sheet back through its frame set to the still.
     page.goto(f"{chain['base']}/#/library?kind=sheet")
     page.locator(".gallery-grid .gallery-tile").first.locator(".thumb img").click()
     drawer = page.get_by_role("complementary", name="where this came from")
@@ -80,7 +80,6 @@ def test_the_library_drawer_leads_a_sheet_back_to_the_still(chain, page):
 
     drawer.locator(".hist-card-main").first.click()  # the frame set: build opens on it
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "fox-turn")
-    assert page.problems == []
 
 
 def test_a_kept_still_in_the_library_leads_to_its_render_in_the_gallery(chain, page):
@@ -94,14 +93,11 @@ def test_a_kept_still_in_the_library_leads_to_its_render_in_the_gallery(chain, p
     history.locator(".hist-card-main").first.click()
     expect(page).to_have_url(re.compile(f"/gallery\\?.*image={chain['still']}"))
     expect(page.get_by_role("dialog", name="image details").get_by_role("region", name="history")).to_be_visible()
-    assert page.problems == []
 
 
 def test_a_render_made_from_nothing_says_so(workbench, page):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
-    post_json(workbench.base, "/prompts/save", {})
+    seed_prompts(workbench, 3)
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     page.goto(f"{workbench.base}/#/projects/workflow/gallery?image={made['images'][0]['id']}")
     history = page.get_by_role("dialog", name="image details").get_by_role("region", name="history")
     expect(history.locator(".hist-empty")).to_contain_text("nothing has been made from it yet")
-    assert page.problems == []

@@ -20,29 +20,24 @@ from PIL import Image
 from playwright.sync_api import expect
 
 from conftest import get_json, problems_beyond_no_project
+from e2e.conftest import open_stage, step
 
 
-def step(page, name):
-    return page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(rf"^{name}$")))
-
-
-@pytest.mark.parametrize("theme", ["light", "dark"])
-def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, browser, tmp_path, theme):
+def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, browser, tmp_path):
     pics = tmp_path / "walk"
     pics.mkdir()
     for n, shade in enumerate((40, 120, 200)):
         Image.new("RGBA", (24, 24), (shade, 60, 90, 255)).save(pics / f"walk_{n}.png")
 
-    context = browser.new_context(color_scheme=theme, viewport={"width": 1440, "height": 860})
-    # The browser's scheme is ignored: dark unless light was chosen and remembered.
-    context.add_init_script(f'localStorage.setItem("asset-workbench:theme", "{theme}")')
+    # The browser asks for light and the page stays dark until light is chosen; the switch is test_shell's.
+    context = browser.new_context(color_scheme="light", viewport={"width": 1440, "height": 860})
     page = context.new_page()
     problems: list[str] = []
     page.on("pageerror", lambda error: problems.append(str(error)))
     page.on("response", lambda r: r.status >= 400 and not r.url.endswith("/favicon.ico") and problems.append(f"{r.status} {r.url}"))
     try:
-        page.goto(f"{workbench.base}/?stage=pick")
-        assert page.evaluate("document.documentElement.dataset.theme") == theme
+        open_stage(page, workbench, "pick")
+        assert page.evaluate("document.documentElement.dataset.theme") == "dark"
 
         # Start with nothing but a folder of images.
         page.get_by_role("button", name="from a folder of images").click()
@@ -79,11 +74,13 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
     finally:
         context.close()
 
+    assert [s["name"] for s in get_json(workbench.base, "/build/frames/sets")["sets"]] == ["walk"]
     entries = get_json(workbench.base, "/library.json")["entries"]
     assert [e["kind"] for e in entries] == ["sheet"]
     assert entries[0]["provenance"]["set"] == "walk"
 
 
+@pytest.mark.allow_problems
 def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, page):
     wb = bare_workbench
     page.goto(f"{wb.base}/")
@@ -141,6 +138,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-run")
     expect(page.locator('.build-scope .grid img[src*="/build/pick/thumb/"]')).to_have_count(3)
     assert problems_beyond_no_project(page) == []
+    assert [s["name"] for s in get_json(wb.base, "/build/frames/sets")["sets"]] == ["deer-run"]
 
     # The project is on the list, and the saved prompts are under .asset-workbench and the renders in its folder.
     assert [e["path"] for e in get_json(wb.base, "/projects.json")["entries"]] == [str(wb.project)]

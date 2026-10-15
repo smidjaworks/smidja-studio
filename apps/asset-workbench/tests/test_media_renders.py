@@ -5,23 +5,14 @@ from __future__ import annotations
 
 import io
 
-from conftest import FakeComfyClient, MediaComfyClient, TrackComfyClient, get_bytes, get_json, post_json
+from conftest import FakeComfyClient, MediaComfyClient, TrackComfyClient, get_bytes, get_json, post_json, render
 from PIL import Image
 from test_source_images import _img2img
 
 
 def _render(workbench, client, count=2):
     workbench.fakes.comfy = client
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": count})
-    status, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    assert status == 200, made
-    # The answer lists every held render; this run's are the newest.
-    return made["images"][-count:] if count < len(made["images"]) else made["images"]
-
-
-def _head(base, path):
-    body, kind = get_bytes(base, path)
-    return kind, body
+    return render(workbench, count, save=False)[-count:]
 
 
 def test_a_clip_is_held_as_video_with_a_poster_thumbnail_and_served_as_mp4(workbench):
@@ -34,7 +25,7 @@ def test_a_clip_is_held_as_video_with_a_poster_thumbnail_and_served_as_mp4(workb
 
     thumb = Image.open(io.BytesIO(get_bytes(workbench.base, f"/generate/thumb/{clips[0]['id']}?w=64")[0]))
     assert thumb.format == "JPEG"
-    kind, body = _head(workbench.base, f"/generate/image/{clips[0]['id']}")
+    body, kind = get_bytes(workbench.base, f"/generate/image/{clips[0]['id']}")
     assert kind == "video/mp4" and len(body) > 100
 
 
@@ -44,7 +35,7 @@ def test_a_track_is_held_as_audio_with_a_waveform_thumbnail_and_served_as_wav(wo
     assert tracks[0]["media"] == "audio"
     thumb = Image.open(io.BytesIO(get_bytes(workbench.base, f"/generate/thumb/{tracks[0]['id']}?w=160")[0]))
     assert thumb.format == "JPEG"
-    assert _head(workbench.base, f"/generate/image/{tracks[0]['id']}")[0] == "audio/wav"
+    assert get_bytes(workbench.base, f"/generate/image/{tracks[0]['id']}")[1] == "audio/wav"
 
 
 def test_a_clip_is_refused_where_a_picture_is_needed(workbench, tmp_path):

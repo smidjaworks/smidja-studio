@@ -9,6 +9,7 @@ import re
 from playwright.sync_api import expect
 
 from conftest import FakeCompleter, get_json, post_json
+from e2e.conftest import open_stage, seed_prompts
 
 
 class _SaysTheSecondIsOdd(FakeCompleter):
@@ -25,8 +26,7 @@ class _TwoLooks(FakeCompleter):
 
 
 def _rendered(workbench):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 4})
-    post_json(workbench.base, "/prompts/save", {})
+    seed_prompts(workbench, 4)
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     return [image["id"] for image in made["images"]]
 
@@ -34,7 +34,7 @@ def _rendered(workbench):
 def test_the_hand_off_sheet_checks_the_renders_and_an_odd_one_can_be_left_out(workbench, page):
     _rendered(workbench)
     workbench.fakes.llm = _SaysTheSecondIsOdd
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     for k in range(4):
         page.locator(".gallery-tile").nth(k).locator(".thumb img").click()
     page.get_by_role("button", name=re.compile("build sprites")).click()
@@ -58,12 +58,11 @@ def test_the_hand_off_sheet_checks_the_renders_and_an_odd_one_can_be_left_out(wo
     expect(sheet).to_have_count(0)
     sets = get_json(workbench.base, "/build/frames/sets")["sets"]
     assert [s["count"] for s in sets] == [3]
-    assert page.problems == []
 
 
 def test_fewer_than_three_renders_cannot_be_checked_and_say_why(workbench, page):
     _rendered(workbench)
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     for k in range(2):
         page.locator(".gallery-tile").nth(k).locator(".thumb img").click()
     page.get_by_role("button", name=re.compile("build sprites")).click()
@@ -71,13 +70,12 @@ def test_fewer_than_three_renders_cannot_be_checked_and_say_why(workbench, page)
 
     expect(check.get_by_role("button", name="check they match")).to_be_disabled()
     expect(check).to_contain_text("there must be at least 3 images to compare")
-    assert page.problems == []
 
 
 def test_the_gallery_groups_renders_by_look_keeps_a_group_merges_and_remembers(workbench, page):
     ids = _rendered(workbench)
     workbench.fakes.llm = _TwoLooks
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
 
     looks = page.get_by_role("region", name="by look")
@@ -99,13 +97,12 @@ def test_the_gallery_groups_renders_by_look_keeps_a_group_merges_and_remembers(w
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     expect(page.get_by_role("region", name="look A").locator(".gallery-tile")).to_have_count(4)
     expect(page.get_by_role("region", name="by look")).to_contain_text("grouped with describe-qwen3vl.json")
-    assert page.problems == []
 
 
 def test_each_look_tags_its_renders_which_can_be_filtered_renamed_and_merged(workbench, page):
     ids = _rendered(workbench)
     workbench.fakes.llm = _TwoLooks
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     looks.get_by_role("button", name=f"group {len(ids)} by look").click()
@@ -130,12 +127,10 @@ def test_each_look_tags_its_renders_which_can_be_filtered_renamed_and_merged(wor
 
     looks.get_by_role("region", name="look B").get_by_role("button", name="merge into A").click()
     expect(a.locator(".gallery-tile .tag-chip")).to_have_text(["red-dress"] * 4)
-    assert page.problems == []
 
 
 def _rendered_many(workbench, rounds):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    post_json(workbench.base, "/prompts/save", {})
+    seed_prompts(workbench)
     for _ in range(rounds):
         post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
 
@@ -147,7 +142,7 @@ def _asked_ids(request):
 def test_the_renders_are_shown_before_grouping_and_the_ticked_ones_are_what_is_grouped(workbench, page):
     _rendered_many(workbench, 1)
     workbench.fakes.llm = _TwoLooks
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     expect(looks.locator(".gallery-tile")).to_have_count(8)
@@ -164,12 +159,11 @@ def test_the_renders_are_shown_before_grouping_and_the_ticked_ones_are_what_is_g
         looks.get_by_role("button", name="group the 4 selected by look").click()
     assert len(_asked_ids(asked.value)) == 4
     expect(page.get_by_role("region", name="look A")).to_be_visible()
-    assert page.problems == []
 
 
 def test_one_or_two_ticked_renders_cannot_be_grouped_and_say_how_to_go_on(workbench, page):
     _rendered_many(workbench, 1)
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     for k in range(2):
@@ -179,13 +173,12 @@ def test_one_or_two_ticked_renders_cannot_be_grouped_and_say_how_to_go_on(workbe
     expect(looks).to_contain_text("tick 1 more, or clear the selection")
     looks.get_by_role("button", name="clear selection").click()
     expect(looks.get_by_role("button", name="group 8 by look")).to_be_enabled()
-    assert page.problems == []
 
 
 def test_more_than_32_shown_groups_the_first_32_instead_of_being_disabled(workbench, page):
     _rendered_many(workbench, 5)
     workbench.fakes.llm = _TwoLooks
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     expect(looks).to_contain_text("40 shown")
@@ -195,7 +188,6 @@ def test_more_than_32_shown_groups_the_first_32_instead_of_being_disabled(workbe
         looks.get_by_role("button", name="group the first 32 by look").click()
     assert len(_asked_ids(asked.value)) == 32
     expect(page.get_by_role("region", name="not grouped yet")).to_contain_text("8 images")
-    assert page.problems == []
 
 
 class _FilesTheNew(FakeCompleter):
@@ -208,7 +200,7 @@ class _FilesTheNew(FakeCompleter):
 def test_renders_not_grouped_yet_are_added_to_the_looks_that_exist(workbench, page):
     _rendered_many(workbench, 1)
     workbench.fakes.llm = _FilesTheNew
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     page.get_by_role("group", name="layout").get_by_role("button", name="by look").click()
     looks = page.get_by_role("region", name="by look")
     for k in range(4):
@@ -226,4 +218,3 @@ def test_renders_not_grouped_yet_are_added_to_the_looks_that_exist(workbench, pa
     expect(page.get_by_role("region", name="look B")).to_contain_text("3 images")
     expect(page.get_by_role("region", name="look C")).to_contain_text("not placed by the model")
     expect(page.get_by_role("region", name="not grouped yet")).to_have_count(0)
-    assert page.problems == []

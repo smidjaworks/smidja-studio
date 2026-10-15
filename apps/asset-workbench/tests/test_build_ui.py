@@ -2,32 +2,18 @@
 
 from __future__ import annotations
 
-import http.client
-import json
-import urllib.error
 import urllib.request
 
-from conftest import get_json, post_json
+import pytest
+from conftest import get_json, post_json, raw_status, render
 
 
 def render_ids(workbench, count=3) -> list[str]:
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    post_json(workbench.base, "/prompts/save", {})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    return [image["id"] for image in rendered["images"][:count]]
+    return [image["id"] for image in render(workbench)[:count]]
 
 
 def post_with(workbench, path, payload, headers):
-    request = urllib.request.Request(
-        workbench.base + path,
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json", **headers},
-    )
-    try:
-        with urllib.request.urlopen(request) as response:
-            return response.status, json.loads(response.read())
-    except urllib.error.HTTPError as exc:
-        return exc.code, json.loads(exc.read())
+    return post_json(workbench.base, path, payload, headers=headers)
 
 
 def test_build_state_has_no_stages_until_a_set_is_open(workbench):
@@ -96,15 +82,9 @@ def test_sprite_workbenchs_page_code_is_served_under_build_ui(workbench):
     assert "export" in body and "PickStage" in body
 
 
-def test_build_ui_will_not_name_anything_outside_its_folder(workbench):
-    host, port = workbench.base.removeprefix("http://").split(":")
-    for target in ("/build-ui/../app.js", "/build-ui/%2e%2e/app.js", "/build-ui/nope.js"):
-        connection = http.client.HTTPConnection(host, int(port))
-        connection.request("GET", target)
-        response = connection.getresponse()
-        response.read()
-        assert response.status == 404, target
-        connection.close()
+@pytest.mark.parametrize("target", ["/build-ui/../app.js", "/build-ui/%2e%2e/app.js", "/build-ui/nope.js"])
+def test_build_ui_will_not_name_anything_outside_its_folder(workbench, target):
+    assert raw_status(workbench.base, target) == 404
 
 
 def test_the_build_stylesheet_is_served_scoped(workbench):

@@ -7,13 +7,13 @@ from pathlib import Path
 from playwright.sync_api import expect
 
 from conftest import post_json
-from test_page_smoke import rendered
+from e2e.conftest import open_stage, rendered
 
 
 def test_ticking_engines_on_pack_writes_their_files_beside_the_sheet(workbench, page):
     ids = rendered(workbench)
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids[:4], "name": "deer-walk"})
-    page.goto(f"{workbench.base}/?stage=pack")
+    open_stage(page, workbench, "pack")
     expect(page.get_by_text("pack sheet").first).to_be_visible()
     save = page.get_by_role("button", name="save sheet")
     expect(save).to_be_enabled()
@@ -40,4 +40,3 @@ def test_ticking_engines_on_pack_writes_their_files_beside_the_sheet(workbench, 
     copy = Path(result["library_copy"])
     assert f'path="{copy.name}"' in copy.with_suffix(".tres").read_text(encoding="utf-8")
     expect(page.get_by_text("with ", exact=False).filter(has_text="deer-walk.tres")).to_be_visible()
-    assert page.problems == []

@@ -4,31 +4,17 @@ from __future__ import annotations
 
 from io import BytesIO
 
-from PIL import Image, ImageFilter
+from PIL import Image
+import pytest
 from playwright.sync_api import expect
 
-from conftest import get_bytes, open_section, post_json
-
-
-def painted_set(workbench, tmp_path, block=8, count=2):
-    """Pixel art on a white sheet as an image model paints it: blocks, soft at the edges."""
-    folder = tmp_path / "painted"
-    folder.mkdir()
-    shades = [(30, 30, 30, 255), (190, 120, 60, 255), (240, 220, 190, 255)]
-    for n in range(count):
-        art = Image.new("RGBA", (24, 24), (255, 255, 255, 255))
-        for y in range(4, 20):
-            for x in range(5, 19):
-                art.putpixel((x, y), shades[(x * 7 + y * 3 + n) % 3])
-        big = art.resize((24 * block, 24 * block), Image.Resampling.NEAREST)
-        big.filter(ImageFilter.GaussianBlur(1.0)).save(folder / f"walk_{n}.png")
-    status, _ = post_json(workbench.base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": "deer"})
-    assert status == 200
+from conftest import get_bytes, open_section
+from e2e.conftest import import_set, open_stage, painted_art
 
 
 def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_with_hard_edges(workbench, page, tmp_path):
-    painted_set(workbench, tmp_path)
-    page.goto(f"{workbench.base}/?stage=edit")
+    import_set(workbench, tmp_path, painted_art, count=2)
+    open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
     method = panel.get_by_label("method")
     expect(method).to_have_value("smooth")
@@ -63,12 +49,12 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_with_hard_
     method.select_option("halo")
     expect(panel.get_by_text("halo width")).to_be_visible()
     expect(panel.get_by_text("colour key")).to_be_visible()
-    assert page.problems == []
 
 
+@pytest.mark.allow_problems
 def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(workbench, page, tmp_path):
-    painted_set(workbench, tmp_path)
-    page.goto(f"{workbench.base}/?stage=edit")
+    import_set(workbench, tmp_path, painted_art, count=2)
+    open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
     panel.get_by_label("method").wait_for()
 

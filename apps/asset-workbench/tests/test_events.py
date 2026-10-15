@@ -1,6 +1,6 @@
 import asset_workbench.events as events_mod
 from asset_workbench.events import EventLog, load
-from conftest import get_json, post_json
+from conftest import get_json, post_json, render
 
 
 def test_recording_an_event_appends_it_to_the_log(tmp_path):
@@ -75,10 +75,8 @@ def test_the_prompts_event_carries_the_first_prompt_for_the_activity_rail(workbe
 
 
 def test_discarding_many_at_once_and_the_kept_ids_coming_back_with_the_images(workbench):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    post_json(workbench.base, "/prompts/save", {})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    ids = [image["id"] for image in rendered["images"][:4]]
+    held = render(workbench)
+    ids = [image["id"] for image in held[:4]]
 
     post_json(workbench.base, "/gallery/keep-all", {"ids": ids})
     post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:3], "keep": False})
