@@ -35,6 +35,7 @@ import {
   recordWand,
   rememberSettings,
   resetFrame,
+  resizeKnobs,
   storeFor,
   touched,
 } from "./store.js";
@@ -42,6 +43,7 @@ import { OptionsBar, ToolRail } from "./toolbars.js";
 import { EditPanel } from "./panel.js";
 import { Filmstrip } from "./filmstrip.js";
 import { CompareView, VARIANTS } from "./compare.js";
+import { ResizedView } from "./resized.js";
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 32;
@@ -58,12 +60,15 @@ export function EditStage({ stage, onSaved, onContinue }) {
   const [checked, setChecked] = useState(() => new Set());
   const [settings, setSettingsState] = useState(() => {
     const now = recallSettings();
-    return { ...now, bg: { ...now.bg } };
+    return { ...now, bg: { ...now.bg }, resize: { ...now.resize } };
   });
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [previewMask, setPreviewMask] = useState(false);
   const [comparing, setComparing] = useState(false);
+  // "saved" shows the frame at the size it will be saved at, when a size is set.
+  const [sizeView, setSizeView] = useState("source");
+  const [resizeInfo, setResizeInfo] = useState(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [altHeld, setAltHeld] = useState(false);
   const [hovering, setHovering] = useState(false);
@@ -87,15 +92,31 @@ export function EditStage({ stage, onSaved, onContinue }) {
 
   const setSettings = (patch) => {
     setSettingsState((was) => {
-      const next = { ...was, ...patch, bg: { ...was.bg, ...(patch.bg || {}) } };
+      const next = {
+        ...was,
+        ...patch,
+        bg: { ...was.bg, ...(patch.bg || {}) },
+        resize: { ...was.resize, ...(patch.resize || {}) },
+      };
       Object.assign(SETTINGS, next);
       rememberSettings(next);
       return next;
     });
   };
   const setBg = (patch) => setSettings({ bg: patch });
+  // A new size makes what was saved out of date, so the button saves again.
+  const setResize = (patch) => {
+    setSettings({ resize: patch });
+    store.saved = false;
+    setSaved(false);
+  };
 
   const frame = store.frames.get(active) || null;
+  const resizeNow = resizeKnobs(settings.resize);
+  const resizeKey = JSON.stringify(resizeNow);
+  // A custom size half typed in is not a size yet.
+  const resizeReady = !!resizeNow && (!!resizeNow.art || (resizeNow.width >= 1 && resizeNow.height >= 1));
+  const showSaved = resizeReady && sizeView === "saved";
   const effectiveTool = () => {
     const { settings: s, spaceHeld: space, altHeld: alt } = live.current;
     if (space) return "hand";
@@ -150,7 +171,32 @@ export function EditStage({ stage, onSaved, onContinue }) {
     display.current = ctx.createImageData(frame.width, frame.height);
     composite(frame, display.current, fullRect(frame), previewMask);
     ctx.putImageData(display.current, 0, 0);
-  }, [frame, frame && frame.version, previewMask, comparing, tick]);
+  }, [frame, frame && frame.version, previewMask, comparing, showSaved, tick]);
+
+  // The set as the save would size it, for the readout and the saved-size view.
+  // The trim box and the grid are the whole set's, so the hand work goes up with
+  // it; after a pause, since a stroke or a typed size comes in bursts.
+  useEffect(() => {
+    if (!resizeReady || !frames.length) {
+      setResizeInfo(null);
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api.edit
+        .resized(active, exportStore(store), resizeNow)
+        .then((answer) => !cancelled && setResizeInfo(answer))
+        .catch((error) => {
+          if (cancelled) return;
+          setResizeInfo(null);
+          showBanner(error, true);
+        });
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [resizeKey, active, frames.length, tick]);
 
   const markDirty = (rect) => {
     dirty.current = unionRect(dirty.current, rect);
@@ -183,6 +229,7 @@ export function EditStage({ stage, onSaved, onContinue }) {
   function zoomBy(factor, centre) {
     const { zoom: z0, pan: p0 } = live.current;
     const v = viewport.current;
+    if (!v) return; // compare or the saved size is showing, with no canvas to zoom
     const c = centre || { x: v.clientWidth / 2, y: v.clientHeight / 2 };
     const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z0 * factor));
     setPan({ x: c.x - ((c.x - p0.x) * z) / z0, y: c.y - ((c.y - p0.y) * z) / z0 });
@@ -424,10 +471,12 @@ export function EditStage({ stage, onSaved, onContinue }) {
   async function save() {
     setBusy(true);
     try {
-      const data = await api.edit.save(exportStore(store));
+      const data = await api.edit.save(exportStore(store), resizeKnobs(live.current.settings.resize));
+      const sized = data.resize ? `, at ${data.resize.to[0]}×${data.resize.to[1]} (${data.resize.resample_used})` : "";
       showBanner(
         `written to ${data.output} (${data.written} images, ${data.keyed} keyed, ` +
-          `${data.edited} edited by hand, ${pct(data.cleared)} cleared)`
+          `${data.edited} edited by hand, ${pct(data.cleared)} cleared${sized})` +
+          (data.resize && data.resize.note ? `. ${data.resize.note}` : "")
       );
       store.saved = true;
       setSaved(true);
@@ -528,6 +577,18 @@ export function EditStage({ stage, onSaved, onContinue }) {
     removeBackground(patch);
   };
 
+  // Source to edit, saved size to see what the save writes; only with a size set.
+  const sizeToggle =
+    resizeReady &&
+    // Inside the viewport, whose pointerdown would start a stroke and capture the click.
+    html`<div class="hud bottom-centre size-toggle" role="group" aria-label="show the frame at"
+              onPointerDown=${(event) => event.stopPropagation()}>
+      ${[["saved", "saved size"], ["source", "source"]].map(
+        ([view, label]) => html`<button key=${view} type="button" class=${sizeView === view ? "on" : ""}
+                                       aria-pressed=${sizeView === view} onClick=${() => setSizeView(view)}>${label}</button>`
+      )}
+    </div>`;
+
   const toggleChecked = (index) =>
     setChecked((was) => {
       const next = new Set(was);
@@ -561,6 +622,10 @@ export function EditStage({ stage, onSaved, onContinue }) {
             onUse=${useVariant}
             onClose=${() => setComparing(false)}
           />`
+        : showSaved
+        ? html`<${ResizedView} preview=${resizeInfo} index=${active} frameCount=${frames.length}>
+            ${sizeToggle}
+          <//>`
         : html`<div
         class=${"edit-viewport" + (current === "hand" ? " hand" : "")}
         ref=${viewport}
@@ -587,6 +652,8 @@ export function EditStage({ stage, onSaved, onContinue }) {
         <div class="hud top-left">
           <span class="hud-chip">frame ${active + 1}/${frames.length}</span>
           ${frame && html`<span class="hud-chip">${frame.width}×${frame.height}</span>`}
+          ${resizeReady && resizeInfo &&
+          html`<span class="hud-chip saved-size">→ ${resizeInfo.to[0]}×${resizeInfo.to[1]}</span>`}
           ${batch && html`<span class="hud-chip batch">batch · ${batchCount} frames</span>`}
         </div>
         <div class="hud bottom-right zoom-box">
@@ -598,6 +665,7 @@ export function EditStage({ stage, onSaved, onContinue }) {
         </div>
         <div class="hud bottom-left hud-hint">${currentTool.hint}</div>
         ${!frame && html`<div class="hud centre hud-hint">loading frame…</div>`}
+        ${sizeToggle}
       </div>`}
 
       <${EditPanel}
@@ -621,6 +689,9 @@ export function EditStage({ stage, onSaved, onContinue }) {
         onReset=${reset}
         saved=${saved}
         onSaveAndContinue=${saveAndContinue}
+        resize=${settings.resize}
+        setResize=${setResize}
+        resizeInfo=${resizeReady ? resizeInfo : null}
       />
     </div>
 

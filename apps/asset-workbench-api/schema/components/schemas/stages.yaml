@@ -154,6 +154,118 @@ EditSaveBody:
             pattern: '^\d+$'
           additionalProperties:
             $ref: '#/FrameEdits'
+    size:
+      description: The size the whole set is saved at; null keeps every frame's own size.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/ResizeKnobs'
+
+ResizeKnobs:
+  type: object
+  description: >
+    One size for the whole set. The frames are snapped to their painted pixel grid (with
+    `resample: snap`), cropped to the box holding every frame's sprite (with `trim`), and
+    placed at `width` x `height`. `art: true` stops after the snap and the trim: the art's
+    own size, nothing scaled. A bad value is a 400 naming it.
+  properties:
+    art:
+      type: boolean
+      description: The art's own size; `width`, `height`, `fit`, `anchor` and `resample` are not read.
+    width:
+      type: integer
+      minimum: 1
+      maximum: 4096
+    height:
+      type: integer
+      minimum: 1
+      maximum: 4096
+      description: The width when left out.
+    fit:
+      type: string
+      enum: [pad, crop, stretch]
+      default: pad
+      description: >
+        `pad` scales the sprite to fit inside and pads with transparency, `crop` scales it
+        to cover and cuts the overflow, `stretch` ignores the aspect.
+    anchor:
+      type: string
+      enum: [centre, feet]
+      default: centre
+      description: Where the sprite sits when padded or cropped; `feet` is the bottom centre.
+    resample:
+      type: string
+      enum: [snap, nearest, smooth]
+      default: snap
+      description: >
+        `snap` takes one colour per painted block before scaling with nearest neighbour
+        (falling back to nearest when no grid shows), `nearest` scales the frame as it is,
+        `smooth` blends, for art that is not pixel art.
+    trim:
+      type: boolean
+      default: true
+
+ResizeInfo:
+  type: object
+  description: What a resize did.
+  properties:
+    from:
+      type: [array, 'null']
+      items: {type: integer}
+      description: The first frame's size before it.
+    art_pixel:
+      type: integer
+      description: The painted block size snapped to; 1 for none, or when not snapping.
+    content:
+      type: [array, 'null']
+      items: {type: integer}
+      description: The set's size after the snap and the trim.
+    to:
+      type: [array, 'null']
+      items: {type: integer}
+      description: Every frame's size as saved.
+    size:
+      type: string
+      description: '`art`, or `<width>x<height>`.'
+    fit:
+      type: string
+    anchor:
+      type: string
+    resample:
+      type: string
+      description: The resample asked for.
+    resample_used:
+      type: string
+      description: The one used; `nearest` where `snap` found no grid.
+    trim:
+      type: boolean
+    note:
+      type: [string, 'null']
+      description: >
+        An advisory line when the result is likely not what was wanted: a step that is not
+        whole (some pixels wider than others), naming a size that is, or no grid found.
+  required: [from, art_pixel, content, to, size, fit, anchor, resample, trim, note]
+
+ResizePreviewBody:
+  type: object
+  properties:
+    frames:
+      $ref: '#/EditSaveBody/properties/frames'
+    size:
+      $ref: '#/EditSaveBody/properties/size'
+    index:
+      type: integer
+      default: 0
+      description: The frame to answer.
+
+ResizePreview:
+  allOf:
+    - $ref: '#/ResizeInfo'
+    - type: object
+      properties:
+        image:
+          type: string
+          description: The frame at its saved size, as a PNG data URL.
+      required: [image]
 
 EditSaved:
   type: object
@@ -174,12 +286,18 @@ EditSaved:
       minimum: 0
       maximum: 1
       description: The share of pixels made transparent, on average.
+    resize:
+      description: What the resize did; null when the save carried no size.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/ResizeInfo'
   required:
     - output
     - written
     - keyed
     - edited
     - cleared
+    - resize
 
 PackKnobs:
   type: object

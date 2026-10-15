@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Edit
+  summary: A frame at the size the save would write it
+  description: >-
+    The whole set composed as a save would (each frame's key, mask and paint) and resized
+    under `size`, since the pixel grid and the trim box are the set's; one frame is
+    answered, as a PNG data URL, with what the resize did. Nothing is written.
+  operationId: previewResize
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/ResizePreviewBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/ResizePreview
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

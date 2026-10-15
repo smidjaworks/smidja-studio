@@ -330,3 +330,48 @@ def test_a_save_records_the_method_its_key_used(stage):
     settings = summary["cutouts"][0]["settings"]
     assert settings["method"] == "halo"
     assert settings["grid"] == "auto"
+
+
+def test_a_save_with_a_size_writes_the_whole_set_at_it_and_says_how(stage):
+    keyed = {"key": {"everywhere": True}}
+    size = {"width": 12, "height": 12, "resample": "nearest", "anchor": "feet"}
+    summary = stage.save({index: keyed for index in range(FRAMES)}, size=size)
+
+    resize = summary["resize"]
+    assert resize["size"] == "12x12" and resize["to"] == [12, 12]
+    # The squares sit at x 16..39, 17..40 and so on: one box holds the set.
+    assert resize["content"] == [24 + FRAMES - 1, 24]
+    for path in sorted(stage.output.glob("*.png")):
+        with Image.open(path) as cutout:
+            assert cutout.size == (12, 12)
+            assert cutout.getchannel("A").getbbox()[3] == 12
+
+
+def test_the_resize_preview_is_the_frame_a_save_writes(stage, tmp_path):
+    edits = {0: {"key": {"everywhere": True}}, 2: {"key": {"everywhere": True}}}
+    size = {"width": 20, "resample": "nearest"}
+    png, info = stage.resized_preview(2, edits, size)
+    assert info["to"] == [20, 20]
+    stage.save(edits, size=size)
+    with Image.open(BytesIO(png)) as preview, Image.open(stage.output / "frame_000002.png") as saved:
+        assert preview.tobytes() == saved.tobytes()
+    # The keyed frame came from the cache the second time; a save does not change it.
+    again, _ = stage.resized_preview(2, edits, size)
+    assert again == png
+
+
+def test_a_preview_without_a_size_or_a_frame_is_refused(stage):
+    with pytest.raises(ValueError, match="needs a size"):
+        stage.resized_preview(0, {}, None)
+    with pytest.raises(IndexError):
+        stage.resized_preview(FRAMES, {}, {"width": 8})
+
+
+def test_a_bad_size_is_refused_before_anything_is_written(stage):
+    with pytest.raises(ValueError, match="fit must be"):
+        stage.save({}, size={"width": 8, "fit": "squash"})
+    assert not stage.output.exists()
+
+
+def test_a_save_without_a_size_says_no_resize(stage):
+    assert stage.save({})["resize"] is None
