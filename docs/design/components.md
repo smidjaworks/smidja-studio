@@ -163,9 +163,13 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | `.edit-viewport`                            | the checkerboard canvas area; `.hand` sets the grab cursor                                                           |
 | `.frame-wrap` / `canvas.pixels`             | the frame, drawn pixel-perfect (`image-rendering: pixelated`)                                                        |
 | `.brush-cursor`                             | a ring showing the brush at its real size                                                                            |
-| `.hud` / `.hud-chip`                        | corner overlays: frame name, size, `batch · N` (`.hud-chip.batch`)                                                   |
+| `.hud` / `.hud-chip`                        | corner overlays: frame name, size, `batch · N` (`.hud-chip.batch`); `.saved-size` is a button opening panel's size   |
 | `.zoom-box`                                 | the zoom stepper with a `.fit` button and `.zoom-label`                                                              |
 | `.edit-panel`                               | the right properties panel: `.panel-section`, `.panel-head` (+ `.panel-meta`), `.panel-body`, a sticky `.panel-foot` |
+| `.fold` / `.fold-head` / `.fold-sum`        | a panel section that folds: the head is a button, its summary says what the section is set to; one open at a time    |
+| `.fold-more`                                | the disclosure for a section's seldom-touched knobs, naming them                                                     |
+| `.knob-row`                                 | a panel knob on one row: `.row-label`, the control, `.row-value`; `.pill-row` for a label and its `.pills`           |
+| `.action-row` / `.btn.square`               | a section's main button with icon buttons beside it                                                                  |
 | `.history` / `.history-item`                | the op list; `.on` is current, `.undone` is dimmed, `.dot` marks each                                                |
 | `.filmstrip` / `.film-tile`                 | the frame strip; `.on` outlines the current, `.dim` fades others                                                     |
 | `.keyed-mark` / `.tile-check` / `.tile-num` | a keyed ✓, a batch checkbox, and the index on each film tile                                                         |

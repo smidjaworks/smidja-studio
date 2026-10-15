@@ -653,7 +653,9 @@ export function EditStage({ stage, onSaved, onContinue }) {
           <span class="hud-chip">frame ${active + 1}/${frames.length}</span>
           ${frame && html`<span class="hud-chip">${frame.width}×${frame.height}</span>`}
           ${resizeReady && resizeInfo &&
-          html`<span class="hud-chip saved-size">→ ${resizeInfo.to[0]}×${resizeInfo.to[1]}</span>`}
+          html`<button type="button" class="hud-chip saved-size" title="the size every frame is saved at"
+                       onPointerDown=${(event) => event.stopPropagation()}
+                       onClick=${() => setSettings({ section: "size" })}>→ ${resizeInfo.to[0]}×${resizeInfo.to[1]}</button>`}
           ${batch && html`<span class="hud-chip batch">batch · ${batchCount} frames</span>`}
         </div>
         <div class="hud bottom-right zoom-box">
@@ -692,6 +694,10 @@ export function EditStage({ stage, onSaved, onContinue }) {
         resize=${settings.resize}
         setResize=${setResize}
         resizeInfo=${resizeReady ? resizeInfo : null}
+        section=${settings.section}
+        onSection=${(section) => setSettings({ section })}
+        moreKnobs=${settings.moreKnobs}
+        onToggleMore=${() => setSettings({ moreKnobs: !settings.moreKnobs })}
       />
     </div>
 
