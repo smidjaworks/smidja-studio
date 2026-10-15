@@ -11,25 +11,11 @@ import { useBanner } from "../ui/banner.js";
 import { SelectBox as Dropdown } from "../ui/components.js";
 import { PromptsPane, StylesPane, matching } from "../shared/prompt_panes.js";
 import * as api from "../lib/api.js";
+import { pref, setPref } from "../lib/prefs.js";
 
-const SCOPE_KEY = "asset-workbench:prompts-scope";
-const PROJECT_KEY = "asset-workbench:prompts-project";
-
-function stored(key) {
-  try {
-    return localStorage.getItem(key);
-  } catch (error) {
-    return null; // storage can be blocked; the place still works for this session
-  }
-}
-
-function store(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch (error) {
-    // not remembered, and nothing else depends on it
-  }
-}
+// Shared preferences: the place belongs to no project.
+const SCOPE_PREF = "prompts_place.scope";
+const PROJECT_PREF = "prompts_place.project";
 
 // How the library tells two prompts apart: ignoring case and spacing.
 const same = (text) => String(text).split(/\s+/).filter(Boolean).join(" ").toLowerCase();
@@ -85,12 +71,12 @@ function ProjectPane({ project, saved, onSaved }) {
 
 export function PromptsPlace() {
   const showBanner = useBanner();
-  const [scope, setScope] = useState(() => (stored(SCOPE_KEY) === "project" ? "project" : "global"));
+  const [scope, setScope] = useState(() => (pref(SCOPE_PREF) === "project" ? "project" : "global"));
   const [tab, setTab] = useState("prompts");
   const [entries, setEntries] = useState([]);
   const [styles, setStyles] = useState([]);
   const [projects, setProjects] = useState([]);
-  const [projectId, setProjectId] = useState(() => stored(PROJECT_KEY));
+  const [projectId, setProjectId] = useState(() => pref(PROJECT_PREF, null));
   const loadSaved = () => api.promptLibrary.list().then((d) => setEntries(d.entries)).catch((e) => showBanner(e, true));
   const loadStyles = () => api.promptLibrary.styles().then((d) => setStyles(d.styles)).catch((e) => showBanner(e, true));
   useEffect(() => {
@@ -102,8 +88,8 @@ export function PromptsPlace() {
   // The remembered project may be gone; fall back to the open one, then the first.
   const project = projects.find((p) => p.id === projectId)
     || projects.find((p) => p.is_active) || projects[0] || null;
-  const pickScope = (next) => { setScope(next); store(SCOPE_KEY, next); };
-  const pickProject = (id) => { setProjectId(id); store(PROJECT_KEY, id); };
+  const pickScope = (next) => { setScope(next); setPref(SCOPE_PREF, next, { scope: "global" }); };
+  const pickProject = (id) => { setProjectId(id); setPref(PROJECT_PREF, id, { scope: "global" }); };
 
   const tabButton = (id, label, count) => html`<button type="button" role="tab" aria-selected=${tab === id}
     class=${"fchip" + (tab === id ? " on" : "")} onClick=${() => setTab(id)}>${label} <span class="mono">${count}</span></button>`;

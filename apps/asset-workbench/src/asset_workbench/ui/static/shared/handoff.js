@@ -14,6 +14,7 @@ import { clock, useJob, useProgress } from "../state/progress.js";
 import { IconCheck, IconStar, IconX } from "../ui/icons.js";
 import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "./describe_pick.js";
 import * as api from "../lib/api.js";
+import { usePref } from "../lib/prefs.js";
 
 const CHECK_MIN = 3;
 const CHECK_MAX = 32;
@@ -115,9 +116,10 @@ export function BuildSheet({ images, onClose, onBuilt }) {
   const showBanner = useBanner();
   const [sets, setSets] = useState(null);
   const [name, setName] = useState("");
-  const [order, setOrder] = useState("prompt");
+  const [order, setOrder] = usePref("handoff.order", "prompt", { valid: (o) => ORDERS.some(({ id }) => id === o) });
+  // Always a new set to begin with: adding to or replacing one is chosen each time.
   const [mode, setMode] = useState("new");
-  const [then, setThen] = useState("pick");
+  const [then, setThen] = usePref("handoff.then", "pick", { valid: (t) => THEN.some(({ id }) => id === t) });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 

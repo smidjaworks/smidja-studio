@@ -7,8 +7,10 @@
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
+import { pref, setPref } from "../../lib/prefs.js";
 
-const TAB_KEY = "asset-workbench:catalog-tab";
+// A shared preference: there is one catalog for every project.
+const TAB_PREF = "catalog.tab";
 
 export const TABS = [
   ["coverage", "Coverage"],
@@ -19,14 +21,7 @@ export const TABS = [
   ["setup", "Setup"],
 ];
 
-function stored() {
-  try {
-    const value = localStorage.getItem(TAB_KEY);
-    return TABS.some(([id]) => id === value) ? value : "coverage";
-  } catch (error) {
-    return "coverage"; // storage can be blocked; the tab simply opens on coverage
-  }
-}
+const stored = () => pref(TAB_PREF, "coverage", (value) => TABS.some(([id]) => id === value));
 
 // `enabled` is whether the catalog is the place on show; nothing is fetched while it is not. There is
 // one catalog for every project, so opening another project does not read it again.
@@ -56,11 +51,7 @@ export function useCatalog(enabled) {
 
   const setTab = (name) => {
     setTabState(name);
-    try {
-      localStorage.setItem(TAB_KEY, name);
-    } catch (error) {
-      // not remembered, and nothing else depends on it
-    }
+    setPref(TAB_PREF, name, { scope: "global" });
   };
 
   return { data, matrix, tab, setTab, reload, act };

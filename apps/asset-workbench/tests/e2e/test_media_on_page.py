@@ -49,15 +49,35 @@ def test_a_track_plays_in_the_viewer_with_its_waveform_as_the_thumbnail(workbenc
     assert page.problems == []
 
 
-def test_a_clip_is_left_out_of_a_frame_set_with_a_word_on_why(workbench, page):
+def test_build_sprites_on_a_clip_extracts_its_frames_and_lands_on_pick(workbench, page):
     _render(workbench, MediaComfyClient)
     page.goto(f"{workbench.base}/?stage=gallery")
 
     page.locator(".gallery-tile").first.locator(".thumb img").click()
     page.get_by_role("button", name=re.compile("build sprites")).click()
 
-    expect(page.locator(".snackbar")).to_contain_text("a frame set is made of pictures; open a clip with build's from a video")
-    expect(page.get_by_role("dialog", name=re.compile("build"))).to_have_count(0)
+    sheet = page.get_by_role("dialog", name="import frames")
+    expect(sheet).to_contain_text("extract frames from the clip")
+    expect(sheet.get_by_label("path")).to_have_count(0)
+    expect(sheet.get_by_label("frame set name")).to_have_value("a-sprite-variation")
+    sheet.get_by_label("max frames").fill("2")
+    sheet.locator(".dialog-footer .btn.filled").click()
+
+    expect(page.locator(".build-scope .stage-title")).to_be_visible()
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "a-sprite-variation")
+    assert page.problems == []
+
+
+def test_clips_chosen_together_are_left_out_with_a_word_on_why(workbench, page):
+    _render(workbench, MediaComfyClient)
+    page.goto(f"{workbench.base}/?stage=gallery")
+
+    page.locator(".gallery-tile").nth(0).locator(".thumb img").click()
+    page.locator(".gallery-tile").nth(1).locator(".thumb img").click(modifiers=["Control"])
+    page.get_by_role("button", name=re.compile("build sprites")).click()
+
+    expect(page.locator(".snackbar")).to_contain_text("choose a clip on its own to extract its frames")
+    expect(page.get_by_role("dialog", name=re.compile("build|import"))).to_have_count(0)
     assert page.problems == []
 
 

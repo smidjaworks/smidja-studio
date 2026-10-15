@@ -1448,6 +1448,9 @@ video.lbx-img { background: #000; }
 .start-doors { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .import-list { max-height: 260px; overflow-y: auto; }
 .import-list li.on button { background: var(--accent-info-bg); color: var(--text-primary); }
+/* A rendered clip being decoded: its poster and prompt, in place of the browser. */
+.import-clip { display: flex; gap: 10px; align-items: center; }
+.import-clip img { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; background: var(--bg-panel-raised); }
 
 /* The video decode's progress card, inside the import sheet. */
 .import-job { margin: 0 14px 12px; padding: 10px 12px; border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 8px;

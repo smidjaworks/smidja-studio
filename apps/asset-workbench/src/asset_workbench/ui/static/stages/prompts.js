@@ -23,6 +23,7 @@ import { ImagePicker } from "../shared/imagepicker.js";
 import { isPicture } from "../shared/pipeline_kind.js";
 import { saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
+import { usePref } from "../lib/prefs.js";
 
 // What generate does once a batch exists. "replace" is the only one that throws
 // work away, so it alone leaves an undo behind.
@@ -48,7 +49,9 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   const { job, cancel } = useJob("prompts");
   const showBanner = useBanner();
   const [anchor, setAnchor] = useState("");
-  const [count, setCount] = useState(8);
+  // How many to write is remembered; whether to add or replace is not, so a list is never
+  // replaced because of a choice made last week.
+  const [count, setCount] = usePref("prompts.count", 8, { valid: (n) => Number(n) >= 1 });
   const [target, setTarget] = useState("qwen");
   const [axes, setAxes] = useState("");
   const [rules, setRules] = useState("");

@@ -10,7 +10,7 @@ frame set (see ``app.create_app`` for how its dependencies are pointed here).
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, field_validator, model_validator
 
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService
@@ -41,12 +41,14 @@ class BuildBody(BaseModel):
 
 class ImportBody(BaseModel):
     source: str
-    path: str
+    path: str = ""
     name: str
     mode: str = "new"
     start: float | None = None
     end: float | None = None
     max_frames: int | None = None
+    # A rendered clip to decode, in place of a path (video only).
+    render_id: str | None = None
 
     @field_validator("source")
     @classmethod
@@ -55,12 +57,13 @@ class ImportBody(BaseModel):
             raise ValueError("source must be 'folder' or 'video'")
         return value
 
-    @field_validator("path")
-    @classmethod
-    def _path_must_be_there(cls, value: str) -> str:
-        if not value:
+    @model_validator(mode="after")
+    def _a_path_or_a_clip(self) -> "ImportBody":
+        if self.render_id and self.source != "video":
+            raise ValueError("render_id names a clip; use it with source 'video'")
+        if not self.path and not self.render_id:
             raise ValueError("path is required")
-        return value
+        return self
 
 
 class OpenBody(BaseModel):
@@ -137,18 +140,21 @@ def import_frames(
     """A frame set from a folder of images or a video, no renders needed.
 
     A video is watchable (``X-Progress-Id``) and can be stopped; a stop answers
-    ``{"cancelled": true}`` and adds nothing.
+    ``{"cancelled": true}`` and adds nothing. ``render_id`` decodes a rendered clip
+    of this project instead of a file on disk.
     """
     if body.source == "folder":
         return studio.import_folder(body.path, body.name, mode=body.mode)
     job = board.job(watch, "decoding video", total=body.max_frames)
+    decode = dict(
+        mode=body.mode, start=body.start, end=body.end, max_frames=body.max_frames,
+        on_progress=lambda kept: job.counts(kept, body.max_frames),
+        should_stop=job.should_stop,
+    )
     try:
-        return studio.import_video(
-            body.path, body.name, mode=body.mode,
-            start=body.start, end=body.end, max_frames=body.max_frames,
-            on_progress=lambda kept: job.counts(kept, body.max_frames),
-            should_stop=job.should_stop,
-        )
+        if body.render_id:
+            return studio.import_render(body.render_id, body.name, **decode)
+        return studio.import_video(body.path, body.name, **decode)
     except Stopped:
         return {"cancelled": True}
     finally:

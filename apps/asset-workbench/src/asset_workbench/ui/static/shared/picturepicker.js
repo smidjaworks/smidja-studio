@@ -16,34 +16,26 @@ import { FilterBar, NO_FILTER, NoMatch, applyFilter } from "./marks.js";
 import { NO_SCOPE, ScopeBar, applyScope, groupByRun, isScoped, pipelineOf, pipelinesOf, runLabel, runOf, runsOf } from "./gallery_scope.js";
 import { isPicture } from "./pipeline_kind.js";
 import * as api from "../lib/api.js";
+import { pref, setPref } from "../lib/prefs.js";
 
 const TABS = [["renders", "renders"], ["library", "library"], ["disk", "from disk"]];
-const RECENT_KEY = "asset-workbench.picture-picker.recent";
+// A shared preference, as the library's pictures are; a render's id is only found in its own project.
+const RECENT_PREF = "picture_picker.recent";
 const RECENT_MAX = 6;
 const NO_KEPT = new Set();
 
 const baseName = (path) => String(path || "").split(/[\\/]/).pop();
 
-// Browser storage can be missing or throw (a private window), and the row is a
-// convenience, so any failure just means nothing is remembered.
 function readRecent() {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
-    return Array.isArray(list) ? list.filter((r) => r && typeof r.id === "string" && (r.kind === "render" || r.kind === "library")) : [];
-  } catch (e) {
-    return [];
-  }
+  const list = pref(RECENT_PREF, []);
+  return Array.isArray(list) ? list.filter((r) => r && typeof r.id === "string" && (r.kind === "render" || r.kind === "library")) : [];
 }
 
 // Called by the caller once a picture has actually been used, not when it was only looked at.
 export function rememberPicture(picked) {
   if (!picked || (picked.kind !== "render" && picked.kind !== "library")) return;
-  try {
-    const rest = readRecent().filter((r) => !(r.kind === picked.kind && r.id === picked.id));
-    localStorage.setItem(RECENT_KEY, JSON.stringify([{ kind: picked.kind, id: picked.id }, ...rest].slice(0, RECENT_MAX)));
-  } catch (e) {
-    /* nothing remembered */
-  }
+  const rest = readRecent().filter((r) => !(r.kind === picked.kind && r.id === picked.id));
+  setPref(RECENT_PREF, [{ kind: picked.kind, id: picked.id }, ...rest].slice(0, RECENT_MAX), { scope: "global" });
 }
 
 // A DataURL's base64 part, with a preview for the strip. Rejects with a sentence.

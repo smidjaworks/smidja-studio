@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 5.0.0
+  version: 5.2.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -66,7 +66,7 @@ tags:
   - name: Projects
     description: The saved projects, the open one, and its activity.
   - name: Settings
-    description: The workbench's settings, and the prompt writer's LLM keys (kept in the OS keyring).
+    description: The workbench's settings, the prompt writer's LLM keys (kept in the OS keyring), and the choices the page remembers.
   - name: Files
     description: Browsing the server's disk for the folder and file pickers.
   - name: Progress
@@ -360,6 +360,42 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ConnectionTest'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /preferences.json:
+    get:
+      tags:
+        - Settings
+      summary: Read the remembered choices
+      description: The shared ones and the open project's.
+      operationId: getPreferences
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+  /preferences:
+    post:
+      tags:
+        - Settings
+      summary: Remember some choices
+      description: Each value sent replaces the one held under its name, and a null forgets it; the rest are left alone. Answers like `GET /preferences.json`.
+      operationId: changePreferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferencesBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
         '400':
           $ref: '#/components/responses/BadRequest'
   /browse:
@@ -3695,7 +3731,7 @@ components:
         - name
     FrameImportBody:
       type: object
-      description: A frame set from a folder of images or a video, no renders needed.
+      description: A frame set from a folder of images or a video, no renders needed; or from one of this project's rendered clips, decoded the same way.
       properties:
         source:
           type: string
@@ -3704,7 +3740,12 @@ components:
             - video
         path:
           type: string
-          minLength: 1
+          description: The folder or video file; required unless `render_id` is given.
+        render_id:
+          type:
+            - string
+            - 'null'
+          description: Video only, in place of `path`; a rendered clip of this project to decode. A picture or a track is refused (400), an unknown id is 404. The set's `source` records it.
         name:
           type: string
         mode:
@@ -3726,7 +3767,6 @@ components:
           description: Video only; stop after this many frames.
       required:
         - source
-        - path
         - name
     OpenBody:
       type: object
@@ -6274,6 +6314,48 @@ components:
           description: What is likely to fix it, when there is a likely fix.
       required:
         - ok
+    Preferences:
+      type: object
+      description: |
+        The choices the page remembers, such as the last image size, the gallery's sort and a build stage's knobs. Two flat maps of the same shape: `global`, kept in `preferences.json` in the workbench home and shared by every project, and `project`, kept in the open project's `.asset-workbench/preferences.json`. The page reads a project's value before the shared one.
+      required:
+        - global
+        - project
+      properties:
+        global:
+          $ref: '#/components/schemas/PreferenceMap'
+        project:
+          description: The open project's own choices; null when no project is open.
+          oneOf:
+            - $ref: '#/components/schemas/PreferenceMap'
+            - type: 'null'
+    PreferenceMap:
+      type: object
+      description: |
+        Values by name. A name is lowercase, starts with a letter and holds letters, digits, `.`, `_` and `-`, up to 64 characters in all. A value is any JSON, up to 8 KB, and a file holds at most 200 names.
+      additionalProperties: true
+      examples:
+        - gallery.sort: seed
+          generate.size.image: 768x768
+          pack.knobs:
+            mode: grid
+            columns: '4'
+    PreferencesBody:
+      type: object
+      description: |
+        The choices to remember; a null forgets one. With `scope: both`, the default, they are written to the shared file and to the open project's; with `global` only to the shared one, for a choice that belongs to no project, such as the theme. With no project open, `both` writes the shared file only. A bad name, a value over 8 KB or more than 200 names is refused, and nothing is written.
+      additionalProperties: false
+      required:
+        - values
+      properties:
+        values:
+          $ref: '#/components/schemas/PreferenceMap'
+        scope:
+          type: string
+          enum:
+            - both
+            - global
+          default: both
     ClearKeyBody:
       type: object
       additionalProperties: false

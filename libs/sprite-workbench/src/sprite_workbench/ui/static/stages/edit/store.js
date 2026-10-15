@@ -11,6 +11,7 @@
 // them lives in tools.js.
 
 import * as api from "../../api.js";
+import { layOver, remember, remembered } from "../../hooks.js";
 import {
   alphaOf,
   imageDataOf,
@@ -42,6 +43,26 @@ export const SETTINGS = {
     everywhere: false, border: 1, grid: "off", cell: 8, haloWidth: 2, haloTolerance: 128, outlineDark: 60, outlineGap: 1,
   },
 };
+
+// What the host remembers is laid over SETTINGS once, on the first mount of
+// the session; after that the module object is the truth. The tool in hand
+// is not remembered: a reload starts on the eraser.
+let recalled = false;
+export function recallSettings() {
+  if (recalled) return SETTINGS;
+  recalled = true;
+  const { tool, bg, ...rest } = SETTINGS;
+  const saved = remembered("edit.settings", { ...rest, bg: null });
+  const { bg: savedBg, ...kept } = saved;
+  Object.assign(SETTINGS, kept);
+  SETTINGS.bg = layOver(bg, savedBg);
+  return SETTINGS;
+}
+
+export function rememberSettings(settings) {
+  const { tool, ...kept } = settings;
+  remember("edit.settings", kept);
+}
 
 export function storeFor(folder) {
   let entry = STORE.get(folder);

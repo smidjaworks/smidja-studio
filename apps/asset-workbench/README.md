@@ -119,9 +119,10 @@ how the full flow goes.
    pipeline's clips and an audio pipeline's tracks come back too (comfy-batch collects
    what a node reports under `gifs`, `audio` and `video` as well as `images`): each is
    thumbnailed by its first frame or its waveform, badged in the gallery, and played in
-   the viewer. Only pictures become frames, so a clip reaches the build half through
-   build's **from a video**, and a clip or a track is refused, with the reason, as a
-   source image, a picture to describe, or a frame. Generate counts in the pipeline's own
+   the viewer. A clip reaches the build half as its frames: **build sprites** on a clip
+   chosen on its own decodes it (see **Build sprites** below). A clip or a track is
+   refused, with the reason, as a source image, a picture to describe, or one frame among
+   pictures. Generate counts in the pipeline's own
    word: *clips per prompt*, **render 8 clips**.
 3. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
    target model (`qwen` or `h3`), and the LLM writes that many variation prompts.
@@ -521,7 +522,11 @@ already used is refused unless you choose to add to the set (renders it already
 holds are skipped) or replace it (the old set stays until the new one is
 complete). The set is a copy in `<project>/frames/<name>/` (`frame_000.png`, ...
 plus `frameset.json`, which records each frame's render id, seed, prompt, size
-and marks); the renders themselves are never touched.
+and marks); the renders themselves are never touched. A clip chosen on its own opens
+the video import sheet instead (see **Import frames** below), with the clip in place of
+the file browser and the set named after its prompt: its frames are decoded into the set,
+whose `source` records the render id (`render_id` on `POST /build/frames/import`). Clips
+chosen with pictures, or with each other, are left out with a word on why.
 **Check they match** asks the describe pipeline about each render (3 to 32 at a time)
 and the writer's model whether they show the same character, the way pick's likeness
 check does for frames (`POST /generate/likeness`). Each frame gets **same** or
@@ -711,6 +716,26 @@ or clear it from the page. An older install with a plaintext `llm_api_key` still
 is removed. A stored key is only ever sent to the URL it was saved with or the
 provider's own: testing a different, unsaved base URL needs the key typed in the
 form, so a mistyped or hostile URL cannot carry a stored key off the machine.
+
+### What the page remembers
+
+The choices made on the pages are kept too. These include generate's size, kept one for
+pictures and one for clips, and images per prompt and the seed strategy. The gallery's sort,
+layout and kept filter are kept, and so are the build sheet's order, pick's knobs, edit's
+background-removal settings and the pack and animate knobs. Each choice is written twice:
+
+- to `preferences.json` in the workbench home, shared by every project;
+- to `.asset-workbench/preferences.json` in the open project.
+
+A project's own choice wins. A project that never made one starts on the last one made
+anywhere. On generate, a project's last render comes between the two: its size is used before
+the shared one. Which set to add to or replace, the prompts step's add or replace, and a
+video's range are chosen each time.
+
+The choices that belong to no project are written to the home file only: the theme, the
+activity pin, the prompts place and the catalog tab. They live on the server rather than in
+the browser, because the page is served on a free port by default and a browser keeps its
+storage per port.
 
 ## Local only
 

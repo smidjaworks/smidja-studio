@@ -10,6 +10,7 @@ import { useBanner } from "../../ui/banner.js";
 import { Switch, TextField } from "../../ui/components.js";
 import { IconX } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
+import { usePref } from "../../lib/prefs.js";
 
 const FLIPS = [
   ["horizontal", "left ↔ right", "-left"],
@@ -19,8 +20,8 @@ const FLIPS = [
 // `set` is the open set's name, `taken` the names already used, `onDone(result)` the opened copy.
 export function MirrorSheet({ set, taken, onClose, onDone }) {
   const showBanner = useBanner();
-  const [flip, setFlip] = useState("horizontal");
-  const [name, setName] = useState(`${set}-left`);
+  const [flip, setFlip] = usePref("mirror.flip", "horizontal", { valid: (f) => FLIPS.some(([id]) => id === f) });
+  const [name, setName] = useState(() => set + FLIPS.find(([id]) => id === flip)[2]);
   const [edited, setEdited] = useState(false);
   const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState(false);

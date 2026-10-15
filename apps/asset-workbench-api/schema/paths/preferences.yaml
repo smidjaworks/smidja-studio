@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Settings
+  summary: Remember some choices
+  description: >-
+    Each value sent replaces the one held under its name, and a null forgets it; the rest
+    are left alone. Answers like `GET /preferences.json`.
+  operationId: changePreferences
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/preferences.yaml#/PreferencesBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/preferences.yaml#/Preferences
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

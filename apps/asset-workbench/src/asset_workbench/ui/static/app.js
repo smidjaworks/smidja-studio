@@ -7,7 +7,8 @@
 import { render } from "./vendor/preact.module.js";
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
-import { useTheme } from "./lib/hooks.js";
+import { applyRememberedTheme, useTheme } from "./lib/hooks.js";
+import { loadPrefs, pref, prefStore, setPref } from "./lib/prefs.js";
 import { formatRoute, hashPath, parseRoute } from "./lib/route.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
 import { ProgressProvider, useLiveJob, useViewer } from "./state/progress.js";
@@ -57,8 +58,10 @@ const BUILD_EVENTS = { pick: "picked", edit: "cutout", pack: "packed", animate: 
 const CLI_ID = "cli";
 const DRAFT_ID = "draft";
 
-// Only the pin is remembered; the activity bar itself is closed on every start. What
-// counts as new is "since the bar was last open", kept per project folder.
+// Only the pin is remembered (a shared preference); the activity bar itself is closed on every
+// start. What counts as new is "since the bar was last open", kept per project folder.
+const PIN_PREF = "activity.pinned";
+// Where the pin was kept before preferences lived on the server, read when none is there yet.
 const PIN_KEY = "asset-workbench:activity-pinned";
 const SEEN_KEY = "asset-workbench:activity-seen:";
 
@@ -169,7 +172,7 @@ function App() {
   const setLibraryOpen = (on) => setPlace(on ? "library" : "projects");
   // Closed until asked for: `activityOpen` shows it over the stage, `pinned` docks it beside.
   const [activityOpen, setActivityOpen] = useState(false);
-  const [pinned, setPinned] = useState(() => stored(PIN_KEY) === "1");
+  const [pinned, setPinned] = useState(() => pref(PIN_PREF, stored(PIN_KEY) === "1"));
   const [hasDraft, setHasDraft] = useState(false);
   const [draftActive, setDraftActive] = useState(false);
   const [draftIntent, setDraftIntent] = useState("idea");
@@ -186,7 +189,7 @@ function App() {
   const shown = pinned || activityOpen;
   const setPin = (next) => {
     setPinned(next);
-    store(PIN_KEY, next ? "1" : "0");
+    setPref(PIN_PREF, next, { scope: "global" });
   };
   // Pinned, the button un-docks it; otherwise it opens and closes the drawer.
   const toggleActivity = () => {
@@ -258,6 +261,16 @@ function App() {
   loops.setOpener(() => { setLibraryOpen(false); setStage(activeId, "prompts"); });
   useEffect(() => loops.reset(!!activeId), [activeId]);
   const activePipeline = activeId ? pipelineById[activeId] ?? null : null;
+  // The open project's remembered choices are read before its stage is drawn, since the
+  // stages start from them; `prefsFor` is the project folder they were read for (its id can
+  // settle from "cli" to its listed one, which is no reason to read them again).
+  const prefsKey = studio ? studio.folder : null;
+  const [prefsFor, setPrefsFor] = useState(undefined);
+  useEffect(() => {
+    let live = true;
+    loadPrefs().then(() => { if (live) setPrefsFor(prefsKey); });
+    return () => { live = false; };
+  }, [prefsKey]);
   const [checkedById, setCheckedById] = useState({}); // projects whose saved pipeline has been looked up
   // Renders that were waiting behind another when the page last went away. A resumed one that
   // ends changes what the open stage shows, so the stage is built again from what is saved.
@@ -579,8 +592,8 @@ function App() {
                 onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />
             </div>`
           : showProject
-          ? html`<div class="project" key=${renewed}>
-              ${stage === null
+          ? html`<div class="project" key=${`${renewed}:${prefsKey}`}>
+              ${stage === null || prefsFor !== prefsKey
                 ? html`<div class="empty">loading…</div>`
                 : BUILD_NAMES.includes(stage)
                 ? html`<${BuildStage} name=${stage} version=${version} onSaved=${bump}
@@ -631,6 +644,11 @@ function App() {
     </div>
   `;
 }
+
+// The build steps (sprite-workbench's pages) remember their knobs through the same store.
+window.SPRITE_PREF_STORE = prefStore;
+await loadPrefs();
+applyRememberedTheme();
 
 render(
   html`<${BannerProvider}><${ProgressProvider}><${RefineProvider}><${App} /><//><//><//>`,

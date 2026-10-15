@@ -38,6 +38,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   They go with the render as overrides, come back from the saved recipe, and leave the
   optional parameters. The render bar says how long each clip is.
   `GET /generate/knobs`, and `recipe.overrides` on `GET /generate/coverage.json` (schema 4.5.0).
+- asset-workbench remembers the choices made on its pages, kept by the server rather than the
+  browser, which keeps storage per port while the page is served on a free one. It remembers
+  generate's size (one for pictures, one for clips), images per prompt, the seed strategy and
+  scope, and the optional parameters panel. It also remembers how many prompts to write, the
+  gallery's sort, layout and kept filter, the compare and export choices, and the build
+  sheet's order and next step. On the build side: the frame cap, the mirror's flip, pick's
+  zoom and knobs, edit's brush and background-removal settings, and the pack and animate
+  knobs. Each choice is written to `preferences.json` in the workbench home and in the open
+  project's `.asset-workbench/`. A project's own choice wins, and a project that never made
+  one starts on the last one made anywhere. On generate the size reads this project's choice,
+  then its last render, then the shared choice. The theme, the activity pin, the prompts
+  place and the catalog tab moved there from browser storage.
+  `GET /preferences.json`, `POST /preferences` (schema 5.2.0); sprite-workbench's stages
+  take a host's store as `window.SPRITE_PREF_STORE`.
 
 ### Fixed
 
@@ -49,6 +63,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - asset-workbench: a prompt removed, culled or edited on the prompts step came back when the
   step was left without **apply edits**, and generate rendered the old list. Leaving the step
   now applies them.
+- asset-workbench: **build sprites** on a clip refused it and pointed to build's **from a
+  video**, which made you find the render's file on disk. A clip chosen on its own now opens
+  the video import sheet with that clip in it: set a range or a frame cap, and its frames
+  become a set that opens on pick. `render_id` on `POST /build/frames/import` (schema 5.1.0).
 
 ### Changed
 

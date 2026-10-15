@@ -11,6 +11,7 @@ import { useBanner } from "../ui/banner.js";
 import { IconArrowUp, IconFolder, IconX } from "../ui/icons.js";
 import { NumberField } from "../ui/components.js";
 import * as api from "../lib/api.js";
+import { usePref } from "../lib/prefs.js";
 
 const WAYS = [
   { id: "zip", title: "Download a zip", body: "The images and a manifest.json with prompt, seed, star and tags." },
@@ -77,11 +78,14 @@ function FolderField({ value, onChange }) {
 }
 
 export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onContact }) {
-  const [way, setWay] = useState("zip");
+  const [chosenWay, setWay] = usePref("export.way", "zip", { valid: (w) => WAYS.some(({ id }) => id === w) });
   const [folder, setFolder] = useState("");
   const [busy, setBusy] = useState(false);
-  const [contact, setContact] = useState({ columns: 4, tile: 256, caption: "prompt" });
+  const [contact, setContact] = usePref("export.contact", { columns: 4, tile: 256, caption: "prompt" },
+    { valid: (c) => c && typeof c === "object" && "columns" in c && "tile" in c && "caption" in c });
   const ways = WAYS.filter((w) => (w.id !== "build" || onBuild) && (w.id !== "contact" || onContact));
+  // A way remembered from where it was offered may not be offered here.
+  const way = ways.some((w) => w.id === chosenWay) ? chosenWay : "zip";
   const contactOk = Number(contact.columns) >= 1 && Number(contact.columns) <= 12
     && Number(contact.tile) >= 64 && Number(contact.tile) <= 1024;
 

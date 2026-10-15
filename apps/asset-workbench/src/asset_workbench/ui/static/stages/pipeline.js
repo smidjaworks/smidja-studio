@@ -26,7 +26,7 @@ const OUTCOME = {
     ["ok", "ComfyUI renders it", "a clip per prompt"],
     ["ok", "brought back", "into this project, each with its first frame as a thumbnail"],
     ["ok", "gallery", "plays in the viewer; keep the good ones, tag and compare them"],
-    ["warn", "build", "not straight from the gallery: open a kept clip with build's from a video to get frames"],
+    ["ok", "build", "build sprites on a clip extracts its frames, one clip at a time"],
   ],
   audio: [
     ["ok", "ComfyUI renders it", "a track per prompt"],

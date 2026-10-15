@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import HTTPException, Request
 
 from ..keystore import KeyStore
+from ..preferences import Preferences
 from ..services.backgrounds import BackgroundCheck
 from ..services.catalog_service import CatalogService
 from ..services.comfy_service import ComfyService
@@ -42,6 +43,10 @@ def get_describe(request: Request) -> DescribeService:
 
 def get_settings(request: Request) -> SettingsService:
     return request.app.state.settings
+
+
+def get_preferences(request: Request) -> Preferences:
+    return request.app.state.preferences
 
 
 def get_save_flow(request: Request) -> SaveFlow:
