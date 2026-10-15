@@ -68,7 +68,7 @@ function playerStyle(plan, resample) {
 
 // One tile per played position. The stepper acts on the tile's source frame,
 // so bumping any copy of a repeated frame changes it everywhere at once.
-function SequenceStrip({ plan, position, repeats, onSeek, onCount, seam }) {
+function SequenceStrip({ plan, position, repeats, onSeek, onCount, seam, v }) {
   const strip = useRef(null);
 
   useEffect(() => {
@@ -85,7 +85,7 @@ function SequenceStrip({ plan, position, repeats, onSeek, onCount, seam }) {
         title=${"frame " + src + " - play " + countOf(src) + "x"}
         onClick=${() => onSeek(i)}>
         <img loading="lazy" draggable="false" alt=${"frame " + src}
-             src=${api.animate.thumbUrl(src, 96)} />
+             src=${api.animate.thumbUrl(src, 96, v)} />
         ${countOf(src) > 1
           ? html`<span class="times">×${countOf(src)}</span>`
           : null}
@@ -112,12 +112,12 @@ function SequenceStrip({ plan, position, repeats, onSeek, onCount, seam }) {
 
 // When the loop jumps where it starts again: the two frames, how far apart they are
 // against a typical step, and what would close it.
-function SeamCard({ seam, onShow, onBoomerang, onFine }) {
+function SeamCard({ seam, onShow, onBoomerang, onFine, v }) {
   return html`<div class="seam-card" role="group" aria-label="loop seam">
     <div class="seam-pair">
-      <img src=${api.animate.thumbUrl(seam.from, 96)} alt=${"frame " + seam.from} />
+      <img src=${api.animate.thumbUrl(seam.from, 96, v)} alt=${"frame " + seam.from} />
       <span aria-hidden="true">→</span>
-      <img src=${api.animate.thumbUrl(seam.to, 96)} alt=${"frame " + seam.to} />
+      <img src=${api.animate.thumbUrl(seam.to, 96, v)} alt=${"frame " + seam.to} />
     </div>
     <div class="seam-text">
       <b>The loop jumps where it starts again</b>
@@ -287,7 +287,7 @@ export function AnimateStage({ stage, onSaved }) {
           ? html`<div class="player">
               <div class="checker frame">
                 ${order.length
-                  ? html`<img src=${api.animate.frameUrl(order[Math.min(position, order.length - 1)])}
+                  ? html`<img src=${api.animate.frameUrl(order[Math.min(position, order.length - 1)], stage.revision)}
                         style=${playerStyle(plan, knobs.resample)} alt="frame" />`
                   : null}
               </div>
@@ -302,12 +302,12 @@ export function AnimateStage({ stage, onSaved }) {
               </div>
             </div>
             ${order.length
-              ? html`<${SequenceStrip} plan=${plan} position=${position}
+              ? html`<${SequenceStrip} v=${stage.revision} plan=${plan} position=${position}
                   repeats=${repeats} onSeek=${seek} onCount=${setCount}
                   seam=${showSeam ? seam : null} />`
               : null}
             ${showSeam
-              ? html`<${SeamCard} seam=${seam} onShow=${toSeam}
+              ? html`<${SeamCard} v=${stage.revision} seam=${seam} onShow=${toSeam}
                   onBoomerang=${() => set("boomerang", true)}
                   onFine=${() => setFine((now) => new Set([...now, seamKey]))} />`
               : null}

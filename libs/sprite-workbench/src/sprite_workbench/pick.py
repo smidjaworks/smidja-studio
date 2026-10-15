@@ -38,6 +38,7 @@ from frame_picker.unique import (
     Uniqueness,
 )
 
+from .outputs import clear_images
 from .thumbs import flatten_over_white, jpeg_thumbnail
 
 THUMB_WIDTH = 320
@@ -290,6 +291,7 @@ class PickStage:
 
         if not force and output.is_dir() and any(output.iterdir()):
             raise FileExistsError(f"{output} is not empty; save with overwrite on to replace it")
+        clear_images(output)
 
         return write_selected(
             self.folder,

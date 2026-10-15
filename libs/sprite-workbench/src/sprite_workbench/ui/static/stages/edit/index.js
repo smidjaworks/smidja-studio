@@ -54,7 +54,7 @@ function pct(share) {
 
 export function EditStage({ stage, onSaved, onContinue }) {
   const folder = stage.input;
-  const store = storeFor(folder);
+  const store = storeFor(folder, stage.revision);
   const [frames, setFrames] = useState([]);
   const [active, setActive] = useState(0);
   const [checked, setChecked] = useState(() => new Set());
@@ -710,6 +710,7 @@ export function EditStage({ stage, onSaved, onContinue }) {
     <${Filmstrip}
       frames=${frames}
       held=${store.frames}
+      revision=${store.revision}
       active=${active}
       checked=${checked}
       onSelect=${setActive}

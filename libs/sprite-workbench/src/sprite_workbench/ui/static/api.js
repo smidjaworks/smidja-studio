@@ -88,11 +88,13 @@ export const pick = {
 
 export const edit = {
   frames: () => getJson(BUILD + "/edit/frames.json"),
-  source: (index) => getBlob(`${BUILD}/edit/source/${index}`),
+  // `v` is the stage's revision: the same path holds other frames after a new
+  // save upstream, and the originals are cached by the browser.
+  source: (index, v) => getBlob(`${BUILD}/edit/source/${index}${query({ v })}`),
   keyed: (index, knobs) => getBlob(`${BUILD}/edit/frame/${index}${query(knobs)}`),
   save: (frames, size = null) => postJson(BUILD + "/edit/save", { frames, size }),
   resized: (index, frames, size) => postJson(BUILD + "/edit/resize", { index, frames, size }),
-  sourceUrl: (index, w) => `${BUILD}/edit/source/${index}${query({ w })}`,
+  sourceUrl: (index, w, v) => `${BUILD}/edit/source/${index}${query({ w, v })}`,
 };
 
 export const pack = {
@@ -105,6 +107,7 @@ export const pack = {
 export const animate = {
   plan: (body) => postJson(BUILD + "/animate/plan", body),
   save: (body) => postJson(BUILD + "/animate/save", body),
-  thumbUrl: (index, w) => `${BUILD}/animate/thumb/${index}${query({ w })}`,
-  frameUrl: (index) => `${BUILD}/animate/frame/${index}`,
+  // `v` as edit's: the cutouts are written over in place.
+  thumbUrl: (index, w, v) => `${BUILD}/animate/thumb/${index}${query({ w, v })}`,
+  frameUrl: (index, v) => `${BUILD}/animate/frame/${index}${query({ v })}`,
 };

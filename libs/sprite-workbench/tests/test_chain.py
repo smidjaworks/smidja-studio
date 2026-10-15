@@ -122,3 +122,19 @@ def test_an_empty_folder_is_not_an_error_just_an_empty_page(tmp_path):
 
     assert state["stages"]["pick"]["count"] == 0
     assert state["stages"]["animate"]["count"] == 0
+
+
+def test_a_new_save_over_the_same_folder_moves_the_stages_revision_on(frames, tmp_path):
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    workbench.pick.save([0, 1])
+    workbench.note_saved_picks()
+    before = workbench.state()["stages"]
+
+    workbench.pick.save([2], force=True)
+    workbench.note_saved_picks()
+    after = workbench.state()["stages"]
+
+    assert after["edit"]["input"] == before["edit"]["input"]
+    assert after["edit"]["revision"] != before["edit"]["revision"]
+    assert after["animate"]["revision"] != before["animate"]["revision"]
+    assert after["pick"]["revision"] == before["pick"]["revision"]
