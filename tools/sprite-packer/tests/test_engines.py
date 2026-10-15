@@ -1,9 +1,7 @@
 import json
 import re
-import subprocess
-import sys
-
 import pytest
+from conftest import run_cli
 from PIL import Image
 
 from sprite_packer.engines import (
@@ -38,15 +36,6 @@ def wandering(tmp_path):
         image.paste((200, 50, 50, 255), (x, y, x + 4, y + 4))
         image.save(folder / f"dot_{i}.png")
     return folder
-
-
-def run_cli(*args):
-    return subprocess.run(
-        [sys.executable, "-m", "sprite_packer", *[str(a) for a in args]],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
 
 
 # --- where each engine's file goes ---------------------------------------------
@@ -229,10 +218,3 @@ def test_cli_dry_run_says_what_it_would_export(frames, tmp_path):
     assert result.returncode == 0
     assert "aseprite: would write" in result.stderr
     assert list(tmp_path.iterdir()) == [frames]
-
-
-@pytest.mark.parametrize("bad", [["--export", "flash"], ["--export", "godot", "--fps", "0"]])
-def test_cli_rejects_a_bad_engine_or_fps(frames, tmp_path, bad):
-    result = run_cli(frames, "-o", tmp_path / "s.png", *bad)
-    assert result.returncode == 2
-    assert "error" in result.stderr

@@ -1,4 +1,3 @@
-import http.client
 import json
 import urllib.error
 import urllib.parse
@@ -6,7 +5,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
-from conftest import get_bytes, get_json, post_json, put_json
+from conftest import get_bytes, get_json, post_json, put_json, raw_status, render
 
 
 def test_settings_are_served_redacted(workbench):
@@ -61,16 +60,14 @@ def test_a_stored_key_can_be_cleared(workbench):
     assert workbench.key_store.get("openai") is None
 
 
-def test_clearing_the_key_of_an_unknown_provider_is_refused(workbench):
-    status, data = post_json(workbench.base, "/settings/clear-key", {"provider": "dalle"})
+@pytest.mark.parametrize("path, body, field", [
+    ("/settings/clear-key", {"provider": "dalle"}, "provider"),
+    ("/settings", {"llm_provider": "dalle"}, "llm_provider"),
+])
+def test_an_unknown_provider_is_refused(workbench, path, body, field):
+    status, data = post_json(workbench.base, path, body)
     assert status == 400
-    assert "provider" in data["error"]
-
-
-def test_an_unknown_provider_is_refused(workbench):
-    status, data = post_json(workbench.base, "/settings", {"llm_provider": "dalle"})
-    assert status == 400
-    assert "llm_provider" in data["error"]
+    assert field in data["error"]
 
 
 def test_the_llm_connection_test_reaches_the_backend(workbench):
@@ -167,9 +164,8 @@ def test_a_reopened_project_still_lists_and_serves_its_earlier_renders(workbench
 
 
 def test_keeping_images_saves_them_to_the_library(workbench):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    ids = [image["id"] for image in rendered["images"][:3]]
+    images = render(workbench, save=False)
+    ids = [image["id"] for image in images[:3]]
 
     post_json(workbench.base, "/gallery/keep-all", {"ids": ids})
     status, summary = post_json(workbench.base, "/gallery/save", {})
@@ -233,9 +229,8 @@ def test_an_unknown_route_answers_with_an_error_shape(workbench):
 
 
 def test_a_corrupt_render_is_refused_by_the_thumbnail_route_not_a_server_error(workbench):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    image = rendered["images"][0]
+    images = render(workbench, save=False)
+    image = images[0]
     Path(image["file"]).write_bytes(b"not an image")
 
     with pytest.raises(urllib.error.HTTPError) as caught:
@@ -245,28 +240,22 @@ def test_a_corrupt_render_is_refused_by_the_thumbnail_route_not_a_server_error(w
     assert "not a readable image" in json.loads(caught.value.read())["error"]
 
 
-def test_a_workflow_name_that_climbs_out_of_the_folder_is_refused(workbench):
-    for name in ("../flux.json", "..%2fflux.json", "sub/../../flux.json"):
-        with pytest.raises(urllib.error.HTTPError) as caught:
-            urllib.request.urlopen(workbench.base + f"/generate/params?workflow={name}")
-        assert caught.value.code == 400
-        assert "no such workflow" in json.loads(caught.value.read())["error"]
+@pytest.mark.parametrize("name", ["../flux.json", "..%2fflux.json", "sub/../../flux.json"])
+def test_a_workflow_name_that_climbs_out_of_the_folder_is_refused(workbench, name):
+    with pytest.raises(urllib.error.HTTPError) as caught:
+        urllib.request.urlopen(workbench.base + f"/generate/params?workflow={name}")
+    assert caught.value.code == 400
+    assert "no such workflow" in json.loads(caught.value.read())["error"]
 
 
-def test_the_static_route_cannot_be_walked_out_of(tmp_path, workbench):
-    parts = urllib.parse.urlsplit(workbench.base)
-    for path in ("/../../pyproject.toml", "/%2e%2e/%2e%2e/pyproject.toml", "/ui/../../cli.py"):
-        conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=5)
-        conn.request("GET", path)
-        status = conn.getresponse().status
-        conn.close()
-        assert status == 404, path
+@pytest.mark.parametrize("path", ["/../../pyproject.toml", "/%2e%2e/%2e%2e/pyproject.toml", "/ui/../../cli.py"])
+def test_the_static_route_cannot_be_walked_out_of(workbench, path):
+    assert raw_status(workbench.base, path) == 404
 
 
 def test_the_thumbnail_width_is_clamped_rather_than_trusted(workbench):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    image_id = rendered["images"][0]["id"]
+    images = render(workbench, save=False)
+    image_id = images[0]["id"]
 
     for width in (1, 999999, -5):
         body, content_type = get_bytes(workbench.base, f"/generate/thumb/{image_id}?w={width}")
@@ -295,10 +284,8 @@ def test_every_module_the_page_imports_is_served(workbench):
 
 
 def test_marking_renders_stars_and_tags_them_and_the_marks_reach_the_library(workbench):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
-    post_json(workbench.base, "/prompts/save", {})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    first, second = rendered["images"][0]["id"], rendered["images"][1]["id"]
+    held = render(workbench, 3)
+    first, second = held[0]["id"], held[1]["id"]
 
     status, marked = post_json(
         workbench.base, "/generate/mark",
@@ -321,14 +308,12 @@ def test_marking_renders_stars_and_tags_them_and_the_marks_reach_the_library(wor
 
 
 def test_marking_an_unknown_image_is_404_and_a_bad_tag_is_400(workbench):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
-    post_json(workbench.base, "/prompts/save", {})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    images = render(workbench, 3)
 
     status, _ = post_json(workbench.base, "/generate/mark", {"ids": ["nope"], "starred": True})
     assert status == 404
     status, body = post_json(
-        workbench.base, "/generate/mark", {"ids": [rendered["images"][0]["id"]], "add_tags": ["x" * 40]}
+        workbench.base, "/generate/mark", {"ids": [images[0]["id"]], "add_tags": ["x" * 40]}
     )
     assert status == 400 and "at most" in body["error"]
 
@@ -398,10 +383,8 @@ def test_exporting_chosen_renders_downloads_a_zip_with_a_manifest(workbench):
     import io
     import zipfile
 
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
-    post_json(workbench.base, "/prompts/save", {})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    ids = [rendered["images"][0]["id"], rendered["images"][1]["id"]]
+    images = render(workbench, 3)
+    ids = [images[0]["id"], images[1]["id"]]
     post_json(workbench.base, "/generate/mark", {"ids": ids[:1], "starred": True, "add_tags": ["frost"]})
 
     body, headers = _post_for_zip(workbench.base, "/generate/export", {"ids": ids})
@@ -425,10 +408,8 @@ def test_exporting_library_entries_downloads_a_zip(workbench):
     import io
     import zipfile
 
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
-    post_json(workbench.base, "/prompts/save", {})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [rendered["images"][0]["id"]]})
+    images = render(workbench, 3)
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [images[0]["id"]]})
     post_json(workbench.base, "/gallery/save", {})
     entry = get_json(workbench.base, "/library.json")["entries"][0]
 
@@ -458,10 +439,8 @@ def test_prompts_saved_to_the_library_can_be_listed_and_removed(workbench):
 
 
 def test_exporting_renders_to_a_folder_writes_them_there(workbench, tmp_path):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
-    post_json(workbench.base, "/prompts/save", {})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    ids = [rendered["images"][0]["id"], rendered["images"][1]["id"]]
+    images = render(workbench, 3)
+    ids = [images[0]["id"], images[1]["id"]]
     target = tmp_path / "exported"
 
     status, result = post_json(workbench.base, "/generate/export-folder", {"ids": ids, "folder": str(target)})
@@ -474,10 +453,8 @@ def test_exporting_renders_to_a_folder_writes_them_there(workbench, tmp_path):
 
 
 def test_exporting_library_entries_to_a_folder_writes_them_there(workbench, tmp_path):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
-    post_json(workbench.base, "/prompts/save", {})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    post_json(workbench.base, "/gallery/keep-all", {"ids": [rendered["images"][0]["id"]]})
+    images = render(workbench, 3)
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [images[0]["id"]]})
     post_json(workbench.base, "/gallery/save", {})
     entry = get_json(workbench.base, "/library.json")["entries"][0]
 

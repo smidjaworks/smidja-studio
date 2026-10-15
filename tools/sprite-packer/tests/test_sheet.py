@@ -1,8 +1,7 @@
 import json
-import subprocess
-import sys
 
 import pytest
+from conftest import run_cli
 from PIL import Image
 
 from sprite_packer.sheet import compose, pack, write_sheet
@@ -254,15 +253,6 @@ def test_unknown_mode_is_refused(frames):
 # --- the CLI ---------------------------------------------------------------
 
 
-def run_cli(*args):
-    return subprocess.run(
-        [sys.executable, "-m", "sprite_packer", *[str(a) for a in args]],
-        capture_output=True,
-        text=True,
-        check=False,  # the exit code is what several of these tests assert on
-    )
-
-
 def test_cli_runs_end_to_end(frames, tmp_path):
     out = tmp_path / "cli.png"
     result = run_cli(frames, "-o", out, "-c", 4)
@@ -319,12 +309,25 @@ def test_cli_accepts_a_cell_and_a_colour(frames, tmp_path):
     assert sheet.getpixel((0, 0)) == (255, 0, 0, 255)  # cell padding, not sprite
 
 
-@pytest.mark.parametrize("bad", [["--cell", "64"], ["--background", "octarine"]])
-def test_cli_rejects_bad_values(frames, tmp_path, bad):
+@pytest.mark.parametrize(
+    "bad",
+    [
+        ["--cell", "64"],
+        ["--background", "octarine"],
+        ["--export", "flash"],
+        ["--export", "godot", "--fps", "0"],
+        ["--pixel-snap", "zero"],
+        ["--pixel-snap", "0"],
+        ["--colors", "0"],
+        ["--colors", "300"],
+        ["--keep-size"],
+    ],
+)
+def test_cli_rejects_a_bad_value(frames, tmp_path, bad):
     result = run_cli(frames, "-o", tmp_path / "s.png", *bad)
 
     assert result.returncode == 2
-    assert "error:" in result.stderr
+    assert "error" in result.stderr
 
 
 # --- the low-occupancy hint ------------------------------------------------
@@ -421,13 +424,3 @@ def test_cli_pixel_snap_notes_a_grid_it_could_not_find(frames, tmp_path):
     assert result.returncode == 0
     assert "no pixel grid found" in result.stderr
     assert "--pixel-snap 8" in result.stderr
-
-
-@pytest.mark.parametrize(
-    "bad",
-    [["--pixel-snap", "zero"], ["--pixel-snap", "0"], ["--colors", "0"], ["--colors", "300"], ["--keep-size"]],
-)
-def test_cli_rejects_bad_pixel_snap_values(frames, tmp_path, bad):
-    result = run_cli(frames, "-o", tmp_path / "s.png", *bad)
-    assert result.returncode == 2
-    assert "error" in result.stderr

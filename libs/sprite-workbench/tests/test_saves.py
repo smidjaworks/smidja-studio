@@ -8,7 +8,6 @@ import pytest
 
 from sprite_workbench import SaveFlow, Workbench
 
-from conftest import runs_of_frames
 
 
 class Sink:
@@ -22,11 +21,8 @@ class Sink:
 
 
 @pytest.fixture()
-def workbench(tmp_path: Path) -> Workbench:
-    folder = tmp_path / "capture"
-    folder.mkdir()
-    runs_of_frames(folder, seeds=[1, 2], per_run=3)
-    return Workbench(folder, output_root=tmp_path / "out")
+def workbench(tmp_path: Path, make_frames) -> Workbench:
+    return Workbench(make_frames([1, 2], name="capture"), output_root=tmp_path / "out")
 
 
 def make_flow(tmp_path: Path, events=None, library: Path | None = None) -> SaveFlow:

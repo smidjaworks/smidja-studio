@@ -6,7 +6,7 @@ import re
 
 from playwright.sync_api import expect
 
-from test_page_smoke import rendered
+from e2e.conftest import open_stage, rendered
 
 
 def _select(page, indices):
@@ -17,7 +17,7 @@ def _select(page, indices):
 
 def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, page):
     rendered(workbench)
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-tile")).to_have_count(8)
 
     _select(page, [0])
@@ -59,12 +59,11 @@ def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, 
     expect(view).to_have_count(0)
     expect(bulk).to_contain_text("3 selected")  # the selection is as it was
     expect(page.locator(".gallery-tile").nth(0)).to_have_class(re.compile(r"\bkept\b"))
-    assert page.problems == []
 
 
 def test_two_overlaid_with_a_slider_a_flicker_and_their_difference(workbench, page):
     rendered(workbench)
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-tile")).to_have_count(8)
     _select(page, [1, 3, 4])
     page.get_by_role("group", name="selected images").get_by_role("button", name="compare 3").click()
@@ -94,15 +93,3 @@ def test_two_overlaid_with_a_slider_a_flicker_and_their_difference(workbench, pa
     expect(page.locator(".stage-head .count")).to_have_text("1 kept")
     view.get_by_role("button", name="close").click()
     expect(view).to_have_count(0)
-    assert page.problems == []
-
-
-def test_more_than_four_selected_cannot_be_compared(workbench, page):
-    rendered(workbench)
-    page.goto(f"{workbench.base}/?stage=gallery")
-    expect(page.locator(".gallery-tile")).to_have_count(8)
-    _select(page, [0, 1, 2, 3, 4])
-    button = page.get_by_role("group", name="selected images").get_by_role("button", name="compare 5")
-    expect(button).to_be_disabled()
-    expect(button).to_have_attribute("title", "compare takes 2 to 4 renders")
-    assert page.problems == []

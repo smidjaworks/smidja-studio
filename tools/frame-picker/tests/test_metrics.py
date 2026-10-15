@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import numpy as np
 import pytest
+from conftest import scene
 from PIL import Image, ImageFilter
 
 from frame_picker.metrics import (
@@ -16,12 +16,6 @@ from frame_picker.metrics import (
 )
 
 SIZE = 256
-
-
-def scene(seed: int) -> Image.Image:
-    """A deterministic blocky picture, big enough to survive downscaling."""
-    blocks = np.random.default_rng(seed).integers(0, 256, size=(16, 16, 3), dtype=np.uint8)
-    return Image.fromarray(blocks).resize((SIZE, SIZE), Image.NEAREST)
 
 
 def test_the_same_picture_hashes_the_same():

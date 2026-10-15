@@ -78,14 +78,13 @@ def test_anything_that_is_not_a_pattern_is_refused(spec):
         parse_durations(spec)
 
 
-def test_a_repeat_count_of_zero_is_refused():
-    with pytest.raises(ValueError, match="repeat count must be at least 1"):
-        parse_durations("100x0")
-
-
-def test_a_frame_cannot_last_no_time_at_all():
-    with pytest.raises(ValueError, match="at least 1ms"):
-        parse_durations("0")
+@pytest.mark.parametrize(
+    "spec, message",
+    [("100x0", "repeat count must be at least 1"), ("0", "at least 1ms")],
+)
+def test_a_duration_pattern_that_cannot_be_played_is_refused(spec, message):
+    with pytest.raises(ValueError, match=message):
+        parse_durations(spec)
 
 
 # --- holds ----------------------------------------------------------------
@@ -175,10 +174,6 @@ def test_repeats_are_parsed_from_their_written_form(text, expected):
     assert parse_repeat(text) == expected
 
 
-def test_a_repeat_count_is_how_many_times_the_frame_plays_in_total():
-    assert parse_repeat("3=2").times == 2
-
-
 def test_a_repeat_of_zero_plays_is_refused():
     with pytest.raises(ValueError, match="repeat count must be at least 1"):
         parse_repeat("3=0")
@@ -232,11 +227,6 @@ def test_durations_are_floored_at_ten_milliseconds():
 )
 def test_gif_rounds_to_hundredths_and_never_goes_under_twenty(asked, stored):
     assert quantize_gif([asked]) == [stored]
-
-
-def test_gif_rounding_breaks_a_tie_upwards_rather_than_to_even():
-    # round() would make this 80, which is the quiet lie this function avoids.
-    assert quantize_gif([85]) == [90]
 
 
 # --- the timeline ---------------------------------------------------------

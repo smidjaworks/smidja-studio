@@ -2,7 +2,11 @@ import json
 import subprocess
 import sys
 
+import pytest
+from conftest import write_inputs, write_json
 from test_workflow import custom_sampler_video, txt2img
+
+TWO_FOXES = {"prompts": [{"prompt": "a red fox"}, {"prompt": "a blue fox"}]}
 
 
 def run_cli(*args):
@@ -14,19 +18,8 @@ def run_cli(*args):
     )
 
 
-def write_inputs(tmp_path):
-    workflow = tmp_path / "workflow.json"
-    workflow.write_text(json.dumps(txt2img()), encoding="utf-8")
-    prompts = tmp_path / "prompts.json"
-    prompts.write_text(
-        json.dumps({"prompts": [{"prompt": "a red fox"}, {"prompt": "a blue fox"}]}),
-        encoding="utf-8",
-    )
-    return workflow, prompts
-
-
 def test_cli_runs_a_batch_against_a_stub_comfyui(comfy_server, tmp_path):
-    workflow, prompts = write_inputs(tmp_path)
+    workflow, prompts = write_inputs(tmp_path, txt2img(), TWO_FOXES)
     out = tmp_path / "renders"
 
     result = run_cli(
@@ -40,7 +33,7 @@ def test_cli_runs_a_batch_against_a_stub_comfyui(comfy_server, tmp_path):
 
 
 def test_cli_dry_run_writes_nothing(tmp_path):
-    workflow, prompts = write_inputs(tmp_path)
+    workflow, prompts = write_inputs(tmp_path, txt2img(), TWO_FOXES)
     out = tmp_path / "renders"
 
     result = run_cli(prompts, "--workflow", workflow, "-o", out, "--dry-run")
@@ -52,7 +45,7 @@ def test_cli_dry_run_writes_nothing(tmp_path):
 
 
 def test_cli_refuses_to_overwrite_without_force(comfy_server, tmp_path):
-    workflow, prompts = write_inputs(tmp_path)
+    workflow, prompts = write_inputs(tmp_path, txt2img(), TWO_FOXES)
     out = tmp_path / "renders"
     out.mkdir()
     (out / "manifest.json").write_text("{}", encoding="utf-8")
@@ -74,8 +67,7 @@ def test_cli_reports_a_missing_workflow(tmp_path):
 
 
 def test_cli_needs_prompts(tmp_path):
-    workflow = tmp_path / "workflow.json"
-    workflow.write_text(json.dumps(txt2img()), encoding="utf-8")
+    workflow = write_json(tmp_path / "workflow.json", txt2img())
 
     result = run_cli("--workflow", workflow, "--dry-run")
     assert result.returncode == 2
@@ -83,7 +75,7 @@ def test_cli_needs_prompts(tmp_path):
 
 
 def test_cli_overrides_render_knobs_and_reports_them(tmp_path):
-    workflow, prompts = write_inputs(tmp_path)
+    workflow, prompts = write_inputs(tmp_path, txt2img(), TWO_FOXES)
 
     result = run_cli(
         prompts, "--workflow", workflow, "--dry-run",
@@ -98,10 +90,7 @@ def test_cli_overrides_render_knobs_and_reports_them(tmp_path):
 def test_cli_notes_a_knob_the_workflow_cannot_take(tmp_path):
     graph = txt2img()
     del graph["3"]["inputs"]["denoise"]  # a KSampler without a denoise widget
-    workflow = tmp_path / "workflow.json"
-    workflow.write_text(json.dumps(graph), encoding="utf-8")
-    prompts = tmp_path / "prompts.json"
-    prompts.write_text(json.dumps(["a fox"]), encoding="utf-8")
+    workflow, prompts = write_inputs(tmp_path, graph, ["a fox"])
 
     result = run_cli(prompts, "--workflow", workflow, "--dry-run", "--denoise", "0.5")
 
@@ -110,16 +99,16 @@ def test_cli_notes_a_knob_the_workflow_cannot_take(tmp_path):
     assert "3.denoise" in result.stderr
 
 
-def test_cli_rejects_bad_values(tmp_path):
-    workflow, prompts = write_inputs(tmp_path)
-    for bad in (["--size", "64"], ["--node-map", "wat"]):
-        result = run_cli(prompts, "--workflow", workflow, "--dry-run", *bad)
-        assert result.returncode == 2, bad
-        assert "error:" in result.stderr
+@pytest.mark.parametrize("bad", [["--size", "64"], ["--node-map", "wat"]])
+def test_cli_rejects_bad_values(tmp_path, bad):
+    workflow, prompts = write_inputs(tmp_path, txt2img(), TWO_FOXES)
+    result = run_cli(prompts, "--workflow", workflow, "--dry-run", *bad)
+    assert result.returncode == 2
+    assert "error:" in result.stderr
 
 
 def test_cli_counts_clips_and_tracks_in_its_summary(comfy_server, tmp_path):
-    workflow, prompts = write_inputs(tmp_path)
+    workflow, prompts = write_inputs(tmp_path, txt2img(), TWO_FOXES)
     out = tmp_path / "renders"
     outputs = {
         "12": {"gifs": [{"filename": "wan_00001.mp4", "subfolder": "", "type": "output"}]},
@@ -134,10 +123,9 @@ def test_cli_counts_clips_and_tracks_in_its_summary(comfy_server, tmp_path):
 
 
 def test_cli_sets_a_custom_sampler_s_steps_on_its_scheduler_and_maps_its_prompt(tmp_path):
-    workflow = tmp_path / "h3.json"
-    workflow.write_text(json.dumps(custom_sampler_video()), encoding="utf-8")
-    prompts = tmp_path / "prompts.json"
-    prompts.write_text(json.dumps(["a fox girl bows"]), encoding="utf-8")
+    workflow, prompts = write_inputs(
+        tmp_path, custom_sampler_video(), ["a fox girl bows"], workflow_name="h3.json"
+    )
 
     result = run_cli(prompts, "--workflow", workflow, "--dry-run", "--steps", "25")
 

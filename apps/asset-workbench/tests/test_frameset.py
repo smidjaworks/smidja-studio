@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from conftest import make_folder
 from PIL import Image
 
 from asset_workbench import frameset
@@ -114,19 +115,23 @@ def test_frames_of_different_sizes_are_noted_not_changed(tmp_path):
     assert built["frames"][2]["size"] == [6, 10]
 
 
-@pytest.mark.parametrize("name", ["", " ", "../out", "a/b", ".hidden", "x" * 65])
+@pytest.mark.parametrize("name", [
+    "", " ", "../out", "a/b", ".hidden", "x" * 65,
+    "deer.building", "deer.replaced", "deer.extracting", "deer.", "NUL", "com1.x",  # staging folders, devices
+])
 def test_a_name_that_is_not_a_safe_folder_name_is_refused(tmp_path, renders, name):
     with pytest.raises(ValueError, match="set name"):
         frameset.build_set(tmp_path, renders, name)
 
 
-def test_nothing_chosen_and_bad_options_are_refused(tmp_path, renders):
-    with pytest.raises(ValueError, match="at least one"):
-        frameset.build_set(tmp_path, [], "deer")
-    with pytest.raises(ValueError, match="order"):
-        frameset.build_set(tmp_path, renders, "deer", order="sideways")
-    with pytest.raises(ValueError, match="mode"):
-        frameset.build_set(tmp_path, renders, "deer", mode="merge")
+@pytest.mark.parametrize("chosen, options, message", [
+    (False, {}, "at least one"),
+    (True, {"order": "sideways"}, "order"),
+    (True, {"mode": "merge"}, "mode"),
+])
+def test_nothing_chosen_and_bad_options_are_refused(tmp_path, renders, chosen, options, message):
+    with pytest.raises(ValueError, match=message):
+        frameset.build_set(tmp_path, renders if chosen else [], "deer", **options)
     assert not (tmp_path / "frames").exists()
 
 
@@ -143,15 +148,8 @@ def test_sets_list_newest_first_and_ignore_builds_in_flight(tmp_path, renders):
         frameset.read_set(tmp_path, "missing")
 
 
-def make_files(folder: Path, names: list[str], size=(8, 8)) -> list[Path]:
-    folder.mkdir(parents=True, exist_ok=True)
-    for name in names:
-        Image.new("RGB", size, (200, 10, 10)).save(folder / name)
-    return [folder / name for name in names]
-
-
 def test_a_set_can_be_made_from_plain_files_with_no_renders(tmp_path):
-    files = make_files(tmp_path / "in", ["a.png", "b.png"])
+    files = make_folder(tmp_path / "in", ["a.png", "b.png"])
 
     made = frameset.import_set(
         tmp_path / "project", files, "walk", source={"kind": "folder", "path": str(tmp_path / "in")}
@@ -164,7 +162,7 @@ def test_a_set_can_be_made_from_plain_files_with_no_renders(tmp_path):
 
 
 def test_importing_into_a_taken_name_is_refused_and_add_skips_files_already_held(tmp_path):
-    files = make_files(tmp_path / "in", ["a.png", "b.png", "c.png"])
+    files = make_folder(tmp_path / "in", ["a.png", "b.png", "c.png"])
     source = {"kind": "folder", "path": str(tmp_path / "in")}
     frameset.import_set(tmp_path / "p", files[:2], "walk", source=source)
 
@@ -179,12 +177,6 @@ def test_importing_into_a_taken_name_is_refused_and_add_skips_files_already_held
 def test_importing_nothing_is_refused(tmp_path):
     with pytest.raises(ValueError, match="no images"):
         frameset.import_set(tmp_path / "p", [], "walk", source={"kind": "folder", "path": "x"})
-
-
-@pytest.mark.parametrize("name", ["deer.building", "deer.replaced", "deer.extracting", "deer.", "NUL", "com1.x"])
-def test_a_name_that_collides_with_a_staging_folder_or_a_device_is_refused(tmp_path, renders, name):
-    with pytest.raises(ValueError, match="set name"):
-        frameset.build_set(tmp_path, renders, name)
 
 
 def _left_marked(folder: Path, name: str, count: int = 3) -> list[dict]:

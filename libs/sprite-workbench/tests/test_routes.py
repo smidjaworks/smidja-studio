@@ -55,9 +55,14 @@ def site(frames, tmp_path):
         yield client, workbench, tmp_path / "out"
 
 
-def library_site(workbench: Workbench, library: Path) -> TestClient:
-    """The same stages, saving through a flow that copies into `library`."""
-    return TestClient(create_app(workbench, SaveFlow(library_root=lambda: library)))
+@pytest.fixture()
+def library_site(frames, tmp_path):
+    """The same stages, saving through a flow that copies into `tmp_path / "assets"`."""
+    workbench = Workbench(frames, output_root=tmp_path / "out")
+    library = tmp_path / "assets"
+    flow = SaveFlow(library_root=lambda: library)
+    with TestClient(create_app(workbench, flow)) as client:
+        yield client, workbench, library
 
 
 def test_the_pick_endpoints_serve_the_folder(site):
@@ -289,12 +294,10 @@ def test_the_animate_endpoints_plan_play_and_save(site):
 # ---- the library: copies at save time ----------------------------------------
 
 
-def test_saving_with_a_library_set_copies_the_sheet_and_its_atlas_into_it(frames, tmp_path):
-    workbench = Workbench(frames, output_root=tmp_path / "out")
-    library = tmp_path / "assets"
+def test_saving_with_a_library_set_copies_the_sheet_and_its_atlas_into_it(library_site):
+    base, workbench, library = library_site
 
-    with library_site(workbench, library) as base:
-        status, payload = post(base, "/pack/save", {"mode": "grid", "columns": 3})
+    status, payload = post(base, "/pack/save", {"mode": "grid", "columns": 3})
     assert status == 200
 
     copy = Path(payload["library_copy"])
@@ -305,12 +308,10 @@ def test_saving_with_a_library_set_copies_the_sheet_and_its_atlas_into_it(frames
     assert not copy.with_name(copy.name + ".part").exists()
 
 
-def test_saving_an_animation_with_a_library_set_copies_into_anims(frames, tmp_path):
-    workbench = Workbench(frames, output_root=tmp_path / "out")
-    library = tmp_path / "assets"
+def test_saving_an_animation_with_a_library_set_copies_into_anims(library_site):
+    base, workbench, library = library_site
 
-    with library_site(workbench, library) as base:
-        status, payload = post(base, "/animate/save", {"format": "gif", "fps": 10})
+    status, payload = post(base, "/animate/save", {"format": "gif", "fps": 10})
     assert status == 200
 
     copy = Path(payload["library_copy"])
@@ -319,17 +320,15 @@ def test_saving_an_animation_with_a_library_set_copies_into_anims(frames, tmp_pa
     assert copy.with_suffix(".json").is_file()
 
 
-def test_a_name_already_in_the_library_skips_the_copy_and_says_so(frames, tmp_path):
-    workbench = Workbench(frames, output_root=tmp_path / "out")
-    library = tmp_path / "assets"
+def test_a_name_already_in_the_library_skips_the_copy_and_says_so(library_site):
+    base, workbench, library = library_site
     name = f"{workbench.folder.name}-{workbench.folder.name}"
     claimed = library / "sheets" / (name + ".png")
     claimed.parent.mkdir(parents=True)
     claimed.write_bytes(b"someone else's")
 
     # The save itself is not refused: the project's own output is written.
-    with library_site(workbench, library) as base:
-        status, payload = post(base, "/pack/save", {"mode": "grid", "columns": 3})
+    status, payload = post(base, "/pack/save", {"mode": "grid", "columns": 3})
     assert status == 200
 
     assert payload["library_copy"] is None
