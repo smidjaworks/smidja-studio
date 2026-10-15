@@ -149,3 +149,17 @@ def test_saving_prompts_for_an_unknown_project_is_a_404(workbench):
     status, result = post_json(workbench.base, "/projects/nobody/prompts/save-to-library", {"prompts": []})
     assert status == 404
 
+
+
+def test_a_project_opened_on_a_folder_of_frames_counts_them(tmp_path):
+    from PIL import Image
+
+    frames = tmp_path / "walk-frames"
+    frames.mkdir()
+    for n in range(3):
+        Image.new("RGB", (4, 4)).save(frames / f"frame_{n}.png")
+    project = tmp_path / "project"
+    project.mkdir()
+
+    assert summarize(project)["frames"] == 0
+    assert summarize(project, None, frames)["frames"] == 3

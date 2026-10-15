@@ -255,3 +255,39 @@ def test_a_derived_set_refuses_its_own_name_a_taken_one_and_an_unknown_op(tmp_pa
         frameset.derive_set(tmp_path, "deer", "deer-nobg", one, op="remove-background")
     assert frameset.free_name(tmp_path, "deer-nobg") == "deer-nobg-2"
     assert frameset.free_name(tmp_path, "deer-64") == "deer-64"
+
+
+def test_a_set_a_crash_left_in_replaced_comes_back_when_the_sets_are_listed(tmp_path):
+    frameset.build_set(tmp_path, _left_marked(tmp_path, "r"), "deer")
+    live = tmp_path / "frames" / "deer"
+    # Stopped between "move the old set aside" and "move the new one in".
+    live.rename(live.with_name("deer.replaced"))
+    assert not live.exists()
+
+    assert [s["name"] for s in frameset.list_sets(tmp_path)] == ["deer"]
+    assert (live / "frameset.json").is_file()
+    assert not live.with_name("deer.replaced").exists()
+
+
+def test_builds_of_one_name_at_once_leave_one_whole_set_and_one_refusal(tmp_path):
+    import threading
+
+    renders = _left_marked(tmp_path, "r")
+    outcomes: list[str] = []
+
+    def build():
+        try:
+            frameset.build_set(tmp_path, renders, "deer")
+            outcomes.append("built")
+        except FileExistsError:
+            outcomes.append("refused")
+
+    threads = [threading.Thread(target=build) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert sorted(outcomes) == ["built", "refused", "refused", "refused"]
+    assert len(frameset.read_set(tmp_path, "deer")["frames"]) == 3
+    assert not any(p.suffix in (".building", ".replaced") for p in (tmp_path / "frames").iterdir())

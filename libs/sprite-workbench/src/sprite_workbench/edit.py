@@ -46,7 +46,7 @@ from background_remover.mask import (
 from frame_picker.images import find_images
 from PIL import Image
 
-from .outputs import clear_images
+from .outputs import drop_stale, images_in
 from .pack import _whole
 from .resize import resize_set, resize_settings
 
@@ -465,7 +465,14 @@ class EditStage:
         if resize is not None:
             images, info = resize_set(images, resize)
 
-        clear_images(output)
+        names = [f"{path.stem}.png" for path in self.paths]
+        # Two inputs with one stem (a.png and a.jpg, or the same name in two folders)
+        # would write one file, the second over the first.
+        if len({name.casefold() for name in names}) < len(names):
+            seen: set[str] = set()
+            twin = next(n for n in names if n.casefold() in seen or seen.add(n.casefold()))
+            raise ValueError(f"two frames would both be written as {twin}; rename one of them")
+        earlier = images_in(output)
         output.mkdir(parents=True, exist_ok=True)
         cutouts = []
         cleared = 0.0
@@ -485,6 +492,8 @@ class EditStage:
                     "cleared": share,
                 }
             )
+        # Cutouts saved again from fewer frames must not leave the old ones behind.
+        drop_stale(earlier, names)
         return {
             "images": len(cutouts),
             "keyed": sum(1 for c in cutouts if c["keyed"]),

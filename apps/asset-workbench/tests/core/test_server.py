@@ -327,10 +327,29 @@ def test_deleting_renders_drops_them_from_the_gallery_the_kept_set_and_the_disk(
     status, body = post_json(workbench.base, "/generate/delete", {"ids": [gone["id"]]})
 
     assert status == 200
-    assert body == {"deleted": 1, "kept": 1, "left": []}
+    assert body == {"deleted": 1, "kept": 1, "left": [], "in_library": 0}
     listed = {i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"]}
     assert gone["id"] not in listed and stays["id"] in listed
     assert not Path(gone["file"]).exists()
+
+
+def test_deleting_a_render_leaves_its_file_when_a_library_entry_is_that_file(workbench):
+    held = render(workbench, 2)
+    saved, plain = held[0], held[1]
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [saved["id"]]})
+    # With no library folder the entry points at the render's own file.
+    assert post_json(workbench.base, "/settings", {"library_path": ""})[0] == 200
+    assert post_json(workbench.base, "/gallery/save", {})[0] == 200
+
+    status, body = post_json(workbench.base, "/generate/delete", {"ids": [saved["id"], plain["id"]]})
+
+    assert status == 200 and body["deleted"] == 2 and body["in_library"] == 1
+    listed = {i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"]}
+    assert saved["id"] not in listed
+    assert Path(saved["file"]).exists()
+    assert not Path(plain["file"]).exists()
+    entry = get_json(workbench.base, "/library.json")["entries"][0]
+    assert entry["exists"] is True
 
 
 def test_deleting_an_unknown_render_is_404_and_deletes_nothing(workbench):

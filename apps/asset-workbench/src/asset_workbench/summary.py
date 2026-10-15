@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .frameset import list_sets
 from .projectdir import readable
 
 # How many renders a card previews.
@@ -74,8 +73,11 @@ def _sheet_count(output_root: Path) -> int:
         return 0
 
 
-def summarize(folder: Path, output_root: Path | None = None) -> dict:
+def summarize(folder: Path, output_root: Path | None = None, frames_folder: Path | str | None = None) -> dict:
     """Counts, previews and the stage a project is at.
+
+    ``frames_folder`` is the folder of frames a project was opened on (one migrated from
+    sprite-workbench has no sets of its own), counted as a set like any other.
 
     ``stage`` is the first milestone not yet reached (the one to work on
     next), or the last one when all four are done.
@@ -84,7 +86,10 @@ def summarize(folder: Path, output_root: Path | None = None) -> dict:
     output_root = Path(output_root) if output_root else folder / "out"
     prompts = _prompt_count(folder)
     renders = len(_render_files(folder))
-    sets = list_sets(folder)
+    # Imported here: studio imports this module's neighbours, and this one is read for the cards alone.
+    from .studio import project_sets
+
+    sets = project_sets(folder, frames_folder)
     frames = sum(s["count"] for s in sets)
     sheets = _sheet_count(output_root)
     reached = [prompts > 0, renders > 0, bool(sets), sheets > 0]

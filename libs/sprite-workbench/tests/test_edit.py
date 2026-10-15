@@ -413,3 +413,16 @@ def test_a_bad_size_is_refused_before_anything_is_written(stage):
 
 def test_a_save_without_a_size_says_no_resize(stage):
     assert stage.save({})["resize"] is None
+
+
+def test_two_frames_with_one_stem_are_refused_before_anything_is_written(tmp_path):
+    folder = tmp_path / "mixed"
+    folder.mkdir()
+    drawn(0).save(folder / "walk.png")
+    drawn(1).save(folder / "walk.jpg")
+    stage = EditStage(folder, output=tmp_path / "cutouts")
+
+    with pytest.raises(ValueError, match="both be written as walk.png"):
+        stage.save()
+
+    assert not stage.output.exists()

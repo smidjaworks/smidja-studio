@@ -107,6 +107,14 @@ class Studio:
         """A refine loop still running is asked to stop."""
         self.refine.close()
 
+    def busy(self) -> str | None:
+        """What is running in this project, in a few words, or None when nothing is."""
+        if self.generate.running:
+            return "a render is running"
+        if any(self.refine.busy(s["id"]) for s in list(self.refine.sessions)):
+            return "a refine loop is running"
+        return None
+
     # ---- the chosen pipeline -----------------------------------------------
 
     @property

@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from asset_workbench import projects
+from asset_workbench.generate_stage import Busy
 from asset_workbench.services.registry import Registry
 
 
@@ -89,3 +90,58 @@ def test_a_stored_entry_without_an_id_or_path_is_skipped_not_fatal(tmp_path):
     assert [e["id"] for e in registry.entries()] == ["ok"]
     with pytest.raises(KeyError):
         registry.open("x")
+
+
+def test_a_project_that_is_rendering_cannot_be_removed(tmp_path):
+    folder = tmp_path / "work"
+    folder.mkdir()
+    registry = Registry(tmp_path / "projects.json")
+    entry = registry.add(folder)
+    studio = registry.open(entry["id"])
+
+    # What a render in flight holds for as long as it runs.
+    studio.generate._rendering.acquire()
+    try:
+        with pytest.raises(Busy, match="a render is running"):
+            registry.remove(entry["id"])
+        assert [e["id"] for e in registry.entries()] == [entry["id"]]
+        assert registry.active() is studio
+    finally:
+        studio.generate._rendering.release()
+
+    registry.remove(entry["id"])
+    assert registry.entries() == []
+
+
+def test_a_project_whose_folder_is_gone_does_not_open_and_is_not_made_again(tmp_path):
+    folder = tmp_path / "work"
+    folder.mkdir()
+    registry = Registry(tmp_path / "projects.json")
+    entry = registry.add(folder)
+    folder.rmdir()
+
+    with pytest.raises(FileNotFoundError, match="the folder is gone"):
+        registry.open(entry["id"])
+
+    assert not folder.exists()
+
+
+def test_removing_one_of_two_ids_for_a_folder_leaves_the_other_its_studio(tmp_path):
+    folder = tmp_path / "work"
+    folder.mkdir()
+    registry = Registry(tmp_path / "projects.json")
+    first = registry.add(folder)
+    # The same folder listed twice, as an older projects.json can have it.
+    projects.save(
+        [first, {**first, "id": "twin"}], tmp_path / "projects.json"
+    )
+    one = registry.open(first["id"])
+    two = registry.open("twin")
+    assert one is two
+    closed = []
+    one.close = lambda: closed.append(True)
+
+    registry.remove(first["id"])
+
+    assert closed == []
+    assert registry.open("twin") is two

@@ -10,11 +10,13 @@ MAX_TAG_LENGTH = 24
 MAX_TAGS = 12
 
 
-def clean_tags(tags) -> list[str]:
+def clean_tags(tags, *, strict: bool = True) -> list[str]:
     """Tags trimmed, lower-cased and de-duplicated in order; blanks are dropped.
 
     Raises ``ValueError`` for a tag that is too long or a list that is too big,
-    rather than cutting it silently: the person typed that tag.
+    rather than cutting it silently: the person typed that tag. ``strict=False``
+    is for reading what is already stored, where a refusal would make a project
+    or the whole library unopenable over one bad entry: it cuts instead.
     """
     seen: list[str] = []
     for tag in tags or ():
@@ -22,16 +24,22 @@ def clean_tags(tags) -> list[str]:
         if not text or text in seen:
             continue
         if len(text) > MAX_TAG_LENGTH:
-            raise ValueError(f"a tag can be at most {MAX_TAG_LENGTH} characters: {text[:30]!r}")
+            if strict:
+                raise ValueError(f"a tag can be at most {MAX_TAG_LENGTH} characters: {text[:30]!r}")
+            text = text[:MAX_TAG_LENGTH].rstrip()
+            if text in seen:
+                continue
         seen.append(text)
     if len(seen) > MAX_TAGS:
-        raise ValueError(f"an image can have at most {MAX_TAGS} tags")
+        if strict:
+            raise ValueError(f"an image can have at most {MAX_TAGS} tags")
+        seen = seen[:MAX_TAGS]
     return seen
 
 
 def marks_of(item: dict) -> dict:
     """An item's marks, with the defaults for one saved before marks existed."""
-    return {"starred": bool(item.get("starred", False)), "tags": clean_tags(item.get("tags"))}
+    return {"starred": bool(item.get("starred", False)), "tags": clean_tags(item.get("tags"), strict=False)}
 
 
 def apply_marks(

@@ -6,6 +6,7 @@ import threading
 from pathlib import Path
 
 from .. import projects
+from ..generate_stage import Busy
 from ..studio import Studio
 
 
@@ -86,10 +87,19 @@ class Registry:
 
     def remove(self, entry_id: str) -> None:
         with self._lock:
+            studio = self._open.get(entry_id)
+            # A render or refine loop still running would go on writing into the
+            # folder after the project left the list, and a project added back would
+            # get a second studio writing beside it.
+            reason = studio.busy() if studio is not None else None
+            if reason:
+                raise Busy(f"{reason}; wait for it or stop it before removing the project")
             entries = [e for e in projects.load(self.projects_path) if e["id"] != entry_id]
             projects.save(entries, self.projects_path)
             closed = self._open.pop(entry_id, None)
-            if closed is not None:
+            # Two ids can share one studio (the same folder listed twice); the other
+            # tab still needs it.
+            if closed is not None and not any(s is closed for s in self._open.values()):
                 closed.close()
             if self.active_id == entry_id:
                 self.active_id = None
@@ -108,6 +118,9 @@ class Registry:
             if entry is None:
                 raise KeyError(entry_id)
             if entry_id not in self._open:
+                # A moved or deleted folder would be made again, empty, by the first write.
+                if not Path(entry["path"]).is_dir():
+                    raise FileNotFoundError(f"the folder is gone: {entry['path']}")
                 # One studio per folder: a second would have its own render lock and
                 # index, and the two would overwrite each other's images.json.
                 folder = Path(entry["path"]).resolve()

@@ -38,7 +38,7 @@ from frame_picker.unique import (
     Uniqueness,
 )
 
-from .outputs import clear_images
+from .outputs import drop_stale, images_in
 from .thumbs import flatten_over_white, jpeg_thumbnail
 
 THUMB_WIDTH = 320
@@ -291,9 +291,9 @@ class PickStage:
 
         if not force and output.is_dir() and any(output.iterdir()):
             raise FileExistsError(f"{output} is not empty; save with overwrite on to replace it")
-        clear_images(output)
+        earlier = images_in(output)
 
-        return write_selected(
+        manifest = write_selected(
             self.folder,
             output,
             picks,
@@ -302,3 +302,6 @@ class PickStage:
             recursive=self.recursive,
             sort=self.sort,
         )
+        # Picks saved again as fewer must not leave the un-picked ones behind.
+        drop_stale(earlier, (frame["file"] for frame in manifest["frames"]))
+        return manifest

@@ -166,6 +166,22 @@ def test_removing_deletes_a_preset_but_refuses_a_starter(tmp_path):
         service.remove_workflow("starter:sdxl-txt2img.json")
 
 
+def test_a_ref_to_a_file_that_is_not_a_preset_resolves_to_nothing_and_removes_nothing(tmp_path):
+    workflows = tmp_path / "workflows"
+    workflows.mkdir()
+    (workflows / "notes.txt").write_text("mine", encoding="utf-8")
+    (workflows / "kept.json.kind").write_text("video", encoding="utf-8")
+    service = _service(tmp_path / "settings.json", workflows)
+
+    for ref in ("global:notes.txt", "global:kept.json.kind"):
+        with pytest.raises(ValueError, match="no such workflow"):
+            service.remove_workflow(ref)
+        with pytest.raises(ValueError, match="no such workflow"):
+            service.set_kind(ref, "image")
+    assert (workflows / "notes.txt").read_text(encoding="utf-8") == "mine"
+    assert (workflows / "kept.json.kind").exists()
+
+
 def test_importing_into_a_project_needs_a_project(tmp_path):
     service = _service(tmp_path / "settings.json", tmp_path)
     with pytest.raises(ValueError, match="open a project"):

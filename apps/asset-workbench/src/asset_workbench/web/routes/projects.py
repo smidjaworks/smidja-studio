@@ -41,7 +41,7 @@ def list_projects(registry: Registry = Depends(get_registry)) -> dict:
 def summaries(registry: Registry = Depends(get_registry)) -> dict:
     """What each saved project holds, by id, for the landing page's cards."""
     return {
-        entry["id"]: summarize(Path(entry["path"]), entry.get("output_root"))
+        entry["id"]: summarize(Path(entry["path"]), entry.get("output_root"), entry.get("frames"))
         for entry in registry.entries()
     }
 
