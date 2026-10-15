@@ -1153,6 +1153,8 @@ def test_the_gallery_is_reviewed_from_the_keyboard_and_kept_marks_survive_a_relo
     expect(tiles.nth(0)).to_have_class(re.compile(r"\bcursor\b"))
     page.keyboard.press("k")
     expect(tiles.nth(0)).to_have_class(re.compile(r"\bkept\b"))
+    # Kept under the cursor, the green edge thickens; no ring is drawn outside it either.
+    assert tiles.nth(0).evaluate("e => getComputedStyle(e).outlineStyle") == "none"
     page.keyboard.press("ArrowRight")
     page.keyboard.press("k")
     page.keyboard.press("x")
