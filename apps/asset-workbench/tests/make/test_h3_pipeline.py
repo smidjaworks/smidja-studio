@@ -4,12 +4,12 @@ a start frame. Rendered here against the fake ComfyUI, so what is checked is the
 
 from __future__ import annotations
 
+from conftest import SAMPLES
 import shutil
-from pathlib import Path
 
 from conftest import MediaComfyClient, capture_comfy, post_json
 
-H3 = Path(__file__).parents[3] / "samples" / "workflows" / "MiniMax_H3_00120_.json"
+H3 = SAMPLES / "workflows" / "MiniMax_H3_00120_.json"
 
 
 def _h3(workbench, tmp_path):

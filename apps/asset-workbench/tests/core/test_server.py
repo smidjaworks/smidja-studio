@@ -1,3 +1,4 @@
+from conftest import SRC
 import json
 import urllib.error
 import urllib.parse
@@ -268,7 +269,7 @@ def test_every_module_the_page_imports_is_served(workbench):
     import re
     from pathlib import Path
 
-    static = Path(__file__).resolve().parents[1] / "src" / "asset_workbench" / "ui" / "static"
+    static = SRC / "ui" / "static"
     pending, seen = ["app.js"], set()
     while pending:
         name = pending.pop()

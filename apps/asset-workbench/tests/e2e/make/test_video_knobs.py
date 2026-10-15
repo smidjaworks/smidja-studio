@@ -3,16 +3,16 @@ pipeline's graph holds them (here ComfyUI's MiniMax H3 template), and a render s
 
 from __future__ import annotations
 
+from conftest import SAMPLES
 import re
 import shutil
-from pathlib import Path
 
 from playwright.sync_api import expect
 
 from conftest import MediaComfyClient, post_json
 from e2e.conftest import choose_pipeline, open_stage, seed_prompts
 
-H3 = Path(__file__).parents[4] / "samples" / "workflows" / "MiniMax_H3_00120_.json"
+H3 = SAMPLES / "workflows" / "MiniMax_H3_00120_.json"
 
 
 def _h3(workbench, tmp_path):

@@ -3,6 +3,7 @@ list inside a dialog that scrolls, and the ways it closes."""
 
 from __future__ import annotations
 
+from conftest import SRC
 import shutil
 
 from playwright.sync_api import expect
@@ -65,7 +66,7 @@ def test_a_long_run_list_stays_inside_the_window_scrolls_and_can_be_searched(wor
 def test_a_list_inside_a_scrolling_dialog_is_not_clipped_and_opens_upward_near_the_bottom(workbench, page, tmp_path):
     from pathlib import Path
 
-    starter = Path(__file__).parents[2] / "src/asset_workbench/starters/describe-qwen3vl.json"
+    starter = SRC / "starters/describe-qwen3vl.json"
     copy = tmp_path / "describe-copy.json"
     copy.write_text(starter.read_text(encoding="utf-8"), encoding="utf-8")
     post_json(workbench.base, "/generate/import", {"path": str(copy), "scope": "project"})

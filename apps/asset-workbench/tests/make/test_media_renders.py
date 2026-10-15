@@ -7,7 +7,7 @@ import io
 
 from conftest import FakeComfyClient, MediaComfyClient, TrackComfyClient, get_bytes, get_json, post_json, render
 from PIL import Image
-from test_source_images import _img2img
+from make.test_source_images import _img2img
 
 
 def _render(workbench, client, count=2):
