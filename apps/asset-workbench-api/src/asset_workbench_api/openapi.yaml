@@ -1495,6 +1495,32 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/NoProject'
+  /generate/delete:
+    post:
+      tags:
+        - Renders
+      summary: Delete renders
+      description: Drops the renders from the gallery and the kept set and deletes their files. Copies already saved to the library are files of their own and stay. A bad id deletes nothing.
+      operationId: deleteRenders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdsBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletedRenders'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
   /generate/thumb/{image_id}:
     get:
       tags:
@@ -6236,6 +6262,26 @@ components:
             $ref: '#/components/schemas/Render'
       required:
         - items
+    DeletedRenders:
+      type: object
+      properties:
+        deleted:
+          type: integer
+          minimum: 0
+          description: How many renders left the gallery.
+        kept:
+          type: integer
+          minimum: 0
+          description: How many renders are marked to keep now.
+        left:
+          type: array
+          description: Files that could not be deleted from disk; their renders are gone all the same.
+          items:
+            type: string
+      required:
+        - deleted
+        - kept
+        - left
     ContactBody:
       type: object
       properties:

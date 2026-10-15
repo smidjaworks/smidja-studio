@@ -1,0 +1,108 @@
+"""Deleting renders from the gallery, by the Delete key, a tile's button, the selection bar and
+the viewer, always asked first; and removing items from the library the same way."""
+
+from __future__ import annotations
+
+from playwright.sync_api import expect
+
+from conftest import get_json, post_json
+from e2e.conftest import open_stage, rendered
+
+
+def _ids(workbench):
+    return [i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"]]
+
+
+def _gallery(workbench, page):
+    rendered(workbench)
+    page.set_viewport_size({"width": 1400, "height": 900})
+    open_stage(page, workbench, "gallery")
+    expect(page.locator(".gallery-tile")).to_have_count(8)
+    page.locator(".stage-title").click()  # the page has the keys, as after any click on it
+
+
+def test_delete_on_the_cursor_tile_asks_first_and_enter_deletes_it(workbench, page):
+    _gallery(workbench, page)
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Delete")
+    question = page.get_by_role("alertdialog", name="delete this render?")
+    expect(question).to_be_visible()
+
+    page.keyboard.press("Enter")
+
+    expect(question).to_have_count(0)
+    expect(page.locator(".gallery-tile")).to_have_count(7)
+    assert len(_ids(workbench)) == 7
+
+
+def test_escape_answers_no_and_nothing_is_deleted(workbench, page):
+    _gallery(workbench, page)
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Delete")
+    expect(page.get_by_role("alertdialog")).to_be_visible()
+
+    page.keyboard.press("Escape")
+
+    expect(page.get_by_role("alertdialog")).to_have_count(0)
+    expect(page.locator(".gallery-tile")).to_have_count(8)
+    assert len(_ids(workbench)) == 8
+
+
+def test_delete_with_a_selection_takes_every_selected_render(workbench, page):
+    _gallery(workbench, page)
+    tiles = page.locator(".gallery-tile")
+    tiles.nth(0).locator("img").click()
+    tiles.nth(2).locator("img").click()
+    page.keyboard.press("Delete")
+    question = page.get_by_role("alertdialog", name="delete 2 renders?")
+    question.get_by_role("button", name="delete").click()
+
+    expect(tiles).to_have_count(6)
+    expect(page.get_by_role("group", name="selected images")).to_have_count(0)
+
+
+def test_the_tile_and_selection_bar_buttons_delete_too(workbench, page):
+    _gallery(workbench, page)
+    tiles = page.locator(".gallery-tile")
+    tiles.nth(0).get_by_role("button", name="delete this render").click()
+    page.get_by_role("alertdialog").get_by_role("button", name="delete").click()
+    expect(tiles).to_have_count(7)
+
+    tiles.nth(0).locator("img").click()
+    page.get_by_role("group", name="selected images").get_by_role("button", name="delete 1").click()
+    page.get_by_role("alertdialog").get_by_role("button", name="delete").click()
+    expect(tiles).to_have_count(6)
+
+
+def test_delete_in_the_viewer_moves_it_on_to_the_next_render(workbench, page):
+    _gallery(workbench, page)
+    first, second = _ids(workbench)[:2]
+    page.locator(".gallery-tile").nth(0).get_by_role("button", name="enlarge and show details").click()
+    viewer = page.get_by_role("dialog", name="image details")
+    expect(viewer).to_be_visible()
+    # The viewer's keys are laid down after the frame that first draws it.
+    page.evaluate("new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))")
+
+    page.keyboard.press("Delete")
+    page.keyboard.press("Enter")
+
+    expect(viewer).to_be_visible()  # Enter answered the question; it did not reach the viewer
+    expect(page.locator(".gallery-tile")).to_have_count(7)
+    assert first not in _ids(workbench)
+    assert f"image={second}" in page.url
+
+
+def test_delete_in_the_library_removes_the_focused_item_after_asking(workbench, page):
+    ids = rendered(workbench)
+    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:3]})
+    post_json(workbench.base, "/gallery/save", {})
+    page.goto(f"{workbench.base}/#/library")
+    tiles = page.locator(".library .gallery-tile")
+    expect(tiles).to_have_count(3)
+
+    tiles.nth(0).locator(".cap").first.click()  # opens its drawer: the focused item
+    page.keyboard.press("Delete")
+    page.get_by_role("alertdialog", name="remove from the library?").get_by_role("button", name="remove").click()
+
+    expect(tiles).to_have_count(2)
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
