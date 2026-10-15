@@ -515,6 +515,10 @@ pages, mounted in this one. They need a frame set, but not the make half: with
 none, each opens a start page with three doors (see **Import frames** below).
 The set bar over them names the open set; **new set…** offers the same doors, and a
 mirrored copy of the open set, in one chooser.
+Edit also sets the size the cutouts are saved at: a pixel-art size (256 to 16, or typed
+in), or **art**, the size the art was painted at. The whole set shares one size, snapped to
+its painted grid and trimmed to the sprite, and **saved size** shows a frame as it will be
+written (sprite-workbench's README has the details).
 
 **Build sprites.** Select renders in the gallery (click a tile, or shift-click for a range) and the bulk
 bar offers **build sprites**. The sheet names the frame set, orders its frames
@@ -724,7 +728,7 @@ form, so a mistyped or hostile URL cannot carry a stored key off the machine.
 The choices made on the pages are kept too. These include generate's size, kept one for
 pictures and one for clips, and images per prompt and the seed strategy. The gallery's sort,
 layout and kept filter are kept, and so are the build sheet's order, pick's knobs, edit's
-background-removal settings and the pack and animate knobs. Each choice is written twice:
+background-removal settings and save size, and the pack and animate knobs. Each choice is written twice:
 
 - to `preferences.json` in the workbench home, shared by every project;
 - to `.asset-workbench/preferences.json` in the open project.

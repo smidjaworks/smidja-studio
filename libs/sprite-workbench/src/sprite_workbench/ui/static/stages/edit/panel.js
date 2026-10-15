@@ -1,12 +1,13 @@
 "use strict";
 
 // The properties panel at the right of the edit workspace: background
-// removal as an explicit action with its knobs, the batch of checked
+// removal as an explicit action with its knobs, the size the whole set is
+// saved at (with what the server's preview says it will do), the batch of checked
 // frames, the active frame's history, and the reset / save foot. Props
 // only; the arithmetic behind every button lives in index.js and store.js.
 
 import { html } from "../../html.js";
-import { Check, Select } from "../../components.js";
+import { Check, NumberField, Select } from "../../components.js";
 
 // background-remover's methods, and what each is for, in one line.
 const METHODS = {
@@ -26,10 +27,10 @@ function Range({ label, unit = "", title, min, max, value, onInput }) {
   </div>`;
 }
 
-function Pills({ label, value, options, onPick }) {
+function Pills({ label, value, options, onPick, rows = false }) {
   return html`<div class="field">
-    <span class="field-label">${label}</span>
-    <div class="pills">
+    ${label && html`<span class="field-label">${label}</span>`}
+    <div class=${"pills" + (rows ? " rows" : "")}>
       ${options.map(
         ([key, text]) => html`<button key=${key} class=${"pill" + (value === key ? " on" : "")}
                                       onClick=${() => onPick(key)}>${text}</button>`
@@ -113,6 +114,70 @@ function BackgroundSection({
   </section>`;
 }
 
+// The sizes a game asks for most, then the art's own size and a typed one.
+const SIZE_PRESETS = [
+  ["source", "source"], ["art", "art"], ["256", "256"], ["128", "128"], ["64", "64"],
+  ["48", "48"], ["32", "32"], ["24", "24"], ["16", "16"], ["custom", "custom"],
+];
+
+const RESAMPLES = {
+  snap: "pixel art: one colour per painted block, then to the size with hard pixels",
+  nearest: "hard pixels straight from the frame, soft edges and all",
+  smooth: "blended, for art that is not pixel art",
+};
+
+const dims = (pair) => (pair ? `${pair[0]}×${pair[1]}` : "?");
+
+// What the resize will do, as the preview of the set answered it: the source,
+// the grid snapped to, the content after the snap and the trim, the size saved.
+function readout(info) {
+  const grid = info.art_pixel > 1 ? ` · ${info.art_pixel} px grid` : "";
+  const placed = dims(info.to) === dims(info.content) ? "" : ` → ${dims(info.to)}`;
+  return `${dims(info.from)}${grid} → ${dims(info.content)}${placed}`;
+}
+
+function SizeSection({ resize, setResize, info, frameCount }) {
+  const art = resize.preset === "art";
+  const resizing = resize.preset !== "source";
+  return html`<section class="panel-section size-section">
+    <div class="panel-head">
+      <span>size</span>
+      <span class="panel-meta">every frame${frameCount ? ` · ${frameCount}` : ""}</span>
+    </div>
+    <div class="panel-body">
+      <${Pills} value=${resize.preset} options=${SIZE_PRESETS} rows
+        onPick=${(preset) => setResize({ preset })} />
+      ${resize.preset === "custom" &&
+        html`<div class="pair">
+          <${NumberField} label="width" min="1" max="4096" value=${resize.width}
+            onInput=${(e) => setResize({ width: e.currentTarget.value })} />
+          <${NumberField} label="height" min="1" max="4096" value=${resize.height}
+            onInput=${(e) => setResize({ height: e.currentTarget.value })} />
+        </div>`}
+      ${resizing && !art &&
+        html`<${Pills} label="fit" value=${resize.fit}
+          options=${[["pad", "fit · pad"], ["crop", "fill · crop"], ["stretch", "stretch"]]}
+          onPick=${(fit) => setResize({ fit })} />`}
+      ${resizing && !art && resize.fit !== "stretch" &&
+        html`<${Pills} label="anchor" value=${resize.anchor}
+          options=${[["centre", "centre"], ["feet", "feet"]]}
+          onPick=${(anchor) => setResize({ anchor })} />`}
+      ${resizing &&
+        html`<${Check} label="trim to the sprite first" checked=${resize.trim}
+          onChange=${(e) => setResize({ trim: e.currentTarget.checked })} />`}
+      ${resizing && !art &&
+        html`<${Select} label="resample" title=${RESAMPLES[resize.resample]} value=${resize.resample}
+          options=${Object.keys(RESAMPLES)}
+          onChange=${(e) => setResize({ resample: e.currentTarget.value })} />
+        <p class="panel-hint">${RESAMPLES[resize.resample]}</p>`}
+      ${art && html`<p class="panel-hint">one pixel per painted block, nothing scaled</p>`}
+      ${resizing && info && html`<p class="panel-hint size-readout">${readout(info)}</p>`}
+      ${resizing && info && info.note && html`<p class="panel-hint size-note">${info.note}</p>`}
+      ${!resizing && html`<p class="panel-hint">frames are saved at their own size.</p>`}
+    </div>
+  </section>`;
+}
+
 function FramesSection({ keyedCount, frameCount, batchCount, onSelectAll, onClear }) {
   return html`<section class="panel-section">
     <div class="panel-head">
@@ -175,6 +240,9 @@ export function EditPanel({
   onReset,
   saved,
   onSaveAndContinue,
+  resize,
+  setResize,
+  resizeInfo,
 }) {
   return html`<div class="edit-panel">
     <${BackgroundSection}
@@ -189,6 +257,7 @@ export function EditPanel({
       onToggleCompare=${onToggleCompare}
       onRemove=${onRemoveBackground}
     />
+    <${SizeSection} resize=${resize} setResize=${setResize} info=${resizeInfo} frameCount=${frameCount} />
     <${FramesSection}
       keyedCount=${keyedCount}
       frameCount=${frameCount}

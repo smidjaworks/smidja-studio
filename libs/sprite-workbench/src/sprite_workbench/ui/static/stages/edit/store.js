@@ -42,6 +42,11 @@ export const SETTINGS = {
     method: "smooth", mode: "auto", colour: "#ffffff", tolerance: 12, soft: 0, despill: false, defringe: 2,
     everywhere: false, border: 1, grid: "off", cell: 8, haloWidth: 2, haloTolerance: 128, outlineDark: 60, outlineGap: 1,
   },
+  // The size the set is saved at. `preset` is "source", "art", a side in
+  // pixels as a string, or "custom" for `width` x `height`.
+  resize: {
+    preset: "source", width: 64, height: 64, fit: "pad", anchor: "centre", resample: "snap", trim: true,
+  },
 };
 
 // What the host remembers is laid over SETTINGS once, on the first mount of
@@ -51,12 +56,24 @@ let recalled = false;
 export function recallSettings() {
   if (recalled) return SETTINGS;
   recalled = true;
-  const { tool, bg, ...rest } = SETTINGS;
-  const saved = remembered("edit.settings", { ...rest, bg: null });
-  const { bg: savedBg, ...kept } = saved;
+  const { tool, bg, resize, ...rest } = SETTINGS;
+  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null });
+  const { bg: savedBg, resize: savedResize, ...kept } = saved;
   Object.assign(SETTINGS, kept);
   SETTINGS.bg = layOver(bg, savedBg);
+  SETTINGS.resize = layOver(resize, savedResize);
   return SETTINGS;
+}
+
+// The size knobs as the save and the preview take them; null keeps the frames'
+// own size.
+export function resizeKnobs(resize) {
+  const { preset, fit, anchor, resample, trim } = resize;
+  if (preset === "source") return null;
+  if (preset === "art") return { art: true, trim };
+  const width = preset === "custom" ? Number(resize.width) : Number(preset);
+  const height = preset === "custom" ? Number(resize.height) : width;
+  return { width, height, fit, anchor, resample, trim };
 }
 
 export function rememberSettings(settings) {

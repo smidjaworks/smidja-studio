@@ -173,7 +173,9 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/build/edit/frames.json")
     s.call("GET", "/build/edit/source/{index}", "/build/edit/source/0")
     s.call("GET", "/build/edit/frame/{index}", "/build/edit/frame/0?tolerance=20&soft=2&defringe=1")
-    s.call("POST", "/build/edit/save", body={})
+    s.call("POST", "/build/edit/resize", body={"index": 0, "size": {"width": 16, "resample": "nearest"}})
+    s.call("POST", "/build/edit/resize", body={"index": 0, "size": {"width": 16, "fit": "squash"}})
+    s.call("POST", "/build/edit/save", body={"size": {"width": 16, "height": 16}})
     s.call("POST", "/build/pack/layout", body={"mode": "grid", "columns": 2})
     s.call("POST", "/build/pack/layout", body={"mode": "spiral"})  # 400
     s.call("POST", "/build/pack/preview", body={"mode": "grid"})
