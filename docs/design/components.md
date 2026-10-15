@@ -140,13 +140,15 @@ The layout the extract stage and settings use: panels laid side by side.
 
 ### pick — the thumbnail grid
 
-| class    | what it is                                                                          |
-| -------- | ----------------------------------------------------------------------------------- |
-| `.grid`  | the thumbnail grid; cell size driven by the `--cell` variable                       |
-| `.cell`  | one frame; `.selected` gets a blue border and a ✓, `.suggested` reveals its `.mark` |
-| `.badge` | the run + sharpness readout across the cell's foot (mono)                           |
-| `.mark`  | the `auto` badge on the frame a run would give up (brand)                           |
-| `.hint`  | the keyboard-shortcut line under the grid                                           |
+| class                              | what it is                                                                                                                        |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `.grid`                            | the thumbnail grid; cell size driven by the `--cell` variable                                                                     |
+| `.cell`                            | one frame; `.selected` gets a blue border and a ✓, `.suggested` reveals its `.mark`                                               |
+| `.run-a` / `.run-b`                | on a `.cell`: alternate runs, told apart by the strip along the cell's foot                                                       |
+| `.badge`                           | the run + sharpness readout across the cell's foot (mono), shown on hover or focus                                                |
+| `.mark`                            | a brand ring on a suggested frame that is not picked                                                                              |
+| `.grouping-toggle` / `.knobs-more` | the run-grouping summary button, and the knob line it opens                                                                       |
+| `.picks-tray`                      | the tray pinned to the page's foot: `.pick-chip`s (a `.pick-thumb` and its `.pick-drop` ×), the `.picks-play` loop, `.picks-save` |
 
 ### edit — the workspace
 

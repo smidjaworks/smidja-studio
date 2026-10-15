@@ -132,7 +132,7 @@ host page sets:
   `X-Overwrite: 1`, false and the refusal stands (optional).
 - `window.SPRITE_PREF_STORE`: `{get(key), set(key, value)}`, where the pages
   remember their choices across reloads (optional). They ask for `pick.knobs`
-  and `pick.view` (zoom), `edit.settings` (brush and background removal,
+  and `pick.view` (zoom, and whether the run-grouping knobs are open), `edit.settings` (brush and background removal,
   never the tool in hand), and `pack.knobs` and `animate.knobs`. A saved name
   the page no longer has, or a value of the wrong type, is ignored. Without
   a store every page starts on its defaults.
@@ -140,8 +140,14 @@ host page sets:
 The host also chooses the theme (`document.documentElement.dataset.theme`)
 and loads `style.css`. The pick page takes three optional props: `marks` (a tag
 on given frames, `{index: {text, title}}`), `only` (show just these frames),
-and `Toolbar`, a component drawn above the grid that is given the frames and
-the selection.
+and `Toolbar`, a component drawn at the end of the knob row that is given the
+frames and the selection. With `onContinue`, a save goes on to the next stage.
+
+The pick page opens with the suggested frames picked, and while no pick has
+been changed by hand a knob turned picks the new suggestions; **back to
+suggestions** returns to that. Only a selection made by hand is held across a
+reload. The picks sit in a tray along the page's foot, in frame order (the
+order they are saved and animated in), played as a loop, with the save.
 
 ## As a library
 

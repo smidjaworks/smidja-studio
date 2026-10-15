@@ -5,6 +5,20 @@ version numbers in their `pyproject.toml`; this file records the collection.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Changed
+
+- asset-workbench, sprite-workbench: the pick page, decluttered. It opens with the suggested
+  frames picked, and the picks follow the knobs until one is changed by hand (**back to
+  suggestions** returns to that). The picks sit in a tray along the page's foot, in the order
+  they are saved, played as a loop, with **save N picks →**, which now goes on to edit. `t`,
+  `compare`, `scenes` and `cut` fold behind a one-line summary (`runs: t 5 · vs last · no
+  cuts`), and `cut` is a proper number field. The likeness check sits in the knob row; the key
+  hint is a tooltip. A strip along each tile's foot tells runs apart, the run badge shows on
+  hover, and a ring marks a suggestion that was unpicked. In the set bar, **new set…** replaces
+  **mirrored copy…**, **import frames…** and **new set from renders…** with one chooser.
+
 ## 5.4
 
 ### Added
