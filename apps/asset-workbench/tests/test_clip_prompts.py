@@ -6,15 +6,13 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-from conftest import MediaComfyClient, get_json, post_json
+from conftest import MediaComfyClient, get_json, post_json, render
 
 from asset_workbench.web.routes import prompts as prompt_routes
 
 
 def _renders(workbench, count=3):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a fox girl", "count": count})
-    _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    return [image["id"] for image in made["images"]]
+    return [image["id"] for image in render(workbench, count, save=False)]
 
 
 def test_each_chosen_render_becomes_a_clip_prompt_after_the_batch_named_after_its_picture(workbench):
@@ -66,18 +64,16 @@ def test_a_clip_cannot_be_a_starting_picture_and_nothing_is_written(workbench):
     assert get_json(workbench.base, "/prompts.json")["prompts"] == before
 
 
-def test_a_render_that_is_not_held_is_not_found(workbench):
+@pytest.mark.parametrize("render_ids, expected", [
+    (["nope"], 404),  # a render that is not held
+    ([], 400),  # choosing no render
+])
+def test_a_render_that_is_not_held_is_not_found_and_choosing_none_is_refused(workbench, render_ids, expected):
     _renders(workbench, count=1)
 
-    status, _ = post_json(workbench.base, "/prompts/from-sources", {"render_ids": ["nope"]})
+    status, _ = post_json(workbench.base, "/prompts/from-sources", {"render_ids": render_ids})
 
-    assert status == 404
-
-
-def test_choosing_no_render_is_refused(workbench):
-    status, _ = post_json(workbench.base, "/prompts/from-sources", {"render_ids": []})
-
-    assert status == 400
+    assert status == expected
 
 
 # The describe-first path, driven directly: a held render with no prompt is rare (the app's own

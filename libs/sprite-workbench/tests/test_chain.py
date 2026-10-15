@@ -8,15 +8,12 @@ import pytest
 
 from sprite_workbench.chain import Workbench
 
-from conftest import runs_of_frames, scene
+from conftest import scene
 
 
 @pytest.fixture()
-def frames(tmp_path: Path) -> Path:
-    folder = tmp_path / "capture"
-    folder.mkdir()
-    runs_of_frames(folder, seeds=[1, 2, 3], per_run=3)
-    return folder
+def frames(make_frames) -> Path:
+    return make_frames([1, 2, 3], name="capture")
 
 
 def test_the_stages_read_the_folder_until_picks_exist(frames, tmp_path):

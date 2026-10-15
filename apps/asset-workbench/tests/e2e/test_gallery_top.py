@@ -8,12 +8,12 @@ import re
 from playwright.sync_api import expect
 
 from conftest import post_json
-from test_controls import SHOWN_AT_ITS_MIDDLE
+from e2e.test_controls import SHOWN_AT_ITS_MIDDLE
+from e2e.conftest import open_stage, seed_prompts
 
 
 def _many(workbench, runs=2):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    post_json(workbench.base, "/prompts/save", {})
+    seed_prompts(workbench)
     for _ in range(runs):
         post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
 
@@ -25,7 +25,7 @@ def _scroll(page, to):
 def test_the_header_stays_and_the_filters_fold_into_one_row(workbench, page):
     _many(workbench)
     page.set_viewport_size({"width": 1100, "height": 560})
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-tile")).to_have_count(16)
     slim = page.get_by_role("group", name="filters, folded")
     expect(slim).to_have_count(0)
@@ -44,13 +44,12 @@ def test_the_header_stays_and_the_filters_fold_into_one_row(workbench, page):
     assert 0 < narrowed < 16
     expect(slim).to_contain_text(f"showing {narrowed} of 16")
     slim.get_by_label("search prompts, tags and seeds").fill("")
-    assert page.problems == []
 
 
 def test_a_filter_in_force_is_a_chip_that_clears_and_all_filters_goes_back_up(workbench, page):
     _many(workbench)
     page.set_viewport_size({"width": 1100, "height": 560})
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-tile")).to_have_count(16)
     page.get_by_role("group", name="kept").get_by_role("button", name=re.compile("^not kept")).click()
     _scroll(page, 100000)
@@ -65,13 +64,12 @@ def test_a_filter_in_force_is_a_chip_that_clears_and_all_filters_goes_back_up(wo
     slim.get_by_role("button", name="all filters").click()
     expect(slim).to_have_count(0)
     expect(page.get_by_role("group", name="filter by kept, pipeline and run")).to_be_in_viewport()
-    assert page.problems == []
 
 
 def test_the_selection_bar_stays_in_the_header_while_scrolled(workbench, page):
     _many(workbench)
     page.set_viewport_size({"width": 1100, "height": 560})
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-tile")).to_have_count(16)
     _scroll(page, 100000)
     expect(page.get_by_role("group", name="filters, folded")).to_be_visible()
@@ -81,4 +79,3 @@ def test_the_selection_bar_stays_in_the_header_while_scrolled(workbench, page):
     expect(bulk).to_be_visible()
     assert bulk.evaluate("(el) => !!el.closest('.gallery-top')")
     assert bulk.get_by_role("button", name=re.compile("keep selected")).evaluate(SHOWN_AT_ITS_MIDDLE)
-    assert page.problems == []

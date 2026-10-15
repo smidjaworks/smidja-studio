@@ -238,11 +238,11 @@ def get_bytes(base, path):
         return response.read(), response.headers.get("Content-Type")
 
 
-def post_json(base, path, payload, method="POST"):
+def post_json(base, path, payload, method="POST", headers=None):
     request = urllib.request.Request(
         base + path,
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **(headers or {})},
         method=method,
     )
     try:
@@ -254,6 +254,80 @@ def post_json(base, path, payload, method="POST"):
 
 def put_json(base, path, payload):
     return post_json(base, path, payload, method="PUT")
+
+
+def render(workbench, count=8, per=1, save=True, **queue_body):
+    """Generate `count` prompts, save them, and queue the flux workflow; returns the held images."""
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": count})
+    if save:
+        post_json(workbench.base, "/prompts/save", {})
+    body = {"workflow": "flux.json", "images_per_prompt": per, **queue_body}
+    status, rendered = post_json(workbench.base, "/generate/queue", body)
+    assert status == 200, rendered
+    return rendered["images"]
+
+
+class Answers(FakeCompleter):
+    """A completer that answers with one scripted reply and keeps what it was asked."""
+
+    def __init__(self, reply):
+        self.reply = reply
+        self.messages = None
+
+    def complete(self, messages):
+        self.messages = messages
+        return self.reply
+
+
+def httpx_lib():
+    """The HTTP library the installed OpenAI SDK builds its errors from."""
+    try:
+        import httpx2 as httpx
+    except ImportError:
+        import httpx
+    return httpx
+
+
+def capture_comfy(workbench, client=FakeComfyClient, **options):
+    """Have the server build a fresh `client(**options)` per request; returns the list they pile up in."""
+    clients = []
+
+    def make():
+        clients.append(client(**options))
+        return clients[-1]
+
+    workbench.fakes.comfy = make
+    return clients
+
+
+def raw_status(base, path, method="GET", headers=None) -> int:
+    """The status of a request sent as-is: no path normalising, and headers (even Host) as given."""
+    import http.client
+    import urllib.parse
+
+    parts = urllib.parse.urlsplit(base)
+    conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=5)
+    try:
+        conn.putrequest(method, path, skip_host="Host" in (headers or {}))
+        for name, value in (headers or {}).items():
+            conn.putheader(name, value)
+        conn.putheader("Content-Length", "0")
+        conn.endheaders()
+        response = conn.getresponse()
+        response.read()
+        return response.status
+    finally:
+        conn.close()
+
+
+def make_folder(folder: Path, names: list[str], size=(8, 8)) -> list[Path]:
+    """A folder of small solid PNGs, one per name."""
+    from PIL import Image
+
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        Image.new("RGB", size, (200, 10, 10)).save(folder / name)
+    return [folder / name for name in names]
 
 
 def _serve(tmp_path, monkeypatch, open_project: bool):
@@ -383,9 +457,11 @@ def browser_context_args(browser_context_args):
 
 
 @pytest.fixture()
-def page(page):
+def page(page, request):
     """The Playwright page, plus `page.problems`: console errors, uncaught exceptions
-    and any request the server answered with an error (except the missing favicon)."""
+    and any request the server answered with an error (except the missing favicon).
+    When the test ends `page.problems` must be empty, unless the test is marked
+    `allow_problems` because it provokes errors on purpose (and then checks which)."""
     page.problems = []
     page.on("pageerror", lambda error: page.problems.append(str(error)))
     # The browser's own "Failed to load resource" line has no URL; the response below names it.
@@ -401,4 +477,6 @@ def page(page):
         and not response.url.endswith("/favicon.ico")
         and page.problems.append(f"{response.status} {response.url}"),
     )
-    return page
+    yield page
+    if request.node.get_closest_marker("allow_problems") is None:
+        assert page.problems == []

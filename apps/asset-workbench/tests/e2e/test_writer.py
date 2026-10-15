@@ -6,10 +6,12 @@ from __future__ import annotations
 import json
 import re
 
+import pytest
 from playwright.sync_api import expect
 
-from conftest import FakeCompleter, get_json, post_json
+from conftest import FakeCompleter, get_json
 from test_llm_failures import _Unreachable
+from e2e.conftest import Proposes, choose_pipeline, open_stage, rendered, seed_prompts
 
 
 def _replies(*prompts):
@@ -26,12 +28,9 @@ def _replies(*prompts):
     return Writer
 
 
-
-
 def batch(workbench, page):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    post_json(workbench.base, "/prompts/save", {})
-    page.goto(f"{workbench.base}/?stage=prompts")
+    seed_prompts(workbench)
+    open_stage(page, workbench, "prompts")
     expect(page.locator(".prow")).to_have_count(8)
 
 
@@ -56,7 +55,6 @@ def test_one_prompt_is_rewritten_with_a_nudge_and_keep_old_puts_it_back(workbenc
 
     row.get_by_role("button", name="keep old").click()
     expect(row.locator(".ptext")).to_have_text("a sprite variation 3")
-    assert page.problems == []
 
 
 def test_refill_rewrites_only_the_culled_prompts_and_keeps_the_rest_in_order(workbench, page):
@@ -78,9 +76,9 @@ def test_refill_rewrites_only_the_culled_prompts_and_keeps_the_rest_in_order(wor
     expect(page.locator(".snackbar")).to_be_visible()
     saved = [p["prompt"] for p in get_json(workbench.base, "/prompts.json")["prompts"]]
     assert saved[-2:] == ["a deer asleep", "a deer leaping"] and len(saved) == 8
-    assert page.problems == []
 
 
+@pytest.mark.allow_problems
 def test_a_writer_that_cannot_be_reached_says_what_to_check_and_leaves_the_batch_alone(workbench, page):
     batch(workbench, page)
     before = texts(page)
@@ -99,11 +97,9 @@ def test_a_writer_that_cannot_be_reached_says_what_to_check_and_leaves_the_batch
 
 
 def test_a_refine_round_whose_writer_fails_stops_at_improve_and_try_again_finishes_it(workbench, page):
-    from test_page_smoke import _Proposes, rendered
-
     rendered(workbench)
     workbench.fakes.llm = _Unreachable
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     page.get_by_role("button", name="refine this prompt").first.click()
     panel = page.get_by_role("dialog", name="refine a prompt")
     panel.get_by_label("what you want").fill("a deer with a forest-green cloak")
@@ -114,19 +110,17 @@ def test_a_refine_round_whose_writer_fails_stops_at_improve_and_try_again_finish
     expect(alert).to_contain_text("Couldn't reach")
     expect(page.locator(".ptext").first).to_have_text("a sprite variation 1")
 
-    workbench.fakes.llm = _Proposes
+    workbench.fakes.llm = Proposes
     page.problems.clear()
     panel.get_by_role("button", name="try again").click()
     expect(panel.get_by_label("round 1")).to_contain_text("forest-green", timeout=15000)
     expect(panel.get_by_role("alert")).to_have_count(0)
-    assert page.problems == []
 
 
 def test_a_prompt_removed_and_left_without_applying_stays_removed_on_generate_and_on_return(workbench, page):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
-    post_json(workbench.base, "/prompts/save", {})
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
-    page.goto(f"{workbench.base}/?stage=prompts")
+    seed_prompts(workbench, 2)
+    choose_pipeline(workbench)
+    open_stage(page, workbench, "prompts")
     rows = page.locator(".prow")
     expect(rows).to_have_count(8)
 
@@ -139,4 +133,3 @@ def test_a_prompt_removed_and_left_without_applying_stays_removed_on_generate_an
     page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile("^prompts$"))).click()
     expect(page.locator(".prow")).to_have_count(6)
     expect(page.locator(".prow").first.locator(".ptext")).to_have_text("a sprite variation 2")
-    assert page.problems == []

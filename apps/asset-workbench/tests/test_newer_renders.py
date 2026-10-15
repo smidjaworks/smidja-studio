@@ -1,11 +1,8 @@
-from conftest import get_json, post_json
+from conftest import get_json, post_json, render
 
 
 def _rendered(workbench):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 4})
-    post_json(workbench.base, "/prompts/save", {})
-    _, result = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    return [image["id"] for image in result["images"]]
+    return [image["id"] for image in render(workbench, 4)]
 
 
 def _keep(workbench, ids):

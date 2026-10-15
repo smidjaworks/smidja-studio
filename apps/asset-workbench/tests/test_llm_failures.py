@@ -4,32 +4,23 @@
 import json
 
 import openai
-from conftest import FakeCompleter, post_json
+from conftest import FakeCompleter, httpx_lib, post_json
 
 from asset_workbench.services.llm_service import LlmService
 from asset_workbench.services.settings_service import SettingsService
 
 
-def _httpx():
-    """The HTTP library the installed OpenAI SDK builds its errors from."""
-    try:
-        import httpx2 as httpx
-    except ImportError:
-        import httpx
-    return httpx
-
-
 class _Unreachable(FakeCompleter):
     def complete(self, messages):
-        raise openai.APIConnectionError(request=_httpx().Request("POST", "http://127.0.0.1:11434/v1"))
+        raise openai.APIConnectionError(request=httpx_lib().Request("POST", "http://127.0.0.1:11434/v1"))
 
     def stream(self, messages):
-        raise openai.APIConnectionError(request=_httpx().Request("POST", "http://127.0.0.1:11434/v1"))
+        raise openai.APIConnectionError(request=httpx_lib().Request("POST", "http://127.0.0.1:11434/v1"))
 
 
 class _Rejected(FakeCompleter):
     def stream(self, messages):
-        httpx = _httpx()
+        httpx = httpx_lib()
         response = httpx.Response(401, request=httpx.Request("POST", "http://x"))
         raise openai.AuthenticationError("bad key", response=response, body=None)
 

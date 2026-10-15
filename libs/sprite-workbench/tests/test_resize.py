@@ -53,12 +53,9 @@ def test_the_knobs_are_checked_and_the_defaults_filled_in():
         ({"width": 64, "fit": "squash"}, "fit must be"),
         ({"width": 64, "anchor": "top"}, "anchor must be"),
         ({"width": 64, "resample": "cubic"}, "resample must be"),
-        ({}, None),
     ],
 )
 def test_a_bad_size_is_refused_by_name(knobs, complaint):
-    if complaint is None:
-        return
     with pytest.raises(ValueError, match=complaint):
         resize_settings(knobs)
 

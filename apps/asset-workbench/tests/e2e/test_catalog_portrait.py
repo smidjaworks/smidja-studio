@@ -11,6 +11,7 @@ from PIL import Image
 from playwright.sync_api import expect
 
 from conftest import FakeComfyClient, get_json, post_json
+from e2e.conftest import open_stage, seed_prompts
 
 
 def picture(colour):
@@ -29,8 +30,7 @@ class Colours(FakeComfyClient):
 
 def library_of_three(workbench, starred=(0,)):
     workbench.fakes.comfy = Colours
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a fox girl", "count": 3})
-    post_json(workbench.base, "/prompts/save", {})
+    seed_prompts(workbench, 3, "a fox girl")
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     post_json(workbench.base, "/gallery/keep-all", {"ids": [i["id"] for i in made["images"]]})
     post_json(workbench.base, "/gallery/save", {})
@@ -47,7 +47,7 @@ def fox_girl(workbench, entry=None):
 
 
 def open_characters(workbench, page):
-    page.goto(f"{workbench.base}/?stage=gallery")
+    open_stage(page, workbench, "gallery")
     page.locator(".place-catalog").click()
     page.get_by_role("tab", name=re.compile("^Characters")).click()
 
@@ -64,7 +64,6 @@ def test_a_linked_portrait_shows_as_a_picture_with_its_star_and_the_list_shows_t
     expect(page.locator(".cat-item .avw img")).to_have_count(1)
     expect(page.locator(".cat-item .avw .mini")).to_have_count(1)
     expect(page.get_by_text(re.compile(r"library · [0-9a-f]{8}$"))).to_have_count(0)
-    assert page.problems == []
 
 
 def test_an_unstarred_portrait_says_so(workbench, page):
@@ -91,7 +90,6 @@ def test_the_corner_button_opens_the_portrait_at_full_size_and_escape_comes_back
     page.keyboard.press("Escape")
     expect(viewer).to_have_count(0)
     expect(page.locator(".pt")).to_be_visible()
-    assert page.problems == []
 
 
 def test_the_picker_lists_the_starred_first_and_links_only_when_use_is_pressed(workbench, page):
@@ -119,7 +117,6 @@ def test_the_picker_lists_the_starred_first_and_links_only_when_use_is_pressed(w
     page.get_by_role("button", name="save").click()
     expect(page.get_by_text("saved Fox Girl")).to_be_visible()
     assert get_json(workbench.base, "/catalog.json")["characters"][0]["portrait"]["kind"] == "library"
-    assert page.problems == []
 
 
 def test_starred_only_narrows_the_picker_and_the_viewer_inside_it_can_use_a_picture(workbench, page):
@@ -140,7 +137,6 @@ def test_starred_only_narrows_the_picker_and_the_viewer_inside_it_can_use_a_pict
 
     expect(dialog).to_have_count(0)
     expect(page.locator(".pt img.pic")).to_have_count(1)
-    assert page.problems == []
 
 
 def test_escape_in_the_viewer_closes_only_the_viewer_not_the_picker(workbench, page):

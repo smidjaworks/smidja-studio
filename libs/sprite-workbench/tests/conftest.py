@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pytest
 from PIL import Image
 
 
@@ -27,3 +28,16 @@ def runs_of_frames(folder: Path, seeds: list[int], per_run: int = 3) -> list[Pat
             paths.append(path)
             index += 1
     return paths
+
+
+@pytest.fixture
+def make_frames(tmp_path):
+    """A factory for a folder of frames under tmp_path: ``make_frames([1, 2], per_run=3)``."""
+
+    def make(seeds: list[int], per_run: int = 3, name: str = "frames") -> Path:
+        folder = tmp_path / name
+        folder.mkdir()
+        runs_of_frames(folder, seeds, per_run)
+        return folder
+
+    return make

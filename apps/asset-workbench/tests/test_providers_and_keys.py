@@ -1,3 +1,5 @@
+from conftest import httpx_lib
+
 from asset_workbench import providers, settings
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.services.llm_service import LlmService
@@ -154,15 +156,6 @@ def test_a_missing_keyring_backend_makes_a_write_a_readable_error(monkeypatch):
         KeyringStore().set("openai", "sk-x")
 
 
-def _httpx():
-    """The HTTP library the installed OpenAI SDK builds its errors from."""
-    try:
-        import httpx2 as httpx
-    except ImportError:
-        import httpx
-    return httpx
-
-
 def _failing_service(tmp_path, exc, *, provider="local", key=None, base_url=None):
     """A service whose completer raises ``exc``, to see how the test words it."""
     path = tmp_path / "settings.json"
@@ -185,7 +178,7 @@ def _failing_service(tmp_path, exc, *, provider="local", key=None, base_url=None
 
 
 def _status_error(cls, status, message="boom"):
-    httpx = _httpx()
+    httpx = httpx_lib()
     request = httpx.Request("POST", "http://host/v1/chat/completions")
     response = httpx.Response(status, request=request, json={"error": {"message": message}})
     return cls(message, response=response, body={"error": {"message": message}})
@@ -194,7 +187,7 @@ def _status_error(cls, status, message="boom"):
 def test_an_unreachable_host_names_the_url_and_the_underlying_cause(tmp_path):
     import openai
 
-    httpx = _httpx()
+    httpx = httpx_lib()
 
     request = httpx.Request("POST", "http://nowhere:1/v1/chat/completions")
     exc = openai.APIConnectionError(request=request)
@@ -212,7 +205,7 @@ def test_an_unreachable_host_names_the_url_and_the_underlying_cause(tmp_path):
 def test_a_timeout_says_how_long_it_waited(tmp_path):
     import openai
 
-    httpx = _httpx()
+    httpx = httpx_lib()
 
     exc = openai.APITimeoutError(request=httpx.Request("POST", "http://host/v1"))
     result = _failing_service(tmp_path, exc).test()

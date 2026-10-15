@@ -72,15 +72,28 @@ def test_the_preview_is_a_png_no_wider_than_the_page_needs(tmp_path):
         assert preview.width == 1280
 
 
-def test_a_bad_knob_is_refused_rather_than_guessed_at(sprites):
+def test_a_cell_or_colour_that_cannot_be_read_is_refused():
     with pytest.raises(ValueError, match="cell must look like"):
         parse_cell("12")
     with pytest.raises(ValueError, match="not a colour"):
         parse_color("sparkly")
-    with pytest.raises(ValueError, match="padding must be >= 0"):
-        pack_settings({"padding": -1})
-    with pytest.raises(ValueError, match="mode must be one of"):
-        pack_settings({"mode": "spiral"})
+
+
+@pytest.mark.parametrize(
+    "knobs, error, complaint",
+    [
+        ({"padding": -1}, ValueError, "padding must be >= 0"),
+        ({"mode": "spiral"}, ValueError, "mode must be one of"),
+        ({"exports": ["flash"]}, ValueError, "exports must be among"),
+        ({"exports": "godot"}, TypeError, "exports must be a list"),
+        ({"exports": ["godot"], "fps": 0}, ValueError, "fps must be above 0"),
+        ({"pixel_snap": True, "pixel_size": 0}, ValueError, "pixel size must be >= 1"),
+        ({"pixel_snap": True, "colors": 999}, ValueError, "colors must be 256 or fewer"),
+    ],
+)
+def test_a_bad_knob_is_refused_rather_than_guessed_at(knobs, error, complaint):
+    with pytest.raises(error, match=complaint):
+        pack_settings(knobs)
 
 
 def test_save_writes_the_sheet_and_atlas_pack_sprites_would(sprites, tmp_path):
@@ -133,13 +146,7 @@ def test_an_export_already_on_disk_refuses_the_save_before_anything_is_written(s
     assert (tmp_path / "sheet.tres").read_text(encoding="utf-8") != "mine"
 
 
-def test_bad_export_knobs_are_refused(sprites):
-    with pytest.raises(ValueError, match="exports must be among"):
-        pack_settings({"exports": ["flash"]})
-    with pytest.raises(TypeError, match="exports must be a list"):
-        pack_settings({"exports": "godot"})
-    with pytest.raises(ValueError, match="fps must be above 0"):
-        pack_settings({"exports": ["godot"], "fps": 0})
+def test_a_blank_fps_means_the_default():
     assert pack_settings({"fps": ""}).fps == 12.0
 
 
@@ -188,11 +195,7 @@ def test_a_snapped_save_writes_the_small_sheet(tmp_path):
         assert sheet.width < 2 * 192  # trimmed on the clean pixels
 
 
-def test_bad_pixel_snap_knobs_are_refused():
-    with pytest.raises(ValueError, match="pixel size must be >= 1"):
-        pack_settings({"pixel_snap": True, "pixel_size": 0})
-    with pytest.raises(ValueError, match="colors must be 256 or fewer"):
-        pack_settings({"pixel_snap": True, "colors": 999})
+def test_a_blank_pixel_size_means_auto_and_is_off_unless_switched_on():
     assert pack_settings({"pixel_snap": True, "pixel_size": ""}).pixel_size == "auto"
     assert pack_settings({"pixel_size": 8}).pixel_size is None  # off unless switched on
 
