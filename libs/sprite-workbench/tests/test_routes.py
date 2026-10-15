@@ -373,3 +373,29 @@ def test_an_unknown_route_is_a_404_in_the_same_shape(site):
         get(base, "/no-such-route")
     assert exc.value.code == 404
     assert exc.value.error == "no /no-such-route"
+
+
+def test_the_resize_preview_answers_the_frame_and_the_save_writes_it(site):
+    base, workbench, root = site
+    size = {"width": 16, "height": 16, "resample": "nearest"}
+
+    status, payload = post(base, "/edit/resize", {"index": 1, "size": size})
+    assert status == 200
+    assert payload["to"] == [16, 16] and payload["size"] == "16x16"
+    assert payload["image"].startswith("data:image/png;base64,")
+    with Image.open(BytesIO(base64.b64decode(payload["image"].split(",", 1)[1]))) as preview:
+        assert preview.size == (16, 16)
+
+    status, payload = post(base, "/edit/resize", {"index": 0, "size": {"width": 16, "fit": "squash"}})
+    assert status == 400 and "fit must be one of" in payload["error"]
+    status, payload = post(base, "/edit/resize", {"index": 0})
+    assert status == 400 and "needs a size" in payload["error"]
+    status, payload = post(base, "/edit/resize", {"index": RUNS * PER_RUN, "size": size})
+    assert status == 404
+
+    status, payload = post(base, "/edit/save", {"size": size})
+    assert status == 200
+    assert payload["resize"]["to"] == [16, 16]
+    cutouts = root / "cutouts" / workbench.folder.name
+    with Image.open(cutouts / "frame_000001.png") as saved:
+        assert saved.size == (16, 16)

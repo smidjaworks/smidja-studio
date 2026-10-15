@@ -90,7 +90,8 @@ export const edit = {
   frames: () => getJson(BUILD + "/edit/frames.json"),
   source: (index) => getBlob(`${BUILD}/edit/source/${index}`),
   keyed: (index, knobs) => getBlob(`${BUILD}/edit/frame/${index}${query(knobs)}`),
-  save: (frames) => postJson(BUILD + "/edit/save", { frames }),
+  save: (frames, size = null) => postJson(BUILD + "/edit/save", { frames, size }),
+  resized: (index, frames, size) => postJson(BUILD + "/edit/resize", { index, frames, size }),
   sourceUrl: (index, w) => `${BUILD}/edit/source/${index}${query({ w })}`,
 };
 

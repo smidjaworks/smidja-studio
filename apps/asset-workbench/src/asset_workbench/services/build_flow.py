@@ -40,8 +40,8 @@ class _Overwriting:
     def pick(self, workbench: Workbench, indices: list[int]) -> dict:
         return self._flow.pick(workbench, indices, overwrite=True)
 
-    def edit(self, workbench: Workbench, frames: dict | None) -> dict:
-        return self._flow.edit(workbench, frames, overwrite=True)
+    def edit(self, workbench: Workbench, frames: dict | None, size: dict | None = None) -> dict:
+        return self._flow.edit(workbench, frames, size, overwrite=True)
 
     def pack(self, workbench: Workbench, knobs: dict) -> dict:
         return self._flow.pack(workbench, knobs, overwrite=True)
@@ -62,9 +62,16 @@ class BuildFlow(SaveFlow):
         except FileExistsError as exc:
             raise _reworded(exc) from None
 
-    def edit(self, workbench: Workbench, frames: dict | None, *, overwrite: bool = False) -> dict:
+    def edit(
+        self,
+        workbench: Workbench,
+        frames: dict | None,
+        size: dict | None = None,
+        *,
+        overwrite: bool = False,
+    ) -> dict:
         try:
-            return super().edit(workbench, frames, overwrite=overwrite)
+            return super().edit(workbench, frames, size, overwrite=overwrite)
         except FileExistsError as exc:
             raise _reworded(exc) from None
 

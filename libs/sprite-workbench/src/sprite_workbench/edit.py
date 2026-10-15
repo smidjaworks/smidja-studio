@@ -12,6 +12,10 @@ names them. A frame with a key and no hand work is exactly what the command
 writes; a frame never touched is an RGBA copy of the original, so the folder
 is complete for pack and animate. The command keeps no manifest, so neither
 does this stage: the save answers with a summary, not a file.
+
+A save may also carry a size: the finished set is then brought to one
+pixel-art size (``resize``), and a preview shows one frame as that save
+would write it.
 """
 
 from __future__ import annotations
@@ -43,8 +47,12 @@ from frame_picker.images import find_images
 from PIL import Image
 
 from .pack import _whole
+from .resize import resize_set, resize_settings
 
 SOURCE_CACHE = 512  # entries; a shrunk RGBA PNG is tens of KB, so tens of MB
+# Keyed frames kept for the resize preview, which composes the whole set on every
+# change of size; a 640x640 RGBA frame is 1.6 MB, so this is tens of MB.
+KEYED_CACHE = 32
 LAYER_PREFIX = "data:image/png;base64,"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 MAX_LAYER = 16 << 20  # characters of data URL; a full-HD RGBA layer is a few MB
@@ -246,6 +254,7 @@ class EditStage:
         self.paths = find_images(folder, recursive=recursive, sort=sort)
         self._lock = threading.RLock()
         self._sources: OrderedDict[tuple, bytes] = OrderedDict()
+        self._keyed_images: OrderedDict[tuple, Image.Image] = OrderedDict()
 
     @property
     def count(self) -> int:
@@ -287,6 +296,51 @@ class EditStage:
         )
         cutout.path = self.paths[index]
         return cutout
+
+    def _keyed_image(self, index: int, settings: EditSettings) -> Image.Image:
+        """The keyed frame's pixels, a copy the caller may change, cached by key."""
+        cache_key = (index, settings.key)
+        with self._lock:
+            cached = self._keyed_images.get(cache_key)
+            if cached is not None:
+                self._keyed_images.move_to_end(cache_key)
+                return cached.copy()
+        image = self._keyed(index, settings).image
+        with self._lock:
+            self._keyed_images[cache_key] = image.copy()
+            while len(self._keyed_images) > KEYED_CACHE:
+                self._keyed_images.popitem(last=False)
+        return image
+
+    def _composed(self, index: int, edit: FrameEdits | None) -> Image.Image:
+        """One frame as a save writes it before any resize: keyed, masked, painted."""
+        if edit is not None and edit.key is not None:
+            image = self._keyed_image(index, edit.key)
+        else:
+            image = self._original(index)
+        if edit is not None and edit.mask is not None:
+            image.putalpha(edit.mask)
+        if edit is not None and edit.paint is not None:
+            image = Image.alpha_composite(image, edit.paint)
+        return image
+
+    def resized_preview(self, index: int, frames: dict | None, size: dict | None) -> tuple[bytes, dict]:
+        """Frame ``index`` as a save under ``size`` would write it, and the resize's info.
+
+        The whole set is composed, since the trim box and the pixel grid are
+        the set's; only the one frame is encoded. Never writes.
+        """
+        settings = resize_settings(size)
+        if settings is None:
+            raise ValueError("a preview needs a size")
+        if not 0 <= index < len(self.paths):
+            raise IndexError(index)
+        edits = self.decode_edits(frames)
+        images = [self._composed(i, edits.get(i)) for i in range(len(self.paths))]
+        resized, info = resize_set(images, settings)
+        buffer = BytesIO()
+        resized[index].save(buffer, "PNG")
+        return buffer.getvalue(), info
 
     def cutout(self, index: int, knobs: dict) -> Cutout:
         """One frame keyed at full size under the knobs. Never writes."""
@@ -354,35 +408,38 @@ class EditStage:
             decoded[index] = FrameEdits(key=key, mask=mask, paint=paint)
         return decoded
 
-    def save(self, frames: dict | None = None, *, force: bool | None = None) -> dict:
+    def save(
+        self, frames: dict | None = None, *, force: bool | None = None, size: dict | None = None
+    ) -> dict:
         """Write every frame into the output with the page's edits baked in.
 
         A keyed frame is what ``remove-background`` writes: the same library
         call, the same ``<stem>.png`` name, the same save. The mask then
         replaces its alpha and the paint goes over it. A frame the page never
-        touched is written as an RGBA copy, so the folder is whole. Every
-        refusal -- a non-empty output, a layer that is not a PNG data URL or
-        not the frame's size -- is raised before anything is written.
+        touched is written as an RGBA copy, so the folder is whole. With a
+        ``size``, the whole set is then resized as one (see ``resize``), and
+        the summary's ``resize`` says how. Every refusal -- a non-empty
+        output, a layer that is not a PNG data URL or not the frame's size, a
+        bad size -- is raised before anything is written.
         """
         output = self.output
         force = self.force if force is None else force
         if not force and output.is_dir() and any(output.iterdir()):
             raise FileExistsError(f"{output} is not empty; save with overwrite on to replace it")
         edits = self.decode_edits(frames)
+        resize = resize_settings(size)
+
+        images = [self._composed(index, edits.get(index)) for index in range(len(self.paths))]
+        info = None
+        if resize is not None:
+            images, info = resize_set(images, resize)
 
         output.mkdir(parents=True, exist_ok=True)
         cutouts = []
         cleared = 0.0
         for index, path in enumerate(self.paths):
             edit = edits.get(index)
-            if edit is not None and edit.key is not None:
-                image = self._keyed(index, edit.key).image
-            else:
-                image = self._original(index)
-            if edit is not None and edit.mask is not None:
-                image.putalpha(edit.mask)
-            if edit is not None and edit.paint is not None:
-                image = Image.alpha_composite(image, edit.paint)
+            image = images[index]
             target = output / f"{path.stem}.png"
             image.save(target)
             share = _cleared_share(image)
@@ -401,5 +458,6 @@ class EditStage:
             "keyed": sum(1 for c in cutouts if c["keyed"]),
             "edited": sum(1 for c in cutouts if c["edited"]),
             "cleared": cleared / len(cutouts) if cutouts else 0.0,
+            "resize": info,
             "cutouts": cutouts,
         }

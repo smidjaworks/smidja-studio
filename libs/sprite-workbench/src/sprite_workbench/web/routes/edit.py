@@ -9,6 +9,8 @@ than passed through as knobs; the stage still checks every value.
 
 from __future__ import annotations
 
+import base64
+
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel
 
@@ -62,12 +64,19 @@ class FrameEditsBody(BaseModel):
 
 class EditSaveBody(BaseModel):
     frames: dict[int, FrameEditsBody] | None = None
+    # The set's resize (`art` or `width`/`height`, `fit`, `anchor`, `resample`,
+    # `trim`); none keeps every frame at its own size. The stage checks it.
+    size: dict | None = None
 
     def edits(self) -> dict[int, dict]:
         return {
             index: {"key": body.key, "mask": body.mask, "paint": body.paint}
             for index, body in (self.frames or {}).items()
         }
+
+
+class ResizePreviewBody(EditSaveBody):
+    index: int = 0
 
 
 @router.get("/edit/frames.json")
@@ -99,10 +108,17 @@ def frame(
     return Response(workbench.edit.frame_png(index, knobs), media_type="image/png")
 
 
+@router.post("/edit/resize")
+def resize_preview(body: ResizePreviewBody, workbench: Workbench = Depends(get_workbench)) -> dict:
+    # A POST, since the set's hand work rides along: the trim box is the set's.
+    png, info = workbench.edit.resized_preview(body.index, body.edits(), body.size)
+    return {**info, "image": "data:image/png;base64," + base64.b64encode(png).decode("ascii")}
+
+
 @router.post("/edit/save")
 def save(
     body: EditSaveBody,
     workbench: Workbench = Depends(get_workbench),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
-    return flow.edit(workbench, body.edits())
+    return flow.edit(workbench, body.edits(), body.size)

@@ -52,6 +52,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   place and the catalog tab moved there from browser storage.
   `GET /preferences.json`, `POST /preferences` (schema 5.2.0); sprite-workbench's stages
   take a host's store as `window.SPRITE_PREF_STORE`.
+- sprite-workbench's edit saves the set at a pixel-art size. A **size** section in the
+  panel offers the source size, **art** (the art's own size), 256, 128, 64, 48, 32, 24, 16
+  or a custom width and height. It also has fit (pad, crop or stretch), an anchor (centre,
+  or feet to keep the ground line), **trim to the sprite first**, and resample. **snap**
+  takes one colour per painted block on the set's detected grid before scaling with hard
+  pixels, **nearest** scales the frame as it is, and **smooth** blends. The whole set shares
+  one grid, one trim box and one scale, so a walk cycle stays registered. A readout says what
+  happens (`640×640 · 4 px grid → 134×150 → 128×128`), and a note names an even size when the
+  step is not whole. **saved size** on the canvas shows the frame as it will be written, and
+  the save banner reports the size. The choice is remembered with the other edit settings.
+  `size` on `POST /build/edit/save` and in its answer, `POST /build/edit/resize`
+  (schema 5.3.0); `resize_set` and `resize_settings` in the library.
 
 ### Fixed
 

@@ -491,6 +491,33 @@ canvas.pixels {
   height: 100%;
   image-rendering: pixelated;
 }
+/* The frame at the size it is saved at: centred, whole zoom, nothing to draw on. */
+.edit-viewport.resized-view { display: flex; align-items: center; justify-content: center; cursor: default; }
+.resized-frame {
+  display: block;
+  image-rendering: pixelated;
+  box-shadow: 0 0 0 1px var(--accent-brand), 0 12px 40px rgba(0, 0, 0, .6);
+}
+.hud.bottom-centre { left: 50%; bottom: 10px; transform: translateX(-50%); pointer-events: auto; }
+.size-toggle {
+  gap: 2px;
+  background: rgba(24, 26, 31, .9);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 2px;
+}
+.size-toggle button {
+  background: none;
+  border: none;
+  border-radius: 3px;
+  color: #c7cad1;
+  font: inherit;
+  font-size: 10px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.size-toggle button.on { background: var(--rail-on-bg); color: var(--rail-on-fg); }
+.hud-chip.saved-size { border-color: var(--accent-brand); }
 .brush-cursor {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -674,6 +701,12 @@ canvas.pixels {
   cursor: pointer;
 }
 .pill.on { background: var(--rail-on-bg); color: var(--rail-on-fg); }
+/* Pills that wrap into rows of five: edit's size presets. */
+.pills.rows { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+.size-readout { font-family: var(--font-mono); color: var(--text-body); }
+.size-note { color: var(--text-body); }
+.panel-body .pair .knob { flex: 1; min-width: 0; gap: 6px; }
+.panel-body .pair .knob .select { width: 100%; }
 .btn.stacked { flex-direction: column; gap: 1px; line-height: 1.2; padding: 7px 8px; }
 .btn.stacked small { font-size: 10px; font-weight: 500; opacity: .8; }
 .btn.small { padding: 6px; font-size: 11px; justify-content: center; }
