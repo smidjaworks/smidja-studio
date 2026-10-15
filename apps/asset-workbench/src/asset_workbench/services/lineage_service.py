@@ -1,0 +1,140 @@
+"""An item's history as the page shows it: what it came from, what came of it.
+
+The links are in ``lineage.json`` (see ``asset_workbench.lineage``); this walks
+them from one item, both ways, and says of every item on the way whether it can
+still be opened. A render past its project's newest 500, or one whose project is
+not open, is "on disk" when its file is still there; anything else that went is
+"gone", and is shown from the snapshot taken when the link was made.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from workbench_core.jsonstore import read_list
+
+from .. import frameset, lineage
+from ..projectdir import state_file
+from .gallery_service import GalleryService
+from .registry import Registry
+
+# How far the history walks: back to the first thing made, forward only a little,
+# since a still can have a hundred clips made from it.
+ANCESTOR_DEPTH = 8
+DESCENDANT_DEPTH = 2
+
+_THUMB_NAME = re.compile(r"^[0-9a-f]{20}\.jpg$")
+
+
+class LineageService:
+    """Reads the history in the workbench home for the routes."""
+
+    def __init__(self, registry: Registry, gallery: GalleryService) -> None:
+        self._registry = registry
+        self._gallery = gallery
+
+    def store(self) -> lineage.Lineage:
+        return lineage.default()
+
+    def ref(self, kind: str, item_id: str, project: str | None) -> dict:
+        """The item a request names. A render or frame set with no project is the open project's."""
+        if kind != "library" and not project:
+            studio = self._registry.active()
+            if studio is None:
+                raise ValueError("open a project, or say which project the item is in")
+            project = str(studio.folder)
+        return lineage.ref(kind, project, item_id)
+
+    def history(self, kind: str, item_id: str, project: str | None = None) -> dict:
+        """``{"recorded", "item"}``: the item with ``parents`` back to the first thing it
+        came from and ``children`` a little way forward, each link saying how it was used."""
+        item_ref = self.ref(kind, item_id, project)
+        key = lineage.key_of(item_ref)
+        data = self.store().graph()
+        if key not in data["nodes"]:
+            return {"recorded": False, "item": None}
+        states: dict[str, str] = {}
+        item = self._shown(data, key, states)
+        item["parents"] = self._walk(data, key, "up", ANCESTOR_DEPTH, {key}, states)
+        item["children"] = self._walk(data, key, "down", DESCENDANT_DEPTH, {key}, states)
+        return {"recorded": True, "item": item}
+
+    def thumb(self, name: str) -> Path:
+        """A snapshot thumbnail's file. KeyError for a name that is not one."""
+        if not _THUMB_NAME.match(name):
+            raise KeyError(name)
+        path = self.store().thumbs / name
+        if not path.is_file():
+            raise KeyError(name)
+        return path
+
+    def file(self, kind: str, item_id: str, project: str | None = None) -> Path:
+        """The file an item of the history was made of, when it is still on disk."""
+        node = self.store().graph()["nodes"].get(lineage.key_of(self.ref(kind, item_id, project)))
+        if not node or not node.get("file") or not Path(node["file"]).is_file():
+            raise KeyError(item_id)
+        return Path(node["file"])
+
+    # ---- the walk ----------------------------------------------------------
+
+    def _walk(self, data: dict, key: str, way: str, depth: int, seen: set[str], states: dict) -> list[dict]:
+        if depth <= 0:
+            return []
+        edges = lineage.Lineage.parents(data, key) if way == "up" else lineage.Lineage.children(data, key)
+        links = []
+        for edge in sorted(edges, key=lambda e: e.get("at", "")):
+            other = edge["parent"] if way == "up" else edge["child"]
+            if other in seen or other not in data["nodes"]:
+                continue  # a loop, or a link to a node the file lost: show what is sound
+            shown = self._shown(data, other, states)
+            branch = "parents" if way == "up" else "children"
+            shown[branch] = self._walk(data, other, way, depth - 1, seen | {other}, states)
+            links.append({
+                "role": edge.get("role", ""),
+                "op": edge.get("op", ""),
+                "at": edge.get("at"),
+                **{k: edge[k] for k in ("count", "detail") if edge.get(k)},
+                "node": shown,
+            })
+        return links
+
+    def _shown(self, data: dict, key: str, states: dict) -> dict:
+        node = data["nodes"][key]
+        if key not in states:
+            states[key] = self._state(node)
+        project = node.get("project")
+        active = self._registry.active()
+        return {
+            "key": key,
+            "kind": node["kind"],
+            "id": node["id"],
+            "project": project,
+            "project_name": Path(project).name if project else None,
+            # Whether the item is in the project open now, so the page can go to it in place.
+            "here": bool(project and active is not None and Path(project) == Path(active.folder).resolve()),
+            **{k: node[k] for k in ("label", "prompt", "seed", "workflow", "media", "at") if node.get(k) is not None},
+            "thumb": f"/lineage/thumb/{node['thumb']}" if node.get("thumb") else None,
+            "state": states[key],
+        }
+
+    def _state(self, node: dict) -> str:
+        """``held`` (the app can open it), ``on disk`` (only its file is left) or ``gone``."""
+        file = Path(node["file"]) if node.get("file") else None
+        on_disk = bool(file and file.is_file())
+        if node["kind"] == "library":
+            entry = self._gallery.entry(node["id"])
+            if entry is not None and Path(entry["file"]).is_file():
+                return "held"
+        elif node["kind"] == "render" and node.get("project"):
+            held = {e.get("id") for e in read_list(state_file(Path(node["project"]), "images.json"))
+                    if isinstance(e, dict)}
+            if node["id"] in held and on_disk:
+                return "held"
+        elif node["kind"] == "frameset" and node.get("project"):
+            try:
+                if (frameset.set_path(Path(node["project"]), node["id"]) / frameset.MANIFEST).is_file():
+                    return "held"
+            except ValueError:
+                pass  # a name no set could have: not held
+        return "on disk" if on_disk else "gone"

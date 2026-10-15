@@ -195,6 +195,13 @@ export const library = {
   imageUrl: (id) => `/library/image/${id}`,
 };
 
+// What an item was made from and what was made from it. A render or frame set with no
+// project is the open project's; a library entry has none.
+export const lineage = {
+  history: (kind, id, project) => getJson(`/lineage.json${query({ kind, id, project })}`),
+  fileUrl: (kind, id, project) => `/lineage/file${query({ kind, id, project })}`,
+};
+
 // Prompts saved across projects (not the images in `library`).
 export const promptLibrary = {
   list: () => getJson("/prompt-library.json"),

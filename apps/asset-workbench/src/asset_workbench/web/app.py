@@ -17,6 +17,7 @@ from ..services.build_flow import BuildFlow
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
 from ..services.gallery_service import GalleryService
+from ..services.lineage_service import LineageService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
 from ..services.catalog_service import CatalogService
@@ -37,6 +38,7 @@ from .routes import (
     events,
     gallery,
     generate,
+    lineage,
     looks,
     progress,
     projects,
@@ -64,6 +66,7 @@ ROUTERS = (
     describe.router,
     generate.router,
     gallery.router,
+    lineage.router,
     looks.router,
     catalog.router,
     events.router,
@@ -99,6 +102,7 @@ def create_app(
     install_middleware(app)
     app.state.registry = registry
     app.state.gallery = gallery_service
+    app.state.lineage = LineageService(registry, gallery_service)
     app.state.save_flow = save_flow
     app.state.settings = settings_service
     app.state.thumb_cache = thumb_cache

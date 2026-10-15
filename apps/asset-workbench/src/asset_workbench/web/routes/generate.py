@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from ...generate_stage import Busy
+from ...generate_stage import Busy, source_ids
 from ...services.media_knobs import media_knobs
 from ...services.backgrounds import BackgroundCheck
 from ...services.comfy_service import ComfyService
@@ -370,6 +370,7 @@ def queue(
             recipe={"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
                     "overrides": body.overrides, "sources": body.sources,
                     "images_per_prompt": body.images_per_prompt},
+            source_renders=source_ids(body.sources, len(prompts)),
             on_progress=lambda done, total: job.counts(done, total),
             on_event=on_event,
             should_stop=job.should_stop,
@@ -428,6 +429,7 @@ def _render_items(
             prompt_overrides=prompt_overrides,
             recipe={"workflow": workflow, "size": size, "node_map": node_map,
                     "overrides": overrides, "sources": sources},
+            source_renders=source_ids(sources, max(i["prompt_index"] for i in items) + 1),
             on_progress=lambda done, total: job.counts(done, total),
             on_event=_track(job),
             should_stop=job.should_stop,
@@ -550,7 +552,7 @@ def more_like_this(
     base = secrets.randbelow(2**31 - body.count)
     items = [
         {"prompt_index": source["prompt_index"], "image_index": _MORE_IMAGE_INDEX + k,
-         "seed": base + k, "prompt": source["prompt"]}
+         "seed": base + k, "prompt": source["prompt"], "from_id": source["id"]}
         for k in range(body.count)
     ]
     return _render_items(

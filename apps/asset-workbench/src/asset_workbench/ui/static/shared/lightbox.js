@@ -10,6 +10,7 @@ import { html } from "../lib/html.js";
 import { IconCheck, IconCopy, IconStar, IconX } from "../ui/icons.js";
 import { TagEditor, tagsOf } from "./marks.js";
 import { PipelineIcon, mediaOf, unitOf } from "./pipeline_kind.js";
+import { History } from "./history.js";
 import * as api from "../lib/api.js";
 
 // [key in params, label shown]; a value the render did not record reads "not recorded".
@@ -57,7 +58,8 @@ function TextBlock({ label, text, onCopy }) {
 // the tags used elsewhere, offered when adding one.
 // onUse(item) adds a button (labelled useLabel) and Enter, for a picker that opens the viewer to choose;
 // heading replaces the "image" in the title ("portrait for Fox Girl · 1 of 8").
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, knownTags = [], useLabel = "use this one", heading = "" }) {
+// historyOf(item) names the item for its history ({kind, id, project?}); without it the panel has none.
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, historyOf, knownTags = [], useLabel = "use this one", heading = "" }) {
   const item = items[index];
   const last = items.length - 1;
   const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));
@@ -117,6 +119,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
           onRemove=${(tag) => onMark(item, { remove_tags: [tag] })} />`}
         <${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
         <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />
+        ${historyOf && html`<${History} key=${item.id} ...${historyOf(item)} />`}
         <section class="lbx-block">
           <div class="lbx-label">parameters</div>
           <dl class="lbx-params">

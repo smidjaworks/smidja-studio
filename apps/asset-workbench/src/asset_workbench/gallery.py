@@ -27,8 +27,12 @@ def default_path() -> Path:
 KIND_OF_MEDIA = {"image": "still", "video": "clip", "audio": "track"}
 
 
-def make_entry(image: dict, file: Path, *, project_label: str) -> dict:
-    """A library entry for one kept render: a still, a clip or a track."""
+def make_entry(image: dict, file: Path, *, project_label: str, project_path: Path | None = None) -> dict:
+    """A library entry for one kept render: a still, a clip or a track.
+
+    It keeps the render's settings and says which render it was (``render_id`` in
+    ``project_path``), so the viewer shows how it was made and the history leads back.
+    """
     media = image.get("media") or media_of(str(file))
     return {
         "id": uuid.uuid4().hex[:8],
@@ -39,6 +43,9 @@ def make_entry(image: dict, file: Path, *, project_label: str) -> dict:
         "seed": image.get("seed"),
         "project": project_label,
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        **({"params": image["params"]} if image.get("params") else {}),
+        **({"render_id": image["id"]} if image.get("id") else {}),
+        **({"project_path": str(Path(project_path).resolve())} if project_path else {}),
         **marks_of(image),
     }
 

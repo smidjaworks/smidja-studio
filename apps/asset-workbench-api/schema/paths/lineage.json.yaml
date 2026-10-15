@@ -1,0 +1,35 @@
+get:
+  tags:
+  - History
+  summary: An item's history
+  description: >-
+    What a render, library entry or frame set was made from, back to the first thing, and what
+    was made from it. Each step says how it was used and whether it can still be opened.
+  operationId: getHistory
+  parameters:
+  - name: kind
+    in: query
+    required: true
+    schema:
+      $ref: ../components/schemas/lineage.yaml#/ItemKind
+  - name: id
+    in: query
+    required: true
+    description: A render's or library entry's id, or a frame set's name.
+    schema:
+      type: string
+  - name: project
+    in: query
+    required: false
+    description: The project folder holding a render or frame set; left out, the open project.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/lineage.yaml#/ItemHistory
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

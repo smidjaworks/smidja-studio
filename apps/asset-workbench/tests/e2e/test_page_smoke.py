@@ -263,7 +263,7 @@ def test_the_library_filters_by_kind_and_a_sheet_leads_back_to_its_frame_set(wor
 
     page.locator(".gallery-grid .gallery-tile .thumb").click()
     drawer = page.locator(".lib-drawer")
-    for step in ("Rendered", "Frame set", "Packed", "deer-walk"):
+    for step in ("packed from", "frame set", "deer-walk", "1 frame of", "from the prompt"):
         expect(drawer).to_contain_text(step)
 
     page.locator(".lib-drawer-actions .btn.filled").click()

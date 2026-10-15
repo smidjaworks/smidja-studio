@@ -186,7 +186,17 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/build/frames/mirror", body={"name": "walk-left"})
     s.call("POST", "/build/frames/open", body={"name": "walk"})
     s.call("POST", "/build/frames/open", body={"name": "nope"})  # 404
-    s.call("GET", "/library.json")
+    library = s.call("GET", "/library.json")
+    sheet = next(e for e in library["entries"] if e["kind"] == "sheet")
+    history = s.call("GET", "/lineage.json", f"/lineage.json?kind=library&id={sheet['id']}")
+    s.call("GET", "/lineage.json", "/lineage.json?kind=frameset&id=walk-left")
+    s.call("GET", "/lineage.json", "/lineage.json?kind=render&id=nope")  # nothing recorded
+    s.call("GET", "/lineage.json", "/lineage.json?kind=prompt&id=x")  # 400
+    thumb = history["item"]["parents"][0]["node"]["thumb"]
+    s.call("GET", "/lineage/thumb/{name}", thumb)
+    s.call("GET", "/lineage/thumb/{name}", "/lineage/thumb/nope.jpg")  # 404
+    s.call("GET", "/lineage/file", "/lineage/file?kind=frameset&id=walk")
+    s.call("GET", "/lineage/file", "/lineage/file?kind=render&id=nope")  # 404
     s.call("GET", "/events.json")
 
     # The catalog: what the game needs and which of it exists.

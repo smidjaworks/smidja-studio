@@ -494,6 +494,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         onIndex=${setOpen} onClose=${() => setOpen(null)}
         onKeep=${(img) => toggle(img.id)} kept=${kept.has(lightboxItems[at].id)}
         onMore=${moreLike}
+        historyOf=${(img) => ({ kind: "render", id: img.id })}
         onMark=${(item, change) => renders.apply([item.id], change)}
         knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
     </div>

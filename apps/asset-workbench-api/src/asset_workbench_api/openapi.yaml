@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 5.3.0
+  version: 5.4.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -87,6 +87,8 @@ tags:
     description: Choosing which renders to keep, and checking whether they show the same character.
   - name: Library
     description: Everything kept or built, across every project.
+  - name: History
+    description: What each render, library entry and frame set was made from, and what was made from it, across every project.
   - name: Catalog
     description: What the game needs (characters and their animations, backgrounds by area, assets) and which of it exists, with the hand-off for an artist. One catalog for the whole workbench, shared by every project; it needs none open.
   - name: Frame sets
@@ -2029,6 +2031,106 @@ paths:
               schema:
                 type: string
                 format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /lineage.json:
+    get:
+      tags:
+        - History
+      summary: An item's history
+      description: What a render, library entry or frame set was made from, back to the first thing, and what was made from it. Each step says how it was used and whether it can still be opened.
+      operationId: getHistory
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ItemKind'
+        - name: id
+          in: query
+          required: true
+          description: A render's or library entry's id, or a frame set's name.
+          schema:
+            type: string
+        - name: project
+          in: query
+          required: false
+          description: The project folder holding a render or frame set; left out, the open project.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ItemHistory'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /lineage/thumb/{name}:
+    get:
+      tags:
+        - History
+      summary: A history snapshot's thumbnail
+      description: Taken when a link was made; it outlives the item it shows.
+      operationId: getHistoryThumb
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A JPEG thumbnail.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /lineage/file:
+    get:
+      tags:
+        - History
+      summary: The file of an item in a history
+      description: 'For an item the app no longer holds whose file is still on disk: a render past its project''s newest 500, or an entry removed from the library.'
+      operationId: getHistoryFile
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ItemKind'
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: project
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The file.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+            video/*:
+              schema:
+                type: string
+                format: binary
+            audio/*:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
   /events.json:
@@ -4348,6 +4450,16 @@ components:
           type: integer
         provenance:
           $ref: '#/components/schemas/Provenance'
+        render_id:
+          type: string
+          description: A kept render's id in its project, from when it was kept.
+        project_path:
+          type: string
+          description: A kept render's project folder.
+        params:
+          $ref: '#/components/schemas/RenderParams'
+        origin:
+          $ref: '#/components/schemas/Origin'
       required:
         - id
         - kind
@@ -5665,6 +5777,8 @@ components:
           type: array
           items:
             type: string
+        origin:
+          $ref: '#/components/schemas/Origin'
       required:
         - id
         - prompt_index
@@ -7981,6 +8095,202 @@ components:
         - fps
         - steps
         - live
+    ItemKind:
+      type: string
+      enum:
+        - render
+        - library
+        - frameset
+      description: |
+        Where an item of a history lives: a render is held by a project, a library entry by the workbench, a frame set by a project's frames/ folder.
+    ItemRef:
+      type: object
+      description: How a link names an item.
+      properties:
+        kind:
+          $ref: '#/components/schemas/ItemKind'
+        project:
+          type:
+            - string
+            - 'null'
+          description: The project folder holding a render or frame set; null for a library entry.
+        id:
+          type: string
+          description: A render's or library entry's id, or a frame set's name.
+      required:
+        - kind
+        - project
+        - id
+    Snapshot:
+      type: object
+      description: What the parent looked like when it was used, kept so it still shows once it is gone.
+      properties:
+        label:
+          type: string
+        prompt:
+          type: string
+        seed:
+          type:
+            - integer
+            - 'null'
+        workflow:
+          type: string
+        media:
+          type: string
+        file:
+          type: string
+        thumb:
+          type: string
+          description: The snapshot thumbnail's name, served at /lineage/thumb/{name}.
+        at:
+          type: string
+          format: date-time
+    Origin:
+      type: object
+      description: |
+        What an item was made from, carried by the item itself: a render made with a start frame or an init image, or "more like" another; a library entry kept from a render; a sheet or animation packed from a frame set.
+      properties:
+        op:
+          type: string
+          enum:
+            - render
+            - more
+            - keep
+            - build
+            - extract
+            - mirror
+            - pack
+            - animate
+        at:
+          type: string
+          format: date-time
+        detail:
+          type: string
+          description: 'What else is worth saying: the build steps between a set and a sheet, a part of a clip.'
+        inputs:
+          type: array
+          items:
+            type: object
+            properties:
+              ref:
+                $ref: '#/components/schemas/ItemRef'
+              role:
+                type: string
+                description: How it was used, e.g. "start frame" (a LoadImage node's title), "kept from", "frames of".
+              count:
+                type: integer
+                description: How many of the item's frames came from it.
+              snapshot:
+                $ref: '#/components/schemas/Snapshot'
+            required:
+              - ref
+              - role
+      required:
+        - op
+        - at
+        - inputs
+    ItemHistoryNode:
+      type: object
+      description: One item of a history, and whether the app can still open it.
+      properties:
+        key:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ItemKind'
+        id:
+          type: string
+        project:
+          type:
+            - string
+            - 'null'
+        project_name:
+          type:
+            - string
+            - 'null'
+        here:
+          type: boolean
+          description: Whether it is in the project open now.
+        label:
+          type: string
+        prompt:
+          type: string
+        seed:
+          type:
+            - integer
+            - 'null'
+        workflow:
+          type: string
+        media:
+          type: string
+          description: A render's media (image, video, audio), or a library entry's kind.
+        at:
+          type: string
+          format: date-time
+        thumb:
+          type:
+            - string
+            - 'null'
+          description: The snapshot's URL.
+        state:
+          type: string
+          enum:
+            - held
+            - on disk
+            - gone
+          description: |
+            held: the app can open it. on disk: only its file is left (a render past its project's newest 500, an entry removed from the library). gone: neither.
+        parents:
+          type: array
+          description: What it was made from, each with its own parents (on the walk back).
+          items:
+            $ref: '#/components/schemas/ItemHistoryLink'
+        children:
+          type: array
+          description: What was made from it, each with its own children (on the walk forward).
+          items:
+            $ref: '#/components/schemas/ItemHistoryLink'
+      required:
+        - key
+        - kind
+        - id
+        - project
+        - here
+        - thumb
+        - state
+    ItemHistoryLink:
+      type: object
+      properties:
+        role:
+          type: string
+        op:
+          type: string
+        at:
+          type: string
+          format: date-time
+        count:
+          type: integer
+        detail:
+          type: string
+        node:
+          $ref: '#/components/schemas/ItemHistoryNode'
+      required:
+        - role
+        - op
+        - node
+    ItemHistory:
+      type: object
+      description: |
+        An item's history: back to the first thing it was made from, and two steps forward. `recorded` is false for an item no link names (made before history was kept, or from nothing but its prompt with nothing made from it).
+      properties:
+        recorded:
+          type: boolean
+        item:
+          oneOf:
+            - $ref: '#/components/schemas/ItemHistoryNode'
+            - type: 'null'
+      required:
+        - recorded
+        - item
     frames:
       description: |
         Each edited frame's hand work, by its index; frames left out are keyed with the base key. Every value is checked before anything is written.
