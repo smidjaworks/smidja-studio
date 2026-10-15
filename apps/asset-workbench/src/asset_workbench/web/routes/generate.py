@@ -284,6 +284,17 @@ def mark(body: MarkBody, studio: Studio = Depends(get_studio)) -> dict:
     return {"items": studio.generate.mark(body.ids, **body.change())}
 
 
+@router.post("/generate/delete")
+def delete(body: IdsBody, studio: Studio = Depends(get_studio)) -> dict:
+    """Renders gone for good: out of the gallery, the kept set and off the disk.
+    Copies already saved to the library are files of their own and stay."""
+    left = studio.generate.delete(body.ids)
+    studio.review.keep_all(body.ids, False)
+    deleted = len(set(body.ids))
+    studio.events.record("deleted", count=deleted)
+    return {"deleted": deleted, "kept": studio.review.count, "left": left}
+
+
 @router.post("/generate/export")
 def export(body: IdsBody, studio: Studio = Depends(get_studio)) -> Response:
     chosen = [studio.generate.image(image_id) for image_id in body.ids]

@@ -31,3 +31,6 @@ out/
 # Scratch
 tools/frame-extractor/test/
 docs/demos/
+
+# Agents' git worktrees, each a checkout of its own branch
+.claude/worktrees/

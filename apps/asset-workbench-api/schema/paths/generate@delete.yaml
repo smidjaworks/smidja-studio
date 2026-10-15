@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Renders
+  summary: Delete renders
+  description: >-
+    Drops the renders from the gallery and the kept set and deletes their files.
+    Copies already saved to the library are files of their own and stay. A bad id
+    deletes nothing.
+  operationId: deleteRenders
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdsBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/renders.yaml#/DeletedRenders
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

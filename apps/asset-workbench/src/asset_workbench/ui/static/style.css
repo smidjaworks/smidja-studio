@@ -630,6 +630,9 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); font-weight: 600; }
 .dialog-body { padding: 12px 14px; overflow-y: auto; }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border-subtle); }
+/* Asked over the viewer too, so above its scrim. */
+.dialog-scrim.confirm { z-index: 35; }
+.confirm-dialog { width: min(400px, 90vw); }
 
 /* The LLM connection test: a tonal button with a result line below it, the
    line recolored per outcome through the accent + its -bg companion token. */
