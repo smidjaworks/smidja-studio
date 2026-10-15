@@ -513,8 +513,15 @@ DeletedRenders:
       description: Files that could not be deleted from disk; their renders are gone all the same.
       items:
         type: string
+    in_library:
+      type: integer
+      minimum: 0
+      description: >
+        How many renders' files stayed on disk because a library entry is that very file
+        (saved with no library folder set). They left the gallery all the same.
   required:
     - deleted
+    - in_library
     - kept
     - left
 

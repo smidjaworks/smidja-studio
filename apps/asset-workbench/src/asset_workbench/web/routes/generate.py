@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import secrets
 from pathlib import Path
 
@@ -15,11 +16,12 @@ from ...generate_stage import Busy, source_ids
 from ...services.media_knobs import media_knobs
 from ...services.backgrounds import BackgroundCheck
 from ...services.comfy_service import ComfyService
+from ...services.gallery_service import GalleryService
 from ...services.exporter import contact_sheet, export_folder, export_zip
 from ...services.progress import ProgressBoard
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
-from ..deps import get_backgrounds, get_comfy, get_progress_board, get_studio, get_thumb_cache, progress_id
+from ..deps import get_backgrounds, get_comfy, get_gallery, get_progress_board, get_studio, get_thumb_cache, progress_id
 from ..imaging import image_response, thumb_response
 from ..wire import FolderExportBody, IdsBody, MarkBody, zip_response
 
@@ -285,14 +287,25 @@ def mark(body: MarkBody, studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.post("/generate/delete")
-def delete(body: IdsBody, studio: Studio = Depends(get_studio)) -> dict:
+def delete(
+    body: IdsBody,
+    studio: Studio = Depends(get_studio),
+    library: GalleryService = Depends(get_gallery),
+) -> dict:
     """Renders gone for good: out of the gallery, the kept set and off the disk.
-    Copies already saved to the library are files of their own and stay."""
-    left = studio.generate.delete(body.ids)
+    Copies already saved to the library are files of their own and stay; so does a
+    render's own file when a library entry is that file (saved with no library folder),
+    and ``in_library`` counts those."""
+    protected = library.files()
+    kept_files = {
+        os.path.normcase(str(Path(image["file"]).resolve()))
+        for image in (studio.generate.image(i) for i in set(body.ids))
+    } & protected
+    left = studio.generate.delete(body.ids, keep_files=protected)
     studio.review.keep_all(body.ids, False)
     deleted = len(set(body.ids))
     studio.events.record("deleted", count=deleted)
-    return {"deleted": deleted, "kept": studio.review.count, "left": left}
+    return {"deleted": deleted, "kept": studio.review.count, "left": left, "in_library": len(kept_files)}
 
 
 @router.post("/generate/export")

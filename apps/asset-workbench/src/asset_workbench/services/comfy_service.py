@@ -315,7 +315,10 @@ class ComfyService:
                 continue
             # Only a plain filename inside the folder, never a path that climbs out.
             candidate = (directory / name).resolve()
-            if candidate.parent == directory.resolve() and candidate.is_file():
+            # A preset is a .json file: removing or marking one must never reach a note
+            # or a kind marker that happens to sit in the same folder.
+            if (candidate.parent == directory.resolve() and candidate.suffix.lower() == _WORKFLOW_SUFFIX
+                    and candidate.is_file()):
                 return candidate
         raise ValueError(f"no such workflow: {ref}")
 

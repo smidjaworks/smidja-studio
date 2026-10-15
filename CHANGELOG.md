@@ -27,6 +27,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   held frames by folder path and the browser cached their pictures; each stage's state now
   carries a `revision` they key on. A forced pick or edit save also clears what the earlier
   one wrote, so un-picked frames no longer linger in `picked/` and `cutouts/`.
+- asset-workbench, workbench-core: a list file that is damaged (an empty or half-written
+  `projects.json`, `library.json`, `lineage.json` and the like) is set aside as
+  `<name>.corrupt-<time>` instead of being read as empty and written over by the next
+  change; writes are flushed to disk before they replace the file.
+- asset-workbench: a project cannot be removed while it is rendering or running a refine
+  loop (409), removing one of two ids for a folder leaves the other its studio, and a
+  project whose folder is gone no longer opens as a fresh empty one.
+- asset-workbench: a preset reference only reaches `.json` files, so removing or marking one
+  can no longer touch a note or kind marker beside it. Deleting a render keeps its file when
+  a library entry is that file (`in_library` in the answer).
+- asset-workbench: frame sets are written one at a time per project, and a set a crash left
+  in `<name>.replaced` is put back; a bad tag in stored data is cut to size instead of making
+  a project or the library unreadable; the landing page counts the frames of a project
+  opened on a folder of frames.
+- sprite-workbench: pick and edit saves drop the earlier images they did not rewrite after
+  writing, not before, so a save that fails part way leaves the earlier set whole; two
+  frames with one stem are refused instead of overwriting each other.
 
 ### Changed
 

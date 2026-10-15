@@ -6,6 +6,7 @@ Whether a file still exists is checked per read, never stored.
 
 from __future__ import annotations
 
+import os
 import threading
 from pathlib import Path
 
@@ -35,6 +36,20 @@ class GalleryService:
             resolved["exists"] = Path(entry["file"]).is_file()
             entries.append(resolved)
         return entries
+
+    def files(self) -> frozenset[str]:
+        """The resolved files the library's entries point at, as `os.path.normcase` spells them.
+
+        With no library folder an entry is the render's own file, so deleting the render
+        must leave it be.
+        """
+        found = set()
+        for entry in gallery.load(self._index_path):
+            try:
+                found.add(os.path.normcase(str(Path(entry["file"]).resolve())))
+            except (KeyError, OSError, TypeError):
+                continue
+        return frozenset(found)
 
     def entry(self, entry_id: str) -> dict | None:
         for entry in gallery.load(self._index_path):

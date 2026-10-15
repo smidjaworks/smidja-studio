@@ -11,6 +11,7 @@ them wherever a picture is needed.
 from __future__ import annotations
 
 import json
+import os
 import threading
 import uuid
 from datetime import datetime
@@ -637,12 +638,14 @@ class GenerateStage:
             write_list(self.index_path, self._index)
             return [dict(held[i]) for i in image_ids]
 
-    def delete(self, image_ids: list[str]) -> list[str]:
+    def delete(self, image_ids: list[str], *, keep_files: frozenset[str] = frozenset()) -> list[str]:
         """Drop images from the index and delete their files from disk.
 
         Every id is checked first, so a bad one deletes nothing. Returns the files
         that could not be deleted: their entries are gone all the same, since a
         file held open elsewhere must not leave a render that cannot be removed.
+        ``keep_files`` are resolved paths that stay on disk because something else
+        (a library entry saved with no library folder) is that very file.
         """
         with self._lock:
             held = {image["id"]: image for image in self.images}
@@ -655,6 +658,8 @@ class GenerateStage:
             write_list(self.index_path, self._index)
         left = []
         for image_id in dict.fromkeys(image_ids):
+            if os.path.normcase(str(Path(held[image_id]["file"]).resolve())) in keep_files:
+                continue
             try:
                 Path(held[image_id]["file"]).unlink(missing_ok=True)
             except OSError:

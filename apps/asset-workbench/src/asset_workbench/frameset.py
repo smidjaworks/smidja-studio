@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -73,6 +74,7 @@ def read_set(project: Path, name: str) -> dict:
 
 def list_sets(project: Path) -> list[dict]:
     """Every set in the project, newest first, with what the page needs."""
+    recover_sets(project)
     root = frames_root(project)
     if not root.is_dir():
         return []
@@ -274,7 +276,53 @@ def free_name(project: Path, wanted: str) -> str:
     return name
 
 
+# One writer at a time per project: the check that a name is free, the staging folder
+# beside it and the swap into place are separate steps, and two builds of one name
+# (or an import beside a build) would wipe each other's staging folder.
+_LOCKS: dict[str, threading.RLock] = {}
+_LOCKS_GUARD = threading.Lock()
+
+
+def _lock_for(project: Path) -> threading.RLock:
+    key = str(Path(project).resolve())
+    with _LOCKS_GUARD:
+        return _LOCKS.setdefault(key, threading.RLock())
+
+
+def recover_sets(project: Path) -> None:
+    """Put back a set a crash left in ``<name>.replaced``.
+
+    Replacing a set moves the old one aside before the new one moves in; stopping
+    between the two leaves no set under its name, and the old one waiting here.
+    """
+    root = frames_root(project)
+    if not root.is_dir():
+        return
+    for retired in root.glob("*.replaced"):
+        base = retired.with_name(retired.name[: -len(".replaced")])
+        if retired.is_dir() and not base.exists():
+            try:
+                retired.rename(base)
+            except OSError:
+                pass  # in use; the next listing tries again
+
+
 def _write_set(
+    project: Path,
+    name: str,
+    entries: list[dict],
+    key_field: str,
+    *,
+    mode: str,
+    order: str,
+    source: dict | None = None,
+) -> dict:
+    with _lock_for(project):
+        recover_sets(project)
+        return _write_set_locked(project, name, entries, key_field, mode=mode, order=order, source=source)
+
+
+def _write_set_locked(
     project: Path,
     name: str,
     entries: list[dict],

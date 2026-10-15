@@ -1,6 +1,6 @@
 import pytest
 
-from asset_workbench.marks import MAX_TAGS, apply_marks, clean_tags
+from asset_workbench.marks import MAX_TAGS, apply_marks, clean_tags, marks_of
 
 
 def test_tags_are_trimmed_lowercased_and_deduplicated_in_order():
@@ -33,3 +33,16 @@ def test_setting_tags_replaces_them_and_leaves_the_star_alone():
     item = {"starred": True, "tags": ["frost"]}
 
     assert apply_marks(item, tags=["redo"]) == {"starred": True, "tags": ["redo"]}
+
+
+def test_stored_tags_that_are_too_long_or_too_many_are_cut_not_refused():
+    stored = {"tags": ["x" * 30, *[f"t{i}" for i in range(MAX_TAGS + 3)]], "starred": 1}
+
+    marks = marks_of(stored)
+
+    assert marks["starred"] is True
+    assert marks["tags"][0] == "x" * 24
+    assert len(marks["tags"]) == MAX_TAGS
+    # What a person types is still held to the limits.
+    with pytest.raises(ValueError):
+        apply_marks(stored, add_tags=["y" * 25])
