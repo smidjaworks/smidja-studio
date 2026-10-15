@@ -100,6 +100,16 @@ def test_the_library_opens_with_no_project_open(bare_workbench, page):
     assert problems_beyond_no_project(page) == []
 
 
+def test_the_landing_page_shows_no_project_tabs_but_the_other_places_still_do(bare_workbench, page):
+    page.goto(f"{bare_workbench.base}/")
+    expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
+    expect(page.locator(".tabs-bar")).to_have_count(0)
+
+    page.locator(".place-library").click()
+    expect(page.locator(".tabs-bar")).to_be_visible()
+    assert problems_beyond_no_project(page) == []
+
+
 def test_the_tabs_stay_in_every_place_lit_only_in_projects_and_going_back_finds_the_step_as_left(workbench, page):
     page.goto(f"{workbench.base}/?stage=prompts")
     expect(page.locator(".tabs-bar")).to_be_visible()
