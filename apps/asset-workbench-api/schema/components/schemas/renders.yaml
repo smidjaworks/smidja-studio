@@ -497,6 +497,27 @@ MarkedRenders:
   required:
     - items
 
+DeletedRenders:
+  type: object
+  properties:
+    deleted:
+      type: integer
+      minimum: 0
+      description: How many renders left the gallery.
+    kept:
+      type: integer
+      minimum: 0
+      description: How many renders are marked to keep now.
+    left:
+      type: array
+      description: Files that could not be deleted from disk; their renders are gone all the same.
+      items:
+        type: string
+  required:
+    - deleted
+    - kept
+    - left
+
 ContactBody:
   type: object
   properties:

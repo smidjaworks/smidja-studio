@@ -8,13 +8,14 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
-import { IconArrowRight, IconCheck, IconExpand } from "../ui/icons.js";
+import { IconArrowRight, IconCheck, IconExpand, IconTrash } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { dropHashParam, setHashParams, useHashParam } from "../lib/route.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
+import { ConfirmDialog } from "../shared/confirm.js";
 import { KEPT, NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages } from "../shared/gallery_scope.js";
 // Named apart from marks.js's SelectBox, which is a tile's selection tick.
 import { SelectBox as Dropdown } from "../ui/components.js";
@@ -34,6 +35,7 @@ const KEYS = [
   ["k", "keep"],
   ["s", "star"],
   ["x", "select"],
+  ["del", "delete"],
   ["click", "select"],
   ["shift-click", "select a range"],
   ["enter", "details"],
@@ -83,6 +85,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const [exporting, setExporting] = useState(null);
   // The ids of the renders being compared, or null.
   const [comparing, setComparing] = useState(null);
+  // The renders the "delete?" question is open for, or null.
+  const [deleting, setDeleting] = useState(null);
   // Of the scope, only kept / not kept is remembered: the pipelines and runs are this list's own.
   const [scope, setScopeNow] = useState(() => ({
     ...NO_SCOPE, kept: pref(KEPT_PREF, NO_SCOPE.kept, (k) => KEPT.some(([id]) => id === k)),
@@ -186,6 +190,9 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
     setCursorState(cursorAt.current);
   };
   const grid = useRef(null);
+  // The selection as of the last render, for the same reason: a click then Delete takes both clicks.
+  const selectedNow = useRef([]);
+  selectedNow.current = renders.bulk.items;
   // Drawn a batch at a time in the order the layout shows them; the filters, the counts and
   // "keep shown" still have every render, and the keys and the viewer reach past the batch.
   const batches = useProgressive(ordered.length, BATCH);
@@ -200,7 +207,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   // full bars come back into view; the row stays while it has the focus, not to vanish mid-word.
   const [slimFocus, setSlimFocus] = useState(false);
   const folded = scrolledAway || slimFocus;
-  const dialogOpen = open !== null || building !== null || extracting !== null || exporting !== null || comparing !== null;
+  const dialogOpen = open !== null || building !== null || extracting !== null || exporting !== null || comparing !== null
+    || deleting !== null;
   useEffect(() => {
     if (dialogOpen) return undefined;
     const onKey = (event) => {
@@ -214,6 +222,13 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         return;
       }
       if (shown.length === 0) return;
+      // Delete takes the selection when there is one, else the tile under the cursor.
+      if (event.key === "Delete" || event.key === "Backspace") {
+        const chosen = selectedNow.current.length ? selectedNow.current
+          : cursorAt.current === null ? [] : [shown[Math.min(cursorAt.current, shown.length - 1)]];
+        if (chosen.length) { event.preventDefault(); setDeleting(chosen); }
+        return;
+      }
       const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
       if (step !== undefined) {
         event.preventDefault();
@@ -275,6 +290,33 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       .catch((e) => showBanner(e, true));
 
   const noun = (n) => `${n} image${n === 1 ? "" : "s"}`;
+
+  // Gone for good: out of the list, the kept set, the selection and the viewer, and off the disk.
+  const deleteRenders = (chosen) => {
+    const ids = chosen.map((img) => img.id);
+    return api.generate
+      .remove(ids)
+      .then((r) => {
+        setImages((current) => current.filter((img) => !ids.includes(img.id)));
+        setKept((set) => new Set([...set].filter((id) => !ids.includes(id))));
+        renders.deselect(ids);
+        const rest = ordered.filter((img) => !ids.includes(img.id));
+        setCursor((c) => (c === null || !rest.length ? null : Math.min(c, rest.length - 1)));
+        // The viewer moves on to the render that took the deleted one's place.
+        if (open !== null && !rest.length) setOpen(null);
+        else if (open !== null) {
+          const next = Math.min(open, rest.length - 1);
+          setOpenState(next);
+          setHashParams({ image: rest[next].id });
+        }
+        const stuck = r.left || [];
+        showBanner(`deleted ${r.deleted} render${r.deleted === 1 ? "" : "s"}` +
+          (stuck.length ? ` · ${stuck.length} file${stuck.length === 1 ? "" : "s"} could not be deleted: ${stuck.join(", ")}` : ""),
+          stuck.length > 0);
+        return true;
+      })
+      .catch((e) => { showBanner(e, true); return false; });
+  };
   // Each way out reports through the banner and says whether it worked, so the
   // dialog stays open (with the folder typed in it) when it did not.
   const exportZip = (chosen) =>
@@ -380,6 +422,9 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       <button class="btn text small" aria-label="enlarge and show details"
         onClick=${(e) => { e.stopPropagation(); setOpen(ordered.indexOf(img)); }}>
         <${IconExpand} size=${13} /> details</button>
+      <button class="btn text small tile-delete" aria-label="delete this render"
+        onClick=${(e) => { e.stopPropagation(); setDeleting([img]); }}>
+        <${IconTrash} size=${13} /></button>
       <button type="button" class="kept-mark" aria-pressed=${kept.has(img.id)}
         aria-label=${kept.has(img.id) ? "kept; click to stop keeping it" : "keep this render"}
         onClick=${(e) => { e.stopPropagation(); toggle(img.id); }}>
@@ -393,6 +438,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
     onCompare=${(chosen) => setComparing(chosen.map((img) => img.id))}
     onKeep=${(chosen) => setKeptFor(chosen, true)}
     onDiscard=${(chosen) => setKeptFor(chosen, false)}
+    onDelete=${setDeleting}
     onBuild=${onBuilt ? (chosen) => toBuild(chosen) : undefined} />`;
   const backToFilters = () => {
     // Back at the full bars the row folds away, so it lets go of the focus it was holding.
@@ -485,6 +531,11 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         kept=${kept} onClose=${() => setComparing(null)}
         onKeep=${(img, keep) => setKeptFor([img], keep)}
         onStar=${(img) => renders.apply([img.id], { starred: !img.starred })} />`}
+      ${deleting && html`<${ConfirmDialog}
+        title=${deleting.length === 1 ? "delete this render?" : `delete ${deleting.length} renders?`}
+        body=${"The file" + (deleting.length === 1 ? " is" : "s are") + " deleted from the project's renders folder. " +
+          "Copies already saved to the library stay."}
+        action="delete" onConfirm=${() => deleteRenders(deleting)} onClose=${() => setDeleting(null)} />`}
       ${building && html`<${BuildSheet} images=${building} onClose=${() => setBuilding(null)}
         onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
       ${extracting && html`<${ImportSheet} render=${extracting} onClose=${() => setExtracting(null)}
@@ -494,6 +545,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         onIndex=${setOpen} onClose=${() => setOpen(null)}
         onKeep=${(img) => toggle(img.id)} kept=${kept.has(lightboxItems[at].id)}
         onMore=${moreLike}
+        onDelete=${(img) => setDeleting([img])}
         historyOf=${(img) => ({ kind: "render", id: img.id })}
         onMark=${(item, change) => renders.apply([item.id], change)}
         knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}

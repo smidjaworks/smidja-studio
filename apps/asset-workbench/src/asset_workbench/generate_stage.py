@@ -637,6 +637,30 @@ class GenerateStage:
             write_list(self.index_path, self._index)
             return [dict(held[i]) for i in image_ids]
 
+    def delete(self, image_ids: list[str]) -> list[str]:
+        """Drop images from the index and delete their files from disk.
+
+        Every id is checked first, so a bad one deletes nothing. Returns the files
+        that could not be deleted: their entries are gone all the same, since a
+        file held open elsewhere must not leave a render that cannot be removed.
+        """
+        with self._lock:
+            held = {image["id"]: image for image in self.images}
+            missing = [i for i in image_ids if i not in held]
+            if missing:
+                raise KeyError(missing[0])
+            gone = set(image_ids)
+            self.images = [image for image in self.images if image["id"] not in gone]
+            self._index = [row for row in self._index if row["id"] not in gone]
+            write_list(self.index_path, self._index)
+        left = []
+        for image_id in dict.fromkeys(image_ids):
+            try:
+                Path(held[image_id]["file"]).unlink(missing_ok=True)
+            except OSError:
+                left.append(held[image_id]["file"])
+        return left
+
     def payload(self) -> dict:
         images = self.snapshot()
         return {"count": len(images), "images": images, "last_run": self._last_run}
