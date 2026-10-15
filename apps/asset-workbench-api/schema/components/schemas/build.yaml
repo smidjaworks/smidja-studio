@@ -252,7 +252,9 @@ StageState:
           type: string
         count:
           type: integer
-      required: [input, count]
+        revision:
+          $ref: '#/StageRevision'
+      required: [input, count, revision]
   required:
     - pick
     - edit
@@ -272,10 +274,20 @@ StageFolders:
     count:
       type: integer
       minimum: 0
+    revision:
+      $ref: '#/StageRevision'
   required:
     - input
     - output
     - count
+    - revision
+
+StageRevision:
+  type: string
+  description: >
+    A stamp of the stage's input files (names, sizes, times). A save writes over
+    the same folder, so a page keys the frames it holds, and the images it asks
+    for, on this rather than on the path.
 
 BuildState:
   allOf:

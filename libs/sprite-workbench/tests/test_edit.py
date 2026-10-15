@@ -280,6 +280,19 @@ def test_forced_save_writes_over_the_earlier_cutouts(frames, tmp_path):
     assert (output / "frame_000000.png").stat().st_mtime_ns >= before
 
 
+def test_forced_save_from_fewer_frames_leaves_none_of_the_earlier_cutouts(frames, tmp_path):
+    output = tmp_path / "cutouts"
+    EditStage(frames, output=output).save()
+    fewer = tmp_path / "fewer"
+    fewer.mkdir()
+    (frames / "frame_000001.png").replace(fewer / "frame_000001.png")
+
+    summary = EditStage(fewer, output=output, force=True).save()
+
+    assert summary["images"] == 1
+    assert sorted(p.name for p in output.glob("*.png")) == ["frame_000001.png"]
+
+
 def test_the_method_defaults_to_smooth():
     assert edit_settings({}).method == "smooth"
 

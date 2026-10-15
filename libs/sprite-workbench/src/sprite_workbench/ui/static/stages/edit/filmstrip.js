@@ -10,7 +10,7 @@ import { html } from "../../html.js";
 import * as api from "../../api.js";
 
 // `held` is the store's map of loaded frames, read for thumbs and key marks.
-export function Filmstrip({ frames, held, active, checked, onSelect, onToggleChecked, onCheckAll, onClearChecked }) {
+export function Filmstrip({ frames, held, revision, active, checked, onSelect, onToggleChecked, onCheckAll, onClearChecked }) {
   const all = frames.length > 0 && frames.every((f) => checked.has(f.index));
   return html`<div class="filmstrip">
     <div class="film-batch" role="group" aria-label="batch">
@@ -31,7 +31,7 @@ export function Filmstrip({ frames, held, active, checked, onSelect, onToggleChe
         title=${f.name}
         onClick=${() => onSelect(f.index)}
       >
-        <img src=${loaded && loaded.thumb ? loaded.thumb : api.edit.sourceUrl(f.index, 128)}
+        <img src=${loaded && loaded.thumb ? loaded.thumb : api.edit.sourceUrl(f.index, 128, revision)}
              alt=${f.name} draggable="false" loading="lazy" />
         ${loaded && loaded.key && html`<span class="keyed-mark">✓</span>`}
         <button

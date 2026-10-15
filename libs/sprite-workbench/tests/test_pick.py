@@ -162,7 +162,7 @@ def test_saving_refuses_an_index_that_is_not_a_whole_frame(frames, tmp_path):
         stage.save([1.5])
 
 
-def test_a_second_save_is_refused_until_the_stage_is_forced(frames, tmp_path):
+def test_a_second_save_is_refused_until_the_stage_is_forced_and_then_replaces_the_picks(frames, tmp_path):
     stage = PickStage(frames, output=tmp_path / "picked")
     stage.save([0])
 
@@ -170,5 +170,6 @@ def test_a_second_save_is_refused_until_the_stage_is_forced(frames, tmp_path):
         stage.save([1])
 
     PickStage(frames, output=tmp_path / "picked", force=True).save([1])
+    # Frame 0 was unpicked, so it does not stay behind for edit to read.
     written = sorted(p.name for p in (tmp_path / "picked").glob("frame_*"))
-    assert written == ["frame_000000.png", "frame_000001.png"]
+    assert written == ["frame_000001.png"]

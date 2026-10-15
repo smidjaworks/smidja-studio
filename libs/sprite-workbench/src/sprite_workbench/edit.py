@@ -46,6 +46,7 @@ from background_remover.mask import (
 from frame_picker.images import find_images
 from PIL import Image
 
+from .outputs import clear_images
 from .pack import _whole
 from .resize import resize_set, resize_settings
 
@@ -434,6 +435,7 @@ class EditStage:
         if resize is not None:
             images, info = resize_set(images, resize)
 
+        clear_images(output)
         output.mkdir(parents=True, exist_ok=True)
         cutouts = []
         cleared = 0.0

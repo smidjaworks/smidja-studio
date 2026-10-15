@@ -2,7 +2,9 @@
 
 // Every frame the user touches, held per folder for the session, and the
 // history that got each one where it is. A stage switch remounts the
-// component, not this: the maps are module state on purpose.
+// component, not this: the maps are module state on purpose. A new save
+// upstream writes other frames into the same folder, so what is held is
+// dropped when the folder's revision moves on.
 //
 // A frame record holds its original pixels, its base (the original, or the
 // keyed frame once "remove background" ran on it), a mask of what stays, a
@@ -85,10 +87,11 @@ export function rememberSettings(settings) {
   remember("edit.settings", kept);
 }
 
-export function storeFor(folder) {
+// `revision` is the stage's (see chain.py): left out, the folder's current entry.
+export function storeFor(folder, revision) {
   let entry = STORE.get(folder);
-  if (!entry) {
-    entry = { frames: new Map(), saved: false };
+  if (!entry || (revision !== undefined && entry.revision !== revision)) {
+    entry = { frames: new Map(), saved: false, revision };
     STORE.set(folder, entry);
   }
   return entry;
@@ -120,11 +123,11 @@ export async function ensureLoaded(folder, index) {
   const store = storeFor(folder);
   const held = store.frames.get(index);
   if (held) return held;
-  const key = folder + " " + index;
+  const key = folder + " " + store.revision + " " + index;
   let pending = LOADING.get(key);
   if (!pending) {
     pending = api.edit
-      .source(index)
+      .source(index, store.revision)
       .then(imageDataOf)
       .then((image) => {
         const orig = new Uint8ClampedArray(image.data);
@@ -142,7 +145,8 @@ export async function ensureLoaded(folder, index) {
           version: 0,
           thumb: null,
         };
-        store.frames.set(index, frame);
+        // A load that outlived its revision is not this one's frame.
+        if (storeFor(folder) === store) store.frames.set(index, frame);
         return frame;
       })
       .finally(() => LOADING.delete(key));

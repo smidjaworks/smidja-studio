@@ -3986,9 +3986,12 @@ components:
               type: string
             count:
               type: integer
+            revision:
+              $ref: '#/components/schemas/StageRevision'
           required:
             - input
             - count
+            - revision
       required:
         - pick
         - edit
@@ -4006,10 +4009,13 @@ components:
         count:
           type: integer
           minimum: 0
+        revision:
+          $ref: '#/components/schemas/StageRevision'
       required:
         - input
         - output
         - count
+        - revision
     BuildState:
       allOf:
         - $ref: '#/components/schemas/FrameSetList'
@@ -8337,6 +8343,10 @@ components:
       required:
         - recorded
         - item
+    StageRevision:
+      type: string
+      description: |
+        A stamp of the stage's input files (names, sizes, times). A save writes over the same folder, so a page keys the frames it holds, and the images it asks for, on this rather than on the path.
     frames:
       description: |
         Each edited frame's hand work, by its index; frames left out are keyed with the base key. Every value is checked before anything is written.

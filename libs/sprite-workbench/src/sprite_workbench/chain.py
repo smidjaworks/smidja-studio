@@ -12,8 +12,11 @@ line chain uses: ``<root>/picked/<name>/``, ``<root>/cutouts/<name>/``,
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import hashlib
+from collections.abc import Callable, Iterable
 from pathlib import Path
+
+from frame_picker.images import find_images
 
 from .animate import SUFFIX, AnimateStage
 from .edit import EditStage
@@ -25,6 +28,25 @@ Progress = Callable[[int, int], None]
 
 def _has_files(folder: Path) -> bool:
     return folder.is_dir() and any(folder.iterdir())
+
+
+def _revision(folder: Path, paths: Iterable[Path]) -> str:
+    """A stamp of a stage's input files and their manifest: names, sizes, times.
+
+    A save writes over the same folder, so the path alone cannot tell a page
+    that the frames under it changed; this can, and a page keys what it holds
+    and the images it asks for on it. The manifest is in it because picks are
+    copied with their source's times: the same names and sizes again would
+    otherwise stamp the same.
+    """
+    digest = hashlib.sha1()
+    for path in [*paths, folder / "manifest.json"]:
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        digest.update(f"{path.name}|{stat.st_size}|{stat.st_mtime_ns}\n".encode())
+    return digest.hexdigest()[:12]
 
 
 class Workbench:
@@ -110,20 +132,27 @@ class Workbench:
                     "input": str(self.pick.folder),
                     "output": str(self.pick.output),
                     "count": self.pick.count,
+                    "revision": _revision(
+                        self.pick.folder,
+                        find_images(self.pick.folder, recursive=self.recursive, sort=self.sort),
+                    ),
                 },
                 "edit": {
                     "input": str(self.edit.folder),
                     "output": str(self.edit.output),
                     "count": self.edit.count,
+                    "revision": _revision(self.edit.folder, self.edit.paths),
                 },
                 "pack": {
                     "input": str(self.pack.folder),
                     "output": str(self.sheet_output()),
                     "count": self.pack.count,
+                    "revision": _revision(self.pack.folder, self.pack.paths),
                 },
                 "animate": {
                     "input": str(self.animate.folder),
                     "count": self.animate.count,
+                    "revision": _revision(self.animate.folder, self.animate.paths),
                 },
             },
         }
