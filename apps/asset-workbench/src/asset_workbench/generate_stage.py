@@ -520,6 +520,15 @@ class GenerateStage:
             raise ValueError(f"that render is {MEDIA_WORDS.get(media, media)}, not a picture; {why}")
         return image
 
+    def clip(self, image_id: str, why: str) -> dict:
+        """The held render ``image_id`` when it is a video clip; a picture or a track is
+        refused with ``why`` (what needed the clip)."""
+        image = self.image(image_id)
+        media = image.get("media") or media_of(image["file"])
+        if media != "video":
+            raise ValueError(f"that render is {MEDIA_WORDS.get(media, 'a picture')}, not a video clip; {why}")
+        return image
+
     def mark(self, image_ids: list[str], **change) -> list[dict]:
         """Star and tag images (see ``marks.apply_marks``), and keep it on disk.
 

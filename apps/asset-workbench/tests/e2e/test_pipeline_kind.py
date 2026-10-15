@@ -88,7 +88,7 @@ def test_importing_a_workflow_says_what_kind_it_is_and_why(workbench, page, tmp_
     assert page.problems == []
 
 
-def test_a_chosen_video_pipeline_says_its_clips_come_back_but_build_needs_from_a_video_and_the_stepper_shows_its_kind(workbench, page, tmp_path):
+def test_a_chosen_video_pipeline_says_its_clips_come_back_and_build_extracts_a_clip_s_frames_and_the_stepper_shows_its_kind(workbench, page, tmp_path):
     path = _write(tmp_path, "wan.json", _video_graph(start_frame=False))
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
     post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:wan.json"}, method="PUT")
@@ -96,9 +96,9 @@ def test_a_chosen_video_pipeline_says_its_clips_come_back_but_build_needs_from_a
 
     expect(page.locator(".preset.on.static .kind-tag")).to_have_text("video")
     outcome = page.get_by_role("region", name="what happens to what it makes")
-    expect(outcome.locator(".outcome-step.ok")).to_have_count(3)
+    expect(outcome.locator(".outcome-step.ok")).to_have_count(4)
     expect(outcome.locator(".outcome-step.ok").nth(2)).to_contain_text("plays in the viewer")
-    expect(outcome.locator(".outcome-step.warn")).to_contain_text("open a kept clip with build's from a video")
+    expect(outcome.locator(".outcome-step.ok").nth(3)).to_contain_text("build sprites on a clip extracts its frames")
 
     note = page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile("^pipeline$"))).locator(".step-note")
     expect(note).to_have_text("wan")

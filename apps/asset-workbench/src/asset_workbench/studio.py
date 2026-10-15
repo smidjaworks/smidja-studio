@@ -23,6 +23,7 @@ from workbench_core import write_atomic
 from . import frameset
 from .events import EventLog
 from .generate_stage import GenerateStage
+from .preferences import Preferences
 from .projectdir import adopt_legacy, state_file
 from .prompts_stage import PromptsStage
 from .review_stage import ReviewStage
@@ -83,6 +84,8 @@ class Studio:
         # The refine loops, run here rather than in the page so they outlive a reload and a
         # switch to another project; kept in refine.json.
         self.refine = RefineLoops(self.folder)
+        # The choices the page made in this project, read before the shared ones.
+        self.preferences = Preferences(state_file(self.folder, "preferences.json"))
         self.active_set: str | None = None
         # What the describe pipeline said about a held render, by (render id, pipeline ref):
         # the likeness checks describe each picture with a ComfyUI run, so a render checked
@@ -160,7 +163,8 @@ class Studio:
         of that name are dropped, because their frames have changed.
         """
         renders = [
-            self.generate.picture(render_id, "a frame set is made of pictures; open a clip with build's from a video")
+            self.generate.picture(render_id, "a frame set is made of pictures; choose a clip on its own "
+                                             "with build sprites to extract its frames")
             for render_id in render_ids
         ]
         built = frameset.build_set(self.folder, renders, name, order=order, mode=mode)
@@ -199,8 +203,12 @@ class Studio:
         max_frames: int | None = None,
         on_progress=None,
         should_stop=None,
+        render_id: str | None = None,
     ) -> dict:
         """Decode a video into a frame set and open it.
+
+        ``render_id`` names the rendered clip the video is, when it is one (see
+        `import_render`); the set's source records it.
 
         `on_progress(kept)` hears the frames kept so far; once `should_stop()` is
         true the decode is abandoned and `Stopped` raised, leaving nothing behind.
@@ -242,10 +250,18 @@ class Studio:
                 "end": end,
                 "max_frames": max_frames,
             }
+            if render_id is not None:
+                source["render_id"] = render_id
             built = frameset.import_set(self.folder, files, name, source=source, mode=mode)
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
         return self._opened(built, mode, "video")
+
+    def import_render(self, render_id: str, name: str, **decode) -> dict:
+        """Decode a rendered clip into a frame set and open it: `import_video` on the
+        render's own file. An unknown id is a KeyError; a picture or a track is refused."""
+        clip = self.generate.clip(render_id, "build sprites copies pictures as they are")
+        return self.import_video(clip["file"], name, render_id=render_id, **decode)
 
     def mirror(self, name: str, *, flip: str = "horizontal", mode: str = "new", source: str | None = None) -> dict:
         """A flipped copy of a set (the open one by default), opened."""

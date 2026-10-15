@@ -13,19 +13,21 @@ import { Lightbox } from "../shared/lightbox.js";
 import { dropHashParam, setHashParams, useHashParam } from "../lib/route.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
+import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
-import { NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages } from "../shared/gallery_scope.js";
+import { KEPT, NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages } from "../shared/gallery_scope.js";
 // Named apart from marks.js's SelectBox, which is a tile's selection tick.
 import { SelectBox as Dropdown } from "../ui/components.js";
 import { saveBlob } from "../lib/download.js";
 import { useProgress } from "../state/progress.js";
-import { MediaBadge, isPicture } from "../shared/pipeline_kind.js";
+import { MediaBadge, isPicture, mediaOf } from "../shared/pipeline_kind.js";
 import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
 import { tileInRow } from "../lib/gridnav.js";
 import { useOutOfView, useProgressive } from "../lib/hooks.js";
 import { SlimFilters } from "./gallery_top.js";
 import { CompareView } from "./gallery_compare.js";
 import * as api from "../lib/api.js";
+import { pref, setPref, usePref } from "../lib/prefs.js";
 
 const KEYS = [
   ["← ↑ ↓ →", "move"],
@@ -46,6 +48,8 @@ function KeyHints() {
 }
 
 const BATCH = 96;
+const LAYOUTS = [["grid", "grid"], ["prompt", "by prompt"], ["look", "by look"]];
+const KEPT_PREF = "gallery.kept";
 
 // The look groups with only the drawn renders in them; a group with none drawn yet waits.
 function drawnLooks(laid, isDrawn) {
@@ -61,6 +65,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const [images, setImages] = useState([]);
   // The renders the "build sprites" sheet is open for, or null.
   const [building, setBuilding] = useState(null);
+  // The clip "build sprites" is extracting frames from, or null.
+  const [extracting, setExtracting] = useState(null);
   const [kept, setKept] = useState(() => new Set());
   const [libraryCount, setLibraryCount] = useState(0);
   const [open, setOpenState] = useState(null); // index into the shown renders
@@ -77,18 +83,25 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   const [exporting, setExporting] = useState(null);
   // The ids of the renders being compared, or null.
   const [comparing, setComparing] = useState(null);
-  const [scope, setScope] = useState(NO_SCOPE);
+  // Of the scope, only kept / not kept is remembered: the pipelines and runs are this list's own.
+  const [scope, setScopeNow] = useState(() => ({
+    ...NO_SCOPE, kept: pref(KEPT_PREF, NO_SCOPE.kept, (k) => KEPT.some(([id]) => id === k)),
+  }));
+  const setScope = (next) => {
+    setScopeNow(next);
+    if (next.kept !== scope.kept) setPref(KEPT_PREF, next.kept);
+  };
   // Each picture's border check (services/backgrounds.py), by id, and the busy ones.
   const [backgrounds, setBackgrounds] = useState({});
   const busy = new Set(Object.keys(backgrounds).filter((id) => backgrounds[id].busy));
-  const [sort, setSort] = useState("rendered");
+  const [sort, setSort] = usePref("gallery.sort", "rendered", { valid: (s) => SORTS.some(([id]) => id === s) });
   const scoped = sortImages(applyScope(images, scope, kept, busy), sort, kept);
   const renders = useMarked(scoped, setImages, api.generate.mark, showBanner);
   // "By prompt" lays the same renders out under the prompt that made them. Earlier takes
   // (from words the prompt had before an edit) stay folded until asked for, and only the
   // tiles on screen are in the order the keyboard and the viewer step through. "By look"
   // lays them out in the groups the describe pipeline sorted them into (gallery_looks.js).
-  const [layout, setLayout] = useState("grid");
+  const [layout, setLayout] = usePref("gallery.layout", "grid", { valid: (l) => LAYOUTS.some(([id]) => id === l) });
   const byPrompt = layout === "prompt";
   const [unfolded, setUnfolded] = useState(() => new Set());
   // A grouping tags renders; the tags it moved are merged in so tiles and filters show them.
@@ -187,7 +200,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   // full bars come back into view; the row stays while it has the focus, not to vanish mid-word.
   const [slimFocus, setSlimFocus] = useState(false);
   const folded = scrolledAway || slimFocus;
-  const dialogOpen = open !== null || building !== null || exporting !== null || comparing !== null;
+  const dialogOpen = open !== null || building !== null || extracting !== null || exporting !== null || comparing !== null;
   useEffect(() => {
     if (dialogOpen) return undefined;
     const onKey = (event) => {
@@ -294,13 +307,21 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       })
       .catch((e) => { showBanner(e, true); return false; });
 
-  // A frame set is made of pictures: clips and tracks are left out, and the banner says so.
+  // A frame set is made of pictures, or of one clip's frames: a clip chosen on its own is
+  // decoded, and whatever cannot join the set is left out, with the banner saying so.
   const toBuild = (chosen) => {
     const pictures = chosen.filter(isPicture);
+    const clips = chosen.filter((item) => mediaOf(item) === "video");
+    if (!pictures.length && clips.length === 1) {
+      if (chosen.length > 1) showBanner(`${chosen.length - 1} left out: a track has no frames`);
+      setExtracting(clips[0]);
+      return true;
+    }
     const left = chosen.length - pictures.length;
-    if (left) showBanner(pictures.length
-      ? `${left} left out: a frame set is made of pictures; open a clip with build's from a video`
-      : "a frame set is made of pictures; open a clip with build's from a video");
+    const why = clips.length
+      ? "a frame set is made of pictures; choose a clip on its own to extract its frames"
+      : "a frame set is made of pictures; a track has no frames";
+    if (left) showBanner(pictures.length ? `${left} left out: ${why}` : why);
     if (pictures.length) setBuilding(pictures);
     return pictures.length > 0;
   };
@@ -392,7 +413,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
           <div class="gallery-sort"><span class="hint">sort</span>
             <${Dropdown} label="sort" value=${sort} onChange=${(e) => setSort(e.currentTarget.value)} options=${SORTS} /></div>
           <div class="fseg" role="group" aria-label="layout">
-            ${[["grid", "grid"], ["prompt", "by prompt"], ["look", "by look"]].map(([id, label]) => html`<button
+            ${LAYOUTS.map(([id, label]) => html`<button
               type="button" key=${id} class=${layout === id ? "on" : ""} aria-pressed=${layout === id}
               onClick=${() => setLayout(id)}>${label}</button>`)}
           </div>
@@ -466,6 +487,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         onStar=${(img) => renders.apply([img.id], { starred: !img.starred })} />`}
       ${building && html`<${BuildSheet} images=${building} onClose=${() => setBuilding(null)}
         onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
+      ${extracting && html`<${ImportSheet} render=${extracting} onClose=${() => setExtracting(null)}
+        onDone=${(result) => { setExtracting(null); onBuilt(result, "pick"); }} />`}
       ${open !== null && lightboxItems.length > 0 && html`<${Lightbox}
         items=${lightboxItems} index=${at}
         onIndex=${setOpen} onClose=${() => setOpen(null)}

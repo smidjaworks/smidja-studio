@@ -4,6 +4,7 @@
 // under a fixed header, and a long list drawn a batch at a time.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { pref, setPref } from "./prefs.js";
 
 // A call the page wants soon but not on every keystroke. The latest callback
 // is the one that fires, so a closure over fresh state is safe to pass every
@@ -66,6 +67,24 @@ export function useProgressive(count, step = 96) {
 }
 
 const THEME_KEY = "asset-workbench:theme";
+const THEME_PREF = "theme";
+
+function paintTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try {
+    // index.html reads this before the stylesheet paints; the server's copy is the truth.
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (error) {
+    /* storage can be blocked; the switch still applies for this load */
+  }
+}
+
+// The theme chosen last, wherever the page was served from: index.html painted
+// what this port's storage held, which a new port does not have.
+export function applyRememberedTheme() {
+  const theme = pref(THEME_PREF, null, (t) => t === "light" || t === "dark");
+  if (theme && theme !== document.documentElement.dataset.theme) paintTheme(theme);
+}
 
 // index.html sets data-theme on <html> before paint, so the initial read here
 // just picks up what is already there.
@@ -75,12 +94,8 @@ export function useTheme() {
   );
   const toggle = () => {
     const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch (error) {
-      /* storage can be blocked; the switch still applies for this load */
-    }
+    paintTheme(next);
+    setPref(THEME_PREF, next, { scope: "global" });
     setTheme(next);
   };
   return [theme, toggle];

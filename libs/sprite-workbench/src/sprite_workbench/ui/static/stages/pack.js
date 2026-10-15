@@ -98,7 +98,7 @@ export function PackStage({ stage, onSaved }) {
         showBanner(error, true);
       }
     },
-    { initial: true }
+    { initial: true, key: "pack.knobs" }
   );
 
   const save = async () => {

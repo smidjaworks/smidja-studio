@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 5.0.0
+  version: 5.2.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -67,7 +67,7 @@ tags:
   - name: Projects
     description: The saved projects, the open one, and its activity.
   - name: Settings
-    description: The workbench's settings, and the prompt writer's LLM keys (kept in the OS keyring).
+    description: The workbench's settings, the prompt writer's LLM keys (kept in the OS keyring), and the choices the page remembers.
   - name: Files
     description: Browsing the server's disk for the folder and file pickers.
   - name: Progress
@@ -129,6 +129,10 @@ paths:
     $ref: ./paths/settings@clear-key.yaml
   /settings/test:
     $ref: ./paths/settings@test.yaml
+  /preferences.json:
+    $ref: ./paths/preferences.json.yaml
+  /preferences:
+    $ref: ./paths/preferences.yaml
   /browse:
     $ref: ./paths/browse.yaml
   /progress/{id}:
@@ -597,6 +601,12 @@ components:
       $ref: './components/schemas/settings.yaml#/TestBody'
     ConnectionTest:
       $ref: './components/schemas/settings.yaml#/ConnectionTest'
+    Preferences:
+      $ref: './components/schemas/preferences.yaml#/Preferences'
+    PreferenceMap:
+      $ref: './components/schemas/preferences.yaml#/PreferenceMap'
+    PreferencesBody:
+      $ref: './components/schemas/preferences.yaml#/PreferencesBody'
     ClearKeyBody:
       $ref: './components/schemas/settings.yaml#/ClearKeyBody'
     PickKnobs:

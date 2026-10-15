@@ -3,7 +3,9 @@
 // "Import frames": a frame set made from files instead of renders, so the build
 // half works on its own. A folder of images is copied in (natural order); a
 // video is decoded into frames. Both land in the same frame-set folder the
-// renders do, and the pick page opens on it.
+// renders do, and the pick page opens on it. Given a rendered clip (`render`, from
+// the gallery's build sprites), the sheet decodes that clip: there is nothing to
+// browse, and the set is named after its prompt.
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
@@ -11,6 +13,7 @@ import { useBanner } from "../../ui/banner.js";
 import { IconArrowUp, IconFolder, IconX } from "../../ui/icons.js";
 import { clock, useJob, useProgress } from "../../state/progress.js";
 import * as api from "../../lib/api.js";
+import { usePref } from "../../lib/prefs.js";
 
 const SOURCES = [
   { id: "folder", label: "a folder of images", pick: "folder", hint: "every image in it, in natural order (frame_2 before frame_10)" },
@@ -28,15 +31,28 @@ function leafName(path) {
   return leaf.replace(/\.[A-Za-z0-9]{2,4}$/, "").replace(/[^A-Za-z0-9 _.-]+/g, "-").replace(/^[^A-Za-z0-9]+/, "");
 }
 
+// "cheerful-idle-loop" from a clip's prompt, so its set has a name worth keeping.
+function clipName(render) {
+  const words = (render.prompt || "").toLowerCase().match(/[a-z0-9]+/g) || [];
+  return words.slice(0, 3).join("-") || "clip";
+}
+
 function number(text) {
   if (text === "" || text == null) return null;
   const value = Number(text);
   return Number.isFinite(value) ? value : null;
 }
 
-export function ImportSheet({ source: first = "folder", sets, onDone, onClose }) {
+export function ImportSheet({ source: first = "folder", sets: given, render = null, onDone, onClose }) {
   const showBanner = useBanner();
-  const [source, setSource] = useState(first);
+  const [source, setSource] = useState(render ? "video" : first);
+  // The build page knows the sets; the gallery does not, so the sheet asks.
+  const [listed, setListed] = useState(null);
+  useEffect(() => {
+    if (given) return;
+    api.build.sets().then((d) => setListed(new Set(d.sets.map((s) => s.name)))).catch(() => setListed(new Set()));
+  }, []);
+  const sets = given || listed || new Set();
   const [path, setPath] = useState("");
   const [chosen, setChosen] = useState("");
   const [parent, setParent] = useState(null);
@@ -46,7 +62,8 @@ export function ImportSheet({ source: first = "folder", sets, onDone, onClose })
   const [mode, setMode] = useState("new");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
-  const [cap, setCap] = useState("");
+  // The frame cap is remembered; the range belongs to one video.
+  const [cap, setCap] = usePref("import.max_frames", "", { valid: (c) => typeof c === "string" });
   const [busy, setBusy] = useState(false);
   const kind = SOURCES.find((s) => s.id === source);
   const track = useProgress();
@@ -74,13 +91,13 @@ export function ImportSheet({ source: first = "folder", sets, onDone, onClose })
     setChosen("");
     const opening = opened.current;
     opened.current = false;
-    if (opening && latest.current > 0) return;
+    if ((opening && latest.current > 0) || render) return;
     browse();
   }, [source]);
 
   // A folder is chosen by being open; a video by being clicked.
-  const target = source === "folder" ? path : chosen;
-  const suggested = leafName(target);
+  const target = render ? render.id : source === "folder" ? path : chosen;
+  const suggested = render ? clipName(render) : leafName(target);
   const shownName = named ? name : suggested;
   const clean = shownName.trim();
   const taken = sets.has(clean);
@@ -89,8 +106,8 @@ export function ImportSheet({ source: first = "folder", sets, onDone, onClose })
   const run = () => {
     setBusy(true);
     const body = {
-      source, path: target, name: clean, mode,
-      start: number(start), end: number(end), max_frames: number(cap),
+      source, name: clean, mode, start: number(start), end: number(end), max_frames: number(cap),
+      ...(render ? { render_id: render.id } : { path: target }),
     };
     const request = source === "video"
       ? track("decoding video", (id) => api.build.importFrames(body, id), { stage: "import" })
@@ -108,36 +125,48 @@ export function ImportSheet({ source: first = "folder", sets, onDone, onClose })
   return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && !busy && onClose()}>
     <div class="dialog wide" role="dialog" aria-label="import frames">
       <div class="dialog-header">
-        <span>import frames</span>
+        <span>${render ? "extract frames from the clip" : "import frames"}</span>
         <button class="icon-btn" aria-label="close" disabled=${busy} onClick=${onClose}><${IconX} size=${15} /></button>
       </div>
       <div class="dialog-body handoff">
         <div class="handoff-main">
-          <div class="handoff-field">
-            <span class="card-label">from</span>
-            <div class="handoff-choices">
-              ${SOURCES.map((s) => html`<button key=${s.id} class=${"fchip" + (source === s.id ? " on" : "")}
-                aria-pressed=${source === s.id} onClick=${() => setSource(s.id)}>${s.label}</button>`)}
+          ${render ? html`<div class="handoff-field">
+            <span class="card-label">from the clip</span>
+            <div class="import-clip">
+              <img alt="" src=${api.generate.thumbUrl(render.id, 160)} />
+              <div class="handoff-frame-text">
+                <span class="hint" title=${render.prompt}>${render.prompt || "no prompt recorded"}</span>
+                ${render.seed != null && html`<span class="mono hint">seed ${render.seed}</span>`}
+              </div>
             </div>
             <span class="hint">${kind.hint}</span>
-          </div>
-          <div class="browse-bar">
-            <input class="select text" aria-label="path" value=${path} placeholder="paste a path…"
-              onInput=${(e) => { latest.current += 1; setPath(e.currentTarget.value); }}
-              onKeyDown=${(e) => e.key === "Enter" && browse(e.currentTarget.value)} />
-            <button class="btn tonal" disabled=${parent == null} onClick=${() => browse(parent)}>
-              <${IconArrowUp} size=${14} /> up
-            </button>
-          </div>
-          <ul class="browse-list import-list">
-            ${entries.map((entry) => html`<li key=${entry.path}
-              class=${entry.kind === "file" && chosen === entry.path ? "on" : ""}>
-              <button onClick=${() => (entry.kind === "dir" ? browse(entry.path) : setChosen(entry.path))}>
-                ${entry.kind === "dir" ? html`<${IconFolder} size=${14} />` : null} ${entry.name}
+          </div>` : html`
+            <div class="handoff-field">
+              <span class="card-label">from</span>
+              <div class="handoff-choices">
+                ${SOURCES.map((s) => html`<button key=${s.id} class=${"fchip" + (source === s.id ? " on" : "")}
+                  aria-pressed=${source === s.id} onClick=${() => setSource(s.id)}>${s.label}</button>`)}
+              </div>
+              <span class="hint">${kind.hint}</span>
+            </div>
+            <div class="browse-bar">
+              <input class="select text" aria-label="path" value=${path} placeholder="paste a path…"
+                onInput=${(e) => { latest.current += 1; setPath(e.currentTarget.value); }}
+                onKeyDown=${(e) => e.key === "Enter" && browse(e.currentTarget.value)} />
+              <button class="btn tonal" disabled=${parent == null} onClick=${() => browse(parent)}>
+                <${IconArrowUp} size=${14} /> up
               </button>
-            </li>`)}
-          </ul>
-          ${entries.length === 0 && html`<p class="hint">${source === "video" ? "no videos or subfolders here" : "no subfolders here"}</p>`}
+            </div>
+            <ul class="browse-list import-list">
+              ${entries.map((entry) => html`<li key=${entry.path}
+                class=${entry.kind === "file" && chosen === entry.path ? "on" : ""}>
+                <button onClick=${() => (entry.kind === "dir" ? browse(entry.path) : setChosen(entry.path))}>
+                  ${entry.kind === "dir" ? html`<${IconFolder} size=${14} />` : null} ${entry.name}
+                </button>
+              </li>`)}
+            </ul>
+            ${entries.length === 0 && html`<p class="hint">${source === "video" ? "no videos or subfolders here" : "no subfolders here"}</p>`}
+          `}
         </div>
         <div class="handoff-side">
           <div class="handoff-field">
@@ -164,7 +193,7 @@ export function ImportSheet({ source: first = "folder", sets, onDone, onClose })
                 value=${cap} onInput=${(e) => setCap(e.currentTarget.value)} />
             </div>
           </div>`}
-          <div class="path" title=${target}>${target || (source === "video" ? "choose a video" : "open the folder to use")}</div>
+          ${!render && html`<div class="path" title=${target}>${target || (source === "video" ? "choose a video" : "open the folder to use")}</div>`}
         </div>
       </div>
       ${job && job.running && html`<div class="import-job" role="status">

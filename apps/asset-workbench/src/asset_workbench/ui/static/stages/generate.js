@@ -18,6 +18,7 @@ import { Combo, NumberField, Select, Switch, TextField } from "../ui/components.
 import { IconArrowRight, IconDice } from "../ui/icons.js";
 import { KindTag, PipelineIcon, UNITS, isPicture, kindOf } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
+import { ownPref, pref, setPref, usePref } from "../lib/prefs.js";
 
 // Suggestions only: the size box accepts any WxH.
 const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
@@ -31,6 +32,9 @@ const SCOPES = [
   ["prompt", "prompt", "one seed per prompt"],
   ["batch", "batch", "one seed for all"],
 ];
+const among = (list) => (value) => list.some(([id]) => id === value);
+const sizeKey = (kind) => `generate.size.${kind === "video" ? "video" : "image"}`;
+const PER_PROMPT = "generate.per_prompt";
 
 // Same range comfy-batch draws its own random seeds from.
 function randomSeed() {
@@ -44,8 +48,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [preset, setPreset] = useState(null);
   const [size, setSize] = useState("");
   const [seed, setSeed] = useState(0);
-  const [strategy, setStrategy] = useState("increment");
-  const [scope, setScope] = useState("image");
+  const [strategy, setStrategy] = usePref("generate.strategy", "increment", { valid: among(STRATEGIES) });
+  const [scope, setScope] = usePref("generate.scope", "image", { valid: among(SCOPES) });
   const [perPrompt, setPerPrompt] = useState(1);
   // How the project was last rendered, for the clip's knobs to start where they were left.
   const [recipe, setRecipe] = useState(null);
@@ -59,7 +63,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [busy, setBusy] = useState(0); // renders asked for and not yet over, waiting ones too
   // The "edit optional parameters" panel: the fields come from the loaded
   // workflow (and ComfyUI's node info), so they are specific to the pipeline.
-  const [advanced, setAdvanced] = useState(false);
+  const [advanced, setAdvanced] = usePref("generate.advanced", false, { valid: (v) => typeof v === "boolean" });
   const [fields, setFields] = useState([]);
   const [values, setValues] = useState({});
   // A workflow that starts from a picture asks for one per LoadImage node; the
@@ -112,13 +116,16 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       .catch(() => {});
   useEffect(() => { if (!job) load(); else setRemote(false); }, [!!job]);
 
-  // Come back to what the last render used instead of the defaults.
+  // Come back to what this project last chose, else what its last render used, else the
+  // last choice made in any project, instead of the defaults. A size is remembered apart for
+  // picture and video pipelines, so it waits for the pipeline's kind.
+  const [recipeRead, setRecipeRead] = useState(false);
   useEffect(() => {
     api.generate.coverage().then((d) => {
       setRecipe(d.recipe || null);
-      if (d.recipe?.size) setSize(d.recipe.size);
-      if (d.recipe?.images_per_prompt) setPerPrompt(d.recipe.images_per_prompt);
-    }).catch(() => {});
+      const count = ownPref(PER_PROMPT) ?? d.recipe?.images_per_prompt ?? pref(PER_PROMPT, null);
+      if (count) setPerPrompt(count);
+    }).catch(() => {}).finally(() => setRecipeRead(true));
   }, []);
   // The list on this page is the server's own, so there is nothing to apply first.
   const rr = useRowRender({ rows: prompts, apply: () => Promise.resolve(), onChanged: () => { load(); onChanged && onChanged(); } });
@@ -203,6 +210,13 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
 
   // A video pipeline's own knobs (size, length, steps), read from where its graph holds them.
   const kind = kindOf(preset?.type);
+  useEffect(() => {
+    if (!recipeRead || !preset) return;
+    const key = sizeKey(kind);
+    setSize(String(ownPref(key) ?? recipe?.size ?? pref(key, "")));
+  }, [recipeRead, preset, kind]);
+  const chooseSize = (value) => { setSize(value); setPref(sizeKey(kind), value); };
+  const choosePerPrompt = (value) => { setPerPrompt(value); setPref(PER_PROMPT, value); };
   const knobs = useKnobs(pipeline, preset ? kind : null);
   useEffect(() => {
     if (!knobs) return;
@@ -381,9 +395,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
                     <span class="hint">set by the aspect ratio and megapixels above (${knobs.size.source})</span></div>`
                 : html`<${Combo} label="size (optional, WxH)" value=${size}
                     placeholder=${knobs && knobs.size ? `${knobs.size.width}x${knobs.size.height}` : kind === "video" ? "832x480" : "768x768"}
-                    options=${kind === "video" ? VIDEO_SIZES : SIZES} onInput=${(e) => setSize(e.currentTarget.value)} />`}
+                    options=${kind === "video" ? VIDEO_SIZES : SIZES} onInput=${(e) => chooseSize(e.currentTarget.value)} />`}
               <${NumberField} label=${unit[1] + " per prompt"} min="1" max="64" unit=${unit[1]} value=${perPrompt}
-                onInput=${(e) => setPerPrompt(e.currentTarget.value)} />
+                onInput=${(e) => choosePerPrompt(e.currentTarget.value)} />
               <${NumberField} label="base seed" min="0" stepper=${false} value=${seed}
                 title="the seed the first image starts from; the dice picks a random one"
                 action=${{ icon: IconDice, label: "random seed", disabled: false,

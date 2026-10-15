@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { useKnobs } from "../hooks.js";
+import { remember, remembered, useKnobs } from "../hooks.js";
 import { StageHead } from "../chrome.js";
 import { Lightbox, Select, Slider, Switch } from "../components.js";
 import { tileInRow } from "../gridnav.js";
@@ -43,7 +43,8 @@ function cellClass(frame, isSelected, flagged, hidden) {
 export function PickStage({ stage, onSaved, marks = null, only = null, Toolbar = null }) {
   const [frames, setFrames] = useState([]);
   const [selected, setSelected] = useState(() => new Set());
-  const [zoom, setZoom] = useState(120);
+  const [zoom, setZoomNow] = useState(() => remembered("pick.view", { zoom: 120 }).zoom);
+  const setZoom = (value) => { setZoomNow(value); remember("pick.view", { zoom: value }); };
   const [enlarged, setEnlarged] = useState(false);
   const [focus, setFocus] = useState(0);
   const lastClicked = useRef(null);
@@ -51,21 +52,26 @@ export function PickStage({ stage, onSaved, marks = null, only = null, Toolbar =
   const showBanner = useBanner();
 
   // The knobs arrive with the frames and regroup them as they turn.
-  const { knobs, set: setKnob, setKnobs } = useKnobs(EMPTY_KNOBS, async (next) => {
+  const { knobs, set: setKnob, setKnobs, notify } = useKnobs(EMPTY_KNOBS, async (next) => {
     try {
       const data = await api.pick.group(next);
       setFrames(data.frames);
     } catch (error) {
       showBanner(error, true);
     }
-  });
+  }, { key: "pick.knobs" });
 
   useEffect(() => {
     api.pick
       .frames()
       .then((data) => {
         setFrames(data.frames);
-        setKnobs(data.knobs || EMPTY_KNOBS);
+        // The knobs last turned (the host may remember them) win over the
+        // server's, which start on the defaults for a set opened afresh.
+        const held = data.knobs || EMPTY_KNOBS;
+        const wanted = remembered("pick.knobs", held);
+        setKnobs(wanted);
+        if (JSON.stringify(wanted) !== JSON.stringify(held)) notify(wanted);
         // A selection held from the last look at this folder still counts,
         // when every index is still a frame.
         try {

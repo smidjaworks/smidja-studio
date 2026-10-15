@@ -11,6 +11,7 @@ from sprite_workbench import STAGE_ROUTERS
 from sprite_workbench.web import deps as sprite_deps
 
 from ..keystore import KeyStore
+from ..preferences import Preferences
 from ..services.backgrounds import BackgroundCheck
 from ..services.build_flow import BuildFlow
 from ..services.comfy_service import ComfyService
@@ -40,6 +41,7 @@ from .routes import (
     progress,
     projects,
     prompt_library as prompt_library_routes,
+    preferences,
     prompts,
     quit,
     refine,
@@ -53,6 +55,7 @@ ROUTERS = (
     projects.router,
     state.router,
     settings.router,
+    preferences.router,
     browse.router,
     progress.router,
     prompts.router,
@@ -108,6 +111,8 @@ def create_app(
     app.state.catalog = catalog_service
     # The extraction questions sit beside the prompt library they feed.
     app.state.describe = DescribeService(prompt_library.path.with_name("describe_presets.json"))
+    # The page's remembered choices every project shares, beside the settings.
+    app.state.preferences = Preferences(settings_service.path.with_name("preferences.json"))
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service)
     # What a refine loop's steps call, for a loop running in its own project (studio.refine).
     app.state.refine_steps = RefineSteps(app.state)

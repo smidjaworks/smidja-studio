@@ -30,8 +30,10 @@ import {
   ensureLoaded,
   exportStore,
   jumpTo,
+  recallSettings,
   recordStroke,
   recordWand,
+  rememberSettings,
   resetFrame,
   storeFor,
   touched,
@@ -54,7 +56,10 @@ export function EditStage({ stage, onSaved, onContinue }) {
   const [frames, setFrames] = useState([]);
   const [active, setActive] = useState(0);
   const [checked, setChecked] = useState(() => new Set());
-  const [settings, setSettingsState] = useState(() => ({ ...SETTINGS, bg: { ...SETTINGS.bg } }));
+  const [settings, setSettingsState] = useState(() => {
+    const now = recallSettings();
+    return { ...now, bg: { ...now.bg } };
+  });
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [previewMask, setPreviewMask] = useState(false);
@@ -84,6 +89,7 @@ export function EditStage({ stage, onSaved, onContinue }) {
     setSettingsState((was) => {
       const next = { ...was, ...patch, bg: { ...was.bg, ...(patch.bg || {}) } };
       Object.assign(SETTINGS, next);
+      rememberSettings(next);
       return next;
     });
   };

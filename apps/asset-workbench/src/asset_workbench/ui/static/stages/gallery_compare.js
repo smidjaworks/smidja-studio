@@ -11,6 +11,7 @@ import { html } from "../lib/html.js";
 import { IconCheck, IconStar, IconX } from "../ui/icons.js";
 import { isPicture } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
+import { usePref } from "../lib/prefs.js";
 
 export const COMPARE_MIN = 2;
 export const COMPARE_MAX = 4;
@@ -72,7 +73,7 @@ const VIEWS = [
 ];
 
 function Overlay({ items, kept, onKeep }) {
-  const [view, setView] = useState("slider");
+  const [view, setView] = usePref("compare.view", "slider", { valid: (v) => VIEWS.some(([id]) => id === v) });
   const [split, setSplit] = useState(50);
   const [b, setB] = useState(1);
   const [showB, setShowB] = useState(false);
@@ -141,12 +142,14 @@ function Overlay({ items, kept, onKeep }) {
 // and onStar(item) change them where the gallery would.
 export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
   const [ids, setIds] = useState(() => initial.slice(0, COMPARE_MAX).map((item) => item.id));
-  const [mode, setMode] = useState("columns");
+  const [chosenMode, setMode] = usePref("compare.mode", "columns", { valid: (m) => m === "columns" || m === "overlay" });
   const [focus, setFocus] = useState(0);
   // The latest marks come in through `initial`; the comparison keeps its own order and members.
   const byId = new Map(initial.map((item) => [item.id, item]));
   const items = ids.map((id) => byId.get(id)).filter(Boolean);
   const pictures = items.every(isPicture);
+  // Overlaid was remembered from pictures; clips are only ever side by side.
+  const mode = pictures ? chosenMode : "columns";
   const drop = (item) => {
     setIds((now) => (now.length > COMPARE_MIN ? now.filter((id) => id !== item.id) : now));
     setFocus((at) => Math.max(0, Math.min(at, items.length - 2)));

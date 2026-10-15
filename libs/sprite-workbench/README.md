@@ -130,6 +130,12 @@ host page sets:
 - `window.SPRITE_ON_EXISTS(message)`: called when a save is refused with
   "already exists". Resolve it true and the same save is sent again with
   `X-Overwrite: 1`, false and the refusal stands (optional).
+- `window.SPRITE_PREF_STORE`: `{get(key), set(key, value)}`, where the pages
+  remember their choices across reloads (optional). They ask for `pick.knobs`
+  and `pick.view` (zoom), `edit.settings` (brush and background removal,
+  never the tool in hand), and `pack.knobs` and `animate.knobs`. A saved name
+  the page no longer has, or a value of the wrong type, is ignored. Without
+  a store every page starts on its defaults.
 
 The host also chooses the theme (`document.documentElement.dataset.theme`)
 and loads `style.css`. The pick page takes three optional props: `marks` (a tag

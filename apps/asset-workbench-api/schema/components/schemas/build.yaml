@@ -159,14 +159,21 @@ BuildBody:
 
 FrameImportBody:
   type: object
-  description: A frame set from a folder of images or a video, no renders needed.
+  description: >-
+    A frame set from a folder of images or a video, no renders needed; or from one of
+    this project's rendered clips, decoded the same way.
   properties:
     source:
       type: string
       enum: [folder, video]
     path:
       type: string
-      minLength: 1
+      description: The folder or video file; required unless `render_id` is given.
+    render_id:
+      type: [string, 'null']
+      description: >-
+        Video only, in place of `path`; a rendered clip of this project to decode. A picture
+        or a track is refused (400), an unknown id is 404. The set's `source` records it.
     name:
       type: string
     mode:
@@ -182,7 +189,6 @@ FrameImportBody:
       description: Video only; stop after this many frames.
   required:
     - source
-    - path
     - name
 
 OpenBody:

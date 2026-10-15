@@ -142,7 +142,7 @@ function runLabels(runs) {
   return runs.map((run, i) => (plain.indexOf(plain[i]) !== plain.lastIndexOf(plain[i]) ? runLabel(run.id, true) : plain[i]));
 }
 
-const KEPT = [
+export const KEPT = [
   ["all", "all"],
   ["kept", "kept"],
   ["not", "not kept"],

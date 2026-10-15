@@ -1,0 +1,52 @@
+Preferences:
+  type: object
+  description: >
+    The choices the page remembers, such as the last image size, the gallery's sort and a
+    build stage's knobs. Two flat maps of the same shape: `global`, kept in
+    `preferences.json` in the workbench home and shared by every project, and `project`,
+    kept in the open project's `.asset-workbench/preferences.json`. The page reads a
+    project's value before the shared one.
+  required:
+    - global
+    - project
+  properties:
+    global:
+      $ref: '#/PreferenceMap'
+    project:
+      description: The open project's own choices; null when no project is open.
+      oneOf:
+        - $ref: '#/PreferenceMap'
+        - type: 'null'
+PreferenceMap:
+  type: object
+  description: >
+    Values by name. A name is lowercase, starts with a letter and holds letters, digits,
+    `.`, `_` and `-`, up to 64 characters in all. A value is any JSON, up to 8 KB, and a
+    file holds at most 200 names.
+  additionalProperties: true
+  examples:
+    - gallery.sort: seed
+      generate.size.image: 768x768
+      pack.knobs:
+        mode: grid
+        columns: '4'
+PreferencesBody:
+  type: object
+  description: >
+    The choices to remember; a null forgets one. With `scope: both`, the default, they
+    are written to the shared file and to the open project's; with `global` only to the
+    shared one, for a choice that belongs to no project, such as the theme. With no
+    project open, `both` writes the shared file only. A bad name, a value over 8 KB or
+    more than 200 names is refused, and nothing is written.
+  additionalProperties: false
+  required:
+    - values
+  properties:
+    values:
+      $ref: '#/PreferenceMap'
+    scope:
+      type: string
+      enum:
+        - both
+        - global
+      default: both

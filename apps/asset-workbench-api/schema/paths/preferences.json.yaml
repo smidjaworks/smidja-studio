@@ -1,0 +1,13 @@
+get:
+  tags:
+  - Settings
+  summary: Read the remembered choices
+  description: The shared ones and the open project's.
+  operationId: getPreferences
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/preferences.yaml#/Preferences

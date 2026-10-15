@@ -154,7 +154,7 @@ export function AnimateStage({ stage, onSaved }) {
         showBanner(error, true);
       }
     },
-    { initial: true }
+    { initial: true, key: "animate.knobs" }
   );
 
   const setCount = (src, times) => {

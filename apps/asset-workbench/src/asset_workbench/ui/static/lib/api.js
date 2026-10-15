@@ -72,6 +72,9 @@ export const cancelJob = (id) => postJson("/progress/" + encodeURIComponent(id) 
 export const browse = (path, pick) => getJson("/browse" + query({ path, pick }));
 
 let openedProject = null;
+// Waited on before the server opens another project: what was chosen in this one goes first.
+let beforeChange = () => Promise.resolve();
+export const beforeProjectChange = (fn) => { beforeChange = fn; };
 
 export const projects = {
   list: () => getJson("/projects.json"),
@@ -83,7 +86,8 @@ export const projects = {
     postJson(`/projects/${encodeURIComponent(id)}/prompts/save-to-library`, { prompts }),
   previewUrl: (id, index, w, v) =>
     `/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`,
-  open: (id) => postJson("/projects/open", { id }).then((data) => { openedProject = id; return data; }),
+  open: (id) => beforeChange().then(() => postJson("/projects/open", { id }))
+    .then((data) => { openedProject = id; return data; }),
   // The project the page last opened, so something applied on leaving a step can tell the
   // project is still the one it was made in (the server writes to whichever is open).
   opened: () => openedProject,
@@ -208,6 +212,21 @@ export const describe = {
   savePreset: (name, text, id) => postJson("/describe/presets", { name, text, id: id ?? null }),
   removePreset: (id) => sendJson("DELETE", `/describe/presets${query({ id })}`),
   run: (body, progressId) => postJson("/prompts/describe", body, watching(progressId)),
+};
+
+// The page's remembered choices: the shared ones and the open project's (see prefs.js).
+export const preferences = {
+  read: () => getJson("/preferences.json"),
+  update: (values, scope = "both", { keepalive = false } = {}) =>
+    fetch("/preferences", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ values, scope }),
+      keepalive,
+    }).then(async (response) => {
+      if (!response.ok) throw await failure(response);
+      return response.json();
+    }),
 };
 
 export const settings = {
