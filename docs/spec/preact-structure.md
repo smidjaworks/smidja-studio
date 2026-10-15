@@ -73,7 +73,7 @@ first one has, it moves down to `shared/`.
   from the root. The browser resolves them as written.
 - **The import map is the only place a path is mapped.** If a module is shared with
   another app through the map (`asset-workbench` shares `html.js` and `banner.js`
-  with the build pages), moving it means updating the map, and `tests/test_importmap.py`
+  with the build pages), moving it means updating the map, and `tests/ui/test_importmap.py`
   fails until you do.
 - **Name a file for what it exports.** `lightbox.js` exports `Lightbox`; a file named
   `utils.js` or `helpers.js` is a sign something has not found its home.
@@ -83,7 +83,7 @@ first one has, it moves down to `shared/`.
 - **CSS stays in one `style.css`** for now, grouped by the same names as the folders
   (a `/* ---- shared/lightbox ---- */` banner per section), because the design tokens
   are shared and a build step to bundle per-folder files is what we are avoiding.
-- **The structure is checked.** `tests/test_ui_layers.py` reads every module's
+- **The structure is checked.** `tests/ui/test_ui_layers.py` reads every module's
   imports and fails on one that points the wrong way. A new layer or a new allowed
   import is a change to that test and to this file, together.
 

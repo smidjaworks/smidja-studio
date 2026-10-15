@@ -19,7 +19,7 @@ the most shared widgets. sprite-workbench follows the same contract with fewer o
 
 A general component could be dropped into any page of any tool unchanged. It takes
 values and callbacks, imports nothing from `lib/api.js`, `state/` or `shared/`, and
-never names a render, a prompt or a project in its markup. `tests/test_ui_layers.py`
+never names a render, a prompt or a project in its markup. `tests/ui/test_ui_layers.py`
 fails when a `ui/` module imports upward.
 
 A shared component is domain-aware and used by two or more stages or panels. It is
@@ -234,7 +234,7 @@ It is used everywhere, so a change ripples further than it looks.
 
 ## Tests
 
-- **The hard cases for the general controls live in `tests/e2e/test_controls.py`**:
+- **The hard cases for the general controls live in `tests/e2e/core/test_controls.py`**:
   a long list that must stay in the window and scroll, a list inside a scrolling
   dialog, Escape and outside clicks. A new general control adds its cases there.
 - **Pages test through roles and names**:

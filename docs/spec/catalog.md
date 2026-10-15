@@ -304,14 +304,14 @@ the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`,
 
 ## Tests
 
-- `tests/test_catalog.py`: the file and its migrations (from empty, twice, the model against
+- `tests/catalog/test_catalog.py`: the file and its migrations (from empty, twice, the model against
   the migration, foreign keys, a file that is not a database, a file from a newer app), what a
   character requires, cells and percentages, deletes and cascades, backgrounds, assets,
   gaps, the hand-off, links, dump and restore.
-- `tests/test_catalog_routes.py`: every route over HTTP, the one error shape, working with no
+- `tests/catalog/test_catalog_routes.py`: every route over HTTP, the one error shape, working with no
   project open and the same data from two projects, frame-set links across projects, the
   thumbnail route refusing an unknown folder, an unreadable file.
-- `tests/e2e/test_catalog_page.py`: the rail place (also with no project open), adding a character and editing a cell, one
+- `tests/e2e/catalog/test_catalog_page.py`: the rail place (also with no project open), adding a character and editing a cell, one
   direction by itself, a removed requirement kept as extra, the gap list, the hand-off
   download, presets and the backgrounds grid, an asset with an animation, Setup, a missing
   link, persistence across a reload in the home file.

@@ -4,14 +4,14 @@ node), a Wan-style graph (size and frames typed into the latent), and a picture 
 
 from __future__ import annotations
 
+from conftest import SAMPLES
 import json
-from pathlib import Path
 
 from conftest import WORKFLOW
 
 from asset_workbench.services.media_knobs import frames_for, media_knobs
 
-H3 = Path(__file__).parents[3] / "samples" / "workflows" / "MiniMax_H3_00120_.json"
+H3 = SAMPLES / "workflows" / "MiniMax_H3_00120_.json"
 
 
 def _h3() -> dict:
