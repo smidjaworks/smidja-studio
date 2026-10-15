@@ -1,0 +1,266 @@
+"""The catalog in the real page: its place in the rail, the matrix and the cell drawer, the gap list and its hand-off, backgrounds, assets and the setup lists. The data is made
+through the routes where that is only setting the scene, and through the page where the page is
+what is being tested."""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+from playwright.sync_api import expect
+
+from conftest import get_json, post_json, problems_beyond_no_project
+from e2e.conftest import open_stage
+
+
+def open_catalog(workbench, page, tab="Coverage"):
+    open_stage(page, workbench, "gallery")
+    page.locator(".place-catalog").click()
+    page.get_by_role("tab", name=re.compile(rf"^{tab}")).click()
+
+
+def pick(page, combobox, option):
+    page.get_by_role("combobox", name=combobox, exact=True).click()
+    # An option may carry a second line (a count, a kind), which is part of its name.
+    page.get_by_role("option", name=re.compile(rf"^{re.escape(option)}( |$)")).first.click()
+
+
+def enemy(workbench, directions=2):
+    kinds = {a["name"]: a["id"] for a in get_json(workbench.base, "/catalog.json")["anim_types"]}
+    _, template = post_json(workbench.base, "/catalog/templates/save", {"name": "Basic Enemy", "anim_type_ids": [kinds["idle"], kinds["attack"]]})
+    _, goblin = post_json(workbench.base, "/catalog/characters/save", {"name": "Moss Imp", "role": "enemy", "directions": directions, "template_id": template["id"]})
+    return goblin["id"], kinds
+
+
+def test_the_catalog_is_a_place_in_the_rail_whose_tabs_sit_where_the_steps_were(workbench, page):
+    open_stage(page, workbench, "gallery")
+    steps = page.get_by_role("navigation", name="stages")
+    expect(steps).to_be_visible()
+    row = steps.bounding_box()
+
+    page.locator(".place-catalog").click()
+
+    catalog_row = page.get_by_role("navigation", name="catalog")
+    expect(page.locator(".place-catalog")).to_have_attribute("aria-current", "page")
+    expect(catalog_row).to_be_visible()
+    expect(steps).to_have_count(0)
+    expect(page.get_by_role("button", name="activity")).to_have_count(0)
+    expect(page.get_by_role("heading", name="No characters yet")).to_be_visible()
+    # A row of its own height in the steps' place, and no project tab is lit.
+    assert catalog_row.bounding_box()["y"] == row["y"] and catalog_row.bounding_box()["height"] == row["height"]
+    expect(page.locator(".cat-tabs")).to_have_count(1)
+    expect(page.locator(".tabs .tab.on")).to_have_count(0)
+
+    page.locator(".place-projects").click()
+    expect(steps).to_be_visible()
+    expect(page.locator(".cat-view")).to_have_count(0)
+
+
+@pytest.mark.allow_problems
+def test_the_catalog_opens_with_no_project_open(bare_workbench, page):
+    page.goto(f"{bare_workbench.base}/")
+    page.locator(".place-catalog").click()
+
+    expect(page.get_by_role("heading", name="No characters yet")).to_be_visible()
+    assert problems_beyond_no_project(page) == []
+
+
+def test_every_row_of_the_matrix_and_every_cell_has_the_same_height(workbench, page):
+    kinds = {a["name"]: a["id"] for a in get_json(workbench.base, "/catalog.json")["anim_types"]}
+    _, template = post_json(workbench.base, "/catalog/templates/save", {"name": "Hero", "anim_type_ids": [kinds["idle"], kinds["walk"], kinds["attack"]]})
+    for name, directions in (("Fox Girl", 8), ("Moss Imp", 4), ("Old Tinker", 2), ("Stag King", 1)):
+        post_json(workbench.base, "/catalog/characters/save", {"name": name, "role": "other", "directions": directions, "template_id": template["id"]})
+    open_catalog(workbench, page)
+
+    rows = page.locator(".cat-r[role=row]:not(.head)")
+    expect(rows).to_have_count(4)
+    heights = {round(rows.nth(i).bounding_box()["height"]) for i in range(4)}
+    cells = page.locator(".cat-cell")
+    cell_heights = {round(cells.nth(i).bounding_box()["height"]) for i in range(cells.count())}
+
+    assert heights == {68}
+    assert cell_heights == {48}
+
+
+def test_a_character_added_in_the_page_shows_in_the_matrix_and_editing_a_cell_moves_its_percentage(workbench, page):
+    kinds = {a["name"]: a["id"] for a in get_json(workbench.base, "/catalog.json")["anim_types"]}
+    post_json(workbench.base, "/catalog/templates/save", {"name": "Basic Enemy", "anim_type_ids": [kinds["idle"], kinds["attack"]]})
+    open_catalog(workbench, page, "Characters")
+
+    page.get_by_label("name", exact=True).fill("Moss Imp")
+    pick(page, "role", "enemy")
+    page.get_by_role("group", name="directions").get_by_role("button", name="2").click()
+    pick(page, "template", "Basic Enemy")
+    page.get_by_role("button", name="add", exact=True).click()
+    expect(page.locator(".snackbar")).to_contain_text("added Moss Imp")
+    expect(page.get_by_role("heading", name="Moss Imp")).to_be_visible()
+
+    page.get_by_role("tab", name=re.compile(r"^Coverage")).click()
+    row = page.locator(".cat-r[role=row]").filter(has_text="Moss Imp")
+    expect(row.locator(".cat-pct")).to_contain_text("0 / 4")
+    expect(row.get_by_role("button", name="Moss Imp idle: missing, 0 of 2 approved")).to_be_visible()
+
+    row.get_by_role("button", name=re.compile("Moss Imp idle")).click()
+    drawer = page.get_by_role("dialog", name="Moss Imp idle")
+    expect(drawer).to_be_visible()
+    pick(page, "status", "approved")
+    drawer.get_by_role("button", name=re.compile(r"^save")).click()
+
+    expect(drawer).to_have_count(0)
+    expect(row.locator(".cat-pct")).to_contain_text("2 / 4")
+    expect(row.get_by_role("button", name="Moss Imp idle: approved, 2 of 2 approved")).to_be_visible()
+
+
+def test_one_direction_of_a_cell_can_be_set_by_itself_and_the_cell_shows_the_lowest(workbench, page):
+    goblin, kinds = enemy(workbench, directions=2)
+    open_catalog(workbench, page)
+
+    page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
+    drawer = page.get_by_role("dialog", name="Moss Imp idle")
+    drawer.get_by_role("button", name="none", exact=True).click()
+    drawer.get_by_role("button", name=re.compile("^left")).click()
+    pick(page, "status", "approved")
+    drawer.get_by_role("button", name="save", exact=True).click()
+
+    expect(drawer).to_have_count(0)
+    cell = page.get_by_role("button", name=re.compile("Moss Imp idle"))
+    expect(cell).to_have_attribute("aria-label", "Moss Imp idle: missing, 1 of 2 approved")
+    saved = [a for a in get_json(workbench.base, "/catalog.json")["animations"] if a["character_id"] == goblin]
+    assert [(a["direction"], a["status"]) for a in saved] == [("left", "approved")]
+
+
+def test_removing_a_requirement_in_the_page_keeps_it_visible_as_extra_when_work_exists(workbench, page):
+    goblin, kinds = enemy(workbench, directions=1)
+    post_json(workbench.base, "/catalog/animations/save", {"character_id": goblin, "anim_type_id": kinds["attack"], "status": "approved"})
+    open_catalog(workbench, page, "Characters")
+
+    page.get_by_role("button", name="stop requiring attack").click()
+    page.get_by_role("tab", name=re.compile(r"^Coverage")).click()
+
+    cell = page.get_by_role("button", name=re.compile("Moss Imp attack"))
+    expect(cell).to_be_visible()
+    expect(page.locator(".cat-r[role=row]").filter(has_text="Moss Imp")).to_contain_text("extra")
+
+
+def test_the_gap_list_is_ordered_narrowed_and_opens_the_cell_it_names(workbench, page):
+    goblin, kinds = enemy(workbench, directions=1)
+    post_json(workbench.base, "/catalog/animations/save", {"character_id": goblin, "anim_type_id": kinds["idle"], "status": "planned", "priority": "nice"})
+    open_catalog(workbench, page, "Gaps")
+
+    rows = page.locator(".cat-gi:not(.head)")
+    expect(rows).to_have_count(2)
+    expect(rows.first).to_contain_text("attack")
+    expect(rows.last).to_contain_text("idle")
+
+    page.get_by_role("group", name="priority").get_by_role("button", name="nice").click()
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text("idle")
+
+    rows.first.click()
+    expect(page.get_by_role("dialog", name="Moss Imp idle")).to_be_visible()
+
+
+def test_the_hand_off_previews_the_markdown_and_downloads_it(workbench, page):
+    enemy(workbench, directions=2)
+    open_catalog(workbench, page, "Gaps")
+
+    page.get_by_role("button", name="export hand-off").click()
+    dialog = page.get_by_role("dialog", name="export hand-off")
+    preview = dialog.get_by_label("preview")
+    expect(preview).to_contain_text("## Moss Imp (enemy, 2 directions)")
+    expect(preview).to_contain_text("| attack | all 2 | missing | must |")
+
+    dialog.get_by_role("button", name="CSV").click()
+    expect(preview).to_contain_text("kind,owner,detail,asset,direction,status,priority,notes")
+    dialog.get_by_role("button", name="Markdown").click()
+    with page.expect_download() as download:
+        dialog.get_by_role("button", name="download .md").click()
+    assert download.value.suggested_filename == "hand-off.md"
+    expect(dialog).to_have_count(0)
+
+
+def test_a_layer_preset_applied_to_an_area_fills_the_backgrounds_grid_and_a_cell_can_be_approved(workbench, page):
+    post_json(workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"})
+    open_catalog(workbench, page, "Backgrounds")
+
+    page.get_by_role("button", name="edit Whispering Woods").click()
+    pick(page, "apply a preset to Whispering Woods", "Parallax forest")
+    expect(page.locator(".snackbar")).to_contain_text("layers added to Whispering Woods")
+    expect(page.locator(".cat-r.head [role=columnheader]")).to_contain_text(["sky", "far hills", "mid trees", "near trees", "foreground"], use_inner_text=True)
+    row = page.locator(".cat-r[role=row]").filter(has_text="Whispering Woods")
+    expect(row.locator(".cat-pct")).to_contain_text("0 / 5")
+
+    row.get_by_role("button", name="Whispering Woods sky: missing").click()
+    drawer = page.get_by_role("dialog", name=re.compile("Whispering Woods · sky"))
+    pick(page, "status", "approved")
+    drawer.get_by_role("button", name="save", exact=True).click()
+
+    expect(row.locator(".cat-pct")).to_contain_text("1 / 5")
+    expect(row.get_by_role("button", name="Whispering Woods sky: approved")).to_be_visible()
+
+
+def test_an_asset_is_added_under_a_type_and_given_an_animation(workbench, page):
+    open_catalog(workbench, page, "Assets")
+
+    page.get_by_role("button", name="Prop", exact=False).first.click()
+    page.get_by_role("button", name=re.compile(r"^\+?\s*asset")).click()
+    drawer = page.get_by_role("dialog", name="New asset")
+    drawer.get_by_label("name", exact=True).fill("Lantern")
+    drawer.get_by_role("button", name="add", exact=True).click()
+
+    drawer = page.get_by_role("dialog", name="Lantern")
+    expect(drawer).to_be_visible()
+    pick(page, "add an animation", "idle")
+    cell = page.get_by_role("dialog", name="Lantern idle")
+    pick(page, "status", "in progress")
+    cell.get_by_role("button", name="save", exact=True).click()
+
+    page.keyboard.press("Escape")
+    expect(page.locator(".cat-at:not(.head)").filter(has_text="Lantern")).to_contain_text("0 / 1 approved")
+    assets = get_json(workbench.base, "/catalog.json")
+    assert [a["name"] for a in assets["assets"]] == ["Lantern"]
+    assert [(a["status"], a["direction"]) for a in assets["animations"]] == [("in_progress", "")]
+
+
+def test_setup_adds_an_animation_type_and_a_template_the_characters_tab_can_use(workbench, page):
+    open_catalog(workbench, page, "Setup")
+
+    page.get_by_role("button", name="animation type").click()
+    page.get_by_label("name", exact=True).fill("block")
+    page.get_by_role("button", name="save", exact=True).click()
+    expect(page.locator(".cat-line").filter(has_text="block")).to_be_visible()
+
+    page.get_by_role("button", name="template", exact=True).click()
+    page.get_by_label("name", exact=True).fill("Shielded")
+    page.get_by_role("button", name="block", exact=True).click()
+    page.get_by_role("button", name="save", exact=True).click()
+
+    expect(page.locator(".cat-line").filter(has_text="Shielded")).to_contain_text("block")
+    data = get_json(workbench.base, "/catalog.json")
+    assert [t["name"] for t in data["templates"]] == ["Shielded"]
+    assert "block" in [a["name"] for a in data["anim_types"]]
+
+
+def test_a_link_to_a_frame_set_that_is_gone_is_shown_as_missing_in_the_drawer(workbench, page):
+    goblin, kinds = enemy(workbench, directions=1)
+    post_json(workbench.base, "/catalog/animations/save", {
+        "character_id": goblin, "anim_type_id": kinds["idle"], "status": "needs_review",
+        "source": {"kind": "frameset", "ref": "goblin-idle", "project": str(workbench.project)},
+    })
+    open_catalog(workbench, page)
+
+    page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
+
+    expect(page.get_by_role("dialog", name="Moss Imp idle")).to_contain_text("goblin-idle · project (missing)")
+
+
+def test_the_catalog_is_one_file_in_the_workbench_home_and_comes_back_after_a_reload(workbench, page):
+    enemy(workbench)
+    open_catalog(workbench, page)
+    expect(page.locator(".cat-r[role=row]").filter(has_text="Moss Imp")).to_be_visible()
+
+    page.reload()
+
+    expect(page.locator(".cat-r[role=row]").filter(has_text="Moss Imp")).to_be_visible()
+    assert (workbench.home / "catalog.sqlite3").is_file()
+    assert not (workbench.project / ".asset-workbench" / "catalog.sqlite3").exists()

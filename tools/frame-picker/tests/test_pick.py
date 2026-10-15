@@ -7,8 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
 import pytest
+from conftest import scene
 from PIL import Image, ImageFilter
 
 from frame_picker.metrics import stats_for
@@ -25,13 +25,6 @@ SIZE = 256
 RUNS = 5
 PER_RUN = 6
 SHARP_AT = 3  # which frame of each run is the one in focus
-
-
-def scene(seed: int) -> Image.Image:
-    blocks = np.random.default_rng(seed).integers(
-        0, 256, size=(16, 16, 3), dtype=np.uint8
-    )
-    return Image.fromarray(blocks).resize((SIZE, SIZE), Image.NEAREST)
 
 
 @pytest.fixture(scope="module")

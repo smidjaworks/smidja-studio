@@ -26,10 +26,6 @@ def test_natural_order_reads_digits_as_numbers():
     assert natural_key("frame_2") < natural_key("frame_10")
 
 
-def test_plain_name_order_does_not():
-    assert sorted(["frame_2", "frame_10"]) == ["frame_10", "frame_2"]
-
-
 def test_frames_come_back_in_natural_order(folder):
     assert [p.stem for p in find_images(folder)] == [
         "frame_1",

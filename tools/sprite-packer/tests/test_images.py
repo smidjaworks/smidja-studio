@@ -19,10 +19,6 @@ def test_natural_order_puts_frame_9_before_frame_10():
     ]
 
 
-def test_plain_name_order_does_not():
-    assert sorted(["frame_10.png", "frame_9.png"]) == ["frame_10.png", "frame_9.png"]
-
-
 def test_find_images_skips_non_images(tmp_path):
     for name in ["b.png", "a.PNG", "notes.txt", "sheet.psd"]:
         (tmp_path / name).write_bytes(b"")

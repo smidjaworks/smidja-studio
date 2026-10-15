@@ -148,23 +148,16 @@ def test_cli_end_to_end(tmp_path):
     assert alpha(Image.open(out))[16, 16] == 255
 
 
-def test_cli_rejects_a_colour_it_cannot_read(tmp_path, capsys):
-    sprite_on().save(tmp_path / "a.png")
-
-    assert main([str(tmp_path / "a.png"), "puce-ish"]) == 2
-    assert "not a colour" in capsys.readouterr().err
-
-
 def test_cli_rejects_a_missing_input(tmp_path, capsys):
     assert main([str(tmp_path / "nope.png")]) == 2
     assert "no such file" in capsys.readouterr().err
 
 
-def test_cli_says_when_the_key_matched_nothing(tmp_path, capsys):
-    sprite_on((255, 0, 255, 255)).save(tmp_path / "a.png")
+def test_cli_says_when_the_key_matched_nothing(tmp_path, cli):
+    code, err = cli("black", "-o", str(tmp_path / "o.png"), image=sprite_on((255, 0, 255, 255)))
 
-    assert main([str(tmp_path / "a.png"), "black", "-o", str(tmp_path / "o.png")]) == 0
-    assert "almost nothing matched" in capsys.readouterr().err
+    assert code == 0
+    assert "almost nothing matched" in err
 
 
 def _busy(path):
@@ -234,13 +227,6 @@ def test_defringe_of_zero_changes_nothing_on_a_clean_cut():
     on = remove_background(sprite_on(), WHITE)
 
     assert np.array_equal(np.array(off.image), np.array(on.image))
-
-
-def test_a_negative_defringe_is_refused_on_the_command_line(tmp_path, capsys):
-    sprite_on().save(tmp_path / "a.png")
-
-    assert main([str(tmp_path / "a.png"), "--defringe", "-1"]) == 2
-    assert "--defringe must be >= 0" in capsys.readouterr().err
 
 
 def blocky_sprite(cell=8):
@@ -377,26 +363,26 @@ def test_cli_protects_an_existing_output_for_a_hard_method(tmp_path, capsys):
     assert (tmp_path / "o.png").read_bytes() == b"keep me"
 
 
-def test_cli_suggests_a_hard_method_for_upscaled_pixel_art(tmp_path, capsys):
-    blocky_sprite().save(tmp_path / "a.png")
+def test_cli_suggests_a_hard_method_for_upscaled_pixel_art(tmp_path, cli):
+    code, err = cli("-o", str(tmp_path / "o.png"), image=blocky_sprite())
 
-    assert main([str(tmp_path / "a.png"), "-o", str(tmp_path / "o.png")]) == 0
+    assert code == 0
+    assert "--method pixel --grid auto" in err
 
-    assert "--method pixel --grid auto" in capsys.readouterr().err
 
+def test_cli_says_when_no_grid_was_found(tmp_path, cli):
+    code, err = cli("-o", str(tmp_path / "o.png"), "-m", "pixel", "--grid", "auto")
 
-def test_cli_says_when_no_grid_was_found(tmp_path, capsys):
-    sprite_on().save(tmp_path / "a.png")
-    argv = [str(tmp_path / "a.png"), "-o", str(tmp_path / "o.png"), "-m", "pixel", "--grid", "auto"]
-
-    assert main(argv) == 0
-
-    assert "no pixel grid found" in capsys.readouterr().err
+    assert code == 0
+    assert "no pixel grid found" in err
 
 
 @pytest.mark.parametrize(
-    ("argv", "complaint"),
+    "argv, complaint",
     [
+        (["puce-ish"], "not a colour"),
+        (["--defringe", "-1"], "--defringe must be >= 0"),
+        (["white", "-m", "outline"], "leave the colour out"),
         (["-m", "pixel", "--soft", "4"], "--soft is the smooth method's"),
         (["-m", "halo", "--despill"], "--despill is the smooth method's"),
         (["--grid", "auto"], "--grid needs a hard method"),
@@ -407,20 +393,11 @@ def test_cli_says_when_no_grid_was_found(tmp_path, capsys):
         (["-m", "halo", "--halo-width", "-1"], "--halo-width must be >= 0"),
     ],
 )
-def test_cli_refuses_a_flag_the_method_would_ignore(tmp_path, capsys, argv, complaint):
-    sprite_on().save(tmp_path / "a.png")
+def test_cli_refuses_a_setting_it_cannot_honour(cli, argv, complaint):
+    code, err = cli(*argv)
 
-    assert main([str(tmp_path / "a.png"), *argv]) == 2
-
-    assert complaint in capsys.readouterr().err
-
-
-def test_cli_refuses_a_colour_for_outline(tmp_path, capsys):
-    sprite_on().save(tmp_path / "a.png")
-
-    assert main([str(tmp_path / "a.png"), "white", "-m", "outline"]) == 2
-
-    assert "leave the colour out" in capsys.readouterr().err
+    assert code == 2
+    assert complaint in err
 
 
 @pytest.mark.parametrize("value", ["0", "big", "-3"])

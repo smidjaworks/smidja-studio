@@ -86,15 +86,22 @@ def test_the_folder_arrives_as_frames_in_order(stage):
     ]
 
 
-def test_a_bad_knob_is_refused_rather_than_guessed_at():
-    with pytest.raises(ValueError, match="tolerance must be >= 0"):
-        edit_settings({"tolerance": -1})
-    with pytest.raises(ValueError, match="border must be >= 1"):
-        edit_settings({"border": 0})
-    with pytest.raises(ValueError, match="not a colour"):
-        edit_settings({"color": "sparkly"})
-    with pytest.raises(TypeError, match="soft must be a number"):
-        edit_settings({"soft": "x"})
+@pytest.mark.parametrize(
+    "knobs, error, complaint",
+    [
+        ({"tolerance": -1}, ValueError, "tolerance must be >= 0"),
+        ({"border": 0}, ValueError, "border must be >= 1"),
+        ({"color": "sparkly"}, ValueError, "not a colour"),
+        ({"soft": "x"}, TypeError, "soft must be a number"),
+        ({"defringe": -1}, ValueError, "defringe must be >= 0"),
+        ({"method": "magic"}, ValueError, "method must be one of"),
+        ({"method": "pixel", "grid": "huge"}, ValueError, "grid must be off, auto or a cell size"),
+        ({"method": "pixel", "grid": 0}, ValueError, "grid must be >= 1"),
+    ],
+)
+def test_a_bad_knob_is_refused_rather_than_guessed_at(knobs, error, complaint):
+    with pytest.raises(error, match=complaint):
+        edit_settings(knobs)
 
 
 def test_the_defaults_sample_the_border_and_key_from_the_edge():
@@ -273,15 +280,8 @@ def test_forced_save_writes_over_the_earlier_cutouts(frames, tmp_path):
     assert (output / "frame_000000.png").stat().st_mtime_ns >= before
 
 
-def test_a_negative_defringe_is_refused():
-    with pytest.raises(ValueError):
-        edit_settings({"defringe": -1})
-
-
-def test_the_method_defaults_to_smooth_and_an_unknown_one_is_refused():
+def test_the_method_defaults_to_smooth():
     assert edit_settings({}).method == "smooth"
-    with pytest.raises(ValueError, match="method must be one of"):
-        edit_settings({"method": "magic"})
 
 
 def test_a_hard_method_drops_the_fades_the_page_still_holds():
@@ -300,13 +300,6 @@ def test_smooth_drops_the_grid_and_outline_drops_the_colour():
 @pytest.mark.parametrize(("raw", "grid"), [("off", None), ("", None), ("auto", "auto"), ("8", 8), (8, 8), (1, None)])
 def test_the_grid_arrives_as_off_auto_or_a_cell_size(raw, grid):
     assert edit_settings({"method": "pixel", "grid": raw}).grid == grid
-
-
-def test_a_bad_grid_is_refused():
-    with pytest.raises(ValueError, match="grid must be off, auto or a cell size"):
-        edit_settings({"method": "pixel", "grid": "huge"})
-    with pytest.raises(ValueError, match="grid must be >= 1"):
-        edit_settings({"method": "pixel", "grid": 0})
 
 
 def test_the_pixel_method_keys_hard_and_keeps_the_eye(stage):

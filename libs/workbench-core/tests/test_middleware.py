@@ -30,6 +30,11 @@ def base():
     server.server_close()
 
 
+@pytest.fixture
+def host(base):
+    return urllib.parse.urlsplit(base).netloc
+
+
 def _request(base, method, path, headers):
     parts = urllib.parse.urlsplit(base)
     conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=5)
@@ -49,23 +54,16 @@ def test_a_request_under_a_foreign_host_name_is_refused(base):
     assert _request(base, "GET", "/ping", {"Host": "evil.example:80"}) == 403
 
 
-def test_a_state_change_from_another_origin_is_refused(base):
-    host = urllib.parse.urlsplit(base).netloc
+def test_a_state_change_from_another_origin_is_refused(base, host):
     status = _request(base, "POST", "/change", {"Host": host, "Origin": "http://evil.example"})
     assert status == 403
 
 
-def test_a_state_change_from_the_served_page_is_allowed(base):
-    host = urllib.parse.urlsplit(base).netloc
+def test_a_state_change_from_the_served_page_is_allowed(base, host):
     status = _request(base, "POST", "/change", {"Host": host, "Origin": f"http://{host}"})
     assert status == 200
 
 
-def test_a_local_get_is_answered(base):
-    host = urllib.parse.urlsplit(base).netloc
-    assert _request(base, "GET", "/ping", {"Host": host}) == 200
-
-
-def test_a_leading_double_slash_is_collapsed_to_one(base):
-    host = urllib.parse.urlsplit(base).netloc
-    assert _request(base, "GET", "//ping", {"Host": host}) == 200
+@pytest.mark.parametrize("path", ["/ping", "//ping"])  # a leading double slash is collapsed to one
+def test_a_local_get_is_answered(base, host, path):
+    assert _request(base, "GET", path, {"Host": host}) == 200

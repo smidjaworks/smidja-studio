@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from conftest import scene
 from PIL import Image
 
 from frame_picker.metrics import FrameStats
@@ -31,11 +32,6 @@ def stats(index: int, *, value: int = 0, sharpness: float = 1.0) -> FrameStats:
     )
 
 
-def scene(seed: int) -> Image.Image:
-    blocks = np.random.default_rng(seed).integers(0, 256, size=(16, 16, 3), dtype=np.uint8)
-    return Image.fromarray(blocks).resize((SIZE, SIZE), Image.NEAREST)
-
-
 @pytest.fixture(scope="module")
 def frames(tmp_path_factory) -> Path:
     """Twelve frames: three shots of four, in the order they were shot."""
@@ -43,7 +39,7 @@ def frames(tmp_path_factory) -> Path:
     index = 0
     for shot in range(3):
         for _ in range(4):
-            scene(shot).save(folder / f"frame_{index:06d}.png")
+            scene(shot, SIZE).save(folder / f"frame_{index:06d}.png")
             index += 1
     return folder
 
