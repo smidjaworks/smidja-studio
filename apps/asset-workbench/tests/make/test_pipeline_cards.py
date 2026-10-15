@@ -2,7 +2,7 @@
 whether this ComfyUI has every node it uses."""
 
 from conftest import WORKFLOW, FakeComfyClient, get_json, post_json
-from test_source_images import _img2img
+from make.test_source_images import _img2img
 
 
 class Installed(FakeComfyClient):

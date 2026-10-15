@@ -6,7 +6,7 @@ isn't covered here, grep the e2e tests for it before reading the page source: a 
 test already relies on is one that works.
 
 ```powershell
-rg -n "get_by_role|get_by_label|locator\(" apps/asset-workbench/tests/e2e/test_<area>*.py
+rg -n "get_by_role|get_by_label|locator\(" apps/asset-workbench/tests/e2e/**/test_<area>*.py
 ```
 
 Names starting with `^` are `name_re`. Everything else is a plain `name` (add `exact: true`

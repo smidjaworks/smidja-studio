@@ -4,6 +4,7 @@ describe pipeline lists."""
 
 from __future__ import annotations
 
+from conftest import SRC
 import json
 import re
 from pathlib import Path
@@ -128,7 +129,7 @@ def test_generate_wears_the_kind_and_its_source_image_hint_reads_as_words(workbe
 
 
 def test_a_describe_pipeline_option_says_what_it_does_and_where_it_is_kept(workbench, page, tmp_path):
-    starter = Path(__file__).parents[2] / "src/asset_workbench/starters/describe-qwen3vl.json"
+    starter = SRC / "starters/describe-qwen3vl.json"
     copy = _write(tmp_path, "describe-copy.json", json.loads(starter.read_text(encoding="utf-8")))
     post_json(workbench.base, "/generate/import", {"path": str(copy), "scope": "project"})
     panel = open_refine(workbench, page)

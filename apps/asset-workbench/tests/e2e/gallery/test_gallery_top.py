@@ -8,7 +8,7 @@ import re
 from playwright.sync_api import expect
 
 from conftest import post_json
-from e2e.test_controls import SHOWN_AT_ITS_MIDDLE
+from e2e.core.test_controls import SHOWN_AT_ITS_MIDDLE
 from e2e.conftest import open_stage, seed_prompts
 
 

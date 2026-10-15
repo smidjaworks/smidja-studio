@@ -1,10 +1,10 @@
 """Describing a picture: the page sends one, the server runs it through a Generate
 Text workflow in ComfyUI and hands back the characteristics."""
 
+from conftest import SRC
 import base64
 import json
 import urllib.error
-from pathlib import Path
 
 import pytest
 from conftest import PNG_1x1, FakeComfyClient, capture_comfy, get_bytes, get_json, post_json
@@ -29,7 +29,7 @@ def test_the_bundled_starter_is_offered_as_the_describe_pipeline(workbench):
 
 def test_the_bundled_starter_has_thinking_on_because_the_model_answers_nothing_without_it():
     # Qwen3-VL on ComfyUI 0.38 returned an empty answer for most questions with it off.
-    starter = Path(__file__).parent.parent / "src" / "asset_workbench" / "starters" / "describe-qwen3vl.json"
+    starter = SRC / "starters" / "describe-qwen3vl.json"
     graph = json.loads(starter.read_text(encoding="utf-8"))
 
     texts = [n for n in graph.values() if n["class_type"] == "TextGenerate"]
@@ -124,7 +124,7 @@ def test_a_saved_pipeline_that_is_gone_says_no_pipeline_is_set_up(workbench):
 def _second_pipeline(workbench, tmp_path, name="describe-copy.json"):
     """A copy of the starter imported into the project, which lists ahead of the starter."""
     path = tmp_path / name
-    path.write_text((Path(__file__).parents[1] / "src/asset_workbench/starters/describe-qwen3vl.json").read_text(),
+    path.write_text((SRC / "starters/describe-qwen3vl.json").read_text(),
                     encoding="utf-8")
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
     return f"project:{name}"
@@ -148,7 +148,7 @@ def test_a_pipeline_named_in_the_request_that_is_gone_is_refused_by_name(workben
 
 
 def test_a_pipeline_without_a_picture_slot_is_refused_with_the_reason(workbench, tmp_path):
-    graph = json.loads((Path(__file__).parents[1] / "src/asset_workbench/starters/describe-qwen3vl.json").read_text())
+    graph = json.loads((SRC / "starters/describe-qwen3vl.json").read_text())
     del graph["8"]
     graph["6"]["inputs"]["image"] = None
     path = tmp_path / "noimage.json"

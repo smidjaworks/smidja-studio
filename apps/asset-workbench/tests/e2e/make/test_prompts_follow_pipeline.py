@@ -9,7 +9,7 @@ import re
 from playwright.sync_api import expect
 
 from conftest import post_json
-from e2e.test_pipeline_kind import _video_graph, _write
+from e2e.make.test_pipeline_kind import _video_graph, _write
 from e2e.conftest import choose_pipeline, open_stage, seed_prompts
 
 
