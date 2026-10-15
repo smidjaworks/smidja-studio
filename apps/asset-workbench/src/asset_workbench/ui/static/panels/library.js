@@ -5,7 +5,7 @@
 // and a project pick narrow the list first; the star and tag filter, the bulk
 // bar and the viewer then work on what is left, as they do in the gallery.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useProgressive } from "../lib/hooks.js";
 import { dropHashParam, hashParams, setHashParams, useHashParam } from "../lib/route.js";
@@ -20,6 +20,7 @@ import {
 } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";
 import { ExportDialog } from "../shared/exportdialog.js";
+import { ConfirmDialog } from "../shared/confirm.js";
 import * as api from "../lib/api.js";
 
 const PAGE = 120;
@@ -139,6 +140,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     setHashParams({ item: id ?? null }, { push: open === null && id != null });
   };
   const [exporting, setExporting] = useState(null); // the entries the export dialog is open for
+  const [removing, setRemoving] = useState(null); // the entries the "remove?" question is open for
 
   const load = () =>
     api.library.list().then((d) => setEntries(d.entries)).catch((e) => { setEntries([]); showBanner(e, true); });
@@ -171,8 +173,35 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   const kindCount = (id) => (id === "all" ? all.length : all.filter((e) => kindOf(e) === id).length);
   const focused = focus && all.find((e) => e.id === focus);
 
-  const remove = (id) =>
-    api.library.remove(id).then(load).catch((e) => showBanner(e, true));
+  // Out of the library's list only: the files are left where they are.
+  const remove = (chosen) => {
+    const ids = chosen.map((entry) => entry.id);
+    return Promise.all(ids.map((id) => api.library.remove(id)))
+      .then(() => {
+        marked.deselect(ids);
+        if (ids.includes(focus)) setFocus(null);
+        showBanner(`removed ${chosen.length} item${chosen.length === 1 ? "" : "s"} from the library`);
+        return load().then(() => true);
+      })
+      .catch((e) => { showBanner(e, true); load(); return false; });
+  };
+
+  // Delete takes the selection when there is one, else the tile whose drawer is open. Read
+  // from a ref set each render, since the listener is put back only after the next paint.
+  const chosenNow = useRef([]);
+  chosenNow.current = marked.bulk.items.length ? marked.bulk.items : all.filter((e) => e.id === focus);
+  useEffect(() => {
+    if (open !== null || exporting !== null || removing !== null) return undefined;
+    const onKey = (event) => {
+      if (event.key !== "Delete" && event.key !== "Backspace") return;
+      const target = event.target;
+      if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (chosenNow.current.length) { event.preventDefault(); setRemoving(chosenNow.current); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
 
   const noun = (n) => `${n} image${n === 1 ? "" : "s"}`;
   const exportZip = (chosen) =>
@@ -247,7 +276,8 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
               aria-pressed=${missingOnly} onClick=${() => setMissingOnly(!missingOnly)}>
               file missing <span class="mono">${missing}</span></button>`}
           </div>
-          <${Marks} marked=${marked} items=${narrowed} onExport=${setExporting} />
+          <${Marks} marked=${marked} items=${narrowed} onExport=${setExporting}
+            onDelete=${setRemoving} deleteLabel="remove" />
           ${shown.length === 0
             ? html`<${NoMatch} filter=${marked.filter} total=${all.length} narrowing=${narrowing}
                 onClear=${clearAll} />`
@@ -269,7 +299,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                   <div class="cap tools">
                     <button class="btn text small" aria-label="enlarge and show details"
                       onClick=${(e) => { e.stopPropagation(); setOpen(shown.indexOf(entry)); }}><${IconExpand} size=${13} /> details</button>
-                    <button class="btn text small" onClick=${(e) => { e.stopPropagation(); remove(entry.id); }}>
+                    <button class="btn text small" onClick=${(e) => { e.stopPropagation(); setRemoving([entry]); }}>
                       <${IconTrash} size=${13} /> remove</button>
                   </div>
                   <${TagChips} tags=${entry.tags} />
@@ -286,6 +316,10 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     </div>
     ${exporting && html`<${ExportDialog} count=${exporting.length} onClose=${() => setExporting(null)}
       onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)} />`}
+    ${removing && html`<${ConfirmDialog}
+      title=${removing.length === 1 ? "remove from the library?" : `remove ${removing.length} items from the library?`}
+      body="Only the library's list changes: the files stay where they are on disk."
+      action="remove" onConfirm=${() => remove(removing)} onClose=${() => setRemoving(null)} />`}
     ${open !== null && lightboxItems.length > 0 && html`<${Lightbox} items=${lightboxItems}
       index=${Math.min(open, lightboxItems.length - 1)} onIndex=${setOpen} onClose=${() => setOpen(null)}
       onMark=${(item, change) => marked.apply([item.id], change)}
