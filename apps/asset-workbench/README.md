@@ -567,6 +567,26 @@ copy opens, with picks, cutouts and sheets of its own, and the name, add and rep
 are the same as for any set (`POST /build/frames/mirror` with `name`, `flip`, `mode`, and
 `source` to mirror a set other than the open one).
 
+**Background removed, or resized.** On edit, **remove background** and **resize · new set**
+never change the open set: they make a new one from it, with the page's brush work baked in,
+and open it. Remove background keys the frame in view, or the checked ones, and copies the
+rest as they are (`<set>-nobg`); resize takes every frame to the size chosen in the size
+section (`<set>-64`, `<set>-art`); a taken name gets `-2` and on. Each frame names the one it
+was made from (`derived_from`), the manifest's `source` says which set and how, and the item
+history links the two ("background removed from", "resized from"). The set bar's
+**↩ from <set>** opens the set it was made from, which is the way back
+(`POST /build/frames/derive` with `op`, `frames`, and `knobs` and `indices` or `size`).
+
+**Background removed, or resized.** On edit, **remove background** and **resize · new set**
+never change the open set: they make a new one from it, with the page's brush work baked in,
+and open it. Remove background keys the frame in view, or the checked ones, and copies the
+rest as they are (`<set>-nobg`); resize takes every frame to the size chosen in the size
+section (`<set>-64`, `<set>-art`); a taken name gets `-2` and on. Each frame names the one it
+was made from (`derived_from`), the manifest's `source` says which set and how, and the item
+history links the two ("background removed from", "resized from"). The set bar's
+**↩ from <set>** opens the set it was made from, which is the way back
+(`POST /build/frames/derive` with `op`, `frames`, and `knobs` and `indices` or `size`).
+
 **The build pages.** A bar above them switches between the project's frame sets.
 The first time a set is opened every frame is measured (for pick's near-duplicate
 grouping), which takes a while on a big one; the progress strip shows

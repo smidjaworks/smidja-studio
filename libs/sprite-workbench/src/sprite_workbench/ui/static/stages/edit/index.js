@@ -14,6 +14,11 @@
 // beside this file. Save sends, per touched frame, the key's knobs and the
 // two layers as PNGs; the server keys the frame again with the same
 // library call and bakes the layers in.
+//
+// A host that keeps frame sets passes `onDerive(body)`: "remove background"
+// and "resize" then leave these frames alone and hand it the hand work with
+// the key or the size, for a new set made from this one. Without it the key
+// lands here, undoably, and the size is applied when the frames are saved.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
@@ -52,7 +57,7 @@ function pct(share) {
   return `${Math.round(share * 100)}%`;
 }
 
-export function EditStage({ stage, onSaved, onContinue }) {
+export function EditStage({ stage, onSaved, onContinue, onDerive }) {
   const folder = stage.input;
   const store = storeFor(folder, stage.revision);
   const [frames, setFrames] = useState([]);
@@ -104,9 +109,11 @@ export function EditStage({ stage, onSaved, onContinue }) {
     });
   };
   const setBg = (patch) => setSettings({ bg: patch });
-  // A new size makes what was saved out of date, so the button saves again.
+  // A new size makes what was saved out of date, so the button saves again;
+  // unless the size is a new set's, when the save never carries it.
   const setResize = (patch) => {
     setSettings({ resize: patch });
+    if (onDerive) return;
     store.saved = false;
     setSaved(false);
   };
@@ -421,9 +428,13 @@ export function EditStage({ stage, onSaved, onContinue }) {
   // that React may not have applied yet: compare's "use this".
   async function removeBackground(patch = {}) {
     const indices = targetIndices();
+    const knobs = bgKnobs({ ...live.current.settings.bg, ...patch });
+    if (onDerive) {
+      await derive({ op: "remove-background", knobs, indices });
+      return;
+    }
     setBusy(true);
     try {
-      const knobs = bgKnobs({ ...live.current.settings.bg, ...patch });
       const changed = [];
       for (const index of indices) {
         const f = await ensureLoaded(folder, index);
@@ -438,6 +449,21 @@ export function EditStage({ stage, onSaved, onContinue }) {
       setBusy(false);
     }
   }
+
+  // A new set made from this one by the host; this page is made again on it,
+  // so nothing here changes.
+  async function derive(body) {
+    setBusy(true);
+    try {
+      await onDerive({ ...body, frames: exportStore(store) });
+    } catch (error) {
+      showBanner(error, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const resizeSet = () => derive({ op: "resize", size: resizeKnobs(live.current.settings.resize) });
 
   function reset() {
     if (!frame) return;
@@ -474,7 +500,8 @@ export function EditStage({ stage, onSaved, onContinue }) {
   async function save() {
     setBusy(true);
     try {
-      const data = await api.edit.save(exportStore(store), resizeKnobs(live.current.settings.resize));
+      const size = onDerive ? null : resizeKnobs(live.current.settings.resize);
+      const data = await api.edit.save(exportStore(store), size);
       const sized = data.resize ? `, at ${data.resize.to[0]}×${data.resize.to[1]} (${data.resize.resample_used})` : "";
       showBanner(
         `written to ${data.output} (${data.written} images, ${data.keyed} keyed, ` +
@@ -699,6 +726,9 @@ export function EditStage({ stage, onSaved, onContinue }) {
         onSaveAndContinue=${saveAndContinue}
         resize=${settings.resize}
         setResize=${setResize}
+        derives=${!!onDerive}
+        resizeReady=${resizeReady}
+        onResize=${resizeSet}
         resizeInfo=${resizeReady ? resizeInfo : null}
         section=${settings.section}
         onSection=${(section) => setSettings({ section })}

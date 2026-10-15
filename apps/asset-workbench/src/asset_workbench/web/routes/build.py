@@ -78,6 +78,18 @@ class MirrorBody(BaseModel):
     source: str | None = None
 
 
+class DeriveBody(BaseModel):
+    # "remove-background" or "resize"; the studio checks it.
+    op: str
+    # The edit page's hand work per frame, as /build/edit/save takes it.
+    frames: dict[int, dict] | None = None
+    # remove-background: the key's knobs, and the frames it keys (all when absent).
+    knobs: dict | None = None
+    indices: list[int] | None = None
+    # resize: the size, as /build/edit/save takes it.
+    size: dict | None = None
+
+
 class LikenessBody(BaseModel):
     # Frames of the open set by their number on the pick page; absent checks them all.
     indices: list[int] | None = None
@@ -165,6 +177,12 @@ def import_frames(
 def mirror(body: MirrorBody, studio: Studio = Depends(get_studio)) -> dict:
     """A flipped copy of a frame set, made and opened."""
     return studio.mirror(body.name, flip=body.flip, mode=body.mode, source=body.source)
+
+
+@router.post("/frames/derive")
+def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
+    """The open set with its background removed or resized, as a new set made from it, opened."""
+    return studio.derive(body.op, frames=body.frames, key=body.knobs, indices=body.indices, size=body.size)
 
 
 @router.post("/frames/open")

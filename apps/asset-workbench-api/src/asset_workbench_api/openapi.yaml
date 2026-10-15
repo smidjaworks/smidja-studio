@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 5.4.0
+  version: 5.5.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -2304,6 +2304,33 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/ProjectConflict'
+  /build/frames/derive:
+    post:
+      tags:
+        - Frame sets
+      summary: Remove the background from, or resize, the open set as a new set
+      description: |
+        Edit's "remove background" and "resize": the open set's frames, with the edit page's hand work, keyed or resized into a new set named after it (`<set>-nobg`, `<set>-64`, `-2` and on when taken), recorded as made from it and opened.
+      operationId: deriveFrameSet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeriveBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DerivedSet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
   /build/frames/open:
     post:
       tags:
@@ -3726,12 +3753,18 @@ components:
             - string
             - 'null'
           format: date-time
+        from:
+          type:
+            - string
+            - 'null'
+          description: The set it was made from (mirrored, background removed, resized); the way back.
       required:
         - name
         - path
         - count
         - created
         - updated
+        - from
     FrameSetList:
       type: object
       description: The project's frame sets, most recently changed first, and the open one.
@@ -3760,7 +3793,7 @@ components:
     FrameSetFrame:
       type: object
       description: |
-        One frame of a set and where it came from: a render (`render_id`, `seed`, `prompt`), an imported file (`source_file`), or another set's frame flipped (`mirrored_from`).
+        One frame of a set and where it came from: a render (`render_id`, `seed`, `prompt`), an imported file (`source_file`), another set's frame flipped (`mirrored_from`), or keyed or resized (`derived_from`).
       properties:
         file:
           type: string
@@ -3798,6 +3831,9 @@ components:
           type: string
         mirrored_from:
           type: string
+        derived_from:
+          type: string
+          description: The `<set>/<file>` this frame is, with its background removed or resized.
       required:
         - file
         - size
@@ -3827,7 +3863,8 @@ components:
             $ref: '#/components/schemas/FrameSetFrame'
         source:
           type: object
-          description: What an imported or mirrored set was made from.
+          description: |
+            What an imported, mirrored or derived set was made from; a derived one also says the key's `method` or the `size` (`WxH`).
           additionalProperties: true
           properties:
             kind:
@@ -3836,6 +3873,8 @@ components:
                 - folder
                 - video
                 - mirror
+                - remove-background
+                - resize
             path:
               type: string
             set:
@@ -8211,6 +8250,8 @@ components:
             - build
             - extract
             - mirror
+            - remove-background
+            - resize
             - pack
             - animate
         at:
@@ -8347,6 +8388,57 @@ components:
       type: string
       description: |
         A stamp of the stage's input files (names, sizes, times). A save writes over the same folder, so a page keys the frames it holds, and the images it asks for, on this rather than on the path.
+    DeriveBody:
+      type: object
+      description: |
+        The open set made into a new one, which is opened; the open set is not changed.
+      properties:
+        op:
+          type: string
+          enum:
+            - remove-background
+            - resize
+        frames:
+          type:
+            - object
+            - 'null'
+          description: The edit page's hand work per frame, baked in, as `/build/edit/save` takes it.
+          additionalProperties:
+            type: object
+        knobs:
+          type:
+            - object
+            - 'null'
+          description: remove-background's key knobs, as `/build/edit/frame/{index}` takes them.
+          additionalProperties: true
+        indices:
+          type:
+            - array
+            - 'null'
+          description: The frames remove-background keys; every frame when left out.
+          items:
+            type: integer
+        size:
+          type:
+            - object
+            - 'null'
+          description: resize's size, as `/build/edit/save` takes it.
+          additionalProperties: true
+      required:
+        - op
+    DerivedSet:
+      allOf:
+        - $ref: '#/components/schemas/FrameSet'
+        - type: object
+          properties:
+            resize:
+              description: What the resize did; null for remove-background.
+              type:
+                - object
+                - 'null'
+              additionalProperties: true
+          required:
+            - resize
     frames:
       description: |
         Each edited frame's hand work, by its index; frames left out are keyed with the base key. Every value is checked before anything is written.
