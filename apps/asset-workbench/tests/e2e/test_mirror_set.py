@@ -3,25 +3,23 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 from PIL import Image
 from playwright.sync_api import expect
 
 from conftest import post_json
+from e2e.conftest import import_set, open_stage
 
 
 def marked_set(workbench, tmp_path, name="deer", count=3):
     """Frames with a red pixel at the left edge, so a flip shows."""
-    folder = tmp_path / name
-    folder.mkdir()
-    for i in range(count):
+
+    def marked(n):
         image = Image.new("RGBA", (16, 12), (0, 0, 0, 0))
         image.putpixel((0, 2), (255, 0, 0, 255))
-        image.save(folder / f"f_{i}.png")
-    status, built = post_json(workbench.base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": name})
-    assert status == 200
-    return Path(built["path"]).parent
+        return image
+
+    return import_set(workbench, tmp_path, marked, count=count, name=name, prefix="f")
 
 
 def open_mirror(page):
@@ -31,7 +29,7 @@ def open_mirror(page):
 
 def test_a_mirrored_copy_is_made_from_new_set_in_the_set_bar_and_opened(workbench, page, tmp_path):
     root = marked_set(workbench, tmp_path)
-    page.goto(f"{workbench.base}/?stage=pick")
+    open_stage(page, workbench, "pick")
     open_mirror(page)
     sheet = page.get_by_role("dialog", name="mirrored copy")
     name = sheet.get_by_label("new frame set")
@@ -48,14 +46,13 @@ def test_a_mirrored_copy_is_made_from_new_set_in_the_set_bar_and_opened(workbenc
         assert frame.getpixel((15, 2)) == (255, 0, 0, 255)
     manifest = json.loads((root / "deer-left" / "frameset.json").read_text(encoding="utf-8"))
     assert manifest["source"] == {"kind": "mirror", "set": "deer", "flip": "horizontal"}
-    assert page.problems == []
 
 
 def test_a_taken_name_is_refused_until_replace_is_switched_on(workbench, page, tmp_path):
     marked_set(workbench, tmp_path)
     assert post_json(workbench.base, "/build/frames/mirror", {"name": "deer-left"})[0] == 200
     post_json(workbench.base, "/build/frames/open", {"name": "deer"})
-    page.goto(f"{workbench.base}/?stage=pick")
+    open_stage(page, workbench, "pick")
     open_mirror(page)
     sheet = page.get_by_role("dialog", name="mirrored copy")
     make = sheet.get_by_role("button", name="make deer-left")
@@ -70,4 +67,3 @@ def test_a_taken_name_is_refused_until_replace_is_switched_on(workbench, page, t
     expect(page.get_by_role("dialog", name="mirrored copy")).to_be_visible()
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog", name="mirrored copy")).to_have_count(0)
-    assert page.problems == []

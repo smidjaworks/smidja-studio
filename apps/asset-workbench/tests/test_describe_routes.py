@@ -7,7 +7,7 @@ import urllib.error
 from pathlib import Path
 
 import pytest
-from conftest import PNG_1x1, FakeComfyClient, get_bytes, get_json, post_json
+from conftest import PNG_1x1, FakeComfyClient, capture_comfy, get_bytes, get_json, post_json
 
 
 def _upload(name="fox.png"):
@@ -44,13 +44,7 @@ def test_text_pipelines_are_called_text_and_left_out_of_the_render_choices_by_ty
 
 
 def test_a_dropped_file_is_uploaded_described_and_split_into_characteristics(workbench):
-    clients = []
-
-    def make():
-        clients.append(FakeComfyClient())
-        return clients[-1]
-
-    workbench.fakes.comfy = make
+    clients = capture_comfy(workbench)
     status, data = _ask(workbench, shape="labelled", detail="short", temperature=0.2)
 
     assert status == 200, data
@@ -108,15 +102,15 @@ def test_an_unknown_render_and_an_unreadable_file_are_refused(workbench):
     assert status == 400 and "could not be read" in data["error"]
 
 
-def test_an_empty_question_and_bad_knobs_are_refused_before_comfyui_is_asked(workbench):
-    for fields, message in (
-        ({"question": "  "}, "write what"),
-        ({"detail": "huge"}, "detail must be"),
-        ({"temperature": 5}, "temperature"),
-        ({"shape": "loud"}, "shape must be"),
-    ):
-        status, data = _ask(workbench, **fields)
-        assert status == 400 and message in data["error"], fields
+@pytest.mark.parametrize("fields, message", [
+    ({"question": "  "}, "write what"),
+    ({"detail": "huge"}, "detail must be"),
+    ({"temperature": 5}, "temperature"),
+    ({"shape": "loud"}, "shape must be"),
+])
+def test_an_empty_question_and_bad_knobs_are_refused_before_comfyui_is_asked(workbench, fields, message):
+    status, data = _ask(workbench, **fields)
+    assert status == 400 and message in data["error"]
 
 
 def test_a_saved_pipeline_that_is_gone_says_no_pipeline_is_set_up(workbench):
@@ -218,13 +212,7 @@ def test_a_describe_that_fails_leaves_no_copy_behind(workbench):
 
 def test_a_stored_picture_can_be_described_again_without_uploading_it(workbench):
     _, first = _ask(workbench)
-    clients = []
-
-    def make():
-        clients.append(FakeComfyClient())
-        return clients[-1]
-
-    workbench.fakes.comfy = make
+    clients = capture_comfy(workbench)
     status, data = post_json(workbench.base, "/prompts/describe",
                              {"reference": first["reference"], "question": "and the palette?"})
 

@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import re
 
+import pytest
 from playwright.sync_api import expect
 
 from conftest import get_json, post_json, problems_beyond_no_project
+from e2e.conftest import open_stage, seed_prompts
 
 
 def add_project(workbench, folder, *, prompts: bool = False) -> str:
@@ -16,8 +18,7 @@ def add_project(workbench, folder, *, prompts: bool = False) -> str:
     _, entry = post_json(workbench.base, "/projects/add", {"path": str(folder)})
     if prompts:
         post_json(workbench.base, "/projects/open", {"id": entry["id"]})
-        post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-        post_json(workbench.base, "/prompts/save", {})
+        seed_prompts(workbench)
     return entry["id"]
 
 
@@ -28,6 +29,7 @@ def tab(page, label):
 # ---- projects ----------------------------------------------------------------
 
 
+@pytest.mark.allow_problems
 def test_closing_the_open_projects_tab_lands_on_a_card_for_the_other_which_opens_it(bare_workbench, page, tmp_path):
     wb = bare_workbench
     add_project(wb, tmp_path / "forest", prompts=True)
@@ -55,6 +57,7 @@ def test_closing_the_open_projects_tab_lands_on_a_card_for_the_other_which_opens
     assert problems_beyond_no_project(page) == []
 
 
+@pytest.mark.allow_problems
 def test_the_footage_door_opens_a_folder_straight_onto_the_build_start_page(bare_workbench, page):
     wb = bare_workbench
     page.goto(f"{wb.base}/")
@@ -77,7 +80,7 @@ def test_the_footage_door_opens_a_folder_straight_onto_the_build_start_page(bare
 
 
 def test_the_new_tab_offers_another_folder_and_cancelling_it_returns_to_the_project(workbench, page):
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     page.get_by_title("open a new project").click()
 
     expect(tab(page, "new project")).to_have_class(re.compile(r"\bon\b"))
@@ -86,9 +89,9 @@ def test_the_new_tab_offers_another_folder_and_cancelling_it_returns_to_the_proj
 
     expect(tab(page, "new project")).to_have_count(0)
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
-    assert page.problems == []
 
 
+@pytest.mark.allow_problems
 def test_the_library_opens_with_no_project_open(bare_workbench, page):
     page.goto(f"{bare_workbench.base}/")
     expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
@@ -101,7 +104,7 @@ def test_the_library_opens_with_no_project_open(bare_workbench, page):
 
 
 def test_the_tabs_stay_in_every_place_lit_only_in_projects_and_going_back_finds_the_step_as_left(workbench, page):
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     expect(page.locator(".tabs-bar")).to_be_visible()
     expect(page.locator(".tabs .tab.on")).to_have_count(1)
     expect(page.locator(".place-projects")).to_have_attribute("aria-current", "page")
@@ -119,11 +122,10 @@ def test_the_tabs_stay_in_every_place_lit_only_in_projects_and_going_back_finds_
     page.locator(".place-projects").click()
     expect(page.locator(".tabs .tab.on")).to_have_count(1)
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
-    assert page.problems == []
 
 
 def test_choosing_a_tab_from_the_library_goes_back_to_that_projects_steps(workbench, page):
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     page.locator(".place-library").click()
     expect(page.locator(".place-library")).to_have_attribute("aria-current", "page")
 
@@ -131,18 +133,16 @@ def test_choosing_a_tab_from_the_library_goes_back_to_that_projects_steps(workbe
     expect(page.locator(".place-projects")).to_have_attribute("aria-current", "page")
     expect(page.locator(".tabs .tab").first).to_have_class(re.compile(r"\bon\b"))
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
-    assert page.problems == []
 
 
 def test_the_tabs_span_the_window_between_the_title_bar_and_the_rail(workbench, page):
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     title, tabs, places = (page.locator(s).bounding_box() for s in (".title-bar", ".tabs-bar", ".places"))
     width = page.evaluate("document.documentElement.clientWidth")
 
     assert tabs["x"] == 0 and tabs["width"] == width
     assert tabs["y"] == title["y"] + title["height"]
     assert places["y"] == tabs["y"] + tabs["height"]
-    assert page.problems == []
 
 
 def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(workbench, page):
@@ -150,7 +150,7 @@ def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(wo
         {"prompt": "a deer in a misty forest", "label": "deer", "tags": ["animals"]},
         {"prompt": "a stone bridge at dawn", "label": "bridge", "tags": []},
     ]})
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     page.locator(".place-prompts").click()
 
     items = page.locator(".plib-page .plib-item")
@@ -160,9 +160,9 @@ def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(wo
     items.filter(has_text="stone bridge").get_by_role("button", name=re.compile("remove from the library")).click()
     expect(items).to_have_count(1)
     expect(items.first).to_contain_text("misty forest")
-    assert page.problems == []
 
 
+@pytest.mark.allow_problems
 def test_the_prompts_place_lists_a_projects_prompts_and_saves_them_to_the_library(bare_workbench, page, tmp_path):
     wb = bare_workbench
     add_project(wb, tmp_path / "forest", prompts=True)
@@ -194,13 +194,12 @@ def test_the_prompts_place_lists_a_projects_prompts_and_saves_them_to_the_librar
 
 
 def test_the_prompts_place_remembers_which_scope_it_was_left_on(workbench, page):
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     page.locator(".place-prompts").click()
     page.get_by_role("group", name="whose prompts").get_by_role("button", name="project").click()
     page.reload()
     page.locator(".place-prompts").click()
     expect(page.get_by_role("group", name="whose prompts").get_by_role("button", name="project")).to_have_attribute("aria-pressed", "true")
-    assert page.problems == []
 
 
 # ---- settings ----------------------------------------------------------------
@@ -214,7 +213,7 @@ def open_settings(page):
 
 
 def test_settings_are_saved_and_shown_again_after_a_reload(workbench, page):
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     expect(dialog.get_by_label("ComfyUI host")).to_have_value("http://fake:8188")
 
@@ -230,11 +229,10 @@ def test_settings_are_saved_and_shown_again_after_a_reload(workbench, page):
     dialog = open_settings(page)
     expect(dialog.get_by_label("ComfyUI host")).to_have_value("http://render-box:8188")
     expect(dialog.get_by_label("LLM model")).to_have_value("qwen3-writer")
-    assert page.problems == []
 
 
 def test_closing_settings_without_saving_changes_nothing(workbench, page):
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     dialog.get_by_label("LLM model").fill("never-saved")
     dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
@@ -242,11 +240,10 @@ def test_closing_settings_without_saving_changes_nothing(workbench, page):
     expect(dialog).to_have_count(0)
     assert get_json(workbench.base, "/settings.json")["llm_model"] == "stub-model"
     expect(open_settings(page).get_by_label("LLM model")).to_have_value("stub-model")
-    assert page.problems == []
 
 
 def test_the_connection_test_tries_the_typed_values_and_says_it_connected(workbench, page):
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     dialog.get_by_role("button", name="test connection").click()
 
@@ -257,11 +254,10 @@ def test_the_connection_test_tries_the_typed_values_and_says_it_connected(workbe
     dialog.get_by_label("LLM model").fill("")
     dialog.get_by_role("button", name="test connection").click()
     expect(dialog.locator(".test-result.err")).to_contain_text("no LLM model set")
-    assert page.problems == []
 
 
 def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(workbench, page):
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
 
     dialog.get_by_role("combobox", name="LLM provider").click()
@@ -284,14 +280,13 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     dialog.get_by_role("button", name="remove stored openai key").click()
     expect(page.locator(".snackbar")).to_have_text("key removed")
     assert workbench.key_store.get("openai") in (None, "")
-    assert page.problems == []
 
 
 # ---- theme -------------------------------------------------------------------
 
 
 def test_the_theme_switch_turns_the_page_light_and_the_choice_survives_a_reload(workbench, page):
-    page.goto(f"{workbench.base}/?stage=prompts")
+    open_stage(page, workbench, "prompts")
     assert page.evaluate("document.documentElement.dataset.theme") == "dark"
     switch = page.locator("label.switch", has_text="dark")
     expect(switch.locator("input")).to_be_checked()
@@ -307,4 +302,3 @@ def test_the_theme_switch_turns_the_page_light_and_the_choice_survives_a_reload(
     assert page.evaluate("document.documentElement.dataset.theme") == "light"
     page.locator("label.switch", has_text="dark").click()
     assert page.evaluate("getComputedStyle(document.body).backgroundColor") != light
-    assert page.problems == []

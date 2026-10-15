@@ -4,21 +4,11 @@ rendering a proposal under a row without rewriting the row."""
 import json
 
 import pytest
-from conftest import FakeCompleter, get_json, post_json
+from conftest import Answers, get_json, post_json, render
 
 from asset_workbench.services.refine_service import build_messages, improve
 
 SEEN = [[{"label": "palette", "text": "teal and grey"}, {"label": "pose", "text": "side view"}]]
-
-
-class _Answers(FakeCompleter):
-    def __init__(self, reply):
-        self.reply = reply
-        self.messages = None
-
-    def complete(self, messages):
-        self.messages = messages
-        return self.reply
 
 
 def _json(**fields):
@@ -26,7 +16,7 @@ def _json(**fields):
 
 
 def test_an_answer_in_the_requested_format_gives_the_prompt_the_reason_and_a_verdict_per_line():
-    answers = _Answers(_json(lines=[{"label": "palette", "verdict": "differs"}, {"label": "pose", "verdict": "matches"}]))
+    answers = Answers(_json(lines=[{"label": "palette", "verdict": "differs"}, {"label": "pose", "verdict": "matches"}]))
 
     result = improve(answers, target="green cloak", prompt="a deer, teal cloak", seen=SEEN)
 
@@ -36,28 +26,28 @@ def test_an_answer_in_the_requested_format_gives_the_prompt_the_reason_and_a_ver
 
 
 def test_a_reply_wrapped_in_a_code_fence_or_a_lead_in_is_still_read():
-    fenced = _Answers("```json\n" + _json() + "\n```")
-    led = _Answers("Sure! Here you go: " + _json())
+    fenced = Answers("```json\n" + _json() + "\n```")
+    led = Answers("Sure! Here you go: " + _json())
 
     assert improve(fenced, target="x", prompt="p", seen=SEEN)["prompt"] == "a deer, green cloak"
     assert improve(led, target="x", prompt="p", seen=SEEN)["prompt"] == "a deer, green cloak"
 
 
 def test_a_reply_that_ignores_the_format_becomes_the_proposal_with_a_note():
-    result = improve(_Answers("a deer in a green cloak"), target="x", prompt="p", seen=SEEN)
+    result = improve(Answers("a deer in a green cloak"), target="x", prompt="p", seen=SEEN)
 
     assert result["prompt"] == "a deer in a green cloak" and result["lines"] == []
     assert "requested format" in result["note"]
 
 
 def test_a_proposal_equal_to_the_prompt_is_reported_as_unchanged():
-    result = improve(_Answers(_json(prompt="  A  deer,   green cloak ")), target="x", prompt="a deer, green cloak", seen=SEEN)
+    result = improve(Answers(_json(prompt="  A  deer,   green cloak ")), target="x", prompt="a deer, green cloak", seen=SEEN)
 
     assert result["unchanged"] is True
 
 
 def test_the_writer_is_told_what_is_wanted_what_was_seen_and_what_to_keep():
-    answers = _Answers(_json())
+    answers = Answers(_json())
 
     improve(answers, target="green cloak", prompt="a deer", seen=SEEN, keep=["side view"], rules="under 40 words")
 
@@ -82,11 +72,11 @@ def test_missing_pieces_are_refused_by_name(fields, message):
     given = {"target": "x", "prompt": "p", "seen": SEEN, **fields}
 
     with pytest.raises(ValueError, match=message):
-        improve(_Answers(_json()), **given)
+        improve(Answers(_json()), **given)
 
 
 def test_the_route_returns_the_proposal(workbench):
-    workbench.fakes.llm = lambda: _Answers(_json(lines=[{"label": "palette", "verdict": "differs"}]))
+    workbench.fakes.llm = lambda: Answers(_json(lines=[{"label": "palette", "verdict": "differs"}]))
 
     status, data = post_json(workbench.base, "/prompts/refine",
                              {"target": "green cloak", "prompt": "a deer", "seen": SEEN, "keep": ["pose"]})
@@ -102,9 +92,7 @@ def test_the_route_refuses_a_request_with_nothing_seen(workbench):
 
 
 def _rendered(workbench):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
-    post_json(workbench.base, "/prompts/save", {})
-    post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    render(workbench, 3)
 
 
 def test_a_proposal_is_rendered_under_the_row_with_the_seed_asked_for_and_the_row_left_alone(workbench):

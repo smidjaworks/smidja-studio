@@ -6,23 +6,6 @@ from conftest import FakeCompleter
 from asset_workbench.prompts_stage import PromptsStage
 
 
-def test_generate_fills_the_batch_from_the_completer(tmp_path):
-    stage = PromptsStage(tmp_path)
-    payload = stage.generate(
-        FakeCompleter(),
-        anchor="a deer",
-        idea=None,
-        count=8,
-        target_model="qwen",
-        axes=[],
-        model="stub",
-        base_url="http://x/v1",
-        temperature=0.9,
-    )
-    assert payload["count"] == 8
-    assert stage.prompts[0]["prompt"] == "a sprite variation 1"
-
-
 class _RecordingCompleter(FakeCompleter):
     def __init__(self):
         self.seen = None
@@ -80,6 +63,7 @@ def test_without_existing_prompts_the_batch_is_replaced(tmp_path):
     payload = _generate(stage, FakeCompleter())
 
     assert payload["count"] == payload["added"] == 8
+    assert stage.prompts[0]["prompt"] == "a sprite variation 1"
     assert all(p["prompt"] != "an old prompt" for p in stage.prompts)
 
 

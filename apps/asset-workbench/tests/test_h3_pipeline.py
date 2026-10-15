@@ -7,7 +7,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
-from conftest import MediaComfyClient, post_json
+from conftest import MediaComfyClient, capture_comfy, post_json
 
 H3 = Path(__file__).parents[3] / "samples" / "workflows" / "MiniMax_H3_00120_.json"
 
@@ -24,13 +24,7 @@ def test_an_h3_render_puts_the_prompt_on_the_video_node_and_the_seed_on_the_seed
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     start = made["images"][0]["id"]
     _h3(workbench, tmp_path)
-    clients = []
-
-    def make():
-        clients.append(MediaComfyClient())
-        return clients[-1]
-
-    workbench.fakes.comfy = make
+    clients = capture_comfy(workbench, MediaComfyClient)
 
     status, data = post_json(workbench.base, "/generate/queue",
                              {"workflow": "project:MiniMax_H3.json", "seed": 42, "sources": {"114": start}})

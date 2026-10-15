@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import expect
 
 from conftest import WORKFLOW, get_json, post_json
-from test_page_smoke import open_refine
+from e2e.conftest import choose_pipeline, open_refine, open_stage, seed_prompts
 
 
 def _video_graph(start_frame: bool = True) -> dict:
@@ -32,7 +32,7 @@ def _write(tmp_path, name, graph) -> Path:
 def test_a_card_wears_its_kind_and_the_side_panel_says_why_and_takes_a_correction(workbench, page, tmp_path):
     path = _write(tmp_path, "wan-i2v.json", _video_graph())
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
-    page.goto(f"{workbench.base}/?stage=pipeline")
+    open_stage(page, workbench, "pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
 
     card = dialog.get_by_role("button", name=re.compile("wan-i2v.json"))
@@ -65,14 +65,13 @@ def test_a_card_wears_its_kind_and_the_side_panel_says_why_and_takes_a_correctio
     dialog.get_by_role("button", name=re.compile("sdxl-txt2img.json")).click()
     expect(dialog.get_by_role("combobox", name="treat it as")).to_have_count(0)
     expect(dialog.get_by_role("button", name="add to this project")).to_be_visible()
-    assert page.problems == []
 
 
 def test_importing_a_workflow_says_what_kind_it_is_and_why(workbench, page, tmp_path):
     folder = tmp_path / "downloads"
     folder.mkdir()
     _write(folder, "wan-i2v.json", _video_graph())
-    page.goto(f"{workbench.base}/?stage=pipeline")
+    open_stage(page, workbench, "pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
 
     dialog.get_by_role("button", name=re.compile("import workflow")).click()
@@ -85,14 +84,13 @@ def test_importing_a_workflow_says_what_kind_it_is_and_why(workbench, page, tmp_
 
     expect(page.locator(".snackbar")).to_contain_text(
         "imported wan-i2v.json into this project: a video pipeline, since it saves with VHS_VideoCombine")
-    assert page.problems == []
 
 
 def test_a_chosen_video_pipeline_says_its_clips_come_back_and_build_extracts_a_clip_s_frames_and_the_stepper_shows_its_kind(workbench, page, tmp_path):
     path = _write(tmp_path, "wan.json", _video_graph(start_frame=False))
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
     post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:wan.json"}, method="PUT")
-    page.goto(f"{workbench.base}/?stage=pipeline")
+    open_stage(page, workbench, "pipeline")
 
     expect(page.locator(".preset.on.static .kind-tag")).to_have_text("video")
     outcome = page.get_by_role("region", name="what happens to what it makes")
@@ -103,26 +101,23 @@ def test_a_chosen_video_pipeline_says_its_clips_come_back_and_build_extracts_a_c
     note = page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile("^pipeline$"))).locator(".step-note")
     expect(note).to_have_text("wan")
     expect(note.locator(".k-icon.k-video")).to_have_count(1)
-    assert page.problems == []
 
 
 def test_an_image_pipeline_says_everything_it_makes_comes_back(workbench, page):
-    post_json(workbench.base, "/generate/pipeline", {"pipeline": "global:flux.json"}, method="PUT")
-    page.goto(f"{workbench.base}/?stage=pipeline")
+    choose_pipeline(workbench)
+    open_stage(page, workbench, "pipeline")
 
     outcome = page.get_by_role("region", name="what happens to what it makes")
     expect(outcome.locator(".outcome-step.ok")).to_have_count(4)
     expect(outcome.locator(".outcome-step.warn")).to_have_count(0)
-    assert page.problems == []
 
 
 def test_generate_wears_the_kind_and_its_source_image_hint_reads_as_words(workbench, page, tmp_path):
     path = _write(tmp_path, "wan-i2v.json", _video_graph())
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
     post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:wan-i2v.json"}, method="PUT")
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
-    post_json(workbench.base, "/prompts/save", {})
-    page.goto(f"{workbench.base}/?stage=generate")
+    seed_prompts(workbench, 3)
+    open_stage(page, workbench, "generate")
 
     expect(page.locator(".preset.on.static .kind-tag")).to_have_text("video")
     expect(page.get_by_text("this workflow starts from a picture; choose one from the gallery to render")).to_be_visible()
@@ -130,7 +125,6 @@ def test_generate_wears_the_kind_and_its_source_image_hint_reads_as_words(workbe
     expect(page.get_by_label("clips per prompt")).to_be_visible()
     expect(page.get_by_role("region", name="render", exact=True)).to_contain_text("8 prompts × 1 clip = 8 renders")
     expect(page.get_by_role("button", name="render 8 clips")).to_be_visible()
-    assert page.problems == []
 
 
 def test_a_describe_pipeline_option_says_what_it_does_and_where_it_is_kept(workbench, page, tmp_path):
@@ -143,14 +137,13 @@ def test_a_describe_pipeline_option_says_what_it_does_and_where_it_is_kept(workb
     expect(page.get_by_role("option", name=re.compile("describe-copy.json"))).to_contain_text(
         "text · reads a picture, answers in words · this project")
     expect(page.get_by_role("option", name=re.compile("describe-qwen3vl.json"))).to_contain_text("bundled starter")
-    assert page.problems == []
 
 
 def test_the_pipeline_step_says_what_one_render_is_read_from_the_graph(workbench, page, tmp_path):
     path = _write(tmp_path, "wan-i2v.json", _video_graph())
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
     post_json(workbench.base, "/generate/pipeline", {"pipeline": "project:wan-i2v.json"}, method="PUT")
-    page.goto(f"{workbench.base}/?stage=pipeline")
+    open_stage(page, workbench, "pipeline")
 
     shape = page.get_by_role("region", name="what one render is")
     expect(shape.locator(".shape-title")).to_have_text("a video pipeline: a clip from a source image")
@@ -161,13 +154,12 @@ def test_the_pipeline_step_says_what_one_render_is_read_from_the_graph(workbench
     expect(size).to_contain_text("512×512")
     expect(size).to_contain_text("EmptyLatentImage")
     expect(shape.locator(".shape-fact").filter(has_text="length")).to_contain_text("16 fps")
-    assert page.problems == []
 
 
 def test_the_dialog_shows_one_kind_at_a_time_and_dims_text_pipelines_among_all(workbench, page, tmp_path):
     path = _write(tmp_path, "wan-i2v.json", _video_graph())
     post_json(workbench.base, "/generate/import", {"path": str(path), "scope": "project"})
-    page.goto(f"{workbench.base}/?stage=pipeline")
+    open_stage(page, workbench, "pipeline")
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
     show = dialog.get_by_role("group", name="show")
 
@@ -181,4 +173,3 @@ def test_the_dialog_shows_one_kind_at_a_time_and_dims_text_pipelines_among_all(w
 
     show.get_by_role("button", name=re.compile(r"^all")).click()
     expect(dialog.locator(".pcard")).to_have_count(4)
-    assert page.problems == []

@@ -2,14 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import get_json, post_json
-
-
-def render(workbench) -> list[dict]:
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
-    post_json(workbench.base, "/prompts/save", {})
-    _, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    return rendered["images"]
+from conftest import get_json, post_json, render
 
 
 def test_the_whole_flow_from_renders_to_an_animation(workbench):

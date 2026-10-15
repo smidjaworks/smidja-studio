@@ -12,16 +12,7 @@ WATCH = "watch-1"
 
 
 def _post_watched(base, path, payload, watch=WATCH):
-    request = urllib.request.Request(
-        base + path,
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json", "X-Progress-Id": watch},
-    )
-    try:
-        with urllib.request.urlopen(request) as response:
-            return response.status, json.loads(response.read())
-    except urllib.error.HTTPError as exc:
-        return exc.code, json.loads(exc.read())
+    return post_json(base, path, payload, headers={"X-Progress-Id": watch})
 
 
 # ---- the board -------------------------------------------------------------

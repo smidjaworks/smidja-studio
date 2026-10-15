@@ -6,12 +6,13 @@ import re
 
 from playwright.sync_api import expect
 
-from test_animate_seam import dot_set
+from e2e.test_animate_seam import dot_set
+from e2e.conftest import open_stage
 
 
 def test_the_sheet_plays_through_its_atlas_and_says_what_it_found(workbench, page, tmp_path):
     dot_set(workbench, tmp_path, [20, 30, 40, 50, 60, 70], "slide")
-    page.goto(f"{workbench.base}/?stage=pack")
+    open_stage(page, workbench, "pack")
     expect(page.get_by_role("button", name="save sheet")).to_be_enabled()
     views = page.get_by_role("group", name="preview")
     views.get_by_role("button", name="play").click()
@@ -46,4 +47,3 @@ def test_the_sheet_plays_through_its_atlas_and_says_what_it_found(workbench, pag
     views.get_by_role("button", name="sheet").click()
     expect(page.locator(".sheet-play")).to_have_count(0)
     expect(page.get_by_alt_text("sheet preview")).to_be_visible()
-    assert page.problems == []

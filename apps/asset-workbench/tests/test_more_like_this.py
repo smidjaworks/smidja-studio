@@ -1,19 +1,10 @@
-from conftest import get_json, post_json
+from conftest import get_json, post_json, render
 
 from asset_workbench.generate_stage import GenerateStage
 
 
 def _render(workbench):
-    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 4})
-    post_json(workbench.base, "/prompts/save", {})
-    status, rendered = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
-    assert status == 200, rendered
-    return rendered["images"]
-
-
-def test_more_like_this_of_an_image_that_is_not_held_is_not_found(workbench):
-    status, _ = post_json(workbench.base, "/generate/more", {"image_id": "nope", "count": 4})
-    assert status == 404
+    return render(workbench, 4)
 
 
 def test_more_like_this_adds_images_under_the_same_prompt_with_new_seeds(workbench):

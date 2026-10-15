@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
 from conftest import post_json
-from test_page_smoke import PICK_THUMBS
+from e2e.conftest import PICK_THUMBS, open_stage
 
 
 def two_runs(workbench, tmp_path, name="poses"):
@@ -38,7 +38,7 @@ def picked(page):
 
 def open_pick(workbench, page, tmp_path):
     two_runs(workbench, tmp_path)
-    page.goto(f"{workbench.base}/?stage=pick")
+    open_stage(page, workbench, "pick")
     expect(page.locator(PICK_THUMBS)).to_have_count(6)
 
 
@@ -54,7 +54,6 @@ def test_pick_opens_with_the_suggested_frames_picked_and_a_knob_change_follows_t
     expect(cells.nth(1)).to_have_class(re.compile(r"\bselected\b"))
     expect(cells.nth(4)).to_have_class(re.compile(r"\bselected\b"))
     expect(picked(page)).to_have_count(2)
-    assert page.problems == []
 
 
 def test_after_a_frame_is_unpicked_by_hand_a_knob_change_keeps_the_selection_and_offers_back_to_suggestions(workbench, page, tmp_path):
@@ -75,7 +74,6 @@ def test_after_a_frame_is_unpicked_by_hand_a_knob_change_keeps_the_selection_and
     expect(picked(page)).to_have_count(2)
     expect(cells.nth(1)).to_have_class(re.compile(r"\bselected\b"))
     expect(page.get_by_role("button", name="back to suggestions")).to_have_count(0)
-    assert page.problems == []
 
 
 def test_the_tray_shows_the_picks_in_order_finds_one_in_the_grid_and_unpicks_with_its_cross(workbench, page, tmp_path):
@@ -98,7 +96,6 @@ def test_the_tray_shows_the_picks_in_order_finds_one_in_the_grid_and_unpicks_wit
     tray.get_by_role("button", name="unpick frame 1").click()
     expect(tray).to_contain_text("nothing picked yet")
     expect(tray.get_by_role("button", name=re.compile(r"^save"))).to_be_disabled()
-    assert page.problems == []
 
 
 def test_the_tray_stays_at_the_foot_of_the_window_while_the_grid_scrolls(workbench, page, tmp_path):
@@ -117,14 +114,12 @@ def test_the_tray_stays_at_the_foot_of_the_window_while_the_grid_scrolls(workben
         [box["x"] + box["width"] / 2, box["y"] + box["height"] / 2],
     )
     assert hit
-    assert page.problems == []
 
 
 def test_saving_picks_goes_on_to_edit(workbench, page, tmp_path):
     open_pick(workbench, page, tmp_path)
     page.get_by_role("region", name="your picks").get_by_role("button", name="save 2 picks →").click()
     expect(page.locator(".step.on .step-name")).to_have_text("edit", timeout=10000)
-    assert page.problems == []
 
 
 def test_run_grouping_folds_away_and_its_summary_follows_the_knobs(workbench, page, tmp_path):
@@ -148,7 +143,6 @@ def test_run_grouping_folds_away_and_its_summary_follows_the_knobs(workbench, pa
     page.get_by_text("near-duplicates").click()
     expect(page.get_by_role("button", name="run grouping")).to_be_disabled()
     expect(page.get_by_role("group", name="run grouping knobs")).to_have_count(0)
-    assert page.problems == []
 
 
 def test_new_set_offers_folder_video_renders_and_mirror_in_one_place(workbench, page, tmp_path):
@@ -169,4 +163,3 @@ def test_new_set_offers_folder_video_renders_and_mirror_in_one_place(workbench, 
     page.get_by_role("button", name="new set…").click()
     chooser.get_by_role("button", name="from your renders").click()
     expect(page.locator(".step.on .step-name")).to_have_text("gallery")
-    assert page.problems == []
