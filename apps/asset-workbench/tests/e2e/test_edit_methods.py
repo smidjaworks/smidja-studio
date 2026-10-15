@@ -7,7 +7,7 @@ from io import BytesIO
 from PIL import Image, ImageFilter
 from playwright.sync_api import expect
 
-from conftest import get_bytes, post_json
+from conftest import get_bytes, open_section, post_json
 
 
 def painted_set(workbench, tmp_path, block=8, count=2):
@@ -51,7 +51,9 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_with_hard_
     with Image.open(BytesIO(keyed_png)) as keyed:
         used = {v for v, n in enumerate(keyed.getchannel("A").histogram()) if n}
     assert used == {0, 255}
+    open_section(panel, "history")
     expect(panel.locator(".history-item", has_text="remove background (pixel)")).to_be_visible()
+    open_section(panel, "background")
 
     # outline keys no colour and reads no tolerance: its own two knobs instead.
     method.select_option("outline")
@@ -98,7 +100,9 @@ def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(
     expect(compare).to_have_count(0)
     expect(page.locator(".edit-viewport")).to_be_visible()
     expect(panel.get_by_label("method")).to_have_value("pixel")
+    open_section(panel, "history")
     expect(panel.locator(".history-item", has_text="remove background (pixel)")).to_be_visible()
+    open_section(panel, "background")
 
     # Escape closes it as well.
     panel.get_by_role("button", name="compare methods").click()

@@ -4,6 +4,7 @@ so the whole stack is exercised over HTTP without any network or real backend.""
 import base64
 import json
 import os
+import re
 import shutil
 import threading
 import time
@@ -332,6 +333,16 @@ def problems_beyond_no_project(page) -> list[str]:
     """`page.problems` less the 409 `/state.json` answers with no project open: that is how
     the page learns it should show the landing page, not something going wrong."""
     return [p for p in page.problems if not (p.startswith("409 ") and p.endswith("/state.json"))]
+
+
+# Edit's size list. A label's text takes in its options' too, so the name only starts with "size".
+SIZE = re.compile(r"^size")
+
+
+def open_section(panel, name):
+    """Opens one of edit's folded panel sections by its head, which folds the one open."""
+    # By the head's title: "size" is also a pixel-grid pill in background.
+    panel.locator(f".fold-head:has(.fold-title:text-is('{name}'))").click()
 
 
 # ---- the browser, for the e2e tests (tests/e2e/, pytest-playwright) ---------
