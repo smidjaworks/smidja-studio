@@ -440,6 +440,15 @@ them, and anything the render did not record reads "not recorded". Library
 images keep only a prompt and seed, so the rest shows that way. The index
 keeps the newest 500 images, and one whose file has been deleted is skipped.
 
+A render can be **deleted** from the gallery: **Delete** (or Backspace) takes the
+selected renders, or the tile under the keyboard cursor when none are selected; each
+tile's bin button, **delete N** in the selection bar and the viewer's **delete** do the
+same. It asks first (Enter deletes, Esc keeps them), then drops the renders from the
+gallery and the kept set and deletes their files from the project's renders folder.
+Copies already saved to the library are files of their own and stay. In the library,
+**Delete** asks to remove the selected items, or the one whose drawer is open; that
+only takes them off the library's list, and the files stay on disk.
+
 Gallery tiles can be **starred** and **tagged**, apart from keep (keep means "save
 this to the library", a star means "I like this"). The star is on the thumbnail,
 shown on hover and always once set; tags are free text (lower-cased, at most 24

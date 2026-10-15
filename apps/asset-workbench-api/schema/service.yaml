@@ -225,6 +225,8 @@ paths:
     $ref: ./paths/generate@backgrounds.json.yaml
   /generate/mark:
     $ref: ./paths/generate@mark.yaml
+  /generate/delete:
+    $ref: ./paths/generate@delete.yaml
   /generate/thumb/{image_id}:
     $ref: ./paths/generate@thumb@{image_id}.yaml
   /generate/image/{image_id}:
@@ -599,6 +601,8 @@ components:
       $ref: './components/schemas/renders.yaml#/Backgrounds'
     MarkedRenders:
       $ref: './components/schemas/renders.yaml#/MarkedRenders'
+    DeletedRenders:
+      $ref: './components/schemas/renders.yaml#/DeletedRenders'
     ContactBody:
       $ref: './components/schemas/renders.yaml#/ContactBody'
     Settings:

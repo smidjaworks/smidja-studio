@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { IconCheck, IconCopy, IconStar, IconX } from "../ui/icons.js";
+import { IconCheck, IconCopy, IconStar, IconTrash, IconX } from "../ui/icons.js";
 import { TagEditor, tagsOf } from "./marks.js";
 import { PipelineIcon, mediaOf, unitOf } from "./pipeline_kind.js";
 import { History } from "./history.js";
@@ -59,7 +59,8 @@ function TextBlock({ label, text, onCopy }) {
 // onUse(item) adds a button (labelled useLabel) and Enter, for a picker that opens the viewer to choose;
 // heading replaces the "image" in the title ("portrait for Fox Girl · 1 of 8").
 // historyOf(item) names the item for its history ({kind, id, project?}); without it the panel has none.
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, historyOf, knownTags = [], useLabel = "use this one", heading = "" }) {
+// onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, knownTags = [], useLabel = "use this one", heading = "" }) {
   const item = items[index];
   const last = items.length - 1;
   const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));
@@ -79,13 +80,14 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       // Enter on a focused button already presses it.
       else if (onUse && item && event.key === "Enter" && !(target && /^(BUTTON|A)$/.test(target.tagName))) onUse(item);
       else if (onKeep && item && event.key.toLowerCase() === "k") onKeep(item);
+      else if (onDelete && item && (event.key === "Delete" || event.key === "Backspace")) { event.preventDefault(); onDelete(item); }
       else if (onMark && item && event.key.toLowerCase() === "s") onMark(item, { starred: !item.starred });
       else if (onMore && event.key.toLowerCase() === "m") { event.preventDefault(); moreButton.current && moreButton.current.focus(); }
       else if (onMark && event.key.toLowerCase() === "t") { event.preventDefault(); tagInput.current && tagInput.current.focus(); }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [index, items.length, onClose, item, onMark, onUse, onKeep, onMore]);
+  }, [index, items.length, onClose, item, onMark, onUse, onKeep, onMore, onDelete]);
 
   if (!item) return null;
   const copy = (text) => navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {});
@@ -98,7 +100,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       <${Media} item=${item} />
       <button class="btn tonal small lbx-nav next" aria-label="next image"
         disabled=${index === last} onClick=${() => go(1)}><${Chevron} dir=${1} /></button>
-      <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
+      <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onDelete ? "del deletes · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
     </div>
     <aside class="lbx-panel" aria-label="image details">
       <div class="lbx-head">
@@ -135,6 +137,8 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       </div>
       <div class="lbx-foot">
         <a class="btn tonal" href=${item.fullSrc || item.src} target="_blank" rel="noopener">open full file</a>
+        ${onDelete && html`<button class="btn text lbx-delete" onClick=${() => onDelete(item)}>
+          <${IconTrash} size=${13} /> delete</button>`}
         <span class="grow"></span>
         ${onUse && html`<button class="btn filled" onClick=${() => onUse(item)}>${useLabel}</button>`}
         ${onKeep && !onMark && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
