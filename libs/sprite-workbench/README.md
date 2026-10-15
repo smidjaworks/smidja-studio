@@ -138,8 +138,8 @@ host page sets:
 - `window.SPRITE_PREF_STORE`: `{get(key), set(key, value)}`, where the pages
   remember their choices across reloads (optional). They ask for `pick.knobs`
   and `pick.view` (zoom, and whether the run-grouping knobs are open),
-  `edit.settings` (brush, background removal and the size the set is saved at,
-  never the tool in hand), and `pack.knobs` and `animate.knobs`. A saved name
+  `edit.settings` (brush, background removal, the size the set is saved at,
+  and which panel section is open, never the tool in hand), and `pack.knobs` and `animate.knobs`. A saved name
   the page no longer has, or a value of the wrong type, is ignored. Without
   a store every page starts on its defaults.
 

@@ -38,6 +38,10 @@ export const SETTINGS = {
   colour: "#ff3b30",
   tolerance: 30,
   contiguous: true,
+  // The panel section open ("" when all are folded), and whether background's
+  // seldom-touched knobs are shown.
+  section: "background",
+  moreKnobs: false,
   bg: {
     method: "smooth", mode: "auto", colour: "#ffffff", tolerance: 12, soft: 0, despill: false, defringe: 2,
     everywhere: false, border: 1, grid: "off", cell: 8, haloWidth: 2, haloTolerance: 128, outlineDark: 60, outlineGap: 1,

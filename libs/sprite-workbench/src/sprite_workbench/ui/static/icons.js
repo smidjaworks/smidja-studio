@@ -82,3 +82,21 @@ export function IconRedo({ size = 18 }) {
     <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
   <//>`;
 }
+
+// Edit's "preview mask": half the circle filled, the frame and its mask.
+export function IconContrast({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 18a6 6 0 0 0 0-12v12z" />
+  <//>`;
+}
+
+// Edit's "compare methods": the frame keyed several ways, side by side.
+export function IconGrid({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <rect width="7" height="7" x="3" y="3" rx="1" />
+    <rect width="7" height="7" x="14" y="3" rx="1" />
+    <rect width="7" height="7" x="14" y="14" rx="1" />
+    <rect width="7" height="7" x="3" y="14" rx="1" />
+  <//>`;
+}

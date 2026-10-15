@@ -530,7 +530,9 @@ canvas.pixels {
   cursor: pointer;
 }
 .size-toggle button.on { background: var(--rail-on-bg); color: var(--rail-on-fg); }
-.hud-chip.saved-size { border-color: var(--accent-brand); }
+/* The saved size on the canvas opens the panel's size section. */
+.hud-chip.saved-size { border-color: var(--accent-brand); pointer-events: auto; cursor: pointer; line-height: inherit; }
+.hud-chip.saved-size:hover { color: var(--text-primary); }
 .brush-cursor {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -688,12 +690,64 @@ canvas.pixels {
   letter-spacing: .05em;
 }
 .panel-meta { font-size: 10px; color: var(--text-tertiary); font-weight: 400; text-transform: none; letter-spacing: 0; }
-.panel-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; font-size: 11px; color: var(--text-secondary); }
-.field { display: flex; flex-direction: column; gap: 5px; }
-.field.row { flex-direction: row; align-items: center; justify-content: space-between; }
-.field-label { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); }
-.field-label b { color: var(--text-primary); font-family: var(--font-mono); font-weight: 400; }
-.field input[type="range"] { width: 100%; min-width: 0; accent-color: var(--accent-brand); }
+/* A section that folds: the head is a button, and says what the section is set to. */
+.fold-head {
+  width: 100%;
+  gap: 6px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold-head:hover { background: var(--bg-panel-hover); }
+.fold-chev { display: inline-block; flex: none; width: 10px; font-size: 9px; color: var(--text-tertiary); transition: transform .12s; }
+.fold.open .fold-chev, .fold-more[aria-expanded="true"] .fold-chev { transform: rotate(90deg); }
+.fold-title { flex: none; }
+.fold-sum {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fold.open .fold-sum { color: var(--text-tertiary); }
+/* One line each, cut short with the whole text in the title, so the open section stays compact. */
+.fold .one-line, .fold-more { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fold-more {
+  display: block;
+  min-width: 0;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+.fold-more:hover { color: var(--text-primary); }
+/* A knob on one row: label, control, value. */
+.knob-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.knob-row.pill-row { grid-template-columns: 62px minmax(0, 1fr); }
+.knob-row input[type="range"] { width: 100%; min-width: 0; height: 16px; margin: 0; accent-color: var(--accent-brand); }
+.row-label { line-height: 1.2; }
+.row-value { min-width: 30px; text-align: right; color: var(--text-primary); font-family: var(--font-mono); font-weight: 400; }
+.action-row { display: flex; gap: 6px; align-items: stretch; }
+.action-row .btn.stacked { flex: 1; min-width: 0; }
+.btn.square { width: 34px; flex: none; padding: 0; justify-content: center; }
+.panel-body { padding: 2px 12px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--text-secondary); }
 .pills {
   display: flex;
   background: var(--bg-app);
@@ -714,11 +768,9 @@ canvas.pixels {
   cursor: pointer;
 }
 .pill.on { background: var(--rail-on-bg); color: var(--rail-on-fg); }
-/* Pills that wrap into rows of five: edit's size presets. */
-.pills.rows { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
 .size-readout { font-family: var(--font-mono); color: var(--text-body); }
 .size-note { color: var(--text-body); }
-.panel-body .pair .knob { flex: 1; min-width: 0; gap: 6px; }
+.panel-body .pair .knob { display: flex; flex: 1; min-width: 0; gap: 6px; }
 .panel-body .pair .knob .select { width: 100%; }
 .btn.stacked { flex-direction: column; gap: 1px; line-height: 1.2; padding: 7px 8px; }
 .btn.stacked small { font-size: 10px; font-weight: 500; opacity: .8; }
@@ -728,7 +780,7 @@ canvas.pixels {
 .pair .btn { flex: 1; }
 .panel-hint { margin: 0; font-size: 10.5px; color: var(--text-tertiary); line-height: 1.45; }
 /* A shared Select in the properties panel: label left, the list filling the rest. */
-.panel-body .knob { display: flex; font-size: 11px; }
+.panel-body .knob { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 11px; }
 .panel-body .knob .select { flex: 1; min-width: 0; }
 .history { gap: 2px; }
 .history-item {

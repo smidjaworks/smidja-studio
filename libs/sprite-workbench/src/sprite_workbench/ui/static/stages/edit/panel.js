@@ -3,11 +3,14 @@
 // The properties panel at the right of the edit workspace: background
 // removal as an explicit action with its knobs, the size the whole set is
 // saved at (with what the server's preview says it will do), the batch of checked
-// frames, the active frame's history, and the reset / save foot. Props
-// only; the arithmetic behind every button lives in index.js and store.js.
+// frames, the active frame's history, and the reset / save foot. Each section
+// folds to a line that says what it is set to, and one is open at a time, so
+// the panel fits without scrolling. Props only; the arithmetic behind every
+// button lives in index.js and store.js.
 
 import { html } from "../../html.js";
 import { Check, NumberField, Select } from "../../components.js";
+import { IconContrast, IconGrid } from "../../icons.js";
 
 // background-remover's methods, and what each is for, in one line.
 const METHODS = {
@@ -18,107 +21,143 @@ const METHODS = {
   halo: "pixel art with a pale rim: hard key, rim repainted in sprite colours",
 };
 
-// One labelled slider; every knob below is one.
-function Range({ label, unit = "", title, min, max, value, onInput }) {
-  return html`<div class="field" title=${title}>
-    <span class="field-label">${label} <b>${value}${unit}</b></span>
-    <input type="range" min=${min} max=${max} value=${value}
-           onInput=${(e) => onInput(Number(e.currentTarget.value))} />
-  </div>`;
+// A section: its head is the button that opens it, and says what it is set to
+// while it is folded.
+function Section({ title, summary, open, onToggle, className = "", children }) {
+  return html`<section class=${"panel-section fold" + (open ? " open" : "") + (className ? " " + className : "")}>
+    <button type="button" class="panel-head fold-head" aria-expanded=${open} onClick=${onToggle}>
+      <span class="fold-chev" aria-hidden="true">▸</span>
+      <span class="fold-title">${title}</span>
+      <span class="panel-meta fold-sum" title=${summary}>${summary}</span>
+    </button>
+    ${open && html`<div class="panel-body">${children}</div>`}
+  </section>`;
 }
 
-function Pills({ label, value, options, onPick, rows = false }) {
-  return html`<div class="field">
-    ${label && html`<span class="field-label">${label}</span>`}
-    <div class=${"pills" + (rows ? " rows" : "")}>
-      ${options.map(
-        ([key, text]) => html`<button key=${key} class=${"pill" + (value === key ? " on" : "")}
-                                      onClick=${() => onPick(key)}>${text}</button>`
-      )}
-    </div>
+// One labelled slider on one row: the label, the track, the value.
+function Range({ label, unit = "", title, min, max, value, onInput }) {
+  return html`<label class="knob-row" title=${title}>
+    <span class="row-label">${label}</span>
+    <input type="range" min=${min} max=${max} value=${value}
+           onInput=${(e) => onInput(Number(e.currentTarget.value))} />
+    <b class="row-value">${value}${unit}</b>
+  </label>`;
+}
+
+function Pills({ label, value, options, onPick }) {
+  const pills = html`<div class="pills">
+    ${options.map(
+      ([key, text]) => html`<button key=${key} type="button" class=${"pill" + (value === key ? " on" : "")}
+                                    aria-pressed=${value === key} onClick=${() => onPick(key)}>${text}</button>`
+    )}
   </div>`;
+  return label
+    ? html`<div class="knob-row pill-row"><span class="row-label">${label}</span>${pills}</div>`
+    : pills;
+}
+
+// What the background knobs are set to, in the few words the folded head has room for.
+function bgSummary(bg) {
+  const keyed = bg.method !== "checker" && bg.method !== "outline";
+  const grid = bg.method !== "smooth" && bg.grid !== "off" ? `grid ${bg.grid === "size" ? bg.cell + "px" : "auto"}` : "";
+  const mode = keyed ? (bg.mode === "colour" ? "colour key" : "auto") : "";
+  return [bg.method, mode, grid].filter(Boolean).join(" · ");
 }
 
 function BackgroundSection({
   bg, setBg, busy, hasFrame, target, previewMask, onTogglePreview, comparing, onToggleCompare, onRemove,
+  open, onToggle, more, onToggleMore,
 }) {
   const method = bg.method;
   const smooth = method === "smooth";
   // checker samples its two colours and outline keys none, so neither has a colour to pick.
   const keyed = method !== "checker" && method !== "outline";
-  return html`<section class="panel-section">
-    <div class="panel-head"><span>background removal</span></div>
-    <div class="panel-body">
-      <${Select} label="method" title=${METHODS[method]} value=${method}
-        options=${Object.keys(METHODS)}
-        onChange=${(e) => setBg({ method: e.currentTarget.value })} />
-      <p class="panel-hint">${METHODS[method]}</p>
-      ${keyed && html`<${Pills} label="mode" value=${bg.mode}
-          options=${[["auto", "auto"], ["colour", "colour key"]]}
-          onPick=${(mode) => setBg({ mode })} />`}
-      ${keyed && bg.mode === "colour"
-        ? html`<div class="field row">
-            <span class="field-label">colour</span>
-            <input type="color" class="swatch" value=${bg.colour}
-                   onInput=${(e) => setBg({ colour: e.currentTarget.value })} />
-          </div>`
-        : method !== "outline" &&
-          html`<${Range} label="sample depth" unit="px" min="1" max="8" value=${bg.border}
-                 onInput=${(border) => setBg({ border })} />`}
-      ${!smooth && html`<${Pills} label="pixel grid" value=${bg.grid}
-          options=${[["off", "off"], ["auto", "auto"], ["size", "size"]]}
-          onPick=${(grid) => setBg({ grid })} />`}
-      ${!smooth && bg.grid === "size" &&
-        html`<${Range} label="cell" unit="px" title="how many pixels one art pixel spans"
-               min="2" max="64" value=${bg.cell} onInput=${(cell) => setBg({ cell })} />`}
-      ${method === "outline"
-        ? html`
-            <${Range} label="outline darkness" title="how dark a pixel must be to count as outline"
-              min="0" max="255" value=${bg.outlineDark} onInput=${(outlineDark) => setBg({ outlineDark })} />
-            <${Range} label="close gaps" unit="px" title="bridges breaks in the outline up to twice this wide"
-              min="0" max="6" value=${bg.outlineGap} onInput=${(outlineGap) => setBg({ outlineGap })} />`
-        : html`<${Range} label="tolerance" min="0" max="128" value=${bg.tolerance}
-                 onInput=${(tolerance) => setBg({ tolerance })} />`}
-      ${method === "halo" &&
-        html`
-          <${Range} label="halo width" unit="px" title="rows of kept pixels along the cut to repaint"
-            min="0" max="8" value=${bg.haloWidth} onInput=${(haloWidth) => setBg({ haloWidth })} />
-          <${Range} label="halo tolerance" title="how near the background a kept pixel may be and count as halo"
-            min="0" max="255" value=${bg.haloTolerance} onInput=${(haloTolerance) => setBg({ haloTolerance })} />`}
-      ${smooth &&
-        html`
-          <${Range} label="edge feather" unit="px" min="0" max="64" value=${bg.soft}
-            onInput=${(soft) => setBg({ soft })} />
-          <${Range} label="defringe" unit="px" min="0" max="8" value=${bg.defringe}
-            title="clears the pale rim of background colour left on kept edge pixels"
-            onInput=${(defringe) => setBg({ defringe })} />
-          <${Check} label="despill faded edges" checked=${bg.despill}
-            onChange=${(e) => setBg({ despill: e.currentTarget.checked })} />`}
-      ${method !== "outline" &&
-        html`<${Check} label="everywhere, not just from the edge" checked=${bg.everywhere}
-          onChange=${(e) => setBg({ everywhere: e.currentTarget.checked })} />`}
+  const colourKey = keyed && bg.mode === "colour";
+  // The knobs seldom touched, behind "more": named on its button so nothing is out of sight unsaid.
+  const extra = [
+    !colourKey && method !== "outline" && "sample depth",
+    smooth && "despill",
+    method !== "outline" && "everywhere",
+  ].filter(Boolean);
+  // The mask and compare buttons are icons named by their titles: an aria-label
+  // of "compare methods" would answer to the label "method" as well.
+  return html`<${Section} title="background" summary=${bgSummary(bg)} open=${open} onToggle=${onToggle}>
+    <${Select} label="method" title=${METHODS[method]} value=${method}
+      options=${Object.keys(METHODS)}
+      onChange=${(e) => setBg({ method: e.currentTarget.value })} />
+    <p class="panel-hint one-line" title=${METHODS[method]}>${METHODS[method]}</p>
+    ${keyed && html`<${Pills} label="mode" value=${bg.mode}
+        options=${[["auto", "auto"], ["colour", "colour key"]]}
+        onPick=${(mode) => setBg({ mode })} />`}
+    ${colourKey &&
+      html`<label class="knob-row">
+        <span class="row-label">colour</span>
+        <input type="color" class="swatch" value=${bg.colour}
+               onInput=${(e) => setBg({ colour: e.currentTarget.value })} />
+      </label>`}
+    ${!smooth && html`<${Pills} label="pixel grid" value=${bg.grid}
+        options=${[["off", "off"], ["auto", "auto"], ["size", "size"]]}
+        onPick=${(grid) => setBg({ grid })} />`}
+    ${!smooth && bg.grid === "size" &&
+      html`<${Range} label="cell" unit="px" title="how many pixels one art pixel spans"
+             min="2" max="64" value=${bg.cell} onInput=${(cell) => setBg({ cell })} />`}
+    ${method === "outline"
+      ? html`
+          <${Range} label="outline darkness" title="how dark a pixel must be to count as outline"
+            min="0" max="255" value=${bg.outlineDark} onInput=${(outlineDark) => setBg({ outlineDark })} />
+          <${Range} label="close gaps" unit="px" title="bridges breaks in the outline up to twice this wide"
+            min="0" max="6" value=${bg.outlineGap} onInput=${(outlineGap) => setBg({ outlineGap })} />`
+      : html`<${Range} label="tolerance" min="0" max="128" value=${bg.tolerance}
+               onInput=${(tolerance) => setBg({ tolerance })} />`}
+    ${method === "halo" &&
+      html`
+        <${Range} label="halo width" unit="px" title="rows of kept pixels along the cut to repaint"
+          min="0" max="8" value=${bg.haloWidth} onInput=${(haloWidth) => setBg({ haloWidth })} />
+        <${Range} label="halo tolerance" title="how near the background a kept pixel may be and count as halo"
+          min="0" max="255" value=${bg.haloTolerance} onInput=${(haloTolerance) => setBg({ haloTolerance })} />`}
+    ${smooth &&
+      html`
+        <${Range} label="edge feather" unit="px" min="0" max="64" value=${bg.soft}
+          onInput=${(soft) => setBg({ soft })} />
+        <${Range} label="defringe" unit="px" min="0" max="8" value=${bg.defringe}
+          title="clears the pale rim of background colour left on kept edge pixels"
+          onInput=${(defringe) => setBg({ defringe })} />`}
+    ${extra.length > 0 &&
+      html`<button type="button" class="fold-more" aria-expanded=${more} title=${extra.join(", ")} onClick=${onToggleMore}>
+        <span class="fold-chev" aria-hidden="true">▸</span>${more ? "less" : `more · ${extra.join(", ")}`}
+      </button>`}
+    ${more && !colourKey && method !== "outline" &&
+      html`<${Range} label="sample depth" unit="px" min="1" max="8" value=${bg.border}
+             onInput=${(border) => setBg({ border })} />`}
+    ${more && smooth &&
+      html`<${Check} label="despill faded edges" checked=${bg.despill}
+        onChange=${(e) => setBg({ despill: e.currentTarget.checked })} />`}
+    ${more && method !== "outline" &&
+      html`<${Check} label="everywhere, not just from the edge" checked=${bg.everywhere}
+        onChange=${(e) => setBg({ everywhere: e.currentTarget.checked })} />`}
+    <div class="action-row">
       <button class="btn filled stacked" disabled=${busy || !hasFrame} onClick=${onRemove}>
         <span>remove background</span>
         <small>applies to ${target}</small>
       </button>
-      <div class="pair">
-        <button class=${"btn tonal small" + (previewMask ? " on" : "")} disabled=${comparing} onClick=${onTogglePreview}>
-          ${previewMask ? "show frame" : "preview mask"}
-        </button>
-        <button class=${"btn tonal small" + (comparing ? " on" : "")} disabled=${!hasFrame}
-                title="the frame keyed every way, side by side" onClick=${onToggleCompare}>
-          ${comparing ? "close compare" : "compare methods"}
-        </button>
-      </div>
+      <button type="button" class=${"btn tonal square" + (previewMask ? " on" : "")} disabled=${comparing}
+              title=${previewMask ? "show frame" : "preview mask"}
+              aria-pressed=${previewMask} onClick=${onTogglePreview}>
+        <${IconContrast} size=${15} />
+      </button>
+      <button type="button" class=${"btn tonal square" + (comparing ? " on" : "")} disabled=${!hasFrame}
+              title=${comparing ? "close compare" : "compare methods: the frame keyed every way, side by side"}
+              aria-pressed=${comparing} onClick=${onToggleCompare}>
+        <${IconGrid} size=${15} />
+      </button>
     </div>
-  </section>`;
+  <//>`;
 }
 
 // The sizes a game asks for most, then the art's own size and a typed one.
-const SIZE_PRESETS = [
-  ["source", "source"], ["art", "art"], ["256", "256"], ["128", "128"], ["64", "64"],
-  ["48", "48"], ["32", "32"], ["24", "24"], ["16", "16"], ["custom", "custom"],
-];
+const SIZE_PRESETS = ["source", "art", "256", "128", "64", "48", "32", "24", "16", "custom"];
+// The ones a click away, beside the full list.
+const QUICK_SIZES = [["source", "source"], ["art", "art"], ["128", "128"], ["64", "64"], ["32", "32"]];
 
 const RESAMPLES = {
   snap: "pixel art: one colour per painted block, then to the size with hard pixels",
@@ -136,74 +175,72 @@ function readout(info) {
   return `${dims(info.from)}${grid} → ${dims(info.content)}${placed}`;
 }
 
-function SizeSection({ resize, setResize, info, frameCount }) {
-  const art = resize.preset === "art";
-  const resizing = resize.preset !== "source";
-  return html`<section class="panel-section size-section">
-    <div class="panel-head">
-      <span>size</span>
-      <span class="panel-meta">every frame${frameCount ? ` · ${frameCount}` : ""}</span>
-    </div>
-    <div class="panel-body">
-      <${Pills} value=${resize.preset} options=${SIZE_PRESETS} rows
-        onPick=${(preset) => setResize({ preset })} />
-      ${resize.preset === "custom" &&
-        html`<div class="pair">
-          <${NumberField} label="width" min="1" max="4096" value=${resize.width}
-            onInput=${(e) => setResize({ width: e.currentTarget.value })} />
-          <${NumberField} label="height" min="1" max="4096" value=${resize.height}
-            onInput=${(e) => setResize({ height: e.currentTarget.value })} />
-        </div>`}
-      ${resizing && !art &&
-        html`<${Pills} label="fit" value=${resize.fit}
-          options=${[["pad", "fit · pad"], ["crop", "fill · crop"], ["stretch", "stretch"]]}
-          onPick=${(fit) => setResize({ fit })} />`}
-      ${resizing && !art && resize.fit !== "stretch" &&
-        html`<${Pills} label="anchor" value=${resize.anchor}
-          options=${[["centre", "centre"], ["feet", "feet"]]}
-          onPick=${(anchor) => setResize({ anchor })} />`}
-      ${resizing &&
-        html`<${Check} label="trim to the sprite first" checked=${resize.trim}
-          onChange=${(e) => setResize({ trim: e.currentTarget.checked })} />`}
-      ${resizing && !art &&
-        html`<${Select} label="resample" title=${RESAMPLES[resize.resample]} value=${resize.resample}
-          options=${Object.keys(RESAMPLES)}
-          onChange=${(e) => setResize({ resample: e.currentTarget.value })} />
-        <p class="panel-hint">${RESAMPLES[resize.resample]}</p>`}
-      ${art && html`<p class="panel-hint">one pixel per painted block, nothing scaled</p>`}
-      ${resizing && info && html`<p class="panel-hint size-readout">${readout(info)}</p>`}
-      ${resizing && info && info.note && html`<p class="panel-hint size-note">${info.note}</p>`}
-      ${!resizing && html`<p class="panel-hint">frames are saved at their own size.</p>`}
-    </div>
-  </section>`;
+function sizeSummary(resize, info) {
+  if (resize.preset === "source") return "source size";
+  if (resize.preset === "art") return info ? `art · ${dims(info.to)}` : "art";
+  const side = resize.preset === "custom" ? `${resize.width}×${resize.height}` : `${resize.preset}×${resize.preset}`;
+  if (resize.fit === "stretch") return `${side} · stretch`;
+  return `${side} · ${resize.fit} · ${resize.anchor}`;
 }
 
-function FramesSection({ keyedCount, frameCount, batchCount, onSelectAll, onClear }) {
-  return html`<section class="panel-section">
-    <div class="panel-head">
-      <span>frames</span>
-      <span class="panel-meta">${keyedCount}/${frameCount} cleaned</span>
+function SizeSection({ resize, setResize, info, frameCount, open, onToggle }) {
+  const art = resize.preset === "art";
+  const resizing = resize.preset !== "source";
+  return html`<${Section} title="size" summary=${sizeSummary(resize, info)} open=${open} onToggle=${onToggle}
+                          className="size-section">
+    <${Select} label="size" title=${`every frame${frameCount ? ` · ${frameCount}` : ""} is saved at this size`}
+      value=${resize.preset} options=${SIZE_PRESETS}
+      onChange=${(e) => setResize({ preset: e.currentTarget.value })} />
+    <${Pills} value=${resize.preset} options=${QUICK_SIZES} onPick=${(preset) => setResize({ preset })} />
+    ${resize.preset === "custom" &&
+      html`<div class="pair">
+        <${NumberField} label="width" min="1" max="4096" value=${resize.width}
+          onInput=${(e) => setResize({ width: e.currentTarget.value })} />
+        <${NumberField} label="height" min="1" max="4096" value=${resize.height}
+          onInput=${(e) => setResize({ height: e.currentTarget.value })} />
+      </div>`}
+    ${resizing && !art &&
+      html`<${Pills} label="fit" value=${resize.fit}
+        options=${[["pad", "pad"], ["crop", "crop"], ["stretch", "stretch"]]}
+        onPick=${(fit) => setResize({ fit })} />`}
+    ${resizing && !art && resize.fit !== "stretch" &&
+      html`<${Pills} label="anchor" value=${resize.anchor}
+        options=${[["centre", "centre"], ["feet", "feet"]]}
+        onPick=${(anchor) => setResize({ anchor })} />`}
+    ${resizing && !art &&
+      html`<${Select} label="resample" title=${RESAMPLES[resize.resample]} value=${resize.resample}
+        options=${Object.keys(RESAMPLES)}
+        onChange=${(e) => setResize({ resample: e.currentTarget.value })} />`}
+    ${resizing &&
+      html`<${Check} label="trim to the sprite first" checked=${resize.trim}
+        onChange=${(e) => setResize({ trim: e.currentTarget.checked })} />`}
+    ${art && html`<p class="panel-hint">one pixel per painted block, nothing scaled</p>`}
+    ${resizing && info && html`<p class="panel-hint size-readout">${readout(info)}</p>`}
+    ${resizing && info && info.note && html`<p class="panel-hint size-note">${info.note}</p>`}
+    ${!resizing && html`<p class="panel-hint">frames are saved at their own size.</p>`}
+  <//>`;
+}
+
+function FramesSection({ keyedCount, frameCount, batchCount, onSelectAll, onClear, open, onToggle }) {
+  return html`<${Section} title="frames" summary=${`${keyedCount}/${frameCount} cleaned`} open=${open} onToggle=${onToggle}>
+    <div class="pair">
+      <button class="btn tonal small" onClick=${onSelectAll}>select all</button>
+      <button class="btn tonal small" onClick=${onClear}>clear</button>
     </div>
-    <div class="panel-body">
-      <div class="pair">
-        <button class="btn tonal small" onClick=${onSelectAll}>select all</button>
-        <button class="btn tonal small" onClick=${onClear}>clear</button>
-      </div>
-      <p class="panel-hint">
-        ${batchCount > 1
-          ? `strokes and background removal apply to all ${batchCount} checked frames. Uncheck to edit one at a time.`
-          : "check frames in the strip below to edit them together."}
-      </p>
-    </div>
-  </section>`;
+    <p class="panel-hint">
+      ${batchCount > 1
+        ? `strokes and background removal apply to all ${batchCount} checked frames. Uncheck to edit one at a time.`
+        : "check frames in the strip below to edit them together."}
+    </p>
+  <//>`;
 }
 
 // The ops of the active frame; the one at the cursor is lit, those past it
 // are dimmed as undone. Clicking one jumps the frame there.
-function HistorySection({ frame, onJump }) {
-  return html`<section class="panel-section">
-    <div class="panel-head"><span>history</span></div>
-    <div class="panel-body history">
+function HistorySection({ frame, onJump, open, onToggle }) {
+  const steps = frame ? `${frame.cursor}/${frame.ops.length} steps` : "";
+  return html`<${Section} title="history" summary=${steps} open=${open} onToggle=${onToggle}>
+    <div class="history">
       ${frame
         ? frame.ops.map(
             (op, i) => html`<button
@@ -216,7 +253,7 @@ function HistorySection({ frame, onJump }) {
           )
         : html`<p class="panel-hint">loading…</p>`}
     </div>
-  </section>`;
+  <//>`;
 }
 
 export function EditPanel({
@@ -243,9 +280,16 @@ export function EditPanel({
   resize,
   setResize,
   resizeInfo,
+  section,
+  onSection,
+  moreKnobs,
+  onToggleMore,
 }) {
+  // A click on the open section's head folds it, leaving every section a line.
+  const fold = (name) => ({ open: section === name, onToggle: () => onSection(section === name ? "" : name) });
   return html`<div class="edit-panel">
     <${BackgroundSection}
+      ...${fold("background")}
       bg=${bg}
       setBg=${setBg}
       busy=${busy}
@@ -256,16 +300,19 @@ export function EditPanel({
       comparing=${comparing}
       onToggleCompare=${onToggleCompare}
       onRemove=${onRemoveBackground}
+      more=${moreKnobs}
+      onToggleMore=${onToggleMore}
     />
-    <${SizeSection} resize=${resize} setResize=${setResize} info=${resizeInfo} frameCount=${frameCount} />
+    <${SizeSection} ...${fold("size")} resize=${resize} setResize=${setResize} info=${resizeInfo} frameCount=${frameCount} />
     <${FramesSection}
+      ...${fold("frames")}
       keyedCount=${keyedCount}
       frameCount=${frameCount}
       batchCount=${batchCount}
       onSelectAll=${onSelectAll}
       onClear=${onClearChecked}
     />
-    <${HistorySection} frame=${frame} onJump=${onJump} />
+    <${HistorySection} ...${fold("history")} frame=${frame} onJump=${onJump} />
     <span class="grow"></span>
     <div class="panel-foot">
       <button class="btn tonal small" disabled=${!canReset} onClick=${onReset}>
