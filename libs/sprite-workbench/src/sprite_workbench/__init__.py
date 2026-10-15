@@ -11,6 +11,7 @@ from .chain import Workbench
 from .edit import EditStage
 from .pack import PackStage
 from .pick import PickStage
+from .resize import ResizeSettings, resize_set, resize_settings
 from .services.extraction import VIDEO_SUFFIXES, extract_frames
 from .services.saves import EventSink, SaveFlow
 from .web.app import STAGE_ROUTERS, create_app
@@ -21,10 +22,13 @@ __all__ = [
     "EventSink",
     "PackStage",
     "PickStage",
+    "ResizeSettings",
     "STAGE_ROUTERS",
     "SaveFlow",
     "VIDEO_SUFFIXES",
     "Workbench",
     "create_app",
     "extract_frames",
+    "resize_set",
+    "resize_settings",
 ]

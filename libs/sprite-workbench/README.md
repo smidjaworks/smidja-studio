@@ -48,7 +48,12 @@ uv run asset-workbench
   `remove_background` keyed per frame for the page's base, and a save
   that keys each frame again under its own knobs, replaces its alpha with
   the page's mask and composites the page's paint, writing the same file
-  the command would.
+  the command would. A save that carries a size then resizes the whole set
+  as one, and a preview answers one frame as that save would write it.
+- `resize.py` is edit's resize: sprite-packer's pixel snap on the set's
+  one detected grid, a crop to the box holding every frame's sprite, and the
+  fit (pad, crop or stretch) at the centre or the feet, with a `note` when
+  the scale is not a whole step.
 - `pack.py` wraps sprite-packer's `pack`/`compose`/`write_sheet`; sources
   are loaded once per trim setting and cached, so turning a knob after that
   is pure geometry.
@@ -132,7 +137,8 @@ host page sets:
   `X-Overwrite: 1`, false and the refusal stands (optional).
 - `window.SPRITE_PREF_STORE`: `{get(key), set(key, value)}`, where the pages
   remember their choices across reloads (optional). They ask for `pick.knobs`
-  and `pick.view` (zoom, and whether the run-grouping knobs are open), `edit.settings` (brush and background removal,
+  and `pick.view` (zoom, and whether the run-grouping knobs are open),
+  `edit.settings` (brush, background removal and the size the set is saved at,
   never the tool in hand), and `pack.knobs` and `animate.knobs`. A saved name
   the page no longer has, or a value of the wrong type, is ignored. Without
   a store every page starts on its defaults.
@@ -167,6 +173,28 @@ workbench.note_saved_picks()        # edit, pack and animate now read the picks
 
 `plan` never writes; `save` is the call that does. `Workbench.state()`
 answers with what each stage reads and writes.
+
+Edit's resize works on any list of RGBA frames, sized as one set:
+
+```python
+from pathlib import Path
+from PIL import Image
+from sprite_workbench import resize_set, resize_settings
+
+images = [Image.open(p) for p in sorted(Path("cutouts/fox").glob("*.png"))]
+frames, info = resize_set(images, resize_settings({"width": 64, "anchor": "feet"}))
+print(info["art_pixel"], info["content"], info["to"])
+print(info["note"])
+```
+
+```
+4 [134, 150] [64, 64]
+note: 134×150 to 57×64 is not a whole step, so some pixels come out wider than others; art keeps every pixel even
+```
+
+The fox was painted on a 4 px grid, so snapping leaves 160×160 art, and the
+trim leaves the 134×150 the sprite covers. No smaller size divides that
+evenly, so the note points to `{"art": true}`, which keeps it as it is.
 
 ## Tests
 
