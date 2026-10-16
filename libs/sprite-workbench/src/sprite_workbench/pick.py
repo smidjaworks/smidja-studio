@@ -39,6 +39,7 @@ from frame_picker.unique import (
 )
 
 from .outputs import drop_stale, images_in
+from .positions import at
 from .thumbs import flatten_over_white, jpeg_thumbnail
 
 THUMB_WIDTH = 320
@@ -227,7 +228,7 @@ class PickStage:
                 self._thumbs.move_to_end(key)
                 return cached
 
-        stats = self.stats[index]  # IndexError reaches the page as a 404
+        stats = at(self.stats, index)  # IndexError reaches the page as a 404
         with Image.open(stats.path) as opened:
             data = jpeg_thumbnail(flatten_over_white(opened), width)
 
@@ -244,7 +245,7 @@ class PickStage:
         decode, so those are re-encoded as PNG rather than arriving at the
         lightbox as a broken image.
         """
-        path = self.stats[index].path
+        path = at(self.stats, index).path
         suffix = path.suffix.lower()
         if suffix in BROWSER_TYPES:
             return path.read_bytes(), suffix

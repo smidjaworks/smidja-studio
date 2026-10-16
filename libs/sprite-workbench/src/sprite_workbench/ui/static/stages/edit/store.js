@@ -28,6 +28,7 @@ import { STROKE_LABEL } from "./tools.js";
 const HISTORY_CAP = 40;
 
 const STORE = new Map();
+const MAX_FOLDERS = 3;
 const LOADING = new Map();
 
 // The page's tool settings, kept across remounts like the frames are.
@@ -92,8 +93,12 @@ export function storeFor(folder, revision) {
   let entry = STORE.get(folder);
   if (!entry || (revision !== undefined && entry.revision !== revision)) {
     entry = { frames: new Map(), saved: false, revision };
-    STORE.set(folder, entry);
   }
+  // Most recently used last, and only the last few folders kept: every frame held is
+  // about thirteen bytes a pixel, and sets that are no longer being edited are not worth it.
+  STORE.delete(folder);
+  STORE.set(folder, entry);
+  while (STORE.size > MAX_FOLDERS) STORE.delete(STORE.keys().next().value);
   return entry;
 }
 
@@ -256,21 +261,20 @@ export function resetFrame(frame) {
 
 // ---- what goes up on save -----------------------------------------------
 
-// The key's knobs, and each layer only if an op in force actually touched
-// it -- an untouched mask is the key's own alpha. Null when nothing did.
+// The key's knobs, and each layer only if it differs from what the key alone
+// gives. Read off the pixels, not the ops in force: the history is capped, so
+// an old erase can have left it while its op is long gone, and undoing back to
+// the start must still send nothing. Null when nothing was done to the frame.
+// The size preview sends the whole set's hand work after every change, so what
+// one frame came to is kept until its version moves on (every finished op bumps it).
 function exportFrame(frame) {
-  const ops = frame.ops.slice(1, frame.cursor);
-  if (!ops.length) return null;
-  const maskTouched = ops.some(
-    (op) => op.type === "wand" || op.type === "reset" || (op.type === "stroke" && op.layer === "mask")
-  );
-  const paintTouched = ops.some(
-    (op) => op.type === "reset" || (op.type === "stroke" && op.layer === "paint")
-  );
-  const entry = { key: frame.key };
-  if (maskTouched) entry.mask = maskUrl(frame);
-  if (paintTouched && !isBlank(frame.paint)) entry.paint = paintUrl(frame);
-  if (!entry.key && !entry.mask && !entry.paint) return null;
+  if (frame.exported && frame.exported.version === frame.version) return frame.exported.entry;
+  let entry = { key: frame.key };
+  const keyed = alphaOf(frame.base);
+  if (frame.mask.some((v, i) => v !== keyed[i])) entry.mask = maskUrl(frame);
+  if (!isBlank(frame.paint)) entry.paint = paintUrl(frame);
+  if (!entry.key && !entry.mask && !entry.paint) entry = null;
+  frame.exported = { version: frame.version, entry };
   return entry;
 }
 

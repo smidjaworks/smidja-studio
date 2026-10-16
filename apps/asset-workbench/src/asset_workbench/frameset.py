@@ -55,6 +55,34 @@ def clean_name(name: object) -> str:
     return cleaned
 
 
+def natural_key(name: str) -> list:
+    """Sort key putting frame_2 before frame_10."""
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", name)]
+
+
+def slug(name: str, room: int = 40) -> str:
+    """A set-name stem from any text, e.g. the name of a folder opened as a set:
+    what a name may not hold becomes a dash, and it is cut to leave room for a suffix."""
+    text = re.sub(r"[^A-Za-z0-9 _.-]+", "-", name).strip(" .-_")
+    return (text[:room].rstrip(" .-_")) or "set"
+
+
+def folder_frames(folder: Path) -> list[dict]:
+    """The frames of a folder opened as a set, which has no manifest: its images in
+    natural order, each recording only its file name."""
+    from .studio import IMAGE_SUFFIXES
+
+    files = sorted(
+        (f for f in Path(folder).iterdir() if f.suffix.lower() in IMAGE_SUFFIXES and f.is_file()),
+        key=lambda f: natural_key(f.name),
+    )
+    return [
+        {"file": f.name, "render_id": None, "seed": None, "prompt": "", "prompt_index": None,
+         "starred": False, "tags": [], "source_file": f.name}
+        for f in files
+    ]
+
+
 def frames_root(project: Path) -> Path:
     return Path(project) / FRAMES_DIR
 
@@ -186,21 +214,29 @@ def mirror_set(
     *,
     flip: str = "horizontal",
     mode: str = "new",
+    folder: Path | None = None,
 ) -> dict:
     """A copy of the set `source` with every frame flipped, as the set `name`.
 
     A right-facing walk becomes a left-facing one. Each frame keeps what it
     records (render, seed, prompt, marks) and says which frame it mirrors;
-    the manifest says which set it was mirrored from.
+    the manifest says which set it was mirrored from. `folder` is where the
+    frames are when the set is a folder opened as one: no manifest, and a
+    name that need not be one this app would give a set.
     """
     if flip not in FLIPS:
         raise ValueError(f"flip must be one of {', '.join(FLIPS)}")
-    source = clean_name(source)
     name = clean_name(name)
+    try:
+        source = clean_name(source)
+        held = read_set(project, source)
+        folder = set_path(project, source)
+    except (KeyError, ValueError):
+        if folder is None:
+            raise KeyError(source) from None
+        held = {"frames": folder_frames(folder), "order": "given"}
     if name == source:
         raise ValueError("a mirrored copy needs a name of its own")
-    held = read_set(project, source)
-    folder = set_path(project, source)
     entries = [
         {
             "source": folder / frame["file"],
@@ -241,13 +277,12 @@ def derive_set(
     """
     if op not in DERIVED:
         raise ValueError(f"op must be one of {', '.join(DERIVED)}")
-    source = clean_name(source)
     name = clean_name(name)
     if name == source:
         raise ValueError("a set made from another needs a name of its own")
     try:
-        held = {frame["file"]: frame for frame in read_set(project, source)["frames"]}
-    except KeyError:
+        held = {frame["file"]: frame for frame in read_set(project, clean_name(source))["frames"]}
+    except (KeyError, ValueError):
         held = {}  # a folder of frames opened as a set records nothing per frame
     entries = [
         {

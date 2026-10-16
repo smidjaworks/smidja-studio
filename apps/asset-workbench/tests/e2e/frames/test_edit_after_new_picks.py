@@ -22,6 +22,9 @@ def test_new_picks_saved_over_old_ones_replace_the_frames_edit_holds(workbench, 
     expect(hud).to_contain_text("frame 1/2")
     expect(hud).to_contain_text("40×40")
     expect(page.locator(".film-tile")).to_have_count(2)
+    # Both thumbnails are in before the picks change under them; one still on its way would
+    # be asked for after the save and answered with a 404, which is no fault of the page.
+    page.wait_for_function("[...document.querySelectorAll('.film-tile img')].every(i => i.complete)")
 
     # Back to pick, the picks saved again over the same folder, and on to edit
     # in the same page: the session's frames and the browser's cache are both stale.

@@ -49,6 +49,10 @@ def _revision(folder: Path, paths: Iterable[Path]) -> str:
     return digest.hexdigest()[:12]
 
 
+class StaleStage(Exception):
+    """A page asked for something on frames that are no longer the ones it opened with."""
+
+
 class Workbench:
     """One folder of frames, and the four stages it flows through."""
 
@@ -122,6 +126,25 @@ class Workbench:
     def anim_output(self, fmt: str) -> Path:
         return self.output_root / "anims" / f"{self.animate.folder.name}{SUFFIX[fmt]}"
 
+    def stage_revision(self, stage: str) -> str:
+        """The stamp of the frames ``stage`` reads now (see ``_revision``)."""
+        if stage == "pick":
+            return _revision(
+                self.pick.folder, find_images(self.pick.folder, recursive=self.recursive, sort=self.sort)
+            )
+        held = {"edit": self.edit, "pack": self.pack, "animate": self.animate}[stage]
+        return _revision(held.folder, held.paths)
+
+    def require_revision(self, stage: str, revision: str | None) -> None:
+        """Refuse a write made on other frames than the page's: it was opened on a set or a
+        pick that has since changed (another tab, a new save upstream), and what it sends
+        is addressed to frames by position. A page that names no revision is not checked."""
+        if revision is not None and revision != self.stage_revision(stage):
+            raise StaleStage(
+                f"the frames {stage} reads have changed since this page opened "
+                "(another tab, or picks saved again); reload the page"
+            )
+
     def state(self) -> dict:
         """The whole workbench as the page sees it."""
         return {
@@ -132,27 +155,24 @@ class Workbench:
                     "input": str(self.pick.folder),
                     "output": str(self.pick.output),
                     "count": self.pick.count,
-                    "revision": _revision(
-                        self.pick.folder,
-                        find_images(self.pick.folder, recursive=self.recursive, sort=self.sort),
-                    ),
+                    "revision": self.stage_revision("pick"),
                 },
                 "edit": {
                     "input": str(self.edit.folder),
                     "output": str(self.edit.output),
                     "count": self.edit.count,
-                    "revision": _revision(self.edit.folder, self.edit.paths),
+                    "revision": self.stage_revision("edit"),
                 },
                 "pack": {
                     "input": str(self.pack.folder),
                     "output": str(self.sheet_output()),
                     "count": self.pack.count,
-                    "revision": _revision(self.pack.folder, self.pack.paths),
+                    "revision": self.stage_revision("pack"),
                 },
                 "animate": {
                     "input": str(self.animate.folder),
                     "count": self.animate.count,
-                    "revision": _revision(self.animate.folder, self.animate.paths),
+                    "revision": self.stage_revision("animate"),
                 },
             },
         }

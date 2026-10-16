@@ -191,7 +191,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
     let cancelled = false;
     const timer = setTimeout(() => {
       api.edit
-        .resized(active, exportStore(store), resizeNow)
+        .resized(active, exportStore(store), resizeNow, stage.revision)
         .then((answer) => !cancelled && setResizeInfo(answer))
         .catch((error) => {
           if (cancelled) return;
@@ -286,8 +286,13 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
     return [a, ...[...c].filter((i) => i !== a)];
   };
 
-  // After an op landed on some frames: new thumbs, a fresh full draw.
+  // After an op landed on some frames: new thumbs, a fresh full draw. What was
+  // saved no longer says what is on the canvas, so the button saves again.
   const finishOps = (touchedFrames) => {
+    if (store.saved) {
+      store.saved = false;
+      setSaved(false);
+    }
     touchedFrames.forEach((f) => {
       f.version++;
       f.thumb = thumbOf(f);
@@ -455,7 +460,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
   async function derive(body) {
     setBusy(true);
     try {
-      await onDerive({ ...body, frames: exportStore(store) });
+      await onDerive({ ...body, frames: exportStore(store), revision: stage.revision });
     } catch (error) {
       showBanner(error, true);
     } finally {
@@ -501,7 +506,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
     setBusy(true);
     try {
       const size = onDerive ? null : resizeKnobs(live.current.settings.resize);
-      const data = await api.edit.save(exportStore(store), size);
+      const data = await api.edit.save(exportStore(store), size, stage.revision);
       const sized = data.resize ? `, at ${data.resize.to[0]}×${data.resize.to[1]} (${data.resize.resample_used})` : "";
       showBanner(
         `written to ${data.output} (${data.written} images, ${data.keyed} keyed, ` +

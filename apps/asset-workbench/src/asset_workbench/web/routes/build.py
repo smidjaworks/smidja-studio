@@ -88,6 +88,8 @@ class DeriveBody(BaseModel):
     indices: list[int] | None = None
     # resize: the size, as /build/edit/save takes it.
     size: dict | None = None
+    # The edit stage's revision the page opened with; other frames are refused (409).
+    revision: str | None = None
 
 
 class LikenessBody(BaseModel):
@@ -182,7 +184,9 @@ def mirror(body: MirrorBody, studio: Studio = Depends(get_studio)) -> dict:
 @router.post("/frames/derive")
 def derive(body: DeriveBody, studio: Studio = Depends(get_studio)) -> dict:
     """The open set with its background removed or resized, as a new set made from it, opened."""
-    return studio.derive(body.op, frames=body.frames, key=body.knobs, indices=body.indices, size=body.size)
+    return studio.derive(
+        body.op, frames=body.frames, key=body.knobs, indices=body.indices, size=body.size, revision=body.revision
+    )
 
 
 @router.post("/frames/open")

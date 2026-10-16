@@ -82,8 +82,9 @@ export const pick = {
   frames: () => getJson(BUILD + "/pick/frames.json"),
   group: (knobs) => postJson(BUILD + "/pick/group", knobs),
   save: (indices) => postJson(BUILD + "/pick/save", { indices }),
-  thumbUrl: (index, w) => `${BUILD}/pick/thumb/${index}${query({ w })}`,
-  frameUrl: (index) => `${BUILD}/pick/frame/${index}`,
+  // `v` as edit's: the set under the same folder can change, and these are cached.
+  thumbUrl: (index, w, v) => `${BUILD}/pick/thumb/${index}${query({ w, v })}`,
+  frameUrl: (index, v) => `${BUILD}/pick/frame/${index}${query({ v })}`,
 };
 
 export const edit = {
@@ -92,8 +93,10 @@ export const edit = {
   // save upstream, and the originals are cached by the browser.
   source: (index, v) => getBlob(`${BUILD}/edit/source/${index}${query({ v })}`),
   keyed: (index, knobs) => getBlob(`${BUILD}/edit/frame/${index}${query(knobs)}`),
-  save: (frames, size = null) => postJson(BUILD + "/edit/save", { frames, size }),
-  resized: (index, frames, size) => postJson(BUILD + "/edit/resize", { index, frames, size }),
+  // `revision` is the stage's, so a write on frames that have changed since is refused.
+  save: (frames, size = null, revision = null) => postJson(BUILD + "/edit/save", { frames, size, revision }),
+  resized: (index, frames, size, revision = null) =>
+    postJson(BUILD + "/edit/resize", { index, frames, size, revision }),
   sourceUrl: (index, w, v) => `${BUILD}/edit/source/${index}${query({ w, v })}`,
 };
 

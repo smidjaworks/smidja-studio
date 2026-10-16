@@ -112,7 +112,11 @@ function SetBar({ state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer
 export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onStart }) {
   const showBanner = useBanner();
   const [state, setState] = useState(null);
-  const [Page, setPage] = useState(null);
+  // The loaded page and the step it is for: a page left over from the last step must not be
+  // drawn on this step's stage (edit given pick's folder would ask the server for frames
+  // that are not its own) while this step's code is still coming.
+  const [loaded, setLoaded] = useState(null);
+  const Page = loaded && loaded.name === name ? loaded.component : null;
   const [tick, setTick] = useState(0);
   const track = useProgress();
   const fresh = useRef(true);
@@ -131,7 +135,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   useEffect(() => {
     let current = true;
     loadPage(name)
-      .then((component) => { if (current) setPage(() => component); })
+      .then((component) => { if (current) setLoaded({ name, component }); })
       .catch((e) => showBanner(e, true));
     return () => { current = false; };
   }, [name]);
@@ -204,7 +208,8 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
     api.build.derive(body).then((built) => {
       fresh.current = true;
       const sized = built.resize ? ` at ${built.resize.to[0]}×${built.resize.to[1]}` : "";
-      showBanner(`made ${built.name}${sized} from ${built.source.set}; ${built.source.set} is unchanged`);
+      const notes = built.notes && built.notes.length ? ` · ${built.notes.join("; ")}` : "";
+      showBanner(`made ${built.name}${sized} from ${built.source.set}; ${built.source.set} is unchanged${notes}`);
       setTick((t) => t + 1);
       if (onSaved) onSaved();
       return built;
@@ -244,6 +249,10 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
 
   const stages = state.stages;
   const input = stages && stages[name] ? stages[name].input : "";
+  // The page is made again when the frames it reads change, not only when the folder does:
+  // a set written over under its name, or picks saved again, leave the path as it was, and a
+  // page left mounted would go on showing (and addressing by position) the frames it opened on.
+  const pageKey = `${name}:${input}:${stages && stages[name] ? stages[name].revision : ""}:${added}`;
   return html`<div class="project">
     <${SetBar} state=${state} replace=${replace} onReplace=${setReplace}
       onOpen=${open} onNewSet=${onNewSet} newer=${newer} onAddNewer=${addNewer}
@@ -253,12 +262,12 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
       ${!stages || !(stages.pick.count || stages.pack.count)
         ? html`<div class="empty">no frames in this set</div>`
         : Page && name === "pick"
-        ? html`<${LikenessProvider} value=${like}><${Page} key=${name + ":" + input + ":" + added} stage=${stages[name]}
+        ? html`<${LikenessProvider} value=${like}><${Page} key=${pageKey} stage=${stages[name]}
             marks=${like.marks} only=${like.only} Toolbar=${LikenessBar}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} /><//>`
         : Page
-        ? html`<${Page} key=${name + ":" + input + ":" + added} stage=${stages[name]}
+        ? html`<${Page} key=${pageKey} stage=${stages[name]}
             onDerive=${name === "edit" ? derive : undefined}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} />`

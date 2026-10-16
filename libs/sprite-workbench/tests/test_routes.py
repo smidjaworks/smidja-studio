@@ -398,3 +398,37 @@ def test_the_resize_preview_answers_the_frame_and_the_save_writes_it(site):
     cutouts = root / "cutouts" / workbench.folder.name
     with Image.open(cutouts / "frame_000001.png") as saved:
         assert saved.size == (16, 16)
+
+
+def test_an_edit_write_made_on_other_frames_than_the_page_opened_with_is_refused(site):
+    base, workbench, out = site
+    opened_with = workbench.state()["stages"]["edit"]["revision"]
+
+    # The same page, before anything changed upstream: fine, and a page that names none is not checked.
+    assert post(base, "/edit/resize", {"index": 0, "size": {"width": 8}, "revision": opened_with})[0] == 200
+    assert post(base, "/edit/resize", {"index": 0, "size": {"width": 8}})[0] == 200
+
+    # Picks saved again upstream put other frames under the same folder.
+    assert post(base, "/pick/save", {"indices": [0, 5]})[0] == 200
+
+    for path, body in (
+        ("/edit/save", {"frames": {}, "revision": opened_with}),
+        ("/edit/resize", {"index": 0, "size": {"width": 8}, "revision": opened_with}),
+    ):
+        status, payload = post(base, path, body)
+        assert status == 409 and "have changed since this page opened" in payload["error"]
+    assert not (out / "cutouts").exists()
+
+    current = workbench.state()["stages"]["edit"]["revision"]
+    assert current != opened_with
+    assert post(base, "/edit/save", {"frames": {}, "revision": current})[0] == 200
+
+
+@pytest.mark.parametrize("path", ["/edit/source/-1", "/edit/frame/-1", "/pick/thumb/-1", "/pick/frame/-1"])
+def test_a_negative_frame_index_is_no_such_frame_not_the_last_one(site, path):
+    base, _, _ = site
+
+    with pytest.raises(Refused) as exc:
+        get(base, path)
+
+    assert exc.value.code == 404

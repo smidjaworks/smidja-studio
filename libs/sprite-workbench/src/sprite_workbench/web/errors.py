@@ -15,6 +15,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from ..chain import StaleStage
+
 
 def _validation_message(errors: Sequence[dict]) -> str:
     """The first problem pydantic found, in words the page can show."""
@@ -52,6 +54,10 @@ def install_handlers(app: FastAPI) -> None:
     @app.exception_handler(FileExistsError)
     async def _refused_overwrite(request: Request, exc: FileExistsError):
         # 409 for a refused overwrite, so a re-save can tell it from a bad knob.
+        return JSONResponse({"error": str(exc)}, status_code=409)
+
+    @app.exception_handler(StaleStage)
+    async def _stale_frames(request: Request, exc: StaleStage):
         return JSONResponse({"error": str(exc)}, status_code=409)
 
     @app.exception_handler(FileNotFoundError)

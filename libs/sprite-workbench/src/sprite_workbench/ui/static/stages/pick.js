@@ -64,6 +64,8 @@ function cellClass(frame, isSelected, flagged, hidden) {
 // selection so it can change it. With `onContinue`, a save goes on to the next
 // stage.
 export function PickStage({ stage, onSaved, onContinue = null, marks = null, only = null, Toolbar = null }) {
+  // A selection addresses frames by position, so it belongs to these frames and not to the folder.
+  const selectionKey = "pick:" + stage.input + "@" + stage.revision;
   const [frames, setFrames] = useState([]);
   const [selected, setSelected] = useState(() => new Set());
   // True until the selection is changed by hand: each regroup then picks its suggestions.
@@ -107,7 +109,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
         // when every index is still a frame.
         try {
           const saved = JSON.parse(
-            sessionStorage.getItem("pick:" + data.folder) || "[]"
+            sessionStorage.getItem(selectionKey) || "[]"
           );
           if (
             saved.length &&
@@ -133,12 +135,12 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
   useEffect(() => {
     if (!frames.length) return;
     try {
-      if (following.current) sessionStorage.removeItem("pick:" + stage.input);
-      else sessionStorage.setItem("pick:" + stage.input, JSON.stringify([...selected]));
+      if (following.current) sessionStorage.removeItem(selectionKey);
+      else sessionStorage.setItem(selectionKey, JSON.stringify([...selected]));
     } catch (error) {
       /* a selection that will not persist is a disappointment, not a stop */
     }
-  }, [selected, stage.input]);
+  }, [selected, selectionKey]);
 
   const toggle = (i) => {
     following.current = false;
@@ -296,7 +298,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
                 setEnlarged(true);
               }}>
               <img loading="lazy" draggable="false" alt=${frame.name}
-                   src=${api.pick.thumbUrl(i, Math.min(640, Math.round(zoom * 2)))} />
+                   src=${api.pick.thumbUrl(i, Math.min(640, Math.round(zoom * 2)), stage.revision)} />
               <span class="badge">
                 run ${frame.group} ×${frame.group_size} · ${fmt(frame.sharpness)}
               </span>
@@ -306,12 +308,12 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
           )}
         </div>`
       : html`<div class="empty">no frames found in this folder</div>`}
-    ${frames.length > 0 && html`<${PicksTray} picks=${picks} frames=${frames} onFind=${find} onUnpick=${unpick}
+    ${frames.length > 0 && html`<${PicksTray} picks=${picks} frames=${frames} revision=${stage.revision} onFind=${find} onUnpick=${unpick}
       onSave=${save} saveLabel=${`save ${count || ""} ${count === 1 ? "pick" : "picks"}${onContinue ? " →" : ""}`}
       saveTitle=${onContinue ? "save the picks and go on to edit" : "save the picks"}
       next=${onContinue ? "then edit: cut them out" : ""} />`}
     ${enlarged && focused
-      ? html`<${Lightbox} src=${api.pick.frameUrl(focus)}
+      ? html`<${Lightbox} src=${api.pick.frameUrl(focus, stage.revision)}
           caption=${focused.name + " - run " + focused.group + " of " +
             focused.group_size + " - sharpness " + focused.sharpness +
             "  (arrows step, space picks, esc closes)"}

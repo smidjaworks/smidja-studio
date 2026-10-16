@@ -17,6 +17,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from comfy_batch.client import ComfyError
 
 from ..catalog.db import CatalogUnreadable
+from sprite_workbench.chain import StaleStage
+
 from ..generate_stage import Busy
 from ..services.llm_service import LlmError
 
@@ -55,6 +57,10 @@ def install_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(FileExistsError)
     async def _refused_overwrite(request: Request, exc: FileExistsError):
+        return JSONResponse({"error": str(exc)}, status_code=409)
+
+    @app.exception_handler(StaleStage)
+    async def _stale_frames(request: Request, exc: StaleStage):
         return JSONResponse({"error": str(exc)}, status_code=409)
 
     @app.exception_handler(Busy)

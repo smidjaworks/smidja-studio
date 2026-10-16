@@ -291,3 +291,21 @@ def test_builds_of_one_name_at_once_leave_one_whole_set_and_one_refusal(tmp_path
     assert sorted(outcomes) == ["built", "refused", "refused", "refused"]
     assert len(frameset.read_set(tmp_path, "deer")["frames"]) == 3
     assert not any(p.suffix in (".building", ".replaced") for p in (tmp_path / "frames").iterdir())
+
+
+def test_a_folder_opened_as_a_set_can_be_mirrored_and_its_name_becomes_a_stem(tmp_path):
+    folder = tmp_path / "My Walk (final)!"
+    folder.mkdir()
+    for n in (2, 10, 1):
+        Image.new("RGBA", (8, 8), (255, 0, 0, 255)).save(folder / f"frame_{n}.png")
+
+    built = frameset.mirror_set(tmp_path, folder.name, "walk-left", folder=folder)
+
+    assert [f["mirrored_from"].split("/")[1] for f in built["frames"]] == ["frame_1.png", "frame_2.png", "frame_10.png"]
+    assert built["source"]["set"] == folder.name
+    stem = frameset.slug(folder.name)
+    assert stem == "My Walk -final"
+    assert frameset.clean_name(f"{stem}-64") == "My Walk -final-64"
+    assert len(frameset.slug("x" * 200)) == 40 and frameset.slug("???") == "set"
+    with pytest.raises(KeyError):
+        frameset.mirror_set(tmp_path, "nope", "nope-left")

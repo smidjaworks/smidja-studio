@@ -265,3 +265,37 @@ def test_removing_the_background_or_resizing_makes_a_new_set_from_the_open_one(w
 
     assert post_json(workbench.base, "/build/frames/derive", {"op": "blur"})[0] == 400
     assert post_json(workbench.base, "/build/frames/derive", {"op": "resize"})[0] == 400
+
+
+def test_replacing_a_set_drops_the_picks_and_cutouts_of_the_old_one(workbench):
+    ids = [image["id"] for image in render(workbench)[:3]]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
+    assert post_json(workbench.base, "/build/edit/save", {"frames": {}})[0] == 200
+    out = workbench.project / "out"
+    assert (out / "picked" / "deer-walk").is_dir() and (out / "cutouts" / "deer-walk").is_dir()
+
+    status, _ = post_json(workbench.base, "/build/frames/build",
+                          {"render_ids": ids[:2], "name": "deer-walk", "mode": "replace"})
+
+    assert status == 200
+    assert not (out / "picked" / "deer-walk").exists() and not (out / "cutouts" / "deer-walk").exists()
+    assert get_json(workbench.base, "/build/pick/frames.json")["count"] == 2
+
+
+def test_deriving_from_picks_says_so_and_a_stale_page_is_refused(workbench):
+    ids = [image["id"] for image in render(workbench)[:3]]
+    post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
+    opened_with = get_json(workbench.base, "/build/state.json")["stages"]["edit"]["revision"]
+
+    status, built = post_json(workbench.base, "/build/frames/derive",
+                              {"op": "resize", "size": {"width": 8}, "revision": opened_with})
+    assert status == 200 and len(built["frames"]) == 2
+    assert built["notes"] == ["made from the 2 picked frames of deer-walk, not all 3"]
+
+    # The page opened on deer-walk before the other set was made: it is not that set any more.
+    post_json(workbench.base, "/build/frames/open", {"name": "deer-walk"})
+    status, body = post_json(workbench.base, "/build/frames/derive",
+                             {"op": "resize", "size": {"width": 8}, "revision": "0123456789ab"})
+    assert status == 409 and "have changed since this page opened" in body["error"]
