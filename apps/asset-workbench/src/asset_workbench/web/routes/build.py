@@ -78,6 +78,12 @@ class MirrorBody(BaseModel):
     source: str | None = None
 
 
+class DuplicateBody(BaseModel):
+    name: str
+    # The set to copy; absent copies the open one.
+    source: str | None = None
+
+
 class DeriveBody(BaseModel):
     # "remove-background" or "resize"; the studio checks it.
     op: str
@@ -179,6 +185,25 @@ def import_frames(
 def mirror(body: MirrorBody, studio: Studio = Depends(get_studio)) -> dict:
     """A flipped copy of a frame set, made and opened."""
     return studio.mirror(body.name, flip=body.flip, mode=body.mode, source=body.source)
+
+
+@router.post("/frames/duplicate")
+def duplicate(body: DuplicateBody, studio: Studio = Depends(get_studio)) -> dict:
+    """An unchanged copy of a frame set, made and opened."""
+    return studio.duplicate(body.name, source=body.source)
+
+
+@router.get("/frames/footprint")
+def footprint(name: str, studio: Studio = Depends(get_studio)) -> dict:
+    """What removing the set would delete: its frames and what the stages built from them."""
+    return studio.footprint(name)
+
+
+@router.delete("/frames/sets/{name}")
+def remove_set(name: str, studio: Studio = Depends(get_studio)) -> dict:
+    """Delete a frame set and its picks, cutouts, sheet and animation; the newest set left opens."""
+    result = studio.remove_set(name)
+    return {**result, "sets": studio.sets()}
 
 
 @router.post("/frames/derive")

@@ -16,6 +16,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   dragged is one step. The history holds 100 steps, dropping the oldest, and is kept until
   the page reloads or the frames under it change; `createHistory`, `useHistory` and `useUndoKeys` in
   `hooks.js` are what both pages use.
+- asset-workbench: frame sets can be removed and duplicated. The set bar's **new set…**,
+  which mixed bringing frames in with copying the open set, is two buttons: **+ import…**
+  (folder, video, renders) and **this set ▾** (duplicate, mirrored copy, remove set…).
+  Removing asks first, with the counts of what goes with the set (frames, picks, cutouts,
+  sheet, animation). `POST /build/frames/duplicate`, `GET /build/frames/footprint` and
+  `DELETE /build/frames/sets/{name}` in the API; `MenuButton` joins the shared components.
 - asset-workbench: edit's **remove background** and a new **resize · new set** make a new
   frame set from the open one instead of changing it (`deer-nobg`, `deer-64`), with the
   page's brush work baked in, and open it. Each frame names the frame it was made from, the

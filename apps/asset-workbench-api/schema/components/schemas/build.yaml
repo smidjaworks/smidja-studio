@@ -226,6 +226,55 @@ MirrorBody:
   required:
     - name
 
+DuplicateBody:
+  type: object
+  properties:
+    name:
+      type: string
+      description: The copy's name.
+    source:
+      type: [string, 'null']
+      description: The set to copy; the open one when left out.
+  required:
+    - name
+
+SetFootprint:
+  type: object
+  description: What removing a set would delete.
+  properties:
+    name:
+      type: string
+    frames:
+      type: integer
+    picks:
+      type: integer
+    cutouts:
+      type: integer
+    sheets:
+      type: integer
+    animations:
+      type: integer
+    made_from:
+      type: array
+      items:
+        type: string
+      description: Sets made from this one; they keep their frames.
+  required: [name, frames, picks, cutouts, sheets, animations, made_from]
+
+RemovedSet:
+  type: object
+  description: What was deleted, the sets left, and the open one.
+  allOf:
+    - $ref: '#/SetFootprint'
+  properties:
+    active:
+      type: [string, 'null']
+    sets:
+      type: array
+      items:
+        $ref: '#/FrameSetSummary'
+  required: [active, sets]
+
 DeriveBody:
   type: object
   description: >

@@ -1,0 +1,25 @@
+delete:
+  tags:
+  - Frame sets
+  summary: Remove a frame set
+  description: >
+    Deletes the set and the picks, cutouts, sheet and animation built from it. Sets made
+    from it keep their frames. When the removed set was open, the newest set left opens.
+  operationId: removeFrameSet
+  parameters:
+  - name: name
+    in: path
+    required: true
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/RemovedSet
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

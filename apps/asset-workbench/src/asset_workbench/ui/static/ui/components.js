@@ -231,6 +231,69 @@ export function SelectBox({
   </div>`;
 }
 
+// A button that opens a list of actions (not a value to choose, which is SelectBox): the set
+// bar's "+ import…" and "this set". An item is { id, label, desc, danger, disabled } or
+// "divider"; `onPick(id)` hears the chosen one. Placed, closed and keyed like SelectBox.
+export function MenuButton({ label, title, items, onPick, disabled, className = "" }) {
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0);
+  const [id] = useState(() => `dd-menu-${++listSeq}`);
+  const wrapRef = useRef(null);
+  const boxRef = useRef(null);
+  const listRef = useRef(null);
+  const style = useAnchoredList(boxRef, listRef, open);
+  const acts = items.filter((i) => i !== "divider");
+  const enabled = (i) => !acts[i].disabled;
+  const close = (refocus) => { setOpen(false); if (refocus && boxRef.current) boxRef.current.focus(); };
+  const show = () => { setHi(Math.max(0, acts.findIndex((a) => !a.disabled))); setOpen(true); };
+  const pick = (item) => { if (item.disabled) return; close(true); onPick(item.id); };
+  const step = (by) => {
+    let at = hi;
+    for (let n = 0; n < acts.length; n++) {
+      at = (at + by + acts.length) % acts.length;
+      if (enabled(at)) return setHi(at);
+    }
+  };
+  const keys = (e) => {
+    if (disabled) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!open) return show();
+      step(e.key === "ArrowDown" ? 1 : -1);
+    } else if ((e.key === "Enter" || e.key === " ") && open) {
+      e.preventDefault();
+      if (acts[hi]) pick(acts[hi]);
+    } else if (e.key === "Escape" && open) {
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
+    } else if (e.key === "Tab" && open) {
+      close(false);
+    }
+  };
+  useScrollToHighlight(listRef, open, hi);
+  let at = -1;
+  return html`<div class=${"dd menu-btn" + (className ? " " + className : "")} ref=${wrapRef} onKeyDown=${keys}
+      onFocusOut=${(e) => { if (open && !(wrapRef.current && wrapRef.current.contains(e.relatedTarget))) close(false); }}>
+    <button type="button" ref=${boxRef} class=${"btn tonal small" + (open ? " open" : "")} disabled=${disabled} title=${title}
+      aria-haspopup="menu" aria-expanded=${open} aria-controls=${id}
+      onClick=${() => (open ? close(false) : show())}>${label}</button>
+    ${open && html`<div class="dd-list" ref=${listRef} id=${id} style=${style} tabindex="-1" role="menu" aria-label=${typeof label === "string" ? label : title}>
+      ${items.map((item, n) => {
+        if (item === "divider") return html`<div key=${"d" + n} class="dd-divider" role="separator"></div>`;
+        const mine = ++at;
+        return html`<div key=${item.id} role="menuitem" aria-disabled=${!!item.disabled}
+          class=${"dd-opt two" + (mine === hi ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
+          onMouseMove=${() => !item.disabled && mine !== hi && setHi(mine)}
+          onMouseDown=${(e) => { e.preventDefault(); pick(item); }}>
+          <span class="dd-label">${item.label}</span>
+          ${item.desc && html`<span class="dd-detail">${item.desc}</span>`}
+        </div>`;
+      })}
+    </div>`}
+  </div>`;
+}
+
 export function Select({ label, title, value, options, onChange, disabled, searchable }) {
   return html`<div class="knob" title=${title}>
     <span class="knob-label">${label}</span>

@@ -100,6 +100,13 @@ const SHAPES = {
     stage: "pick",
     open: "open pick",
   }),
+  removed: (e) => ({
+    icon: IconTrash,
+    tint: "build",
+    label: `removed a set of ${e.frames}`,
+    chips: [e.set].filter(Boolean),
+    stage: null,
+  }),
   // A frame set's frames on pick, or held renders in the build hand-off sheet.
   likeness: (e) => {
     const what = e.scope === "renders" ? "renders" : "frames";
@@ -154,7 +161,7 @@ const SHAPES = {
 };
 
 // The build half's kinds, which the "build" filter groups.
-const BUILD_KINDS = ["built", "picked", "cutout", "packed", "animated"];
+const BUILD_KINDS = ["built", "removed", "picked", "cutout", "packed", "animated"];
 const inFilter = (event, filter) =>
   filter === "all" || (filter === "build" ? BUILD_KINDS.includes(event.kind) : event.kind === filter);
 

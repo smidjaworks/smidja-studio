@@ -522,8 +522,9 @@ joined at one seam: **make** (open, pipeline, prompts, generate, gallery) and
 **build** (pick, edit, pack, animate). The build steps are sprite-workbench's own
 pages, mounted in this one. They need a frame set, but not the make half: with
 none, each opens a start page with three doors (see **Import frames** below).
-The set bar over them names the open set; **new set…** offers the same doors, and a
-mirrored copy of the open set, in one chooser.
+The set bar over them names the open set. **+ import…** brings frames in from outside (the
+same three doors); **this set ▾** acts on the open one: **duplicate**, **mirrored copy…** and
+**remove set…**.
 Edit also sets the size the cutouts are saved at: a pixel-art size (256 to 16, or typed
 in), or **art**, the size the art was painted at. The whole set shares one size, snapped to
 its painted grid and trimmed to the sprite, and **saved size** shows a frame as it will be
@@ -552,14 +553,23 @@ a render checked again (or grouped by look in the gallery) is not described twic
 **Import frames.** The build half works on its own. A frame set can also come from
 **a folder of images** (copied in natural order, `frame_2` before `frame_10`) or
 **a video** (decoded into frames, with an optional start, end and frame cap). The
-start page offers both, as does **new set…** in the set bar; on the open
+start page offers both, as does **+ import…** in the set bar; on the open
 page, **open and start from frames or video** lands on pick. The name, add and
 replace rules are the same as for renders. A video import shows a progress card in the sheet (frames kept so far, time
 elapsed) and a **stop** button; stopping discards the partial decode and adds
 nothing. The set records where it
 came from in `frameset.json` (`source`), and each frame has no render id.
 
-**Mirrored copy.** **new set…** → **mirrored copy of …** in the set bar makes a flipped copy of the open set
+**Duplicate and remove.** **this set ▾** → **duplicate** copies the open set unchanged as
+`<set>-copy` (or `-copy-2`, the first name free) and opens it; the manifest's `source` is
+`{"kind": "copy", "set": ...}` (`POST /build/frames/duplicate`). **remove set…** asks first,
+with the counts of what goes: the frames, and the picks, cutouts, sprite sheet and animation
+built from them (`GET /build/frames/footprint?name=`). Sheets and animations already saved to
+the library stay, and so do sets made from this one; their **↩ from** button goes away.
+`DELETE /build/frames/sets/<name>` does it, and the newest set left opens. A folder of frames
+opened as it is can be mirrored but not copied or removed: it is yours, not the app's.
+
+**Mirrored copy.** **this set ▾** → **mirrored copy…** in the set bar makes a flipped copy of the open set
 as a set of its own (`<set>-left` by default): left to right for a walk facing the other way,
 or upside down. Each frame keeps what it recorded (render, seed, prompt, marks) and names the
 frame it mirrors (`mirrored_from`); the manifest's `source` says which set it came from. The
