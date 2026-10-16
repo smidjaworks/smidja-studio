@@ -37,6 +37,7 @@ from animation_builder.frames import RESAMPLES
 from animation_builder.seam import loop_seam, small
 
 from .pack import _whole, parse_color
+from .positions import at
 from .thumbs import flatten_over_white, jpeg_thumbnail
 
 # The suffix each format writes, so a saved animation lands where the command
@@ -181,7 +182,7 @@ class AnimateStage:
 
     def frame_bytes(self, index: int) -> tuple[bytes, str]:
         """One frame for the page, re-encoded only if a browser cannot read it."""
-        path = self.paths[index]
+        path = at(self.paths, index)
         suffix = path.suffix.lower()
         if suffix in BROWSER_TYPES:
             return path.read_bytes(), suffix
@@ -201,7 +202,7 @@ class AnimateStage:
                 self._thumbs.move_to_end(key)
                 return cached
 
-        path = self.paths[index]  # IndexError reaches the page as a 404
+        path = at(self.paths, index)  # IndexError reaches the page as a 404
         with Image.open(path) as opened:
             data = jpeg_thumbnail(flatten_over_white(opened), width)
 
@@ -216,7 +217,7 @@ class AnimateStage:
         with self._lock:
             cached = self._small.get(index)
         if cached is None:
-            with Image.open(self.paths[index]) as opened:
+            with Image.open(at(self.paths, index)) as opened:
                 cached = small(opened)
             with self._lock:
                 self._small[index] = cached

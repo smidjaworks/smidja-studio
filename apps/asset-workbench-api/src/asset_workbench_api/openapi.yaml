@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 5.5.0
+  version: 5.6.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -2698,7 +2698,7 @@ paths:
       tags:
         - Edit
       summary: Write the cutouts
-      description: Every frame keyed (with its own key where it has one), its mask and paint applied, into the cutouts folder.
+      description: 'Every frame into the cutouts folder: keyed where the page sent a key for it, its mask and paint applied, and a frame without hand work copied as it is.'
       operationId: saveCutouts
       parameters:
         - $ref: '#/components/parameters/Overwrite'
@@ -6754,7 +6754,7 @@ components:
       properties:
         frames:
           description: |
-            Each edited frame's hand work, by its index; frames left out are keyed with the base key. Every value is checked before anything is written.
+            Each edited frame's hand work, by its index: the key's knobs where "remove background" ran on it, and its mask and paint layers. A frame left out is written as it is. Every value is checked before anything is written.
           oneOf:
             - type: 'null'
             - type: object
@@ -6767,6 +6767,8 @@ components:
           oneOf:
             - type: 'null'
             - $ref: '#/components/schemas/ResizeKnobs'
+        revision:
+          $ref: '#/components/schemas/StageRevisionAsked'
     EditSaved:
       type: object
       properties:
@@ -8394,6 +8396,12 @@ components:
       type: string
       description: |
         A stamp of the stage's input files (names, sizes, times). A save writes over the same folder, so a page keys the frames it holds, and the images it asks for, on this rather than on the path.
+    StageRevisionAsked:
+      type:
+        - string
+        - 'null'
+      description: |
+        The `revision` of the edit stage in `/build/state.json` that the page opened with. If the frames the stage reads have changed since (another tab, picks saved again), the write is refused with a 409 rather than applied to other frames by position. Left out, it is not checked.
     DeriveBody:
       type: object
       description: |
@@ -8430,6 +8438,8 @@ components:
             - 'null'
           description: resize's size, as `/build/edit/save` takes it.
           additionalProperties: true
+        revision:
+          $ref: '#/components/schemas/StageRevisionAsked'
       required:
         - op
     DerivedSet:
@@ -8447,7 +8457,7 @@ components:
             - resize
     frames:
       description: |
-        Each edited frame's hand work, by its index; frames left out are keyed with the base key. Every value is checked before anything is written.
+        Each edited frame's hand work, by its index: the key's knobs where "remove background" ran on it, and its mask and paint layers. A frame left out is written as it is. Every value is checked before anything is written.
       oneOf:
         - type: 'null'
         - type: object
@@ -8512,6 +8522,8 @@ components:
           $ref: '#/components/schemas/frames'
         size:
           $ref: '#/components/schemas/size'
+        revision:
+          $ref: '#/components/schemas/StageRevisionAsked'
         index:
           type: integer
           default: 0

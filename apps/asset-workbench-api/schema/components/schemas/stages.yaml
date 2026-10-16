@@ -145,8 +145,9 @@ EditSaveBody:
   properties:
     frames:
       description: >
-        Each edited frame's hand work, by its index; frames left out are keyed with the
-        base key. Every value is checked before anything is written.
+        Each edited frame's hand work, by its index: the key's knobs where "remove background"
+        ran on it, and its mask and paint layers. A frame left out is written as it is. Every
+        value is checked before anything is written.
       oneOf:
         - type: 'null'
         - type: object
@@ -159,6 +160,16 @@ EditSaveBody:
       oneOf:
         - type: 'null'
         - $ref: '#/ResizeKnobs'
+    revision:
+      $ref: '#/StageRevisionAsked'
+
+StageRevisionAsked:
+  type: [string, 'null']
+  description: >
+    The `revision` of the edit stage in `/build/state.json` that the page opened with. If
+    the frames the stage reads have changed since (another tab, picks saved again), the
+    write is refused with a 409 rather than applied to other frames by position. Left out,
+    it is not checked.
 
 ResizeKnobs:
   type: object
@@ -252,6 +263,8 @@ ResizePreviewBody:
       $ref: '#/EditSaveBody/properties/frames'
     size:
       $ref: '#/EditSaveBody/properties/size'
+    revision:
+      $ref: '#/StageRevisionAsked'
     index:
       type: integer
       default: 0

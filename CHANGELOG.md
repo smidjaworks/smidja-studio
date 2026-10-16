@@ -44,6 +44,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - sprite-workbench: pick and edit saves drop the earlier images they did not rewrite after
   writing, not before, so a save that fails part way leaves the earlier set whole; two
   frames with one stem are refused instead of overwriting each other.
+- sprite-workbench: edit saves what the canvas shows. The history keeps 40 steps, and what
+  was sent was worked out from the steps still held, so an old erase was dropped from the
+  save once 40 more strokes had pushed it out; it is now read off the pixels. Painting after
+  a save makes the button save again instead of offering to go on to pack with the old
+  cutouts. Edit keeps the frames of the last three folders, not every one it has opened, and
+  does not rebuild each frame's layer images for every size preview.
+- sprite-workbench, asset-workbench: an edit save, size preview or new set sent from a page
+  that opened on other frames (a second tab on another set, picks saved again) is refused
+  with a 409 instead of being applied to the other frames by position (`revision` in the
+  bodies, API 5.6.0). Pick's pictures and remembered selection follow the same `revision`,
+  and a negative frame number is a 404 and not the last frame.
+- asset-workbench: moving to another build step no longer draws the last step's page on the
+  new step's stage while the new page is still loading (edit was mounted on pick's folder and
+  asked the server for frames that were not its own), and a stage page is made again when
+  the frames it reads change, not only when its folder does.
+- asset-workbench: replacing a set drops the picks and cutouts made from the old one; a new
+  set made from a folder opened as a set (whatever the folder is called) and a mirrored copy
+  of one work; a new set made from the picks says so, since edit reads those.
 
 ### Changed
 

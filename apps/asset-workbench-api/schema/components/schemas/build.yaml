@@ -252,6 +252,8 @@ DeriveBody:
       type: [object, 'null']
       description: resize's size, as `/build/edit/save` takes it.
       additionalProperties: true
+    revision:
+      $ref: './stages.yaml#/StageRevisionAsked'
   required:
     - op
 

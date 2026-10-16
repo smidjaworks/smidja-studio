@@ -13,7 +13,6 @@ set is opened, because measuring a set's frames is not.
 from __future__ import annotations
 
 import json
-import re
 import shutil
 import threading
 from pathlib import Path
@@ -191,8 +190,7 @@ class Studio:
             {**self.generate.history_node(render), "role": "frames of", "count": counts[render["id"]]}
             for render in {r["id"]: r for r in renders}.values()
         ], op="build")
-        with self._bench_lock:
-            self._benches.pop(built["name"], None)
+        self._reset_set(built["name"], mode)
         self.active_set = built["name"]
         self.events.record(
             "built", set=built["name"], count=len(built["frames"]), mode=mode
@@ -206,7 +204,7 @@ class Studio:
             raise ValueError(f"no such folder: {path}")
         files = sorted(
             (f for f in folder.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES and f.is_file()),
-            key=lambda f: [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", f.name)],
+            key=lambda f: frameset.natural_key(f.name),
         )
         if not files:
             raise ValueError(f"{path} holds no images")
@@ -299,7 +297,7 @@ class Studio:
         source = source or self.active_set
         if source is None:
             raise ValueError("open a frame set to mirror first")
-        built = frameset.mirror_set(self.folder, source, name, flip=flip, mode=mode)
+        built = frameset.mirror_set(self.folder, source, name, flip=flip, mode=mode, folder=self._folder_of(source))
         self._link_set(built, [{**self.set_node(source), "role": "mirrored from"}], op="mirror", detail=flip)
         return self._opened(built, mode, "mirror")
 
@@ -311,6 +309,7 @@ class Studio:
         key: dict | None = None,
         indices: list[int] | None = None,
         size: dict | None = None,
+        revision: str | None = None,
     ) -> dict:
         """The open set's frames, keyed or resized, as a new set made from it, opened.
 
@@ -322,7 +321,11 @@ class Studio:
         source = self.active_set
         if source is None:
             raise ValueError("open a frame set first")
-        stage = self.bench(source).edit
+        bench = self.bench(source)
+        bench.require_revision("edit", revision)
+        stage = bench.edit
+        if not stage.paths:
+            raise ValueError(f"{source} has no frames to make a set from")
         if op == "remove-background":
             if key is None:
                 raise ValueError("removing the background needs the key's knobs")
@@ -337,13 +340,24 @@ class Studio:
             detail = {"size": f"{width}x{height}"}
         else:
             raise ValueError(f"op must be one of {', '.join(frameset.DERIVED)}")
-        # Room for the suffix inside a set name's 64 characters.
-        name = frameset.free_name(self.folder, f"{source[:52].rstrip(' .')}-{suffix}")
+        # The source's name made into a stem a set name may hold, with room left for the suffix.
+        name = frameset.free_name(self.folder, f"{frameset.slug(source)}-{suffix}")
         named = list(zip((path.name for path in stage.paths), images))
         built = frameset.derive_set(self.folder, source, name, named, op=op, detail=detail)
+        # Edit reads the picks once there are any, so the new set holds those, not the whole set.
+        whole = len(frameset.read_set(self.folder, source)["frames"]) if self._has_manifest(source) else None
+        if whole is not None and len(named) < whole:
+            built["notes"].append(f"made from the {len(named)} picked frames of {source}, not all {whole}")
         self._link_set(built, [{**self.set_node(source), "role": frameset.DERIVED[op]}],
                        op=op, detail=next(iter(detail.values())))
         return {**self._opened(built, "new", op), "resize": info}
+
+    def _has_manifest(self, name: str) -> bool:
+        try:
+            frameset.read_set(self.folder, name)
+        except (KeyError, ValueError):
+            return False
+        return True
 
     def set_node(self, name: str) -> dict:
         """A frame set of this project as the history names and shows it: by its first frame."""
@@ -362,9 +376,18 @@ class Studio:
         except OSError:
             pass
 
-    def _opened(self, built: dict, mode: str, source: str) -> dict:
+    def _reset_set(self, name: str, mode: str) -> None:
+        """Drop the build stages held for a set that was just written, and, when it was
+        replaced, the picks and cutouts of what it was: they address frames by position,
+        and those are other frames now (edit and pack would read the old incarnation's)."""
         with self._bench_lock:
-            self._benches.pop(built["name"], None)
+            self._benches.pop(name, None)
+        if mode == "replace":
+            for stage in ("picked", "cutouts"):
+                shutil.rmtree(Path(self.output_root) / stage / name, ignore_errors=True)
+
+    def _opened(self, built: dict, mode: str, source: str) -> dict:
+        self._reset_set(built["name"], mode)
         self.active_set = built["name"]
         self.events.record(
             "built", set=built["name"], count=len(built["frames"]), mode=mode, source=source

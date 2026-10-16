@@ -25,7 +25,7 @@ function useLoop(length, playing) {
 }
 
 // `picks` are frame indices, sorted; `frames` the measured frames, for names.
-export function PicksTray({ picks, frames, onFind, onUnpick, onSave, saveLabel, saveTitle, next }) {
+export function PicksTray({ picks, frames, revision, onFind, onUnpick, onSave, saveLabel, saveTitle, next }) {
   const [playing, setPlaying] = useState(true);
   const at = useLoop(picks.length, playing);
   const shown = picks.slice(0, SHOWN);
@@ -43,7 +43,7 @@ export function PicksTray({ picks, frames, onFind, onUnpick, onSave, saveLabel, 
         ${shown.map((i) => html`<div class="pick-chip" key=${i}>
           <button type="button" class="pick-thumb" title=${`${name(i)}: find it in the grid`}
             aria-label=${`find frame ${i + 1}`} onClick=${() => onFind(i)}>
-            <img draggable="false" alt=${name(i)} src=${api.pick.thumbUrl(i, 192)} />
+            <img draggable="false" alt=${name(i)} src=${api.pick.thumbUrl(i, 192, revision)} />
             <span class="pick-num">${i + 1}</span>
           </button>
           <button type="button" class="pick-drop" title="unpick it" aria-label=${`unpick frame ${i + 1}`}
@@ -56,7 +56,7 @@ export function PicksTray({ picks, frames, onFind, onUnpick, onSave, saveLabel, 
       aria-label=${playing ? "pause the picks" : "play the picks"} aria-pressed=${playing}
       title=${playing ? "pause" : "play"} onClick=${() => setPlaying(!playing)}>
       ${picks.length
-        ? html`<img draggable="false" alt="the picks played as a loop" src=${api.pick.thumbUrl(picks[at], 240)} />`
+        ? html`<img draggable="false" alt="the picks played as a loop" src=${api.pick.thumbUrl(picks[at], 240, revision)} />`
         : html`<span class="picks-empty"></span>`}
       <span class="picks-play-label">${playing ? "❚❚" : "▶"} ${FPS} fps</span>
     </button>

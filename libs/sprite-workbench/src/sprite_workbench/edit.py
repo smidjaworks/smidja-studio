@@ -47,6 +47,7 @@ from frame_picker.images import find_images
 from PIL import Image
 
 from .outputs import drop_stale, images_in
+from .positions import at
 from .pack import _whole
 from .resize import resize_set, resize_settings
 
@@ -273,7 +274,7 @@ class EditStage:
         }
 
     def _original(self, index: int) -> Image.Image:
-        path = self.paths[index]  # IndexError reaches the page as a 404
+        path = at(self.paths, index)  # IndexError reaches the page as a 404
         with Image.open(path) as opened:
             return opened.convert("RGBA")
 
@@ -295,7 +296,7 @@ class EditStage:
             outline_dark=settings.outline_dark,
             outline_gap=settings.outline_gap,
         )
-        cutout.path = self.paths[index]
+        cutout.path = at(self.paths, index)
         return cutout
 
     def _keyed_image(self, index: int, settings: EditSettings) -> Image.Image:
@@ -428,7 +429,7 @@ class EditStage:
             if not isinstance(spec, dict):
                 raise ValueError(f"edits for frame {index} must be an object")
             key = edit_settings(spec["key"]) if spec.get("key") is not None else None
-            size = _frame_size(self.paths[index])
+            size = _frame_size(at(self.paths, index))
             mask = paint = None
             if spec.get("mask") is not None:
                 mask = _decode_layer(index, "mask", spec["mask"], size).getchannel("A")

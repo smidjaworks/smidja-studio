@@ -67,6 +67,8 @@ class EditSaveBody(BaseModel):
     # The set's resize (`art` or `width`/`height`, `fit`, `anchor`, `resample`,
     # `trim`); none keeps every frame at its own size. The stage checks it.
     size: dict | None = None
+    # The edit stage's revision the page opened with; a save on other frames is refused (409).
+    revision: str | None = None
 
     def edits(self) -> dict[int, dict]:
         return {
@@ -111,6 +113,7 @@ def frame(
 @router.post("/edit/resize")
 def resize_preview(body: ResizePreviewBody, workbench: Workbench = Depends(get_workbench)) -> dict:
     # A POST, since the set's hand work rides along: the trim box is the set's.
+    workbench.require_revision("edit", body.revision)
     png, info = workbench.edit.resized_preview(body.index, body.edits(), body.size)
     return {**info, "image": "data:image/png;base64," + base64.b64encode(png).decode("ascii")}
 
@@ -121,4 +124,5 @@ def save(
     workbench: Workbench = Depends(get_workbench),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
+    workbench.require_revision("edit", body.revision)
     return flow.edit(workbench, body.edits(), body.size)
