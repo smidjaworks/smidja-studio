@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- sprite-workbench: undo on pick and animate, as edit already had. **Ctrl+Z** steps back
+  through the picks (back to following the suggestions, as they stand now) and through
+  animate's knobs, repeats and seams waved through; **Ctrl+Shift+Z** or **Ctrl+Y** steps
+  forward. Inside a field the keys are the field's own. A number typed or a slider
+  dragged is one step. The history holds 100 steps, dropping the oldest, and is kept until
+  the page reloads or the frames under it change; `createHistory`, `useHistory` and `useUndoKeys` in
+  `hooks.js` are what both pages use.
 - asset-workbench: edit's **remove background** and a new **resize · new set** make a new
   frame set from the open one instead of changing it (`deer-nobg`, `deer-64`), with the
   page's brush work baked in, and open it. Each frame names the frame it was made from, the

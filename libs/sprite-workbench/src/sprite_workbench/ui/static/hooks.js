@@ -1,7 +1,7 @@
 "use strict";
 
-// Hooks the stages share: a debounce, and the knob pattern every
-// settings-driven stage follows.
+// Hooks the stages share: a debounce, the knob pattern every
+// settings-driven stage follows, and the undo history pick and animate keep.
 
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 
@@ -69,4 +69,96 @@ export function useKnobs(defaults, onChange, { ms = 250, initial = false, key = 
     notify(next);
   };
   return { knobs, set, setKnobs, notify };
+}
+
+// ---- undo ---------------------------------------------------------------
+
+// What a page looked like before each change, oldest first, and what undo
+// stepped back over. The page keeps its own state as the present: it hands
+// `record` the state it is about to leave, and `undo`/`redo` the state it
+// holds now, and gets back the one to show. Edit keeps its own, per frame
+// and in ops, because its states are pixels.
+//
+// `limit` caps past and future together: a record drops the future and then
+// the oldest past, and undo and redo only move a state from one to the other.
+// Changes sharing a `group` within `mergeMs` of the last one are one step, so
+// a slider dragged or a number typed undoes in one go; undo and redo end the
+// group, so the next change is a step of its own.
+export function createHistory({ limit = 100, mergeMs = 500 } = {}) {
+  const cap = Math.max(1, Math.floor(limit));
+  let past = [];
+  let future = [];
+  let group = null;
+  let at = 0;
+  return {
+    record(before, key = null) {
+      const now = Date.now();
+      const merging = key !== null && key === group && now - at < mergeMs && past.length > 0;
+      group = key;
+      at = now;
+      future = [];
+      if (merging) return;
+      past.push(before);
+      if (past.length > cap) past.splice(0, past.length - cap);
+    },
+    undo(present) {
+      group = null;
+      if (!past.length) return undefined;
+      future.push(present);
+      return past.pop();
+    },
+    redo(present) {
+      group = null;
+      if (!future.length) return undefined;
+      past.push(present);
+      return future.pop();
+    },
+    clear() {
+      past = [];
+      future = [];
+      group = null;
+    },
+    get canUndo() {
+      return past.length > 0;
+    },
+    get canRedo() {
+      return future.length > 0;
+    },
+    get size() {
+      return { past: past.length, future: future.length };
+    },
+  };
+}
+
+// One history for the life of the component, emptied whenever `resetKey`
+// changes (a new revision of the frames makes the old states meaningless).
+export function useHistory(resetKey, options) {
+  const history = useRef(null);
+  if (!history.current) history.current = createHistory(options);
+  useEffect(() => () => history.current.clear(), [resetKey]);
+  return history.current;
+}
+
+// Ctrl+Z steps back, Ctrl+Shift+Z or Ctrl+Y forward, anywhere on the page but
+// in a field, whose own undo is the one wanted there. The latest callbacks are
+// the ones called, so they may close over fresh state.
+export function useUndoKeys(undo, redo) {
+  const latest = useRef(null);
+  latest.current = { undo, redo };
+  useEffect(() => {
+    const down = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      if (event.target.closest && event.target.closest("input, select, textarea, [contenteditable]")) return;
+      const key = event.key.toLowerCase();
+      if (key === "z") {
+        event.preventDefault();
+        event.shiftKey ? latest.current.redo() : latest.current.undo();
+      } else if (key === "y") {
+        event.preventDefault();
+        latest.current.redo();
+      }
+    };
+    document.addEventListener("keydown", down);
+    return () => document.removeEventListener("keydown", down);
+  }, []);
 }
