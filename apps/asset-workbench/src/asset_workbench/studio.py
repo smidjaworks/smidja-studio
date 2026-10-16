@@ -29,6 +29,8 @@ from .review_stage import ReviewStage
 from .waiting import WaitingRenders
 from .services.refine_runner import RefineLoops
 
+from glob import escape as glob_escape
+
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
 
@@ -351,6 +353,73 @@ class Studio:
         self._link_set(built, [{**self.set_node(source), "role": frameset.DERIVED[op]}],
                        op=op, detail=next(iter(detail.values())))
         return {**self._opened(built, "new", op), "resize": info}
+
+    def duplicate(self, name: str, *, source: str | None = None) -> dict:
+        """An unchanged copy of a set (the open one by default), opened."""
+        source = source or self.active_set
+        if source is None:
+            raise ValueError("open a frame set to duplicate first")
+        self._folder_of(source)  # KeyError for a set there is not
+        if not self._has_manifest(source):
+            raise ValueError(f"{source} is a folder of frames opened as it is; import it to get a set to copy")
+        built = frameset.duplicate_set(self.folder, source, name)
+        self._link_set(built, [{**self.set_node(source), "role": "copied from"}], op="copy")
+        return self._opened(built, "new", "copy")
+
+    def _outputs(self, name: str) -> dict[str, list[Path]]:
+        """What the stages wrote for a set, by kind: they key their folders by the set's name."""
+        root = Path(self.output_root)
+        found = {
+            "picks": [root / "picked" / name],
+            "cutouts": [root / "cutouts" / name],
+            "sheets": [root / "sheets" / f"{name}.png", root / "sheets" / f"{name}.json"],
+            "animations": sorted((root / "anims").glob(f"{glob_escape(name)}.*")) if (root / "anims").is_dir() else [],
+        }
+        return {kind: [p for p in paths if p.exists()] for kind, paths in found.items()}
+
+    def footprint(self, name: str) -> dict:
+        """What removing a set would delete, for the page to say before it asks. KeyError if none."""
+        if not self._has_manifest(name):
+            raise KeyError(name)
+        frames = len(frameset.read_set(self.folder, name)["frames"])
+        outputs = self._outputs(name)
+
+        def files(paths: list[Path]) -> int:
+            return sum(len([f for f in p.iterdir() if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES])
+                       if p.is_dir() else 1 for p in paths)
+
+        made_from = [s["name"] for s in self.sets() if s.get("from") == name]
+        return {
+            "name": name, "frames": frames,
+            "picks": files(outputs["picks"]), "cutouts": files(outputs["cutouts"]),
+            # Counted without the .json each writer leaves beside its file.
+            "sheets": sum(p.suffix != ".json" for p in outputs["sheets"]),
+            "animations": sum(p.suffix != ".json" for p in outputs["animations"]),
+            "made_from": made_from,
+        }
+
+    def remove_set(self, name: str) -> dict:
+        """Delete a set and what the stages built from it; open the newest set left.
+
+        KeyError when there is no such set (a folder of frames opened as it is has
+        nothing to delete here). Sets made from it keep their frames. The answer is
+        what was deleted and which set is open now, if any.
+        """
+        if not self._has_manifest(name):
+            raise KeyError(name)
+        gone = self.footprint(name)
+        outputs = self._outputs(name)
+        with self._bench_lock:
+            self._benches.pop(name, None)
+        frameset.remove_set(self.folder, name)
+        for paths in outputs.values():
+            for path in paths:
+                shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+        if self.active_set == name:
+            left = self.sets()
+            self.active_set = left[0]["name"] if left else None
+        self.events.record("removed", set=name, frames=gone["frames"])
+        return {**gone, "active": self.active_set}
 
     def _has_manifest(self, name: str) -> bool:
         try:

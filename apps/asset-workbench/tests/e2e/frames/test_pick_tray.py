@@ -145,21 +145,28 @@ def test_run_grouping_folds_away_and_its_summary_follows_the_knobs(workbench, pa
     expect(page.get_by_role("group", name="run grouping knobs")).to_have_count(0)
 
 
-def test_new_set_offers_folder_video_renders_and_mirror_in_one_place(workbench, page, tmp_path):
+def test_import_offers_folder_video_and_renders_and_this_set_holds_the_copies(workbench, page, tmp_path):
     open_pick(workbench, page, tmp_path)
-    page.get_by_role("button", name="new set…").click()
-    chooser = page.get_by_role("dialog", name="new frame set")
-    for door in ("from a folder of images", "from a video", "from your renders", "mirrored copy of poses"):
-        expect(chooser.get_by_role("button", name=door)).to_be_enabled()
+    page.get_by_role("button", name="+ import…").click()
+    menu = page.get_by_role("menu", name="+ import…")
+    for door in ("from a folder of images", "from a video", "from your renders"):
+        expect(menu.get_by_role("menuitem", name=door)).to_be_visible()
+    expect(menu.get_by_role("menuitem", name="mirrored copy")).to_have_count(0)
     page.keyboard.press("Escape")
-    expect(chooser).to_have_count(0)
+    expect(menu).to_have_count(0)
 
-    page.get_by_role("button", name="new set…").click()
-    chooser.get_by_role("button", name="from a video").click()
-    expect(chooser).to_have_count(0)
+    page.get_by_role("button", name="+ import…").click()
+    menu.get_by_role("menuitem", name="from a video").click()
+    expect(menu).to_have_count(0)
     expect(page.get_by_role("dialog", name="import frames")).to_be_visible()
     page.get_by_role("dialog", name="import frames").get_by_role("button", name="cancel").click()
 
-    page.get_by_role("button", name="new set…").click()
-    chooser.get_by_role("button", name="from your renders").click()
+    page.get_by_role("button", name="this set").click()
+    held = page.get_by_role("menu", name="this set ▾")
+    for action in ("duplicate", "mirrored copy", "remove set"):
+        expect(held.get_by_role("menuitem", name=action)).to_be_visible()
+    page.keyboard.press("Escape")
+
+    page.get_by_role("button", name="+ import…").click()
+    menu.get_by_role("menuitem", name="from your renders").click()
     expect(page.locator(".step.on .step-name")).to_have_text("gallery")

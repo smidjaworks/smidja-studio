@@ -255,6 +255,54 @@ def mirror_set(
     )
 
 
+def duplicate_set(project: Path, source: str, name: str) -> dict:
+    """An unchanged copy of the set `source` as the set `name`.
+
+    Frames keep everything they record; the manifest says which set it was copied
+    from, which is also what makes the page offer "from <set>" on the copy.
+    """
+    name = clean_name(name)
+    source = clean_name(source)
+    if name == source:
+        raise ValueError("a copy needs a name of its own")
+    held = read_set(project, source)
+    folder = set_path(project, source)
+    entries = [
+        {
+            "source": folder / frame["file"],
+            "key": f"{source}/{frame['file']}",
+            "meta": {k: v for k, v in frame.items() if k not in ("file", "size")},
+        }
+        for frame in held["frames"]
+    ]
+    return _write_set(
+        project, name, entries, "copied_from", mode="new", order=held.get("order", "given"),
+        source={"kind": "copy", "set": source},
+    )
+
+
+def remove_set(project: Path, name: str) -> None:
+    """Delete the set `name`, with any staging or retired folder beside it.
+
+    KeyError when there is no such set. Only the frames go; whatever the stages
+    built from them is the caller's to clear, since those folders live elsewhere.
+    """
+    name = clean_name(name)
+    with _lock_for(project):
+        recover_sets(project)
+        folder = set_path(project, name)
+        if not (folder / MANIFEST).is_file():
+            raise KeyError(name)
+        # Moved aside first, so a crash mid-delete never leaves a set with missing frames.
+        gone = folder.with_name(folder.name + ".removing")
+        if gone.exists():
+            shutil.rmtree(gone)
+        folder.rename(gone)
+        shutil.rmtree(gone, ignore_errors=True)
+        for leftover in (".building", ".replaced"):
+            shutil.rmtree(folder.with_name(folder.name + leftover), ignore_errors=True)
+
+
 # What each way of making a set from another calls the link, in the frames and the history.
 DERIVED = {"remove-background": "background removed from", "resize": "resized from"}
 

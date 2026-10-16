@@ -2304,6 +2304,80 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/ProjectConflict'
+  /build/frames/duplicate:
+    post:
+      tags:
+        - Frame sets
+      summary: Make an unchanged copy of a frame set
+      description: Made and opened. The copy records which set it was copied from.
+      operationId: duplicateFrameSet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DuplicateBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrameSet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ProjectConflict'
+  /build/frames/footprint:
+    get:
+      tags:
+        - Frame sets
+      summary: What removing a frame set would delete
+      operationId: frameSetFootprint
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetFootprint'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /build/frames/sets/{name}:
+    delete:
+      tags:
+        - Frame sets
+      summary: Remove a frame set
+      description: |
+        Deletes the set and the picks, cutouts, sheet and animation built from it. Sets made from it keep their frames. When the removed set was open, the newest set left opens.
+      operationId: removeFrameSet
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemovedSet'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
   /build/frames/derive:
     post:
       tags:
@@ -8396,6 +8470,65 @@ components:
       type: string
       description: |
         A stamp of the stage's input files (names, sizes, times). A save writes over the same folder, so a page keys the frames it holds, and the images it asks for, on this rather than on the path.
+    DuplicateBody:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The copy's name.
+        source:
+          type:
+            - string
+            - 'null'
+          description: The set to copy; the open one when left out.
+      required:
+        - name
+    SetFootprint:
+      type: object
+      description: What removing a set would delete.
+      properties:
+        name:
+          type: string
+        frames:
+          type: integer
+        picks:
+          type: integer
+        cutouts:
+          type: integer
+        sheets:
+          type: integer
+        animations:
+          type: integer
+        made_from:
+          type: array
+          items:
+            type: string
+          description: Sets made from this one; they keep their frames.
+      required:
+        - name
+        - frames
+        - picks
+        - cutouts
+        - sheets
+        - animations
+        - made_from
+    RemovedSet:
+      type: object
+      description: What was deleted, the sets left, and the open one.
+      allOf:
+        - $ref: '#/components/schemas/SetFootprint'
+      properties:
+        active:
+          type:
+            - string
+            - 'null'
+        sets:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrameSetSummary'
+      required:
+        - active
+        - sets
     StageRevisionAsked:
       type:
         - string

@@ -255,6 +255,10 @@ export const build = {
   make: (body) => postJson("/build/frames/build", body),
   mirror: (body) => postJson("/build/frames/mirror", body),
   derive: (body) => postJson("/build/frames/derive", body),
+  duplicate: (body) => postJson("/build/frames/duplicate", body),
+  // What removing a set would delete, and the removal itself.
+  footprint: (name) => getJson(`/build/frames/footprint${query({ name })}`),
+  remove: (name) => sendJson("DELETE", `/build/frames/sets/${encodeURIComponent(name)}`),
   // The kept renders the open set was not built from.
   newer: () => getJson("/build/frames/newer"),
   importFrames: (body, progressId) => postJson("/build/frames/import", body, watching(progressId)),

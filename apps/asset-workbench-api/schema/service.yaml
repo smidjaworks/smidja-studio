@@ -285,6 +285,12 @@ paths:
     $ref: ./paths/build@frames@import.yaml
   /build/frames/mirror:
     $ref: ./paths/build@frames@mirror.yaml
+  /build/frames/duplicate:
+    $ref: ./paths/build@frames@duplicate.yaml
+  /build/frames/footprint:
+    $ref: ./paths/build@frames@footprint.yaml
+  /build/frames/sets/{name}:
+    $ref: ./paths/build@frames@sets@{name}.yaml
   /build/frames/derive:
     $ref: ./paths/build@frames@derive.yaml
   /build/frames/open:

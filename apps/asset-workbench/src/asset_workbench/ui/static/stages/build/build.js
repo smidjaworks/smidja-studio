@@ -12,12 +12,12 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { useBanner } from "../../ui/banner.js";
 import { useProgress } from "../../state/progress.js";
-import { SelectBox, Switch } from "../../ui/components.js";
+import { MenuButton, SelectBox, Switch } from "../../ui/components.js";
 import * as api from "../../lib/api.js";
 import { ImportSheet } from "./framesource.js";
 import { LikenessBar, LikenessProvider, useLikeness } from "./likeness.js";
 import { MirrorSheet } from "./mirror.js";
-import { NewSetSheet } from "./newset.js";
+import { RemoveSheet } from "./removeset.js";
 
 const PAGES = {
   pick: ["/build-ui/stages/pick.js", "PickStage"],
@@ -88,7 +88,22 @@ function NewerRenders({ ids, set, onAdd, onChoose }) {
   </span>`;
 }
 
-function SetBar({ state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onStartNew }) {
+// Two buttons, two kinds of action: "+ import…" brings frames in from outside, "this set"
+// acts on the open one (a copy, a flipped copy, removing it).
+const IMPORTS = [
+  { id: "folder", label: "from a folder of images", desc: "every image in it, in natural order" },
+  { id: "video", label: "from a video", desc: "decoded into frames" },
+  { id: "renders", label: "from your renders", desc: "choose kept renders in the gallery" },
+];
+// A folder of frames opened as it is was not made here: it can be mirrored, not copied or removed.
+const THIS_SET = (set, external) => [
+  { id: "duplicate", label: "duplicate", desc: external ? "import the folder first" : `${set}-copy, the same frames`, disabled: external },
+  { id: "mirror", label: "mirrored copy…", desc: "every frame flipped, as a set of its own" },
+  "divider",
+  { id: "remove", label: "remove set…", desc: external ? "a folder of yours; nothing here to delete" : "asks first, and says what goes with it", danger: true, disabled: external },
+];
+
+function SetBar({ state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onImport, onThisSet }) {
   const active = state.sets.find((s) => s.name === state.active);
   return html`<div class="setbar">
     <span class="setbar-label">frame set</span>
@@ -104,8 +119,10 @@ function SetBar({ state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer
     <${Switch} label="replace without asking"
       title="let every save overwrite what an earlier save wrote, without asking first"
       checked=${replace} onChange=${(e) => onReplace(e.currentTarget.checked)} />
-    <button class="btn tonal small" onClick=${onStartNew}
-      title="from a folder, a video, your renders, or a mirrored copy of this one">new set…</button>
+    <${MenuButton} label="+ import…" title="frames from a folder, a video or your renders" items=${IMPORTS}
+      onPick=${onImport} />
+    <${MenuButton} label="this set ▾" title="copy, flip or remove the open set" items=${THIS_SET(state.active, !!(active && active.external))}
+      disabled=${!state.active} onPick=${onThisSet} />
   </div>`;
 }
 
@@ -125,8 +142,8 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   const [importing, setImporting] = useState(null);
   // The mirrored-copy sheet, open or not.
   const [mirroring, setMirroring] = useState(false);
-  // The "new set…" chooser, open or not.
-  const [choosing, setChoosing] = useState(false);
+  // The remove-set sheet: the set it is for, or null.
+  const [removing, setRemoving] = useState(null);
   // A save the server refused because it would overwrite, waiting on the person.
   const [asking, setAsking] = useState(null);
   // The likeness check on pick, kept here so the page being made again does not lose it.
@@ -215,6 +232,29 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
       return built;
     });
 
+  const importFrom = (door) => (door === "renders" ? onNewSet() : setImporting(door));
+
+  // An unchanged copy, named after the set and the first free number.
+  const duplicate = () => {
+    const taken = new Set(state.sets.map((s) => s.name));
+    let copy = `${state.active}-copy`;
+    for (let n = 2; taken.has(copy); n++) copy = `${state.active}-copy-${n}`;
+    api.build
+      .duplicate({ name: copy })
+      .then((built) => {
+        fresh.current = true;
+        showBanner(`made ${built.name}: a copy of ${built.source.set}; ${built.source.set} is unchanged`);
+        setTick((t) => t + 1);
+        if (onSaved) onSaved();
+      })
+      .catch((e) => showBanner(e, true));
+  };
+  const thisSet = (action) => {
+    if (action === "duplicate") duplicate();
+    else if (action === "mirror") setMirroring(true);
+    else if (action === "remove") setRemoving(state.active);
+  };
+
   const open = (setName) =>
     api.build
       .open(setName)
@@ -256,7 +296,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   return html`<div class="project">
     <${SetBar} state=${state} replace=${replace} onReplace=${setReplace}
       onOpen=${open} onNewSet=${onNewSet} newer=${newer} onAddNewer=${addNewer}
-      onStartNew=${() => setChoosing(true)} />
+      onImport=${importFrom} onThisSet=${thisSet} />
     ${asking && html`<${ReplaceAsk} message=${asking.message} onAnswer=${answer} />`}
     <div class="project build-scope">
       ${!stages || !(stages.pick.count || stages.pack.count)
@@ -274,12 +314,13 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
         : html`<div class="empty">loading…</div>`}
     </div>
     ${sheet}
-    ${choosing && html`<${NewSetSheet} set=${state.active} onClose=${() => setChoosing(false)}
-      onChoose=${(door) => {
-        setChoosing(false);
-        if (door === "renders") onNewSet();
-        else if (door === "mirror") setMirroring(true);
-        else setImporting(door);
+    ${removing && html`<${RemoveSheet} set=${removing} onClose=${() => setRemoving(null)}
+      onDone=${(result) => {
+        setRemoving(null);
+        fresh.current = true;
+        showBanner(`removed ${result.name} and its picks, cutouts, sheet and animation`);
+        setTick((t) => t + 1);
+        if (onSaved) onSaved();
       }} />`}
     ${mirroring && html`<${MirrorSheet} set=${state.active} taken=${taken}
       onClose=${() => setMirroring(false)}

@@ -1,0 +1,22 @@
+get:
+  tags:
+  - Frame sets
+  summary: What removing a frame set would delete
+  operationId: frameSetFootprint
+  parameters:
+  - name: name
+    in: query
+    required: true
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/SetFootprint
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

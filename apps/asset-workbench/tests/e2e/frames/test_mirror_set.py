@@ -1,4 +1,4 @@
-"""A mirrored copy of the open frame set, made from the set bar's "new set…"."""
+"""A mirrored copy of the open frame set, made from the set bar's "this set" menu."""
 
 from __future__ import annotations
 
@@ -23,11 +23,11 @@ def marked_set(workbench, tmp_path, name="deer", count=3):
 
 
 def open_mirror(page):
-    page.get_by_role("button", name="new set…").click()
-    page.get_by_role("dialog", name="new frame set").get_by_role("button", name="mirrored copy of").click()
+    page.get_by_role("button", name="this set").click()
+    page.get_by_role("menuitem", name="mirrored copy").click()
 
 
-def test_a_mirrored_copy_is_made_from_new_set_in_the_set_bar_and_opened(workbench, page, tmp_path):
+def test_a_mirrored_copy_is_made_from_the_this_set_menu_and_opened(workbench, page, tmp_path):
     root = marked_set(workbench, tmp_path)
     open_stage(page, workbench, "pick")
     open_mirror(page)
