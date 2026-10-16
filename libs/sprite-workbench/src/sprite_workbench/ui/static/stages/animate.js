@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { useKnobs } from "../hooks.js";
+import { remember, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
 import { StageHead } from "../chrome.js";
 import { NumberField, Select, Switch, TextField } from "../components.js";
 
@@ -142,7 +142,7 @@ export function AnimateStage({ stage, onSaved }) {
 
   // The repeats are a knob of their own; a change to them re-plans with
   // the knobs as they stand.
-  const { knobs, set, notify } = useKnobs(
+  const { knobs, set: setKnob, setKnobs, notify } = useKnobs(
     DEFAULTS,
     async (next, reps = repeats) => {
       try {
@@ -157,12 +157,49 @@ export function AnimateStage({ stage, onSaved }) {
     { initial: true, key: "animate.knobs" }
   );
 
+  // Undo steps through what the file would be made from: the knobs, the
+  // repeats and the seams waved through, never where the player stands. A
+  // knob turned again within half a second is the same step, so a number
+  // typed or a value dragged comes back in one.
+  const history = useHistory(stage.revision);
+  const live = useRef(null);
+  live.current = { knobs, repeats, fine };
+  const before = () => ({ ...live.current });
+  const set = (name, value) => {
+    if (live.current.knobs[name] === value) return;
+    history.record(before(), name);
+    setKnob(name, value);
+  };
+  const restore = (state) => {
+    setKnobs(state.knobs);
+    remember("animate.knobs", state.knobs);
+    setRepeats(state.repeats);
+    setFine(state.fine);
+    notify(state.knobs, state.repeats);
+  };
+  useUndoKeys(
+    () => {
+      const state = history.undo(before());
+      if (state) restore(state);
+    },
+    () => {
+      const state = history.redo(before());
+      if (state) restore(state);
+    }
+  );
+
   const setCount = (src, times) => {
     const next = { ...repeats };
     if (times > 1) next[src] = times;
     else delete next[src];
+    history.record(before());
     setRepeats(next);
     notify(knobs, next);
+  };
+
+  const waveThrough = (key) => {
+    history.record(before());
+    setFine((now) => new Set([...now, key]));
   };
 
   // The player: step through the played order at the durations the file
@@ -309,7 +346,7 @@ export function AnimateStage({ stage, onSaved }) {
             ${showSeam
               ? html`<${SeamCard} v=${stage.revision} seam=${seam} onShow=${toSeam}
                   onBoomerang=${() => set("boomerang", true)}
-                  onFine=${() => setFine((now) => new Set([...now, seamKey]))} />`
+                  onFine=${() => waveThrough(seamKey)} />`
               : null}
             ${plan.notes.length
               ? html`<div class="notes">

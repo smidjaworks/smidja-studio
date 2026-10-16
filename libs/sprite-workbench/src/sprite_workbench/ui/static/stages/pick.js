@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { remember, remembered, useKnobs } from "../hooks.js";
+import { remember, remembered, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
 import { StageHead } from "../chrome.js";
 import { Lightbox, NumberField, Select, Slider, Switch } from "../components.js";
 import { tileInRow } from "../gridnav.js";
@@ -27,7 +27,8 @@ function fmt(sharp) {
   return sharp >= 1000 ? (sharp / 1000).toFixed(1) + "k" : String(Math.round(sharp));
 }
 
-const KEYS = "arrows move · space or click picks · shift-click takes a range · l or double-click enlarges";
+const KEYS =
+  "arrows move · space or click picks · shift-click takes a range · l or double-click enlarges · ctrl+z undoes";
 
 // "runs: t 5 · vs last · no cuts": the folded grouping knobs, said in one line.
 function groupingSummary(knobs) {
@@ -83,6 +84,9 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
   const lastClicked = useRef(null);
   const grid = useRef(null);
   const showBanner = useBanner();
+  // The picks, step by step. The knobs are not in it: they regroup the frames
+  // the picks are made from, and are set again by hand just as easily.
+  const history = useHistory(selectionKey);
 
   // The knobs arrive with the frames and regroup them as they turn.
   const { knobs, set: setKnob, setKnobs, notify } = useKnobs(EMPTY_KNOBS, async (next) => {
@@ -142,9 +146,44 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
     }
   }, [selected, selectionKey]);
 
+  // Every change to the picks by hand comes through here, so each is one undo
+  // step. `next` is a set or, as for setSelected, a function of the one held.
+  // Loading and the regroups that follow the suggestions set the picks
+  // directly: they are where the steps start from, not steps.
+  const live = useRef(null);
+  live.current = { selected, frames };
+  const choose = (next, follow = false) => {
+    const now = live.current.selected;
+    const set = typeof next === "function" ? next(now) : next;
+    if (follow === following.current && sameSet(set, now)) return;
+    history.record({ selected: now, following: following.current });
+    following.current = follow;
+    live.current.selected = set;
+    setSelected(set);
+  };
+
+  // A step that followed the suggestions follows them as they are now: the
+  // knobs may have moved since.
+  const restore = (state) => {
+    following.current = state.following;
+    const set = state.following ? suggestedOf(live.current.frames) : state.selected;
+    live.current.selected = set;
+    setSelected(set);
+  };
+  const present = () => ({ selected: live.current.selected, following: following.current });
+  useUndoKeys(
+    () => {
+      const state = history.undo(present());
+      if (state) restore(state);
+    },
+    () => {
+      const state = history.redo(present());
+      if (state) restore(state);
+    }
+  );
+
   const toggle = (i) => {
-    following.current = false;
-    setSelected((set) => {
+    choose((set) => {
       const next = new Set(set);
       next.has(i) ? next.delete(i) : next.add(i);
       return next;
@@ -155,8 +194,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
     if (event.shiftKey && lastClicked.current !== null) {
       const lo = Math.min(lastClicked.current, i);
       const hi = Math.max(lastClicked.current, i);
-      following.current = false;
-      setSelected((set) => {
+      choose((set) => {
         const next = new Set(set);
         for (let j = lo; j <= hi; j++) next.add(j);
         return next;
@@ -206,14 +244,8 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
   }, [focus]);
 
   const suggested = suggestedOf(frames);
-  const backToSuggestions = () => {
-    following.current = true;
-    setSelected(suggested);
-  };
-  const clear = () => {
-    following.current = false;
-    setSelected(new Set());
-  };
+  const backToSuggestions = () => choose(suggested, true);
+  const clear = () => choose(new Set());
 
   const save = async () => {
     try {
@@ -236,10 +268,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
     if (cell) cell.scrollIntoView({ block: "center", behavior: "smooth" });
     setFocus(i);
   };
-  const unpick = (i) => {
-    following.current = false;
-    setSelected((set) => { const next = new Set(set); next.delete(i); return next; });
-  };
+  const unpick = (i) => choose((set) => { const next = new Set(set); next.delete(i); return next; });
 
   return html`<div class="stage">
     <${StageHead}
@@ -265,7 +294,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
         onClick=${() => setView("grouping", !view.grouping)}>
         ${groupingSummary(knobs)} ${view.grouping && knobs.unique ? "▴" : "▾"}
       </button>
-      ${Toolbar && html`<${Toolbar} frames=${frames} selected=${selected} setSelected=${setSelected} />`}
+      ${Toolbar && html`<${Toolbar} frames=${frames} selected=${selected} setSelected=${choose} />`}
       <span class="grow"></span>
       <${Slider} label="size" title="thumbnail size" min="80" max="320"
         value=${zoom} onInput=${(e) => setView("zoom", Number(e.currentTarget.value))} />
