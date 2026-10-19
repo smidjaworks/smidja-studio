@@ -20,8 +20,11 @@ def test_loose_state_files_are_moved_into_the_hidden_folder_when_a_studio_opens(
 
     Studio(tmp_path)
 
-    for name in ("prompts.json", "events.json", "waiting.json", "looks.json", "pipeline.json", "images.json", "recipe.json"):
+    for name in ("prompts.json", "events.json", "looks.json", "pipeline.json", "images.json", "recipe.json"):
         assert state_file(tmp_path, name).is_file()
+    # The old waiting list is moved in too, and then taken into the render line.
+    assert state_file(tmp_path, "render_queue.json").is_file()
+    assert not state_file(tmp_path, "waiting.json").exists()
     assert not (tmp_path / "events.json").exists()
     assert not (tmp_path / "renders" / "images.json").exists()
 

@@ -9,6 +9,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: a render can be **paused, resumed and stopped**, the whole render or one
+  prompt of it, and every render now waits its turn in a **render line kept by the server**.
+  **stop** interrupts the image ComfyUI is on; its caret has **stop after this image** (the
+  old stop) and **stop and clear waiting renders**. **pause** holds once the image it is on
+  is done and the clock stops; **resume** goes on with the next image. Each prompt's row has
+  its own pause (the render goes on with the others) and stop. The strip on other steps has
+  pause and stop too. A stopped run lists what it did not make, interrupted images apart from
+  failed ones, with **render the other N** at the seeds they would have had. The line runs on
+  a thread of the project's own (`services/render_queue.py`, `render_queue.json`), so a reload,
+  a dropped request or a switch to another project leaves it going, a page opened later shows
+  the render running, a render asked for during another waits instead of being refused (no
+  more 409), and refine rounds take their turn in it too. A server stopped mid-render comes
+  back with the line paused and a note under the stepper: **resume** finishes exactly the
+  images the cut-off render had left, then the waiting ones; **clear the line** drops them.
+  `GET/POST /renders`, `GET/DELETE /renders/{id}`, `POST /renders/pause`, `/renders/resume`,
+  `/renders/stop`, `/renders/{id}/stop` and `/renders/{id}/prompts/{prompt_index}/{action}`
+  in the API (6.0.0, which drops `/generate/waiting`); the progress job gains `paused`,
+  `aborted`, `held` and `stopped_prompts`, and items `aborted` and `skipped`. Designed on the
+  *Run stop / pause / resume* canvas (1A).
+- comfy-batch: `run_batch(gate=...)` asks before each generation whether to go on, hold the
+  prompt for later, skip it or stop; `ComfyClient.interrupt(prompt_id)` stops one ComfyUI
+  prompt (interrupted if running, deleted if pending, another client's never touched), and the
+  wait for it raises `Interrupted`, which a batch records as `aborted`, not as a failure. A
+  `submitted` event carries each generation's ComfyUI prompt id.
 - asset-workbench: **open in** another program. A render in the gallery, an image in the
   library, the viewer's foot and a frame in the pick grid get an icon that starts Aseprite,
   Clip Studio Paint or Photoshop on a copy of the image, whichever of them the server found

@@ -9,11 +9,11 @@
 // Two shapes, one prop (`compact`):
 //   the card (default): `.gallery-tile`, a bordered card with its caption inside it.
 //   the compact tile: `.rtile`, the square in a render list. It also draws the states
-//   a render passes through (queued, running, failed), so it is one tile from the
-//   queue to the picture.
+//   a render passes through (queued, held, running, failed, interrupted), so it is one
+//   tile from the queue to the picture.
 
 import { html } from "../lib/html.js";
-import { IconCheck, IconExpand, IconTrash } from "../ui/icons.js";
+import { IconCheck, IconExpand, IconPause, IconStop, IconTrash } from "../ui/icons.js";
 import { PickTick, StarButton, TagChips } from "./marks.js";
 import { MediaBadge } from "./pipeline_kind.js";
 
@@ -65,16 +65,20 @@ function Card({
 }
 
 // Compact props:
-//   status               queued | running | done | failed
+//   status               queued | held | running | done | failed | aborted | skipped
+//                        (held: its prompt is passed over for now; aborted: interrupted on
+//                        purpose, not a failure; skipped: never sent, its prompt was stopped)
 //   item                 what the badge and the running bar read (media, node, step, steps)
 //   src, alt             the thumbnail, once done
 //   caption              under the square ("seed 3", "image 2")
-//   skipping             the run is stopping: queued tiles read "skipped"
+//   skipping             the run is stopping: queued tiles read "not rendered"
 //   error, onRetry, retryLabel   the failed state's message and its retry button
 //   onOpen               click or Enter enlarges (done only); onStar draws the star (done only)
 function Compact({ status = "done", item = {}, src, alt, caption, skipping = false, error, onRetry, retryLabel, onOpen, onStar }) {
-  const cls = "rbox " + (status === "queued" && skipping ? "skip" : status);
-  let body = html`<span class="rbox-note">${skipping && status === "queued" ? "skipped" : "queued"}</span>`;
+  const cls = "rbox " + ((status === "queued" && skipping) || status === "skipped" ? "skip" : status);
+  let body = html`<span class="rbox-note">${(skipping && status === "queued") || status === "skipped" ? "not rendered" : "queued"}</span>`;
+  if (status === "held") body = html`<span class="rbox-note"><${IconPause} size=${18} />held</span>`;
+  else if (status === "aborted") body = html`<span class="rbox-note"><${IconStop} size=${16} />interrupted</span>`;
   if (status === "done" && src) body = html`<img src=${src} alt=${alt} /><${MediaBadge} item=${item} />`;
   else if (status === "running")
     body = html`<div class="rrun">

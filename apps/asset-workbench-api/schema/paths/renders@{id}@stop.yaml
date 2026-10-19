@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Renders
+  summary: Stop one render
+  description: A waiting render comes off the line; the running one stops at once, or after its image.
+  operationId: stopRender
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/RenderId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/render-queue.yaml#/StopRenderBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/render-queue.yaml#/RenderAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

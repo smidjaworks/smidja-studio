@@ -206,6 +206,8 @@ by a strip elsewhere. State colours mean one thing each, everywhere they appear
 | failed        | `--accent-danger`                           | a failed tile, the error panel, a strip that stays   |
 | current phase | `--accent-info`                             | the phase chip being worked on, a running tile frame |
 | waiting       | grey (`--border-strong`, `--text-tertiary`) | queued segments and tiles                            |
+| paused, held  | `--accent-warn`                             | a paused render, a held prompt's row, chip and tiles |
+| interrupted   | grey stripes                                | an image stopped on purpose; never red               |
 
 Green is always *done*, never an available action: a control that offers to do
 something is not green until it has been done.

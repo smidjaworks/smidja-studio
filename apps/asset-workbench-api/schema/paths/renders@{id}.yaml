@@ -1,0 +1,39 @@
+get:
+  tags:
+  - Renders
+  summary: One render in the line
+  operationId: getLineRender
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/RenderId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/render-queue.yaml#/RenderAnswer
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+delete:
+  tags:
+  - Renders
+  summary: Take a render off the line
+  description: A waiting or interrupted render is dropped, an ended one forgotten; a running one is refused (stop it first).
+  operationId: removeRender
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/RenderId
+  responses:
+    '200':
+      description: The line as it is now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/render-queue.yaml#/RenderLine
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

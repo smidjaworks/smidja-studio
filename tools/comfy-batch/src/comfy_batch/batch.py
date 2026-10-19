@@ -11,21 +11,27 @@ from __future__ import annotations
 
 import json
 import random
+import time
 from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .client import ComfyClient, collect_outputs
+from .client import ComfyClient, Interrupted, collect_outputs
 from .images import output_name, save_image
 from .seeds import seed_sequence
 from .workflow import NodeMap, auto_map, inject, resolve_overrides
 
+_HOLD_POLL_S = 0.2
+
 # (completed_generations, total_generations) over the whole batch.
 ProgressFn = Callable[[int, int], None]
-# One thing that happened to one generation: {"event": "queued" | "node" | "step" |
-# "done" | "failed", "index", "prompt_index", "image_index", ...}. ``index`` counts
-# generations across the whole batch, ``image_index`` within its prompt.
+# One thing that happened to one generation: {"event": "queued" | "submitted" | "node" |
+# "step" | "done" | "failed" | "aborted" | "skipped", "index", "prompt_index",
+# "image_index", ...}. ``index`` counts generations across the whole batch,
+# ``image_index`` within its prompt.
 EventFn = Callable[[dict], None]
+# Asked with a prompt's index: "go" | "hold" | "skip" | "stop".
+GateFn = Callable[[int], str]
 
 
 def run_batch(
@@ -50,6 +56,7 @@ def run_batch(
     on_event: EventFn | None = None,
     continue_on_error: bool = False,
     should_stop: Callable[[], bool] | None = None,
+    gate: GateFn | None = None,
 ) -> dict:
     """Queue every prompt through ComfyUI and return the manifest.
 
@@ -69,6 +76,12 @@ def run_batch(
     succeeded is re-raised, since that is nearly always the setup (ComfyUI down, a
     workflow it rejects) and would only repeat. ``should_stop`` is asked before
     each generation; a True ends the batch early with ``stopped`` set.
+
+    ``gate`` is asked with a prompt's index before each of its generations and answers
+    ``"go"``, ``"hold"`` (leave this prompt for later; the others carry on, and the batch
+    waits if only held ones remain), ``"skip"`` (drop this generation, reported as
+    ``skipped``) or ``"stop"`` (end the batch, as ``should_stop`` does). A generation that
+    ComfyUI was told to interrupt is reported as ``aborted`` rather than as a failure.
     """
     emit = on_event or (lambda event: None)
     if not prompts:
@@ -105,97 +118,124 @@ def run_batch(
     stopped = False
     done = 0
 
-    for p_index, prompt in enumerate(prompts):
-        # Counts every saved image for this prompt, across its queues, so names
-        # stay unique when images-per-prompt is more than one.
-        prompt_image_index = 0
-        for i in range(images_per_prompt):
-            seed = seeds[p_index][i]
-            patched = inject(
-                graph, node_map, prompt=prompt, seed=seed,
-                width=width, height=height, extra=per_prompt[p_index],
-            )
+    # Counts every saved image per prompt, across its queues, so names stay unique when
+    # images-per-prompt is more than one.
+    saved_count = [0] * len(prompts)
+    # The generations still to make, in order. A held prompt's stay behind the others, so the
+    # run moves on without it and comes back when it is released.
+    todo = [(p, i) for p in range(len(prompts)) for i in range(images_per_prompt)]
+    aborted = 0
+    skipped = 0
 
-            if dry_run:
-                images.append(
+    while todo:
+        if not dry_run and gate is not None:
+            pick, verdict = _next_to_run(todo, gate)
+            if verdict == "stop":
+                stopped = True
+                break
+            p_index, i = todo.pop(pick)
+            if verdict == "skip":
+                skipped += 1
+                emit({
+                    "event": "skipped", "seed": seeds[p_index][i],
+                    "index": p_index * images_per_prompt + i,
+                    "prompt_index": p_index, "image_index": i,
+                })
+                continue
+        else:
+            p_index, i = todo.pop(0)
+        prompt = prompts[p_index]
+        seed = seeds[p_index][i]
+        patched = inject(
+            graph, node_map, prompt=prompt, seed=seed,
+            width=width, height=height, extra=per_prompt[p_index],
+        )
+
+        if dry_run:
+            images.append(
+                {
+                    "index": len(images),
+                    "prompt_index": p_index,
+                    "prompt": prompt,
+                    "seed": seed,
+                    "width": width,
+                    "height": height,
+                    "would_queue": True,
+                }
+            )
+            continue
+
+        index = p_index * images_per_prompt + i
+        if should_stop is not None and should_stop():
+            stopped = True
+            break
+        where = {"index": index, "prompt_index": p_index, "image_index": i}
+        queued_at = _now()
+        emit({"event": "queued", "seed": seed, **where})
+        try:
+            prompt_id = client.queue(patched)
+            # Lets a caller that wants to abort this generation know which one it is.
+            emit({"event": "submitted", "prompt_id": prompt_id, "seed": seed, **where})
+            waiting: dict = {}
+            if on_event is not None:
+                # Only handed over when someone is listening, so a client that
+                # predates the callbacks keeps working.
+                waiting = {
+                    "on_progress": lambda value, total, w=where: emit(
+                        {"event": "step", "step": value, "steps": total, **w}
+                    ),
+                    "on_node": lambda node, g=patched, w=where: emit(
+                        {
+                            "event": "node",
+                            "node": node,
+                            "class_type": g.get(node, {}).get("class_type", ""),
+                            **w,
+                        }
+                    ),
+                }
+            entry = client.await_prompt(prompt_id, **waiting)
+            completed_at = _now()
+            made: list[dict] = []
+            for out in collect_outputs(entry):
+                data = client.fetch_image(out["filename"], out["subfolder"], out["type"])
+                name = output_name(p_index, saved_count[p_index], out["filename"])
+                saved_count[p_index] += 1
+                saved = save_image(data, output_dir, name)
+                made.append(
                     {
-                        "index": len(images),
+                        "index": len(images) + len(made),
                         "prompt_index": p_index,
                         "prompt": prompt,
                         "seed": seed,
                         "width": width,
                         "height": height,
-                        "would_queue": True,
+                        "prompt_id": prompt_id,
+                        "node_id": out["node_id"],
+                        "filename": out["filename"],
+                        "subfolder": out["subfolder"],
+                        "type": out["type"],
+                        "media": out["media"],
+                        "saved_as": str(saved),
+                        "queued_at": queued_at,
+                        "completed_at": completed_at,
                     }
                 )
-                continue
-
-            index = p_index * images_per_prompt + i
-            if should_stop is not None and should_stop():
-                stopped = True
-                break
-            where = {"index": index, "prompt_index": p_index, "image_index": i}
-            queued_at = _now()
-            emit({"event": "queued", "seed": seed, **where})
-            try:
-                prompt_id = client.queue(patched)
-                waiting: dict = {}
-                if on_event is not None:
-                    # Only handed over when someone is listening, so a client that
-                    # predates the callbacks keeps working.
-                    waiting = {
-                        "on_progress": lambda value, total, w=where: emit(
-                            {"event": "step", "step": value, "steps": total, **w}
-                        ),
-                        "on_node": lambda node, g=patched, w=where: emit(
-                            {
-                                "event": "node",
-                                "node": node,
-                                "class_type": g.get(node, {}).get("class_type", ""),
-                                **w,
-                            }
-                        ),
-                    }
-                entry = client.await_prompt(prompt_id, **waiting)
-                completed_at = _now()
-                made: list[dict] = []
-                for out in collect_outputs(entry):
-                    data = client.fetch_image(out["filename"], out["subfolder"], out["type"])
-                    name = output_name(p_index, prompt_image_index, out["filename"])
-                    prompt_image_index += 1
-                    saved = save_image(data, output_dir, name)
-                    made.append(
-                        {
-                            "index": len(images) + len(made),
-                            "prompt_index": p_index,
-                            "prompt": prompt,
-                            "seed": seed,
-                            "width": width,
-                            "height": height,
-                            "prompt_id": prompt_id,
-                            "node_id": out["node_id"],
-                            "filename": out["filename"],
-                            "subfolder": out["subfolder"],
-                            "type": out["type"],
-                            "media": out["media"],
-                            "saved_as": str(saved),
-                            "queued_at": queued_at,
-                            "completed_at": completed_at,
-                        }
-                    )
-            except Exception as exc:  # noqa: BLE001 -- recorded when the caller opted in
-                if not continue_on_error or not images:
-                    raise
-                failures.append({**where, "seed": seed, "error": str(exc)})
-                emit({"event": "failed", "error": str(exc), **where})
-            else:
-                images.extend(made)
-                emit({"event": "done", "seed": seed, "images": made, **where})
-            done += 1
-            if on_progress is not None:
-                on_progress(done, total)
-        if stopped:
-            break
+        except Interrupted:
+            # Stopped on purpose, so neither a failure nor worth re-raising. The gate says
+            # whether the whole run or only this prompt goes on.
+            aborted += 1
+            emit({"event": "aborted", "seed": seed, **where})
+        except Exception as exc:  # noqa: BLE001 -- recorded when the caller opted in
+            if not continue_on_error or not images:
+                raise
+            failures.append({**where, "seed": seed, "error": str(exc)})
+            emit({"event": "failed", "error": str(exc), **where})
+        else:
+            images.extend(made)
+            emit({"event": "done", "seed": seed, "images": made, **where})
+        done += 1
+        if on_progress is not None:
+            on_progress(done, total)
 
     manifest = _manifest(
         graph_map=node_map,
@@ -220,11 +260,31 @@ def run_batch(
 
     if failures:
         manifest["failures"] = failures
+    if aborted:
+        manifest["aborted"] = aborted
+    if skipped:
+        manifest["skipped"] = skipped
     if stopped:
         manifest["stopped"] = True
     if not dry_run:
         write_manifest(manifest, output_dir)
     return manifest
+
+
+def _next_to_run(todo: list[tuple[int, int]], gate: GateFn) -> tuple[int, str]:
+    """Where in ``todo`` to go on, and with what verdict ("go", "skip" or "stop").
+
+    A prompt the gate holds is passed over for the next one. When every prompt left is held
+    this waits and asks again, so a resume (or a stop) is noticed within a fraction of a second.
+    """
+    while True:
+        for position, (p_index, _) in enumerate(todo):
+            verdict = gate(p_index)
+            if verdict == "stop":
+                return position, "stop"
+            if verdict != "hold":
+                return position, verdict
+        time.sleep(_HOLD_POLL_S)
 
 
 def write_manifest(manifest: dict, output_dir: str | Path) -> Path:

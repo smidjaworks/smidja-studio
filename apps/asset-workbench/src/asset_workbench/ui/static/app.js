@@ -11,12 +11,11 @@ import { applyRememberedTheme, useTheme } from "./lib/hooks.js";
 import { loadPrefs, pref, prefStore, setPref } from "./lib/prefs.js";
 import { formatRoute, hashPath, parseRoute, setHashParams } from "./lib/route.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
-import { ProgressProvider, useLiveJob, useViewer } from "./state/progress.js";
+import { ProgressProvider, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
-import { useWaitingRenders } from "./state/waiting.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
 import { Switch } from "./ui/components.js";
-import { IconCheck, IconClock, IconGear, IconPlus, IconX } from "./ui/icons.js";
+import { IconCheck, IconClock, IconGear, IconPause, IconPlay, IconPlus, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";
 import { Settings } from "./panels/settings.js";
@@ -280,13 +279,14 @@ function App() {
     return () => { live = false; };
   }, [prefsKey]);
   const [checkedById, setCheckedById] = useState({}); // projects whose saved pipeline has been looked up
-  // Renders that were waiting behind another when the page last went away. A resumed one that
-  // ends changes what the open stage shows, so the stage is built again from what is saved.
-  const [renewed, setRenewed] = useState(0);
-  const waiting = useWaitingRenders(studio && activeId ? activeId : null, {
-    onSettled: () => { bump(); setRenewed((n) => n + 1); },
-    onFailed: (error) => showBanner(error, true),
-  });
+  // The open project's render line, run on the server. After a restart it opens paused when a
+  // render was cut off or others were waiting, so nothing renders until the person says so.
+  const renderLine = useRenderLine(studio && activeId ? activeId : null);
+  const restarted = renderLine.line && renderLine.line.paused && renderLine.line.reason === "restarted"
+    ? renderLine.line.entries : null;
+  const leftOver = restarted ? restarted.filter((e) => e.state === "waiting" || e.state === "interrupted") : [];
+  const cutOff = leftOver.find((e) => e.state === "interrupted");
+  const cutOffLeft = cutOff ? (cutOff.items || []).filter((i) => i.status === "queued" || i.status === "running").length : 0;
 
   // Each project remembers its chosen preset in its own folder (pipeline.json),
   // so the choice outlives the session; sessionStorage only covers an older
@@ -613,14 +613,18 @@ function App() {
         onStep=${(name) => setStage(activeId, name)} />`}
       ${catalogOpen && html`<nav class="cat-nav" aria-label="catalog"><${CatalogTabs} catalog=${catalog} /></nav>`}
 
-      ${inProjects && !showDraft && showProject && waiting.left.length > 0 &&
-      html`<div class="waiting-note" role="status">
-        <span><b>${waiting.left.length} ${waiting.left.length === 1 ? "render was" : "renders were"}</b> waiting
-          when this page closed.</span>
+      ${inProjects && !showDraft && showProject && leftOver.length > 0 &&
+      html`<div class="waiting-note held" role="status">
+        <${IconPause} size=${15} />
+        <span><b>Rendering is paused:</b> the workbench restarted${cutOff
+          ? ` in the middle of a render. ${cutOffLeft} of its ${(cutOff.items || []).length || "?"} images are still to make`
+          : " with renders in its line"}${leftOver.length - (cutOff ? 1 : 0) > 0
+          ? `${cutOff ? ", and" : ":"} ${leftOver.length - (cutOff ? 1 : 0)} ${leftOver.length - (cutOff ? 1 : 0) === 1 ? "render is" : "renders are"} waiting`
+          : ""}.</span>
         <span class="grow"></span>
-        <button class="btn tonal small" title="run them now, in the order they were asked for"
-          onClick=${waiting.resume}>resume</button>
-        <button class="btn text small" title="forget them" onClick=${waiting.discard}>discard</button>
+        <button class="btn filled small" title="carry on, in the order they were asked for"
+          onClick=${() => renderLine.resume().catch((e) => showBanner(e, true))}><${IconPlay} size=${13} /> resume</button>
+        <button class="btn text small" title="take them off the line" onClick=${() => renderLine.clear().catch((e) => showBanner(e, true))}>clear the line</button>
       </div>`}
 
       <main>
@@ -637,7 +641,7 @@ function App() {
                 onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />
             </div>`
           : showProject
-          ? html`<div class="project" key=${`${renewed}:${prefsKey}`}>
+          ? html`<div class="project" key=${prefsKey}>
               ${stage === null || prefsFor !== prefsKey
                 ? html`<div class="empty">loading…</div>`
                 : BUILD_NAMES.includes(stage)

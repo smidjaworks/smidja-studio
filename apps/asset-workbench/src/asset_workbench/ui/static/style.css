@@ -780,6 +780,30 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
   padding: 16px 20px; display: flex; flex-direction: column; gap: 14px; margin-bottom: 12px;
 }
 .job.err { background: var(--accent-danger-bg); border-color: var(--accent-danger); }
+/* Paused: the render holds after its image. Stopped on purpose: neutral, not a failure. */
+.job.paused { border-color: var(--accent-warn); }
+.job.stopped { border-color: var(--border-input); }
+.jspin.still { color: var(--accent-warn); animation: none; display: inline-flex; }
+/* Stop, and the caret that opens the other ways to stop, as one control. */
+.split { display: inline-flex; align-items: stretch; }
+.split > .btn { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split .menu-btn .icon-btn {
+  height: 100%; padding: 0 6px; border: 1px solid var(--border-strong); border-left: 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--bg-panel-hover);
+}
+.btn.tonal.stopper, .icon-btn.danger { color: var(--accent-danger); }
+.icon-btn.danger:hover:not(:disabled) { color: var(--accent-danger); border-color: var(--accent-danger); }
+.icon-btn.on { color: var(--accent-warn); border-color: var(--accent-warn); background: var(--accent-warn-bg); }
+/* The renders waiting behind the running one. */
+.waiting-list { gap: 8px; }
+.wl-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+.wlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.wrow {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 28px; gap: 12px; align-items: center;
+  padding: 7px 0; border-top: 1px solid var(--border-subtle); color: var(--text-body);
+}
+.wrow .mono { color: var(--text-secondary); font-size: 12px; }
+.wlabel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .job-head { display: flex; align-items: center; gap: 12px; }
 .job-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
 .job-error { color: var(--text-primary); line-height: 1.5; overflow-wrap: anywhere; }
@@ -791,11 +815,15 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .jspin { color: var(--accent-brand); animation: jspin .8s linear infinite; flex: none; }
 .empty-line { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-secondary); }
 .empty-line b { color: var(--text-primary); font-weight: 600; }
-/* Renders that were waiting their turn when the page closed: resume or discard them. */
+/* The render line after a restart: paused, with what was left in it to resume or clear. */
 .waiting-note { display: flex; align-items: center; gap: 10px; margin: 8px 16px 0; padding: 8px 14px;
   background: var(--bg-panel); border: 1px solid var(--accent-warn); border-radius: var(--radius-md);
   font-size: 13px; color: var(--text-secondary); }
 .waiting-note b { color: var(--text-primary); font-weight: 600; }
+.waiting-note > svg { color: var(--accent-warn); flex: none; }
+.jstrip.held { border-color: var(--accent-warn); }
+.jstrip.held .jstrip-fill { background: var(--accent-warn); }
+.jstrip .icon-btn { width: 24px; height: 24px; }
 .jtick { color: var(--accent-ok); flex: none; }
 .jtick.warn { color: var(--accent-danger); }
 .rbox.lbx-open { cursor: pointer; }
@@ -817,6 +845,9 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .seg.ok { background: var(--accent-ok); }
 .seg.fail { background: var(--accent-danger); }
 .seg.run { background: var(--accent-brand); animation: jpulse 1.2s ease-in-out infinite; }
+.seg.hold { background: var(--accent-warn); }
+.seg.abort { background: repeating-linear-gradient(135deg, var(--text-tertiary) 0 3px, var(--border-strong) 3px 6px); }
+.seg.skip { background: var(--border-subtle); }
 i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; animation: none; }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); }
 
@@ -855,6 +886,13 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rchip.ok { background: var(--accent-ok-bg); color: var(--accent-ok); }
 .rchip.run { background: var(--accent-info-bg); color: var(--text-primary); }
 .rchip.fail { background: var(--accent-danger-bg); color: var(--accent-danger); }
+.rchip.hold { background: var(--accent-warn-bg); color: var(--accent-warn); }
+.rprompt.held { border-color: var(--accent-warn); }
+.rprompt.dim { opacity: .7; }
+/* A prompt's status and its own pause and stop, side by side under its name. */
+.rrow { display: flex; align-items: center; gap: 6px; }
+.rrow .rchip { align-self: center; }
+.rrow .icon-btn { width: 24px; height: 24px; border: 1px solid var(--border-strong); background: var(--bg-panel-raised); }
 .rtext { color: var(--text-secondary); font-size: 12.5px; line-height: 1.4; max-height: 70px; overflow: hidden; }
 .rtiles { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .rtile { width: 130px; display: flex; flex-direction: column; gap: 6px; position: relative; }
@@ -868,7 +906,15 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rbox.running { border: 1px solid var(--accent-info); background: var(--accent-info-bg); }
 .rbox.failed { border: 1px solid var(--accent-danger); background: var(--accent-danger-bg); align-items: flex-start; }
 .rbox.skip { opacity: .5; }
-.rbox-note { font-size: 12px; color: var(--text-tertiary); }
+.rbox-note { font-size: 12px; color: var(--text-tertiary); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* Held: its prompt is passed over for now. Aborted: interrupted on purpose, not a failure. */
+.rbox.held { border: 1px dashed var(--accent-warn); }
+.rbox.held .rbox-note { color: var(--accent-warn); }
+.rbox.aborted {
+  border: 1px dashed var(--text-tertiary);
+  background: repeating-linear-gradient(135deg, var(--bg-panel-raised) 0 6px, var(--bg-panel) 6px 12px);
+}
+.rbox.aborted .rbox-note { color: var(--text-secondary); }
 .rrun { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 8px; }
 .rnode { font-size: 11px; color: var(--text-secondary); }
 .rstep { font-size: 12px; color: var(--text-primary); font-variant-numeric: tabular-nums; }

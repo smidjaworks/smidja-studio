@@ -43,6 +43,25 @@ export function IconX({ size = 18 }) {
   <//>`;
 }
 
+export function IconPause({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <rect x="14" y="4" width="4" height="16" rx="1" />
+    <rect x="6" y="4" width="4" height="16" rx="1" />
+  <//>`;
+}
+
+export function IconPlay({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <polygon points="6 3 20 12 6 21 6 3" />
+  <//>`;
+}
+
+export function IconStop({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <rect width="14" height="14" x="5" y="5" rx="2" />
+  <//>`;
+}
+
 export function IconCheck({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <path d="M20 6 9 17l-5-5" />

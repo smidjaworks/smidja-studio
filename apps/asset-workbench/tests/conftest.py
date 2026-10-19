@@ -121,6 +121,12 @@ class FakeComfyClient:
         self.queued = 0
         self.uploads = []
         self.graphs = []
+        # The prompt ids ComfyUI was told to interrupt, as ComfyClient.interrupt does it.
+        self.interrupted = []
+
+    def interrupt(self, prompt_id):
+        self.interrupted.append(prompt_id)
+        return "running"
 
     def upload_image(self, data, filename):
         self.uploads.append((filename, data))
@@ -138,6 +144,10 @@ class FakeComfyClient:
             on_progress(7, 20)
         if self.on_wait:
             self.on_wait(self.queued)
+        if prompt_id in self.interrupted:
+            from comfy_batch import Interrupted
+
+            raise Interrupted(f"{prompt_id} was stopped")
         if self.queued in self.fail:
             raise ComfyError("generation failed: CUDA out of memory")
         if any(node.get("class_type") == "TextGenerate" for node in self.graphs[-1].values()):

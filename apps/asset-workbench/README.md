@@ -282,8 +282,8 @@ how the full flow goes.
    is written to `<project>/.asset-workbench/refine.json`. A round the server stopped
    part-way (closed, or crashed) comes back on its row as *cut off at …*, with the renders it
    had made kept: **resume** carries on from that step without rendering again, and
-   **discard** gives the round up. A round waiting for another render shows *waiting for the
-   render queue*. The rounds and the settings are kept on the prompt, so reopening the panel
+   **discard** gives the round up. A round's render takes its turn in the project's render
+   line, so pausing or stopping the line holds or stops it too. The rounds and the settings are kept on the prompt, so reopening the panel
    resumes where it stopped, and they are written into the saved batch under that prompt's
    `refine` key by **save prompts**.
 4. **Generate** — take the pipeline's workflow and set the render knobs
@@ -396,18 +396,31 @@ while it rendered (until the server restarts), and a page with no run just says 
 many images there are. Jobs run side by side: writing more prompts mid-render
 leaves the render's progress and result alone.
 
-**The render queue.** One render runs per project at a time, so a render asked for while
-another is running (more from Generate, one from a prompt row, **more like this**) waits
-behind it: the strip and the stage list it as *queued*, with a **cancel** on each, and it
-starts when the one before ends. A render that has to wait is also filed in the project
-(`.asset-workbench/waiting.json`), and comes off the file when it starts or is cancelled. If the page is
-closed or reloaded with renders still waiting, the next page offers them: **resume** runs
-them again in their order, **discard** forgets them. The one that was already running
-is not in that list; whether it finished is what the images show. A render from the refine
-panel is not kept, since the round that would have used its result is gone. If the server
-stops answering a running render, the job reads *Lost contact*, and **stop** (or two
-minutes of silence) gives up waiting so the next render is not stuck behind it; the server's
-own render, if it is still going, then refuses the next one with a message saying so.
+**The render line.** Every render of a project goes into one line on the server
+(`services/render_queue.py`, `/renders`), and a thread of the project's own runs them one at a
+time, in the order they were asked for: the Generate step's, a prompt row's, **more like this**
+and a refine round's. A render asked for while another runs waits its turn instead of being
+refused; the Generate step lists the ones waiting, each with a way off the line, and **cancel all
+waiting**. The page only watches, so a reload, a dropped connection or a switch to another
+project leaves the line going, and a page opened later (or another tab) shows the render running
+as if it had started it. The line is written to `.asset-workbench/render_queue.json` whenever a
+render starts or ends and whenever one of its images does.
+
+While a render runs, **pause** holds it once the image ComfyUI is on is done (the clock stops and
+nothing is lost; **resume** carries on with the next image and the same seeds), and nothing
+waiting starts. **stop** stops it now: the image ComfyUI is on is interrupted (`/interrupt`, only
+when it is this render's), and it shows as *interrupted*, not as a failure. The caret beside
+**stop** has **stop after this image** (that image finishes) and, with renders waiting, **stop
+and clear waiting renders**. The strip on other steps has the same pause and stop. Each prompt's
+row has its own pause and stop: a paused prompt is passed over and the render goes on with the
+others (and waits for it if only paused ones are left); a stopped one renders nothing more,
+interrupting its image if ComfyUI is on one. A stopped run lists the images it did not make,
+with **render the other N**, which makes them with the seeds they would have had.
+
+If the server stops mid-render, the render opens as *interrupted* next time, with what it had
+made, and the line opens **paused**: a note under the stepper says how many images were left and
+how many renders wait, with **resume** (the interrupted render goes first, with exactly the
+images it had left) and **clear the line**. Nothing renders until one is pressed.
 A workflow that starts from a picture (an img2img graph with a `LoadImage` node) shows a
 **source image** field on this step, one per such node, and it goes both ways: **same for
 every prompt** (one image, the default) or **one per prompt** (a
@@ -845,8 +858,9 @@ IDE's settings folder: `prompts.json` (the saved batch; **export** on the prompt
 the same file for `forge-prompts` and `comfy-batch`, with its `references/...` paths still relative
 to the project, so a reference picture does not travel with it), `images.json` (the index that lets a reopened project show its
 images and their parameters again), `recipe.json`, `pipeline.json`, `looks.json`,
-`waiting.json` (renders that were queued behind another and had not started; empty or
-absent when none are), and `events.json` (the activity log behind the rail — prompts
+`render_queue.json` (the render line: what is running and waiting, the last few that ended,
+and for each started render how it is made and where each image stands, so a restart can
+resume it; an older project's `waiting.json` is taken into it once), and `events.json` (the activity log behind the rail — prompts
 saved, batches rendered, images kept). A project from before that folder existed has
 its loose files moved in the first time it is opened; nothing is overwritten.
 Kept images are copied into the library folder and indexed in

@@ -1,0 +1,188 @@
+RenderKind:
+  type: string
+  enum: [queue, retry, more, prompts, items]
+  description: >
+    Which render: `queue`, `retry`, `more` and `prompts` take the body of
+    `POST /generate/{kind}`; `items` is a list of exact images (prompt, words, seed), which
+    is what a render interrupted by a restart resumes as.
+
+RenderEntryItem:
+  type: object
+  description: One image of the render, as kept for a resume.
+  properties:
+    prompt_index:
+      type: [integer, 'null']
+    image_index:
+      type: [integer, 'null']
+    seed:
+      type: [integer, 'null']
+    prompt:
+      type: [string, 'null']
+    from_id:
+      type: [string, 'null']
+    status:
+      type: [string, 'null']
+      enum: [queued, running, done, failed, aborted, skipped, null]
+    image_id:
+      type: [string, 'null']
+
+RenderEntryResult:
+  type: object
+  description: How a finished render went, in short; its images are held in the project.
+  properties:
+    run_image_ids:
+      type: array
+      items:
+        type: string
+    failed:
+      type: integer
+      minimum: 0
+    stopped:
+      type: boolean
+    aborted:
+      type: integer
+      minimum: 0
+      description: Images interrupted on purpose (a stop now, or a prompt stopped).
+    not_rendered:
+      type: integer
+      minimum: 0
+      description: Images passed over because their prompt was stopped.
+    skipped:
+      type: array
+      description: Overrides the preset could not take, named `node.widget`.
+      items:
+        type: string
+
+RenderEntry:
+  type: object
+  description: >
+    One render in the project's line. It waits its turn, runs (its images under
+    `GET /progress/{id}` with this id), and ends `done`, `failed` or `stopped`. One that
+    was running when the server stopped is `interrupted`: resuming the line puts the
+    images it had left first in line.
+  properties:
+    id:
+      type: string
+    kind:
+      $ref: '#/RenderKind'
+    body:
+      type: object
+      additionalProperties: true
+    label:
+      type: string
+      maxLength: 80
+    state:
+      type: string
+      enum: [waiting, running, interrupted, done, failed, stopped]
+    asked_at:
+      type: [string, 'null']
+      format: date-time
+    started_at:
+      type: [string, 'null']
+    ended_at:
+      type: [string, 'null']
+      format: date-time
+    plan:
+      type: [object, 'null']
+      additionalProperties: true
+      description: How it is made (workflow, size, node map, overrides, sources), once it has started.
+    items:
+      type: array
+      items:
+        $ref: '#/RenderEntryItem'
+    result:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/RenderEntryResult'
+    error:
+      type: [string, 'null']
+    resumed:
+      type: boolean
+      description: Whether it is a render a restart interrupted, back in line.
+  required:
+    - id
+    - kind
+    - body
+    - label
+    - state
+
+RenderLine:
+  type: object
+  description: >
+    The project's renders, oldest first: running, waiting, interrupted, and the last few
+    that ended. A paused line starts nothing new and its running render holds after the
+    image it is on. After a restart the line opens paused (`reason` is `restarted`) when
+    anything was left in it, so nothing renders until it is resumed.
+  properties:
+    paused:
+      type: boolean
+    reason:
+      type: [string, 'null']
+      enum: [asked, restarted, null]
+    running:
+      type: [string, 'null']
+      description: The id of the render running now.
+    entries:
+      type: array
+      items:
+        $ref: '#/RenderEntry'
+    progress:
+      description: The running render's own progress, as `GET /progress/{id}` answers it.
+      oneOf:
+        - type: 'null'
+        - $ref: './progress.yaml#/Job'
+  required:
+    - paused
+    - reason
+    - running
+    - entries
+    - progress
+
+RenderAnswer:
+  type: object
+  properties:
+    render:
+      $ref: '#/RenderEntry'
+  required:
+    - render
+
+RenderBody:
+  type: object
+  properties:
+    kind:
+      $ref: '#/RenderKind'
+    body:
+      type: object
+      additionalProperties: true
+      description: That render's body; it is checked now, so a render that could not run is refused at once.
+    label:
+      type: string
+      maxLength: 80
+      default: rendering
+    id:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 80
+      description: The page's own id for it, to follow it before the answer arrives; asked again, the same render.
+  required:
+    - kind
+    - body
+
+StopRendersBody:
+  type: object
+  properties:
+    now:
+      type: boolean
+      default: true
+      description: At once, interrupting the image ComfyUI is on; false lets that image finish.
+    clear:
+      type: boolean
+      default: true
+      description: Take every waiting render off the line too.
+
+StopRenderBody:
+  type: object
+  properties:
+    now:
+      type: boolean
+      default: true

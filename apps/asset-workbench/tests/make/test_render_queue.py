@@ -1,0 +1,356 @@
+"""The project's render line: renders wait their turn on the server, and can be paused,
+resumed and stopped, the whole line or one prompt of the running render; a render a
+restart interrupted resumes with only the images it had left."""
+
+import json
+import threading
+import time
+
+import pytest
+from conftest import FakeComfyClient, capture_comfy, get_json, post_json
+
+from asset_workbench.projectdir import state_file
+from asset_workbench.services.progress import ProgressBoard
+from asset_workbench.services.render_queue import RenderQueue
+
+
+def _prompts(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
+    post_json(workbench.base, "/prompts/save", {})
+
+
+def _ask(workbench, per=1, id=None, **extra):
+    body = {"workflow": "flux.json", "images_per_prompt": per, **extra}
+    status, data = post_json(workbench.base, "/renders", {"kind": "queue", "body": body, "id": id})
+    assert status == 200, data
+    return data["render"]["id"]
+
+
+def _until(check, timeout=10.0):
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        found = check()
+        if found:
+            return found
+        time.sleep(0.05)
+    raise AssertionError("it never happened")
+
+
+def _entry(workbench, id):
+    return get_json(workbench.base, f"/renders/{id}")["render"]
+
+
+def _ended(workbench, id):
+    return _until(lambda: (e := _entry(workbench, id))["state"] in ("done", "stopped", "failed") and e)
+
+
+# ---- the line ----------------------------------------------------------------
+
+
+def test_a_render_asked_for_while_another_runs_waits_its_turn_instead_of_being_refused(workbench):
+    _prompts(workbench)
+    first, second = _ask(workbench), _ask(workbench)
+
+    assert _ended(workbench, first)["state"] == "done"
+    done = _ended(workbench, second)
+    assert done["state"] == "done" and len(done["result"]["run_image_ids"]) == 8
+    entries = get_json(workbench.base, "/renders")["entries"]
+    assert [e["id"] for e in entries] == [first, second]
+
+
+def test_the_render_route_still_answers_with_what_it_made(workbench):
+    _prompts(workbench)
+
+    status, data = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+
+    assert status == 200 and len(data["run_image_ids"]) == 8 and len(data["images"]) == 8
+
+
+def test_a_render_that_cannot_run_is_refused_when_it_is_asked_for(workbench):
+    status, data = post_json(workbench.base, "/renders", {"kind": "queue", "body": {"workflow": "flux.json"}})
+
+    assert status == 400 and "no prompts to render" in json.dumps(data)
+    assert get_json(workbench.base, "/renders")["entries"] == []
+
+
+def test_a_waiting_render_can_be_taken_off_the_line(workbench):
+    _prompts(workbench)
+    post_json(workbench.base, "/renders/pause", {})
+    id = _ask(workbench)
+
+    status, line = post_json(workbench.base, f"/renders/{id}", None, method="DELETE")
+
+    assert status == 200 and line["entries"] == []
+    assert post_json(workbench.base, "/renders/missing", None, method="DELETE")[0] == 404
+
+
+# ---- pause and resume ----------------------------------------------------------
+
+
+def test_pausing_holds_the_render_after_the_image_it_is_on_and_resuming_finishes_it(workbench):
+    _prompts(workbench)
+    clients = capture_comfy(
+        workbench, on_wait=lambda n: n == 1 and post_json(workbench.base, "/renders/pause", {})
+    )
+    id = _ask(workbench)
+
+    line = _until(lambda: (l := get_json(workbench.base, "/renders"))["progress"]
+                  and l["progress"]["paused"]
+                  and sum(i["status"] == "done" for i in l["progress"]["items"]) == 1 and l)
+    time.sleep(0.6)
+    held = get_json(workbench.base, "/renders")
+    assert held["paused"] is True and held["running"] == id
+    assert clients[0].queued == 1  # nothing more was sent while paused
+    clock = held["progress"]["elapsed_ms"]
+    time.sleep(0.3)
+    assert get_json(workbench.base, "/renders")["progress"]["elapsed_ms"] == clock  # the clock stood still
+
+    post_json(workbench.base, "/renders/resume", {})
+
+    done = _ended(workbench, id)
+    assert done["state"] == "done" and len(done["result"]["run_image_ids"]) == 8
+    assert line["progress"]["items"][0]["status"] == "done"
+
+
+def test_a_render_asked_for_while_the_line_is_paused_waits_for_resume(workbench):
+    _prompts(workbench)
+    post_json(workbench.base, "/renders/pause", {})
+    id = _ask(workbench)
+
+    time.sleep(0.4)
+    assert _entry(workbench, id)["state"] == "waiting"
+
+    post_json(workbench.base, "/renders/resume", {})
+    assert _ended(workbench, id)["state"] == "done"
+
+
+# ---- stopping -------------------------------------------------------------------
+
+
+def test_stopping_now_interrupts_the_image_comfyui_is_on_and_clears_the_line(workbench):
+    _prompts(workbench)
+    clients = capture_comfy(
+        workbench, on_wait=lambda n: n == 2 and post_json(workbench.base, "/renders/stop", {"now": True, "clear": True})
+    )
+    first, second = _ask(workbench), _ask(workbench)
+
+    stopped = _ended(workbench, first)
+
+    assert stopped["state"] == "stopped"
+    assert stopped["result"]["aborted"] == 1 and len(stopped["result"]["run_image_ids"]) == 1
+    assert clients[0].interrupted == ["job-2"]
+    assert _entry(workbench, second)["state"] == "stopped"
+    assert len(clients) == 1  # the waiting render never started
+
+
+def test_stopping_after_this_image_lets_it_finish_and_interrupts_nothing(workbench):
+    _prompts(workbench)
+    clients = capture_comfy(
+        workbench, on_wait=lambda n: n == 1 and post_json(workbench.base, "/renders/stop", {"now": False, "clear": False})
+    )
+    id = _ask(workbench)
+
+    stopped = _ended(workbench, id)
+
+    assert stopped["state"] == "stopped" and len(stopped["result"]["run_image_ids"]) == 1
+    assert clients[0].interrupted == []
+
+
+# ---- one prompt ------------------------------------------------------------------
+
+
+def test_a_held_prompt_is_passed_over_and_rendered_once_it_is_let_go(workbench):
+    _prompts(workbench)
+    id = "rq-held"
+
+    def on_wait(n):
+        if n == 1:
+            post_json(workbench.base, f"/renders/{id}/prompts/1/hold", {})
+        if n == 2:
+            post_json(workbench.base, f"/renders/{id}/prompts/1/release", {})
+
+    clients = capture_comfy(workbench, on_wait=on_wait)
+    _ask(workbench, id=id)
+
+    assert _ended(workbench, id)["state"] == "done"
+    order = [g["6"]["inputs"]["text"] for g in clients[0].graphs]
+    prompts = [p["prompt"] for p in get_json(workbench.base, "/prompts.json")["prompts"]]
+    assert order[:3] == [prompts[0], prompts[2], prompts[1]]
+
+
+def test_stopping_a_prompt_interrupts_its_image_and_skips_the_rest_of_it(workbench):
+    _prompts(workbench)
+    id = "rq-one"
+    clients = capture_comfy(
+        workbench, on_wait=lambda n: n == 1 and post_json(workbench.base, f"/renders/{id}/prompts/0/stop", {})
+    )
+    _ask(workbench, per=2, id=id)
+
+    done = _ended(workbench, id)
+
+    assert clients[0].interrupted == ["job-1"]
+    # Prompt 0's first image interrupted, its second never sent; prompt 1's two made.
+    assert done["result"]["aborted"] == 1 and done["result"]["not_rendered"] == 1
+    assert len(done["result"]["run_image_ids"]) == 14
+    assert done["state"] == "done"
+
+
+def test_prompt_controls_are_refused_for_a_render_that_is_not_running(workbench):
+    _prompts(workbench)
+    post_json(workbench.base, "/renders/pause", {})
+    id = _ask(workbench)
+
+    status, data = post_json(workbench.base, f"/renders/{id}/prompts/0/hold", {})
+
+    assert status == 400 and "not running" in json.dumps(data)
+
+
+# ---- the line on its own, with a fake runner ---------------------------------------
+
+
+class Runner:
+    """Records each run and makes every image it is given."""
+
+    def __init__(self, gate=None):
+        self.runs = []
+        self.gate = gate
+
+    def validate(self, kind, body):
+        pass
+
+    def run(self, entry_id, kind, body, keep):
+        self.runs.append((kind, body))
+        if self.gate:
+            self.gate.wait(5)
+        return {"run_image_ids": [f"img-{len(self.runs)}"], "failed": [], "stopped": False}
+
+
+def _queue(tmp_path, runner=None):
+    queue = RenderQueue(tmp_path)
+    queue.bind(runner or Runner(), ProgressBoard())
+    return queue
+
+
+def test_a_render_running_when_the_server_stopped_resumes_with_only_the_images_it_had_left(tmp_path):
+    interrupted = {
+        "id": "rq-a", "kind": "queue", "body": {"workflow": "flux.json"}, "label": "rendering",
+        "state": "running", "asked_at": None, "started_at": "x", "ended_at": None, "result": None, "error": None,
+        "resumed": False,
+        "plan": {"workflow": "flux.json", "size": "64x64", "node_map": None, "overrides": None, "sources": None},
+        "items": [
+            {"prompt_index": 0, "image_index": 0, "seed": 7, "prompt": "a fox", "status": "done", "image_id": "i1"},
+            {"prompt_index": 1, "image_index": 0, "seed": 8, "prompt": "a hare", "status": "running", "image_id": None},
+            {"prompt_index": 2, "image_index": 0, "seed": 9, "prompt": "an owl", "status": "queued", "image_id": None},
+        ],
+    }
+    waiting = {**interrupted, "id": "rq-b", "state": "waiting", "plan": None, "items": [], "started_at": None}
+    state_file(tmp_path, "render_queue.json").parent.mkdir(parents=True, exist_ok=True)
+    state_file(tmp_path, "render_queue.json").write_text(json.dumps([interrupted, waiting]), encoding="utf-8")
+    runner = Runner()
+
+    queue = _queue(tmp_path, runner)
+
+    line = queue.state()
+    assert line["paused"] is True and line["reason"] == "restarted"
+    assert [e["state"] for e in line["entries"]] == ["interrupted", "waiting"]
+    time.sleep(0.3)
+    assert runner.runs == []  # nothing starts by itself after a restart
+
+    queue.resume()
+    queue.wait("rq-b")
+
+    kind, body = runner.runs[0]
+    assert kind == "items" and body["size"] == "64x64"
+    assert [(i["prompt"], i["seed"]) for i in body["items"]] == [("a hare", 8), ("an owl", 9)]
+    assert runner.runs[1][0] == "queue"
+
+
+def test_an_old_waiting_list_is_taken_into_the_line_once(tmp_path):
+    old = state_file(tmp_path, "waiting.json")
+    old.parent.mkdir(parents=True, exist_ok=True)
+    old.write_text(json.dumps([{"id": "w1", "kind": "prompts", "body": {"indices": [0]}, "label": "rendering"}]),
+                   encoding="utf-8")
+
+    queue = RenderQueue(tmp_path)
+
+    assert [e["id"] for e in queue.state()["entries"]] == ["w1"]
+    assert not old.exists()
+    assert [e["id"] for e in RenderQueue(tmp_path).state()["entries"]] == ["w1"]
+
+
+def test_a_caller_that_gives_up_on_a_waiting_render_takes_it_off_the_line(tmp_path):
+    release = threading.Event()
+    runner = Runner(gate=release)
+    queue = _queue(tmp_path, runner)
+    queue.submit("queue", {"n": 1}, entry_id="first")
+    queue.submit("queue", {"n": 2}, entry_id="second")
+
+    answer = queue.wait("second", gave_up=lambda: True)
+    release.set()
+    queue.wait("first")
+
+    assert answer["stopped"] is True
+    assert queue.get("second")["state"] == "stopped"
+    assert len(runner.runs) == 1
+
+
+def test_an_id_used_again_after_its_render_ended_is_a_new_render(tmp_path):
+    runner = Runner()
+    queue = _queue(tmp_path, runner)
+
+    queue.wait(queue.submit("queue", {"n": 1}, entry_id="same")["id"])
+    queue.wait(queue.submit("queue", {"n": 2}, entry_id="same")["id"])
+
+    assert [body["n"] for _, body in runner.runs] == [1, 2]
+
+
+@pytest.mark.parametrize("kind, body, message", [
+    ("describe", {}, "kind must be one of"),
+    ("queue", [], "must be an object"),
+])
+def test_a_bad_render_is_refused_by_name(tmp_path, kind, body, message):
+    with pytest.raises(ValueError, match=message):
+        _queue(tmp_path).submit(kind, body)
+
+
+# ---- the board -----------------------------------------------------------------------
+
+
+def test_the_gate_holds_a_paused_job_skips_a_stopped_prompt_and_stops_a_cancelled_one():
+    board = ProgressBoard()
+    job = board.job("a", "rendering")
+
+    assert job.gate(0) == "go"
+    board.hold_prompt("a", 1)
+    assert (job.gate(0), job.gate(1)) == ("go", "hold")
+    board.pause("a")
+    assert job.gate(0) == "hold"
+    board.resume("a")
+    board.stop_prompt("a", 1)
+    assert job.gate(1) == "skip"
+    board.cancel("a")
+    assert job.gate(0) == "stop"
+
+
+def test_an_abort_interrupts_the_prompt_comfyui_is_on_and_a_prompt_stop_only_its_own():
+    board = ProgressBoard()
+    job = board.job("a", "rendering")
+    interrupted = []
+    job.attach(interrupted.append)
+    job.submitted("job-7", 2)
+
+    board.stop_prompt("a", 1)
+    assert interrupted == []
+    board.stop_prompt("a", 2)
+    assert interrupted == ["job-7"]
+    board.abort("a")
+    assert interrupted == ["job-7", "job-7"] and board.get("a")["aborted"] is True
+
+
+def test_a_pause_asked_before_the_job_opens_holds_it_from_the_start():
+    board = ProgressBoard()
+    board.pause_when_opened("a")
+
+    job = board.job("a", "rendering")
+
+    assert job.gate(0) == "hold" and board.get("a")["paused"] is True

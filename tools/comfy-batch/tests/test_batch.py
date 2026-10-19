@@ -153,10 +153,11 @@ def test_events_follow_each_generation_from_queued_to_done(tmp_path):
         output_dir=tmp_path / "renders", on_event=events.append,
     )
 
-    assert _kinds(events) == ["queued", "node", "step", "step", "done"]
-    node = events[1]
+    assert _kinds(events) == ["queued", "submitted", "node", "step", "step", "done"]
+    assert events[1]["prompt_id"]
+    node = events[2]
     assert node["node"] == "3" and node["class_type"] == "KSampler"
-    assert (events[2]["step"], events[2]["steps"]) == (1, 2)
+    assert (events[3]["step"], events[3]["steps"]) == (1, 2)
     done = events[-1]
     assert done["images"][0]["saved_as"].endswith("prompt-000_0.png")
     assert done["index"] == 0 and done["prompt_index"] == 0 and done["image_index"] == 0
@@ -276,3 +277,93 @@ def test_a_batch_saves_clips_and_tracks_and_the_manifest_says_which_is_which(tmp
     assert sorted(p.name for p in out.iterdir()) == ["manifest.json", "prompt-000_0.mp4", "prompt-000_1.flac"]
     assert (out / "prompt-000_0.mp4").read_bytes() == b"bytes of job-1.mp4"
     assert [(e["media"], e["node_id"]) for e in manifest["images"]] == [("video", "12"), ("audio", "14")]
+
+
+class StoppableClient(ScriptedClient):
+    """Raises Interrupted for the generations it is told to, as ComfyUI does after /interrupt."""
+
+    def __init__(self, interrupt: set[int] = frozenset()) -> None:
+        super().__init__()
+        self.interrupt = set(interrupt)
+
+    def await_prompt(self, prompt_id, on_progress=None, on_node=None):
+        if len(self.queued) in self.interrupt:
+            from comfy_batch import Interrupted
+
+            raise Interrupted(f"{prompt_id} was stopped")
+        return super().await_prompt(prompt_id, on_progress, on_node)
+
+
+def test_an_interrupted_generation_is_aborted_not_failed(tmp_path):
+    events: list[dict] = []
+
+    manifest = run_batch(
+        graph=txt2img(), prompts=["a", "b", "c"], client=StoppableClient(interrupt={2}),
+        output_dir=tmp_path / "renders", on_event=events.append,
+    )
+
+    assert manifest["count"] == 2
+    assert manifest["aborted"] == 1
+    assert "failures" not in manifest
+    assert _kinds(events).count("aborted") == 1 and "failed" not in _kinds(events)
+
+
+def test_a_gate_that_says_stop_ends_the_batch_before_the_next_generation(tmp_path):
+    asked: list[int] = []
+
+    def gate(p_index):
+        asked.append(p_index)
+        return "stop" if p_index == 1 else "go"
+
+    manifest = run_batch(
+        graph=txt2img(), prompts=["a", "b", "c"], client=FakeComfyClient(),
+        output_dir=tmp_path / "renders", gate=gate,
+    )
+
+    assert manifest["count"] == 1 and manifest["stopped"] is True
+
+
+def test_a_gate_that_skips_a_prompt_reports_it_and_runs_the_rest(tmp_path):
+    events: list[dict] = []
+
+    manifest = run_batch(
+        graph=txt2img(), prompts=["a", "b", "c"], images_per_prompt=2, client=ScriptedClient(),
+        output_dir=tmp_path / "renders", on_event=events.append,
+        gate=lambda p: "skip" if p == 1 else "go",
+    )
+
+    assert manifest["count"] == 4 and manifest["skipped"] == 2
+    assert [e["prompt_index"] for e in events if e["event"] == "skipped"] == [1, 1]
+    assert "stopped" not in manifest
+
+
+def test_a_held_prompt_waits_while_the_others_run_and_then_goes_on_when_released(tmp_path):
+    held = {"on": True}
+    order: list[int] = []
+
+    def gate(p_index):
+        return "hold" if p_index == 0 and held["on"] else "go"
+
+    def on_event(event):
+        if event["event"] == "queued":
+            order.append(event["prompt_index"])
+            if event["prompt_index"] == 2:
+                held["on"] = False
+
+    manifest = run_batch(
+        graph=txt2img(), prompts=["a", "b", "c"], client=ScriptedClient(),
+        output_dir=tmp_path / "renders", on_event=on_event, gate=gate,
+    )
+
+    assert order == [1, 2, 0]
+    assert manifest["count"] == 3
+    assert [i["prompt_index"] for i in manifest["images"]] == [1, 2, 0]
+
+
+def test_a_gate_is_ignored_by_a_dry_run(tmp_path):
+    manifest = run_batch(
+        graph=txt2img(), prompts=["a", "b"], dry_run=True,
+        output_dir=tmp_path / "renders", gate=lambda p: "stop",
+    )
+
+    assert manifest["count"] == 2

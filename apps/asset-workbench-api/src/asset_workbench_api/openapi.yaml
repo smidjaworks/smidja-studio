@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 5.7.0
+  version: 6.0.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -82,9 +82,9 @@ tags:
   - name: Prompt library
     description: Prompts and styles saved from one project for use in another.
   - name: Workflows
-    description: ComfyUI workflow presets, the one the project renders with, and renders waiting their turn.
+    description: ComfyUI workflow presets, and the one the project renders with.
   - name: Renders
-    description: Rendering the prompts through ComfyUI (comfy-batch), and the renders the project holds.
+    description: Rendering the prompts through ComfyUI (comfy-batch), and the renders the project holds. Every render takes its turn in the project's line, run on the server; the line can be paused, resumed and stopped, and one prompt of the running render held or stopped.
   - name: Gallery
     description: Choosing which renders to keep, and checking whether they show the same character.
   - name: Library
@@ -1364,65 +1364,193 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/NoProject'
-  /generate/waiting:
+  /renders:
     get:
       tags:
-        - Workflows
-      summary: Renders waiting their turn
-      operationId: listWaiting
+        - Renders
+      summary: The render line
+      description: The project's renders, running and waiting their turn, run on the server one at a time; a reload or a dropped request does not lose or stop them. The running one's images are under `progress`, as `GET /progress/{id}` answers them.
+      operationId: getRenderLine
       responses:
         '200':
           description: OK.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/WaitingRenders'
+                $ref: '#/components/schemas/RenderLine'
         '409':
           $ref: '#/components/responses/NoProject'
     post:
       tags:
-        - Workflows
-      summary: Keep a render waiting its turn
-      description: Asking again with the same id replaces it.
-      operationId: addWaiting
+        - Renders
+      summary: Put a render in line
+      description: Answers at once with the render's entry; it starts when the ones before it end. A render that could not run (no prompts, no such preset) is refused now.
+      operationId: submitRender
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/WaitingBody'
+              $ref: '#/components/schemas/RenderBody'
       responses:
         '200':
           description: OK.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/WaitingRenders'
+                $ref: '#/components/schemas/RenderAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /renders/pause:
+    post:
+      tags:
+        - Renders
+      summary: Pause the render line
+      description: 'Nothing new starts, and the running render holds once the image it is on is done; its clock stops. Nothing is lost: resume carries on from the next image.'
+      operationId: pauseRenders
+      responses:
+        '200':
+          description: The line as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderLine'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /renders/resume:
+    post:
+      tags:
+        - Renders
+      summary: Resume the render line
+      description: The running render goes on and the waiting ones take their turns. A render a restart interrupted goes first, as exactly the images it had still to make.
+      operationId: resumeRenders
+      responses:
+        '200':
+          description: The line as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderLine'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /renders/stop:
+    post:
+      tags:
+        - Renders
+      summary: Stop the render line
+      description: Stops the running render, at once (the image ComfyUI is on is interrupted) or after that image, and with `clear` takes every waiting render off the line. A line emptied this way is no longer paused. Images already made are kept.
+      operationId: stopRenders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StopRendersBody'
+      responses:
+        '200':
+          description: The line as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderLine'
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/NoProject'
-    delete:
+  /renders/{id}:
+    get:
       tags:
-        - Workflows
-      summary: Drop a waiting render, or all of them
-      operationId: dropWaiting
+        - Renders
+      summary: One render in the line
+      operationId: getLineRender
       parameters:
-        - name: id
-          in: query
-          required: false
-          description: The one to drop; every one when left out.
-          schema:
-            type:
-              - string
-              - 'null'
+        - $ref: '#/components/parameters/RenderId'
       responses:
         '200':
           description: OK.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/WaitingRenders'
+                $ref: '#/components/schemas/RenderAnswer'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+    delete:
+      tags:
+        - Renders
+      summary: Take a render off the line
+      description: A waiting or interrupted render is dropped, an ended one forgotten; a running one is refused (stop it first).
+      operationId: removeRender
+      parameters:
+        - $ref: '#/components/parameters/RenderId'
+      responses:
+        '200':
+          description: The line as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderLine'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /renders/{id}/stop:
+    post:
+      tags:
+        - Renders
+      summary: Stop one render
+      description: A waiting render comes off the line; the running one stops at once, or after its image.
+      operationId: stopRender
+      parameters:
+        - $ref: '#/components/parameters/RenderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StopRenderBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /renders/{id}/prompts/{prompt_index}/{action}:
+    post:
+      tags:
+        - Renders
+      summary: Hold, let go or stop one prompt of the running render
+      description: '`hold` passes the prompt over (the render goes on with the others and waits for it if only held ones are left), `release` lets it go again, and `stop` renders nothing more of it, interrupting its image if ComfyUI is on one. Refused for a render that is not running.'
+      operationId: controlRenderPrompt
+      parameters:
+        - $ref: '#/components/parameters/RenderId'
+        - $ref: '#/components/parameters/PromptIndex'
+        - $ref: '#/components/parameters/PromptAction'
+      responses:
+        '200':
+          description: The running render's progress.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Job'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/NoProject'
   /generate/queue:
@@ -1430,7 +1558,7 @@ paths:
       tags:
         - Renders
       summary: Render the batch
-      description: 'Renders every non-blank prompt through the preset in ComfyUI and holds the files in the project''s `renders/run-<time>/`. Answers when the run ends; watch it with `X-Progress-Id` (one item per image) and stop it with `POST /progress/{id}/cancel`. One render at a time per project: another is a 409.'
+      description: 'Renders every non-blank prompt through the preset in ComfyUI and holds the files in the project''s `renders/run-<time>/`. Answers when the run ends; watch it with `X-Progress-Id` (one item per image) and stop it with `POST /progress/{id}/cancel` or the `/renders` controls. The render goes into the project''s line (`POST /renders` without waiting): one asked for while another runs waits its turn, and it goes on if this request is dropped. `retry`, `more` and `prompts` do the same.'
       operationId: render
       parameters:
         - $ref: '#/components/parameters/ProgressId'
@@ -1452,7 +1580,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/ProjectConflict'
+          $ref: '#/components/responses/NoProject'
         '502':
           $ref: '#/components/responses/Upstream'
   /generate/retry:
@@ -1482,7 +1610,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/ProjectConflict'
+          $ref: '#/components/responses/NoProject'
         '502':
           $ref: '#/components/responses/Upstream'
   /generate/more:
@@ -1512,7 +1640,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/ProjectConflict'
+          $ref: '#/components/responses/NoProject'
         '502':
           $ref: '#/components/responses/Upstream'
   /generate/prompts:
@@ -1542,7 +1670,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          $ref: '#/components/responses/ProjectConflict'
+          $ref: '#/components/responses/NoProject'
         '502':
           $ref: '#/components/responses/Upstream'
   /generate/images.json:
@@ -5126,6 +5254,23 @@ components:
         elapsed_ms:
           type: integer
           minimum: 0
+          description: Running time; time spent paused is left out.
+        paused:
+          type: boolean
+          description: A render held by a paused line; it goes on from its next image when resumed.
+        aborted:
+          type: boolean
+          description: Whether it was stopped at once, with the image ComfyUI was on interrupted.
+        held:
+          type: array
+          description: The prompts (by `prompt_index`) passed over for now; the others go on.
+          items:
+            type: integer
+        stopped_prompts:
+          type: array
+          description: The prompts (by `prompt_index`) of which nothing more is rendered.
+          items:
+            type: integer
       required:
         - label
         - phase
@@ -5135,6 +5280,10 @@ components:
         - error
         - cancelled
         - elapsed_ms
+        - paused
+        - aborted
+        - held
+        - stopped_prompts
     JobItem:
       type: object
       description: |
@@ -5151,6 +5300,10 @@ components:
             - writing
             - done
             - failed
+            - aborted
+            - skipped
+          description: |
+            `aborted` is an image interrupted on purpose (not a failure); `skipped` one never sent, because its prompt was stopped.
         label:
           type: string
         prompt:
@@ -5185,6 +5338,11 @@ components:
             - string
             - 'null'
           description: The render this part made, once it is done.
+        from_id:
+          type:
+            - string
+            - 'null'
+          description: The render this one is more of ("more like this").
         media:
           $ref: '#/components/schemas/Media'
         error:
@@ -5202,6 +5360,229 @@ components:
           description: False when no job is running under that id.
       required:
         - cancelled
+    RenderKind:
+      type: string
+      enum:
+        - queue
+        - retry
+        - more
+        - prompts
+        - items
+      description: |
+        Which render: `queue`, `retry`, `more` and `prompts` take the body of `POST /generate/{kind}`; `items` is a list of exact images (prompt, words, seed), which is what a render interrupted by a restart resumes as.
+    RenderEntryItem:
+      type: object
+      description: One image of the render, as kept for a resume.
+      properties:
+        prompt_index:
+          type:
+            - integer
+            - 'null'
+        image_index:
+          type:
+            - integer
+            - 'null'
+        seed:
+          type:
+            - integer
+            - 'null'
+        prompt:
+          type:
+            - string
+            - 'null'
+        from_id:
+          type:
+            - string
+            - 'null'
+        status:
+          type:
+            - string
+            - 'null'
+          enum:
+            - queued
+            - running
+            - done
+            - failed
+            - aborted
+            - skipped
+            - null
+        image_id:
+          type:
+            - string
+            - 'null'
+    RenderEntryResult:
+      type: object
+      description: How a finished render went, in short; its images are held in the project.
+      properties:
+        run_image_ids:
+          type: array
+          items:
+            type: string
+        failed:
+          type: integer
+          minimum: 0
+        stopped:
+          type: boolean
+        aborted:
+          type: integer
+          minimum: 0
+          description: Images interrupted on purpose (a stop now, or a prompt stopped).
+        not_rendered:
+          type: integer
+          minimum: 0
+          description: Images passed over because their prompt was stopped.
+        skipped:
+          type: array
+          description: Overrides the preset could not take, named `node.widget`.
+          items:
+            type: string
+    RenderEntry:
+      type: object
+      description: |
+        One render in the project's line. It waits its turn, runs (its images under `GET /progress/{id}` with this id), and ends `done`, `failed` or `stopped`. One that was running when the server stopped is `interrupted`: resuming the line puts the images it had left first in line.
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/RenderKind'
+        body:
+          type: object
+          additionalProperties: true
+        label:
+          type: string
+          maxLength: 80
+        state:
+          type: string
+          enum:
+            - waiting
+            - running
+            - interrupted
+            - done
+            - failed
+            - stopped
+        asked_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        started_at:
+          type:
+            - string
+            - 'null'
+        ended_at:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        plan:
+          type:
+            - object
+            - 'null'
+          additionalProperties: true
+          description: How it is made (workflow, size, node map, overrides, sources), once it has started.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RenderEntryItem'
+        result:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/RenderEntryResult'
+        error:
+          type:
+            - string
+            - 'null'
+        resumed:
+          type: boolean
+          description: Whether it is a render a restart interrupted, back in line.
+      required:
+        - id
+        - kind
+        - body
+        - label
+        - state
+    RenderLine:
+      type: object
+      description: |
+        The project's renders, oldest first: running, waiting, interrupted, and the last few that ended. A paused line starts nothing new and its running render holds after the image it is on. After a restart the line opens paused (`reason` is `restarted`) when anything was left in it, so nothing renders until it is resumed.
+      properties:
+        paused:
+          type: boolean
+        reason:
+          type:
+            - string
+            - 'null'
+          enum:
+            - asked
+            - restarted
+            - null
+        running:
+          type:
+            - string
+            - 'null'
+          description: The id of the render running now.
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/RenderEntry'
+        progress:
+          description: The running render's own progress, as `GET /progress/{id}` answers it.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Job'
+      required:
+        - paused
+        - reason
+        - running
+        - entries
+        - progress
+    RenderAnswer:
+      type: object
+      properties:
+        render:
+          $ref: '#/components/schemas/RenderEntry'
+      required:
+        - render
+    RenderBody:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/RenderKind'
+        body:
+          type: object
+          additionalProperties: true
+          description: That render's body; it is checked now, so a render that could not run is refused at once.
+        label:
+          type: string
+          maxLength: 80
+          default: rendering
+        id:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 80
+          description: The page's own id for it, to follow it before the answer arrives; asked again, the same render.
+      required:
+        - kind
+        - body
+    StopRendersBody:
+      type: object
+      properties:
+        now:
+          type: boolean
+          default: true
+          description: At once, interrupting the image ComfyUI is on; false lets that image finish.
+        clear:
+          type: boolean
+          default: true
+          description: Take every waiting render off the line too.
+    StopRenderBody:
+      type: object
+      properties:
+        now:
+          type: boolean
+          default: true
     Listing:
       type: object
       description: |
@@ -6125,6 +6506,26 @@ components:
         stopped:
           type: boolean
           description: Whether it was stopped before the end.
+        unfinished:
+          type: array
+          description: |
+            The images a stop left unmade, interrupted (`aborted`) or never sent, each with the seed it would have had; a retry of them makes them as the run would have.
+          items:
+            type: object
+            properties:
+              prompt_index:
+                type: integer
+              image_index:
+                type: integer
+              seed:
+                type: integer
+              aborted:
+                type: boolean
+            required:
+              - prompt_index
+              - image_index
+              - seed
+              - aborted
       required:
         - image_ids
         - failed
@@ -6187,6 +6588,14 @@ components:
                 type: string
             stopped:
               type: boolean
+            aborted:
+              type: integer
+              minimum: 0
+              description: Images interrupted on purpose (a stop now, or their prompt stopped); not failures.
+            not_rendered:
+              type: integer
+              minimum: 0
+              description: Images never sent, because their prompt was stopped.
           required:
             - run_image_ids
             - failed
@@ -6227,6 +6636,12 @@ components:
                   - error
             stopped:
               type: boolean
+            aborted:
+              type: integer
+              minimum: 0
+            not_rendered:
+              type: integer
+              minimum: 0
           required:
             - run_image_ids
             - retried
@@ -7833,69 +8248,6 @@ components:
             $ref: '#/components/schemas/SourceField'
       required:
         - sources
-    WaitingRender:
-      type: object
-      description: |
-        A render the page queued behind a running one and had not started, kept so a reload can carry on with it. `kind` and `body` are the call to make when its turn comes.
-      properties:
-        id:
-          type: string
-        kind:
-          type: string
-          enum:
-            - queue
-            - retry
-            - more
-            - prompts
-          description: Which render call, `POST /generate/{kind}`.
-        body:
-          type: object
-          additionalProperties: true
-          description: That call's body, as the page will send it.
-        label:
-          type: string
-          maxLength: 80
-        at:
-          type: string
-          format: date-time
-      required:
-        - id
-        - kind
-        - body
-        - label
-        - at
-    WaitingRenders:
-      type: object
-      properties:
-        waiting:
-          type: array
-          items:
-            $ref: '#/components/schemas/WaitingRender'
-      required:
-        - waiting
-    WaitingBody:
-      type: object
-      properties:
-        id:
-          type: string
-          maxLength: 80
-        kind:
-          type: string
-          enum:
-            - queue
-            - retry
-            - more
-            - prompts
-        body:
-          type: object
-          additionalProperties: true
-        label:
-          type: string
-          default: ''
-      required:
-        - id
-        - kind
-        - body
     CatalogStatus:
       $ref: '#/components/schemas/Status'
     CatalogPriority:
@@ -10240,6 +10592,30 @@ components:
           - aseprite
           - clip-studio-paint
           - photoshop
+    RenderId:
+      name: id
+      in: path
+      required: true
+      description: A render's id in the line (also its progress id).
+      schema:
+        type: string
+    PromptIndex:
+      name: prompt_index
+      in: path
+      required: true
+      description: Which prompt of the render, counting the non-blank prompts from 0.
+      schema:
+        type: integer
+    PromptAction:
+      name: action
+      in: path
+      required: true
+      schema:
+        type: string
+        enum:
+          - hold
+          - release
+          - stop
   responses:
     BadRequest:
       description: |

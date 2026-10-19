@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Renders
+  summary: Hold, let go or stop one prompt of the running render
+  description: >-
+    `hold` passes the prompt over (the render goes on with the others and waits for it if
+    only held ones are left), `release` lets it go again, and `stop` renders nothing more
+    of it, interrupting its image if ComfyUI is on one. Refused for a render that is not running.
+  operationId: controlRenderPrompt
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/RenderId
+  - $ref: ../components/parameters/parameters.yaml#/PromptIndex
+  - $ref: ../components/parameters/parameters.yaml#/PromptAction
+  responses:
+    '200':
+      description: The running render's progress.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/progress.yaml#/Job
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -129,6 +129,23 @@ export const refine = {
   improveAgain: (body) => postJson("/refine/improve-again", body),
 };
 
+// The open project's render line, run on the server one render at a time. `kind` is which
+// render (queue, retry, more, prompts) and `body` what POST /generate/{kind} takes; `id` is
+// the page's own, which is also the render's progress id.
+const renderPath = (id) => "/renders/" + encodeURIComponent(id);
+export const renders = {
+  line: () => getJson("/renders"),
+  submit: (kind, body, label, id) => postJson("/renders", { kind, body, label, id }),
+  remove: (id) => sendJson("DELETE", renderPath(id)),
+  pause: () => postJson("/renders/pause", {}),
+  resume: () => postJson("/renders/resume", {}),
+  // The running render and, with `clear`, everything waiting; `now` interrupts ComfyUI.
+  stop: ({ now = true, clear = true } = {}) => postJson("/renders/stop", { now, clear }),
+  stopOne: (id, now) => postJson(renderPath(id) + "/stop", { now }),
+  // Hold, release or stop one prompt of the running render.
+  prompt: (id, promptIndex, action) => postJson(`${renderPath(id)}/prompts/${promptIndex}/${action}`, {}),
+};
+
 export const generate = {
   workflows: () => getJson("/generate/workflows"),
   compat: () => getJson("/generate/compat"),
@@ -152,16 +169,6 @@ export const generate = {
   coverage: () => getJson("/generate/coverage.json"),
   // Only some prompts, by number, rendered the way the last render was.
   prompts: (body, progressId) => postJson("/generate/prompts", body, watching(progressId)),
-  // The renders that were queued behind another and had not started when the page went away.
-  waiting: () => getJson("/generate/waiting"),
-  keepWaiting: (entry) => postJson("/generate/waiting", entry),
-  // One that started or was cancelled; with no id, all of them.
-  dropWaiting: (id) => sendJson("DELETE", `/generate/waiting${query({ id })}`),
-  // A kept render asked for again: `kind` is which of the calls above it was.
-  again: (kind, body, progressId) => {
-    if (!["prompts", "more", "retry", "queue"].includes(kind)) throw new Error(`cannot resume a ${kind} render`);
-    return generate[kind](body, progressId);
-  },
   // Which of these renders do not look like the same character as the rest.
   likeness: (body, progressId) => postJson("/generate/likeness", body, watching(progressId)),
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,

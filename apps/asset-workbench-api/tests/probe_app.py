@@ -166,10 +166,22 @@ def session(s: Session, root: Path) -> None:
     s.call("PUT", "/generate/pipeline", body={"pipeline": "starter:nope.json"})  # 400
     s.call("GET", "/generate/params", f"/generate/params?workflow={urllib.request.quote(image_ref)}")
     s.call("GET", "/generate/sources", f"/generate/sources?workflow={urllib.request.quote(image_ref)}")
-    s.call("POST", "/generate/waiting", body={"id": "w1", "kind": "queue", "body": {"workflow": image_ref}, "label": "deer"})
-    s.call("POST", "/generate/waiting", body={"id": "w2", "kind": "dance", "body": {}})  # 400
-    s.call("GET", "/generate/waiting")
-    s.call("DELETE", "/generate/waiting", "/generate/waiting?id=w1")
+    # The line paused first, so nothing in it runs (and fails on ComfyUI) while it is looked at.
+    s.call("POST", "/renders/pause")
+    s.call("POST", "/renders", body={"kind": "queue", "body": {"workflow": image_ref}, "label": "deer", "id": "w1"})
+    s.call("POST", "/renders", body={"kind": "dance", "body": {}})  # 400
+    s.call("POST", "/renders", body={"kind": "queue", "body": {"workflow": "starter:nope.json"}})  # 404
+    s.call("GET", "/renders")
+    s.call("GET", "/renders/{id}", "/renders/w1")
+    s.call("GET", "/renders/{id}", "/renders/nope")  # 404
+    s.call("POST", "/renders/{id}/prompts/{prompt_index}/{action}", "/renders/w1/prompts/0/hold")  # 400: not running
+    s.call("POST", "/renders/{id}/stop", "/renders/w1/stop", body={"now": True})
+    s.call("POST", "/renders", body={"kind": "prompts", "body": {"indices": [0]}, "id": "w2"})  # 400: never rendered
+    s.call("POST", "/renders", body={"kind": "queue", "body": {"workflow": image_ref}, "id": "w3"})
+    s.call("DELETE", "/renders/{id}", "/renders/w3")
+    s.call("DELETE", "/renders/{id}", "/renders/nope")  # 404
+    s.call("POST", "/renders/stop", body={"now": True, "clear": True})
+    s.call("POST", "/renders/resume")
     s.call("GET", "/generate/images.json")
     s.call("GET", "/generate/coverage.json")
     s.call("GET", "/generate/backgrounds.json")

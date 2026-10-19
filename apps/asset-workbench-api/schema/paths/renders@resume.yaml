@@ -1,0 +1,17 @@
+post:
+  tags:
+  - Renders
+  summary: Resume the render line
+  description: >-
+    The running render goes on and the waiting ones take their turns. A render a restart
+    interrupted goes first, as exactly the images it had still to make.
+  operationId: resumeRenders
+  responses:
+    '200':
+      description: The line as it is now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/render-queue.yaml#/RenderLine
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -1,0 +1,17 @@
+post:
+  tags:
+  - Renders
+  summary: Pause the render line
+  description: >-
+    Nothing new starts, and the running render holds once the image it is on is done; its
+    clock stops. Nothing is lost: resume carries on from the next image.
+  operationId: pauseRenders
+  responses:
+    '200':
+      description: The line as it is now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/render-queue.yaml#/RenderLine
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

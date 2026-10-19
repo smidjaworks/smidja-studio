@@ -26,8 +26,8 @@ from .preferences import Preferences
 from .projectdir import adopt_legacy, state_file
 from .prompts_stage import PromptsStage
 from .review_stage import ReviewStage
-from .waiting import WaitingRenders
 from .services.refine_runner import RefineLoops
+from .services.render_queue import RenderQueue
 
 from glob import escape as glob_escape
 
@@ -89,7 +89,9 @@ class Studio:
         self.generate = GenerateStage(self.folder)
         self.review = ReviewStage()
         self.events = EventLog(self.folder)
-        self.waiting = WaitingRenders(self.folder)
+        # The line of renders, run on the server one at a time; kept in render_queue.json. Its
+        # worker starts when the app hands it what renders (see web/deps.get_studio).
+        self.renders = RenderQueue(self.folder)
         # The refine loops, run here rather than in the page so they outlive a reload and a
         # switch to another project; kept in refine.json.
         self.refine = RefineLoops(self.folder)
@@ -105,13 +107,16 @@ class Studio:
         self._bench_lock = threading.RLock()
 
     def close(self) -> None:
-        """A refine loop still running is asked to stop."""
+        """A refine loop still running is asked to stop, and the render line takes nothing new."""
         self.refine.close()
+        self.renders.close()
 
     def busy(self) -> str | None:
         """What is running in this project, in a few words, or None when nothing is."""
         if self.generate.running:
             return "a render is running"
+        if self.renders.busy:
+            return "renders are waiting their turn"
         if any(self.refine.busy(s["id"]) for s in list(self.refine.sessions)):
             return "a refine loop is running"
         return None

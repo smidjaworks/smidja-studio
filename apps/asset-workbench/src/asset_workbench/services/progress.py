@@ -9,6 +9,10 @@ alongside them. An entry lives only as long as its request.
 A job says more than "done of total": the phase it is in, one item per prompt
 or image with its own status (and, for an image, its sampler step), the time
 it has been running, and whether the person asked it to stop.
+
+A render can also be paused (it holds once the image it is on is done), have single
+prompts held or stopped, and be aborted: stopped now, with the image ComfyUI is on
+interrupted. The render loop asks :meth:`Job.gate` before each image what to do next.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ MAX_STOPPED = 64
 EMPTY: dict = {
     "label": None, "phase": None, "done": 0, "total": None,
     "items": [], "error": None, "cancelled": False, "elapsed_ms": 0,
+    "paused": False, "aborted": False, "held": [], "stopped_prompts": [],
 }
 
 
@@ -55,6 +60,12 @@ class Job:
 
         self._write(change)
 
+    def items(self) -> list[dict]:
+        """A copy of the items as they stand."""
+        if self._board is None or self._id is None:
+            return []
+        return self._board.get(self._id)["items"]
+
     def fail(self, message: str) -> None:
         self._write(lambda entry: entry.update(error=message))
 
@@ -63,6 +74,22 @@ class Job:
         if self._board is None or self._id is None:
             return False
         return self._board.is_cancelled(self._id)
+
+    def gate(self, prompt_index: int) -> str:
+        """What to do with the next image of prompt ``prompt_index``: ``"go"``, ``"hold"``
+        (the job is paused, or that prompt is held), ``"skip"`` (that prompt was stopped)
+        or ``"stop"``."""
+        if self._board is None or self._id is None:
+            return "go"
+        return self._board.gate(self._id, prompt_index)
+
+    def attach(self, interrupt: Callable[[str], object] | None) -> None:
+        """How to interrupt one of this job's ComfyUI prompts, for an abort asked from another request."""
+        self._write(lambda entry: entry.update(_interrupt=interrupt))
+
+    def submitted(self, prompt_id: str, prompt_index: int) -> None:
+        """The ComfyUI prompt now rendering for ``prompt_index``, so an abort knows which to stop."""
+        self._write(lambda entry: entry.update(_current=(prompt_id, prompt_index)))
 
     def done(self) -> None:
         if self._board is not None:
@@ -78,17 +105,27 @@ class ProgressBoard:
         # Jobs asked to stop that have since ended, newest last: the refine runner asks after a
         # step's job is over whether the person stopped it, to know not to go on.
         self._stopped: list[str] = []
+        # Jobs to pause the moment they open: the render queue was paused before their turn.
+        self._pause_first: set[str] = set()
 
     def job(self, id: str | None, label: str, total: int | None = None) -> Job:
         """Open a job under ``id``. With no id nobody is watching, so the job
         records nothing and the caller never has to branch."""
         if id is not None:
             with self._lock:
-                self._entries[id] = {
+                entry = {
                     "label": label, "phase": None, "done": 0, "total": total,
                     "items": [], "error": None, "cancelled": False,
+                    "paused": False, "aborted": False, "held": [], "stopped_prompts": [],
                     "started": time.monotonic(),
+                    # Paused time is not running time: the clock leaves it out.
+                    "_paused_at": None, "_paused_ms": 0.0,
+                    "_interrupt": None, "_current": None,
                 }
+                if id in self._pause_first:
+                    self._pause_first.discard(id)
+                    self._set_paused(entry, True)
+                self._entries[id] = entry
         return Job(self if id is not None else None, id)
 
     def reporter(self, id: str | None, label: str) -> Report:
@@ -103,13 +140,129 @@ class ProgressBoard:
                 change(entry)
 
     def cancel(self, id: str) -> bool:
-        """Ask the job under ``id`` to stop at its next chance; False if none."""
+        """Ask the job under ``id`` to stop at its next chance; False if none is open.
+
+        One not open yet (a render waiting its turn in the line) is still noted as stopped,
+        so the line does not start it.
+        """
+        with self._lock:
+            entry = self._entries.get(id)
+            if entry is None:
+                if id not in self._stopped:
+                    self._stopped = [*self._stopped[-(MAX_STOPPED - 1):], id]
+                return False
+            entry["cancelled"] = True
+            return True
+
+    def abort(self, id: str) -> bool:
+        """Stop the job under ``id`` now: no more images, and the one ComfyUI is on interrupted."""
         with self._lock:
             entry = self._entries.get(id)
             if entry is None:
                 return False
             entry["cancelled"] = True
+            entry["aborted"] = True
+            current, interrupt = entry["_current"], entry["_interrupt"]
+        self._interrupt(current, interrupt)
+        return True
+
+    def pause(self, id: str) -> bool:
+        """Hold the job under ``id`` once the image it is on is done; False if none is open."""
+        with self._lock:
+            entry = self._entries.get(id)
+            if entry is None:
+                return False
+            self._set_paused(entry, True)
             return True
+
+    def pause_when_opened(self, id: str) -> None:
+        """Pause ``id`` now if it is open, else the moment it opens."""
+        with self._lock:
+            if id in self._entries:
+                self._set_paused(self._entries[id], True)
+            else:
+                self._pause_first.add(id)
+
+    def resume(self, id: str) -> bool:
+        with self._lock:
+            self._pause_first.discard(id)
+            entry = self._entries.get(id)
+            if entry is None:
+                return False
+            self._set_paused(entry, False)
+            return True
+
+    def hold_prompt(self, id: str, prompt_index: int) -> bool:
+        """Pass prompt ``prompt_index`` over for now; the job goes on with the others."""
+
+        def hold(entry: dict) -> None:
+            if prompt_index not in entry["held"] and prompt_index not in entry["stopped_prompts"]:
+                entry["held"].append(prompt_index)
+
+        return self._edit(id, hold)
+
+    def release_prompt(self, id: str, prompt_index: int) -> bool:
+        def release(entry: dict) -> None:
+            if prompt_index in entry["held"]:
+                entry["held"].remove(prompt_index)
+
+        return self._edit(id, release)
+
+    def stop_prompt(self, id: str, prompt_index: int) -> bool:
+        """Render nothing more of prompt ``prompt_index``, interrupting its image if one is on."""
+        with self._lock:
+            entry = self._entries.get(id)
+            if entry is None:
+                return False
+            if prompt_index not in entry["stopped_prompts"]:
+                entry["stopped_prompts"].append(prompt_index)
+            if prompt_index in entry["held"]:
+                entry["held"].remove(prompt_index)
+            current, interrupt = entry["_current"], entry["_interrupt"]
+        if current is not None and current[1] == prompt_index:
+            self._interrupt(current, interrupt)
+        return True
+
+    def gate(self, id: str, prompt_index: int) -> str:
+        with self._lock:
+            entry = self._entries.get(id)
+            if entry is None:
+                return "go"
+            if entry["cancelled"]:
+                return "stop"
+            if prompt_index in entry["stopped_prompts"]:
+                return "skip"
+            if entry["paused"] or prompt_index in entry["held"]:
+                return "hold"
+            return "go"
+
+    def _edit(self, id: str, change: Callable[[dict], None]) -> bool:
+        with self._lock:
+            entry = self._entries.get(id)
+            if entry is None:
+                return False
+            change(entry)
+            return True
+
+    @staticmethod
+    def _set_paused(entry: dict, paused: bool) -> None:
+        if paused and not entry["paused"]:
+            entry["_paused_at"] = time.monotonic()
+        elif not paused and entry["paused"] and entry["_paused_at"] is not None:
+            entry["_paused_ms"] += (time.monotonic() - entry["_paused_at"]) * 1000
+            entry["_paused_at"] = None
+        entry["paused"] = paused
+
+    @staticmethod
+    def _interrupt(current, interrupt) -> None:
+        # Outside the lock, since it is a request to ComfyUI. One that cannot be reached has
+        # nothing running to interrupt, and the gate stops the job before its next image anyway.
+        if current is None or interrupt is None:
+            return
+        try:
+            interrupt(current[0])
+        except Exception:  # noqa: BLE001
+            pass
 
     def is_cancelled(self, id: str) -> bool:
         """Whether ``id`` was asked to stop; cheap, since a render checks it per step."""
@@ -122,19 +275,35 @@ class ProgressBoard:
         with self._lock:
             entry = self._entries.get(id)
             if entry is None:
-                return {**EMPTY, "items": []}
-            copy = {k: v for k, v in entry.items() if k != "started"}
+                return {**EMPTY, "items": [], "held": [], "stopped_prompts": []}
+            copy = {k: v for k, v in entry.items() if k != "started" and not k.startswith("_")}
             copy["items"] = [dict(item) for item in entry["items"]]
-            copy["elapsed_ms"] = round((time.monotonic() - entry["started"]) * 1000)
+            copy["held"] = list(entry["held"])
+            copy["stopped_prompts"] = list(entry["stopped_prompts"])
+            # A paused job's clock stands still.
+            now = entry["_paused_at"] if entry["_paused_at"] is not None else time.monotonic()
+            copy["elapsed_ms"] = max(0, round((now - entry["started"]) * 1000 - entry["_paused_ms"]))
             return copy
 
     def clear(self, id: str | None) -> None:
         if id is None:
             return
         with self._lock:
+            self._pause_first.discard(id)
             entry = self._entries.pop(id, None)
             if entry and entry["cancelled"]:
                 self._stopped = [*self._stopped[-(MAX_STOPPED - 1):], id]
+
+    def mark_stopped(self, id: str) -> None:
+        """Note that ``id`` was asked to stop although it never opened (taken off the line)."""
+        with self._lock:
+            if id not in self._stopped:
+                self._stopped = [*self._stopped[-(MAX_STOPPED - 1):], id]
+
+    def unmark_stopped(self, id: str) -> None:
+        """Forget that ``id`` was stopped: the id is being used again, for a new job."""
+        with self._lock:
+            self._stopped = [s for s in self._stopped if s != id]
 
     def was_cancelled(self, id: str) -> bool:
         """Whether ``id`` was asked to stop, while it runs or after it ended."""
