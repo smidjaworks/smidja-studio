@@ -156,6 +156,27 @@ def test_stopping_after_this_image_lets_it_finish_and_interrupts_nothing(workben
     assert clients[0].interrupted == []
 
 
+def test_stopping_a_paused_render_leaves_nothing_holding_the_next_one(workbench):
+    _prompts(workbench)
+    asked = []
+
+    def pause_on_the_first_image(n):
+        if n == 1 and not asked:
+            asked.append(n)
+            post_json(workbench.base, "/renders/pause", {})
+
+    capture_comfy(workbench, on_wait=pause_on_the_first_image)
+    first = _ask(workbench)
+    _until(lambda: (l := get_json(workbench.base, "/renders"))["paused"] and l["running"] == first)
+
+    post_json(workbench.base, f"/renders/{first}/stop", {"now": True})
+    assert _ended(workbench, first)["state"] == "stopped"
+
+    assert _until(lambda: get_json(workbench.base, "/renders")["paused"] is False)
+    second = _ask(workbench)
+    assert _ended(workbench, second)["state"] in ("done", "stopped")
+
+
 # ---- one prompt ------------------------------------------------------------------
 
 
