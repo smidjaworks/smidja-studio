@@ -5,6 +5,7 @@
 
 import { useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Dialog } from "../ui/dialog.js";
 import { IconX } from "../ui/icons.js";
 
 // `onConfirm` may return a promise; the dialog closes once it settles to anything but false.
@@ -41,8 +42,7 @@ export function ConfirmDialog({ title, body, action, onConfirm, onClose }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
-  return html`<div class="dialog-scrim confirm" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="dialog confirm-dialog" role="alertdialog" aria-label=${title}>
+  return html`<${Dialog} role="alertdialog" className="confirm-dialog" scrimClass="confirm" label=${title} onClose=${onClose}>
       <div class="dialog-header">
         <span>${title}</span>
         <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
@@ -52,6 +52,5 @@ export function ConfirmDialog({ title, body, action, onConfirm, onClose }) {
         <button class="btn tonal" onClick=${onClose}>cancel</button>
         <button class="btn filled danger" ref=${yes} disabled=${busy} onClick=${go}>${action}</button>
       </div>
-    </div>
-  </div>`;
+  </${Dialog}>`;
 }

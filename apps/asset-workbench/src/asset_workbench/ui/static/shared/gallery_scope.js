@@ -5,7 +5,7 @@
 // work on the image list the stage already holds; `ScopeBar` draws the controls.
 
 import { html } from "../lib/html.js";
-import { SelectBox } from "../ui/components.js";
+import { Segmented, SelectBox } from "../ui/components.js";
 
 // `busy` narrows to renders whose border is not one flat colour (they key badly in edit).
 export const NO_SCOPE = { kept: "all", pipelines: [], run: null, busy: false };
@@ -166,11 +166,8 @@ export function ScopeBar({ images, kept, scope, onChange, showKept = true, busy 
 
   return html`<div class="fbar scope" role="group" aria-label="filter by kept, pipeline and run">
     <div class="fbar-row">
-      ${showKept && html`<div class="fseg" role="group" aria-label="kept">
-        ${KEPT.map(([id, text]) => html`<button type="button" key=${id} class=${scope.kept === id ? "on" : ""}
-          aria-pressed=${scope.kept === id} onClick=${() => onChange({ ...scope, kept: id })}>
-          ${text} <span class="mono">${keptCount(id)}</span></button>`)}
-      </div>`}
+      ${showKept && html`<${Segmented} label="kept" value=${scope.kept} onChange=${(id) => onChange({ ...scope, kept: id })}
+        options=${KEPT.map(([id, text]) => ({ value: id, label: html`${text} <span class="mono">${keptCount(id)}</span>` }))} />`}
       ${pipelines.length > 1 && html`${showKept && html`<span class="fbar-sep"></span>`}<span class="hint">pipeline</span>
         ${pipelines.map(([name, count]) => html`<button type="button" key=${name}
           class=${"fchip" + (scope.pipelines.includes(name) ? " on" : "")}

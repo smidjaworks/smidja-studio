@@ -7,6 +7,7 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
+import { Segmented } from "../../ui/components.js";
 import { Avatar, DirectionSquares, Ring, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
 import { IconPlus } from "../../ui/icons.js";
 import { ExportCatalog } from "./gaps.js";
@@ -47,10 +48,7 @@ export function CoverageTab({ data, matrix, open, onGo }) {
       <h2>Coverage</h2>
       <span class="hint">which animations each character has, and which it lacks</span>
       <span class="grow"></span>
-      <div class="fseg" role="group" aria-label="role">
-        ${ROLES.map((name) => html`<button type="button" key=${name} class=${role === name ? "on" : ""}
-          aria-pressed=${role === name} onClick=${() => setRole(name)}>${name}</button>`)}
-      </div>
+      <${Segmented} label="role" value=${role} onChange=${setRole} options=${ROLES.map((name) => [name, name])} />
       <button type="button" class=${"fchip" + (mustOnly ? " on" : "")} aria-pressed=${mustOnly}
         onClick=${() => setMustOnly(!mustOnly)}>must only</button>
       <button type="button" class=${"fchip" + (hideDone ? " on" : "")} aria-pressed=${hideDone}

@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { NumberField, SelectBox } from "../../ui/components.js";
+import { NumberField, Segmented, SelectBox } from "../../ui/components.js";
 import { IconX } from "../../ui/icons.js";
 import { Avatar, PRIORITIES, STATUS_OPTIONS, directionLabel, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
@@ -108,10 +108,8 @@ export function CellDrawer({ data, drawer, act, onClose }) {
         <div class="knob cat-field"><span class="knob-label">status</span>
           <${SelectBox} label="status" value=${form.status} options=${STATUS_OPTIONS} onChange=${(e) => set({ status: e.currentTarget.value })} /></div>
         <div class="knob cat-field"><span class="knob-label">priority</span>
-          <div class="fseg wide" role="group" aria-label="priority">
-            ${PRIORITIES.map((p) => html`<button type="button" key=${p.id} class=${form.priority === p.id ? "on" : ""}
-              aria-pressed=${form.priority === p.id} onClick=${() => set({ priority: p.id })}>${p.label}</button>`)}
-          </div></div>
+          <${Segmented} wide label="priority" value=${form.priority} onChange=${(id) => set({ priority: id })}
+            options=${PRIORITIES.map((p) => [p.id, p.label])} /></div>
         <${NumberField} label="frames" value=${form.frames} min=${1} onInput=${(e) => set({ frames: e.currentTarget.value })} />
         <${NumberField} label="fps" value=${form.fps} min=${1} onInput=${(e) => set({ fps: e.currentTarget.value })} />
         <${NumberField} label="frame width" value=${form.frame_w} min=${1} unit="px" stepper=${false} onInput=${(e) => set({ frame_w: e.currentTarget.value })} />

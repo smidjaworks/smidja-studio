@@ -1,121 +1,142 @@
 # Component catalogue
 
 Every reusable piece of asset-workbench's UI in one place: what it is, where it lives,
-what it takes, and what it replaces. [`ui-components.md`](ui-components.md) says *how*
-a shared component is built and when to add one; [`../design/components.md`](../design/components.md)
-catalogues the CSS classes. This page answers the question to ask **before writing
-markup**: does one of these already do it?
+what it takes, and what it replaces. Use it to **implement a UI element**: find what
+the page needs in [section 1](#1-i-need-to), copy the recipe in
+[section 8](#8-recipes), and write no markup a component below already draws.
 
-Paths are under `apps/asset-workbench/src/asset_workbench/ui/static/` (`ui/`, `shared/`,
-`lib/`, `state/`). The layer order is vendor → lib → ui → state → shared → stages and
-panels → `app.js`; a module imports only from layers to its left
-(`tests/ui/test_ui_layers.py`).
+[`ui-components.md`](ui-components.md) says *how* a shared component is built and when
+to add one; [`../design/components.md`](../design/components.md) catalogues the CSS
+classes.
 
-How to read the tables: **props** lists the ones a caller normally passes, not every
-optional one. **Instead of** names the hand-rolled version a reviewer should send back.
+Paths are under `apps/asset-workbench/src/asset_workbench/ui/static/`. The layer order
+is vendor → lib → ui → state → shared → stages and panels → `app.js`; a module imports
+only from layers to its left (`tests/ui/test_ui_layers.py`).
 
-## 1. General controls (`ui/`)
+In the tables, **props** lists the ones a caller normally passes, not every optional
+one, and **instead of** names the hand-rolled version a reviewer sends back.
+
+## 1. I need to…
+
+| I need to                                              | use                                                     | file                         |
+| ------------------------------------------------------ | ------------------------------------------------------- | ---------------------------- |
+| show a render or library picture as a card             | `ImageTile`                                             | `shared/imagetile.js`        |
+| star, tag, filter or bulk-mark a list of pictures      | `useMarked` + `Marks` / `MarksBulk`, `StarButton`       | `shared/marks.js`            |
+| show a picture large, with its prompt and parameters   | `Lightbox` (pass `onMark` for star and tags)            | `shared/lightbox.js`         |
+| draw a picture, clip or track at size                  | `Media`                                                 | `shared/media.js`            |
+| open a modal                                           | `Dialog` (+ `ConfirmDialog` for a question)             | `ui/dialog.js`, `shared/confirm.js` |
+| choose one of two to four views                        | `Segmented`                                             | `ui/components.js`           |
+| choose one value from a list                           | `SelectBox` / `Select`                                  | `ui/components.js`           |
+| set something on or off                                | `Switch`                                                | `ui/components.js`           |
+| tick rows in a list                                    | `Check`                                                 | `ui/components.js`           |
+| enter a number, a line of text, a value with suggestions | `NumberField`, `TextField`, `ComboBox` / `Combo`      | `ui/components.js`           |
+| tell the user something                                | `useBanner()`                                           | `ui/banner.js`               |
+| follow a request that takes a while                    | `useProgress()` / `useJob(stage)`                       | `state/progress.js`          |
+| remember a setting between visits                      | `usePref(key, fallback)`                                | `lib/prefs.js`               |
+| call the server                                        | an object in `lib/api.js`                               | `lib/api.js`                 |
+| choose existing pictures                               | `PicturePicker`, `ImagePicker`, `SourcesPicker`         | `shared/`                    |
+
+## 2. General controls (`ui/`)
 
 Know nothing about renders, prompts or projects. Any page may use them.
 
-| component    | file                | props                                                                                | use for                                                 | instead of                      |
-| ------------ | ------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------- |
-| `SelectBox`  | `ui/components.js`  | `label`, `value`, `options`, `onChange`, `searchable`, `variant` (`"chip"`), `disabled` | one value from a list (searches itself past 8 options)  | `<select>`, popover buttons     |
-| `Select`     | `ui/components.js`  | `SelectBox` props plus a visible caption (`title`)                                   | the same, inside a `.knob` row with its label           | a hand-made label + `SelectBox` |
-| `ComboBox`   | `ui/components.js`  | `label`, `value`, `options`, `onInput`, `placeholder`                                | free text with suggestions                              | `<input list>` + `<datalist>`   |
-| `Combo`      | `ui/components.js`  | `ComboBox` props plus `title`                                                        | captioned `ComboBox`                                    |                                 |
-| `MenuButton` | `ui/components.js`  | `label`, `items`, `onPick`, `disabled`, `className`                                  | a button that opens a list of actions                   | an ad-hoc dropdown of buttons   |
-| `NumberField`| `ui/components.js`  | `label`, `value`, `onChange`, `min`, `max`, `step`, `stepper`                        | a number (`stepper=${false}` for ids)                   | `<input type="number">`         |
-| `TextField`  | `ui/components.js`  | `label`, `value`, `placeholder`, `onInput`                                           | a short line of text                                    | a bare styled `<input>`         |
-| `Switch`     | `ui/components.js`  | `label`, `checked`, `onChange`                                                       | on / off                                                | `<input type="checkbox">`       |
-| `BannerProvider`, `useBanner()` | `ui/banner.js` | `useBanner()` returns the function that shows a message (`(error, isError)`) | telling the user anything                               | `alert()`, local message lines  |
-| icons        | `ui/icons.js`       | `size`; `IconStar` and `IconPin` also `filled`                                       | any icon                                                | inline `<svg>`, icon fonts      |
+| component     | file               | props                                                                                   | use for                                                 | instead of                      |
+| ------------- | ------------------ | --------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------- |
+| `Dialog`      | `ui/dialog.js`     | `label`, `onClose`, `wide`, `className`, `scrimClass`, `locked`, `role`, children       | the modal shell: scrim click, Escape, role and name. You draw `.dialog-header`, `.dialog-body`, `.dialog-footer` inside. `locked` while a job runs. Escape closes the innermost dialog only, and leaves the lightbox to close first | a `.dialog-scrim` + `.dialog` written by hand, a window Escape listener |
+| `Tabs`        | `ui/components.js` | `label`, `tabs` (`[id, label, marked?]`), `value`, `onChange`                           | a row of tabs over one panel at a time, for a dialog whose parts are different things (arrow keys move; a marked tab shows a dot) | a `Segmented` or a row of buttons for sections |
+| `Segmented`   | `ui/components.js` | `label`, `value`, `options`, `onChange(value)`, `wide`, `className`, `disabled`         | two to four views of the same thing. Options are `[value, label]` or `{value, label, disabled, title, className}`; a label may be a node (a count). `onChange` gets the option's own value | a `.fseg` of buttons            |
+| `SelectBox`   | `ui/components.js` | `label`, `value`, `options`, `onChange`, `searchable`, `variant` (`"chip"`), `disabled` | one value from a list (searches itself past 8 options)  | `<select>`, popover buttons     |
+| `Select`      | `ui/components.js` | `SelectBox` props plus `title`                                                          | the same, inside a `.knob` row with its caption         |                                 |
+| `ComboBox`    | `ui/components.js` | `label`, `value`, `options`, `onInput`, `placeholder`                                   | free text with suggestions                              | `<input list>` + `<datalist>`   |
+| `Combo`       | `ui/components.js` | `ComboBox` props plus `title`                                                           | captioned `ComboBox`                                    |                                 |
+| `MenuButton`  | `ui/components.js` | `label`, `items`, `onPick`, `disabled`, `className`                                     | a button that opens a list of actions                   | a dropdown of buttons           |
+| `NumberField` | `ui/components.js` | `label`, `value`, `onChange`/`onInput`, `min`, `max`, `step`, `stepper`, `unit`         | a number (`stepper=${false}` for ids)                   | `<input type="number">`         |
+| `TextField`   | `ui/components.js` | `label`, `value`, `placeholder`, `onInput`                                              | a short line of text                                    | a bare styled `<input>`         |
+| `Switch`      | `ui/components.js` | `label`, `checked`, `onChange`, `ariaLabel`                                             | a setting that is on or off                             | `<input type="checkbox">`       |
+| `Check`       | `ui/components.js` | `label`, `checked`, `onChange`, `ariaLabel`                                             | choosing rows in a list; a visible native box           | a bare checkbox                 |
+| `BannerProvider`, `useBanner()` | `ui/banner.js` | `useBanner()` returns `(error, isError)`                                | telling the user anything                               | `alert()`, local message lines  |
+| icons         | `ui/icons.js`      | `size`; `IconStar` and `IconPin` also `filled`                                          | any icon                                                | inline `<svg>`, icon fonts      |
 
-`ui/components.js` also exports `TARGET_MODELS` (the model choices a prompt targets).
+`ui/components.js` also exports `TARGET_MODELS`. Icons available: Gear, Plus, X, Check,
+ArrowRight, ArrowUp, Trash, Folder, Refine, Clock, Pencil, Copy, Activity, Alert, Image,
+Text, Film, Audio, Comfy, ChevronDown, Minus, Expand, Refresh, Dice, Star, Pin, Bookmark,
+Checklist, Library. A missing icon is added to `ui/icons.js` as a Lucide path, not drawn inline.
 
-**Icons available:** Gear, Plus, X, Check, ArrowRight, ArrowUp, Trash, Folder, Refine, Clock,
-Pencil, Copy, Activity, Alert, Image, Text, Film, Audio, Comfy, ChevronDown, Minus, Expand,
-Refresh, Dice, Star, Pin, Bookmark, Checklist, Library. A missing icon is added to
-`ui/icons.js` as a Lucide path, not drawn inline.
+Still hand-written, no component yet: the **filter chip** (`<button class="fchip on"
+aria-pressed>`, with its count in a `<span class="mono">`). `Segmented` is for views of
+one thing, `Tabs` for different parts of a dialog; they differ in role (`aria-pressed`
+buttons in a group, against `role=tab` with `aria-selected`).
 
-### Patterns still written by hand
+## 3. Images, marks and selection (`shared/`)
 
-No component yet; copy an existing one exactly (see `ui-components.md`): segmented choice
-(`.fseg`), filter chip (`.fchip`), dialog (`.dialog-scrim`). They are the first candidates
-for extraction.
+Starring, tagging, filtering and bulk actions are **one system**: `useMarked` holds a
+list's state; the pieces below draw it.
 
-## 2. Images, marks and selection (`shared/`)
-
-The group the "same thing five times" problem is in. Starring, tagging, filtering and
-bulk actions are **one system**: `useMarked` holds the list's state, the pieces below draw it.
-
-| component / hook      | file                | props                                                                                                            | use for                                                                                | instead of                          |
-| --------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----------------------------------- |
-| `useMarked`           | `shared/marks.js`   | `(list, setList, markFn, showBanner)` → `{filter, shown, selected, toggleSelected, selectMany, deselect, bulk, apply}` | star, tag, filter and select state for any list of renders or library entries. `apply(ids, {starred, add_tags, remove_tags})` | a page's own selection and tag code |
-| `StarButton`          | `shared/marks.js`   | `on`, `onClick`, `size`                                                                                          | the star toggle on a tile or toolbar                                                   | a local star `icon-btn`, `.pk-star` |
-| `TagChips`            | `shared/marks.js`   | `tags`                                                                                                           | tags shown under a tile                                                                |                                     |
-| `TagEditor`           | `shared/marks.js`   | `tags`, `suggestions`, `onAdd`, `onRemove`, `inputRef`                                                           | adding and removing tags on one item                                                   |                                     |
-| `FilterBar`           | `shared/marks.js`   | `items`, `filter`, `onChange`, `shown`, `searchable`                                                             | starred-only, tag chips and text search over a list                                    | a picker's own filter chips         |
-| `NoMatch`             | `shared/marks.js`   | `filter`, `total`, `onClear`, `narrowing`                                                                        | the empty state when a filter hides everything                                         |                                     |
-| `BulkBar`             | `shared/marks.js`   | `count`, `tags`, `allStarred`, `onStar`, `onTag`, `onUntag`, `onClear`, plus optional `onBuild`, `onExport`, `onKeep`, `onDiscard`, `onCompare`, `onDelete` | actions on the selected items; a button shows only if its handler is passed            |                                     |
-| `Marks`               | `shared/marks.js`   | `marked`, `items`, optional bulk handlers, `searchable`, `bulk`                                                  | `FilterBar` + `BulkBar` wired to a `useMarked` result                                  |                                     |
-| `MarksBulk`           | `shared/marks.js`   | `marked` plus bulk handlers                                                                                      | the bulk bar alone, when the filter lives elsewhere                                    |                                     |
-| `SelectBox` (the tick)| `shared/marks.js`   | `on`, `onClick`                                                                                                  | a tile's selection tick. **Name collides with the dropdown**; import the dropdown as `Dropdown`. Rename to `PickTick` when touched |        |
-| helpers               | `shared/marks.js`   | `tagsOf`, `tagCounts`, `NO_FILTER`, `isFiltering`, `applyFilter`, `merged`, `pickMarks`, `MAX_TAGS`              | filtering and merging server answers back into a list                                  |                                     |
-| `ImageTile` *(planned)* | `shared/imagetile.js` | `item`, `src`, `caption`, `status`, `onStar`, `onOpen`, `onSelect`, `onDelete`, `onKeep`, `kept`, `selected`, `cursor` | **the** thumbnail card: gallery, library, "this run", batch dialog, pickers. Each action renders only if its handler is passed | `.gallery-tile`, `.rtile`, `.picker-tile`, `.pc` markup copied per view |
-| `Lightbox`            | `shared/lightbox.js`| `items`, `index`, `onIndex`, `onClose`, `onMark` (adds star, tags, keys `s` and `t`), `onKeep`, `kept`, `onUse`, `onMore`, `onDelete`, `historyOf`, `knownTags`, `useLabel`, `heading` | any image viewed large. **Pass `onMark` wherever the items are renders**; without it there is no star | a second viewer |
-| `RenderLightbox`      | `shared/lightbox.js`| `ids`, `id`, `onClose`                                                                                           | a lightbox that loads renders by id                                                    |                                     |
-| `MediaBadge`          | `shared/pipeline_kind.js` | `item`                                                                                                     | the film / audio mark on a tile whose item is not a picture                            | a local badge                       |
-| `CompareView`         | `stages/gallery_compare.js` | `items`, `kept`, `onKeep`, `onStar`, `onClose`                                                           | two to four renders side by side                                                       | a lightbox per render               |
-| `PickCaption`, `PickDetail`, `usePointed` | `shared/pickdetail.js` | `img`, `hint`; `usePointed(images)`                                                    | caption under a picker tile; the prompt of the picture pointed at                      |                                     |
-| `History`             | `shared/history.js` | `kind`, `id`, `project`, `onOpen`, `empty`                                                                       | the lineage of an item                                                                 |                                     |
-| `Avatar`              | `shared/catalog_status.js` | `name`, `size`, `src`, `starred`                                                                          | a round portrait or initials, with a mini star                                         |                                     |
+| component / hook     | file                      | props                                                                                                                | use for                                                                                       | instead of |
+| -------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------- |
+| `ImageTile`          | `shared/imagetile.js`     | card: `item`, `src`, `caption`, `stacked`, `selected`, `kept`, `cursor`, `at`, `className`, `badge`, `overlay`, `onClick`, `onOpen`, `dblOpen`, `tools`, `onSelect`, `onStar`, `onDelete`, `deleteLabel`, `deleteText`, `onKeep`. compact: `compact`, `status`, `item`, `src`, `alt`, `caption`, `skipping`, `error`, `onRetry`, `retryLabel`, `onOpen`, `onStar` | **the** thumbnail card. The card (`.gallery-tile`) is the gallery, library and batch viewer; `compact` (`.rtile`) is the square in a render list and also draws queued, running and failed. An action is drawn only when its handler is passed | a tile's markup copied per view |
+| `useMarked`          | `shared/marks.js`         | `(list, setList, markFn, showBanner)` → `{filter, shown, selected, toggleSelected, selectMany, deselect, bulk, apply}` | star, tag, filter and select state for a list. `apply(ids, {starred, add_tags, remove_tags})` | a page's own selection and tag code |
+| `StarButton`         | `shared/marks.js`         | `on`, `onClick`, `size`                                                                                              | the round star on a thumbnail (shown on hover, always once on)                                | a local star button |
+| `TagChips`, `TagEditor` | `shared/marks.js`      | `tags`; `tags`, `suggestions`, `onAdd`, `onRemove`, `inputRef`                                                       | tags under a tile; adding and removing tags on one item                                       |            |
+| `FilterBar`, `NoMatch` | `shared/marks.js`       | `items`, `filter`, `onChange`, `shown`, `searchable`; `filter`, `total`, `onClear`                                   | starred-only, tag chips and search over a list; the empty state when a filter hides all       | a picker's own filter chips |
+| `BulkBar`, `Marks`, `MarksBulk` | `shared/marks.js` | `marked` plus optional `onBuild`, `onExport`, `onKeep`, `onDiscard`, `onCompare`, `onDelete`, `deleteLabel`         | actions on the selected items; a button shows only if its handler is passed                   |            |
+| `PickTick`           | `shared/marks.js`         | `on`, `onClick`                                                                                                      | a tile's selection tick (`ImageTile` draws it for `onSelect`)                                 |            |
+| helpers              | `shared/marks.js`         | `tagsOf`, `tagCounts`, `NO_FILTER`, `isFiltering`, `applyFilter`, `merged`, `pickMarks`, `MAX_TAGS`                  | filtering and merging server answers back into a list                                         |            |
+| `Lightbox`           | `shared/lightbox.js`      | `items`, `index`, `onIndex`, `onClose`, `onMark` (star, tags, keys `s` and `t`), `onKeep`, `kept`, `onUse`, `onMore`, `onDelete`, `historyOf`, `knownTags`, `useLabel`, `heading` | any picture viewed large. **Pass `onMark` wherever the items are renders**                    | a second viewer |
+| `RenderLightbox`     | `shared/lightbox.js`      | `ids`, `id`, `onClose`                                                                                               | a lightbox that loads renders by id (marks included)                                          |            |
+| `OpenIn`             | `shared/open_in.js`       | `target` (`{kind, id}`)                                                                                              | the button that opens a render or library file in an image editor; pass it to `ImageTile` as `tools` | a local open button |
+| `Media`              | `shared/media.js`         | `item`, `src`, `className`                                                                                           | a picture, a clip that plays or a track with its player, at size                              | a local `<img>`/`<video>` switch |
+| `MediaBadge`         | `shared/pipeline_kind.js` | `item`                                                                                                               | the film / audio mark on a tile whose item is not a picture                                   | a local badge |
+| `CompareView`        | `stages/gallery_compare.js` | `items`, `kept`, `onKeep`, `onStar`, `onClose`                                                                     | two to four renders side by side                                                              | a lightbox per render |
+| `PickCaption`, `PickDetail`, `usePointed` | `shared/pickdetail.js` | `img`, `hint`; `usePointed(images)`                                                           | caption under a picker tile; the prompt of the picture pointed at                             |            |
+| `History`            | `shared/history.js`       | `kind`, `id`, `project`, `onOpen`, `empty`                                                                           | the lineage of an item                                                                        |            |
+| `Avatar`             | `shared/catalog_status.js`| `name`, `size`, `src`, `starred`                                                                                     | a round portrait or initials, with a mini star                                                |            |
 
 ### Pickers (choose existing pictures)
 
-| component        | file                       | props                                  | use for                                                         |
-| ---------------- | -------------------------- | -------------------------------------- | --------------------------------------------------------------- |
-| `PicturePicker`  | `shared/picturepicker.js`  | `picked`, `onPick`, `onUse`            | any picture of the project or library, filterable               |
-| `ImagePicker`    | `shared/imagepicker.js`    | `images`, `title`, `current`, `onPick`, `onClose` | one image from a given list, as a dialog                  |
-| `SourcesPicker`  | `shared/sourcespicker.js`  | `images`, `initial`, `onUse`, `onClose`| several images, in order                                        |
-| `LinkField`      | `stages/catalog/link_field.js` | `label`, `value`, `onChange`, `portrait`, `subject` | a catalog entry's linked picture                    |
+| component        | file                           | props                                              | use for                                              |
+| ---------------- | ------------------------------ | -------------------------------------------------- | ---------------------------------------------------- |
+| `PicturePicker`  | `shared/picturepicker.js`      | `picked`, `onPick`, `onUse`                        | any picture of the project or library, filterable    |
+| `ImagePicker`    | `shared/imagepicker.js`        | `images`, `title`, `current`, `onPick`, `onClose`  | one image from a given list, as a dialog             |
+| `SourcesPicker`  | `shared/sourcespicker.js`      | `images`, `initial`, `onUse`, `onClose`            | several images, in order                             |
+| `LinkField`      | `stages/catalog/link_field.js` | `label`, `value`, `onChange`, `portrait`, `subject`| a catalog entry's linked picture                     |
 
-Known overlap: `PicturePicker`, `SourcesPicker` and `LinkField` each carry their own filter
-bar and tile. They are the next consumers of `FilterBar` and `ImageTile`.
+## 4. Scope, jobs and progress
 
-## 3. Scope, jobs and progress
-
-| component / hook                    | file                  | props                                                      | use for                                                              |
-| ----------------------------------- | --------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
-| `ScopeBar`                          | `shared/gallery_scope.js` | `images`, `kept`, `scope`, `onChange`, `showKept`, `busy` | run, pipeline and kept filters; helpers `applyScope`, `sortImages`, `groupByRun`, `groupByPrompt`, `runLabel` |
-| `RenderJob`                         | `shared/jobpanel.js`  | `job`, `prompts`, `onStop`                                 | a render in flight, tile per image                                   |
-| `RenderResult`                      | `shared/jobpanel.js`  | `images`, `prompts`, `failed`, `stopped`, `onOpen`, `onRetry` | what a render left behind                                         |
-| `PromptsJob`, `PromptsOutcome`      | `shared/jobpanel.js`  | `job`, `count`, `onStop`; `incomplete`, `received`, `wanted`, `onKeep`, `onRetry` | prompt writing in flight and its outcome       |
-| `useRowRender`, `RowRender`, `RowTakes`, `StaleNote` | `shared/row_render.js` | `useRowRender({rows, apply, onChanged})`; `rr`, `at` | rendering one prompt's images from its row                    |
+| component / hook                    | file                      | props                                                          | use for                                                              |
+| ----------------------------------- | ------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `ScopeBar`                          | `shared/gallery_scope.js` | `images`, `kept`, `scope`, `onChange`, `showKept`, `busy`      | run, pipeline and kept filters; helpers `applyScope`, `sortImages`, `groupByRun`, `groupByPrompt`, `runLabel` |
+| `RenderJob`                         | `shared/jobpanel.js`      | `job`, `prompts`, `onStop`                                     | a render in flight, a compact `ImageTile` per image                  |
+| `RenderResult`                      | `shared/jobpanel.js`      | `images`, `prompts`, `failed`, `stopped`, `onOpen`, `onRetry`, `onStar` | what a render left behind; `onStar` stars from the tile       |
+| `PromptsJob`, `PromptsOutcome`      | `shared/jobpanel.js`      | `job`, `count`, `onStop`; `incomplete`, `received`, `wanted`, `onKeep`, `onRetry` | prompt writing in flight and its outcome               |
+| `useRowRender`, `RowRender`, `RowTakes`, `StaleNote` | `shared/row_render.js` | `useRowRender({rows, apply, onChanged})`; `rr`, `at` | rendering one prompt's images from its row                     |
 | `useProgress()`, `useJob(stage)`, `useLiveJob()`, `useJobs()`, `useIsLive()`, `useViewer(fn)`, `ProgressProvider` | `state/progress.js` | | any request that takes a while; never a local spinner and poll loop |
-| `useWaitingRenders`                 | `state/waiting.js`    | `(projectKey, {onSettled, onFailed})`                      | renders queued behind the current one                                |
-| `RefineProvider`, `useRefineLoops()`| `state/refine.js`     |                                                            | the refine loop's state, kept on the server                          |
-| `RenderBar`                         | `stages/generate_bar.js` | `prompts`, `per`, `seconds`, `blocker`, `rendering`, `waiting`, `unit`, `each`, `onRender` | the render button with its estimate |
+| `useWaitingRenders`                 | `state/waiting.js`        | `(projectKey, {onSettled, onFailed})`                          | renders queued behind the current one                                |
+| `RefineProvider`, `useRefineLoops()`| `state/refine.js`         |                                                                | the refine loop's state, kept on the server                          |
+| `RenderBar`                         | `stages/generate_bar.js`  | `prompts`, `per`, `seconds`, `blocker`, `rendering`, `waiting`, `unit`, `each`, `onRender` | the render button with its estimate              |
 
-## 4. Dialogs and panels
+## 5. Dialogs and panels
+
+Every dialog below is a `Dialog` with its own header, body and footer.
 
 | component           | file                          | props                                                  | use for                                       |
 | ------------------- | ----------------------------- | ------------------------------------------------------ | --------------------------------------------- |
-| `ConfirmDialog`     | `shared/confirm.js`           | `title`, `body`, `action`, `onConfirm`, `onClose`      | any "are you sure"                            |
+| `ConfirmDialog`     | `shared/confirm.js`           | `title`, `body`, `action`, `onConfirm`, `onClose`      | any "are you sure" (Enter answers yes)        |
 | `ExportDialog`      | `shared/exportdialog.js`      | `count`, `onClose`, `onZip`, `onFolder`, `onBuild`, `onContact` | exporting a selection                |
 | `BuildSheet`        | `shared/handoff.js`           | `images`, `onClose`, `onBuilt`                         | handing renders to the build stages           |
-| `PromptsPane`, `StylesPane` | `shared/prompt_panes.js` | see file                                                | the saved prompts and styles lists            |
-| `DescribePipelineSelect`, `useDescribePipelines` | `shared/describe_pick.js` | `pick`, `disabled` | choosing which pipeline describes a picture   |
+| `BatchView`         | `panels/batchview.js`         | `event`, `onClose`                                     | a past batch's pictures (starrable)           |
+| `DescribeDialog`    | `stages/describe_dialog.js`   | `onInsert`, `onClose`, `initial`                       | describing a picture into a prompt            |
+| `PasteDialog`       | `stages/own_prompts.js`       | `rows`, `onAdd`, `onClose`                             | pasting several prompts                       |
+| `PipelineDialog`    | `stages/pipeline_dialog.js`   | `current`, `onUse`, `onClose`, `onCleared`, `onChanged`| choosing a pipeline                           |
+| `RefinePanel`       | `stages/refine_panel.js`      | `row`, `slot`, `rules`, `onUse`, `onSave`, `onClose`   | the refine loop on one row                    |
+| `Settings`          | `panels/settings.js`          | `settings`, `onSaved`, `onClose`                       | the settings dialog                           |
+| `FrameSource`, `MirrorSheet`, `RemoveSheet` | `stages/build/` | see files                                     | import frames, mirror a set, remove a set     |
+| `PromptsPane`, `StylesPane` | `shared/prompt_panes.js` | see file                                               | the saved prompts and styles lists            |
+| `DescribePipelineSelect`, `useDescribePipelines` | `shared/describe_pick.js` | `pick`, `disabled`           | choosing which pipeline describes a picture   |
 | `KindTag`, `PipelineIcon`, `makesLine`, `becauseLine`, `kindOf`, `mediaOf`, `isPicture` | `shared/pipeline_kind.js` | `type`, `size`, `title` | what kind a pipeline is (image, video, audio, text) |
 | `StatusTag`, `DirectionSquares`, `Ring`, `STATUSES`, `PRIORITIES` | `shared/catalog_status.js` | | catalog status, coverage and progress marks |
-| `BatchView`         | `panels/batchview.js`         | `event`, `onClose`                                     | a past batch's pictures                       |
-| `DescribeDialog`    | `stages/describe_dialog.js`   | `onInsert`, `onClose`, `initial`                       | describing a picture into a prompt            |
-| `RefinePanel`, `RefineOnRow` | `stages/refine_panel.js` | `row`, `slot`, `rules`, `onUse`, `onSave`, `onClose` | the refine loop on one row                    |
 
-Dialogs without a shared component (about a dozen `.dialog-scrim` users) are listed in
-`ui-components.md`, "What is not a component yet".
-
-## 5. Plumbing (`lib/`)
+## 6. Plumbing (`lib/`)
 
 Not components, but every page uses them; do not re-implement.
 
@@ -129,39 +150,103 @@ Not components, but every page uses them; do not re-implement.
 | `lib/route.js`   | `parseRoute`, `formatRoute`, `useHashParam`, `setHashParams`, `dropHashParam`, `hashParams`           | everything that reads or writes the url hash      |
 | `lib/download.js`| `saveBlob(blob, filename)`                                                                            | saving a file from the browser                    |
 
-## 6. Known duplicates to retire
+## 7. What is still not unified
 
-Each row is a hand-rolled copy of something above. Converting one is a drive-by fix
-whenever a change touches it (and the planned `ImageTile` change converts the first five).
+Each row is a hand-rolled copy of something above. Convert one as a drive-by whenever a
+change touches it.
 
-| copy                                                     | where                                   | becomes                         |
-| -------------------------------------------------------- | --------------------------------------- | ------------------------------- |
-| gallery tile                                             | `stages/gallery.js:411`                 | `ImageTile`                     |
-| library tile                                             | `panels/library.js:285`                 | `ImageTile`                     |
-| "this run" tile, two copies (no star)                    | `shared/jobpanel.js:116`, `:185`        | `ImageTile` with `onStar`       |
-| batch dialog tile                                        | `panels/batchview.js:41`                | `ImageTile`                     |
-| picker tile with display-only star                       | `shared/picturepicker.js:61`            | `ImageTile`, `StarButton`       |
-| catalog card with display-only star and own "starred only" chip | `stages/catalog/link_field.js:33,122` | `StarButton`, `FilterBar`  |
-| handoff row's star                                       | `shared/handoff.js:201`                 | `StarButton` (read-only)        |
-| `Media` (img, video, audio) in two files                 | `shared/lightbox.js`, `stages/gallery_compare.js:36` | one shared `Media` |
-| compare's own star `icon-btn`                            | `stages/gallery_compare.js:57`          | `StarButton`                    |
-| generated view lightbox without `onMark`                 | `stages/generate.js:486`, `shared/lightbox.js:189` | `Lightbox onMark=…`  |
-| native checkbox                                          | `stages/describe_dialog.js`, `stages/own_prompts.js` | `Switch`           |
-| thumb-only spots (activity, refine rounds, row takes, build summary, history) | various     | a small shared `Thumb`, later   |
+| copy                                                     | where                                              | becomes                          |
+| -------------------------------------------------------- | -------------------------------------------------- | -------------------------------- |
+| picker tiles with a display-only star                    | `shared/picturepicker.js`, `shared/imagepicker.js`, `shared/sourcespicker.js`, `stages/generate_sources.js` | `ImageTile` (they are buttons with `PickCaption`, so the card needs a `pick` mode first) |
+| catalog link card, own "starred only" chip               | `stages/catalog/link_field.js`                     | `ImageTile`, `FilterBar`         |
+| each picker's own filter bar                             | `picturepicker`, `sourcespicker`, `link_field`     | `FilterBar`                      |
+| handoff row's star                                       | `shared/handoff.js`                                | `StarButton` (read-only)         |
+| compare's own star `icon-btn`                            | `stages/gallery_compare.js`                        | a `StarButton` variant that sits in a row, not over a picture |
+| thumb-only spots (activity rail, refine rounds, row takes, build summary, history node) | various                | a small shared `Thumb`           |
+| tab strip with counts                                    | `shared/picturepicker.js`                          | `Tabs` (it needs a node label for the count first) |
+| the filter chip                                          | about eight modules                                | a `Chip` component               |
+| a drawer's own Escape handler                            | `stages/catalog/item_drawer.js` `Shell`            | a `Drawer` beside `Dialog`       |
+| sprite-workbench's own `Switch`, `Select`, `NumberField`, `TextField`, `Lightbox` | `libs/sprite-workbench/.../static/components.js` | copy asset-workbench's `ui/` into its own (the tools share no package) |
 
-## 7. sprite-workbench
+sprite-workbench's frame grids (pick, animate, edit filmstrip) carry no star, sit below
+asset-workbench in the layer order, and are out of scope for `ImageTile`.
 
-`libs/sprite-workbench/.../ui/static/` keeps its own smaller set (`components.js`:
-`Switch`, `Slider`, `Select`, `NumberField`, `TextField`, `Check`, a simple `Lightbox`;
-`chrome.js`: `StageHead`; `gridnav.js`; stage tiles in `pick`, `animate`, `edit/filmstrip`).
-It sits below asset-workbench in the layer order and shares only what the import map
-(`index.html`, checked by `tests/ui/test_importmap.py`) maps across. Frame grids have no
-star, since frames carry none, and are out of scope for `ImageTile`.
+## 8. Recipes
+
+Short, copyable. Each uses only what is above.
+
+### A grid of renders that can be starred, opened and deleted
+
+```js
+const marked = useMarked(images, setImages, api.generate.mark, useBanner());
+html`<div class="gallery-grid">
+  ${marked.shown.map((img) => html`<${ImageTile} key=${img.id} item=${img}
+    src=${api.generate.thumbUrl(img.id, 320)}
+    onStar=${() => marked.apply([img.id], { starred: !img.starred })}
+    onOpen=${() => setOpen(marked.shown.indexOf(img))}
+    onDelete=${() => setDeleting([img])} />`)}
+</div>
+${open !== null && html`<${Lightbox} items=${marked.shown.map((i) => ({ ...i, src: api.generate.imageUrl(i.id) }))}
+  index=${open} onIndex=${setOpen} onClose=${() => setOpen(null)}
+  onMark=${(item, change) => marked.apply([item.id], change)}
+  knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
+```
+
+An action you leave out is not drawn. `selected`, `kept`, `cursor` change the look; none of
+them adds behaviour.
+
+### A list filtered by star and tags, with bulk actions
+
+```js
+html`<${Marks} marked=${marked} items=${images} onDelete=${setDeleting} />`   // FilterBar + BulkBar
+```
+
+Render `marked.shown` (not `images`); the filter has already been applied.
+
+### A modal
+
+```js
+html`<${Dialog} label="export 3 images" wide locked=${busy} onClose=${onClose}>
+  <div class="dialog-header"><span>export</span>
+    <button class="icon-btn" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button></div>
+  <div class="dialog-body">…</div>
+  <div class="dialog-footer">
+    <button class="btn tonal" onClick=${onClose}>cancel</button>
+    <button class="btn filled" onClick=${go}>export</button></div>
+</${Dialog}>`
+```
+
+`label` is its accessible name, which tests find it by. A second `Dialog` opened from the
+first (a picker) closes first on Escape; render it as a sibling, not a child, so its scrim
+is not inside the box. Use `ConfirmDialog` for a yes or no.
+
+### A choice between views, and a setting
+
+```js
+html`<${Segmented} label="layout" value=${layout} onChange=${setLayout} options=${[["grid", "grid"], ["list", "list"]]} />
+<${Switch} label="remove numbers" checked=${strip} onChange=${(e) => setStrip(e.currentTarget.checked)} />`
+```
+
+`Segmented` hands `onChange` the value itself; `Switch`, `Select` and the text controls
+hand it an event whose `currentTarget.value` or `.checked` you read.
+
+### A long-running request
+
+```js
+const track = useProgress();
+track("rendering", (id) => api.generate.retry(body, id), { stage: "generate", exclusive: "render" })
+  .then(() => onChanged && onChanged())
+  .catch((e) => e.cancelled || showBanner(e, true));
+const { job, queued, cancel } = useJob("generate");   // what it is doing, and how to stop it
+```
+
+`track(label, run, opts)` gives `run` the job's id, which the server files its state under;
+`opts.stage` says which stage owns it. Never write a spinner and a poll loop in a stage.
 
 ## Keeping this page true
 
 - A change that adds, renames or removes an export in `ui/` or `shared/` edits this page
   in the same commit.
-- A new component goes in the section whose layer it lives in, with its "instead of"
-  column filled: the point of the page is to name the thing it replaces.
-- `*(planned)*` rows are removed or made real by the change that builds them.
+- A new component goes in the section for its layer, with its "instead of" column
+  filled: the point of the page is to name the thing it replaces.
+- When a hand-rolled copy in section 7 is converted, delete its row.

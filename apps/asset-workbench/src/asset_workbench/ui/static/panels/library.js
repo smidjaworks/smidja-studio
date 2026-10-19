@@ -15,7 +15,6 @@ import { Lightbox } from "../shared/lightbox.js";
 import { OpenIn } from "../shared/open_in.js";
 import { History } from "../shared/history.js";
 import { ImageTile } from "../shared/imagetile.js";
-// Named apart from marks.js's SelectBox, which is a tile's selection tick.
 import { SelectBox as Dropdown } from "../ui/components.js";
 import { Marks, NO_FILTER, NoMatch, tagsOf, useMarked } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";

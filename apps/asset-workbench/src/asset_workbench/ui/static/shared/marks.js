@@ -6,6 +6,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Segmented } from "../ui/components.js";
 import { IconArrowRight, IconCheck, IconStar, IconTrash, IconX } from "../ui/icons.js";
 
 export const MAX_TAGS = 12;
@@ -88,14 +89,9 @@ export function FilterBar({ items, filter, onChange, shown, searchable = false }
       placeholder="search prompts, tags, seeds" value=${filter.text}
       onInput=${(e) => onChange({ ...filter, text: e.currentTarget.value })} />`}
     <div class="fbar-row">
-      <div class="fseg">
-        <button type="button" class=${filter.starredOnly ? "" : "on"} aria-pressed=${!filter.starredOnly}
-          onClick=${() => onChange({ ...filter, starredOnly: false })}>
-          all <span class="mono">${items.length}</span></button>
-        <button type="button" class=${filter.starredOnly ? "on" : ""} aria-pressed=${filter.starredOnly}
-          onClick=${() => onChange({ ...filter, starredOnly: true })}>
-          <${IconStar} size=${11} filled=${true} /> starred <span class="mono">${starCount}</span></button>
-      </div>
+      <${Segmented} label="show" value=${filter.starredOnly} onChange=${(starredOnly) => onChange({ ...filter, starredOnly })}
+        options=${[[false, html`all <span class="mono">${items.length}</span>`],
+          [true, html`<${IconStar} size=${11} filled=${true} /> starred <span class="mono">${starCount}</span>`]]} />
       ${(chips.length > 0 || picked.length > 0) && html`<span class="fbar-sep"></span>`}
       ${[...picked, ...chips].map(([tag, count]) => html`<button type="button" key=${tag}
         class=${"fchip" + (filter.tags.includes(tag) ? " on" : "")} aria-pressed=${filter.tags.includes(tag)}
@@ -272,7 +268,7 @@ export function MarksBulk({ marked, onBuild, onExport, onKeep, onDiscard, onComp
     onDelete=${onDelete ? () => onDelete(marked.bulk.items) : undefined} deleteLabel=${deleteLabel} />`;
 }
 
-export function SelectBox({ on, onClick }) {
+export function PickTick({ on, onClick }) {
   return html`<button type="button" class=${"sel-box" + (on ? " on" : "")} aria-pressed=${on}
     aria-label=${on ? "deselect" : "select for bulk marks"}
     onClick=${(e) => { e.stopPropagation(); onClick(); }}>

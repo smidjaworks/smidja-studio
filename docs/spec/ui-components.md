@@ -44,7 +44,11 @@ the theme, the clipping fix and the tests the shared one already has.
 | a number                                            | `NumberField` (`stepper=${false}` for ids)                           | `<input type="number">`                      |
 | a short line of text                                | `TextField`                                                          | a bare `<input>` styled in place             |
 | on / off                                            | `Switch`                                                             | `<input type="checkbox">`                    |
-| two to four views of the same thing                 | a `.fseg` group (see below)                                          | tabs, radio inputs                           |
+| tick rows in a list                                 | `Check`                                                              | a bare checkbox                              |
+| a modal                                             | `Dialog` (`ui/dialog.js`); `ConfirmDialog` for a question            | a `.dialog-scrim` and an Escape listener     |
+| a picture, clip or track at size                    | `Media` (`shared/media.js`)                                          | a local `<img>` / `<video>` switch           |
+| a render or library picture as a card               | `ImageTile` (`shared/imagetile.js`)                                  | `.gallery-tile` / `.rtile` markup per view   |
+| two to four views of the same thing                 | `Segmented`                                                          | a hand-written `.fseg`, tabs, radio inputs   |
 | the parts of a dialog, each its own panel           | `Tabs` (`ui/components.js`)                                          | a `.fseg`, a row of `.btn`s                  |
 | a filter that is on or off                          | a `.fchip` button with `aria-pressed`                                | a checkbox                                   |
 | an icon                                             | an export of `ui/icons.js`                                           | an inline `<svg>`, an icon font              |
@@ -59,16 +63,8 @@ the theme, the clipping fix and the tests the shared one already has.
 Patterns without a component yet are written the same way everywhere. Copy an
 existing one rather than inventing a variant:
 
-- **Segmented choice**: `<div class="fseg" role="group" aria-label="…">` holding
-  `<button type="button">`s, each with `class="on"` and `aria-pressed` on the chosen
-  one (`stages/gallery.js`, the layout switch).
 - **Filter chip**: `<button type="button" class="fchip on" aria-pressed>`, with its
   count in a `<span class="mono">` when it filters a list (`shared/gallery_scope.js`).
-- **Dialog**: `.dialog-scrim` (a click on the scrim itself closes it) holding
-  `.dialog[role=dialog][aria-label]` with `.dialog-header` (title and a close
-  `.icon-btn`), `.dialog-body`, and `.dialog-footer` (`.btn.tonal` cancel, one
-  `.btn.filled`) (`shared/exportdialog.js`). Escape closes it, see
-  [Escape and layers](#escape-and-layers).
 
 ## The contract a general component keeps
 
@@ -183,25 +179,21 @@ one layer, the innermost.
 - **A control's own popover** handles Escape on its element, calls
   `stopPropagation()` and `preventDefault()`, and the layers under it never see the
   key.
-- **A dialog** listens on `window` in a `useEffect` and removes the listener on
-  unmount. When something can open over it that also listens on `window` (the
-  lightbox), the dialog checks for it before closing:
-  `if (event.key === "Escape" && !document.querySelector(".lbx-scrim")) onClose();`
-  (`stages/refine_panel.js`, `stages/describe_dialog.js`).
-- **A dialog busy with a job** does not close on Escape (`!running`); its stop button
-  says how to end it.
-
-The `.lbx-scrim` check is a known stopgap. When a third overlay needs it, replace it
-with a shared layer stack (see [What is not a component yet](#what-is-not-a-component-yet)).
+- **A dialog** is a `Dialog` (`ui/dialog.js`), which owns Escape. Dialogs register in the
+  order they open and only the innermost answers, so a picker opened from a dialog closes
+  first. The lightbox (`.lbx-scrim`) handles Escape itself and is left to close before any
+  dialog; `Dialog` checks for it.
+- **A dialog busy with a job** is `locked`: neither Escape nor a click on the scrim closes it;
+  its stop button says how to end it.
+- **`ConfirmDialog`** takes every key in the capture phase while its question is open, so the
+  page's own keys never see them.
 
 ## Names
 
-- **An export is named for what it is.** A second meaning gets its own name. Today
-  `shared/marks.js` exports `SelectBox` for a tile's selection tick, which collides
-  with the dropdown; a module needing both imports the dropdown as
-  `import { SelectBox as Dropdown } from "../ui/components.js"` with a comment saying
-  why (`panels/library.js`). New exports must not add collisions like it; renaming
-  the tick (to `PickTick`) is welcome in a change that touches it.
+- **An export is named for what it is.** A second meaning gets its own name. The tile's
+  selection tick is `PickTick` (`shared/marks.js`), so `SelectBox` means only the dropdown.
+  Some modules still import it as `SelectBox as Dropdown`; that alias is harmless but
+  needs no comment now.
 - Hooks a component needs and nothing else uses stay private in its module
   (`useAnchoredList`, `useScrollToHighlight`). They are exported when a second
   component outside the module needs them.
@@ -264,12 +256,15 @@ workbench-core's server scaffolding is common.
 
 ## What is not a component yet
 
-Patterns written by hand in several places, to extract the next time a change touches
-two of them. Each extraction converts every copy, as in [Adding a general component](#adding-a-general-component).
+The extracted ones (`Dialog`, `Segmented`, `Check`, `ImageTile`, `Media`) are in
+[`component-catalog.md`](component-catalog.md). Still written by hand, to extract the next
+time a change touches two of them (each extraction converts every copy, as in
+[Adding a general component](#adding-a-general-component)):
 
-| pattern                | copies today                                         | what the component would own                                     |
-| ---------------------- | ---------------------------------------------------- | ---------------------------------------------------------------- |
-| a dialog               | about a dozen (`.dialog-scrim` users)                | scrim click, Escape, focus on open and back on close, the layers |
-| a segmented choice     | `.fseg` in about seven modules                       | the buttons, `on` / `aria-pressed`, arrow keys within the group  |
-| a native checkbox      | `stages/describe_dialog.js`, `stages/own_prompts.js` | should be `Switch`, or a `Check` like sprite-workbench's own     |
-| Escape across overlays | the `.lbx-scrim` check in two dialogs                | a stack: the top layer takes Escape, the rest wait               |
+| pattern              | copies today                                              | what the component would own                              |
+| -------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
+| a filter chip        | about eight modules (`.fchip`)                            | the button, `on` / `aria-pressed`, the count              |
+| a tab strip          | `shared/picturepicker.js`                                 | `role=tablist`, `aria-selected`, arrow keys               |
+| a drawer             | `stages/catalog/item_drawer.js` `Shell`                   | Escape and layering beside `Dialog`                       |
+| a picker tile        | `picturepicker`, `imagepicker`, `sourcespicker`, `link_field` | a pick mode on `ImageTile`                            |
+| a bare thumbnail     | activity rail, refine rounds, row takes, build summary    | a small `Thumb`                                           |

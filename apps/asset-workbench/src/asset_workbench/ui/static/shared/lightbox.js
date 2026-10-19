@@ -10,7 +10,8 @@ import { html } from "../lib/html.js";
 import { IconCheck, IconCopy, IconStar, IconTrash, IconX } from "../ui/icons.js";
 import { useBanner } from "../ui/banner.js";
 import { TagEditor, tagsOf, useMarked } from "./marks.js";
-import { PipelineIcon, mediaOf, unitOf } from "./pipeline_kind.js";
+import { mediaOf, unitOf } from "./pipeline_kind.js";
+import { Media } from "./media.js";
 import { History } from "./history.js";
 import { OpenIn } from "./open_in.js";
 import * as api from "../lib/api.js";
@@ -100,7 +101,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
     <div class="lbx-stage" onClick=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <button class="btn tonal small lbx-nav prev" aria-label="previous image"
         disabled=${index === 0} onClick=${() => go(-1)}><${Chevron} dir=${-1} /></button>
-      <${Media} item=${item} />
+      <${Media} item=${item} src=${item.fullSrc || item.src} className="lbx-img" />
       <button class="btn tonal small lbx-nav next" aria-label="next image"
         disabled=${index === last} onClick=${() => go(1)}><${Chevron} dir=${1} /></button>
       <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onDelete ? "del deletes · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
@@ -150,21 +151,6 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       </div>
     </aside>
   </div>`;
-}
-
-// The render itself: a picture, a clip that plays, or a track with its player.
-function Media({ item }) {
-  const src = item.fullSrc || item.src;
-  const media = mediaOf(item);
-  if (media === "video")
-    return html`<video key=${src} class="lbx-img" src=${src} controls loop preload="metadata"
-      aria-label=${item.prompt || "a video clip"}></video>`;
-  if (media === "audio")
-    return html`<div class="lbx-audio k-audio">
-      <span class="lbx-audio-icon"><${PipelineIcon} type="audio" size=${48} /></span>
-      <audio key=${src} src=${src} controls preload="metadata" aria-label=${item.prompt || "an audio track"}></audio>
-    </div>`;
-  return html`<img class="lbx-img" src=${src} alt=${item.prompt || ""} />`;
 }
 
 // Render more images from this one's prompt: the count, and the button that starts it.

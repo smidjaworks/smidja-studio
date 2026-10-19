@@ -14,7 +14,7 @@ import { useContext, useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { useBanner } from "../../ui/banner.js";
 import { clock, useJob, useProgress } from "../../state/progress.js";
-import { Select } from "../../ui/components.js";
+import { Segmented, Select } from "../../ui/components.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
 import * as api from "../../lib/api.js";
 
@@ -95,12 +95,9 @@ export function LikenessBar({ frames, selected, setSelected }) {
       ${running && html`<span class="hint">${progress || "describing the frames…"}</span>
         <button type="button" class="btn text small" onClick=${() => cancel()}>stop</button>`}
       ${!running && result && html`
-        <div class="fseg likeness-filter" role="group" aria-label="show">
-          <button type="button" class=${filter === "all" ? "on" : ""} aria-pressed=${filter === "all"}
-            onClick=${() => setFilter("all")}>all ${frames.length}</button>
-          <button type="button" class=${filter === "odd" ? "on" : ""} aria-pressed=${filter === "odd"} disabled=${!odd.length}
-            onClick=${() => setFilter("odd")}>odd ones out ${odd.length}</button>
-        </div>
+        <${Segmented} className="likeness-filter" label="show" value=${filter} onChange=${setFilter} options=${[
+          { value: "all", label: `all ${frames.length}` },
+          { value: "odd", label: `odd ones out ${odd.length}`, disabled: !odd.length }]} />
         <span class="hint">${odd.length
           ? `${odd.length} of ${result.checked.length} checked look${odd.length === 1 ? "s" : ""} different from the rest`
           : `the ${result.checked.length} checked look like the same character`}${result.agree ? ` · they agree on ${result.agree}` : ""}</span>`}

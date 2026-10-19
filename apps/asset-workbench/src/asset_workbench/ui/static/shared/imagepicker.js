@@ -3,8 +3,8 @@
 // Choose one image from the project's gallery, for a workflow that starts from a
 // picture. It only picks: the caller holds the choice and says what happens next.
 
-import { useEffect } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Dialog } from "../ui/dialog.js";
 import { IconX } from "../ui/icons.js";
 import { PickCaption, PickDetail, usePointed } from "./pickdetail.js";
 import * as api from "../lib/api.js";
@@ -12,14 +12,8 @@ import * as api from "../lib/api.js";
 // Each picture shows the prompt it was made from, and the pane beside the grid the whole of it.
 export function ImagePicker({ images, title, current, onPick, onClose }) {
   const pointed = usePointed(images);
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="dialog wide" role="dialog" aria-label=${title}>
+  return html`<${Dialog} wide label=${title} onClose=${onClose}>
       <div class="dialog-header">
         <span>${title}</span>
         <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
@@ -39,6 +33,5 @@ export function ImagePicker({ images, title, current, onPick, onClose }) {
             <${PickDetail} img=${pointed.shown || images.find((i) => i.id === current) || null} />
           </div>`}
       </div>
-    </div>
-  </div>`;
+  </${Dialog}>`;
 }

@@ -121,6 +121,17 @@ active), `.step` (a stepper step — `.step-dot` shows its number, a check when
 (a truncated folder path), and `.grow` (the flexible spacer that pushes actions
 right).
 
+## Shared controls added with the component catalogue (asset-workbench)
+
+| component (file)                         | class            | notes                                                                                   |
+| ---------------------------------------- | ---------------- | --------------------------------------------------------------------------------------- |
+| `Segmented(props)` (`ui/components.js`)  | `.fseg`          | the option strip's two-to-four-views group; `wide`, `className`, per-option `disabled`  |
+| `Check(props)` (`ui/components.js`)      | `.check-row`     | a visible native tick box for choosing rows; not sprite-workbench's `.option.check`     |
+| `ImageTile(props)` (`shared/imagetile.js`) | `.gallery-tile`, `.rtile` | one thumbnail card (card or `compact`); an action is drawn only when its handler is passed |
+| `Media(props)` (`shared/media.js`)       | `.lbx-img`, `.cmp-img`, `.lbx-audio` | a picture, clip or track at size, for the lightbox and compare                |
+
+Every one of them is described, with props, in [`../spec/component-catalog.md`](../spec/component-catalog.md).
+
 ## Cards and fields
 
 The layout the extract stage and settings use: panels laid side by side.
@@ -198,6 +209,7 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Lightbox(props)`                   | `.lightbox` — a full-viewport frame over a `--scrim`; `src, caption, step, onToggle, onClose`; arrows step, space picks, escape closes                                                                                                                                                                                                                 |
 | `Lightbox(props)` (asset-workbench) | `.lbx-scrim` — the enlarge view: `.lbx-stage` with the full image and `.lbx-nav` arrows, and a 360px `.lbx-panel` of prompt, negative prompt and a `.lbx-params` list (`not recorded` in `--text-tertiary`); `items, index, onIndex, onClose, onKeep, kept`. Stacks under 760px. `RenderLightbox` looks items up by id. Entry tiles carry `.lbx-open`. |
+| `Dialog(props)` (`ui/dialog.js`)   | the shell every `.dialog-scrim` / `.dialog` below is drawn with: `label` (accessible name), `wide`, `className`, `scrimClass`, `locked`, `role`. Owns the scrim click and Escape; the innermost open dialog answers Escape |
 | `.dialog-scrim` / `.dialog`         | a centred card over a scrim, with `.dialog-header`, `.dialog-body`, `.dialog-footer` — the gallery preview and settings use it                                                                                                                                                                                                                         |
 | `ConfirmDialog(props)`              | a `.dialog` asking once before something that cannot be undone; `.dialog-scrim.confirm` sits above the viewer, Enter answers yes, Esc no                                                                                                                                                                                                               |
 | `.snackbar`                         | the one banner, bottom-centre, reached through `useBanner()`; `.error` fills `--accent-danger`                                                                                                                                                                                                                                                         |

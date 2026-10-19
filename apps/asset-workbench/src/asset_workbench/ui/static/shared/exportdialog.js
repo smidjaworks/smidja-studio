@@ -5,11 +5,12 @@
 // the build half. It
 // chooses and reports; the caller does the work and says what happened.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Dialog } from "../ui/dialog.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowUp, IconFolder, IconX } from "../ui/icons.js";
-import { NumberField } from "../ui/components.js";
+import { NumberField, Segmented } from "../ui/components.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 
@@ -30,10 +31,8 @@ function ContactFields({ knobs, onChange }) {
     <${NumberField} label="tile" unit="px" min="64" max="1024" step="32" value=${knobs.tile}
       onInput=${(e) => onChange({ ...knobs, tile: e.currentTarget.value })} />
     <div class="exp-caption"><span class="hint">under each</span>
-      <div class="fseg" role="group" aria-label="under each">
-        ${CAPTIONS.map(([id, label]) => html`<button type="button" key=${id} class=${knobs.caption === id ? "on" : ""}
-          aria-pressed=${knobs.caption === id} onClick=${() => onChange({ ...knobs, caption: id })}>${label}</button>`)}
-      </div></div>
+      <${Segmented} label="under each" value=${knobs.caption} options=${CAPTIONS}
+        onChange=${(id) => onChange({ ...knobs, caption: id })} /></div>
     <span class="hint">Drawn by the contact-sheet tool. Clips and tracks are left out; the manifest
       (prompt, seed, star, tags of each) rides inside the PNG.</span>
   </div>`;
@@ -89,12 +88,6 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
   const contactOk = Number(contact.columns) >= 1 && Number(contact.columns) <= 12
     && Number(contact.tile) >= 64 && Number(contact.tile) <= 1024;
 
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const go = () => {
     setBusy(true);
     // Each way closes the dialog itself on success (or the caller does, for build);
@@ -105,8 +98,7 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
     Promise.resolve(done).then((ok) => ok !== false && onClose()).finally(() => setBusy(false));
   };
 
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="dialog" role="dialog" aria-label=${`export ${count} images`}>
+  return html`<${Dialog} label=${`export ${count} images`} onClose=${onClose}>
       <div class="dialog-header">
         <span>export ${count} image${count === 1 ? "" : "s"}</span>
         <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
@@ -128,6 +120,5 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
           ${way === "zip" ? "download zip" : way === "folder" ? "copy to folder"
             : way === "contact" ? "download contact sheet" : "send to build"}</button>
       </div>
-    </div>
-  </div>`;
+  </${Dialog}>`;
 }

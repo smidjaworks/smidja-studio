@@ -6,6 +6,8 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Segmented, Switch } from "../ui/components.js";
+import { Dialog } from "../ui/dialog.js";
 import { IconX } from "../ui/icons.js";
 
 // A list number or bullet at the start of a line: "1. ", "2) ", "- ", "* ".
@@ -112,11 +114,6 @@ export function PasteDialog({ rows, onAdd, onClose }) {
   const [mode, setMode] = useState("lines");
   const [chosen, setChosen] = useState(false);
   const [strip, setStrip] = useState(true);
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   // Until you pick one yourself, the way the text is split follows what was pasted.
   const used = chosen ? mode : detectMode(text);
@@ -124,8 +121,7 @@ export function PasteDialog({ rows, onAdd, onClose }) {
   const adding = found.filter((item) => !item.skip);
   const skipped = found.length - adding.length;
 
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="dialog wide own-paste" role="dialog" aria-label="paste prompts">
+  return html`<${Dialog} wide className="own-paste" label="paste prompts" onClose=${onClose}>
       <div class="dialog-header"><span>Paste prompts<span class="dsc-step">added as they are, no model involved</span></span>
         <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button></div>
       <div class="dialog-body own-paste-body">
@@ -134,12 +130,10 @@ export function PasteDialog({ rows, onAdd, onClose }) {
             <textarea rows="12" aria-label="prompts to paste" value=${text} autofocus
               onInput=${(e) => setText(e.currentTarget.value)}></textarea></label>
           <div class="dsc-lbl">how are they separated?</div>
-          <div class="fseg" role="group" aria-label="how the prompts are separated">
-            ${MODES.map(([id, name]) => html`<button type="button" key=${id} aria-pressed=${used === id}
-              class=${used === id ? "on" : ""} onClick=${() => { setMode(id); setChosen(true); }}>${name}</button>`)}
-          </div>
-          <label class="own-strip"><input type="checkbox" checked=${strip} onChange=${(e) => setStrip(e.currentTarget.checked)} />
-            remove leading numbers and bullets</label>
+          <${Segmented} label="how the prompts are separated" value=${used} options=${MODES}
+            onChange=${(id) => { setMode(id); setChosen(true); }} />
+          <${Switch} label="remove leading numbers and bullets" checked=${strip}
+            onChange=${(e) => setStrip(e.currentTarget.checked)} />
           ${!chosen && text.trim() && html`<span class="hint">detected: ${MODES.find(([id]) => id === used)[1]}</span>`}
         </div>
         <div class="own-paste-out" aria-label="what will be added">
@@ -159,6 +153,5 @@ export function PasteDialog({ rows, onAdd, onClose }) {
           onClick=${() => onAdd(adding.map((item) => ({ label: "", prompt: item.text })), skipped)}>
           add ${adding.length} prompt${adding.length === 1 ? "" : "s"}</button>
       </div>
-    </div>
-  </div>`;
+  </${Dialog}>`;
 }

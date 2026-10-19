@@ -4,8 +4,9 @@
 // counts come from GET /build/frames/footprint when the sheet opens; nothing is deleted
 // until the red button (DELETE /build/frames/sets/<name>).
 
-import { useEffect, useLayoutEffect, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
+import { Dialog } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { IconX } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
@@ -24,13 +25,6 @@ export function RemoveSheet({ set, onClose, onDone }) {
   const [found, setFound] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  // Listening from the first paint, so an Escape pressed the moment the sheet opens closes it.
-  useLayoutEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape" && !busy) onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [busy, onClose]);
-
   useEffect(() => {
     let current = true;
     api.build.footprint(set)
@@ -46,8 +40,7 @@ export function RemoveSheet({ set, onClose, onDone }) {
       .catch((e) => { showBanner(e, true); setBusy(false); });
   };
   const children = found ? found.made_from : [];
-  return html`<div class="dialog-scrim" onClick=${(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-    <div class="dialog" role="dialog" aria-label="remove frame set">
+  return html`<${Dialog} label="remove frame set" locked=${busy} onClose=${onClose}>
       <div class="dialog-header">
         <span>Remove ${set}?</span>
         <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
@@ -67,6 +60,5 @@ export function RemoveSheet({ set, onClose, onDone }) {
         <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
         <button type="button" class="btn danger" autofocus disabled=${busy || !found} onClick=${remove}>${busy ? "removing…" : "remove set"}</button>
       </div>
-    </div>
-  </div>`;
+  </${Dialog}>`;
 }

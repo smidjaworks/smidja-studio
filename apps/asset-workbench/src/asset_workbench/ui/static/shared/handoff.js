@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Dialog } from "../ui/dialog.js";
 import { useBanner } from "../ui/banner.js";
 import { clock, useJob, useProgress } from "../state/progress.js";
 import { IconCheck, IconStar, IconX } from "../ui/icons.js";
@@ -153,8 +154,7 @@ export function BuildSheet({ images, onClose, onBuilt }) {
       .catch((e) => { setProblem(e.message); setBusy(false); });
   };
 
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="dialog wide" role="dialog" aria-label="build sprites">
+  return html`<${Dialog} wide label="build sprites" onClose=${onClose}>
       <div class="dialog-header">
         <span>build sprites from ${frames.length} image${frames.length === 1 ? "" : "s"}</span>
         <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
@@ -233,6 +233,5 @@ export function BuildSheet({ images, onClose, onBuilt }) {
         <button class="btn filled" disabled=${blocked} onClick=${submit}>
           ${busy ? "building…" : `build and open ${then}`}</button>
       </div>
-    </div>
-  </div>`;
+  </${Dialog}>`;
 }
