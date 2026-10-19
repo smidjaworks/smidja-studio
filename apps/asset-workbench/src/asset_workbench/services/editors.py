@@ -189,6 +189,18 @@ class EditorService:
             self._found = {k: Path(v) for k, v in found.items() if k in BY_ID}
         return self.listing()
 
+    def scan_one(self, editor_id: str) -> list[dict]:
+        """Look again for one editor, leaving what was found for the others as it was."""
+        if editor_id not in BY_ID:
+            raise ValueError(f"no such editor: {editor_id}")
+        found = self._finder().get(editor_id)
+        with self._lock:
+            if found is None:
+                self._found.pop(editor_id, None)
+            else:
+                self._found[editor_id] = Path(found)
+        return self.listing()
+
     def _resolve(self, editor_id: str, state: dict) -> tuple[Path | None, str | None]:
         chosen = state["paths"].get(editor_id)
         if chosen and Path(chosen).is_file():

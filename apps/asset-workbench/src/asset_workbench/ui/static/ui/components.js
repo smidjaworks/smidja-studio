@@ -439,3 +439,23 @@ export function TextField({ label, title, value, placeholder, onInput }) {
            placeholder=${placeholder} onInput=${onInput} />
   </label>`;
 }
+
+// A row of tabs over one panel at a time: for a dialog whose parts are different things, where
+// .fseg (two to four views of the same thing) would be the wrong shape. Left and right move
+// between the tabs, as a tablist does. `tabs` is [[id, label, marked?]]; a marked tab shows a dot.
+export function Tabs({ label, tabs, value, onChange }) {
+  const move = (e, i) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = tabs[(i + step + tabs.length) % tabs.length][0];
+    onChange(next);
+    e.currentTarget.parentElement.querySelector(`[data-tab="${next}"]`)?.focus();
+  };
+  return html`<div class="tabstrip" role="tablist" aria-label=${label}>
+    ${tabs.map(([id, text, marked], i) => html`<button type="button" role="tab" key=${id} data-tab=${id}
+      class=${"tabstrip-tab" + (id === value ? " on" : "")} aria-selected=${id === value}
+      tabindex=${id === value ? 0 : -1} onClick=${() => onChange(id)} onKeyDown=${(e) => move(e, i)}>
+      ${text}${marked && html`<span class="tabstrip-dot" title="unsaved changes"></span>`}</button>`)}
+  </div>`;
+}

@@ -1,21 +1,21 @@
 "use strict";
 
-// The settings dialog: the ComfyUI host, the LLM provider and its key, the
-// target model, and the library folder, with a connection test that tries the
-// form's live values before they are saved. The key is write-only here -- the
-// server keeps it in the OS keyring and never sends it back.
+// The settings dialog, in tabs: the ComfyUI host, the LLM provider and its key and the
+// target model (with a connection test that tries the form's live values before they are
+// saved), the library folder, and the programs images open in. The key is write-only here --
+// the server keeps it in the OS keyring and never sends it back.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { SelectBox, TARGET_MODELS } from "../ui/components.js";
+import { SelectBox, Tabs, TARGET_MODELS } from "../ui/components.js";
 import { IconActivity, IconAlert, IconCheck, IconX } from "../ui/icons.js";
 import { EditorsSection } from "./editors.js";
 
 // Settings grouped by what they drive: the renderer (ComfyUI), the prompt
-// writer (LLM), and where kept images land (library). ComfyUI comes first so
-// the two backends read as separate blocks. FIELDS is the flat list save() walks.
+// writer (LLM), and where kept images land (library). Each group is a tab; FIELDS is
+// the flat list save() walks.
 const COMFY_FIELDS = [
   ["comfy_host", "ComfyUI host", "text"],
   ["workflow_dir", "workflow folder", "text"],
@@ -29,10 +29,16 @@ const LLM_FIELDS = [
 const TARGET_FIELD = ["target_model", "target model", "select"];
 const LIBRARY_FIELDS = [["library_path", "library folder", "text"]];
 const FIELDS = [...COMFY_FIELDS, ...LLM_FIELDS, TARGET_FIELD, ...LIBRARY_FIELDS];
+const TABS = ["comfyui", "llm", "library", "programs"];
 
-export function Settings({ settings, onSaved, onClose }) {
+// The tab last looked at, so the dialog opens where it was left within a session.
+let lastTab = "comfyui";
+
+export function Settings({ settings, tab: wanted, onSaved, onClose }) {
   const showBanner = useBanner();
   const [form, setForm] = useState(() => ({ ...(settings || {}) }));
+  const [tab, setTabNow] = useState(() => (TABS.includes(wanted) ? wanted : lastTab));
+  const setTab = (id) => { lastTab = id; setTabNow(id); };
   // The connection test is its own little state machine next to the form, so a
   // result stays on screen until the user edits and re-tests.
   const [test, setTest] = useState({ status: "idle" });
@@ -88,6 +94,16 @@ export function Settings({ settings, onSaved, onClose }) {
       .catch((e) => setTest({ status: "err", error: String(e) }));
   };
 
+  // A tab is marked while its fields differ from what is saved. The typed key is never
+  // echoed back, so any text in it is a change.
+  const changed = (fields) => fields.some(([key]) =>
+    key === "llm_api_key" ? !!form[key] : (form[key] ?? "") !== (settings?.[key] ?? ""));
+  const dirty = {
+    comfyui: changed(COMFY_FIELDS),
+    llm: changed([...LLM_FIELDS, TARGET_FIELD]) || provider !== (settings?.llm_provider ?? "local"),
+    library: changed(LIBRARY_FIELDS),
+  };
+
   const save = () => {
     const patch = { llm_provider: provider };
     for (const [key] of FIELDS) {
@@ -108,60 +124,59 @@ export function Settings({ settings, onSaved, onClose }) {
         <span>settings</span>
         <button class="icon-btn" title="close" onClick=${onClose}><${IconX} size=${15} /></button>
       </div>
-      <div class="dialog-body">
-        <div class="field-group-label">ComfyUI</div>
-        ${COMFY_FIELDS.map(field)}
+      <${Tabs} label="settings sections" value=${tab} onChange=${setTab}
+        tabs=${TABS.map((id) => [id, id, dirty[id]])} />
+      <div class="dialog-body tabbed" role="tabpanel" aria-label=${tab}>
+        ${tab === "comfyui" && html`${COMFY_FIELDS.map(field)}
+          <p class="hint">The ComfyUI host must be reachable for the generate stage.</p>`}
 
-        <div class="field-group-label">LLM</div>
-        <div class="field" key="llm_provider">
-          <span>LLM provider</span>
-          <${SelectBox} label="LLM provider" value=${provider}
-            options=${providers.map((p) => [p.id, p.label, p.needs_key ? "needs a key" : ""])}
-            onChange=${(e) => pickProvider(e.currentTarget.value)} />
-        </div>
-        ${LLM_FIELDS.map(field)}
-        <div class="field" key="target_model">
-          <span>${TARGET_FIELD[1]}</span>
-          <${SelectBox} label=${TARGET_FIELD[1]} value=${form.target_model ?? "qwen"} options=${TARGET_MODELS}
-            onChange=${(e) => set("target_model", e.currentTarget.value)} />
-        </div>
-        ${keyStored && html`<div class="test-row">
-          <button class="btn text small" onClick=${clearKey}>remove stored ${provider} key</button>
-        </div>`}
-        ${needsKey && !keyStored && !form.llm_api_key &&
-        html`<p class="hint">${provider} needs an API key; enter one above.</p>`}
-
-        <div class="test">
-          <div class="test-row">
-            <button class="btn tonal small" disabled=${test.status === "testing"} onClick=${runTest}>
-              <${IconActivity} size=${14} /> ${test.status === "testing" ? "testing…" : "test connection"}
-            </button>
-            ${test.status === "idle"
-              ? html`<span class="test-hint">sends one tiny completion to this endpoint</span>`
-              : ""}
+        ${tab === "llm" && html`<div class="field" key="llm_provider">
+            <span>LLM provider</span>
+            <${SelectBox} label="LLM provider" value=${provider}
+              options=${providers.map((p) => [p.id, p.label, p.needs_key ? "needs a key" : ""])}
+              onChange=${(e) => pickProvider(e.currentTarget.value)} />
           </div>
-          ${test.status !== "idle" &&
-          html`<div class=${"test-result " + (test.status === "ok" ? "ok" : test.status === "err" ? "err" : "run")}>
-            ${test.status === "testing"
-              ? html`<span class="test-spinner"></span><span>testing ${form.llm_model || "the model"}…</span>`
-              : test.status === "ok"
-              ? html`<span class="ico"><${IconCheck} size=${15} /></span>
-                  <span>connected<span class="test-meta"> · replied in ${test.ms} ms · ${test.model}</span></span>`
-              : html`<span class="ico"><${IconAlert} size=${15} /></span>
-                  <span class="test-err">${test.error}${test.hint && html`<span class="test-hint-line">${test.hint}</span>`}</span>`}
+          ${LLM_FIELDS.map(field)}
+          <div class="field" key="target_model">
+            <span>${TARGET_FIELD[1]}</span>
+            <${SelectBox} label=${TARGET_FIELD[1]} value=${form.target_model ?? "qwen"} options=${TARGET_MODELS}
+              onChange=${(e) => set("target_model", e.currentTarget.value)} />
+          </div>
+          ${keyStored && html`<div class="test-row">
+            <button class="btn text small" onClick=${clearKey}>remove stored ${provider} key</button>
           </div>`}
-        </div>
+          ${needsKey && !keyStored && !form.llm_api_key &&
+          html`<p class="hint">${provider} needs an API key; enter one above.</p>`}
 
-        <div class="field-group-label">Library</div>
-        ${LIBRARY_FIELDS.map(field)}
+          <div class="test">
+            <div class="test-row">
+              <button class="btn tonal small" disabled=${test.status === "testing"} onClick=${runTest}>
+                <${IconActivity} size=${14} /> ${test.status === "testing" ? "testing…" : "test connection"}
+              </button>
+              ${test.status === "idle"
+                ? html`<span class="test-hint">sends one tiny completion to this endpoint</span>`
+                : ""}
+            </div>
+            ${test.status !== "idle" &&
+            html`<div class=${"test-result " + (test.status === "ok" ? "ok" : test.status === "err" ? "err" : "run")}>
+              ${test.status === "testing"
+                ? html`<span class="test-spinner"></span><span>testing ${form.llm_model || "the model"}…</span>`
+                : test.status === "ok"
+                ? html`<span class="ico"><${IconCheck} size=${15} /></span>
+                    <span>connected<span class="test-meta"> · replied in ${test.ms} ms · ${test.model}</span></span>`
+                : html`<span class="ico"><${IconAlert} size=${15} /></span>
+                    <span class="test-err">${test.error}${test.hint && html`<span class="test-hint-line">${test.hint}</span>`}</span>`}
+            </div>`}
+          </div>
+          <p class="hint">The LLM endpoint must be reachable for the prompts stage. The key is kept in your OS keyring, one per provider, and never shown back.</p>`}
 
-        <${EditorsSection} />
+        ${tab === "library" && LIBRARY_FIELDS.map(field)}
 
-        <p class="hint">The LLM endpoint and ComfyUI host must be reachable for the prompts and generate stages. The key is kept in your OS keyring, one per provider, and never shown back.</p>
+        ${tab === "programs" && html`<${EditorsSection} />`}
       </div>
       <div class="dialog-footer">
         <button class="btn text" onClick=${onClose}>close</button>
-        <button class="btn filled" onClick=${save}>save</button>
+        ${tab !== "programs" && html`<button class="btn filled" onClick=${save}>save</button>`}
       </div>
     </div>
   </div>`;

@@ -90,7 +90,7 @@ export function OpenIn({ target, label = "open in another program", wide = false
       .then((answer) => showBanner(`opened a copy in ${answer.editor}`))
       .catch((error) => showBanner(error, true));
   };
-  const toSettings = () => window.dispatchEvent(new CustomEvent("workbench:settings"));
+  const toSettings = () => window.dispatchEvent(new CustomEvent("workbench:settings", { detail: { tab: "programs" } }));
 
   // A click or double click here is about the editor, not the tile or frame under it.
   const apart = (event) => event.stopPropagation();

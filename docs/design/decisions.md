@@ -27,6 +27,16 @@ width under the title bar, in every place, with the rail and the page below them
 tabs sit over its side bar (ComfyUI's workflow tabs were the reference). Outside Projects no tab is lit;
 choosing one goes back to that project's steps. The title bar is unchanged.
 
+## 2026-10-19 · Settings in tabs, program detection on its own tab
+
+The settings dialog had grown into one long scroll (ComfyUI, LLM and its test, library, programs). It is now four tabs,
+**comfyui · llm · library · programs**, over one body, with one **save** that covers the first three; a dot on a tab marks
+unsaved edits in it. The programs tab applies each change at once (a detection or a path is something to try), so its footer
+is only **close**. Each of Aseprite, Clip Studio Paint and Photoshop has its own **detect** button, which looks for that one
+program and says what it found in the row, replacing the single "scan again". The open-in menus' "editors in settings…"
+opens the dialog on the programs tab. `.fseg` is for views of one thing, so the tabs are a new general component, `Tabs`.
+Mockup: [`mockups/settings-tabs.html`](mockups/settings-tabs.html).
+
 ## 2026-10-15 · A character's portrait is a picture, with its star
 The portrait field showed the library entry's id, the picker listed 40px thumbnails, and nothing said
 whether a picture was starred. Redrawn on real screenshots (boards 9 to 13) and built.

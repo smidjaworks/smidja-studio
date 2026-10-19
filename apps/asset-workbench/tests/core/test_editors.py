@@ -197,3 +197,36 @@ def test_a_damaged_choices_file_is_read_as_no_choices(tmp_path):
     service.path.parent.mkdir(parents=True, exist_ok=True)
     service.path.write_text("{not json", encoding="utf-8")
     assert all(row["shown"] for row in service.listing())
+
+
+def test_detecting_one_editor_leaves_what_was_found_for_the_others_alone(tmp_path):
+    ase = _exe(tmp_path / "Aseprite.exe")
+    found: dict = {"aseprite": ase}
+    service, _ = _service(tmp_path, found)
+    found["photoshop"] = _exe(tmp_path / "Photoshop.exe")
+    del found["aseprite"]
+    service._finder = lambda: dict(found)
+    rows = {row["id"]: row for row in service.scan_one("photoshop")}
+    assert rows["photoshop"]["found"]
+    assert rows["aseprite"]["found"], "only photoshop was looked for"
+
+
+def test_detecting_one_editor_that_is_no_longer_installed_says_so(tmp_path):
+    ase = _exe(tmp_path / "Aseprite.exe")
+    service, _ = _service(tmp_path, {"aseprite": ase})
+    service._finder = lambda: {}
+    assert not next(r for r in service.scan_one("aseprite") if r["id"] == "aseprite")["found"]
+
+
+def test_detecting_one_editor_keeps_a_path_set_by_hand(tmp_path):
+    chosen = _exe(tmp_path / "mine" / "Aseprite.exe")
+    service, _ = _service(tmp_path)
+    service.set_path("aseprite", str(chosen))
+    row = next(r for r in service.scan_one("aseprite") if r["id"] == "aseprite")
+    assert row["path"] == str(chosen) and row["source"] == "set"
+
+
+def test_detecting_an_editor_that_is_not_one_of_the_three_is_refused(tmp_path):
+    service, _ = _service(tmp_path)
+    with pytest.raises(ValueError, match="no such editor"):
+        service.scan_one("gimp")

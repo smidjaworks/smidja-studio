@@ -229,6 +229,7 @@ def test_settings_are_saved_and_shown_again_after_a_reload(workbench, page):
     expect(dialog.get_by_label("ComfyUI host")).to_have_value("http://fake:8188")
 
     dialog.get_by_label("ComfyUI host").fill("http://render-box:8188")
+    dialog.get_by_role("tab", name="llm").click()
     dialog.get_by_label("LLM model").fill("qwen3-writer")
     dialog.get_by_role("button", name="save", exact=True).click()
     expect(page.locator(".snackbar")).to_have_text("settings saved")
@@ -239,23 +240,59 @@ def test_settings_are_saved_and_shown_again_after_a_reload(workbench, page):
     page.reload()
     dialog = open_settings(page)
     expect(dialog.get_by_label("ComfyUI host")).to_have_value("http://render-box:8188")
+    dialog.get_by_role("tab", name="llm").click()
     expect(dialog.get_by_label("LLM model")).to_have_value("qwen3-writer")
 
 
 def test_closing_settings_without_saving_changes_nothing(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
+    dialog.get_by_role("tab", name="llm").click()
     dialog.get_by_label("LLM model").fill("never-saved")
     dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
 
     expect(dialog).to_have_count(0)
     assert get_json(workbench.base, "/settings.json")["llm_model"] == "stub-model"
-    expect(open_settings(page).get_by_label("LLM model")).to_have_value("stub-model")
+    reopened = open_settings(page)
+    reopened.get_by_role("tab", name="llm").click()
+    expect(reopened.get_by_label("LLM model")).to_have_value("stub-model")
+
+
+def test_settings_are_split_into_tabs_and_arrow_keys_move_between_them(workbench, page):
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page)
+    tabs = dialog.get_by_role("tab")
+    expect(tabs).to_have_text(["comfyui", "llm", "library", "programs"])
+    expect(dialog.get_by_role("tab", name="comfyui")).to_have_attribute("aria-selected", "true")
+    expect(dialog.get_by_label("LLM model")).to_have_count(0)
+
+    dialog.get_by_role("tab", name="comfyui").focus()
+    page.keyboard.press("ArrowRight")
+    expect(dialog.get_by_role("tab", name="llm")).to_have_attribute("aria-selected", "true")
+    expect(dialog.get_by_label("LLM model")).to_be_visible()
+    expect(dialog.get_by_label("ComfyUI host")).to_have_count(0)
+
+
+def test_a_tab_with_unsaved_edits_is_marked_and_one_save_covers_every_tab(workbench, page):
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page)
+    dialog.get_by_label("ComfyUI host").fill("http://other:8188")
+    dialog.get_by_role("tab", name="library").click()
+    dialog.get_by_label("library folder").fill("kept-images")
+
+    expect(dialog.get_by_role("tab", name="comfyui").locator(".tabstrip-dot")).to_have_count(1)
+    expect(dialog.get_by_role("tab", name="library").locator(".tabstrip-dot")).to_have_count(1)
+    expect(dialog.get_by_role("tab", name="llm").locator(".tabstrip-dot")).to_have_count(0)
+    dialog.get_by_role("button", name="save", exact=True).click()
+    expect(page.locator(".snackbar")).to_have_text("settings saved")
+    saved = get_json(workbench.base, "/settings.json")
+    assert saved["comfy_host"] == "http://other:8188" and saved["library_path"].endswith("kept-images")
 
 
 def test_the_connection_test_tries_the_typed_values_and_says_it_connected(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
+    dialog.get_by_role("tab", name="llm").click()
     dialog.get_by_role("button", name="test connection").click()
 
     expect(dialog.locator(".test-result.ok")).to_contain_text("connected")
@@ -270,6 +307,7 @@ def test_the_connection_test_tries_the_typed_values_and_says_it_connected(workbe
 def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
+    dialog.get_by_role("tab", name="llm").click()
 
     dialog.get_by_role("combobox", name="LLM provider").click()
     page.get_by_role("option", name=re.compile("^OpenAI")).click()

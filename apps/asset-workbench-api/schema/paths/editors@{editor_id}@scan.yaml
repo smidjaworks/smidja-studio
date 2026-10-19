@@ -1,0 +1,17 @@
+post:
+  tags:
+  - Editors
+  summary: Look for one program again
+  description: Looks in the usual places for this program only; the others stay as they were. Answers like `GET /editors.json`.
+  operationId: scanEditor
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/EditorId
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/editors.yaml#/Editors
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

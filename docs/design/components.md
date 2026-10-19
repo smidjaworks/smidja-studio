@@ -256,6 +256,7 @@ light-theme value.
 | `.lbx-audio`          | the viewer's player for a track: the audio icon over an `<audio>`; a clip plays in a `video.lbx-img`                                                                  |
 | `.shape`              | the pipeline step's "what one render is": a `.shape-icon` tile in the kind's colour, a `.shape-title`, and `.shape-fact`s (label, mono value, `.shape-source` node)   |
 | `.pkinds`             | the pipeline dialog's kind filter, a `.fseg` whose buttons take their kind's colour; `.pcard.dim` fades a text pipeline among all                                     |
+| `.tabstrip`           | `Tabs`: the tabs of a dialog (settings), `.tabstrip-tab` with `.on` for the one shown and `.tabstrip-dot` for unsaved edits; left and right move between them         |
 
 ## Likeness on renders (asset-workbench)
 

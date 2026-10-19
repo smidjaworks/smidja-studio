@@ -163,6 +163,7 @@ function App() {
   const [hasFolder, setHasFolder] = useState(null);
   const [settings, setSettings] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [settingsTab, setSettingsTab] = useState(null);
   // The rail's places. Only projects has steps; the library, the prompts and the catalog
   // are shared by every project and open with one or without.
   const [place, setPlace] = useState(INITIAL_ROUTE?.place ?? "projects");
@@ -202,7 +203,7 @@ function App() {
   useEffect(() => { api.settings.read().then(setSettings).catch(() => {}); }, []);
   // The open-in menus end with "editors in settings…", which has no way to reach this state.
   useEffect(() => {
-    const show = () => setShowSettings(true);
+    const show = (e) => { setSettingsTab(e.detail?.tab ?? null); setShowSettings(true); };
     window.addEventListener("workbench:settings", show);
     return () => window.removeEventListener("workbench:settings", show);
   }, []);
@@ -577,7 +578,7 @@ function App() {
       </header>
 
       ${showSettings &&
-      html`<${Settings} settings=${settings}
+      html`<${Settings} settings=${settings} tab=${settingsTab}
         onSaved=${(saved) => { setSettings(saved); setShowSettings(false); }}
         onClose=${() => setShowSettings(false)} />`}
 

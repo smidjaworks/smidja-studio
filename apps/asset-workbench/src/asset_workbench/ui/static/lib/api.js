@@ -243,6 +243,7 @@ export const preferences = {
 export const editors = {
   read: () => getJson("/editors.json"),
   scan: () => postJson("/editors/scan", {}),
+  scanOne: (id) => postJson(`/editors/${id}/scan`, {}),
   setPath: (id, path) => postJson(`/editors/${id}/path`, { path }),
   setShown: (id, shown) => postJson(`/editors/${id}/shown`, { shown }),
   open: (body) => postJson("/editors/open", body),
