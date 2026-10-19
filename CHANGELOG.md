@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: **more like this** in the details view now opens the prompts step with the
+  image's prompt added as a row of your own, and you launch the render from that row.
 - asset-workbench: a render can be **paused, resumed and stopped**, the whole render or one
   prompt of it, and every render now waits its turn in a **render line kept by the server**.
   **stop** interrupts the image ComfyUI is on; its caret has **stop after this image** (the

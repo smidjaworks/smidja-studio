@@ -8,6 +8,7 @@ import { html } from "../lib/html.js";
 import { useJob, useProgress } from "../state/progress.js";
 import { PromptsJob, PromptsOutcome } from "../shared/jobpanel.js";
 import { useBanner } from "../ui/banner.js";
+import { takeOfferedPrompt } from "../state/prompt_offer.js";
 import { NumberField, Select, TARGET_MODELS, TextField } from "../ui/components.js";
 import { IconBookmark, IconCheck, IconCopy, IconImage, IconPencil, IconPlus, IconRefine, IconRefresh, IconTrash } from "../ui/icons.js";
 import { TagEditor } from "../shared/marks.js";
@@ -116,7 +117,16 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
       .read()
       .then((data) => {
         synced.current = JSON.stringify(data.prompts.map(plain));
-        setRows(data.prompts);
+        // A prompt sent from the details view joins the list as one of the person's own.
+        const offer = takeOfferedPrompt();
+        const first = Math.max(-1, ...data.prompts.map((r) => r.index)) + 1;
+        setRows(offer
+          ? [...data.prompts, { index: first, label: offer.label, prompt: offer.prompt, axes: [], tags: [], yours: true, fresh: true }]
+          : data.prompts);
+        if (offer) {
+          rr.setPer(offer.count);
+          showBanner("added the prompt from the details view; render it from its row");
+        }
         if (data.defaults?.target_model) setTarget(data.defaults.target_model);
         if (data.request?.anchor) setAnchor(data.request.anchor);
         if (data.request?.rules) setRules(data.request.rules);
