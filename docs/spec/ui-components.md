@@ -42,6 +42,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | a short line of text                                | `TextField`                                                          | a bare `<input>` styled in place             |
 | on / off                                            | `Switch`                                                             | `<input type="checkbox">`                    |
 | two to four views of the same thing                 | a `.fseg` group (see below)                                          | tabs, radio inputs                           |
+| the parts of a dialog, each its own panel           | `Tabs` (`ui/components.js`)                                          | a `.fseg`, a row of `.btn`s                  |
 | a filter that is on or off                          | a `.fchip` button with `aria-pressed`                                | a checkbox                                   |
 | an icon                                             | an export of `ui/icons.js`                                           | an inline `<svg>`, an icon font              |
 | telling the user anything                           | `useBanner()`                                                        | `alert()`, a stage-local message line        |

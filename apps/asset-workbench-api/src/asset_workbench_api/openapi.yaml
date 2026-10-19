@@ -456,6 +456,24 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/StageConflict'
+  /editors/{editor_id}/scan:
+    post:
+      tags:
+        - Editors
+      summary: Look for one program again
+      description: Looks in the usual places for this program only; the others stay as they were. Answers like `GET /editors.json`.
+      operationId: scanEditor
+      parameters:
+        - $ref: '#/components/parameters/EditorId'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Editors'
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /editors/{editor_id}/path:
     post:
       tags:

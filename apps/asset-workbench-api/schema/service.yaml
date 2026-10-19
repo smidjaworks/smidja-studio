@@ -143,6 +143,8 @@ paths:
     $ref: ./paths/editors@scan.yaml
   /editors/open:
     $ref: ./paths/editors@open.yaml
+  /editors/{editor_id}/scan:
+    $ref: ./paths/editors@{editor_id}@scan.yaml
   /editors/{editor_id}/path:
     $ref: ./paths/editors@{editor_id}@path.yaml
   /editors/{editor_id}/shown:

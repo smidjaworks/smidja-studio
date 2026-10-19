@@ -632,6 +632,15 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); font-weight: 600; }
 .dialog-body { padding: 12px 14px; overflow-y: auto; }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border-subtle); }
+/* Tabs inside a dialog: a strip under the header, the active one underlined in the brand colour. */
+.tabstrip { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--border-subtle); overflow-x: auto; }
+.tabstrip-tab { position: relative; padding: 9px 10px; border: 0; border-bottom: 2px solid transparent; background: none;
+  color: var(--text-secondary); font: inherit; cursor: pointer; white-space: nowrap; }
+.tabstrip-tab:hover { color: var(--text-primary); }
+.tabstrip-tab.on { color: var(--text-primary); border-bottom-color: var(--accent-brand, var(--accent-info)); }
+.tabstrip-tab:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.tabstrip-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent-info); vertical-align: middle; }
+.dialog-body.tabbed { min-height: 280px; }
 /* Asked over the viewer too, so above its scrim. */
 .dialog-scrim.confirm { z-index: 35; }
 .confirm-dialog { width: min(400px, 90vw); }
@@ -2159,5 +2168,7 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .editor-path { font: 11px var(--font-mono); color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .editor-state { margin-left: 6px; padding: 0 8px; border-radius: 999px; font-size: 10.5px; background: var(--accent-ok-bg); color: var(--accent-ok); }
 .editor-row.missing .editor-state { background: none; color: var(--text-tertiary); padding: 0; }
+.editor-head { display: flex; align-items: center; gap: 6px; }
+.editor-find { margin-left: auto; }
 .editor-set { display: flex; gap: 6px; flex: 1; min-width: 0; }
 .editor-set input { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12px; }

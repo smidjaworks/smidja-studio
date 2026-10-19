@@ -169,3 +169,16 @@ def test_a_page_from_another_origin_cannot_start_an_editor(workbench):
     assert status == 403
     assert workbench.editors.launched == []
     assert raw_status(workbench.base, "/editors.json", headers={"Host": "evil.example"}) == 403
+
+
+def test_detecting_one_editor_reports_it_and_leaves_the_others_as_they_were(workbench):
+    workbench.editors.found["clip-studio-paint"] = workbench.editors.programs / "Aseprite.exe"
+    status, answer = post_json(workbench.base, "/editors/clip-studio-paint/scan", {})
+    assert status == 200
+    rows = {r["id"]: r for r in answer["editors"]}
+    assert rows["clip-studio-paint"]["found"] and rows["aseprite"]["found"]
+
+
+def test_detecting_an_editor_that_is_not_one_of_the_three_is_a_400(workbench):
+    status, _ = post_json(workbench.base, "/editors/gimp/scan", {})
+    assert status == 400
