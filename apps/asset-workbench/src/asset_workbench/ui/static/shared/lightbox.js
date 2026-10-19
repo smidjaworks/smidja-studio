@@ -153,24 +153,20 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   </div>`;
 }
 
-// Render more images from this one's prompt: the count, and the button that starts it.
-// `onMore(item, count)` returns a promise that settles when the render has.
+// Render more images from this one's prompt: the count, and the button that hands the prompt
+// to the prompts step. `onMore(item, count)` opens it; the render is launched from there.
 function MoreCard({ item, onMore, buttonRef }) {
   const [count, setCount] = useState(8);
-  const [busy, setBusy] = useState(false);
-  const run = () => {
-    setBusy(true);
-    Promise.resolve(onMore(item, count)).finally(() => setBusy(false));
-  };
+  const run = () => onMore(item, count);
   return html`<section class="lbx-block lbx-more">
     <div class="lbx-label">more like this</div>
     <div class="more-counts" role="group" aria-label="how many more">
       ${[4, 8, 16].map((n) => html`<button type="button" key=${n} aria-pressed=${n === count}
         class=${"btn small " + (n === count ? "filled" : "tonal")} onClick=${() => setCount(n)}>${n}</button>`)}
     </div>
-    <p class="hint">same prompt, new seeds, rendered the way the last render was</p>
-    <button type="button" ref=${buttonRef} class="btn filled" disabled=${busy} onClick=${run}>
-      ${busy ? "rendering…" : `render ${count} more`}</button>
+    <p class="hint">opens the prompts step with this prompt added; you launch it from there</p>
+    <button type="button" ref=${buttonRef} class="btn filled" onClick=${run}>
+      add to prompts →</button>
   </section>`;
 }
 

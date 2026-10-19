@@ -666,6 +666,7 @@ function App() {
                 ? html`<${GenerateStage} pipeline=${activePipeline} onChanged=${bump}
                     goGallery=${() => setStage(activeId, "gallery")} />`
                 : html`<${GalleryStage} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
+                    onToPrompts=${() => setStage(activeId, "prompts")}
                     onBuilt=${(result, then) => {
                       const count = result.frames.length;
                       showBanner(`built ${result.name}: ${count} frame${count === 1 ? "" : "s"}` +

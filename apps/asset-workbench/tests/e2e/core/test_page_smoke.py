@@ -1184,9 +1184,10 @@ def test_the_gallery_is_reviewed_from_the_keyboard_and_kept_marks_survive_a_relo
     expect(page.locator(".gallery-grid .gallery-tile.kept")).to_have_count(tiles.count())
 
 
-def test_more_like_this_in_the_viewer_adds_images_under_the_same_prompt(workbench, page):
+def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_renders_from_there(workbench, page):
     rendered(workbench)
     before = len(get_json(workbench.base, "/generate/images.json")["images"])
+    rows_before = len(get_json(workbench.base, "/prompts.json")["prompts"])
     open_stage(page, workbench, "gallery")
     tiles = page.locator(".gallery-grid .gallery-tile")
     expect(tiles).to_have_count(before)
@@ -1197,25 +1198,29 @@ def test_more_like_this_in_the_viewer_adds_images_under_the_same_prompt(workbenc
     expect(page.locator(".lbx-more")).to_be_visible()
     # The viewer's key handler is registered just after it paints, so a key pressed in that
     # instant is lost; press again until it has taken hold rather than racing it.
-    render = page.get_by_role("button", name="render 8 more")
+    add = page.get_by_role("button", name=re.compile("add to prompts"))
     for attempt in range(5):
         page.keyboard.press("m")
         try:
-            expect(render).to_be_focused(timeout=400)
+            expect(add).to_be_focused(timeout=400)
             break
         except AssertionError:
             if attempt == 4:
                 raise
 
     page.get_by_role("group", name="how many more").get_by_role("button", name="4").click()
-    page.get_by_role("button", name="render 4 more").click()
+    add.click()
 
-    # The list is read again when the render ends: four more tiles, same prompt.
-    expect(tiles).to_have_count(before + 4)
-    images = get_json(workbench.base, "/generate/images.json")["images"]
-    first = images[0]
-    same = [i for i in images if i["prompt_index"] == first["prompt_index"]]
-    assert len(same) == 5
+    # The prompts step opens with the prompt as a new row of the person's own; nothing renders yet.
+    rows = page.locator(".prow")
+    expect(rows).to_have_count(rows_before + 1)
+    new = rows.last
+    expect(new.locator(".yourtag")).to_be_visible()
+    assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before
+
+    new.get_by_role("button", name=re.compile("render prompt .*4 images")).click()
+    expect(new.locator(".render-state")).to_have_text("rendered")
+    assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before + 4
 
 
 def test_a_prompt_is_edited_and_rendered_from_its_row_without_leaving_the_list(workbench, page):

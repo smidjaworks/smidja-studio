@@ -328,12 +328,12 @@ how the full flow goes.
    selection can be kept or discarded in one go. What was kept is remembered by
    the server, so a reload still shows it.
 
-   In the viewer, **more like this** renders 4, 8 or 16 more images from that
-   image's prompt with fresh seeds (**m** jumps to the button). They are rendered
-   the way the project was last rendered, so a project has to have been rendered
-   once from Generate first; its settings (workflow, size, overrides, source
-   images) are kept in `.asset-workbench/recipe.json`. The new images land under the same
-   prompt, and the job strip shows the render while you carry on.
+   In the viewer, **more like this** (**m** jumps to the button) opens the prompts step with
+   that image's prompt added as a new row of your own, for 4, 8 or 16 images; you edit the words
+   if you like and launch it from the row. It is rendered the way the project was last rendered,
+   so a project has to have been rendered once from Generate first; its settings (workflow, size,
+   overrides, source images) are kept in `.asset-workbench/recipe.json`. The new images land under
+   the new row's prompt, and the job strip shows the render while you carry on.
 
    **Prompts, rendered again.** Once a project has been rendered, every row on
    Prompts says where it stands (rendered, edited since, or never rendered) and has

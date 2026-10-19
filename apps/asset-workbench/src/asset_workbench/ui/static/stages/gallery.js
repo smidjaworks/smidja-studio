@@ -11,6 +11,7 @@ import { useBanner } from "../ui/banner.js";
 import { IconArrowRight } from "../ui/icons.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { Lightbox } from "../shared/lightbox.js";
+import { offerPrompt } from "../state/prompt_offer.js";
 import { OpenIn } from "../shared/open_in.js";
 import { dropHashParam, setHashParams, useHashParam } from "../lib/route.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, merged, tagsOf, useMarked } from "../shared/marks.js";
@@ -62,7 +63,7 @@ function drawnLooks(laid, isDrawn) {
   };
 }
 
-export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
+export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts }) {
   const showBanner = useBanner();
   const track = useProgress();
   const [images, setImages] = useState([]);
@@ -167,18 +168,13 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       .catch((e) => showBanner(e, true));
   };
 
-  // More images from one image's prompt. The strip shows the render running; when it
-  // is done the list is read again so the new tiles are there under the old ones.
-  const moreLike = (img, count) =>
-    track("rendering", null, { stage: "gallery", render: { kind: "more", body: { image_id: img.id, count } } })
-      .then((result) => {
-        const made = (result.run_image_ids || []).length;
-        showBanner(made === count
-          ? `added ${made} more like seed ${img.seed}`
-          : `added ${made} of ${count} more like seed ${img.seed}`);
-        return api.generate.images().then((d) => setImages(d.images));
-      })
-      .catch((e) => e.cancelled || showBanner(e, true));
+  // More images from one image's prompt: the prompt goes to the prompts step as a row of the
+  // person's own, and the render is launched from that row.
+  const moreLike = (img, count) => {
+    if (!img.prompt) { showBanner("this image has no recorded prompt to render again", true); return; }
+    offerPrompt({ label: `More like seed ${img.seed}`, prompt: img.prompt, count });
+    onToPrompts();
+  };
 
   // A cursor for the keyboard: arrows move it, k / s / x / Enter act on its tile.
   const [cursor, setCursorState] = useState(null);
