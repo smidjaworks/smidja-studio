@@ -27,6 +27,32 @@ def test_add_open_and_remove_a_project(tmp_path):
     assert registry.active() is None
 
 
+def test_a_removed_project_is_remembered_as_closed_until_its_folder_is_added_again(tmp_path):
+    (tmp_path / "work").mkdir()
+    registry = Registry(tmp_path / "projects.json")
+    entry = registry.add(tmp_path / "work", output_root=tmp_path / "elsewhere")
+
+    registry.remove(entry["id"])
+    closed = registry.closed()
+    assert [(c["label"], c["path"], c["output_root"]) for c in closed] == [
+        ("work", entry["path"], str((tmp_path / "elsewhere").resolve()))
+    ]
+
+    registry.add(tmp_path / "work")
+    assert registry.closed() == []
+
+
+def test_closed_projects_are_newest_first_and_capped(tmp_path):
+    registry = Registry(tmp_path / "projects.json")
+    for n in range(Registry.CLOSED_KEPT + 2):
+        (tmp_path / f"p{n}").mkdir()
+        registry.remove(registry.add(tmp_path / f"p{n}")["id"])
+
+    labels = [c["label"] for c in registry.closed()]
+    assert len(labels) == Registry.CLOSED_KEPT
+    assert labels[0] == f"p{Registry.CLOSED_KEPT + 1}"
+
+
 def test_adding_a_missing_folder_is_refused(tmp_path):
     registry = Registry(tmp_path / "projects.json")
     with pytest.raises(ValueError, match="no such directory"):

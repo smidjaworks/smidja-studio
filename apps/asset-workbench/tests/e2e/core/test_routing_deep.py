@@ -114,21 +114,6 @@ def test_a_link_to_another_project_lands_on_the_step_it_names_not_the_one_it_was
     assert page.url.endswith(f"#/projects/{first}/workflow/prompts")
 
 
-def test_going_back_from_the_viewer_leaves_a_new_project_draft_open(workbench, page):
-    rendered(workbench)
-    open_stage(page, workbench, "gallery")
-    expect(page.locator(".gallery-grid .gallery-tile").first).to_be_visible()
-    page.locator(".gallery-grid .gallery-tile .thumb").first.dblclick()
-    page.wait_for_url(re.compile(r"\?image="))
-    # The viewer is still up; the draft is opened under it, as a click on a tab would from outside it.
-    page.get_by_title("open a new project").dispatch_event("click")
-    expect(page.locator(".tab.on", has_text="new project")).to_be_visible()
-
-    page.go_back()
-
-    expect(page.locator(".tab.on", has_text="new project")).to_be_visible()
-
-
 def test_the_step_in_the_address_is_for_the_project_reloaded_on_not_for_the_next_one_opened(workbench, page, tmp_path):
     first, second = two_projects(workbench, tmp_path)
     post_json(workbench.base, "/projects/open", {"id": first})

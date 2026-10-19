@@ -37,6 +37,12 @@ def list_projects(registry: Registry = Depends(get_registry)) -> dict:
     return {"entries": registry.entries()}
 
 
+@router.get("/projects/closed.json")
+def closed_projects(registry: Registry = Depends(get_registry)) -> dict:
+    """Projects closed from their tab, newest first, for the tabs' open menu."""
+    return {"entries": registry.closed()}
+
+
 @router.get("/projects/summaries.json")
 def summaries(registry: Registry = Depends(get_registry)) -> dict:
     """What each saved project holds, by id, for the landing page's cards."""

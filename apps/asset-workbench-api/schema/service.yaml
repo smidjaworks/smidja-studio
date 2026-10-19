@@ -112,6 +112,8 @@ tags:
 paths:
   /projects.json:
     $ref: ./paths/projects.json.yaml
+  /projects/closed.json:
+    $ref: ./paths/projects@closed.json.yaml
   /projects/summaries.json:
     $ref: ./paths/projects@summaries.json.yaml
   /projects/{entry_id}/prompts.json:
@@ -568,6 +570,8 @@ components:
       $ref: './components/schemas/projects.yaml#/ProjectSummary'
     ProjectSummaries:
       $ref: './components/schemas/projects.yaml#/ProjectSummaries'
+    ClosedProjects:
+      $ref: './components/schemas/projects.yaml#/ClosedProjects'
     ProjectState:
       $ref: './components/schemas/projects.yaml#/ProjectState'
     AddProjectBody:

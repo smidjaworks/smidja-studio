@@ -32,9 +32,9 @@ from .services.thumbs_cache import ThumbCache
 from .studio import Studio
 from .web.app import create_app
 
-# The page the browser opens on. The chain's five steps: two UI-only steps
-# (open, pipeline) ahead of the three the studio keeps on disk.
-START_STAGES = ("open", "pipeline", "prompts", "generate", "gallery")
+# The page the browser opens on. The make half's four steps: a UI-only one (pipeline)
+# ahead of the three the studio keeps on disk.
+START_STAGES = ("pipeline", "prompts", "generate", "gallery")
 
 # Save reporting: the stage, how many were kept, and the library folder.
 OnSave = Callable[[str, int, "Path | None"], None]

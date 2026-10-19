@@ -5,6 +5,10 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
+from datetime import datetime, timezone
+
+from workbench_core.jsonstore import read_list, write_list
+
 from .. import projects
 from ..generate_stage import Busy
 from ..studio import Studio
@@ -17,8 +21,13 @@ class Registry:
     project at a time -- this is a single-user localhost app.
     """
 
+    # How many closed projects the tabs' open menu offers to bring back.
+    CLOSED_KEPT = 8
+
     def __init__(self, projects_path: Path) -> None:
         self.projects_path = projects_path
+        # Projects closed from their tab, newest first, so the open menu can bring one back.
+        self.closed_path = projects_path.with_name("closed_projects.json")
         self._open: dict[str, Studio] = {}
         self._lock = threading.RLock()  # add/remove/open edit projects.json in place
         self.active_id: str | None = None
@@ -83,7 +92,18 @@ class Registry:
             entry = projects.make_entry(folder, label=label, output_root=output_root)
             entries.append(entry)
             projects.save(entries, self.projects_path)
+            self._forget_closed(resolved)
             return entry
+
+    def closed(self) -> list[dict]:
+        """Projects closed from their tab, newest first: ``{label, path, output_root, closed}``."""
+        return [e for e in read_list(self.closed_path) if isinstance(e, dict) and e.get("path")]
+
+    def _forget_closed(self, resolved: str) -> None:
+        closed = self.closed()
+        kept = [e for e in closed if str(Path(e["path"]).resolve()) != resolved]
+        if len(kept) != len(closed):
+            write_list(self.closed_path, kept)
 
     def remove(self, entry_id: str) -> None:
         with self._lock:
@@ -94,8 +114,11 @@ class Registry:
             reason = studio.busy() if studio is not None else None
             if reason:
                 raise Busy(f"{reason}; wait for it or stop it before removing the project")
-            entries = [e for e in projects.load(self.projects_path) if e["id"] != entry_id]
-            projects.save(entries, self.projects_path)
+            listed = projects.load(self.projects_path)
+            gone = next((e for e in listed if e["id"] == entry_id), None)
+            projects.save([e for e in listed if e["id"] != entry_id], self.projects_path)
+            if gone is not None:
+                self._remember_closed(gone)
             closed = self._open.pop(entry_id, None)
             # Two ids can share one studio (the same folder listed twice); the other
             # tab still needs it.
@@ -103,6 +126,17 @@ class Registry:
                 closed.close()
             if self.active_id == entry_id:
                 self.active_id = None
+
+    def _remember_closed(self, entry: dict) -> None:
+        resolved = str(Path(entry["path"]).resolve())
+        rest = [e for e in self.closed() if str(Path(e["path"]).resolve()) != resolved]
+        record = {
+            "label": entry.get("label") or Path(entry["path"]).name or entry["path"],
+            "path": entry["path"],
+            "output_root": entry.get("output_root"),
+            "closed": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+        write_list(self.closed_path, [record, *rest][: self.CLOSED_KEPT])
 
     def close_all(self) -> None:
         """The server is stopping: every open project lets go of its files."""

@@ -6,6 +6,8 @@ import string
 import sys
 from pathlib import Path
 
+from ..projectdir import DIRNAME
+
 
 def _list_dir(target: Path, files: tuple[str, ...]) -> dict:
     """Immediate subdirectories of `target`, plus files matching `files`.
@@ -22,7 +24,9 @@ def _list_dir(target: Path, files: tuple[str, ...]) -> dict:
     for child in children:
         try:
             if child.is_dir():
-                entries.append({"name": child.name, "path": str(child), "kind": "dir"})
+                # A folder the workbench has worked in, so the open dialog can tell it apart.
+                project = (child / DIRNAME).is_dir()
+                entries.append({"name": child.name, "path": str(child), "kind": "dir", "project": project})
             elif files and child.suffix.lower() in files and child.is_file():
                 entries.append({"name": child.name, "path": str(child), "kind": "file"})
         except OSError:

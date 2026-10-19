@@ -305,6 +305,7 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/catalog/assets/remove", body={"id": chest["id"]})
 
     s.call("POST", "/projects/remove", body={"id": entry["id"]})
+    s.call("GET", "/projects/closed.json")  # the project just closed
 
 
 def main(argv: list[str]) -> int:
