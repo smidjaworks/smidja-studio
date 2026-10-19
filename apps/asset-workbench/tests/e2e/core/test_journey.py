@@ -95,8 +95,9 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     expect(page.locator(".browse-list li").first).to_be_visible()
     path.fill(str(wb.project))
     path.press("Enter")
-    expect(page.locator(".card .path")).to_have_text(str(wb.project))
-    page.get_by_role("button", name="open folder").click()
+    dialog = page.locator(".dialog[aria-label='open a project']")
+    expect(dialog.locator(".open-path")).to_have_text(str(wb.project))
+    dialog.get_by_role("button", name="open project").click()
 
     # A new project starts on the pipeline, with the chooser already open.
     expect(page.locator(".step.on .step-name")).to_have_text("pipeline")

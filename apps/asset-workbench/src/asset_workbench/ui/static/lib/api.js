@@ -91,10 +91,12 @@ export const projects = {
   // The project the page last opened, so something applied on leaving a step can tell the
   // project is still the one it was made in (the server writes to whichever is open).
   opened: () => openedProject,
-  add: (path) => postJson("/projects/add", { path }),
+  // `extra` carries a closed project's label and output folder when it is brought back.
+  add: (path, extra = {}) => postJson("/projects/add", { path, ...extra }),
+  closed: () => getJson("/projects/closed.json"),
   remove: (id) => postJson("/projects/remove", { id }),
-  openPath: (path) =>
-    projects.add(path).then((entry) =>
+  openPath: (path, extra) =>
+    projects.add(path, extra).then((entry) =>
       projects.open(entry.id).then((data) => [data, entry.id])
     ),
 };

@@ -151,6 +151,10 @@ Listing:
           kind:
             type: string
             enum: [dir, file]
+          project:
+            type: boolean
+            description: >-
+              A folder holding `.asset-workbench/`, one the workbench has worked in. Folders only.
         required:
           - name
           - path

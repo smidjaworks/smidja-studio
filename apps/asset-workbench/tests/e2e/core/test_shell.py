@@ -67,9 +67,9 @@ def test_the_footage_door_opens_a_folder_straight_onto_the_build_start_page(bare
     path = page.get_by_title("type or paste a path, then press Enter")
     path.fill(str(wb.project))
     path.press("Enter")
-    expect(page.locator(".card .path")).to_have_text(str(wb.project))
+    expect(page.locator(".dialog .open-path")).to_have_text(str(wb.project))
     # From footage, skipping the make steps is the main button.
-    start = page.get_by_role("button", name="open and start from frames or video")
+    start = page.get_by_role("button", name="open on frames or video")
     expect(start).to_have_class(re.compile(r"\bfilled\b"))
     start.click()
 
@@ -79,16 +79,46 @@ def test_the_footage_door_opens_a_folder_straight_onto_the_build_start_page(bare
     assert problems_beyond_no_project(page) == []
 
 
-def test_the_new_tab_offers_another_folder_and_cancelling_it_returns_to_the_project(workbench, page):
+def test_the_open_menu_offers_a_folder_in_a_dialog_and_cancelling_it_leaves_the_project_as_it_was(workbench, page):
     open_stage(page, workbench, "prompts")
-    page.get_by_title("open a new project").click()
+    # The chain starts at the pipeline; opening a project is not a step of it.
+    expect(page.locator(".step .step-name").first).to_have_text("pipeline")
+    page.get_by_title("open a project").click()
+    page.get_by_role("menuitem", name=re.compile("open a folder")).click()
 
-    expect(tab(page, "new project")).to_have_class(re.compile(r"\bon\b"))
-    expect(page.get_by_text("open a project")).to_be_visible()
-    tab(page, "new project").get_by_title("close").click()
+    dialog = page.locator(".dialog[aria-label='open a project']")
+    expect(dialog).to_be_visible()
+    dialog.get_by_role("button", name="cancel").click()
 
-    expect(tab(page, "new project")).to_have_count(0)
+    expect(dialog).to_have_count(0)
+    expect(page.locator(".tabs .tab")).to_have_count(1)
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
+
+
+def test_a_project_closed_from_its_tab_comes_back_from_the_open_menu(workbench, page, tmp_path):
+    forest = add_project(workbench, tmp_path / "forest")
+    meadow = add_project(workbench, tmp_path / "meadow")
+    post_json(workbench.base, "/projects/open", {"id": forest})
+    page.goto(f"{workbench.base}/")
+    page.locator(".dialog[aria-label='choose a pipeline']").get_by_role("button", name="cancel").click()
+    expect(tab(page, "meadow")).to_be_visible()
+    tab(page, "meadow").get_by_title("close").click()
+    expect(tab(page, "meadow")).to_have_count(0)
+
+    page.get_by_title("open a project").click()
+    page.get_by_role("menuitem", name=re.compile("^meadow")).click()
+
+    expect(tab(page, "meadow")).to_have_class(re.compile(r"\bon\b"))
+    assert get_json(workbench.base, "/projects/closed.json")["entries"] == []
+    assert meadow  # added again under a new id, from the folder it had
+
+
+def test_the_open_menu_is_only_in_projects(workbench, page):
+    open_stage(page, workbench, "prompts")
+    expect(page.get_by_title("open a project")).to_be_visible()
+    page.locator(".places").get_by_role("button", name="catalog").click()
+    expect(page.locator(".tabs .tab")).to_have_count(1)
+    expect(page.get_by_title("open a project")).to_have_count(0)
 
 
 @pytest.mark.allow_problems

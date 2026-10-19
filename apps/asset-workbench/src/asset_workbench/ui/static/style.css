@@ -294,12 +294,9 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .tab .label { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; }
 .tab .close { display: inline-flex; padding: 2px; border: none; border-radius: var(--radius-sm); background: none; color: var(--text-tertiary); cursor: pointer; }
 .tab .close:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
-.tab-add {
-  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
-  border: none; background: none; color: var(--text-tertiary); cursor: pointer;
-  font: inherit; font-size: 12px; white-space: nowrap;
-}
-.tab-add:hover { color: var(--text-primary); }
+.tab-open .btn { background: none; color: var(--text-tertiary); font-size: 12px; font-weight: 400; margin: 0 6px; }
+.tab-open .btn:hover, .tab-open .btn.open { color: var(--text-primary); }
+.tab-open .btn svg { vertical-align: -2px; }
 
 /* The stepper: the chain as steps joined by hairlines, a full-bleed band. The
    current step sits on a panel with a filled brand dot; a done step's dot is a
@@ -688,7 +685,7 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 }
 .snackbar.error { background: var(--accent-danger); border-color: var(--accent-danger); color: #fff; }
 
-/* Cards: side-by-side panels the open step lays its browser and choice on. */
+/* Cards: side-by-side panels a build stage lays its settings and preview on. */
 .cards { display: flex; flex-wrap: wrap; gap: 24px; padding: 18px 24px 24px; }
 .card {
   flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 12px; padding: 16px;
@@ -696,7 +693,6 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
   border-radius: var(--radius-md); box-shadow: var(--shadow-panel);
 }
 .card.wide { flex: 2; min-width: 320px; }
-.card.solo { flex: none; width: min(100%, 520px); }
 .card-label { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
 .path {
   padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
@@ -1436,6 +1432,14 @@ video.lbx-img { background: #000; }
 
 /* "Build sprites": the sheet that turns chosen renders into a frame set. */
 .dialog.wide { width: min(880px, 94vw); max-height: 88vh; }
+/* The open dialog: the browser keeps its height while the side lists closed projects. */
+.open-dialog .handoff-main .browse-list { height: 340px; }
+.open-dialog .badge { margin-left: auto; }
+.open-foot .btn { flex: none; white-space: nowrap; }
+.open-foot .open-path {
+  flex: 1; align-self: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text-tertiary); font-size: 12px;
+}
 .handoff { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; }
 .handoff-main, .handoff-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .handoff-side { gap: 10px; }

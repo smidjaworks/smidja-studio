@@ -109,6 +109,35 @@ ProjectSummaries:
   additionalProperties:
     $ref: '#/ProjectSummary'
 
+ClosedProjects:
+  type: object
+  description: Projects closed from their tab, newest first.
+  properties:
+    entries:
+      type: array
+      maxItems: 8
+      items:
+        type: object
+        properties:
+          label:
+            type: string
+          path:
+            type: string
+            description: The project's folder.
+          output_root:
+            type: [string, 'null']
+            description: Where its build half wrote, given back when it is added again.
+          closed:
+            type: string
+            format: date-time
+        required:
+          - label
+          - path
+          - output_root
+          - closed
+  required:
+    - entries
+
 ProjectPrompts:
   type: object
   description: The prompts a saved project holds, in the order it saved them.

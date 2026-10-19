@@ -23,9 +23,9 @@ belong to the page shell (asset-workbench's `app.js`), not the stage.
 
 ```
 .title-bar     app mark · name · open folder · activity · settings · theme switch   (44px, fixed)
-.tabs-bar      project tabs · + new                              (fixed, full width, every place)
+.tabs-bar      project tabs · + open ▾ (projects only)            (fixed, full width, every place)
 .places | ...  the rail down the left edge; beside it, in projects only:
-.stepper       open — pipeline — prompts — generate — gallery | pick — edit — pack — animate
+.stepper       pipeline — prompts — generate — gallery | pick — edit — pack — animate
 .stage-head    stage title · count · folder · actions
 .knobs         the stage's inline controls
 <content>      the grid / workspace / player the stage is about

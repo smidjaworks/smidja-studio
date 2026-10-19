@@ -1,0 +1,15 @@
+get:
+  tags:
+  - Projects
+  summary: The projects closed from their tab
+  description: >-
+    Newest first, at most eight, for the tabs' open menu and the open dialog to bring one back.
+    A project leaves this list when its folder is added again.
+  operationId: listClosedProjects
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/projects.yaml#/ClosedProjects

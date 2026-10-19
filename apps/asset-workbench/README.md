@@ -58,13 +58,22 @@ uv run asset-workbench my-sprites
 uv run asset-workbench my-sprites --stage generate --port 31288 --no-browser
 ```
 
-`--stage` is one of `open`, `pipeline`, `prompts`, `generate` or `gallery`
+`--stage` is one of `pipeline`, `prompts`, `generate` or `gallery`
 (by default the page opens a project on its first unfinished step: pipeline until one is
 chosen, then prompts, generate and the gallery), and `--port` defaults to a free one.
 
 A **project** is a workspace folder: its `renders/` and `frames/` live
 under it, with the workbench's own state (the saved prompts among it) in a hidden `.asset-workbench/`, and kept images are copied out to the library. Several projects can be
 open at once, each as a tab along the top with its own stage and state.
+
+Opening a project is not a step. **+ open ▾** at the end of the tabs (in the projects place
+only) offers **open a folder…**, **start from frames or video…**, and the projects closed
+from their tab, newest first (up to eight), which come back with one click. The first two
+bring up the open dialog over whatever page is showing: a folder browser that marks the
+folders the workbench has already worked in, the closed projects beside it, and **open
+project** or **open on frames or video** (straight to the build steps' start page) in the
+footer. Cancel leaves the page as it was. The landing page's two doors open the same dialog.
+Closing a tab forgets the project from the tabs, never its folder.
 
 The project tabs run across the window under the title bar. Below them, a rail down the left
 edge picks the **place**: **projects** (the steps and the activity bar), the **library** of
@@ -89,10 +98,9 @@ opens the catalog on that tab. Opening an image pushes a history entry (Back clo
 See [examples/README.md](examples/README.md) for what runs without a browser and
 how the full flow goes.
 
-## The five stages
+## The four stages
 
-1. **Open** — browse to a workspace folder and open it as a project.
-2. **Pipeline** — import ComfyUI "Save (API Format)" workflows as presets and
+1. **Pipeline** — import ComfyUI "Save (API Format)" workflows as presets and
    pick the one the project renders with. Each preset wears its kind (image, video,
    audio or text) as a coloured tag, inferred from the workflow's own output nodes. An
    **open in ComfyUI** button opens the ComfyUI host in a tab and copies the chosen
@@ -132,7 +140,7 @@ how the full flow goes.
    refused, with the reason, as a source image, a picture to describe, or one frame among
    pictures. Generate counts in the pipeline's own
    word: *clips per prompt*, **render 8 clips**.
-3. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
+2. **Prompts** — type an anchor prompt (or a rough idea) and a count, pick the
    target model (`qwen` or `h3`), and the LLM writes that many variation prompts.
    **Rules for the writer** is optional free text under the anchor — length,
    style, things to leave out — applied to every variation; anything it excludes
@@ -294,7 +302,7 @@ how the full flow goes.
    line, so pausing or stopping the line holds or stops it too. The rounds and the settings are kept on the prompt, so reopening the panel
    resumes where it stopped, and they are written into the saved batch under that prompt's
    `refine` key by **save prompts**.
-4. **Generate** — take the pipeline's workflow and set the render knobs
+3. **Generate** — take the pipeline's workflow and set the render knobs
    (size, seed strategy, images per prompt), and every prompt is queued through
    ComfyUI, the images arriving as they finish. The workbench finds the prompt,
    seed, and size nodes in the workflow on its own. **Edit optional parameters**
@@ -326,7 +334,7 @@ how the full flow goes.
    they render with the chosen pipeline's own saved values instead of the old one's, and a
    pipeline that starts from a picture takes each prompt's own (a clip prompt written from a
    picture). A prompt with no picture of its own is named, and its start frame is chosen here.
-5. **Gallery** — keep or discard each render (the **keep** button under each tile; a click
+4. **Gallery** — keep or discard each render (the **keep** button under each tile; a click
    on the tile itself selects it for the bulk bar), then save the keepers into the
    library folder with an index that survives the project. The library itself is
    not a step; it has its own view (below). It can be worked from the keyboard:
@@ -534,12 +542,12 @@ picked. The grid shows 120 at a time, with a button for more. The gallery ends w
 a link to it, and the activity rail's kept rows open it.
 
 Only the last three leave anything on disk (`.asset-workbench/`, `renders/`, and the
-library index); open and pipeline just choose what the later stages work on.
+library index); pipeline just chooses what the later stages work on.
 
 ### The build half
 
 Renders become sprites without leaving the project. The stepper has two halves
-joined at one seam: **make** (open, pipeline, prompts, generate, gallery) and
+joined at one seam: **make** (pipeline, prompts, generate, gallery) and
 **build** (pick, edit, pack, animate). The build steps are sprite-workbench's own
 pages, mounted in this one. They need a frame set, but not the make half: with
 none, each opens a start page with three doors (see **Import frames** below).

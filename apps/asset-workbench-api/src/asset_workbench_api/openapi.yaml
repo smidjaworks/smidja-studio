@@ -119,6 +119,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectList'
+  /projects/closed.json:
+    get:
+      tags:
+        - Projects
+      summary: The projects closed from their tab
+      description: Newest first, at most eight, for the tabs' open menu and the open dialog to bring one back. A project leaves this list when its folder is added again.
+      operationId: listClosedProjects
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClosedProjects'
   /projects/summaries.json:
     get:
       tags:
@@ -5637,6 +5651,9 @@ components:
                 enum:
                   - dir
                   - file
+              project:
+                type: boolean
+                description: A folder holding `.asset-workbench/`, one the workbench has worked in. Folders only.
             required:
               - name
               - path
@@ -5764,6 +5781,36 @@ components:
       description: Each saved project's summary, keyed by its entry id.
       additionalProperties:
         $ref: '#/components/schemas/ProjectSummary'
+    ClosedProjects:
+      type: object
+      description: Projects closed from their tab, newest first.
+      properties:
+        entries:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              path:
+                type: string
+                description: The project's folder.
+              output_root:
+                type:
+                  - string
+                  - 'null'
+                description: Where its build half wrote, given back when it is added again.
+              closed:
+                type: string
+                format: date-time
+            required:
+              - label
+              - path
+              - output_root
+              - closed
+      required:
+        - entries
     ProjectState:
       type: object
       description: The open project as the page sees it.

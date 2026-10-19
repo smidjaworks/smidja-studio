@@ -1,6 +1,6 @@
 "use strict";
 
-// The root: a title bar, the open projects as tabs, a five-step stepper, and
+// The root: a title bar, the open projects as tabs, the stepper, and
 // one stage at a time. Project selection, stage navigation, the chosen pipeline
 // and settings live here; each stage fetches and owns its own data.
 
@@ -16,12 +16,12 @@ import { RefineProvider, useRefineLoops } from "./state/refine.js";
 import { ComfyHealthProvider, useComfyHealth } from "./state/comfy.js";
 import { ComfyStatus } from "./shared/comfy_status.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
-import { Switch } from "./ui/components.js";
-import { IconCheck, IconClock, IconGear, IconPause, IconPlay, IconPlus, IconX } from "./ui/icons.js";
+import { MenuButton, Switch } from "./ui/components.js";
+import { IconCheck, IconChevronDown, IconClock, IconGear, IconPause, IconPlay, IconPlus, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";
 import { Settings } from "./panels/settings.js";
-import { OpenStage, SourceStage } from "./stages/open.js";
+import { OpenDialog } from "./stages/open.js";
 import { Landing } from "./stages/landing.js";
 import { PipelineStage } from "./stages/pipeline.js";
 import { PromptsStage } from "./stages/prompts.js";
@@ -39,7 +39,6 @@ import { TABS, useCatalog } from "./stages/catalog/state.js";
 // The chain has two halves, joined at one seam: make (prompts to renders) and
 // build (frames to sheet and animation, sprite-workbench's own pages).
 const MAKE_STEPS = [
-  { id: "open", name: "open" },
   { id: "pipeline", name: "pipeline" },
   { id: "prompts", name: "prompts" },
   { id: "generate", name: "generate" },
@@ -58,7 +57,6 @@ const BUILD_NAMES = BUILD_STEPS.map((s) => s.id);
 const BUILD_EVENTS = { pick: "picked", edit: "cutout", pack: "packed", animate: "animated" };
 // A folder opened from the command line has no projects.json entry.
 const CLI_ID = "cli";
-const DRAFT_ID = "draft";
 
 // Only the pin is remembered (a shared preference); the activity bar itself is closed on every
 // start. What counts as new is "since the bar was last open", kept per project folder.
@@ -127,7 +125,7 @@ function folderName(path) {
 
 // The chain as numbered steps joined by hairlines: the current one filled, a
 // step that has left evidence ticked, the rest numbers. `disabled` names steps
-// that cannot be visited yet (a draft can only be on "open").
+// that cannot be visited yet.
 function Stepper({ active, done, disabled, onStep, why, notes = {}, attention = new Set() }) {
   const group = (steps, first) =>
     steps.map(
@@ -176,9 +174,10 @@ function App() {
   // Closed until asked for: `activityOpen` shows it over the stage, `pinned` docks it beside.
   const [activityOpen, setActivityOpen] = useState(false);
   const [pinned, setPinned] = useState(() => pref(PIN_PREF, stored(PIN_KEY) === "1"));
-  const [hasDraft, setHasDraft] = useState(false);
-  const [draftActive, setDraftActive] = useState(false);
-  const [draftIntent, setDraftIntent] = useState("idea");
+  // The open dialog, when it is up: "idea" or "frames", the door it was opened by.
+  const [openAsk, setOpenAsk] = useState(null);
+  // Projects closed from their tab, for the "+ open" menu and the dialog to bring back.
+  const [closedProjects, setClosedProjects] = useState([]);
   const [events, setEvents] = useState([]);
   const [stageById, setStageById] = useState({});
   const [pipelineById, setPipelineById] = useState({});
@@ -210,6 +209,9 @@ function App() {
     return () => window.removeEventListener("workbench:settings", show);
   }, []);
   useEffect(() => { refreshProjects(); }, [version]);
+  useEffect(() => {
+    api.projects.closed().then((d) => setClosedProjects(d.entries)).catch(() => setClosedProjects([]));
+  }, [version, entries.length]);
   useEffect(() => {
     api.state()
       .then((data) => { setStudio(data); setHasFolder(true); })
@@ -376,7 +378,6 @@ function App() {
       setPlace(route.place);
       if (route.place === "catalog" && route.tab) catalog.setTab(route.tab);
       if (route.place !== "projects" || !target) return;
-      setDraftActive(false);
       // Setting the step here would be overwritten by openEntry's stale copy of it, so it goes along.
       if (target !== activeId) openEntry(target, route.stage);
       else if (route.stage) setStage(target, route.stage);
@@ -404,8 +405,7 @@ function App() {
     setLibraryOpen(false);
     setStudio(data);
     setHasFolder(true);
-    setHasDraft(false);
-    setDraftActive(false);
+    setOpenAsk(null);
     if (name) setStage(id, name);
     refreshProjects();
   }
@@ -475,21 +475,35 @@ function App() {
 
   function selectTab(id) {
     setLibraryOpen(false);
-    if (id === DRAFT_ID) { setDraftActive(true); return; }
-    setDraftActive(false);
     if (id !== activeId) openEntry(id);
   }
 
-  function closeTab(id) {
-    if (id === DRAFT_ID) { setHasDraft(false); setDraftActive(false); }
-    else removeEntry(id);
+  // `intent` is "frames" when the footage door (or the menu's frames item) was used.
+  function addProject(intent) {
+    setOpenAsk(intent === "frames" ? "frames" : "idea");
   }
 
-  // `intent` is "frames" when the landing page's footage door was used; the tab's "+" passes an event.
-  function addProject(intent) {
-    setDraftIntent(intent === "frames" ? "frames" : "idea");
-    setLibraryOpen(false); setHasDraft(true); setDraftActive(true);
+  // A project closed from its tab, opened again with the label and output folder it had.
+  function reopen(entry) {
+    api.projects
+      .openPath(entry.path, { label: entry.label, output_root: entry.output_root || undefined })
+      .then(([data, id]) => landOn(data, id, null))
+      .catch((e) => showBanner(e, true));
   }
+
+  const openItems = [
+    { id: "open", label: "open a folder…", desc: "a folder becomes a project, or opens as one" },
+    { id: "frames", label: "start from frames or video…", desc: "skip the make steps" },
+    ...(closedProjects.length ? ["divider"] : []),
+    ...closedProjects.map((c) => ({ id: "closed:" + c.path, label: c.label, desc: c.path })),
+  ];
+  const pickOpen = (id) => {
+    if (id === "open" || id === "frames") addProject(id === "frames" ? "frames" : "idea");
+    else {
+      const entry = closedProjects.find((c) => "closed:" + c.path === id);
+      if (entry) reopen(entry);
+    }
+  };
 
   // A drive-root project has no folder name, so fall back to its path like the
   // CLI tab does -- the label should never render blank.
@@ -497,14 +511,12 @@ function App() {
   if (hasFolder === true && listedActive === null && studio) {
     tabs.unshift({ id: CLI_ID, label: folderName(studio.folder), path: studio.folder });
   }
-  if (hasDraft) tabs.push({ id: DRAFT_ID, label: "new project", path: "" });
 
-  const showDraft = draftActive;
-  const showProject = !draftActive && hasFolder === true;
-  const showEmpty = !draftActive && hasFolder === false;
+  const showProject = hasFolder === true;
+  const showEmpty = hasFolder === false;
   // The landing page lists the projects itself, so tabs above it would only repeat it.
   const onLanding = inProjects && showEmpty;
-  const activeTab = !inProjects ? null : draftActive ? DRAFT_ID : activeId;
+  const activeTab = !inProjects ? null : activeId;
 
   const s = studio ? studio.stages : {};
   const activeSet = studio?.build?.active ?? null;
@@ -513,7 +525,6 @@ function App() {
   );
   const done = new Set(
     [
-      studio && "open",
       activePipeline && "pipeline",
       (s.prompts?.count || 0) > 0 && "prompts",
       (s.generate?.count || 0) > 0 && "generate",
@@ -527,7 +538,6 @@ function App() {
   const failedImages = s.generate?.failed || 0;
   const activeFrames = studio?.build?.sets?.find((x) => x.name === studio.build.active);
   const notes = {
-    open: studio ? folderName(studio.folder) : "",
     pipeline: activePipeline
       ? html`<span class="step-kind">${pipelineKind && html`<span class=${"k-icon k-" + kindOf(pipelineKind)} title=${kindOf(pipelineKind) + " pipeline"}>
           <${PipelineIcon} type=${pipelineKind} size=${11} /></span>`}${String(activePipeline).split(":").pop().replace(/\.json$/, "")}</span>`
@@ -581,6 +591,12 @@ function App() {
           checked=${theme === "dark"} onChange=${toggleTheme} />
       </header>
 
+      ${openAsk &&
+      html`<${OpenDialog} intent=${openAsk} closed=${closedProjects} onClose=${() => setOpenAsk(null)}
+        onReopen=${reopen}
+        onOpened=${(data, id) => landOn(data, id, null)}
+        onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />`}
+
       ${showSettings &&
       html`<${Settings} settings=${settings} tab=${settingsTab}
         onSaved=${(saved) => { setSettings(saved); setShowSettings(false); recheckComfy(); }}
@@ -594,14 +610,14 @@ function App() {
               <span class="dot"></span>
               <span class="label">${t.label}</span>
               <button class="close" title="close"
-                onClick=${(ev) => { ev.stopPropagation(); closeTab(t.id); }}>
+                onClick=${(ev) => { ev.stopPropagation(); removeEntry(t.id); }}>
                 <${IconX} size=${13} />
               </button>
             </span>`
           )}
-          <button class="tab-add" title="open a new project" onClick=${addProject}>
-            <${IconPlus} size=${14} /> new
-          </button>
+          ${inProjects && html`<${MenuButton} className="tab-open" title="open a project"
+            label=${html`<${IconPlus} size=${14} /> open <${IconChevronDown} size=${12} />`}
+            items=${openItems} onPick=${pickOpen} />`}
         </div>
       </div>`}
 
@@ -609,15 +625,12 @@ function App() {
       <${PlacesRail} place=${place} onPlace=${setPlace} />
       <div class="shell-col">
 
-      ${inProjects && showDraft &&
-      html`<${Stepper} active="open" done=${new Set()}
-        disabled=${new Set(STEP_NAMES.filter((n) => n !== "open"))} onStep=${() => {}} />`}
-      ${inProjects && !showDraft && showProject &&
+      ${inProjects && showProject &&
       html`<${Stepper} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
         onStep=${(name) => setStage(activeId, name)} />`}
       ${catalogOpen && html`<nav class="cat-nav" aria-label="catalog"><${CatalogTabs} catalog=${catalog} /></nav>`}
 
-      ${inProjects && !showDraft && showProject && leftOver.length > 0 &&
+      ${inProjects && showProject && leftOver.length > 0 &&
       html`<div class="waiting-note held" role="status">
         <${IconPause} size=${15} />
         <span><b>Rendering is paused:</b> the workbench restarted${cutOff
@@ -639,11 +652,6 @@ function App() {
           ? html`<${PromptsPlace} />`
           : catalogOpen
           ? html`<div class="project"><${CatalogView} catalog=${catalog} /></div>`
-          : showDraft
-          ? html`<div class="project">
-              <${OpenStage} intent=${draftIntent} onOpened=${(data, id) => landOn(data, id, null)}
-                onOpenedForFrames=${(data, id) => landOn(data, id, "pick")} />
-            </div>`
           : showProject
           ? html`<div class="project" key=${prefsKey}>
               ${stage === null || prefsFor !== prefsKey
@@ -656,8 +664,6 @@ function App() {
                     }}
                     onNewSet=${() => setStage(activeId, "gallery")}
                     onStart=${(step) => setStage(activeId, step)} />`
-                : stage === "open"
-                ? html`<${SourceStage} state=${studio} onNewProject=${addProject} />`
                 : stage === "pipeline"
                 ? html`<${PipelineStage} selected=${activePipeline} onSelect=${setPipeline}
                     comfyHost=${settings?.comfy_host} onChanged=${bump}

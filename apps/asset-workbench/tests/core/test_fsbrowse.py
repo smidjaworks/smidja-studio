@@ -32,3 +32,12 @@ def test_browse_includes_files_matching_the_suffix_filter(tmp_path):
 def test_browse_of_a_missing_directory_is_a_file_not_found(tmp_path):
     with pytest.raises(FileNotFoundError, match="no such directory"):
         fsbrowse.browse(str(tmp_path / "ghost"))
+
+
+def test_browse_marks_a_folder_the_workbench_has_worked_in(tmp_path):
+    (tmp_path / "plain").mkdir()
+    (tmp_path / "made" / ".asset-workbench").mkdir(parents=True)
+
+    result = fsbrowse.browse(str(tmp_path))
+
+    assert {e["name"]: e["project"] for e in result["entries"]} == {"made": True, "plain": False}
