@@ -165,6 +165,11 @@ main { flex: 1; min-height: 0; display: flex; position: relative; }
   font-size: 12px; color: var(--text-tertiary); min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* The actions come in groups by scope (project, ComfyUI, app), a thin rule between them. */
+.bar-rule { width: 1px; height: 16px; flex: none; background: var(--border-strong); }
+.bar-group { display: inline-flex; align-items: center; gap: 2px; }
+.bar-icon { width: 28px; height: 28px; align-items: center; justify-content: center; padding: 0; }
+.bar-icon:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 
 /* Buttons: filled for the one action that matters, tonal and text for the rest. */
 .btn {
@@ -962,10 +967,10 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rail-scrim { position: absolute; inset: 0; z-index: 24; }
 @keyframes rail-in { from { transform: translateX(16px); opacity: 0; } to { transform: none; opacity: 1; } }
 .rail-pin.on { color: var(--accent-info); }
-.activity-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; font: inherit; font-size: 12.5px;
-  color: var(--text-secondary); background: transparent; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); cursor: pointer; }
+.activity-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; font: inherit; font-size: 12.5px;
+  color: var(--text-secondary); background: transparent; border: none; border-radius: var(--radius-sm); cursor: pointer; }
 .activity-btn:hover { color: var(--text-primary); background: var(--bg-panel-hover); }
-.activity-btn.on { color: var(--text-primary); border-color: var(--accent-info); }
+.activity-btn.on { color: var(--text-primary); background: var(--bg-panel-raised); }
 .activity-btn:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 .activity-badge { min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; font-size: 10.5px;
   display: inline-flex; align-items: center; justify-content: center; background: var(--accent-brand); color: #14161a; font-weight: 700; }
@@ -2242,12 +2247,16 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .editor-set input { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12px; }
 
 /* ComfyUI's state: the title bar's mark, and the warning a rendering step shows while it does not answer. */
-.comfy-status-wrap { display: inline-flex; align-items: center; gap: 6px; }
-.comfy-status .cdot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--text-tertiary); }
+/* The mark is a quiet menu trigger like the bar's other buttons; only "offline" takes colour. */
+.dd.comfy-status { min-width: 0; }
+.comfy-status > .icon-btn { align-items: center; gap: 7px; height: 28px; padding: 0 8px; box-sizing: border-box; font-size: 12.5px; }
+.comfy-status > .icon-btn.open { color: var(--text-primary); background: var(--bg-panel-raised); }
+.comfy-status .cdot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--text-tertiary); }
 .comfy-status.up .cdot { background: var(--accent-ok); }
-.comfy-status.down { color: var(--accent-danger); border-color: var(--accent-danger); }
-.comfy-status.down .cdot { background: var(--accent-danger); box-shadow: 0 0 0 3px var(--accent-danger-bg); }
-.comfy-status[aria-busy="true"] .cdot { opacity: .5; }
+.comfy-status.down > .icon-btn { color: var(--accent-danger); background: var(--accent-danger-bg); }
+.comfy-status.down .cdot { background: var(--accent-danger); }
+.comfy-status-off { font-weight: 600; }
+.comfy-status.checking .cdot { opacity: .5; }
 .comfy-offline { display: flex; align-items: center; gap: 10px; flex-basis: 100%; grid-column: 1 / -1; box-sizing: border-box;
   padding: 8px 12px; font-size: 12.5px; color: var(--text-primary); background: var(--accent-warn-bg);
   border: 1px solid var(--accent-warn); border-radius: var(--radius-sm); }

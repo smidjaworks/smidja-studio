@@ -16,8 +16,8 @@ import { RefineProvider, useRefineLoops } from "./state/refine.js";
 import { ComfyHealthProvider, useComfyHealth } from "./state/comfy.js";
 import { ComfyStatus } from "./shared/comfy_status.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
-import { MenuButton, Switch } from "./ui/components.js";
-import { IconCheck, IconChevronDown, IconClock, IconGear, IconPause, IconPlay, IconPlus, IconX } from "./ui/icons.js";
+import { MenuButton } from "./ui/components.js";
+import { IconCheck, IconChevronDown, IconClock, IconGear, IconMoon, IconPause, IconPlay, IconPlus, IconSun, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";
 import { Settings } from "./panels/settings.js";
@@ -565,6 +565,8 @@ function App() {
 
   // The project tabs span the window under the title bar, in every place (as an editor's file
   // tabs do); the rail and the page sit below them. No tab is lit outside projects.
+  // The title bar's actions are grouped by scope, left to right, with a rule between groups: the
+  // project's activity, the ComfyUI server, then the app (theme and settings).
   return html`
     <div class="shell">
       <header class="title-bar">
@@ -580,15 +582,21 @@ function App() {
           onClick=${toggleActivity}>
           <${IconClock} size=${15} />
           <span class="activity-label">activity</span>
-          ${unseen > 0 && html`<span class="activity-badge mono">${unseen > 9 ? "9+" : unseen}</span>`}
           ${liveJob && html`<span class="jdot live"></span>`}
-        </button>`}
-        <${ComfyStatus} onSettings=${() => { setSettingsTab("comfyui"); setShowSettings(true); }} />
-        <button class="icon-btn" title="settings" onClick=${() => setShowSettings(true)}>
-          <${IconGear} size=${16} />
+          ${unseen > 0 && html`<span class="activity-badge mono">${unseen > 9 ? "9+" : unseen}</span>`}
         </button>
-        <${Switch} label="dark" title="switch between dark and light"
-          checked=${theme === "dark"} onChange=${toggleTheme} />
+        <span class="bar-rule" aria-hidden="true"></span>`}
+        <${ComfyStatus} onSettings=${() => { setSettingsTab("comfyui"); setShowSettings(true); }} />
+        <span class="bar-rule" aria-hidden="true"></span>
+        <span class="bar-group">
+          <button class="icon-btn bar-icon" aria-pressed=${theme === "dark"} onClick=${toggleTheme}
+            aria-label="dark theme" title=${theme === "dark" ? "dark theme — switch to light" : "light theme — switch to dark"}>
+            ${theme === "dark" ? html`<${IconMoon} size=${15} />` : html`<${IconSun} size=${15} />`}
+          </button>
+          <button class="icon-btn bar-icon" title="settings" aria-label="settings" onClick=${() => setShowSettings(true)}>
+            <${IconGear} size=${15} />
+          </button>
+        </span>
       </header>
 
       ${openAsk &&
