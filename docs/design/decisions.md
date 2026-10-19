@@ -34,7 +34,8 @@ The settings dialog had grown into one long scroll (ComfyUI, LLM and its test, l
 unsaved edits in it. The programs tab applies each change at once (a detection or a path is something to try), so its footer
 is only **close**. Each of Aseprite, Clip Studio Paint and Photoshop has its own **detect** button, which looks for that one
 program and says what it found in the row, replacing the single "scan again". The open-in menus' "editors in settings…"
-opens the dialog on the programs tab. `.fseg` is for views of one thing, so the tabs are a new general component, `Tabs`.
+opens the dialog on the programs tab. The card keeps one size on every tab (680px tall, at most 80% of the window,
+the body scrolls), so the tab strip and save do not jump as you click through; the tallest tab, llm, sets the height. `.fseg` is for views of one thing, so the tabs are a new general component, `Tabs`.
 Mockup: [`mockups/settings-tabs.html`](mockups/settings-tabs.html).
 
 ## 2026-10-15 · A character's portrait is a picture, with its star

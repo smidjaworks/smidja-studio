@@ -289,6 +289,22 @@ def test_a_tab_with_unsaved_edits_is_marked_and_one_save_covers_every_tab(workbe
     assert saved["comfy_host"] == "http://other:8188" and saved["library_path"].endswith("kept-images")
 
 
+def test_the_settings_card_keeps_one_size_on_every_tab(workbench, page):
+    open_stage(page, workbench, "prompts")
+    dialog = open_settings(page)
+    sizes = []
+    for name in ["comfyui", "llm", "library", "programs"]:
+        dialog.get_by_role("tab", name=name).click()
+        expect(dialog.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
+        box = dialog.bounding_box()
+        sizes.append((round(box["width"]), round(box["height"])))
+        # The llm tab is the tallest, so it sets the height and fits without scrolling.
+        body = dialog.locator(".dialog-body")
+        if name == "llm":
+            assert body.evaluate("e => e.scrollHeight <= e.clientHeight + 1"), "the llm tab should fit without scrolling"
+    assert len(set(sizes)) == 1, sizes
+
+
 def test_the_connection_test_tries_the_typed_values_and_says_it_connected(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
