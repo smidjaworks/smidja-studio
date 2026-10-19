@@ -88,6 +88,30 @@ JobId:
   schema:
     type: string
 
+RenderId:
+  name: id
+  in: path
+  required: true
+  description: A render's id in the line (also its progress id).
+  schema:
+    type: string
+
+PromptIndex:
+  name: prompt_index
+  in: path
+  required: true
+  description: Which prompt of the render, counting the non-blank prompts from 0.
+  schema:
+    type: integer
+
+PromptAction:
+  name: action
+  in: path
+  required: true
+  schema:
+    type: string
+    enum: [hold, release, stop]
+
 ReferenceName:
   name: name
   in: path

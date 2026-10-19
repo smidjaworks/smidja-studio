@@ -33,6 +33,23 @@ Job:
     elapsed_ms:
       type: integer
       minimum: 0
+      description: Running time; time spent paused is left out.
+    paused:
+      type: boolean
+      description: A render held by a paused line; it goes on from its next image when resumed.
+    aborted:
+      type: boolean
+      description: Whether it was stopped at once, with the image ComfyUI was on interrupted.
+    held:
+      type: array
+      description: The prompts (by `prompt_index`) passed over for now; the others go on.
+      items:
+        type: integer
+    stopped_prompts:
+      type: array
+      description: The prompts (by `prompt_index`) of which nothing more is rendered.
+      items:
+        type: integer
   required:
     - label
     - phase
@@ -42,6 +59,10 @@ Job:
     - error
     - cancelled
     - elapsed_ms
+    - paused
+    - aborted
+    - held
+    - stopped_prompts
 
 JobItem:
   type: object
@@ -55,7 +76,10 @@ JobItem:
       minimum: 0
     status:
       type: string
-      enum: [queued, running, writing, done, failed]
+      enum: [queued, running, writing, done, failed, aborted, skipped]
+      description: >
+        `aborted` is an image interrupted on purpose (not a failure); `skipped` one never
+        sent, because its prompt was stopped.
     label:
       type: string
     prompt:
@@ -82,6 +106,9 @@ JobItem:
     image_id:
       type: [string, 'null']
       description: The render this part made, once it is done.
+    from_id:
+      type: [string, 'null']
+      description: The render this one is more of ("more like this").
     media:
       $ref: './renders.yaml#/Media'
     error:

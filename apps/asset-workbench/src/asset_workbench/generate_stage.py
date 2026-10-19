@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -112,6 +113,24 @@ def _source_roles(graph: dict) -> dict[str, str]:
         return {source["node"]: source["label"] for source in find_source_images(graph)}
     except Exception:  # noqa: BLE001 -- a graph we can't read names its sources plainly
         return {}
+
+
+# How often a render with only held prompts left asks again whether one was released.
+HOLD_POLL_S = 0.2
+
+
+def _next_to_run(todo: list, gate) -> tuple[int, str]:
+    """Where in ``todo`` to go on, and the gate's verdict for it ("go", "skip" or "stop").
+
+    A held entry is passed over for the next; with every one left held this waits and asks
+    again, so a resume or a stop is seen within a fraction of a second.
+    """
+    while True:
+        for position, entry in enumerate(todo):
+            verdict = gate(entry)
+            if verdict != "hold":
+                return position, verdict
+        time.sleep(HOLD_POLL_S)
 
 
 class GenerateStage:
@@ -250,6 +269,7 @@ class GenerateStage:
         on_progress=None,
         on_event=None,
         should_stop=None,
+        gate=None,
     ) -> dict:
         """Render every prompt and hold the images.
 
@@ -262,6 +282,8 @@ class GenerateStage:
         under ``failed`` and the rest carry on. ``recipe``, if given, is how this run is
         rendered and is saved as the project's; it is saved here, once the render lock is
         held, so a request refused as busy cannot overwrite the running render's recipe.
+        ``gate`` is comfy-batch's: asked per prompt before each image, to pause, hold a
+        prompt, skip one or stop.
         """
         if not self._rendering.acquire(blocking=False):
             raise Busy("a render is already running for this project; wait for it or stop it")
@@ -271,7 +293,7 @@ class GenerateStage:
             return self._queue(
                 client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
                 images_per_prompt, node_map_overrides, overrides, prompt_overrides,
-                source_renders, on_progress, on_event, should_stop,
+                source_renders, on_progress, on_event, should_stop, gate,
             )
         finally:
             self._rendering.release()
@@ -279,7 +301,7 @@ class GenerateStage:
     def _queue(
         self, client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
         images_per_prompt, node_map_overrides, overrides, prompt_overrides,
-        source_renders, on_progress, on_event, should_stop,
+        source_renders, on_progress, on_event, should_stop, gate,
     ) -> dict:
         # Forget the last outcome first: a run that dies before finishing must not
         # leave the page (and retry) showing the previous run's failures.
@@ -325,6 +347,7 @@ class GenerateStage:
             on_event=hold,
             continue_on_error=True,
             should_stop=should_stop,
+            gate=gate,
         )
         self._skipped = manifest["settings"].get("overrides_skipped", [])
         # The text goes with each failure: the prompt list can be edited before a
@@ -334,12 +357,16 @@ class GenerateStage:
             "image_ids": list(run_ids),
             "failed": failures,
             "stopped": bool(manifest.get("stopped")),
+            "unfinished": [],
         }
         return {
             **self.payload(),
             "skipped": self._skipped,
             "failed": failures,
             "stopped": bool(manifest.get("stopped")),
+            # Interrupted on purpose, and passed over because their prompt was stopped.
+            "aborted": manifest.get("aborted", 0),
+            "not_rendered": manifest.get("skipped", 0),
             # Just this run's images, so the activity log can point back at them.
             "run_image_ids": run_ids,
         }
@@ -359,6 +386,7 @@ class GenerateStage:
         on_progress=None,
         on_event=None,
         should_stop=None,
+        gate=None,
     ) -> dict:
         """Render again the images that failed, each with the seed it failed on.
 
@@ -379,14 +407,14 @@ class GenerateStage:
                 self.save_recipe({**(self.recipe or {}), **recipe})
             return self._retry(
                 client, workflow_path, items, size, node_map_overrides, overrides,
-                prompt_overrides, source_renders, on_progress, on_event, should_stop,
+                prompt_overrides, source_renders, on_progress, on_event, should_stop, gate,
             )
         finally:
             self._rendering.release()
 
     def _retry(
         self, client, workflow_path, items, size, node_map_overrides, overrides,
-        prompt_overrides, source_renders, on_progress, on_event, should_stop,
+        prompt_overrides, source_renders, on_progress, on_event, should_stop, gate,
     ) -> dict:
         graph = load_workflow(workflow_path)
         batch_params = _batch_params(
@@ -406,6 +434,9 @@ class GenerateStage:
         run_ids: list[str] = []
         outcomes: list[dict] = []
         stopped = False
+        aborted = 0
+        passed_over = 0
+        finished = 0
 
         def emit(event: dict, at: int) -> None:
             # run_batch counts from 0 within its one-image batch; the job's items
@@ -413,13 +444,30 @@ class GenerateStage:
             if on_event is not None:
                 on_event({**event, "index": at})
 
-        for at, item in enumerate(items):
+        # Each item is its own batch, so the gate is asked here, by the prompt the item belongs
+        # to; a held prompt's items wait behind the others' as they do in one batch.
+        todo = list(enumerate(items))
+        while todo:
             if should_stop is not None and should_stop():
                 stopped = True
                 break
+            if gate is not None:
+                pick, verdict = _next_to_run(todo, lambda pair: gate(pair[1]["prompt_index"]))
+                if verdict == "stop":
+                    stopped = True
+                    break
+                at, item = todo.pop(pick)
+                if verdict == "skip":
+                    passed_over += 1
+                    emit({"event": "skipped", "seed": item["seed"], "prompt_index": item["prompt_index"],
+                          "image_index": item["image_index"]}, at)
+                    continue
+            else:
+                at, item = todo.pop(0)
             ids: list[str] = []
+            interrupted: list[bool] = []
 
-            def hold(event: dict, at=at, item=item, ids=ids) -> None:
+            def hold(event: dict, at=at, item=item, ids=ids, interrupted=interrupted) -> None:
                 if event["event"] == "done":
                     made = [
                         self._hold({**image, "prompt_index": item["prompt_index"]}, batch_params, made_from(item))
@@ -427,7 +475,10 @@ class GenerateStage:
                     ]
                     ids.extend(made)
                     event = {**event, "image_ids": made}
-                emit(event, at)
+                elif event["event"] == "aborted":
+                    interrupted.append(True)
+                # The one-prompt batch numbers its prompt 0; the listener wants the item's own.
+                emit({**event, "prompt_index": item["prompt_index"], "image_index": item["image_index"]}, at)
 
             error = None
             try:
@@ -456,21 +507,25 @@ class GenerateStage:
                 error = str(exc)
                 emit({"event": "failed", "error": error}, at)
             run_ids.extend(ids)
+            aborted += len(interrupted)
             outcomes.append({
                 "prompt_index": item["prompt_index"],
                 "image_index": item["image_index"],
                 "image_id": ids[0] if ids else None,
                 "error": error,
             })
+            finished += 1
             if on_progress is not None:
-                on_progress(at + 1, len(items))
+                on_progress(finished, len(items))
         # A stop asked for during the last image is still a stop.
         stopped = stopped or (should_stop is not None and should_stop())
-        self._merge_retry(run_ids, outcomes)
+        self._merge_retry(run_ids, outcomes, stopped)
         return {
             **self.payload(),
             "retried": outcomes,
             "stopped": stopped,
+            "aborted": aborted,
+            "not_rendered": passed_over,
             "run_image_ids": run_ids,
         }
 
@@ -481,7 +536,7 @@ class GenerateStage:
                 return f.get("prompt")
         return None
 
-    def _merge_retry(self, run_ids: list[str], outcomes: list[dict]) -> None:
+    def _merge_retry(self, run_ids: list[str], outcomes: list[dict], stopped_now: bool = False) -> None:
         """Fold a retry into the last run: successes join it and leave the failed
         list, a second failure keeps its tile with the newer error."""
         last = self._last_run or {"image_ids": [], "failed": [], "stopped": False}
@@ -494,7 +549,24 @@ class GenerateStage:
                 failed.append(f)
             elif not hit["image_id"]:
                 failed.append({**f, "error": hit["error"] or f["error"]})
-        self._last_run = {**last, "image_ids": [*last["image_ids"], *run_ids], "failed": failed}
+        # An image a stop left unmade is made now, or stays on the list to make.
+        made = {(o["prompt_index"], o["image_index"]) for o in outcomes if o["image_id"]}
+        unfinished = [u for u in last.get("unfinished", []) if (u["prompt_index"], u["image_index"]) not in made]
+        # A stopped run whose unmade images have all been made since is a whole run again.
+        stopped = last.get("stopped", False) and (bool(unfinished) or stopped_now)
+        self._last_run = {**last, "image_ids": [*last["image_ids"], *run_ids], "failed": failed,
+                          "unfinished": unfinished, "stopped": stopped}
+
+    def note_unfinished(self, items: list[dict]) -> None:
+        """The images the last run was stopped before making (interrupted, or never sent),
+        each with its seed, so they can be rendered as they would have been."""
+        if self._last_run is None:
+            return
+        self._last_run = {**self._last_run, "unfinished": [
+            {"prompt_index": i["prompt_index"], "image_index": i["image_index"], "seed": i.get("seed"),
+             "aborted": i.get("status") == "aborted"}
+            for i in items if i.get("status") in ("queued", "aborted", "skipped") and i.get("seed") is not None
+        ]}
 
     def _new_run_dir(self) -> Path:
         """A fresh ``renders/run-<time>/`` folder, since comfy-batch reuses file names

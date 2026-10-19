@@ -135,3 +135,57 @@ def test_collect_outputs_finds_clips_and_tracks_under_the_keys_comfyui_uses():
         ("13", "core_00001.webm", "video"),
         ("14", "ComfyUI_00001_.flac", "audio"),
     ]
+
+
+def _scripted_queue(monkeypatch, client, running=(), pending=()):
+    """Answer /queue with the given ids and record what gets POSTed."""
+    import json
+
+    posted: list[tuple[str, dict]] = []
+    queue = {
+        "queue_running": [[0, pid, {}] for pid in running],
+        "queue_pending": [[1, pid, {}] for pid in pending],
+    }
+    monkeypatch.setattr(client, "_get", lambda path, query=None: json.dumps(queue).encode())
+    monkeypatch.setattr(client, "_post_json", lambda path, payload: posted.append((path, payload)))
+    return posted
+
+
+def test_interrupting_the_running_prompt_posts_interrupt_with_its_id(monkeypatch):
+    client = ComfyClient("http://127.0.0.1:1")
+    posted = _scripted_queue(monkeypatch, client, running=["job-1"])
+
+    assert client.interrupt("job-1") == "running"
+    assert posted == [("/interrupt", {"prompt_id": "job-1"})]
+
+
+def test_interrupting_a_pending_prompt_deletes_it_from_the_queue(monkeypatch):
+    client = ComfyClient("http://127.0.0.1:1")
+    posted = _scripted_queue(monkeypatch, client, running=["other"], pending=["job-1"])
+
+    assert client.interrupt("job-1") == "pending"
+    assert posted == [("/queue", {"delete": ["job-1"]})]
+
+
+def test_a_prompt_that_is_not_in_the_queue_is_left_alone(monkeypatch):
+    client = ComfyClient("http://127.0.0.1:1")
+    posted = _scripted_queue(monkeypatch, client, running=["someone-elses"])
+
+    assert client.interrupt("job-1") == "gone"
+    assert posted == []
+
+
+def test_waiting_for_a_prompt_that_was_stopped_raises_interrupted(monkeypatch):
+    from comfy_batch import Interrupted
+
+    client = ComfyClient("http://127.0.0.1:1", timeout=5)
+    _scripted_queue(monkeypatch, client, pending=["job-1"])
+    client.interrupt("job-1")
+
+    def no_socket(*args, **kwargs):
+        raise OSError("no websocket")
+
+    monkeypatch.setattr(client, "_await_ws", no_socket)
+
+    with pytest.raises(Interrupted):
+        client.await_prompt("job-1")

@@ -34,6 +34,10 @@ class ComfyError(RuntimeError):
     """A ComfyUI request was rejected or a generation failed."""
 
 
+class Interrupted(ComfyError):
+    """A generation was stopped on purpose (``/interrupt`` or a queue delete), not a failure."""
+
+
 class ComfyClient:
     """A minimal client for one ComfyUI server."""
 
@@ -48,6 +52,8 @@ class ComfyClient:
         self.client_id = client_id or uuid.uuid4().hex
         self.timeout = timeout
         self._opener = _build_opener(self.host)
+        # Prompt ids this client stopped itself, so a wait can tell that from a failure.
+        self._stopped: set[str] = set()
 
     # -- HTTP -------------------------------------------------------------
 
@@ -80,6 +86,41 @@ class ComfyClient:
         if payload.get("node_errors"):
             raise ComfyError(f"ComfyUI reported node errors: {payload['node_errors']}")
         return payload["prompt_id"]
+
+    def _post_json(self, path: str, payload: dict) -> None:
+        request = urllib.request.Request(
+            self._url(path),
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with self._opener.open(request, timeout=self.timeout) as response:
+                response.read()
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", "replace")
+            raise ComfyError(f"ComfyUI refused {path}: {detail}") from None
+        except urllib.error.URLError as exc:
+            raise ComfyError(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
+
+    def interrupt(self, prompt_id: str) -> str:
+        """Stop ``prompt_id`` wherever it is, and say where that was.
+
+        Answers ``"running"`` (interrupted), ``"pending"`` (taken off the queue) or
+        ``"gone"`` (already finished, or not ours to find). It looks at ``/queue``
+        first so that a prompt another client is running is never interrupted by
+        mistake: ``/interrupt`` alone stops whatever happens to be running.
+        """
+        queue = json.loads(self._get("/queue"))
+        # Each entry is [number, prompt_id, graph, ...].
+        if any(len(row) > 1 and row[1] == prompt_id for row in queue.get("queue_running", [])):
+            self._stopped.add(prompt_id)
+            self._post_json("/interrupt", {"prompt_id": prompt_id})
+            return "running"
+        if any(len(row) > 1 and row[1] == prompt_id for row in queue.get("queue_pending", [])):
+            self._stopped.add(prompt_id)
+            self._post_json("/queue", {"delete": [prompt_id]})
+            return "pending"
+        return "gone"
 
     def history(self, prompt_id: str) -> dict:
         """The history entry for a prompt id, or ``{}`` if it isn't there yet."""
@@ -151,6 +192,8 @@ class ComfyClient:
         """
         try:
             self._await_ws(prompt_id, on_progress, on_node)
+        except Interrupted:
+            raise
         except Exception:  # noqa: BLE001 - any ws trouble means fall back to polling
             self._await_poll(prompt_id)
         return self.history(prompt_id)
@@ -188,6 +231,8 @@ class ComfyClient:
                     and mine
                 ):
                     on_node(str(data["node"]))
+                elif kind == "execution_interrupted" and data.get("prompt_id") == prompt_id:
+                    raise Interrupted(f"{prompt_id} was stopped")
                 elif kind == "execution_error" and data.get("prompt_id") == prompt_id:
                     raise ComfyError(f"generation failed: {data.get('exception_message')}")
                 elif (
@@ -203,6 +248,10 @@ class ComfyClient:
     def _await_poll(self, prompt_id: str) -> None:
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
+            # A prompt taken off the queue never reaches /history, and an interrupted one
+            # is reported there as an error; either way it was us who stopped it.
+            if prompt_id in self._stopped:
+                raise Interrupted(f"{prompt_id} was stopped")
             entry = self.history(prompt_id)
             if entry.get("outputs"):
                 return

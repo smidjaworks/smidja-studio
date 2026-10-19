@@ -186,14 +186,26 @@ finished job saved, each with its `media`, and `media_of(filename)` is the rule 
 uses. `run_batch(...,
 dry_run=True)` plans the batch without one.
 
-To watch a batch, pass `on_event`: it hears each generation queue, start a node
-(`class_type` of the node ComfyUI is running), advance a sampler step, finish
-(with the files it saved) or fail, each tagged with its prompt and image index.
+To watch a batch, pass `on_event`: it hears each generation queue, reach ComfyUI
+(`submitted`), start a node (`class_type` of the node ComfyUI is running), advance a
+sampler step, finish (with the files it saved), fail, or be `aborted` or `skipped`,
+each tagged with its prompt and image index.
 `continue_on_error=True` records a failed generation under `failures` and carries
 on instead of losing the images after it (a failure before anything has succeeded
 is still raised, since that is nearly always the setup). `should_stop` is asked
-before each generation and a True ends the batch early with `stopped` set. The
-CLI uses none of these and behaves as before.
+before each generation and a True ends the batch early with `stopped` set.
+
+`gate(prompt_index)` is the finer control: asked before each generation, it answers
+`"go"`, `"hold"` (leave this prompt for later; the batch goes on with the others and
+waits, asking again, if only held ones are left), `"skip"` (drop this generation,
+reported as a `skipped` event and counted under `skipped` in the manifest) or `"stop"`.
+`client.interrupt(prompt_id)` stops one ComfyUI prompt: it is interrupted if it is the
+one running and taken off ComfyUI's queue if it is pending, and a prompt another client
+is running is never touched, since `/interrupt` alone stops whatever runs. The wait for
+that prompt then raises `Interrupted` (a `ComfyError`), which `run_batch` records as an
+`aborted` event and an `aborted` count, not a failure. A `submitted` event carries each
+generation's `prompt_id` once ComfyUI has it, for a caller that wants to interrupt it.
+The CLI uses none of these and behaves as before.
 
 A workflow that starts from a picture (an img2img graph with a `LoadImage` node) needs
 that picture to be in ComfyUI's input folder. `find_source_images(graph)` lists the

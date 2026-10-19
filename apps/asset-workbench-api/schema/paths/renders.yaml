@@ -1,0 +1,45 @@
+get:
+  tags:
+  - Renders
+  summary: The render line
+  description: >-
+    The project's renders, running and waiting their turn, run on the server one at a
+    time; a reload or a dropped request does not lose or stop them. The running one's
+    images are under `progress`, as `GET /progress/{id}` answers them.
+  operationId: getRenderLine
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/render-queue.yaml#/RenderLine
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+post:
+  tags:
+  - Renders
+  summary: Put a render in line
+  description: >-
+    Answers at once with the render's entry; it starts when the ones before it end. A
+    render that could not run (no prompts, no such preset) is refused now.
+  operationId: submitRender
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/render-queue.yaml#/RenderBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/render-queue.yaml#/RenderAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

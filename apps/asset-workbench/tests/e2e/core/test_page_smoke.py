@@ -503,7 +503,8 @@ def test_a_page_opened_mid_render_waits_for_it_and_then_shows_its_result(workben
     assert reached.wait(10)
 
     open_stage(page, workbench, "generate")
-    expect(page.get_by_text("in progress for this project")).to_be_visible()
+    # Found in the project's render line and shown in full, as if this page had started it.
+    expect(page.locator(".job-title")).to_contain_text("Rendering 8 images")
     # Pressing render during a render queues another; the button says so.
     expect(page.get_by_role("button", name="queue ")).to_be_enabled()
 
@@ -1632,86 +1633,3 @@ def test_the_page_does_not_move_on_by_itself_once_it_has_opened(workbench, page)
     seed_prompts(workbench, 3)
     page.wait_for_timeout(800)
     expect(current_step(page)).to_have_text("prompts")
-
-
-# ---- renders waiting in line survive a reload -------------------------------
-
-
-def test_a_render_that_has_to_wait_is_filed_in_the_project_until_it_starts(workbench, page):
-    rendered(workbench)
-    choose_pipeline(workbench)
-    reached, release = hold_comfy(workbench)
-
-    open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
-    assert reached.wait(10)
-    # The first render has the line; this one waits behind it, and is kept in the project.
-    page.get_by_role("button", name="queue ").click()
-    eventually(lambda: len(get_json(workbench.base, "/generate/waiting")["waiting"]) == 1)
-    kept = get_json(workbench.base, "/generate/waiting")["waiting"][0]
-    assert kept["kind"] == "queue" and kept["body"]["workflow"] == "global:flux.json"
-
-    # Its turn comes, it starts, and it is no longer something that could be lost.
-    release.set()
-    eventually(lambda: get_json(workbench.base, "/generate/waiting")["waiting"] == [], seconds=20)
-
-
-def test_renders_left_waiting_by_a_closed_page_are_offered_and_can_be_resumed(workbench, page):
-    rendered(workbench)
-    before = len(get_json(workbench.base, "/generate/images.json")["images"])
-    post_json(workbench.base, "/generate/waiting",
-              {"id": "gone-1", "kind": "queue", "body": {"workflow": "flux.json"}, "label": "rendering"})
-
-    open_stage(page, workbench, "gallery")
-    note = page.locator(".waiting-note")
-    expect(note).to_contain_text("1 render was waiting when this page closed")
-    note.get_by_role("button", name="resume").click()
-
-    expect(note).to_have_count(0)
-    eventually(lambda: len(get_json(workbench.base, "/generate/images.json")["images"]) == before + 8, seconds=20)
-    assert get_json(workbench.base, "/generate/waiting")["waiting"] == []
-
-
-def test_discarding_the_renders_left_waiting_forgets_them_without_rendering(workbench, page):
-    rendered(workbench)
-    before = len(get_json(workbench.base, "/generate/images.json")["images"])
-    for n in (1, 2):
-        post_json(workbench.base, "/generate/waiting",
-                  {"id": f"gone-{n}", "kind": "queue", "body": {"workflow": "flux.json"}})
-
-    open_stage(page, workbench, "gallery")
-    expect(page.locator(".waiting-note")).to_contain_text("2 renders were waiting")
-    page.locator(".waiting-note").get_by_role("button", name="discard").click()
-
-    expect(page.locator(".waiting-note")).to_have_count(0)
-    eventually(lambda: get_json(workbench.base, "/generate/waiting")["waiting"] == [])
-    assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before
-
-
-def test_a_render_the_server_stopped_answering_can_be_given_up_on_so_the_line_moves(workbench, page):
-    rendered(workbench)
-    choose_pipeline(workbench)
-    hung = []
-
-    def hang_the_first_render(route):
-        # Never answered, as when the server dies mid-request; a second request is left alone.
-        if hung:
-            return route.continue_()
-        hung.append(route)
-
-    page.route("**/generate/queue", hang_the_first_render)
-    open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
-    eventually(lambda: len(hung) == 1)
-    # The polls stop being answered too, so the page calls the contact lost.
-    page.route("**/progress/**", lambda route: route.abort())
-    expect(page.locator(".job-title")).to_contain_text("Lost contact", timeout=10000)
-
-    page.get_by_role("button", name=re.compile(r"^stop")).click()
-
-    expect(page.locator(".snackbar")).to_contain_text("stopped answering")
-    expect(page.locator(".job-title")).not_to_contain_text("Lost contact")
-    page.unroute("**/progress/**")
-    # The line is free again: another render starts instead of waiting behind the dead one.
-    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
-    expect(page.locator(".job-title")).to_contain_text("Rendered", timeout=15000)

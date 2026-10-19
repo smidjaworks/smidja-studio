@@ -252,6 +252,36 @@ what happened; the hint, on a dimmer second line, says what to check. A missing 
 is caught before any network call, and the test gives up after 20 seconds with no
 retries. Mockup: [`mockups/settings-connection-test.html`](mockups/settings-connection-test.html).
 
+## 2026-10-19 · Stop, pause and resume a render, on a line kept by the server
+
+A render could only be asked to "stop after this image", and its line lived in the page: a
+reload lost it (a copy in `waiting.json` was offered back), a dropped request left the page
+guessing, and a busy project refused with a 409. Picked from a Claude Design canvas
+(*Run stop / pause / resume*, option 1A of two):
+
+- **The line is the server's.** `services/render_queue.py` runs a project's renders one at a
+  time on a thread of its own and writes them to `render_queue.json`; the page asks and
+  watches (`/renders`). That is what makes the controls reliable: they act on the server's
+  render, not on a request a page holds open.
+- **Stop means stop now.** "Completely stop" was the request, so the main **stop** interrupts
+  the image ComfyUI is on (only when it is this render's, never another client's). The old
+  soft stop is kept behind the caret as **stop after this image**, with **stop and clear
+  waiting renders** when something waits. A split button, not three buttons, so stop now is
+  not one pixel from pause (option 1B, an icon trio, was turned down for that).
+- **Pause holds after the image.** ComfyUI cannot freeze an image half-sampled; interrupting
+  and redoing it on resume would waste the work. So pause lets the image finish and holds,
+  the clock stops, and resume goes on with the next seed.
+- **A prompt can be paused or stopped alone.** A paused prompt is passed over and the render
+  goes on with the others; a stopped one renders nothing more. Amber (`--accent-warn`) is
+  paused or held everywhere: the panel's border, the chip, the tiles, the strip.
+- **Interrupted is not failed.** An interrupted image is striped grey and counted apart;
+  red stays for what went wrong. A stopped run lists what it did not make, with **render the
+  other N**, which uses the seeds those images would have had.
+- **A restart pauses the line.** A render cut off by the server stopping comes back as
+  *interrupted* with what it made; the line opens paused and says what is left, so the GPU
+  does not start by itself. Resume puts the interrupted render first, as exactly the images
+  it had left.
+
 ## Where the mockups live
 
 The progress and form-control designs were drawn as Claude Design canvases (private

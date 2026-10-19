@@ -5,8 +5,10 @@ post:
   description: >-
     Renders every non-blank prompt through the preset in ComfyUI and holds the files in the
     project's `renders/run-<time>/`. Answers when the run ends; watch it with `X-Progress-Id`
-    (one item per image) and stop it with `POST /progress/{id}/cancel`. One render at a time
-    per project: another is a 409.
+    (one item per image) and stop it with `POST /progress/{id}/cancel` or the `/renders`
+    controls. The render goes into the project's line (`POST /renders` without waiting):
+    one asked for while another runs waits its turn, and it goes on if this request is dropped.
+    `retry`, `more` and `prompts` do the same.
   operationId: render
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/ProgressId
@@ -28,6 +30,6 @@ post:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      $ref: ../components/responses/errors.yaml#/ProjectConflict
+      $ref: ../components/responses/errors.yaml#/NoProject
     '502':
       $ref: ../components/responses/errors.yaml#/Upstream

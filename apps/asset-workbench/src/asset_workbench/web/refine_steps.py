@@ -8,10 +8,10 @@ step's board job is opened under the id the runner hands it, which the page foll
 
 from __future__ import annotations
 
-from ..generate_stage import Busy
-from ..services.refine_runner import FALLBACK_QUESTION, RenderBusy
+from ..services.refine_runner import FALLBACK_QUESTION
+from .deps import bind_renders
 from .routes.describe import DescribeBody, Upload, _chosen, describe_picture
-from .routes.generate import render_prompts_for
+from .routes.generate import render_and_wait
 from .routes.prompts import improve_prompt
 
 
@@ -33,18 +33,18 @@ class RefineSteps:
 
     def render(self, job_id: str, *, studio, label: str, slot: int, count: int, text: str, seed: int | None) -> list[str]:
         """Render ``text`` under its prompt's number, found again by its label: the page may have
-        culled or applied since, and the number it had settles a tie."""
+        culled or applied since, and the number it had settles a tie.
+
+        The render takes its turn in the project's line like any other, so a pause or a stop
+        of the line holds or stops it too; a loop stopped while it waits takes it off the line.
+        """
         listed = [p for p in studio.prompts.prompts if p["prompt"].strip()]
         at = [i for i, p in enumerate(listed) if p["label"] == label]
         if at:
             slot = slot if slot in at else at[0]
-        if studio.generate.running:
-            raise RenderBusy()
-        try:
-            made = render_prompts_for(studio, self.state.comfy, self.state.progress, job_id,
-                                      indices=[slot], count=count, text=text, seed=seed)
-        except Busy:
-            raise RenderBusy() from None
+        bind_renders(self.state, studio)
+        made = render_and_wait(studio, "prompts", {"indices": [slot], "count": count, "text": text, "seed": seed},
+                               job_id, label=f"refine · {label}"[:80], gave_up=lambda: self.cancelled(job_id))
         return made.get("run_image_ids") or []
 
     def describe(self, job_id: str, *, studio, picture: dict, question: str, workflow: str | None) -> dict:

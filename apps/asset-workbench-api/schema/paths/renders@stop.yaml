@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Renders
+  summary: Stop the render line
+  description: >-
+    Stops the running render, at once (the image ComfyUI is on is interrupted) or after
+    that image, and with `clear` takes every waiting render off the line. A line emptied
+    this way is no longer paused. Images already made are kept.
+  operationId: stopRenders
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/render-queue.yaml#/StopRendersBody
+  responses:
+    '200':
+      description: The line as it is now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/render-queue.yaml#/RenderLine
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

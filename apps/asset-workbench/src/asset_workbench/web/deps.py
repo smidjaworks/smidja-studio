@@ -96,7 +96,16 @@ def get_studio(request: Request) -> Studio:
     studio = request.app.state.registry.active()
     if studio is None:
         raise HTTPException(status_code=409, detail="no project open")
+    bind_renders(request.app.state, studio)
     return studio
+
+
+def bind_renders(state, studio: Studio) -> None:
+    """Give the project's render line what renders, the first time it is reached; its
+    worker starts then. Cheap after that, so every route that opens the studio does it."""
+    from .render_jobs import RenderJobs  # the routes import deps; this imports what they share
+
+    studio.renders.bind(RenderJobs(state, studio), state.progress)
 
 
 def get_bench(request: Request):

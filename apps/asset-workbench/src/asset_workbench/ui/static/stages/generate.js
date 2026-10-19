@@ -6,7 +6,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useJob, useProgress } from "../state/progress.js";
-import { RenderJob, RenderResult } from "../shared/jobpanel.js";
+import { RenderJob, RenderResult, WaitingRenders } from "../shared/jobpanel.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { tagsOf, useMarked } from "../shared/marks.js";
 import { ImagePicker } from "../shared/imagepicker.js";
@@ -44,7 +44,7 @@ function randomSeed() {
 
 export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const track = useProgress();
-  const { job, queued, cancel } = useJob("generate");
+  const { job, queued, cancel, renders } = useJob("generate");
   const showBanner = useBanner();
   const [preset, setPreset] = useState(null);
   const [size, setSize] = useState("");
@@ -81,6 +81,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   // What the last run couldn't do: images that failed, or a stop part-way.
   const [failed, setFailed] = useState([]);
   const [stopped, setStopped] = useState(false);
+  // The images a stop left unmade, with their seeds, for "render the other N".
+  const [unfinished, setUnfinished] = useState([]);
   // A render this page did not start (it was reloaded mid-render): seen from the server.
   const [remote, setRemote] = useState(false);
   const rendering = busy > 0 || !!job || remote;
@@ -114,6 +116,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
           setRun(d.last_run.image_ids);
           setFailed(d.last_run.failed);
           setStopped(d.last_run.stopped);
+          setUnfinished(d.last_run.unfinished || []);
         }
       })
       .catch(() => {});
@@ -266,8 +269,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     };
     if (sources.length) body.sources = sourceBody();
     addOverrides(body);
-    track("rendering", (id) => api.generate.retry(body, id),
-      { stage: "generate", exclusive: "render", again: { kind: "retry", body } })
+    track("rendering", null, { stage: "generate", render: { kind: "retry", body } })
       .then(() => onChanged && onChanged())
       .catch((e) => e.cancelled || showBanner(e, true))
       .finally(() => setBusy((n) => n - 1));
@@ -287,19 +289,19 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     if (sources.length) body.sources = sourceBody();
     // The body is fixed now; the page's view of "this run" is cleared only when
     // the render starts, so one waiting its turn leaves the last run on screen.
-    track("rendering", (id) => {
-      setFailed([]);
-      setStopped(false);
-      setRun(null);
-      return api.generate.queue(body, id);
-    }, {
+    track("rendering", null, {
       stage: "generate",
-      exclusive: "render",
-      again: { kind: "queue", body },
+      render: { kind: "queue", body },
+      onStart: () => {
+        setFailed([]);
+        setStopped(false);
+        setUnfinished([]);
+        setRun(null);
+      },
       outcome: (data) => {
         const made = ((data && data.run_image_ids) || []).length;
-        return data && data.failed && data.failed.length
-          ? `Rendered ${made} of ${made + data.failed.length}: ${data.failed.length} failed`
+        return data && data.failed_count
+          ? `Rendered ${made} of ${made + data.failed_count}: ${data.failed_count} failed`
           : null;
       },
     })
@@ -448,24 +450,20 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
 
       ${job &&
       html`<div class="stage-body">
-        <${RenderJob} job=${job} prompts=${prompts} onStop=${cancel} />
+        <${RenderJob} job=${job} prompts=${prompts} onStop=${() => cancel(job.id)} controls=${renders} waiting=${queued.length} />
       </div>`}
 
       ${queued.length > 0 &&
-      html`<div class="stage-body"><div class="empty-line">
-        <span><b>${queued.length} more ${queued.length === 1 ? "render" : "renders"}</b> waiting, each starts when the one before ends</span>
-        <span class="grow"></span>
-        <button class="btn tonal small" onClick=${() => queued.forEach((q) => cancel(q.id))}>cancel waiting</button>
-      </div></div>`}
+      html`<div class="stage-body"><${WaitingRenders} queued=${queued} onCancel=${cancel} /></div>`}
 
-      ${!job && (runImages.length > 0 || failed.length > 0) &&
+      ${!job && (runImages.length > 0 || failed.length > 0 || unfinished.length > 0) &&
       html`<div class="stage-head section">
           <span class="stage-title">this run</span>
           <span class="grow"></span>
           <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size=${14} /></button>
         </div>
         <div class="stage-body">
-          <${RenderResult} images=${runImages} prompts=${prompts} failed=${failed} stopped=${stopped} onRetry=${retry}
+          <${RenderResult} images=${runImages} prompts=${prompts} failed=${failed} stopped=${stopped} unfinished=${unfinished} onRetry=${retry}
             onStar=${(img) => marked.apply([img.id], { starred: !img.starred })}
             onOpen=${(id) => setOpenAt(runImages.findIndex((i) => i.id === id))} />
         </div>`}

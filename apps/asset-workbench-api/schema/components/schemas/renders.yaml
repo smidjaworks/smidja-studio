@@ -116,6 +116,27 @@ LastRun:
     stopped:
       type: boolean
       description: Whether it was stopped before the end.
+    unfinished:
+      type: array
+      description: >
+        The images a stop left unmade, interrupted (`aborted`) or never sent, each with the
+        seed it would have had; a retry of them makes them as the run would have.
+      items:
+        type: object
+        properties:
+          prompt_index:
+            type: integer
+          image_index:
+            type: integer
+          seed:
+            type: integer
+          aborted:
+            type: boolean
+        required:
+          - prompt_index
+          - image_index
+          - seed
+          - aborted
   required:
     - image_ids
     - failed
@@ -183,6 +204,14 @@ RenderRun:
             type: string
         stopped:
           type: boolean
+        aborted:
+          type: integer
+          minimum: 0
+          description: Images interrupted on purpose (a stop now, or their prompt stopped); not failures.
+        not_rendered:
+          type: integer
+          minimum: 0
+          description: Images never sent, because their prompt was stopped.
       required:
         - run_image_ids
         - failed
@@ -221,6 +250,12 @@ RetryRun:
               - error
         stopped:
           type: boolean
+        aborted:
+          type: integer
+          minimum: 0
+        not_rendered:
+          type: integer
+          minimum: 0
       required:
         - run_image_ids
         - retried

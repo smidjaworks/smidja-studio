@@ -103,17 +103,18 @@ list's state; the pieces below draw it.
 
 ## 4. Scope, jobs and progress
 
-| component / hook                    | file                      | props                                                          | use for                                                              |
-| ----------------------------------- | ------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `ScopeBar`                          | `shared/gallery_scope.js` | `images`, `kept`, `scope`, `onChange`, `showKept`, `busy`      | run, pipeline and kept filters; helpers `applyScope`, `sortImages`, `groupByRun`, `groupByPrompt`, `runLabel` |
-| `RenderJob`                         | `shared/jobpanel.js`      | `job`, `prompts`, `onStop`                                     | a render in flight, a compact `ImageTile` per image                  |
-| `RenderResult`                      | `shared/jobpanel.js`      | `images`, `prompts`, `failed`, `stopped`, `onOpen`, `onRetry`, `onStar` | what a render left behind; `onStar` stars from the tile       |
-| `PromptsJob`, `PromptsOutcome`      | `shared/jobpanel.js`      | `job`, `count`, `onStop`; `incomplete`, `received`, `wanted`, `onKeep`, `onRetry` | prompt writing in flight and its outcome               |
-| `useRowRender`, `RowRender`, `RowTakes`, `StaleNote` | `shared/row_render.js` | `useRowRender({rows, apply, onChanged})`; `rr`, `at` | rendering one prompt's images from its row                     |
-| `useProgress()`, `useJob(stage)`, `useLiveJob()`, `useJobs()`, `useIsLive()`, `useViewer(fn)`, `ProgressProvider` | `state/progress.js` | | any request that takes a while; never a local spinner and poll loop |
-| `useWaitingRenders`                 | `state/waiting.js`        | `(projectKey, {onSettled, onFailed})`                          | renders queued behind the current one                                |
-| `RefineProvider`, `useRefineLoops()`| `state/refine.js`         |                                                                | the refine loop's state, kept on the server                          |
-| `RenderBar`                         | `stages/generate_bar.js`  | `prompts`, `per`, `seconds`, `blocker`, `rendering`, `waiting`, `unit`, `each`, `onRender` | the render button with its estimate              |
+| component / hook                                                                                                  | file                      | props                                                                                      | use for                                                                                                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ScopeBar`                                                                                                        | `shared/gallery_scope.js` | `images`, `kept`, `scope`, `onChange`, `showKept`, `busy`                                  | run, pipeline and kept filters; helpers `applyScope`, `sortImages`, `groupByRun`, `groupByPrompt`, `runLabel`                                                                                          |
+| `RenderJob`                                                                                                       | `shared/jobpanel.js`      | `job`, `prompts`, `onStop`, `controls`, `waiting`                                          | a render in flight, a compact `ImageTile` per image; with `controls` (useJob's `renders`) pause, resume, stop now or after this image, and pause or stop one prompt                                    |
+| `RenderResult`                                                                                                    | `shared/jobpanel.js`      | `images`, `prompts`, `failed`, `stopped`, `unfinished`, `onOpen`, `onRetry`, `onStar`      | what a render left behind; `onStar` stars from the tile; `unfinished` are the images a stop left unmade                                                                                                |
+| `WaitingRenders`                                                                                                  | `shared/jobpanel.js`      | `queued`, `onCancel`                                                                       | the renders waiting behind the running one, each with a way off the line                                                                                                                               |
+| `PromptsJob`, `PromptsOutcome`                                                                                    | `shared/jobpanel.js`      | `job`, `count`, `onStop`; `incomplete`, `received`, `wanted`, `onKeep`, `onRetry`          | prompt writing in flight and its outcome                                                                                                                                                               |
+| `useRowRender`, `RowRender`, `RowTakes`, `StaleNote`                                                              | `shared/row_render.js`    | `useRowRender({rows, apply, onChanged})`; `rr`, `at`                                       | rendering one prompt's images from its row                                                                                                                                                             |
+| `useProgress()`, `useJob(stage)`, `useLiveJob()`, `useJobs()`, `useIsLive()`, `useViewer(fn)`, `ProgressProvider` | `state/progress.js`       |                                                                                            | any request that takes a while; never a local spinner and poll loop. A render (`opts.render`) goes into the project's line on the server; `useJob` also hands back the line and its `renders` controls |
+| `useRenderLine(key)`                                                                                              | `state/progress.js`       | the open project's id, or null                                                             | the app saying which project's render line to follow; returns it, with `resume` and `clear` for what a restart left                                                                                    |
+| `RefineProvider`, `useRefineLoops()`                                                                              | `state/refine.js`         |                                                                                            | the refine loop's state, kept on the server                                                                                                                                                            |
+| `RenderBar`                                                                                                       | `stages/generate_bar.js`  | `prompts`, `per`, `seconds`, `blocker`, `rendering`, `waiting`, `unit`, `each`, `onRender` | the render button with its estimate                                                                                                                                                                    |
 
 ## 5. Dialogs and panels
 
@@ -234,14 +235,16 @@ hand it an event whose `currentTarget.value` or `.checked` you read.
 
 ```js
 const track = useProgress();
-track("rendering", (id) => api.generate.retry(body, id), { stage: "generate", exclusive: "render" })
+track("rendering", null, { stage: "generate", render: { kind: "retry", body } })
   .then(() => onChanged && onChanged())
   .catch((e) => e.cancelled || showBanner(e, true));
-const { job, queued, cancel } = useJob("generate");   // what it is doing, and how to stop it
+const { job, queued, cancel, renders } = useJob("generate");   // what it is doing, and how to stop it
 ```
 
 `track(label, run, opts)` gives `run` the job's id, which the server files its state under;
-`opts.stage` says which stage owns it. Never write a spinner and a poll loop in a stage.
+`opts.stage` says which stage owns it. A render passes `opts.render` (`{kind, body}`, the body
+of `POST /generate/{kind}`) and no `run`: it is put in the project's render line (`POST /renders`)
+and the promise settles when it ends there, however long it waited and whatever reloads happened. Never write a spinner and a poll loop in a stage.
 
 ## Keeping this page true
 

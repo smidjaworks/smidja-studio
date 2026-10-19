@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 5.7.0
+  version: 6.0.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -83,9 +83,12 @@ tags:
   - name: Prompt library
     description: Prompts and styles saved from one project for use in another.
   - name: Workflows
-    description: ComfyUI workflow presets, the one the project renders with, and renders waiting their turn.
+    description: ComfyUI workflow presets, and the one the project renders with.
   - name: Renders
-    description: Rendering the prompts through ComfyUI (comfy-batch), and the renders the project holds.
+    description: >-
+      Rendering the prompts through ComfyUI (comfy-batch), and the renders the project holds.
+      Every render takes its turn in the project's line, run on the server; the line can be
+      paused, resumed and stopped, and one prompt of the running render held or stopped.
   - name: Gallery
     description: Choosing which renders to keep, and checking whether they show the same character.
   - name: Library
@@ -221,8 +224,20 @@ paths:
     $ref: ./paths/generate@params.yaml
   /generate/sources:
     $ref: ./paths/generate@sources.yaml
-  /generate/waiting:
-    $ref: ./paths/generate@waiting.yaml
+  /renders:
+    $ref: ./paths/renders.yaml
+  /renders/pause:
+    $ref: ./paths/renders@pause.yaml
+  /renders/resume:
+    $ref: ./paths/renders@resume.yaml
+  /renders/stop:
+    $ref: ./paths/renders@stop.yaml
+  /renders/{id}:
+    $ref: ./paths/renders@{id}.yaml
+  /renders/{id}/stop:
+    $ref: ./paths/renders@{id}@stop.yaml
+  /renders/{id}/prompts/{prompt_index}/{action}:
+    $ref: ./paths/renders@{id}@prompts@{prompt_index}@{action}.yaml
   /generate/queue:
     $ref: ./paths/generate@queue.yaml
   /generate/retry:
@@ -523,6 +538,24 @@ components:
       $ref: './components/schemas/progress.yaml#/JobItem'
     CancelAnswer:
       $ref: './components/schemas/progress.yaml#/CancelAnswer'
+    RenderKind:
+      $ref: './components/schemas/render-queue.yaml#/RenderKind'
+    RenderEntryItem:
+      $ref: './components/schemas/render-queue.yaml#/RenderEntryItem'
+    RenderEntryResult:
+      $ref: './components/schemas/render-queue.yaml#/RenderEntryResult'
+    RenderEntry:
+      $ref: './components/schemas/render-queue.yaml#/RenderEntry'
+    RenderLine:
+      $ref: './components/schemas/render-queue.yaml#/RenderLine'
+    RenderAnswer:
+      $ref: './components/schemas/render-queue.yaml#/RenderAnswer'
+    RenderBody:
+      $ref: './components/schemas/render-queue.yaml#/RenderBody'
+    StopRendersBody:
+      $ref: './components/schemas/render-queue.yaml#/StopRendersBody'
+    StopRenderBody:
+      $ref: './components/schemas/render-queue.yaml#/StopRenderBody'
     Listing:
       $ref: './components/schemas/progress.yaml#/Listing'
     ProjectEntry:
@@ -719,12 +752,6 @@ components:
       $ref: './components/schemas/workflows.yaml#/SourceField'
     SourceFields:
       $ref: './components/schemas/workflows.yaml#/SourceFields'
-    WaitingRender:
-      $ref: './components/schemas/workflows.yaml#/WaitingRender'
-    WaitingRenders:
-      $ref: './components/schemas/workflows.yaml#/WaitingRenders'
-    WaitingBody:
-      $ref: './components/schemas/workflows.yaml#/WaitingBody'
     CatalogStatus:
       $ref: './components/schemas/catalog.yaml#/Status'
     CatalogPriority:
