@@ -40,6 +40,12 @@ def test_the_lightbox_opened_from_this_run_stars_and_tags(workbench, page):
     dialog = page.get_by_role("dialog", name="image details")
     expect(dialog).to_be_visible()
 
+    dialog.get_by_role("button", name="star", exact=True).click()
+    expect(dialog.get_by_role("button", name="starred")).to_be_visible()
+    assert _starred(workbench) == [ids[0]]
+
+    # The key works too (by now the viewer is listening): s takes the star off, and puts it back.
+    page.keyboard.press("s")
     expect(dialog.get_by_role("button", name="star", exact=True)).to_be_visible()
     page.keyboard.press("s")
     expect(dialog.get_by_role("button", name="starred")).to_be_visible()
