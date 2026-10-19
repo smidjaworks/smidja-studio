@@ -262,7 +262,9 @@
   .tabstrip-tab:hover { color: var(--text-primary); }
   .tabstrip-tab.on { color: var(--text-primary); border-bottom-color: var(--accent-brand); }
   .tabstrip-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent-info); vertical-align: middle; }
-  .panel { display: none; min-height: 250px; }
+  .dialog { height: min(680px, 80vh); }
+  .dialog-body { flex: 1; min-height: 0; overflow-y: auto; }
+  .panel { display: none; }
   .panel.on { display: block; }
   /* programs tab */
   .editor-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-top: 8px;

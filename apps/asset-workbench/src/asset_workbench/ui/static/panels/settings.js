@@ -119,14 +119,14 @@ export function Settings({ settings, tab: wanted, onSaved, onClose }) {
       .catch((e) => showBanner(e, true));
   };
 
-  return html`<${Dialog} label="settings" onClose=${onClose}>
+  return html`<${Dialog} label="settings" className="settings" onClose=${onClose}>
       <div class="dialog-header">
         <span>settings</span>
         <button class="icon-btn" title="close" onClick=${onClose}><${IconX} size=${15} /></button>
       </div>
       <${Tabs} label="settings sections" value=${tab} onChange=${setTab}
         tabs=${TABS.map((id) => [id, id, dirty[id]])} />
-      <div class="dialog-body tabbed" role="tabpanel" aria-label=${tab}>
+      <div class="dialog-body" role="tabpanel" aria-label=${tab}>
         ${tab === "comfyui" && html`${COMFY_FIELDS.map(field)}
           <p class="hint">The ComfyUI host must be reachable for the generate stage.</p>`}
 

@@ -642,7 +642,10 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .tabstrip-tab.on { color: var(--text-primary); border-bottom-color: var(--accent-brand, var(--accent-info)); }
 .tabstrip-tab:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
 .tabstrip-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--accent-info); vertical-align: middle; }
-.dialog-body.tabbed { min-height: 280px; }
+/* The settings card keeps one size on every tab, so the tabs and save do not jump as you click
+   through; the body scrolls and the header, tab strip and footer stay put. */
+.dialog.settings { height: min(680px, 80vh); }
+.dialog.settings .dialog-body { flex: 1; min-height: 0; }
 /* Asked over the viewer too, so above its scrim. */
 .dialog-scrim.confirm { z-index: 35; }
 .confirm-dialog { width: min(400px, 90vw); }
