@@ -20,6 +20,7 @@ from . import gallery, lineage, migrate, projects, settings
 from .keystore import KeyringStore, KeyStore
 from .services.catalog_service import CatalogService
 from .services.comfy_service import ComfyService
+from .services.editors import EditorService
 from .services.gallery_service import GalleryService
 from .services.prompt_library import PromptLibrary
 from .services.llm_service import LlmService
@@ -50,13 +51,15 @@ def studio_server(
     llm_factory=None,
     comfy_factory=None,
     key_store: KeyStore | None = None,
+    editor_service: EditorService | None = None,
 ) -> LocalServer:
     """The workbench server, bound and ready but not yet serving.
 
     A ``studio`` given here is opened directly, bypassing the persisted list;
     omit it to start with nothing open. ``llm_factory`` / ``comfy_factory`` let
     a caller (the tests) inject fake clients in place of the real ones, and
-    ``key_store`` an in-memory stand-in for the OS keyring.
+    ``key_store`` an in-memory stand-in for the OS keyring, and ``editor_service`` one that
+    finds and starts fake editors.
     """
     resolved_settings_path = settings_path or settings.default_path()
     if not (projects_path or gallery_path or settings_path):
@@ -100,6 +103,8 @@ def studio_server(
         prompt_library=PromptLibrary(home / "prompt_library.json"),
         # One catalog for every project: what the game needs and which of it exists.
         catalog_service=CatalogService(home / "catalog.sqlite3"),
+        # Searched for here, once, so the page knows at startup which programs it can offer.
+        editor_service=editor_service or EditorService(home / "editors.json"),
     )
     server = LocalServer(app, port)
     app.state.server = server

@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Editors
+  summary: Use a program installed somewhere unusual
+  description: >-
+    The path must be an existing file (an `.exe` on Windows). It is kept in `editors.json` in the
+    workbench home. A null goes back to the program found at startup. Answers like
+    `GET /editors.json`.
+  operationId: setEditorPath
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/EditorId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/editors.yaml#/EditorPathBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/editors.yaml#/Editors
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

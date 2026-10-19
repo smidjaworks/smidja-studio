@@ -10,6 +10,7 @@ from ..services.backgrounds import BackgroundCheck
 from ..services.catalog_service import CatalogService
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
+from ..services.editors import EditorService
 from ..services.gallery_service import GalleryService
 from ..services.lineage_service import LineageService
 from ..services.llm_service import LlmService
@@ -44,6 +45,10 @@ def get_prompt_library(request: Request) -> PromptLibrary:
 
 def get_describe(request: Request) -> DescribeService:
     return request.app.state.describe
+
+
+def get_editors(request: Request) -> EditorService:
+    return request.app.state.editors
 
 
 def get_settings(request: Request) -> SettingsService:

@@ -11,6 +11,7 @@ import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { SelectBox, TARGET_MODELS } from "../ui/components.js";
 import { IconActivity, IconAlert, IconCheck, IconX } from "../ui/icons.js";
+import { EditorsSection } from "./editors.js";
 
 // Settings grouped by what they drive: the renderer (ComfyUI), the prompt
 // writer (LLM), and where kept images land (library). ComfyUI comes first so
@@ -153,6 +154,8 @@ export function Settings({ settings, onSaved, onClose }) {
 
         <div class="field-group-label">Library</div>
         ${LIBRARY_FIELDS.map(field)}
+
+        <${EditorsSection} />
 
         <p class="hint">The LLM endpoint and ComfyUI host must be reachable for the prompts and generate stages. The key is kept in your OS keyring, one per provider, and never shown back.</p>
       </div>

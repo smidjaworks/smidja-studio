@@ -16,8 +16,12 @@ import { MenuButton, SelectBox, Switch } from "../../ui/components.js";
 import * as api from "../../lib/api.js";
 import { ImportSheet } from "./framesource.js";
 import { LikenessBar, LikenessProvider, useLikeness } from "./likeness.js";
+import { OpenIn } from "../../shared/open_in.js";
 import { MirrorSheet } from "./mirror.js";
 import { RemoveSheet } from "./removeset.js";
+
+// One frame of the pick grid, named by its position in the open set.
+const PickOpenIn = ({ index }) => html`<${OpenIn} target=${{ kind: "pick", index }} />`;
 
 const PAGES = {
   pick: ["/build-ui/stages/pick.js", "PickStage"],
@@ -303,7 +307,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
         ? html`<div class="empty">no frames in this set</div>`
         : Page && name === "pick"
         ? html`<${LikenessProvider} value=${like}><${Page} key=${pageKey} stage=${stages[name]}
-            marks=${like.marks} only=${like.only} Toolbar=${LikenessBar}
+            marks=${like.marks} only=${like.only} Toolbar=${LikenessBar} CellAction=${PickOpenIn}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} /><//>`
         : Page

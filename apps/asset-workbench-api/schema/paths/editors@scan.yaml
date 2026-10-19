@@ -1,0 +1,13 @@
+post:
+  tags:
+  - Editors
+  summary: Look for the programs again
+  description: Answers like `GET /editors.json`, after looking in the usual places once more.
+  operationId: scanEditors
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/editors.yaml#/Editors

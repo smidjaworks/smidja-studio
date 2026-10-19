@@ -156,10 +156,12 @@ host page sets:
   a store every page starts on its defaults.
 
 The host also chooses the theme (`document.documentElement.dataset.theme`)
-and loads `style.css`. The pick page takes three optional props: `marks` (a tag
+and loads `style.css`. The pick page takes these optional props: `marks` (a tag
 on given frames, `{index: {text, title}}`), `only` (show just these frames),
-and `Toolbar`, a component drawn at the end of the knob row that is given the
-frames and the selection. With `onContinue`, a save goes on to the next stage.
+`Toolbar`, a component drawn at the end of the knob row that is given the
+frames and the selection, and `CellAction`, a component drawn in the corner of each frame
+and given its `index` and `frame` (a host's own action on one frame). With `onContinue`, a
+save goes on to the next stage.
 
 The pick page opens with the suggested frames picked, and while no pick has
 been changed by hand a knob turned picks the new suggestions; **back to

@@ -1111,7 +1111,12 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .dd-opt.on { color: var(--text-primary); }
 /* MenuButton (ui/components.js): actions, not a value, so one can be a danger and one can be off. */
 .dd.menu-btn { display: inline-block; flex: none; }
-.menu-btn .btn.open { background: var(--bg-panel-hover); }
+.menu-btn .btn.open, .menu-btn .icon-btn.open { background: var(--bg-panel-hover); color: var(--text-primary); }
+.menu-btn .icon-btn:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+/* A short tag before a menu item (an editor's initials): a mark, never a program's own artwork. */
+.dd-mark { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border-input); border-radius: 4px; background: var(--bg-panel);
+  color: var(--text-secondary); font: 600 10px var(--font-mono); }
 .dd-opt.danger .dd-label { color: var(--accent-danger); }
 .dd-opt.off { opacity: .45; cursor: default; }
 .dd-divider { height: 1px; margin: 4px; background: var(--border-strong); }
@@ -2137,3 +2142,22 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 }
 .clip-knobs .knob { flex-direction: column; align-items: stretch; gap: 6px; font-size: 12px; }
 .clip-knobs .dd, .clip-knobs .knob .select { width: 100%; }
+
+/* Open in another program (shared/open_in.js): the tile's icon, and the settings' Editors rows. */
+.open-in { display: inline-flex; flex: none; }
+.gallery-tile .cell-open, .cell .cell-open { position: absolute; top: 4px; right: 4px; z-index: 2; opacity: 0; transition: opacity .12s; }
+.cell:hover .cell-open, .cell:focus-within .cell-open, .cell .cell-open:has(.open) { opacity: 1; }
+.cell .cell-open .icon-btn { background: var(--bg-bar); border: 1px solid var(--border-strong); color: var(--text-body); padding: 3px; }
+.editors-note { margin: 0 0 8px; }
+.editor-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 8px;
+  background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.editor-row.missing { background: none; border-style: dashed; }
+.editor-row .dd-mark { width: 24px; height: 24px; }
+.editor-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.editor-name { color: var(--text-primary); }
+.editor-row.missing .editor-name { color: var(--text-secondary); }
+.editor-path { font: 11px var(--font-mono); color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.editor-state { margin-left: 6px; padding: 0 8px; border-radius: 999px; font-size: 10.5px; background: var(--accent-ok-bg); color: var(--accent-ok); }
+.editor-row.missing .editor-state { background: none; color: var(--text-tertiary); padding: 0; }
+.editor-set { display: flex; gap: 6px; flex: 1; min-width: 0; }
+.editor-set input { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12px; }

@@ -19,6 +19,7 @@ from comfy_batch.client import ComfyError
 from asset_workbench import settings
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
+from asset_workbench.services.editors import EditorService
 from asset_workbench.studio import Studio
 
 # Where the app and the sample files live, so a test's folder depth never matters.
@@ -363,9 +364,22 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
     # A test swaps ``fakes.llm`` / ``fakes.comfy`` to script a slow, streaming or
     # failing backend for one request.
     fakes = SimpleNamespace(llm=FakeCompleter, comfy=FakeComfyClient)
+    # Two editors "installed" as empty files, and a launcher that only writes down what it was
+    # asked to start, so no test looks at the machine's own programs or starts one.
+    programs = tmp_path / "programs"
+    programs.mkdir()
+    for name in ("Aseprite.exe", "Photoshop.exe"):
+        (programs / name).write_bytes(b"")
+    editors = SimpleNamespace(
+        programs=programs, launched=[],
+        found={"aseprite": programs / "Aseprite.exe", "photoshop": programs / "Photoshop.exe"},
+    )
     server = studio_server(
         Studio(project) if open_project else None,
         port=0,
+        editor_service=EditorService(
+            home / "editors.json", finder=lambda: dict(editors.found), launcher=editors.launched.append
+        ),
         llm_factory=lambda s: fakes.llm(),
         comfy_factory=lambda s: fakes.comfy(),
         key_store=key_store,
@@ -384,7 +398,7 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
 
     yield SimpleNamespace(
         base=base, project=project, home=home, library=library,
-        workflow="flux.json", key_store=key_store, fakes=fakes,
+        workflow="flux.json", key_store=key_store, fakes=fakes, editors=editors,
     )
 
     server.request_stop()

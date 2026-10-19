@@ -200,6 +200,12 @@ function App() {
   const { job: liveJob } = useLiveJob();
 
   useEffect(() => { api.settings.read().then(setSettings).catch(() => {}); }, []);
+  // The open-in menus end with "editors in settings…", which has no way to reach this state.
+  useEffect(() => {
+    const show = () => setShowSettings(true);
+    window.addEventListener("workbench:settings", show);
+    return () => window.removeEventListener("workbench:settings", show);
+  }, []);
   useEffect(() => { refreshProjects(); }, [version]);
   useEffect(() => {
     api.state()

@@ -9,6 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: **open in** another program. A render in the gallery, an image in the
+  library, the viewer's foot and a frame in the pick grid get an icon that starts Aseprite,
+  Clip Studio Paint or Photoshop on a copy of the image, whichever of them the server found
+  when it started (registry App Paths, `PATH`, the install folders, Steam libraries). Settings
+  has an **Editors** section to show or hide each, scan again, and set a path by hand. The
+  program is given a copy kept in `opened/` in the home (the newest 50), never the image's own
+  file. `GET /editors.json`, `POST /editors/scan`, `/editors/{id}/path`, `/editors/{id}/shown`
+  and `/editors/open` in the API (5.7.0); `MenuButton` takes an `icon`, item `mark`s and the
+  item used `on` last, and sprite-workbench's `PickStage` a `CellAction` seam.
+
 - sprite-workbench: undo on pick and animate, as edit already had. **Ctrl+Z** steps back
   through the picks (back to following the suggestions, as they stand now) and through
   animate's knobs, repeats and seams waved through; **Ctrl+Shift+Z** or **Ctrl+Y** steps
