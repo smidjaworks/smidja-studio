@@ -115,7 +115,14 @@ def test_a_project_closed_from_its_tab_comes_back_from_the_open_menu(workbench, 
 
 def test_the_open_menu_is_only_in_projects(workbench, page):
     open_stage(page, workbench, "prompts")
-    expect(page.get_by_title("open a project")).to_be_visible()
+    button = page.get_by_title("open a project")
+    expect(button).to_be_visible()
+    # A tonal button centred in the bar, not text pinned to its top.
+    page.wait_for_function("""() => {
+      const b = document.querySelector(".tab-open button").getBoundingClientRect();
+      const bar = document.querySelector(".tabs-bar").getBoundingClientRect();
+      return Math.abs((b.top + b.bottom) / 2 - (bar.top + bar.bottom) / 2) <= 2;
+    }""")
     page.locator(".places").get_by_role("button", name="catalog").click()
     expect(page.locator(".tabs .tab")).to_have_count(1)
     expect(page.get_by_title("open a project")).to_have_count(0)
