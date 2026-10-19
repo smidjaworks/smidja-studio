@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { NumberField, SelectBox, Switch, TextField } from "../../ui/components.js";
+import { NumberField, Segmented, SelectBox, Switch, TextField } from "../../ui/components.js";
 import { IconX } from "../../ui/icons.js";
 import { TagEditor } from "../../shared/marks.js";
 import { PRIORITIES, STATUS_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
@@ -27,10 +27,7 @@ export function typePath(types, id) {
 
 function Priority({ value, onChange }) {
   return html`<div class="knob cat-field"><span class="knob-label">priority</span>
-    <div class="fseg" role="group" aria-label="priority">
-      ${PRIORITIES.map((p) => html`<button type="button" key=${p.id} class=${value === p.id ? "on" : ""}
-        aria-pressed=${value === p.id} onClick=${() => onChange(p.id)}>${p.label}</button>`)}
-    </div></div>`;
+    <${Segmented} label="priority" value=${value} onChange=${onChange} options=${PRIORITIES.map((p) => [p.id, p.label])} /></div>`;
 }
 
 function Shell({ title, hint, onClose, children, foot }) {

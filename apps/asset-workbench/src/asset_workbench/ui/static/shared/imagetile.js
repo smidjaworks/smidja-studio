@@ -14,7 +14,7 @@
 
 import { html } from "../lib/html.js";
 import { IconCheck, IconExpand, IconTrash } from "../ui/icons.js";
-import { SelectBox, StarButton, TagChips } from "./marks.js";
+import { PickTick, StarButton, TagChips } from "./marks.js";
 import { MediaBadge } from "./pipeline_kind.js";
 
 // A caption button must not also select or focus the tile under it.
@@ -54,7 +54,7 @@ function Card({
       <img loading="lazy" src=${src} alt=${item.prompt} />
       ${badge === undefined ? html`<${MediaBadge} item=${item} />` : badge}
       ${overlay}
-      ${onSelect && html`<${SelectBox} on=${selected} onClick=${onSelect} />`}
+      ${onSelect && html`<${PickTick} on=${selected} onClick=${onSelect} />`}
       ${onStar && html`<${StarButton} on=${item.starred} onClick=${onStar} />`}
     </div>
     ${stacked

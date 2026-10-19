@@ -9,9 +9,10 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Dialog } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { SelectBox } from "../ui/components.js";
+import { Segmented, SelectBox } from "../ui/components.js";
 import { IconArrowUp, IconCheck, IconFolder, IconImage, IconPlus } from "../ui/icons.js";
 import { KINDS, KindTag, PipelineIcon, becauseLine, kindOf, makesLine } from "../shared/pipeline_kind.js";
 
@@ -70,12 +71,6 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
 
   useEffect(() => { api.generate.compat().then(setCompat).catch(() => setCompat({ live: false, missing: {} })); }, [workflows.length]);
 
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const browse = (target) =>
     api.browse(target || undefined, "workflow")
       .then((payload) => {
@@ -124,16 +119,12 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
   const showing = (wf) => only === "all" || kindOf(wf.type) === only;
 
   return html`
-    <div class="dialog-scrim" onClick=${(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div class="dialog wide" role="dialog" aria-label="choose a pipeline">
+    <${Dialog} wide label="choose a pipeline" onClose=${onClose}>
         <div class="dialog-header">
           <span>choose a pipeline</span>
           <span class="grow"></span>
-          ${kindCounts.length > 1 && html`<div class="fseg pkinds" role="group" aria-label="show">
-            ${[["all", workflows.length], ...kindCounts].map(([k, n]) => html`<button type="button" key=${k}
-              class=${(only === k ? "on " : "") + (k === "all" ? "" : "k-" + k)} aria-pressed=${only === k}
-              onClick=${() => setOnly(k)}>${k} <span class="mono">${n}</span></button>`)}
-          </div>`}
+          ${kindCounts.length > 1 && html`<${Segmented} className="pkinds" label="show" value=${only} onChange=${setOnly}
+            options=${[["all", workflows.length], ...kindCounts].map(([k, n]) => ({ value: k, className: k === "all" ? "" : "k-" + k, label: html`${k} <span class="mono">${n}</span>` }))} />`}
         </div>
         <div class="dialog-body handoff">
           <div class="handoff-main">
@@ -237,7 +228,6 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
             title=${chosen?.type === "text" ? "a text pipeline describes pictures; choose it in the describe dialog" : ""}
             onClick=${() => onUse(picked)}>use this pipeline</button>
         </div>
-      </div>
-    </div>
+    </${Dialog}>
   `;
 }

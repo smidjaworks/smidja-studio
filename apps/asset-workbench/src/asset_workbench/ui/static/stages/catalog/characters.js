@@ -7,7 +7,7 @@
 
 import { useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { SelectBox, TextField } from "../../ui/components.js";
+import { Segmented, SelectBox, TextField } from "../../ui/components.js";
 import { IconPlus, IconX } from "../../ui/icons.js";
 import { TagEditor } from "../../shared/marks.js";
 import { Avatar, Ring } from "../../shared/catalog_status.js";
@@ -92,10 +92,8 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
           <div class="knob cat-field"><span class="knob-label">role</span>
             <${SelectBox} label="role" value=${draft.role} options=${ROLES} onChange=${(e) => set({ role: e.currentTarget.value })} /></div>
           <div class="knob cat-field"><span class="knob-label">directions</span>
-            <div class="fseg wide" role="group" aria-label="directions">
-              ${DIRECTIONS.map((n) => html`<button type="button" key=${n} class=${draft.directions === n ? "on" : ""}
-                aria-pressed=${draft.directions === n} onClick=${() => set({ directions: n })}>${n}</button>`)}
-            </div></div>
+            <${Segmented} wide label="directions" value=${draft.directions} onChange=${(n) => set({ directions: n })}
+              options=${DIRECTIONS.map((n) => [n, n])} /></div>
         </div>
         <label class="knob cat-field"><span class="knob-label">description</span>
           <textarea class="cat-notes" rows="2" aria-label="description" value=${draft.description}

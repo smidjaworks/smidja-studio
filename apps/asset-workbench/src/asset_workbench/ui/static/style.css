@@ -213,6 +213,8 @@ main { flex: 1; min-height: 0; display: flex; position: relative; }
 .switch input:checked + .track .thumb { left: 15px; background: #fff; }
 .switch input:focus-visible + .track { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 .switch-label { font-size: 12px; color: var(--text-secondary); }
+.check-row { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.check-row input { margin: 0; accent-color: var(--accent-info); }
 
 /* Knobs: label plus control, inline. */
 .knob { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }

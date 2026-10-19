@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Dialog } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { SelectBox, Tabs, TARGET_MODELS } from "../ui/components.js";
@@ -118,8 +119,7 @@ export function Settings({ settings, tab: wanted, onSaved, onClose }) {
       .catch((e) => showBanner(e, true));
   };
 
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="dialog">
+  return html`<${Dialog} label="settings" onClose=${onClose}>
       <div class="dialog-header">
         <span>settings</span>
         <button class="icon-btn" title="close" onClick=${onClose}><${IconX} size=${15} /></button>
@@ -178,6 +178,5 @@ export function Settings({ settings, tab: wanted, onSaved, onClose }) {
         <button class="btn text" onClick=${onClose}>close</button>
         ${tab !== "programs" && html`<button class="btn filled" onClick=${save}>save</button>`}
       </div>
-    </div>
-  </div>`;
+  </${Dialog}>`;
 }

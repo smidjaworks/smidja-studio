@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Dialog } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { IconX } from "../ui/icons.js";
 import { useBanner } from "../ui/banner.js";
@@ -29,8 +30,7 @@ export function BatchView({ event, onClose }) {
 
   const total = (event.image_ids || []).length;
 
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="dialog">
+  return html`<${Dialog} label=${`rendered ${total}`} onClose=${onClose}>
       <div class="dialog-header">
         <span>rendered ${total} · ${event.workflow || ""}</span>
         <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}>
@@ -51,11 +51,10 @@ export function BatchView({ event, onClose }) {
               )}
             </div>`}
       </div>
-    </div>
     ${open !== null && images && html`<${Lightbox}
       items=${images.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }))}
       index=${open} onIndex=${setOpen} onClose=${() => setOpen(null)}
       onMark=${(item, change) => marked.apply([item.id], change)}
       knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
-  </div>`;
+  </${Dialog}>`;
 }

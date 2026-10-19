@@ -8,8 +8,9 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
+import { Dialog } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
-import { SelectBox } from "../../ui/components.js";
+import { Segmented, SelectBox } from "../../ui/components.js";
 import { IconChevronDown, IconX } from "../../ui/icons.js";
 import { saveBlob } from "../../lib/download.js";
 import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel } from "../../shared/catalog_status.js";
@@ -104,11 +105,8 @@ export function GapsTab({ data, matrix, open }) {
     <div class="cat-toolbar">
       <div class="cat-scope"><${SelectBox} label="scope" value=${scope} options=${scopeOptions(data)}
         onChange=${(e) => setScope(e.currentTarget.value)} /></div>
-      <div class="fseg" role="group" aria-label="priority">
-        <button type="button" class=${priority === "" ? "on" : ""} aria-pressed=${priority === ""} onClick=${() => setPriority("")}>all</button>
-        ${PRIORITIES.map((p) => html`<button type="button" key=${p.id} class=${priority === p.id ? "on" : ""}
-          aria-pressed=${priority === p.id} onClick=${() => setPriority(p.id)}>${p.label}</button>`)}
-      </div>
+      <${Segmented} label="priority" value=${priority} onChange=${setPriority}
+        options=${[["", "all"], ...PRIORITIES.map((p) => [p.id, p.label])]} />
       ${STATUSES.filter((s) => s.id !== "approved").map((s) => html`<button type="button" key=${s.id}
         class=${"fchip" + (status.includes(s.id) ? " on" : "")} aria-pressed=${status.includes(s.id)}
         onClick=${() => toggleStatus(s.id)}>${s.label} <span class="mono">${counts(s.id)}</span></button>`)}
@@ -148,10 +146,7 @@ export function GapsTab({ data, matrix, open }) {
 
 function Choice({ label, value, options, onChange }) {
   return html`<div class="knob cat-field"><span class="knob-label">${label}</span>
-    <div class="fseg wide" role="group" aria-label=${label}>
-      ${options.map(([id, text]) => html`<button type="button" key=${id} class=${value === id ? "on" : ""}
-        aria-pressed=${value === id} onClick=${() => onChange(id)}>${text}</button>`)}
-    </div></div>`;
+    <${Segmented} wide label=${label} value=${value} options=${options} onChange=${onChange} /></div>`;
 }
 
 // The hand-off for an artist, with a preview of the file before it is downloaded.
@@ -163,12 +158,6 @@ export function ExportCatalog({ data, scope: start = "project", onClose }) {
   const [scope, setScope] = useState(start);
   const [preview, setPreview] = useState(null);
   const params = { format, group, include, scope };
-
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
   useEffect(() => {
     let current = true;
     setPreview(null);
@@ -183,8 +172,7 @@ export function ExportCatalog({ data, scope: start = "project", onClose }) {
   const copy = () =>
     navigator.clipboard.writeText(preview || "").then(() => showBanner("copied")).catch(() => showBanner("could not copy", true));
 
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="dialog wide" role="dialog" aria-label="export hand-off">
+  return html`<${Dialog} wide label="export hand-off" onClose=${onClose}>
       <div class="dialog-header"><span>hand-off for the artist</span>
         <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button></div>
       <div class="dialog-body cat-export">
@@ -202,6 +190,5 @@ export function ExportCatalog({ data, scope: start = "project", onClose }) {
         <button type="button" class="btn tonal" disabled=${!preview} onClick=${copy}>copy</button>
         <button type="button" class="btn filled" onClick=${download}>download .${format}</button>
       </div>
-    </div>
-  </div>`;
+  </${Dialog}>`;
 }

@@ -7,8 +7,10 @@
 // name. Choosing happens in a grid of large pictures, starred ones first, and nothing is linked until
 // "use" is pressed.
 
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
+import { Segmented } from "../../ui/components.js";
+import { Dialog } from "../../ui/dialog.js";
 import { IconAlert, IconCheck, IconExpand, IconImage, IconStar, IconX } from "../../ui/icons.js";
 import { Lightbox } from "../../shared/lightbox.js";
 import * as api from "../../lib/api.js";
@@ -53,16 +55,8 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
   const [query, setQuery] = useState("");
   const [starredOnly, setStarredOnly] = useState(false);
   const [chosen, setChosen] = useState(current ? keyOf(current) : "");
-  const [viewing, setViewingState] = useState(null); // index into what is shown, while the viewer is open
-  // Escape closes the viewer or the dialog, never both: the listener reads this, not a render's copy of it.
-  const viewingNow = useRef(null);
-  const setViewing = (at) => { viewingNow.current = at; setViewingState(at); };
+  const [viewing, setViewing] = useState(null); // index into what is shown, while the viewer is open
   useEffect(() => { api.catalog.framesets().then((d) => setProjects(d.projects)).catch(() => setProjects([])); }, []);
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape" && viewingNow.current === null) onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const needle = query.trim().toLowerCase();
   const every = (entries || []).filter((e) => e.exists !== false && e.kind !== "track");
@@ -106,17 +100,15 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
     </div>`;
   };
 
-  return html`<div class="dialog-scrim cat-scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="dialog wide pk" role="dialog" aria-label="choose a file to link">
+  return html`<${Dialog} wide className="pk" scrimClass="cat-scrim" label="choose a file to link" onClose=${onClose}>
       <div class="dialog-header">
         <span>${title}</span>
         <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
       </div>
       <div class="pk-bar">
-        <div class="fseg" role="group" aria-label="what to link">
-          <button type="button" class=${kind === "library" ? "on" : ""} aria-pressed=${kind === "library"} onClick=${() => setKind("library")}>library <span class="mono hint">${every.length}</span></button>
-          <button type="button" class=${kind === "frameset" ? "on" : ""} aria-pressed=${kind === "frameset"} onClick=${() => setKind("frameset")}>frame sets <span class="mono hint">${sets.length}</span></button>
-        </div>
+        <${Segmented} label="what to link" value=${kind} onChange=${setKind} options=${[
+          { value: "library", label: html`library <span class="mono hint">${every.length}</span>` },
+          { value: "frameset", label: html`frame sets <span class="mono hint">${sets.length}</span>` }]} />
         <input type="search" class="plib-search" aria-label="search" placeholder="search by name or prompt" value=${query}
           onInput=${(e) => setQuery(e.currentTarget.value)} />
         ${kind === "library" && html`<button type="button" class=${"fchip" + (starredOnly ? " on" : "")} aria-pressed=${starredOnly}
@@ -157,11 +149,10 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
         <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
         <button type="button" class="btn filled" disabled=${!chosen} onClick=${() => use(chosen)}>${useLabel}</button>
       </div>
-    </div>
     ${viewing !== null && shown.length > 0 && html`<${Viewer} items=${shown.map(itemOf)} index=${Math.min(viewing, shown.length - 1)} heading=${title}
       onIndex=${setViewing} onClose=${() => setViewing(null)} useLabel=${useLabel}
       onUse=${(item) => { setViewing(null); use(`library:${item.entryId}`); }} />`}
-  </div>`;
+  </${Dialog}>`;
 }
 
 // What a link looks like in the form. `portrait` draws the large tile, the rest a one-line field.

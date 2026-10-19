@@ -19,8 +19,7 @@ import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
 import { KEPT, NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages } from "../shared/gallery_scope.js";
-// Named apart from marks.js's SelectBox, which is a tile's selection tick.
-import { SelectBox as Dropdown } from "../ui/components.js";
+import { Segmented, SelectBox as Dropdown } from "../ui/components.js";
 import { saveBlob } from "../lib/download.js";
 import { useProgress } from "../state/progress.js";
 import { isPicture, mediaOf } from "../shared/pipeline_kind.js";
@@ -447,11 +446,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         <div class="actions">
           <div class="gallery-sort"><span class="hint">sort</span>
             <${Dropdown} label="sort" value=${sort} onChange=${(e) => setSort(e.currentTarget.value)} options=${SORTS} /></div>
-          <div class="fseg" role="group" aria-label="layout">
-            ${LAYOUTS.map(([id, label]) => html`<button
-              type="button" key=${id} class=${layout === id ? "on" : ""} aria-pressed=${layout === id}
-              onClick=${() => setLayout(id)}>${label}</button>`)}
-          </div>
+          <${Segmented} label="layout" value=${layout} onChange=${setLayout} options=${LAYOUTS} />
           <button class="btn tonal" onClick=${() => setKeptFor(renders.shown, true)}
             disabled=${renders.shown.length === 0}>keep shown (${renders.shown.length})</button>
           <button class="btn filled" onClick=${save} disabled=${kept.size === 0}>save kept</button>

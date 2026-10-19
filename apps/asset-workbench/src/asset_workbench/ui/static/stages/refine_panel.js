@@ -7,9 +7,10 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Dialog } from "../ui/dialog.js";
 import { MAX_AUTO, differing, isBusy, recordOf, useRefineLoops } from "../state/refine.js";
 import { clock, stripDetail, useJob } from "../state/progress.js";
-import { Select, SelectBox } from "../ui/components.js";
+import { Segmented, Select, SelectBox } from "../ui/components.js";
 import { IconCheck, IconX } from "../ui/icons.js";
 import { PicturePicker } from "../shared/picturepicker.js";
 import { describeOption } from "../shared/pipeline_kind.js";
@@ -243,14 +244,6 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
   };
   const useText = (text) => { onUse(text, collect()); s.synced = s.changed; onClose(); };
 
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key === "Escape" && !choosing && !document.querySelector(".lbx-scrim")) close();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
-
   const settings = (prompt) => ({
     prompt, target: target.trim(), picture, keep, per, seed: sameSeed ? seed : undefined, workflow: workflow || null, rules,
   });
@@ -266,8 +259,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
   const starting = rounds.length === 0;
   const diff = shown ? wordDiff(shown.prompt, proposalText) : [];
 
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && close()}>
-    <div class="dialog wide rf" role="dialog" aria-label="refine a prompt">
+  return html`<${Dialog} wide className="rf" label="refine a prompt" onClose=${close}>
       <div class="dialog-header"><span>Refine “${row.label}”<span class="dsc-step">${
         starting ? "say what you want, then start" : `round ${rounds.length + (busy ? 1 : 0)}`}${auto ? ` · auto-run, ${auto} left` : ""}</span></span>
         ${rounds.length > 0 && html`<div class="rf-rounds" role="group" aria-label="rounds">
@@ -305,15 +297,10 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
             onKeyDown=${(e) => { if (e.key === "Enter") { e.preventDefault(); addKeep(); } }} />
           <div class="rf-opts">
             <div class="dsc-seg-field"><div class="dsc-lbl">images per round</div>
-              <div class="fseg" role="group" aria-label="images per round">
-                ${COUNTS.map((n) => html`<button type="button" key=${n} class=${per === n ? "on" : ""} aria-pressed=${per === n}
-                  disabled=${busy} onClick=${() => setPer(n)}>${n}</button>`)}
-              </div></div>
+              <${Segmented} label="images per round" value=${per} disabled=${busy} onChange=${setPer} options=${COUNTS.map((n) => [n, n])} /></div>
             <div class="dsc-seg-field"><div class="dsc-lbl">seed</div>
-              <div class="fseg" role="group" aria-label="seed">
-                <button type="button" class=${sameSeed ? "on" : ""} aria-pressed=${sameSeed} disabled=${busy} onClick=${() => setSameSeed(true)}>same every round</button>
-                <button type="button" class=${sameSeed ? "" : "on"} aria-pressed=${!sameSeed} disabled=${busy} onClick=${() => setSameSeed(false)}>new each round</button>
-              </div></div>
+              <${Segmented} label="seed" value=${sameSeed} disabled=${busy} onChange=${setSameSeed}
+                options=${[[true, "same every round"], [false, "new each round"]]} /></div>
             ${pipelines && pipelines.length > 1 && html`<${Select} label="describe pipeline" value=${workflow} disabled=${busy}
               title="the vision model that describes the renders and the picture to match"
               options=${pipelines.map(describeOption)} onChange=${(e) => setWorkflow(e.currentTarget.value)} />`}
@@ -387,9 +374,8 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
                 aria-label=${failure ? "try again" : starting ? "start round 1" : `accept and run round ${rounds.length + 1}`}>
                 ${failure ? "try again" : starting ? "start round 1" : `run round ${rounds.length + 1}`}</button>`}
       </div>
-    </div>
-    ${choosing && html`<div class="dialog-scrim rf-picker" onClick=${(e) => e.target === e.currentTarget && setChoosing(null)}>
-      <div class="dialog wide" role="dialog" aria-label="choose the picture to match">
+    </${Dialog}>
+    ${choosing && html`<${Dialog} wide scrimClass="rf-picker" label="choose the picture to match" onClose=${() => setChoosing(null)}>
         <div class="dialog-header"><span>The picture to match</span>
           <button class="icon-btn" title="close" aria-label="close" onClick=${() => setChoosing(null)}><${IconX} size=${15} /></button></div>
         <div class="dialog-body"><${PicturePicker} picked=${choosing.picked} onPick=${(p) => setChoosing({ picked: p })}
@@ -400,7 +386,5 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
           <button class="btn filled" disabled=${!choosing.picked}
             onClick=${() => { setPicture(choosing.picked); setChoosing(null); }}><${IconCheck} size=${13} /> use this picture</button>
         </div>
-      </div>
-    </div>`}
-  </div>`;
+    </${Dialog}>`}`;
 }

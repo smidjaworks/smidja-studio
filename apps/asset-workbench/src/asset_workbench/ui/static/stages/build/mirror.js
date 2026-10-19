@@ -4,10 +4,11 @@
 // walk facing right gets its left-facing twin without rendering it again. The copy opens,
 // with picks, cutouts and sheets of its own (POST /build/frames/mirror).
 
-import { useLayoutEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
+import { Dialog } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
-import { Switch, TextField } from "../../ui/components.js";
+import { Segmented, Switch, TextField } from "../../ui/components.js";
 import { IconX } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
@@ -26,13 +27,6 @@ export function MirrorSheet({ set, taken, onClose, onDone }) {
   const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Listening from the first paint, so an Escape pressed the moment the sheet opens closes it.
-  useLayoutEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape" && !busy) onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [busy, onClose]);
-
   const choose = (id, suffix) => {
     setFlip(id);
     // A name typed by hand stays; the suggested one follows the flip.
@@ -47,17 +41,14 @@ export function MirrorSheet({ set, taken, onClose, onDone }) {
       .finally(() => setBusy(false));
   };
 
-  return html`<div class="dialog-scrim" onClick=${(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-    <div class="dialog" role="dialog" aria-label="mirrored copy">
+  return html`<${Dialog} label="mirrored copy" locked=${busy} onClose=${onClose}>
       <div class="dialog-header">
         <span>a mirrored copy of ${set}</span>
         <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
       </div>
       <div class="dialog-body mirror-body">
-        <div class="fseg" role="group" aria-label="flip">
-          ${FLIPS.map(([id, label, suffix]) => html`<button type="button" key=${id} class=${flip === id ? "on" : ""}
-            aria-pressed=${flip === id} onClick=${() => choose(id, suffix)}>${label}</button>`)}
-        </div>
+        <${Segmented} label="flip" value=${flip} onChange=${(id) => choose(id, FLIPS.find(([f]) => f === id)[2])}
+          options=${FLIPS.map(([id, label]) => [id, label])} />
         <${TextField} label="new frame set" title="the mirrored copy's name" value=${name}
           onInput=${(e) => { setName(e.currentTarget.value); setEdited(true); }} />
         ${clash && html`<${Switch} label=${`replace the set called ${name.trim()}`}
@@ -72,6 +63,5 @@ export function MirrorSheet({ set, taken, onClose, onDone }) {
           title=${clash && !replace ? "that name is taken; pick another or replace it" : ""}
           onClick=${make}>${busy ? "mirroring…" : `make ${name.trim() || "it"}`}</button>
       </div>
-    </div>
-  </div>`;
+  </${Dialog}>`;
 }

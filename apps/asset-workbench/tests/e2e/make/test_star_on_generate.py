@@ -15,6 +15,7 @@ def _starred(workbench) -> list[str]:
 def test_a_render_in_this_run_is_starred_from_its_tile(workbench, page):
     ids = rendered(workbench)
     open_stage(page, workbench, "generate")
+    page.wait_for_load_state("networkidle")
     tile = page.locator(".rtile").first
     expect(tile).to_be_visible()
 
@@ -33,10 +34,13 @@ def test_a_render_in_this_run_is_starred_from_its_tile(workbench, page):
 def test_the_lightbox_opened_from_this_run_stars_and_tags(workbench, page):
     ids = rendered(workbench)
     open_stage(page, workbench, "generate")
+    # The page's own loads settle first, so a late one cannot land over the star.
+    page.wait_for_load_state("networkidle")
     page.locator(".rbox.lbx-open").first.click()
     dialog = page.get_by_role("dialog", name="image details")
     expect(dialog).to_be_visible()
 
+    expect(dialog.get_by_role("button", name="star", exact=True)).to_be_visible()
     page.keyboard.press("s")
     expect(dialog.get_by_role("button", name="starred")).to_be_visible()
     assert _starred(workbench) == [ids[0]]

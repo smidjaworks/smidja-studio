@@ -8,7 +8,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
-import { SelectBox as Dropdown } from "../ui/components.js";
+import { Segmented, SelectBox as Dropdown } from "../ui/components.js";
 import { PromptsPane, StylesPane, matching } from "../shared/prompt_panes.js";
 import * as api from "../lib/api.js";
 import { pref, setPref } from "../lib/prefs.js";
@@ -96,10 +96,8 @@ export function PromptsPlace() {
   return html`<section class="plib plib-page" aria-label="saved prompts">
     <div class="plib-head">
       <span class="plib-title">prompts</span>
-      <div class="fseg" role="group" aria-label="whose prompts">
-        ${[["global", "global"], ["project", "project"]].map(([id, label]) => html`<button type="button" key=${id}
-          class=${scope === id ? "on" : ""} aria-pressed=${scope === id} onClick=${() => pickScope(id)}>${label}</button>`)}
-      </div>
+      <${Segmented} label="whose prompts" value=${scope} onChange=${pickScope}
+        options=${[["global", "global"], ["project", "project"]]} />
       ${scope === "project" && project && html`<${Dropdown} label="project" value=${project.id}
         onChange=${(e) => pickProject(e.currentTarget.value)}
         options=${projects.map((p) => [p.id, p.label])} />`}

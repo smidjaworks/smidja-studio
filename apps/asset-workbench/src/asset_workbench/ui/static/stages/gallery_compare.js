@@ -8,8 +8,10 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Segmented } from "../ui/components.js";
 import { IconCheck, IconStar, IconX } from "../ui/icons.js";
 import { isPicture } from "../shared/pipeline_kind.js";
+import { Media } from "../shared/media.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 
@@ -33,13 +35,6 @@ function Prompt({ item, items }) {
     part.differs ? html`<mark key=${i}>${part.text}</mark>` : part.text)}</p>`;
 }
 
-function Media({ item, className }) {
-  const src = api.generate.imageUrl(item.id);
-  if (isPicture(item)) return html`<img class=${className} src=${src} alt=${item.prompt || ""} />`;
-  return html`<video class=${className} src=${src} controls loop preload="metadata"
-    aria-label=${item.prompt || "a clip"}></video>`;
-}
-
 function KeepButton({ kept, onClick, label }) {
   return html`<button type="button" class=${"btn small " + (kept ? "tonal on" : "filled")} aria-pressed=${kept}
     onClick=${onClick}>${kept ? html`<${IconCheck} size=${12} /> kept` : label || "keep"}</button>`;
@@ -49,7 +44,7 @@ function Columns({ items, focus, setFocus, kept, onKeep, onStar, onDrop }) {
   return html`<div class="cmp-cols" style=${`grid-template-columns: repeat(${items.length}, minmax(0, 1fr))`}>
     ${items.map((item, i) => html`<section key=${item.id} class=${"cmp-col" + (i === focus ? " focus" : "")}
         aria-label=${`render ${i + 1}, seed ${item.seed}`} onClick=${() => setFocus(i)}>
-      <div class="cmp-media"><${Media} item=${item} className="cmp-img" /></div>
+      <div class="cmp-media"><${Media} item=${item} src=${api.generate.imageUrl(item.id)} className="cmp-img" /></div>
       <${Prompt} item=${item} items=${items} />
       <div class="cmp-actions">
         <span class="mono hint">seed ${item.seed}</span>
@@ -116,10 +111,7 @@ function Overlay({ items, kept, onKeep }) {
       <span class="cmp-tag b">${view === "flicker" ? (showB ? "B" : "A") + " showing" : `B · seed ${other.seed}`}</span>
     </div>
     <div class="cmp-side">
-      <div class="fseg" role="group" aria-label="overlay view">
-        ${VIEWS.map(([id]) => html`<button type="button" key=${id} class=${view === id ? "on" : ""}
-          aria-pressed=${view === id} onClick=${() => setView(id)}>${id}</button>`)}
-      </div>
+      <${Segmented} label="overlay view" value=${view} onChange=${setView} options=${VIEWS.map(([id]) => [id, id])} />
       <p class="hint">${VIEWS.find(([id]) => id === view)[1]}${view === "flicker" && paused ? " (paused)" : ""}</p>
       ${view === "slider" && html`<label class="cmp-range">split
         <input type="range" min="0" max="100" value=${split} aria-label="split between A and B"
@@ -181,12 +173,8 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
       <div class="cmp-head">
         <b>compare ${items.length} renders</b>
         <span class="grow"></span>
-        <div class="fseg" role="group" aria-label="compare as">
-          ${[["columns", "side by side"], ["overlay", "overlaid"]].map(([id, label]) => html`<button type="button" key=${id}
-            class=${mode === id ? "on" : ""} aria-pressed=${mode === id} disabled=${id === "overlay" && !pictures}
-            title=${id === "overlay" && !pictures ? "only pictures can be laid over each other" : ""}
-            onClick=${() => setMode(id)}>${label}</button>`)}
-        </div>
+        <${Segmented} label="compare as" value=${mode} onChange=${setMode} options=${[["columns", "side by side"],
+          { value: "overlay", label: "overlaid", disabled: !pictures, title: !pictures ? "only pictures can be laid over each other" : "" }]} />
         <button type="button" class="icon-btn" aria-label="close" onClick=${onClose}><${IconX} size=${14} /></button>
       </div>
       ${mode === "columns"

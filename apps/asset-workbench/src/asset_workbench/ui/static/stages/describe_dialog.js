@@ -6,9 +6,10 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Dialog } from "../ui/dialog.js";
 import { useJob, useProgress } from "../state/progress.js";
 import { useBanner } from "../ui/banner.js";
-import { Select } from "../ui/components.js";
+import { Check, Segmented, Select } from "../ui/components.js";
 import { IconCheck, IconX } from "../ui/icons.js";
 import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
 import { describeOption } from "../shared/pipeline_kind.js";
@@ -19,12 +20,9 @@ const DETAILS = [["short", "short"], ["normal", "normal"], ["long", "long"]];
 const TEMPERATURES = [0.2, 0.7, 1.0];
 const TARGET_NAME = { anchor: "to anchor", rules: "to rules" };
 
-function Segmented({ label, value, options, onChange }) {
+function Field({ label, value, options, onChange }) {
   return html`<div class="dsc-seg-field"><div class="dsc-lbl">${label}</div>
-    <div class="fseg" role="group" aria-label=${label}>
-      ${options.map(([id, text]) => html`<button type="button" key=${id} aria-pressed=${value === id}
-        class=${value === id ? "on" : ""} onClick=${() => onChange(id)}>${text}</button>`)}
-    </div></div>`;
+    <${Segmented} label=${label} value=${value} options=${options} onChange=${onChange} /></div>`;
 }
 
 function Result({ result, items, setItems, showRaw, setShowRaw, asked }) {
@@ -35,7 +33,7 @@ function Result({ result, items, setItems, showRaw, setShowRaw, asked }) {
       Tick what you want, or ask again with “labelled lines”.</p>`}
     ${items.length === 0 && html`<p class="hint">the model answered with nothing; ask again</p>`}
     ${items.map((it, i) => html`<div class="dsc-row" key=${i}>
-      <input type="checkbox" checked=${it.on} aria-label=${"use " + it.label} onChange=${(e) => change(i, { on: e.currentTarget.checked })} />
+      <${Check} checked=${it.on} ariaLabel=${"use " + it.label} onChange=${(e) => change(i, { on: e.currentTarget.checked })} />
       <span class="dsc-key">${it.label}</span>
       <textarea class="dsc-val" rows="2" aria-label=${it.label} value=${it.text}
         onInput=${(e) => change(i, { text: e.currentTarget.value })}></textarea>
@@ -91,12 +89,6 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
       if (first) { setPresetId(first.id); setQuestion(first.text); }
     });
   }, []);
-  useEffect(() => {
-    // Escape closes the enlarged picture first; that viewer's own handler has already run.
-    const onKey = (event) => { if (event.key === "Escape" && !running && !document.querySelector(".lbx-scrim")) onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, running]);
 
   const presets = config ? config.presets : [];
   const preset = presets.find((p) => p.id === presetId) || null;
@@ -167,8 +159,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
   };
 
   const noPipeline = config && !config.workflow;
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && !running && onClose()}>
-    <div class="dialog wide dsc" role="dialog" aria-label="describe an image">
+  return html`<${Dialog} wide className="dsc" label="describe an image" locked=${running} onClose=${onClose}>
       <div class="dialog-header"><span>${result ? "What the model saw" : "Describe an image"}${!result &&
           html`<span class="dsc-step">${choosing ? "1 of 2 · choose a picture" : "2 of 2 · ask"}</span>`}</span>
         <button class="icon-btn" title="close" aria-label="close" disabled=${running} onClick=${onClose}><${IconX} size=${15} /></button></div>
@@ -196,9 +187,9 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
           <p class="hint">Your words go to the model as written. With “labelled lines” it is also asked to answer as
             <code>label: text</code> lines, which become the ticks on the next screen.</p>
           <div class="dsc-opts">
-            <${Segmented} label="answer shape" value=${shape} options=${SHAPES} onChange=${setShape} />
-            <${Segmented} label="detail" value=${detail} options=${DETAILS} onChange=${setDetail} />
-            <${Segmented} label="temperature" value=${temperature}
+            <${Field} label="answer shape" value=${shape} options=${SHAPES} onChange=${setShape} />
+            <${Field} label="detail" value=${detail} options=${DETAILS} onChange=${setDetail} />
+            <${Field} label="temperature" value=${temperature}
               options=${TEMPERATURES.map((t) => [t, String(t)])} onChange=${setTemperature} />
           </div>
           ${config && config.workflows.length > 1 && html`<${Select} label="describe pipeline" value=${workflow}
@@ -228,6 +219,5 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
           <button class="btn tonal" disabled=${!ticked.length} onClick=${() => insert(true)}>replace anchor</button>
           <button class="btn filled" disabled=${!ticked.length} onClick=${() => insert(false)}>insert ${ticked.length}</button>`}
       </div>
-    </div>
-  </div>`;
+  </${Dialog}>`;
 }

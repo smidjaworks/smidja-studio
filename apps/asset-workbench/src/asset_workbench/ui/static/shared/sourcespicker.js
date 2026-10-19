@@ -6,8 +6,9 @@
 // and says so on its tile rather than being left out. It only picks: the caller holds
 // the list (onUse) and decides what happens next.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { Dialog } from "../ui/dialog.js";
 import { IconX } from "../ui/icons.js";
 import { FilterBar, NO_FILTER, NoMatch, applyFilter } from "./marks.js";
 import { MediaBadge, isPicture } from "./pipeline_kind.js";
@@ -19,12 +20,6 @@ export function SourcesPicker({ images, initial = [], onUse, onClose }) {
   const [filter, setFilter] = useState(NO_FILTER);
   const [last, setLast] = useState(null);
   const pointed = usePointed(images);
-
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   // Newest first, as the gallery shows them.
   const all = [...images].reverse();
@@ -48,8 +43,7 @@ export function SourcesPicker({ images, initial = [], onUse, onClose }) {
   };
   const n = chosen.length;
 
-  return html`<div class="dialog-scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
-    <div class="dialog wide sources-picker" role="dialog" aria-label="choose source pictures">
+  return html`<${Dialog} wide label="choose source pictures" className="sources-picker" onClose=${onClose}>
       <div class="dialog-header">
         <span>choose source pictures</span>
         <span class="hint">this project's renders · the order you click is the prompt order</span>
@@ -91,6 +85,5 @@ export function SourcesPicker({ images, initial = [], onUse, onClose }) {
         <button class="btn filled" disabled=${n === 0} onClick=${() => onUse(chosen)}>
           ${n === 0 ? "choose pictures" : `use ${n} picture${n === 1 ? "" : "s"}`}</button>
       </div>
-    </div>
-  </div>`;
+  </${Dialog}>`;
 }
