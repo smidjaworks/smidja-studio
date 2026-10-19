@@ -360,8 +360,16 @@ class RenderQueue:
                 self._answers[entry_id] = answer
                 stopped = bool(answer.get("stopped"))
                 self._end(self._find(entry_id), "stopped" if stopped else "done", result=_summary(answer))
+                if stopped:
+                    self._release_if_idle()
                 self._save()
                 self._changed.notify_all()
+
+    def _release_if_idle(self) -> None:
+        """A stopped render with nothing behind it leaves nothing to hold: a pause asked for
+        it would otherwise keep the next render waiting with no control on the page to free it."""
+        if self.reason == "asked" and not any(e["state"] in ("waiting", "interrupted") for e in self.entries):
+            self.paused, self.reason = False, None
 
     def _keeper(self, entry_id: str):
         last: list = [None]
