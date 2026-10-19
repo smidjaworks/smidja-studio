@@ -159,6 +159,14 @@ class FakeComfyClient:
     def fetch_image(self, filename, subfolder, type):
         return PNG_1x1
 
+    # True plays a ComfyUI that is not running: the health check fails as the real one would.
+    down = False
+
+    def system_stats(self, timeout=None):
+        if self.down:
+            raise ComfyError(f"could not reach ComfyUI at {self.host}: connection refused")
+        return {"system": {"comfyui_version": "0.3.99"}, "devices": []}
+
     def object_info(self):
         return {
             "KSampler": {
@@ -304,12 +312,23 @@ def httpx_lib():
 
 
 def capture_comfy(workbench, client=FakeComfyClient, **options):
-    """Have the server build a fresh `client(**options)` per request; returns the list they pile up in."""
+    """Have the server build a fresh `client(**options)` per request; returns the list they pile up in.
+
+    A client built only for the health check is left out, so the list holds the ones that rendered.
+    """
     clients = []
 
     def make():
-        clients.append(client(**options))
-        return clients[-1]
+        made = client(**options)
+        clients.append(made)
+        ask = made.system_stats
+
+        def health_only(timeout=None):
+            clients.remove(made)
+            return ask(timeout)
+
+        made.system_stats = health_only
+        return made
 
     workbench.fakes.comfy = make
     return clients

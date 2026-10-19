@@ -67,6 +67,9 @@ def _make_handler(outputs: dict, node_errors: dict | None, uploads: list):
                 self._send(200, PNG_1x1, "image/png")
             elif path == "/object_info":
                 self._send(200, b"{}", "application/json")
+            elif path == "/system_stats":
+                body = {"system": {"comfyui_version": "0.3.99"}, "devices": []}
+                self._send(200, json.dumps(body).encode(), "application/json")
             else:
                 self._send(404, b"{}", "application/json")
 

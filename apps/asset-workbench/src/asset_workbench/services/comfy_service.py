@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import shutil
+import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 
@@ -33,6 +35,11 @@ KINDS = ("image", "video", "audio", "text")
 # A kind set by hand lives in `<preset>.kind` beside the preset: not a .json, so it is never
 # listed as a preset, and the graph itself stays exactly what ComfyUI exported.
 _KIND_SUFFIX = ".kind"
+
+# A reachability check answers in seconds, and one answer is shared for a few seconds so
+# every open page polling, and the check before a render, cost ComfyUI one request.
+HEALTH_TIMEOUT_S = 3.0
+HEALTH_TTL_S = 5.0
 
 
 def _default_factory(settings: dict):
@@ -217,9 +224,46 @@ class ComfyService:
     ) -> None:
         self._settings = settings
         self._factory = factory or _default_factory
+        self._health_lock = threading.Lock()
+        self._health: tuple[float, dict] | None = None  # (monotonic time asked, answer)
 
     def client(self):
         return self._factory(self._settings.get())
+
+    def health(self, force: bool = False) -> dict:
+        """Whether ComfyUI answers, asked with a short timeout; never raises.
+
+        ``{"ok": True, "host", "version", "ms"}`` or ``{"ok": False, "host", "error", "ms"}``.
+        An answer is reused for ``HEALTH_TTL_S`` unless ``force``; a changed host is
+        always asked afresh.
+        """
+        host = self._settings.get()["comfy_host"]
+        with self._health_lock:
+            now = time.monotonic()
+            if (not force and self._health is not None and self._health[1]["host"] == host
+                    and now - self._health[0] < HEALTH_TTL_S):
+                return self._health[1]
+            started = time.perf_counter()
+            try:
+                stats = self.client().system_stats(timeout=HEALTH_TIMEOUT_S)
+                system = stats.get("system") if isinstance(stats, dict) else None
+                answer = {"ok": True, "host": host,
+                          "version": (system or {}).get("comfyui_version")}
+            except Exception as exc:  # noqa: BLE001 -- any failure to answer means "not reachable"
+                answer = {"ok": False, "host": host,
+                          "error": str(exc) or f"could not reach ComfyUI at {host}"}
+            answer["ms"] = round((time.perf_counter() - started) * 1000)
+            self._health = (time.monotonic(), answer)
+            return answer
+
+    def require_reachable(self) -> None:
+        """Raise ``ComfyError`` (a 502 to the page) when ComfyUI does not answer, before
+        anything is queued that could only fail."""
+        answer = self.health()
+        if not answer["ok"]:
+            from comfy_batch.client import ComfyError
+
+            raise ComfyError(answer["error"])
 
     def workflows(self, project: Path | None = None) -> list[dict]:
         """Every preset the dialog can offer: project, global, then bundled starters.
@@ -276,6 +320,8 @@ class ComfyService:
         ``live`` is false when ComfyUI cannot be asked, and then nothing is claimed
         missing: an offline server must not make every preset look broken.
         """
+        if not self.health()["ok"]:  # spares the long wait on a host that is not there
+            return {"live": False, "missing": {}}
         try:
             known = set(self.client().object_info())
         except Exception:  # noqa: BLE001 -- any failure to ask means "unknown", not "missing"

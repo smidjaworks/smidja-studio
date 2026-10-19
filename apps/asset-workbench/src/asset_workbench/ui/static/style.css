@@ -2224,3 +2224,19 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .editor-find { margin-left: auto; }
 .editor-set { display: flex; gap: 6px; flex: 1; min-width: 0; }
 .editor-set input { flex: 1; min-width: 0; font-family: var(--font-mono); font-size: 12px; }
+
+/* ComfyUI's state: the title bar's mark, and the warning a rendering step shows while it does not answer. */
+.comfy-status-wrap { display: inline-flex; align-items: center; gap: 6px; }
+.comfy-status .cdot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--text-tertiary); }
+.comfy-status.up .cdot { background: var(--accent-ok); }
+.comfy-status.down { color: var(--accent-danger); border-color: var(--accent-danger); }
+.comfy-status.down .cdot { background: var(--accent-danger); box-shadow: 0 0 0 3px var(--accent-danger-bg); }
+.comfy-status[aria-busy="true"] .cdot { opacity: .5; }
+.comfy-offline { display: flex; align-items: center; gap: 10px; flex-basis: 100%; grid-column: 1 / -1; box-sizing: border-box;
+  padding: 8px 12px; font-size: 12.5px; color: var(--text-primary); background: var(--accent-warn-bg);
+  border: 1px solid var(--accent-warn); border-radius: var(--radius-sm); }
+.comfy-offline > svg { color: var(--accent-warn); flex: none; }
+.comfy-offline .mono { font-family: var(--font-mono); }
+.rf-body > .comfy-offline, .dsc-form > .comfy-offline { margin: 12px 16px 0; width: auto; }
+.dsc-form > .comfy-offline { margin: 0 0 12px; }
+@media (max-width: 720px) { .comfy-status-label { display: none; } }

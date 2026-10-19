@@ -44,6 +44,27 @@ def test_upload_image_sends_the_bytes_and_returns_the_name_comfyui_gave(comfy_se
     assert comfy_server.uploads[0]["bytes"] == PNG_1x1
 
 
+def test_system_stats_answers_what_comfyui_reports(comfy_server):
+    client = ComfyClient(comfy_server(), timeout=15)
+    assert client.system_stats(timeout=2)["system"]["comfyui_version"] == "0.3.99"
+
+
+def test_system_stats_turns_an_unreachable_host_into_a_comfy_error(monkeypatch):
+    import urllib.error
+
+    client = ComfyClient("http://127.0.0.1:1", timeout=300)
+    seen = {}
+
+    def refuse(request, timeout):
+        seen["timeout"] = timeout
+        raise urllib.error.URLError("connection refused")
+
+    monkeypatch.setattr(client._opener, "open", refuse)
+    with pytest.raises(ComfyError, match="could not reach ComfyUI at http://127.0.0.1:1: connection refused"):
+        client.system_stats(timeout=2)
+    assert seen["timeout"] == 2  # the short check, not the client's 300 s
+
+
 def test_a_refused_upload_is_a_comfy_error(monkeypatch):
     import io
     import urllib.error

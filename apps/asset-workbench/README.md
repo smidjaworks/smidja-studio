@@ -37,6 +37,14 @@ default model fill in; the key you add goes to your OS keyring, one per provider
 never to the settings file. **Test connection** sends one tiny completion to the
 endpoint with the form's live values, before you save, and says why when it fails.
 
+The page checks that ComfyUI answers (`GET /comfy/health`, ComfyUI's `/system_stats` with a
+3 s timeout) every 15 s, every 5 s while it does not, and again whenever the tab comes back or
+the settings are saved. The **ComfyUI** mark in the title bar is green while it answers and red
+while it does not (hover for the host and the reason, click to check again, **change host** to
+open the settings); generate, refine and describe show a warning line while it is down. A
+render, refine or describe asked for then is refused at once with the reason (a 502) instead of
+being put in line to fail.
+
 ## Usage
 
 ```powershell

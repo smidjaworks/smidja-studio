@@ -349,3 +349,23 @@ MediaKnobs:
       type: boolean
       description: Whether ComfyUI answered, so the aspect ratios are its own.
   required: [size, duration, frames, fps, steps, live]
+
+ComfyHealth:
+  type: object
+  description: Whether ComfyUI answered a short check, and why not when it did not.
+  required: [ok, host, ms]
+  properties:
+    ok:
+      type: boolean
+    host:
+      type: string
+      description: The ComfyUI host from the settings, the one that was asked.
+    version:
+      type: [string, 'null']
+      description: ComfyUI's version as it reports it; only when `ok`.
+    error:
+      type: string
+      description: Why ComfyUI did not answer (`could not reach ComfyUI at …`); only when not `ok`.
+    ms:
+      type: integer
+      description: How long the check took.

@@ -63,9 +63,9 @@ class ComfyClient:
             url += "?" + urllib.parse.urlencode(query)
         return url
 
-    def _get(self, path: str, query: dict | None = None) -> bytes:
+    def _get(self, path: str, query: dict | None = None, *, timeout: float | None = None) -> bytes:
         request = urllib.request.Request(self._url(path, query))
-        with self._opener.open(request, timeout=self.timeout) as response:
+        with self._opener.open(request, timeout=timeout or self.timeout) as response:
             return response.read()
 
     def queue(self, graph: dict) -> str:
@@ -175,6 +175,21 @@ class ComfyClient:
     def object_info(self) -> dict:
         """Node class introspection, for validation and widget names."""
         return json.loads(self._get("/object_info"))
+
+    def system_stats(self, timeout: float | None = None) -> dict:
+        """ComfyUI's version and devices: the cheapest way to ask whether it is up.
+
+        ``timeout`` overrides the client's (made for a whole generation), so a
+        reachability check answers in seconds. Any failure is a :class:`ComfyError`.
+        """
+        try:
+            return json.loads(self._get("/system_stats", timeout=timeout))
+        except urllib.error.HTTPError as exc:
+            raise ComfyError(f"ComfyUI at {self.host} answered {exc.code} {exc.reason}") from None
+        except urllib.error.URLError as exc:
+            raise ComfyError(f"could not reach ComfyUI at {self.host}: {exc.reason}") from None
+        except (OSError, ValueError) as exc:  # a timeout mid-read, or not ComfyUI at all
+            raise ComfyError(f"could not reach ComfyUI at {self.host}: {exc}") from None
 
     # -- waiting ----------------------------------------------------------
 

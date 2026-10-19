@@ -12,6 +12,7 @@ import { useBanner } from "../ui/banner.js";
 import { Check, Segmented, Select } from "../ui/components.js";
 import { IconCheck, IconX } from "../ui/icons.js";
 import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
+import { ComfyOffline } from "../shared/comfy_status.js";
 import { describeOption } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 
@@ -171,6 +172,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
         <span class="hint grow"><b>${picked.name}</b><br />${picked.detail}</span>
         <button type="button" class="btn tonal small" disabled=${running} onClick=${() => setChoosing(true)}>change picture</button></div>`}
       ${!result && !choosing && html`<div class="dialog-body dsc-form">
+        <${ComfyOffline} what="describing" />
         <div class="dsc-ask">
           <div class="dsc-lbl">start from</div>
           <div class="tag-row" role="group" aria-label="question presets">

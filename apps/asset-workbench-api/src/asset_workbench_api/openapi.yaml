@@ -1268,6 +1268,28 @@ paths:
                 $ref: '#/components/schemas/Compatibility'
         '409':
           $ref: '#/components/responses/NoProject'
+  /comfy/health:
+    get:
+      tags:
+        - Workflows
+      summary: Whether ComfyUI answers
+      description: 'Asks ComfyUI''s `/system_stats` with a timeout of a few seconds. The answer is shared for a few seconds, so every open page polling and the check before a render cost ComfyUI one request; a changed host is always asked afresh. Renders and describes are refused with a 502 while this says `ok: false`. Needs no open project.'
+      operationId: checkComfy
+      parameters:
+        - name: force
+          in: query
+          required: false
+          description: Ask ComfyUI now instead of reusing an answer a few seconds old.
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComfyHealth'
   /generate/pipeline:
     get:
       tags:
@@ -1384,7 +1406,7 @@ paths:
       tags:
         - Renders
       summary: Put a render in line
-      description: Answers at once with the render's entry; it starts when the ones before it end. A render that could not run (no prompts, no such preset) is refused now.
+      description: Answers at once with the render's entry; it starts when the ones before it end. A render that could not run (no prompts, no such preset) is refused now, and so is any render while ComfyUI does not answer (502), so nothing is put in line to fail.
       operationId: submitRender
       requestBody:
         required: true
@@ -1405,6 +1427,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/NoProject'
+        '502':
+          $ref: '#/components/responses/Upstream'
   /renders/pause:
     post:
       tags:
@@ -8731,6 +8755,30 @@ components:
       required:
         - id
         - 'n'
+    ComfyHealth:
+      type: object
+      description: Whether ComfyUI answered a short check, and why not when it did not.
+      required:
+        - ok
+        - host
+        - ms
+      properties:
+        ok:
+          type: boolean
+        host:
+          type: string
+          description: The ComfyUI host from the settings, the one that was asked.
+        version:
+          type:
+            - string
+            - 'null'
+          description: ComfyUI's version as it reports it; only when `ok`.
+        error:
+          type: string
+          description: Why ComfyUI did not answer (`could not reach ComfyUI at …`); only when not `ok`.
+        ms:
+          type: integer
+          description: How long the check took.
     KnobAt:
       type: object
       description: A knob as the graph holds it, and the node it is set on.

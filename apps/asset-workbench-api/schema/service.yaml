@@ -216,6 +216,8 @@ paths:
     $ref: ./paths/generate@import.yaml
   /generate/compat:
     $ref: ./paths/generate@compat.yaml
+  /comfy/health:
+    $ref: ./paths/comfy@health.yaml
   /generate/pipeline:
     $ref: ./paths/generate@pipeline.yaml
   /generate/knobs:

@@ -43,7 +43,8 @@ class RefineSteps:
         if at:
             slot = slot if slot in at else at[0]
         bind_renders(self.state, studio)
-        made = render_and_wait(studio, "prompts", {"indices": [slot], "count": count, "text": text, "seed": seed},
+        made = render_and_wait(studio, self.state.comfy, "prompts",
+                               {"indices": [slot], "count": count, "text": text, "seed": seed},
                                job_id, label=f"refine · {label}"[:80], gave_up=lambda: self.cancelled(job_id))
         return made.get("run_image_ids") or []
 

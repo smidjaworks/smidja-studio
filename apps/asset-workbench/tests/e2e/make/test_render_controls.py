@@ -150,7 +150,8 @@ def test_stop_interrupts_the_image_comfyui_is_on_and_offers_the_rest_again(workb
     expect(result.locator(".legend")).to_contain_text("1 interrupted")
     expect(result.locator(".legend")).to_contain_text("6 not started")
     expect(page.locator(".rbox.aborted")).to_have_count(1)
-    assert clients[0].interrupted == ["job-2"]
+    # Health checks build clients too; only the one that was told to interrupt counts.
+    assert [p for c in clients for p in c.interrupted] == ["job-2"]
 
     page.get_by_role("button", name="render the other 7").click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images", timeout=15000)
