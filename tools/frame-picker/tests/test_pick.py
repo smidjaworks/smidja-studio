@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 from conftest import scene
-from PIL import Image, ImageFilter
+from PIL import ImageFilter
 
 from frame_picker.metrics import stats_for
 from frame_picker.pick import (

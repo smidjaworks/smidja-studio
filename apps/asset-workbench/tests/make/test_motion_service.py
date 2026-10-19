@@ -31,7 +31,7 @@ def test_the_writer_is_given_the_h3_contract_the_still_s_prompt_what_moves_and_t
 def test_without_a_note_or_rules_the_writer_is_not_told_about_either():
     _, user = build_messages(still_prompt="a fox girl")
 
-    assert "from the user" not in user["content"] and "Rules from the user" not in user["content"]
+    assert "from the user" not in user["content"]
 
 
 def test_the_first_prompt_of_the_answer_is_the_clip_prompt():

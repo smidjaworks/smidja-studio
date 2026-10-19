@@ -2,7 +2,6 @@ import pytest
 from conftest import PNG_1x1
 
 from comfy_batch.client import ComfyClient, ComfyError, collect_outputs
-from comfy_batch.workflow import auto_map
 from test_workflow import txt2img
 
 
