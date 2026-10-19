@@ -4,23 +4,13 @@ from and what was made from it, and every step opens where that item lives."""
 from __future__ import annotations
 
 import json
-import os
 import re
-from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
 
 from conftest import WORKFLOW, FakeComfyClient, MediaComfyClient, post_json
 from e2e.conftest import seed_prompts
-
-SHOTS = os.environ.get("HISTORY_SHOTS")  # a folder to drop screenshots in while working on the look
-
-
-def _shot(page, name):
-    if SHOTS:
-        page.screenshot(path=str(Path(SHOTS) / f"{name}.png"))
-
 
 @pytest.fixture
 def chain(workbench, tmp_path):
@@ -55,7 +45,6 @@ def test_the_viewer_and_the_library_drawer_lead_a_clip_and_a_sheet_back_to_the_s
     expect(history.locator(".hist-role").first).to_have_text("start frame")
     expect(history.locator(".hist-card").first).to_contain_text("still")
     expect(history.locator(".hist-made")).to_contain_text("frame set")
-    _shot(page, "viewer-clip")
 
     history.locator(".hist-card-main").first.click()
     expect(page).to_have_url(re.compile(f"image={chain['still']}"))
@@ -63,7 +52,6 @@ def test_the_viewer_and_the_library_drawer_lead_a_clip_and_a_sheet_back_to_the_s
     made = viewer.get_by_role("region", name="history").locator(".hist-tile")
     expect(made.first).to_be_visible()
     assert made.count() >= 2  # the clips, and the library entry it was kept as
-    _shot(page, "viewer-still")
 
     # The library's drawer leads a sheet back through its frame set to the still.
     page.goto(f"{chain['base']}/#/library?kind=sheet")
@@ -76,7 +64,6 @@ def test_the_viewer_and_the_library_drawer_lead_a_clip_and_a_sheet_back_to_the_s
     expect(roles.nth(2)).to_have_text("start frame")
     expect(roles.nth(3)).to_have_text("from the prompt")
     expect(drawer.locator(".hist-prompt")).to_have_text(re.compile("a sprite variation"))
-    _shot(page, "library-drawer")
 
     drawer.locator(".hist-card-main").first.click()  # the frame set: build opens on it
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "fox-turn")

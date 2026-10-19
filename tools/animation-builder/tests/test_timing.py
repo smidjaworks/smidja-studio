@@ -32,7 +32,7 @@ def test_a_duration_is_taken_as_written():
     assert frame_durations(3, duration=250) == [250, 250, 250]
 
 
-def test_the_three_base_settings_cannot_be_combined():
+def test_fps_and_duration_cannot_be_combined():
     with pytest.raises(ValueError, match="mutually exclusive"):
         frame_durations(3, fps=12, duration=100)
 

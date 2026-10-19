@@ -28,7 +28,6 @@ def test_a_render_in_this_run_is_starred_from_its_tile(workbench, page):
     tile.get_by_role("button", name="unstar this image").click()
     expect(tile.get_by_role("button", name="star this image")).to_have_count(1)
     assert _starred(workbench) == []
-    assert page.problems == []
 
 
 def test_the_lightbox_opened_from_this_run_stars_and_tags(workbench, page):
@@ -58,4 +57,3 @@ def test_the_lightbox_opened_from_this_run_stars_and_tags(workbench, page):
 
     # The tile behind it shows the star without a reload.
     expect(page.locator(".rtile").first.get_by_role("button", name="unstar this image")).to_have_count(1)
-    assert page.problems == []

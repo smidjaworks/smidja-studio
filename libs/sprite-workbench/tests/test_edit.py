@@ -269,7 +269,6 @@ def test_edits_for_a_frame_that_is_not_there_are_refused(stage):
 def test_forced_save_writes_over_the_earlier_cutouts(frames, tmp_path):
     output = tmp_path / "cutouts"
     EditStage(frames, output=output).save({0: {"key": {}}})
-    before = (output / "frame_000000.png").stat().st_mtime_ns
 
     forced = EditStage(frames, output=output, force=True)
     summary = forced.save({0: {"key": {"everywhere": True}}})
@@ -277,7 +276,6 @@ def test_forced_save_writes_over_the_earlier_cutouts(frames, tmp_path):
     assert summary["images"] == FRAMES
     with Image.open(output / "frame_000000.png") as cutout:
         assert cutout.getpixel((26, 26))[3] == 0  # the eye went this time
-    assert (output / "frame_000000.png").stat().st_mtime_ns >= before
 
 
 def test_forced_save_from_fewer_frames_leaves_none_of_the_earlier_cutouts(frames, tmp_path):

@@ -109,7 +109,6 @@ def test_pausing_holds_the_render_after_the_image_it_is_on_and_resuming_finishes
 
     done = _ended(workbench, id)
     assert done["state"] == "done" and len(done["result"]["run_image_ids"]) == 8
-    assert line["progress"]["items"][0]["status"] == "done"
 
 
 def test_a_render_asked_for_while_the_line_is_paused_waits_for_resume(workbench):

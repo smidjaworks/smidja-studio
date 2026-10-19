@@ -78,10 +78,8 @@ def test_describe_image_says_so_when_the_workflow_produced_no_text(comfy_server)
         describe_image(ComfyClient(host, timeout=15), DESCRIBE, PNG_1x1, "fox.png", "x")
 
 
-def test_the_sample_workflow_in_comfy_pipelines_can_describe():
+def test_the_sample_describe_workflow_can_describe():
     sample = Path(__file__).resolve().parents[3] / "samples" / "workflows" / "llm_qwen3vl_text_gen.json"
-    if not sample.exists():
-        pytest.skip("the sample workflow is not checked out")
     assert describe_workflow_ok(json.loads(sample.read_text(encoding="utf-8"))) is None
 
 

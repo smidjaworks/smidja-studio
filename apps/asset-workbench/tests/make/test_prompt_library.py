@@ -157,4 +157,3 @@ def test_a_removed_style_is_gone_and_styles_do_not_mix_with_prompts(library):
     library.remove_style(style["id"])
 
     assert library.styles() == [] and [e["prompt"] for e in library.entries()] == ["a deer"]
-    library.remove(entry["id"])

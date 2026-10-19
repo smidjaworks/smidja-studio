@@ -15,9 +15,11 @@ RANK = {"vendor": 0, "lib": 1, "ui": 2, "state": 3, "shared": 4, "stages": 5, "p
 IMPORT = re.compile(r'(?:from\s+|import\s*\(\s*)["\'](\.{1,2}/[^"\']+)["\']')
 
 
-def layer(path: str) -> str:
-    first = PurePosixPath(path).parts[0]
-    return first if first in RANK else "app.js"
+def layer(path: str) -> str | None:
+    parts = PurePosixPath(path).parts
+    if len(parts) == 1:
+        return "app.js" if path == "app.js" else None
+    return parts[0] if parts[0] in RANK else None
 
 
 def modules() -> dict[str, list[str]]:
@@ -36,7 +38,7 @@ def modules() -> dict[str, list[str]]:
 
 def test_every_module_sits_in_a_known_layer_or_is_the_entry():
     for name in modules():
-        assert name == "app.js" or layer(name) in RANK, f"{name} is outside every layer"
+        assert layer(name) is not None, f"{name} is outside every layer"
 
 
 def test_no_module_imports_a_layer_above_its_own():

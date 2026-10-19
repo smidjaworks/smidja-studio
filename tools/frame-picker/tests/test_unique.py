@@ -8,7 +8,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 from conftest import scene
-from PIL import Image
 
 from frame_picker.metrics import FrameStats
 from frame_picker.pick import pick_frames, write_picks

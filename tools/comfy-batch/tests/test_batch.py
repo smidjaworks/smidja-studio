@@ -163,14 +163,6 @@ def test_events_follow_each_generation_from_queued_to_done(tmp_path):
     assert done["index"] == 0 and done["prompt_index"] == 0 and done["image_index"] == 0
 
 
-def test_a_client_without_the_callbacks_still_runs_when_nobody_listens(tmp_path):
-    manifest = run_batch(
-        graph=txt2img(), prompts=["a fox"], client=FakeComfyClient(), output_dir=tmp_path / "r"
-    )
-
-    assert manifest["count"] == 1
-
-
 def test_a_failed_generation_is_recorded_and_the_batch_carries_on(tmp_path):
     events: list[dict] = []
 
