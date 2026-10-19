@@ -9,9 +9,15 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { IconX } from "../ui/icons.js";
+import { useBanner } from "../ui/banner.js";
+import { ImageTile } from "../shared/imagetile.js";
+import { Lightbox } from "../shared/lightbox.js";
+import { tagsOf, useMarked } from "../shared/marks.js";
 
 export function BatchView({ event, onClose }) {
   const [images, setImages] = useState(null);
+  const [open, setOpen] = useState(null);
+  const marked = useMarked(images || [], setImages, api.generate.mark, useBanner());
 
   useEffect(() => {
     const wanted = new Set(event.image_ids || []);
@@ -39,16 +45,17 @@ export function BatchView({ event, onClose }) {
               only while the workbench is running. Anything you kept is in the library.</div>`
           : html`<div class="gallery-grid">
               ${images.map(
-                (img) => html`<a class="gallery-tile static" key=${img.id} href=${api.generate.imageUrl(img.id)}
-                  target="_blank" rel="noopener" title=${img.prompt}>
-                  <div class="thumb">
-                    <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
-                  </div>
-                  <div class="cap"><span class="name">seed ${img.seed}</span></div>
-                </a>`
+                (img) => html`<${ImageTile} key=${img.id} item=${img} src=${api.generate.thumbUrl(img.id, 320)}
+                  className="static" onClick=${() => setOpen(images.indexOf(img))}
+                  onStar=${() => marked.apply([img.id], { starred: !img.starred })} />`
               )}
             </div>`}
       </div>
     </div>
+    ${open !== null && images && html`<${Lightbox}
+      items=${images.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }))}
+      index=${open} onIndex=${setOpen} onClose=${() => setOpen(null)}
+      onMark=${(item, change) => marked.apply([item.id], change)}
+      knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
   </div>`;
 }

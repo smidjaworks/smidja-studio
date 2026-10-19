@@ -8,6 +8,7 @@ import { html } from "../lib/html.js";
 import { useJob, useProgress } from "../state/progress.js";
 import { RenderJob, RenderResult } from "../shared/jobpanel.js";
 import { Lightbox } from "../shared/lightbox.js";
+import { tagsOf, useMarked } from "../shared/marks.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { SourceField } from "./generate_sources.js";
 import { RenderBar } from "./generate_bar.js";
@@ -84,6 +85,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [remote, setRemote] = useState(false);
   const rendering = busy > 0 || !!job || remote;
   const runImages = run ? images.filter((i) => run.includes(i.id)) : [];
+  // Stars and tags on this run's images, the same marks the gallery sets.
+  const marked = useMarked(images, setImages, api.generate.mark, showBanner);
 
   useEffect(() => {
     api.prompts
@@ -463,6 +466,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         </div>
         <div class="stage-body">
           <${RenderResult} images=${runImages} prompts=${prompts} failed=${failed} stopped=${stopped} onRetry=${retry}
+            onStar=${(img) => marked.apply([img.id], { starred: !img.starred })}
             onOpen=${(id) => setOpenAt(runImages.findIndex((i) => i.id === id))} />
         </div>`}
 
@@ -485,7 +489,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         onClose=${() => setPicking(null)} />`}
       ${openAt != null && html`<${Lightbox}
         items=${runImages.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }))}
-        index=${openAt} onIndex=${setOpenAt} onClose=${() => setOpenAt(null)} />`}
+        index=${openAt} onIndex=${setOpenAt} onClose=${() => setOpenAt(null)}
+        onMark=${(item, change) => marked.apply([item.id], change)}
+        knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
     </div>
   `;
 }

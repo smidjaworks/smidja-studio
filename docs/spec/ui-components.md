@@ -10,6 +10,9 @@ The rules are drawn from asset-workbench's `src/asset_workbench/ui/static/`, whi
 the most shared widgets. sprite-workbench follows the same contract with fewer of them
 (it keeps native `<select>`s, see [Where the browser tools differ](#where-the-browser-tools-differ)).
 
+[`component-catalog.md`](component-catalog.md) lists every reusable component with its
+props, what it replaces and the known hand-rolled copies still to retire. Look there first.
+
 ## Two kinds of shared component
 
 | kind        | lives in  | knows about                      | examples                                                      |

@@ -1,0 +1,51 @@
+"""The generate view's "this run" list stars and tags renders the way the gallery does."""
+
+from __future__ import annotations
+
+from playwright.sync_api import expect
+
+from conftest import get_json
+from e2e.conftest import open_stage, rendered
+
+
+def _starred(workbench) -> list[str]:
+    return [i["id"] for i in get_json(workbench.base, "/generate/images.json")["images"] if i["starred"]]
+
+
+def test_a_render_in_this_run_is_starred_from_its_tile(workbench, page):
+    ids = rendered(workbench)
+    open_stage(page, workbench, "generate")
+    tile = page.locator(".rtile").first
+    expect(tile).to_be_visible()
+
+    tile.hover()
+    tile.get_by_role("button", name="star this image").click()
+
+    expect(tile.get_by_role("button", name="unstar this image")).to_be_visible()
+    assert _starred(workbench) == [ids[0]]
+
+    tile.get_by_role("button", name="unstar this image").click()
+    expect(tile.get_by_role("button", name="star this image")).to_have_count(1)
+    assert _starred(workbench) == []
+    assert page.problems == []
+
+
+def test_the_lightbox_opened_from_this_run_stars_and_tags(workbench, page):
+    ids = rendered(workbench)
+    open_stage(page, workbench, "generate")
+    page.locator(".rbox.lbx-open").first.click()
+    dialog = page.get_by_role("dialog", name="image details")
+    expect(dialog).to_be_visible()
+
+    page.keyboard.press("s")
+    expect(dialog.get_by_role("button", name="starred")).to_be_visible()
+    assert _starred(workbench) == [ids[0]]
+
+    dialog.get_by_placeholder("add a tag, press Enter").fill("front")
+    page.keyboard.press("Enter")
+    expect(dialog.get_by_text("front")).to_be_visible()
+    page.keyboard.press("Escape")
+
+    # The tile behind it shows the star without a reload.
+    expect(page.locator(".rtile").first.get_by_role("button", name="unstar this image")).to_have_count(1)
+    assert page.problems == []
