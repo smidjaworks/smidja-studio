@@ -577,6 +577,16 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .filmstrip-side { display: flex; flex-direction: column; gap: 10px; }
 .filmstrip-side .picker-grid { max-height: 300px; overflow-y: auto; padding: 2px; }
 .source-hint { color: var(--text-secondary); font-size: 12px; }
+/* The selected row's picture and the prompt its clip was written from (stages/generate_sources.js). */
+.source-detail { display: flex; gap: 12px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-panel); }
+.source-detail img { flex: none; width: 112px; height: 112px; object-fit: contain; border-radius: 6px; background: var(--bg-input); }
+.source-detail-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.source-detail-head { font-size: 11px; color: var(--text-secondary); }
+.source-detail-edited { color: var(--accent-brand); }
+.source-detail-prompt, .source-detail-base { margin: 0 0 4px; font-size: 12.5px; line-height: 1.45; color: var(--text-body);
+  max-height: 110px; overflow-y: auto; white-space: pre-wrap; user-select: text; }
+.source-own { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.source-own-text { font-size: 12.5px; color: var(--text-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .source-tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .source-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow-y: auto; }
 .source-row.pick { width: 100%; text-align: left; color: inherit; font: inherit; background: var(--bg-panel); cursor: pointer;
@@ -894,6 +904,8 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rrow .rchip { align-self: center; }
 .rrow .icon-btn { width: 24px; height: 24px; border: 1px solid var(--border-strong); background: var(--bg-panel-raised); }
 .rtext { color: var(--text-secondary); font-size: 12.5px; line-height: 1.4; max-height: 70px; overflow: hidden; }
+.rtext-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.rtext-base { color: var(--text-secondary); opacity: .8; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rtiles { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 .rtile { width: 130px; display: flex; flex-direction: column; gap: 6px; position: relative; }
 .rbox {

@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 
 from conftest import post_json
 from e2e.make.test_pipeline_kind import _video_graph, _write
-from e2e.conftest import choose_pipeline, open_stage, seed_prompts
+from e2e.conftest import choose_pipeline, hold_comfy, open_stage, seed_prompts
 
 
 def _choose(workbench, tmp_path, name, start_frame=True):
@@ -148,3 +148,45 @@ def test_the_start_frame_picker_on_generate_shows_each_picture_s_prompt(workbenc
     expect(dialog.locator(".pk-cap").first).to_have_text(re.compile(r"a sprite variation \d"))
     dialog.locator(".sp-tile").nth(1).hover()
     expect(dialog.get_by_role("complementary", name="the picture's prompt")).to_contain_text("a sprite variation")
+
+
+def test_generate_shows_the_prompt_each_clip_was_written_from_while_choosing_and_rendering(workbench, page, tmp_path):
+    _renders(workbench)
+    _choose(workbench, tmp_path, "wan-i2v.json")
+    open_stage(page, workbench, "prompts")
+    panel = page.get_by_role("region", name="source pictures")
+    panel.get_by_role("button", name="choose from renders").click()
+    dialog = page.get_by_role("dialog", name="choose source pictures")
+    dialog.locator(".sp-tile").first.click()
+    dialog.get_by_role("button", name="use 1 picture").click()
+    panel.get_by_role("button", name="base prompt").click()
+    panel.get_by_label("base prompt for picture 1").fill("a fox girl in a red cloak, side view")
+    page.get_by_role("button", name="write 1 clip prompt").click()
+    expect(page.locator(".prow")).to_have_count(9)
+    page.get_by_role("button", name="save prompts").click()
+
+    open_stage(page, workbench, "generate")
+    clip = page.get_by_role("list", name="prompts").get_by_role("button").last
+    clip.click()
+    detail = page.get_by_role("region", name="the selected prompt's picture")
+    expect(detail.get_by_label("written from")).to_have_text("a fox girl in a red cloak, side view")
+    expect(detail).to_contain_text("edited on the prompts step")
+
+    # A picture put on the row by hand is not what the clip was written from.
+    page.locator(".filmstrip-side .picker-tile").nth(3).click()
+    clip.click()
+    expect(detail.get_by_label("picture's prompt")).to_have_text(re.compile(r"a sprite variation \d"))
+    expect(detail.get_by_label("written from")).to_have_count(0)
+
+    page.get_by_role("button", name="same for every prompt").click()
+    page.get_by_role("button", name="choose from gallery").click()
+    page.get_by_role("dialog", name=re.compile("^choose")).locator(".sp-tile").first.click()
+    expect(page.locator(".source-field").get_by_label("picture's prompt")).to_have_text(re.compile(r"a sprite variation \d"))
+
+    reached, release = hold_comfy(workbench, at=1)
+    page.get_by_role("region", name="render").get_by_role("button").last.click()
+    assert reached.wait(10)
+    expect(page.locator(".rprompt").last.get_by_label("written from")).to_have_text("a fox girl in a red cloak, side view")
+    release.set()
+    expect(page.get_by_text("this run")).to_be_visible(timeout=15000)
+    expect(page.locator(".rprompt").last.get_by_label("written from")).to_have_text("a fox girl in a red cloak, side view")

@@ -22,6 +22,12 @@ const LOST = "Lost contact with the workbench…";
 
 // ---- shared ----------------------------------------------------------------
 
+// Under a clip prompt written from a picture, the prompt it was written from (its base).
+function WrittenFrom({ p }) {
+  const base = p && p.source && p.source.prompt;
+  return base ? html`<div class="rtext-base" title=${base}>written from · <span aria-label="written from">${base}</span></div>` : null;
+}
+
 function Segments({ states, label, now, max }) {
   return html`<div class="segs" role="progressbar" aria-label=${label}
       aria-valuemin="0" aria-valuemax=${max} aria-valuenow=${now}
@@ -189,7 +195,7 @@ export function RenderResult({ images, prompts, failed, stopped, unfinished = []
           <span class="plabel"><span class="pidx">${String(pi + 1).padStart(2, "0")}</span> ${p ? p.label : "prompt " + (pi + 1)}</span>
           <span class=${"rchip " + (lost.length ? "fail" : left.length ? "" : "ok")}>${chip}</span>
         </div>
-        <div class="rtext">${p ? p.prompt : mine[0]?.prompt}</div>
+        <div class="rtext-col"><div class="rtext">${p ? p.prompt : mine[0]?.prompt}</div><${WrittenFrom} p=${p} /></div>
         <div class="rtiles">
           ${mine.map((img) => html`<${ImageTile} compact key=${img.id} item=${img}
             src=${api.generate.thumbUrl(img.id, 260)} alt=${img.prompt} caption=${`seed ${img.seed}`}
@@ -316,7 +322,7 @@ export function RenderJob({ job, prompts, onStop, controls, waiting = 0 }) {
                 onClick=${() => controls.prompt(job.id, pi, "stop")}><${IconStop} size=${12} /></button>`}
           </div>
         </div>
-        <div class="rtext">${p.prompt}</div>
+        <div class="rtext-col"><div class="rtext">${p.prompt}</div><${WrittenFrom} p=${p} /></div>
         <div class="rtiles">
           ${tiles.map((t) => html`<${Tile} key=${t.index} item=${{ ...t, status: statusOf(t) }} prompt=${p.prompt}
             skipping=${job.cancelling || isStopped} onOpen=${setOpenId} />`)}
