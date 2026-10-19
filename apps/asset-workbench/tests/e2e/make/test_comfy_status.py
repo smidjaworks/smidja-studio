@@ -26,6 +26,16 @@ def test_the_title_bar_says_comfyui_is_running(workbench, page):
     expect(page.locator(".comfy-offline")).to_have_count(0)
 
 
+def test_the_comfyui_mark_opens_a_menu_to_check_again_or_change_the_host(workbench, page):
+    open_stage(page, workbench, "generate")
+
+    page.get_by_role("button", name="ComfyUI: running").click()
+    menu = page.get_by_role("menu")
+    expect(menu).to_contain_text("running at")
+    menu.get_by_role("menuitem", name=re.compile("^change host")).click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+
+
 @pytest.mark.allow_problems  # the refused render is a 502 the browser logs
 def test_while_comfyui_is_down_the_page_warns_and_a_render_is_refused_at_once(workbench, page):
     rendered(workbench)
@@ -35,7 +45,9 @@ def test_while_comfyui_is_down_the_page_warns_and_a_render_is_refused_at_once(wo
     before = len(get_json(workbench.base, "/renders")["entries"])
 
     open_stage(page, workbench, "generate")
-    expect(page.get_by_role("button", name="ComfyUI: not reachable")).to_be_visible()
+    mark = page.get_by_role("button", name="ComfyUI: not reachable")
+    expect(mark).to_contain_text("offline")
+    expect(page.locator(".title-bar")).not_to_contain_text("change host")  # in the menu, not the bar
     warning = page.locator(".render-bar .comfy-offline")
     expect(warning).to_contain_text("ComfyUI is not reachable at")
 

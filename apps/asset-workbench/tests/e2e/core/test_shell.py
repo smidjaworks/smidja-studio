@@ -387,20 +387,29 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
 # ---- theme -------------------------------------------------------------------
 
 
-def test_the_theme_switch_turns_the_page_light_and_the_choice_survives_a_reload(workbench, page):
+def test_the_theme_button_turns_the_page_light_and_the_choice_survives_a_reload(workbench, page):
     open_stage(page, workbench, "prompts")
     assert page.evaluate("document.documentElement.dataset.theme") == "dark"
-    switch = page.locator("label.switch", has_text="dark")
-    expect(switch.locator("input")).to_be_checked()
+    theme = page.locator(".title-bar").get_by_role("button", name="dark theme")
+    expect(theme).to_have_attribute("aria-pressed", "true")
 
-    switch.click()
-    expect(switch.locator("input")).not_to_be_checked()
+    theme.click()
+    expect(theme).to_have_attribute("aria-pressed", "false")
     assert page.evaluate("document.documentElement.dataset.theme") == "light"
     # The page's own background follows the theme, not just the attribute.
     light = page.evaluate("getComputedStyle(document.body).backgroundColor")
 
     page.reload()
-    expect(page.locator("label.switch", has_text="dark").locator("input")).not_to_be_checked()
+    expect(theme).to_have_attribute("aria-pressed", "false")
     assert page.evaluate("document.documentElement.dataset.theme") == "light"
-    page.locator("label.switch", has_text="dark").click()
+    theme.click()
     assert page.evaluate("getComputedStyle(document.body).backgroundColor") != light
+
+
+def test_the_title_bar_groups_activity_then_comfyui_then_theme_and_settings(workbench, page):
+    open_stage(page, workbench, "prompts")
+    bar = page.locator(".title-bar")
+    names = ["activity", "ComfyUI: running", "dark theme", "settings"]
+    xs = [bar.get_by_role("button", name=re.compile("^" + re.escape(n))).bounding_box()["x"] for n in names]
+    assert xs == sorted(xs)
+    expect(bar.locator(".bar-rule")).to_have_count(2)
