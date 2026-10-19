@@ -13,6 +13,7 @@ import { clock, stripDetail, useJob } from "../state/progress.js";
 import { Segmented, Select, SelectBox } from "../ui/components.js";
 import { IconCheck, IconX } from "../ui/icons.js";
 import { PicturePicker } from "../shared/picturepicker.js";
+import { ComfyOffline } from "../shared/comfy_status.js";
 import { describeOption } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 
@@ -274,6 +275,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
           onClick=${close}><${IconX} size=${15} /></button></div>
 
       <div class="dialog-body rf-body">
+        <${ComfyOffline} what="refining" />
         <div class="rf-want">
           <div class="dsc-lbl">what you want</div>
           <label class="field"><span>target</span>

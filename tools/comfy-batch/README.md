@@ -207,6 +207,11 @@ that prompt then raises `Interrupted` (a `ComfyError`), which `run_batch` record
 generation's `prompt_id` once ComfyUI has it, for a caller that wants to interrupt it.
 The CLI uses none of these and behaves as before.
 
+`client.system_stats(timeout=3)` asks ComfyUI's `/system_stats` (its version and
+devices) with a timeout of its own, so a caller can check that ComfyUI is up in seconds
+instead of the client's generation-long wait; an unreachable or wrong host raises
+`ComfyError("could not reach ComfyUI at …")`.
+
 A workflow that starts from a picture (an img2img graph with a `LoadImage` node) needs
 that picture to be in ComfyUI's input folder. `find_source_images(graph)` lists the
 `LoadImage` nodes (`node`, `label`, the file saved in the workflow);

@@ -40,14 +40,16 @@ class ChoiceBody(BaseModel):
     pipeline: str | None = None
 
 
-def render_and_wait(studio: Studio, kind: str, body: dict, watch: str | None, label: str = "rendering",
-                    gave_up=None) -> dict:
+def render_and_wait(studio: Studio, comfy: ComfyService, kind: str, body: dict, watch: str | None,
+                    label: str = "rendering", gave_up=None) -> dict:
     """Put a render in the project's line and answer when it is over, with what it made.
 
     The render is the line's to run: a request that goes away (a dropped connection, a
     reload) leaves it running, and one asked for while another runs waits its turn instead
-    of being refused. The id the page watches (``X-Progress-Id``) is the render's own.
+    of being refused. The id the page watches (``X-Progress-Id``) is the render's own. A
+    ComfyUI that does not answer is refused at once, before anything is put in line.
     """
+    comfy.require_reachable()
     entry = studio.renders.submit(kind, body, label, entry_id=watch)
     return studio.renders.wait(entry["id"], gave_up=gave_up)
 
@@ -138,7 +140,8 @@ def params(
     workflow_path = comfy.resolve_workflow(workflow, studio.folder)
     object_info = None
     try:
-        object_info = comfy.client().object_info()
+        # The short health check first: a host that is not there must not hold the panel.
+        object_info = comfy.client().object_info() if comfy.health()["ok"] else None
     except (ComfyError, OSError, ValueError):  # ComfyUI being down must not block the panel
         object_info = None
     return {"fields": studio.generate.params(workflow_path, object_info),
@@ -159,7 +162,7 @@ def knobs(
     """
     workflow_path = comfy.resolve_workflow(workflow, studio.folder)
     try:
-        object_info = comfy.client().object_info()
+        object_info = comfy.client().object_info() if comfy.health()["ok"] else None
     except (ComfyError, OSError, ValueError):  # ComfyUI being down must not hide the knobs
         object_info = None
     return {**media_knobs(load_workflow(workflow_path), object_info), "live": object_info is not None}
@@ -259,26 +262,29 @@ def export_to_folder(body: FolderExportBody, studio: Studio = Depends(get_studio
 def queue(
     body: QueueBody,
     studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """Render every prompt: put in the project's render line and answered when it is over."""
-    return render_and_wait(studio, "queue", body.model_dump(), watch)
+    return render_and_wait(studio, comfy, "queue", body.model_dump(), watch)
 
 
 @router.post("/generate/retry")
 def retry(
     body: RetryBody,
     studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """Render the failed images of the last run again, with the seeds they failed on."""
-    return render_and_wait(studio, "retry", body.model_dump(), watch)
+    return render_and_wait(studio, comfy, "retry", body.model_dump(), watch)
 
 
 @router.post("/generate/more")
 def more_like_this(
     body: MoreBody,
     studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """Render ``count`` more images from one image's prompt, with fresh seeds.
@@ -286,7 +292,7 @@ def more_like_this(
     They are rendered the way the project was last rendered and held under the
     source image's prompt, so they sit with it in the gallery.
     """
-    return render_and_wait(studio, "more", body.model_dump(), watch)
+    return render_and_wait(studio, comfy, "more", body.model_dump(), watch)
 
 
 @router.get("/generate/coverage.json")
@@ -303,6 +309,7 @@ def coverage(studio: Studio = Depends(get_studio)) -> dict:
 def render_prompts(
     body: PromptsBody,
     studio: Studio = Depends(get_studio),
+    comfy: ComfyService = Depends(get_comfy),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """Render only some of the prompts, the way the project was last rendered.
@@ -310,7 +317,7 @@ def render_prompts(
     The settings are the saved recipe, so nothing is retyped and the other prompts'
     renders are left alone; the new images are held under each prompt's number.
     """
-    return render_and_wait(studio, "prompts", body.model_dump(), watch)
+    return render_and_wait(studio, comfy, "prompts", body.model_dump(), watch)
 
 
 @router.get("/generate/thumb/{image_id}")

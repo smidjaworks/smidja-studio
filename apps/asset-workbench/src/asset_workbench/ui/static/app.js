@@ -13,6 +13,8 @@ import { formatRoute, hashPath, parseRoute, setHashParams } from "./lib/route.js
 import { BannerProvider, useBanner } from "./ui/banner.js";
 import { ProgressProvider, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
+import { ComfyHealthProvider, useComfyHealth } from "./state/comfy.js";
+import { ComfyStatus } from "./shared/comfy_status.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
 import { Switch } from "./ui/components.js";
 import { IconCheck, IconClock, IconGear, IconPause, IconPlay, IconPlus, IconX } from "./ui/icons.js";
@@ -198,6 +200,7 @@ function App() {
   };
   const closeActivity = () => { setPin(false); setActivityOpen(false); };
   const { job: liveJob } = useLiveJob();
+  const { recheck: recheckComfy } = useComfyHealth();
 
   useEffect(() => { api.settings.read().then(setSettings).catch(() => {}); }, []);
   // The open-in menus end with "editors in settings…", which has no way to reach this state.
@@ -570,6 +573,7 @@ function App() {
           ${unseen > 0 && html`<span class="activity-badge mono">${unseen > 9 ? "9+" : unseen}</span>`}
           ${liveJob && html`<span class="jdot live"></span>`}
         </button>`}
+        <${ComfyStatus} onSettings=${() => { setSettingsTab("comfyui"); setShowSettings(true); }} />
         <button class="icon-btn" title="settings" onClick=${() => setShowSettings(true)}>
           <${IconGear} size=${16} />
         </button>
@@ -579,7 +583,7 @@ function App() {
 
       ${showSettings &&
       html`<${Settings} settings=${settings} tab=${settingsTab}
-        onSaved=${(saved) => { setSettings(saved); setShowSettings(false); }}
+        onSaved=${(saved) => { setSettings(saved); setShowSettings(false); recheckComfy(); }}
         onClose=${() => setShowSettings(false)} />`}
 
       ${!onLanding && html`<div class="tabs-bar">
@@ -701,6 +705,6 @@ await loadPrefs();
 applyRememberedTheme();
 
 render(
-  html`<${BannerProvider}><${ProgressProvider}><${RefineProvider}><${App} /><//><//><//>`,
+  html`<${BannerProvider}><${ComfyHealthProvider}><${ProgressProvider}><${RefineProvider}><${App} /><//><//><//><//>`,
   document.getElementById("app")
 );

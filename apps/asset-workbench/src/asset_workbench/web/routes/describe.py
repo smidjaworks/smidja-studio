@@ -180,6 +180,7 @@ def describe_picture(
     """What ``POST /prompts/describe`` does, for a caller that is not a request (the refine runner)."""
     data, filename = _picture(body, studio, gallery)
     chosen, graph = describe_pipeline(comfy, settings, studio, body.workflow)
+    comfy.require_reachable()
 
     job = board.job(watch, "describing image", total=1)
     job.phase("uploading")

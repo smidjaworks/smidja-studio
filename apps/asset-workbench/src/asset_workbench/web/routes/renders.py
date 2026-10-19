@@ -13,10 +13,11 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from ...services.comfy_service import ComfyService
 from ...services.progress import ProgressBoard
 from ...services.render_queue import KINDS
 from ...studio import Studio
-from ..deps import get_progress_board, get_studio
+from ..deps import get_comfy, get_progress_board, get_studio
 
 router = APIRouter()
 
@@ -61,8 +62,11 @@ def renders(studio: Studio = Depends(get_studio), board: ProgressBoard = Depends
 
 
 @router.post("/renders")
-def submit(body: RenderBody, studio: Studio = Depends(get_studio)) -> dict:
-    """Put a render at the end of the line; refused now if it could not run."""
+def submit(body: RenderBody, studio: Studio = Depends(get_studio),
+           comfy: ComfyService = Depends(get_comfy)) -> dict:
+    """Put a render at the end of the line; refused now if it could not run (ComfyUI not answering
+    among those reasons)."""
+    comfy.require_reachable()
     return {"render": studio.renders.submit(body.kind, body.body, body.label, entry_id=body.id)}
 
 

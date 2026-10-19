@@ -22,7 +22,8 @@ post:
   summary: Put a render in line
   description: >-
     Answers at once with the render's entry; it starts when the ones before it end. A
-    render that could not run (no prompts, no such preset) is refused now.
+    render that could not run (no prompts, no such preset) is refused now, and so is any
+    render while ComfyUI does not answer (502), so nothing is put in line to fail.
   operationId: submitRender
   requestBody:
     required: true
@@ -43,3 +44,5 @@ post:
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
       $ref: ../components/responses/errors.yaml#/NoProject
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

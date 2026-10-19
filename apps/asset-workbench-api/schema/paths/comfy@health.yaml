@@ -1,0 +1,25 @@
+get:
+  tags:
+  - Workflows
+  summary: Whether ComfyUI answers
+  description: >-
+    Asks ComfyUI's `/system_stats` with a timeout of a few seconds. The answer is shared for a
+    few seconds, so every open page polling and the check before a render cost ComfyUI one
+    request; a changed host is always asked afresh. Renders and describes are refused with a
+    502 while this says `ok: false`. Needs no open project.
+  operationId: checkComfy
+  parameters:
+  - name: force
+    in: query
+    required: false
+    description: Ask ComfyUI now instead of reusing an answer a few seconds old.
+    schema:
+      type: boolean
+      default: false
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/workflows.yaml#/ComfyHealth

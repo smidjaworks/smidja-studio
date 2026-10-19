@@ -7,6 +7,7 @@
 
 import { html } from "../lib/html.js";
 import { IconAlert, IconCheck } from "../ui/icons.js";
+import { ComfyOffline } from "../shared/comfy_status.js";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const IMAGES = ["image", "images"];
@@ -22,11 +23,13 @@ export function costLine(prompts, per, seconds, unit = IMAGES) {
   return { line, note: `about ${span}, from the last ${unit[1]}' ${Math.round(seconds)} s each`, total };
 }
 
-// While a render runs the button stays live: another press waits its turn.
+// While a render runs the button stays live: another press waits its turn. While ComfyUI does
+// not answer, a warning line sits on top of the bar; the button stays live and the server says why.
 // `each` says how long one clip is, for a video pipeline whose graph says so.
 export function RenderBar({ prompts, per, seconds, blocker, rendering, waiting = 0, unit = IMAGES, each = "", onRender }) {
   const { line, note, total } = costLine(prompts, per, seconds, unit);
   return html`<div class="render-bar" role="region" aria-label="render">
+    <${ComfyOffline} />
     <div class="render-cost">
       <span class="render-line">${line}${each ? ` · ${each}` : ""}</span>
       ${note && html`<span class="hint">${note}</span>`}

@@ -256,6 +256,11 @@ export const editors = {
   open: (body) => postJson("/editors/open", body),
 };
 
+// Whether ComfyUI answers; `force` asks it now instead of reusing an answer a few seconds old.
+export const comfy = {
+  health: (force = false) => getJson(`/comfy/health${force ? "?force=true" : ""}`),
+};
+
 export const settings = {
   read: () => getJson("/settings.json"),
   update: (patch) => postJson("/settings", patch),
