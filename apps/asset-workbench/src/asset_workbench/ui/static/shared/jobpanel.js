@@ -9,7 +9,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { RenderLightbox } from "./lightbox.js";
 import { clock } from "../state/progress.js";
-import { MediaBadge } from "./pipeline_kind.js";
+import { ImageTile } from "./imagetile.js";
 import * as api from "../lib/api.js";
 
 // Shown when the server has stopped answering the progress poll, so a frozen bar
@@ -113,37 +113,19 @@ function eta(items, elapsed) {
   return (elapsed / finished) * (items.length - finished);
 }
 
+// A render in flight, as the tile a finished one becomes.
 function Tile({ item, prompt, skipping, onOpen }) {
-  const cls = "rbox " + (item.status === "queued" && skipping ? "skip" : item.status);
-  let body = html`<span class="rbox-note">${skipping && item.status === "queued" ? "skipped" : "queued"}</span>`;
-  if (item.status === "done" && item.image_id)
-    body = html`<img src=${api.generate.thumbUrl(item.image_id, 260)} alt=${prompt} /><${MediaBadge} item=${item} />`;
-  else if (item.status === "running")
-    body = html`<div class="rrun">
-      <span class="rnode">${item.node || "starting"}</span>
-      ${item.steps ? html`<div class="stepbar" role="progressbar" aria-label="Sampling steps"
-          aria-valuemin="0" aria-valuemax=${item.steps} aria-valuenow=${item.step}>
-          <span class="stripe" style=${`width: ${Math.round((100 * item.step) / item.steps)}%`}></span></div>
-        <span class="rstep">step ${item.step} / ${item.steps}</span>`
-        : html`<span class="rstep">waiting for ComfyUI</span>`}
-    </div>`;
-  else if (item.status === "failed")
-    body = html`<div class="rfail"><b>Failed</b><span>${item.error}</span></div>`;
-  const openable = item.status === "done" && item.image_id && onOpen;
-  return html`<div class="rtile">
-    ${openable
-      ? html`<div class=${cls + " lbx-open"} role="button" tabindex="0" aria-label="enlarge image"
-          onClick=${() => onOpen(item.image_id)}
-          onKeyDown=${(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(item.image_id))}>${body}</div>`
-      : html`<div class=${cls}>${body}</div>`}
-    <div class="rcap">${item.status === "done" ? `seed ${item.seed}` : `image ${item.image_index + 1}`}</div>
-  </div>`;
+  const done = item.status === "done" && item.image_id;
+  return html`<${ImageTile} compact status=${item.status} item=${item} skipping=${skipping}
+    src=${done ? api.generate.thumbUrl(item.image_id, 260) : undefined} alt=${prompt} error=${item.error}
+    caption=${item.status === "done" ? `seed ${item.seed}` : `image ${item.image_index + 1}`}
+    onOpen=${onOpen && (() => onOpen(item.image_id))} />`;
 }
 
 // What a render left behind, in the rows RenderJob drew while it ran: the
 // spinner becomes a tick and there is no stop, so the page keeps its shape when
 // the job ends. `images` are only this run's; the rest live in the gallery.
-export function RenderResult({ images, prompts, failed, stopped, onOpen, onRetry }) {
+export function RenderResult({ images, prompts, failed, stopped, onOpen, onRetry, onStar }) {
   const bad = failed.length;
   const title = stopped
     ? `Stopped after ${images.length} ${images.length === 1 ? "image" : "images"}`
@@ -182,19 +164,13 @@ export function RenderResult({ images, prompts, failed, stopped, onOpen, onRetry
         </div>
         <div class="rtext">${p ? p.prompt : mine[0]?.prompt}</div>
         <div class="rtiles">
-          ${mine.map((img) => html`<div class="rtile" key=${img.id}>
-            <div class="rbox done lbx-open" role="button" tabindex="0" aria-label="enlarge image"
-              onClick=${() => onOpen(img.id)}
-              onKeyDown=${(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen(img.id))}>
-              <img src=${api.generate.thumbUrl(img.id, 260)} alt=${img.prompt} /><${MediaBadge} item=${img} /></div>
-            <div class="rcap">seed ${img.seed}</div>
-          </div>`)}
-          ${lost.map((f) => html`<div class="rtile" key=${"f" + f.index}>
-            <div class="rbox failed"><div class="rfail"><b>Failed</b><span title=${f.error}>${f.error}</span>
-              ${onRetry && html`<button class="btn tonal" aria-label=${`Retry image ${f.image_index + 1} of ${p ? p.label : "prompt " + (pi + 1)}`}
-                onClick=${() => onRetry([f])}>retry</button>`}</div></div>
-            <div class="rcap">image ${f.image_index + 1}</div>
-          </div>`)}
+          ${mine.map((img) => html`<${ImageTile} compact key=${img.id} item=${img}
+            src=${api.generate.thumbUrl(img.id, 260)} alt=${img.prompt} caption=${`seed ${img.seed}`}
+            onOpen=${() => onOpen(img.id)} onStar=${onStar && (() => onStar(img))} />`)}
+          ${lost.map((f) => html`<${ImageTile} compact key=${"f" + f.index} status="failed" error=${f.error}
+            caption=${`image ${f.image_index + 1}`}
+            retryLabel=${`Retry image ${f.image_index + 1} of ${p ? p.label : "prompt " + (pi + 1)}`}
+            onRetry=${onRetry && (() => onRetry([f]))} />`)}
         </div>
       </div>`;
     })}

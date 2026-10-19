@@ -10,15 +10,14 @@ import { html } from "../lib/html.js";
 import { useProgressive } from "../lib/hooks.js";
 import { dropHashParam, hashParams, setHashParams, useHashParam } from "../lib/route.js";
 import { useBanner } from "../ui/banner.js";
-import { IconArrowRight, IconExpand, IconTrash, IconX } from "../ui/icons.js";
+import { IconArrowRight, IconX } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { OpenIn } from "../shared/open_in.js";
 import { History } from "../shared/history.js";
+import { ImageTile } from "../shared/imagetile.js";
 // Named apart from marks.js's SelectBox, which is a tile's selection tick.
 import { SelectBox as Dropdown } from "../ui/components.js";
-import {
-  Marks, NO_FILTER, NoMatch, SelectBox, StarButton, TagChips, tagsOf, useMarked,
-} from "../shared/marks.js";
+import { Marks, NO_FILTER, NoMatch, tagsOf, useMarked } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
@@ -283,29 +282,20 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
             ? html`<${NoMatch} filter=${marked.filter} total=${all.length} narrowing=${narrowing}
                 onClear=${clearAll} />`
             : html`<div class="gallery-grid">
-                ${visible.map((entry) => html`<div key=${entry.id}
-                  class=${"gallery-tile static" + (marked.selected.has(entry.id) ? " picked" : "") +
-                    (entry.exists === false ? " missing" : "") + (focus === entry.id ? " focus" : "")}
-                  onClick=${() => setFocus(focus === entry.id ? null : entry.id)}>
-                  <div class="thumb">
-                    ${kindOf(entry) !== "still" && html`<span class=${"kind-badge kind-" + kindOf(entry)}>${kindOf(entry)}</span>`}
-                    <img loading="lazy" src=${api.library.thumbUrl(entry.id, 320)} alt=${entry.prompt} />
-                    <${SelectBox} on=${marked.selected.has(entry.id)} onClick=${() => marked.toggleSelected(entry.id)} />
-                    <${StarButton} on=${entry.starred}
-                      onClick=${() => marked.apply([entry.id], { starred: !entry.starred })} />
-                    ${entry.exists === false && html`<span class="missing-tag">file missing</span>`}
-                  </div>
-                  <div class="cap"><span class="name" title=${entry.project || ""}>${entry.project || ""}</span>
-                    <span class="mono lib-date">${savedOn(entry.created)}</span></div>
-                  <div class="cap tools">
-                    <button class="btn text small" aria-label="enlarge and show details"
-                      onClick=${(e) => { e.stopPropagation(); setOpen(shown.indexOf(entry)); }}><${IconExpand} size=${13} /> details</button>
-                    ${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} />`}
-                    <button class="btn text small" onClick=${(e) => { e.stopPropagation(); setRemoving([entry]); }}>
-                      <${IconTrash} size=${13} /> remove</button>
-                  </div>
-                  <${TagChips} tags=${entry.tags} />
-                </div>`)}
+                ${visible.map((entry) => html`<${ImageTile} key=${entry.id} item=${entry}
+                  src=${api.library.thumbUrl(entry.id, 320)} stacked
+                  className=${"static" + (entry.exists === false ? " missing" : "") + (focus === entry.id ? " focus" : "")}
+                  selected=${marked.selected.has(entry.id)}
+                  onClick=${() => setFocus(focus === entry.id ? null : entry.id)}
+                  badge=${kindOf(entry) !== "still" && html`<span class=${"kind-badge kind-" + kindOf(entry)}>${kindOf(entry)}</span>`}
+                  overlay=${entry.exists === false && html`<span class="missing-tag">file missing</span>`}
+                  caption=${html`<span class="name" title=${entry.project || ""}>${entry.project || ""}</span>
+                    <span class="mono lib-date">${savedOn(entry.created)}</span>`}
+                  onSelect=${() => marked.toggleSelected(entry.id)}
+                  onStar=${() => marked.apply([entry.id], { starred: !entry.starred })}
+                  onOpen=${() => setOpen(shown.indexOf(entry))} dblOpen=${false}
+                  tools=${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} />`}
+                  onDelete=${() => setRemoving([entry])} deleteLabel="remove" deleteText="remove" />`)}
               </div>
               ${shown.length > visible.length && html`<div class="lib-more" ref=${batches.sentinelRef}>
                 <span class="hint">showing ${visible.length} of ${shown.length}</span>

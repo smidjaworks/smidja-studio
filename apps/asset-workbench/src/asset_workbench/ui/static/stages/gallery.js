@@ -8,11 +8,12 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
-import { IconArrowRight, IconCheck, IconExpand, IconTrash } from "../ui/icons.js";
+import { IconArrowRight } from "../ui/icons.js";
+import { ImageTile } from "../shared/imagetile.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { OpenIn } from "../shared/open_in.js";
 import { dropHashParam, setHashParams, useHashParam } from "../lib/route.js";
-import { Marks, MarksBulk, NO_FILTER, NoMatch, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
+import { Marks, MarksBulk, NO_FILTER, NoMatch, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
 import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
@@ -22,7 +23,7 @@ import { KEPT, NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, s
 import { SelectBox as Dropdown } from "../ui/components.js";
 import { saveBlob } from "../lib/download.js";
 import { useProgress } from "../state/progress.js";
-import { MediaBadge, isPicture, mediaOf } from "../shared/pipeline_kind.js";
+import { isPicture, mediaOf } from "../shared/pipeline_kind.js";
 import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
 import { tileInRow } from "../lib/gridnav.js";
 import { useOutOfView, useProgressive } from "../lib/hooks.js";
@@ -409,30 +410,16 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
   };
 
   // One render, with its place in what is on screen so the keyboard cursor and the viewer agree.
-  const tile = (img, at) => html`<div class=${"gallery-tile" + (kept.has(img.id) ? " kept" : "") +
-      (renders.selected.has(img.id) ? " picked" : "") + (at === cursor ? " cursor" : "")}
-    data-at=${at} onClick=${(e) => clickTile(e, img, at)} key=${img.id}>
-    <div class="thumb" onDblClick=${(e) => { if (!e.target.closest("button, input")) setOpen(ordered.indexOf(img)); }}>
-      <img loading="lazy" src=${api.generate.thumbUrl(img.id, 320)} alt=${img.prompt} />
-      <${MediaBadge} item=${img} />
-      ${busy.has(img.id) && html`<span class="busy-badge"
-        title=${`busy background: ${Math.round(backgrounds[img.id].off * 100)}% of the border is off its main colour, so edit's sampled key will leave some of it`}>busy bg</span>`}
-      <${StarButton} on=${img.starred} onClick=${() => renders.apply([img.id], { starred: !img.starred })} />
-    </div>
-    <div class="cap"><span class="name">seed ${img.seed}</span>
-      <button class="btn text small" aria-label="enlarge and show details"
-        onClick=${(e) => { e.stopPropagation(); setOpen(ordered.indexOf(img)); }}>
-        <${IconExpand} size=${13} /> details</button>
-      <${OpenIn} target=${{ kind: "render", id: img.id }} />
-      <button class="btn text small tile-delete" aria-label="delete this render"
-        onClick=${(e) => { e.stopPropagation(); setDeleting([img]); }}>
-        <${IconTrash} size=${13} /></button>
-      <button type="button" class="kept-mark" aria-pressed=${kept.has(img.id)}
-        aria-label=${kept.has(img.id) ? "kept; click to stop keeping it" : "keep this render"}
-        onClick=${(e) => { e.stopPropagation(); toggle(img.id); }}>
-        ${kept.has(img.id) ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button></div>
-    <${TagChips} tags=${img.tags} />
-  </div>`;
+  const tile = (img, at) => html`<${ImageTile} key=${img.id} item=${img} src=${api.generate.thumbUrl(img.id, 320)} at=${at}
+    kept=${kept.has(img.id)} selected=${renders.selected.has(img.id)} cursor=${at === cursor}
+    onClick=${(e) => clickTile(e, img, at)}
+    overlay=${busy.has(img.id) && html`<span class="busy-badge"
+      title=${`busy background: ${Math.round(backgrounds[img.id].off * 100)}% of the border is off its main colour, so edit's sampled key will leave some of it`}>busy bg</span>`}
+    onStar=${() => renders.apply([img.id], { starred: !img.starred })}
+    onOpen=${() => setOpen(ordered.indexOf(img))}
+    onDelete=${() => setDeleting([img])}
+    tools=${html`<${OpenIn} target=${{ kind: "render", id: img.id }} />`}
+    onKeep=${() => toggle(img.id)} />`;
 
   // The selection bar: in the fixed header while the filters are scrolled away, else under them.
   const bulkBar = html`<${MarksBulk} marked=${renders}

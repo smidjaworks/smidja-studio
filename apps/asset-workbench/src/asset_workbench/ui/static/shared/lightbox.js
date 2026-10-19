@@ -8,7 +8,8 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { IconCheck, IconCopy, IconStar, IconTrash, IconX } from "../ui/icons.js";
-import { TagEditor, tagsOf } from "./marks.js";
+import { useBanner } from "../ui/banner.js";
+import { TagEditor, tagsOf, useMarked } from "./marks.js";
 import { PipelineIcon, mediaOf, unitOf } from "./pipeline_kind.js";
 import { History } from "./history.js";
 import { OpenIn } from "./open_in.js";
@@ -192,6 +193,7 @@ function MoreCard({ item, onMore, buttonRef }) {
 export function RenderLightbox({ ids, id, onClose }) {
   const [all, setAll] = useState(null);
   const [index, setIndex] = useState(Math.max(0, ids.indexOf(id)));
+  const marked = useMarked(all || [], setAll, api.generate.mark, useBanner());
   useEffect(() => {
     api.generate.images().then((d) => setAll(d.images)).catch(() => setAll([]));
   }, []);
@@ -204,7 +206,9 @@ export function RenderLightbox({ ids, id, onClose }) {
   // After a restart the images are gone; say so rather than showing nothing.
   if (items.length === 0) return html`<${Gone} onClose=${onClose} />`;
   return html`<${Lightbox} items=${items} index=${Math.min(index, items.length - 1)}
-    onIndex=${setIndex} onClose=${onClose} />`;
+    onIndex=${setIndex} onClose=${onClose}
+    onMark=${(item, change) => marked.apply([item.id], change)}
+    knownTags=${[...new Set(all.flatMap(tagsOf))]} />`;
 }
 
 function Gone({ onClose }) {

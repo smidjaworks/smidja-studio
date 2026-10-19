@@ -852,7 +852,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rchip.fail { background: var(--accent-danger-bg); color: var(--accent-danger); }
 .rtext { color: var(--text-secondary); font-size: 12.5px; line-height: 1.4; max-height: 70px; overflow: hidden; }
 .rtiles { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-.rtile { width: 130px; display: flex; flex-direction: column; gap: 6px; }
+.rtile { width: 130px; display: flex; flex-direction: column; gap: 6px; position: relative; }
 .rbox {
   width: 130px; height: 130px; border-radius: var(--radius-sm); overflow: hidden; display: flex;
   align-items: center; justify-content: center; background: var(--bg-panel-raised); border: 1px dashed var(--border-input);
@@ -1258,7 +1258,8 @@ video.lbx-img { background: #000; }
 .star-btn { right: 8px; }
 .sel-box { left: 8px; width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid #9a9ea8; top: 12px; color: #fff; }
 .gallery-tile:hover .star-btn, .gallery-tile:hover .sel-box,
-.gallery-tile:focus-within .star-btn, .gallery-tile:focus-within .sel-box { opacity: 1; }
+.gallery-tile:focus-within .star-btn, .gallery-tile:focus-within .sel-box,
+.rtile:hover .star-btn, .rtile:focus-within .star-btn { opacity: 1; }
 .star-btn.on { opacity: 1; background: var(--accent-brand); color: var(--accent-brand-text); }
 .sel-box.on { opacity: 1; background: var(--accent-info); border-color: var(--accent-info); }
 /* Selected: one blue edge drawn inside the tile, plus a light wash over the picture so the
