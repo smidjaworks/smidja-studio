@@ -238,6 +238,16 @@ export const preferences = {
     }),
 };
 
+// Other programs an image can be opened in (Aseprite, Clip Studio Paint, Photoshop); the
+// server looks for them at startup. An image is named by what the page knows it by.
+export const editors = {
+  read: () => getJson("/editors.json"),
+  scan: () => postJson("/editors/scan", {}),
+  setPath: (id, path) => postJson(`/editors/${id}/path`, { path }),
+  setShown: (id, shown) => postJson(`/editors/${id}/shown`, { shown }),
+  open: (body) => postJson("/editors/open", body),
+};
+
 export const settings = {
   read: () => getJson("/settings.json"),
   update: (patch) => postJson("/settings", patch),

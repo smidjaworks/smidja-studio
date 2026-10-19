@@ -62,9 +62,10 @@ function cellClass(frame, isSelected, flagged, hidden) {
 // this is the whole page. `marks` puts a tag on frames ({index: {text, title}}),
 // `only` shows just the frames listed (an array of indices, or null for all),
 // and `Toolbar` is drawn at the end of the knob row, handed the frames and the
-// selection so it can change it. With `onContinue`, a save goes on to the next
-// stage.
-export function PickStage({ stage, onSaved, onContinue = null, marks = null, only = null, Toolbar = null }) {
+// selection so it can change it. `CellAction` is drawn in the corner of each frame, handed
+// its `index` and `frame`, for an action of the host's own on one frame. With `onContinue`,
+// a save goes on to the next stage.
+export function PickStage({ stage, onSaved, onContinue = null, marks = null, only = null, Toolbar = null, CellAction = null }) {
   // A selection addresses frames by position, so it belongs to these frames and not to the folder.
   const selectionKey = "pick:" + stage.input + "@" + stage.revision;
   const [frames, setFrames] = useState([]);
@@ -333,6 +334,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
               </span>
               <span class="mark" title="suggested, not picked"></span>
               ${marks && marks[i] && html`<span class="flag" title=${marks[i].title || ""}>${marks[i].text}</span>`}
+              ${CellAction && html`<span class="cell-open"><${CellAction} index=${i} frame=${frame} /></span>`}
             </div>`
           )}
         </div>`

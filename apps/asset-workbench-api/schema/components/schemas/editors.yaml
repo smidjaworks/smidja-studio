@@ -1,0 +1,129 @@
+Editor:
+  type: object
+  description: >
+    One program an image can be opened in. The server looks for the three it knows when it
+    starts (the Windows registry's App Paths, `PATH`, the folders each installs into and Steam's
+    libraries); a path set by hand wins over what was found.
+  required:
+    - id
+    - name
+    - found
+    - path
+    - source
+    - shown
+    - set_path
+  properties:
+    id:
+      type: string
+      enum:
+        - aseprite
+        - clip-studio-paint
+        - photoshop
+    name:
+      type: string
+      examples:
+        - Clip Studio Paint
+    found:
+      type: boolean
+      description: Whether there is a program on disk to start.
+    path:
+      description: The program that would be started; null when none was found.
+      type:
+        - string
+        - 'null'
+    source:
+      description: Whether `path` was set by hand (`set`) or looked up at startup (`found`); null when not found.
+      enum:
+        - set
+        - found
+        - null
+    shown:
+      type: boolean
+      description: Whether the page offers it. A found program can be hidden in settings.
+    set_path:
+      description: >
+        The path set by hand, even when the file has since gone and the program found at startup
+        is used instead; null when none was set.
+      type:
+        - string
+        - 'null'
+Editors:
+  type: object
+  description: Every program the server knows, found or not, in a fixed order.
+  required:
+    - editors
+  properties:
+    editors:
+      type: array
+      items:
+        $ref: '#/Editor'
+EditorPathBody:
+  type: object
+  additionalProperties: false
+  required:
+    - path
+  properties:
+    path:
+      description: >
+        The program to use for this editor: an existing file, and on Windows an `.exe`. A null
+        (or a blank string) goes back to the one found at startup.
+      type:
+        - string
+        - 'null'
+EditorShownBody:
+  type: object
+  additionalProperties: false
+  required:
+    - shown
+  properties:
+    shown:
+      type: boolean
+EditorOpenBody:
+  type: object
+  description: >
+    Which editor, and which image. An image is named as the page knows it, never by path:
+    a render or library entry by its `id`, a pick frame by its `index` in the open frame set.
+  additionalProperties: false
+  required:
+    - editor
+    - kind
+  properties:
+    editor:
+      type: string
+      examples:
+        - aseprite
+    kind:
+      type: string
+      enum:
+        - render
+        - library
+        - pick
+    id:
+      description: The render's or library entry's id. Required for `render` and `library`.
+      type:
+        - string
+        - 'null'
+    index:
+      description: The frame's position in the open frame set's pick grid. Required for `pick`.
+      type:
+        - integer
+        - 'null'
+EditorOpened:
+  type: object
+  description: What was started.
+  required:
+    - editor
+    - file
+    - folder
+  properties:
+    editor:
+      type: string
+      description: The program's name, as the page says it.
+      examples:
+        - Aseprite
+    file:
+      type: string
+      description: The name of the copy the program was given.
+    folder:
+      type: string
+      description: Where copies are kept, in the workbench home. The newest 50 are kept.

@@ -10,6 +10,7 @@ import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconCheck, IconExpand, IconTrash } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
+import { OpenIn } from "../shared/open_in.js";
 import { dropHashParam, setHashParams, useHashParam } from "../lib/route.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, StarButton, TagChips, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
@@ -422,6 +423,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
       <button class="btn text small" aria-label="enlarge and show details"
         onClick=${(e) => { e.stopPropagation(); setOpen(ordered.indexOf(img)); }}>
         <${IconExpand} size=${13} /> details</button>
+      <${OpenIn} target=${{ kind: "render", id: img.id }} />
       <button class="btn text small tile-delete" aria-label="delete this render"
         onClick=${(e) => { e.stopPropagation(); setDeleting([img]); }}>
         <${IconTrash} size=${13} /></button>
@@ -547,6 +549,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt }) {
         onMore=${moreLike}
         onDelete=${(img) => setDeleting([img])}
         historyOf=${(img) => ({ kind: "render", id: img.id })}
+        editorOf=${(img) => ({ kind: "render", id: img.id })}
         onMark=${(item, change) => renders.apply([item.id], change)}
         knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
     </div>

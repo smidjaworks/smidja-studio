@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Editors
+  summary: Open an image in a program
+  description: >-
+    Starts the program on a copy of the image, kept in the workbench home, never on the image
+    itself: a program saving over a render's file would leave its cached thumbnail telling a
+    different story. A render needs the open project, a pick frame the open frame set; a library
+    image needs neither.
+  operationId: openInEditor
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/editors.yaml#/EditorOpenBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/editors.yaml#/EditorOpened
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

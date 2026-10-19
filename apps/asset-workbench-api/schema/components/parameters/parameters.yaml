@@ -103,3 +103,15 @@ WorkflowRef:
   description: A preset's `ref`.
   schema:
     type: string
+
+EditorId:
+  name: editor_id
+  in: path
+  required: true
+  description: One of the programs an image can be opened in.
+  schema:
+    type: string
+    enum:
+      - aseprite
+      - clip-studio-paint
+      - photoshop

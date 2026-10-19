@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Editors
+  summary: Offer a program, or stop offering it
+  description: Answers like `GET /editors.json`.
+  operationId: setEditorShown
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/EditorId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/editors.yaml#/EditorShownBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/editors.yaml#/Editors
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

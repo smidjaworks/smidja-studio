@@ -16,6 +16,7 @@ from ..services.backgrounds import BackgroundCheck
 from ..services.build_flow import BuildFlow
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
+from ..services.editors import EditorService
 from ..services.gallery_service import GalleryService
 from ..services.lineage_service import LineageService
 from ..services.llm_service import LlmService
@@ -35,6 +36,7 @@ from .routes import (
     build_ui,
     catalog,
     describe,
+    editors,
     events,
     gallery,
     generate,
@@ -64,6 +66,7 @@ ROUTERS = (
     refine.router,
     prompt_library_routes.router,
     describe.router,
+    editors.router,
     generate.router,
     gallery.router,
     lineage.router,
@@ -90,6 +93,7 @@ def create_app(
     key_store: KeyStore,
     prompt_library: PromptLibrary,
     catalog_service: CatalogService,
+    editor_service: EditorService,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -113,6 +117,8 @@ def create_app(
     app.state.key_store = key_store
     app.state.prompt_library = prompt_library
     app.state.catalog = catalog_service
+    # The other programs an image can be opened in, looked for when the app was built.
+    app.state.editors = editor_service
     # The extraction questions sit beside the prompt library they feed.
     app.state.describe = DescribeService(prompt_library.path.with_name("describe_presets.json"))
     # The page's remembered choices every project shares, beside the settings.

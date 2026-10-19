@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 5.6.0
+  version: 5.7.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -67,6 +67,8 @@ tags:
     description: The saved projects, the open one, and its activity.
   - name: Settings
     description: The workbench's settings, the prompt writer's LLM keys (kept in the OS keyring), and the choices the page remembers.
+  - name: Editors
+    description: Other programs an image can be opened in (Aseprite, Clip Studio Paint, Photoshop), found when the server starts.
   - name: Files
     description: Browsing the server's disk for the folder and file pickers.
   - name: Progress
@@ -398,6 +400,108 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Preferences'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /editors.json:
+    get:
+      tags:
+        - Editors
+      summary: The programs an image can be opened in
+      description: All three of them, found or not, as the server saw them when it started and any scan since. The page offers those that are `found` and `shown`; with none it draws no button.
+      operationId: getEditors
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Editors'
+  /editors/scan:
+    post:
+      tags:
+        - Editors
+      summary: Look for the programs again
+      description: Answers like `GET /editors.json`, after looking in the usual places once more.
+      operationId: scanEditors
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Editors'
+  /editors/open:
+    post:
+      tags:
+        - Editors
+      summary: Open an image in a program
+      description: 'Starts the program on a copy of the image, kept in the workbench home, never on the image itself: a program saving over a render''s file would leave its cached thumbnail telling a different story. A render needs the open project, a pick frame the open frame set; a library image needs neither.'
+      operationId: openInEditor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditorOpenBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EditorOpened'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /editors/{editor_id}/path:
+    post:
+      tags:
+        - Editors
+      summary: Use a program installed somewhere unusual
+      description: The path must be an existing file (an `.exe` on Windows). It is kept in `editors.json` in the workbench home. A null goes back to the program found at startup. Answers like `GET /editors.json`.
+      operationId: setEditorPath
+      parameters:
+        - $ref: '#/components/parameters/EditorId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditorPathBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Editors'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /editors/{editor_id}/shown:
+    post:
+      tags:
+        - Editors
+      summary: Offer a program, or stop offering it
+      description: Answers like `GET /editors.json`.
+      operationId: setEditorShown
+      parameters:
+        - $ref: '#/components/parameters/EditorId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditorShownBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Editors'
         '400':
           $ref: '#/components/responses/BadRequest'
   /browse:
@@ -6667,6 +6771,130 @@ components:
             - both
             - global
           default: both
+    Editor:
+      type: object
+      description: |
+        One program an image can be opened in. The server looks for the three it knows when it starts (the Windows registry's App Paths, `PATH`, the folders each installs into and Steam's libraries); a path set by hand wins over what was found.
+      required:
+        - id
+        - name
+        - found
+        - path
+        - source
+        - shown
+        - set_path
+      properties:
+        id:
+          type: string
+          enum:
+            - aseprite
+            - clip-studio-paint
+            - photoshop
+        name:
+          type: string
+          examples:
+            - Clip Studio Paint
+        found:
+          type: boolean
+          description: Whether there is a program on disk to start.
+        path:
+          description: The program that would be started; null when none was found.
+          type:
+            - string
+            - 'null'
+        source:
+          description: Whether `path` was set by hand (`set`) or looked up at startup (`found`); null when not found.
+          enum:
+            - set
+            - found
+            - null
+        shown:
+          type: boolean
+          description: Whether the page offers it. A found program can be hidden in settings.
+        set_path:
+          description: |
+            The path set by hand, even when the file has since gone and the program found at startup is used instead; null when none was set.
+          type:
+            - string
+            - 'null'
+    Editors:
+      type: object
+      description: Every program the server knows, found or not, in a fixed order.
+      required:
+        - editors
+      properties:
+        editors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Editor'
+    EditorPathBody:
+      type: object
+      additionalProperties: false
+      required:
+        - path
+      properties:
+        path:
+          description: |
+            The program to use for this editor: an existing file, and on Windows an `.exe`. A null (or a blank string) goes back to the one found at startup.
+          type:
+            - string
+            - 'null'
+    EditorShownBody:
+      type: object
+      additionalProperties: false
+      required:
+        - shown
+      properties:
+        shown:
+          type: boolean
+    EditorOpenBody:
+      type: object
+      description: |
+        Which editor, and which image. An image is named as the page knows it, never by path: a render or library entry by its `id`, a pick frame by its `index` in the open frame set.
+      additionalProperties: false
+      required:
+        - editor
+        - kind
+      properties:
+        editor:
+          type: string
+          examples:
+            - aseprite
+        kind:
+          type: string
+          enum:
+            - render
+            - library
+            - pick
+        id:
+          description: The render's or library entry's id. Required for `render` and `library`.
+          type:
+            - string
+            - 'null'
+        index:
+          description: The frame's position in the open frame set's pick grid. Required for `pick`.
+          type:
+            - integer
+            - 'null'
+    EditorOpened:
+      type: object
+      description: What was started.
+      required:
+        - editor
+        - file
+        - folder
+      properties:
+        editor:
+          type: string
+          description: The program's name, as the page says it.
+          examples:
+            - Aseprite
+        file:
+          type: string
+          description: The name of the copy the program was given.
+        folder:
+          type: string
+          description: Where copies are kept, in the workbench home. The newest 50 are kept.
     ClearKeyBody:
       type: object
       additionalProperties: false
@@ -9983,6 +10211,17 @@ components:
       description: A preset's `ref`.
       schema:
         type: string
+    EditorId:
+      name: editor_id
+      in: path
+      required: true
+      description: One of the programs an image can be opened in.
+      schema:
+        type: string
+        enum:
+          - aseprite
+          - clip-studio-paint
+          - photoshop
   responses:
     BadRequest:
       description: |

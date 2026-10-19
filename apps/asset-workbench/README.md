@@ -784,6 +784,28 @@ is removed. A stored key is only ever sent to the URL it was saved with or the
 provider's own: testing a different, unsaved base URL needs the key typed in the
 form, so a mistyped or hostile URL cannot carry a stored key off the machine.
 
+### Opening an image in another program
+
+A render in the gallery, an image in the library, the viewer's foot and a frame in the pick
+grid carry a small **open in** icon. It starts **Aseprite**, **Clip Studio Paint** or
+**Photoshop** on the image. The server looks for the three once, when it starts, in the
+Windows registry's App Paths, on `PATH`, in the folders each installs into and in Steam's
+libraries; settings has an **Editors** section that lists what was found and where, shows or
+hides each, scans again, and takes a path for one installed somewhere unusual.
+
+- Only the programs found, and shown, are offered. With none, there is no icon. With one,
+  the icon opens it; with several it opens a list, and the one used last is where the list
+  opens, so Enter repeats it.
+- The program is started on a **copy** in `opened/` in the workbench home, never on the
+  image's own file, because a program saving over a render would leave the gallery's cached
+  thumbnail and the item's history telling a different story. The newest 50 copies are kept.
+  What is made there is the user's to bring back (import it as a frame set or a folder).
+- A choice made in settings is kept in `editors.json` in the workbench home. The editor used
+  last is one of the page's remembered choices (`editor.last`).
+- `GET /editors.json`, `POST /editors/scan`, `POST /editors/{id}/path`,
+  `POST /editors/{id}/shown` and `POST /editors/open` in the API. An image is named by what the
+  page knows it by (a render's or library entry's id, a pick frame's position), never by path.
+
 ### What the page remembers
 
 The choices made on the pages are kept too. These include generate's size, kept one for

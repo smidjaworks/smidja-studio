@@ -11,6 +11,7 @@ import { IconCheck, IconCopy, IconStar, IconTrash, IconX } from "../ui/icons.js"
 import { TagEditor, tagsOf } from "./marks.js";
 import { PipelineIcon, mediaOf, unitOf } from "./pipeline_kind.js";
 import { History } from "./history.js";
+import { OpenIn } from "./open_in.js";
 import * as api from "../lib/api.js";
 
 // [key in params, label shown]; a value the render did not record reads "not recorded".
@@ -59,8 +60,9 @@ function TextBlock({ label, text, onCopy }) {
 // onUse(item) adds a button (labelled useLabel) and Enter, for a picker that opens the viewer to choose;
 // heading replaces the "image" in the title ("portrait for Fox Girl · 1 of 8").
 // historyOf(item) names the item for its history ({kind, id, project?}); without it the panel has none.
+// editorOf(item) names the image for opening in another program ({kind, id}, or null); without it there is no such button.
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, knownTags = [], useLabel = "use this one", heading = "" }) {
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, knownTags = [], useLabel = "use this one", heading = "" }) {
   const item = items[index];
   const last = items.length - 1;
   const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));
@@ -137,6 +139,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       </div>
       <div class="lbx-foot">
         <a class="btn tonal" href=${item.fullSrc || item.src} target="_blank" rel="noopener">open full file</a>
+        ${editorOf && editorOf(item) && html`<${OpenIn} key=${item.id} target=${editorOf(item)} wide />`}
         ${onDelete && html`<button class="btn text lbx-delete" onClick=${() => onDelete(item)}>
           <${IconTrash} size=${13} /> delete</button>`}
         <span class="grow"></span>

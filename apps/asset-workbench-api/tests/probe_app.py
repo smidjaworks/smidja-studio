@@ -29,9 +29,20 @@ from PIL import Image
 
 from asset_workbench.keystore import InMemoryKeyStore
 from asset_workbench.server import studio_server
+from asset_workbench.services.editors import EditorService
 
 # Nothing listens here, so ComfyUI and the writer fail fast and the same way everywhere.
 NOWHERE = "http://127.0.0.1:9"
+
+
+def fake_editors(home: Path) -> dict:
+    found = {}
+    for editor_id, name in (("aseprite", "Aseprite.exe"), ("photoshop", "Photoshop.exe")):
+        exe = home / "programs" / name
+        exe.parent.mkdir(parents=True, exist_ok=True)
+        exe.write_bytes(b"")
+        found[editor_id] = exe
+    return found
 
 
 def start(home: Path):
@@ -41,6 +52,11 @@ def start(home: Path):
         gallery_path=home / "library.json",
         settings_path=home / "settings.json",
         key_store=InMemoryKeyStore(),
+        # Two programs "installed" as empty files and a launcher that starts nothing, so the
+        # session neither depends on this machine's own editors nor opens one.
+        editor_service=EditorService(
+            home / "editors.json", finder=lambda: fake_editors(home), launcher=lambda argv: None
+        ),
     )
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -92,6 +108,17 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/settings", body={"no_such_setting": 1})  # 400
     s.call("POST", "/settings/clear-key", body={"provider": "openai"})
     s.call("POST", "/settings/test", body={})
+    s.call("GET", "/editors.json")
+    s.call("POST", "/editors/scan")
+    s.call("POST", "/editors/{editor_id}/shown", "/editors/aseprite/shown", body={"shown": False})
+    s.call("POST", "/editors/{editor_id}/shown", "/editors/aseprite/shown", body={"shown": True})
+    s.call("POST", "/editors/{editor_id}/shown", "/editors/notepad/shown", body={"shown": True})  # 400
+    s.call("POST", "/editors/{editor_id}/path", "/editors/photoshop/path", body={"path": str(root / "gone.exe")})  # 400
+    s.call("POST", "/editors/{editor_id}/path", "/editors/photoshop/path", body={"path": None})
+    s.call("POST", "/editors/open", body={"editor": "aseprite", "kind": "library", "id": "nobody"})  # 404
+    s.call("POST", "/editors/open", body={"editor": "clip-studio-paint", "kind": "library", "id": "nobody"})  # 400: not installed
+    s.call("POST", "/editors/open", body={"editor": "aseprite", "kind": "render", "id": "nobody"})  # 409: no project open
+    s.call("POST", "/editors/open", body={"editor": "aseprite", "kind": "pick"})  # 400
     s.call("GET", "/browse", f"/browse?path={urllib.request.quote(str(root))}")
     s.call("GET", "/browse", f"/browse?path={urllib.request.quote(str(root / 'gone'))}")  # 404
     s.call("GET", "/progress/{id}", "/progress/nobody")

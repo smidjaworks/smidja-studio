@@ -232,9 +232,12 @@ export function SelectBox({
 }
 
 // A button that opens a list of actions (not a value to choose, which is SelectBox): the set
-// bar's "+ import…" and "this set". An item is { id, label, desc, danger, disabled } or
-// "divider"; `onPick(id)` hears the chosen one. Placed, closed and keyed like SelectBox.
-export function MenuButton({ label, title, items, onPick, disabled, className = "" }) {
+// bar's "+ import…" and "this set". An item is { id, label, desc, danger, disabled, mark, on }
+// or "divider"; `mark` is a short tag drawn before the label and `on` ticks the item that was
+// used last, which is where the list opens. `onPick(id)` hears the chosen one. Placed, closed
+// and keyed like SelectBox. With `icon` the trigger is a bare icon button (named by `label`,
+// which is then only for assistive technology) instead of a tonal one.
+export function MenuButton({ label, title, items, onPick, disabled, className = "", icon = null }) {
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
   const [id] = useState(() => `dd-menu-${++listSeq}`);
@@ -245,7 +248,11 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
   const acts = items.filter((i) => i !== "divider");
   const enabled = (i) => !acts[i].disabled;
   const close = (refocus) => { setOpen(false); if (refocus && boxRef.current) boxRef.current.focus(); };
-  const show = () => { setHi(Math.max(0, acts.findIndex((a) => !a.disabled))); setOpen(true); };
+  const show = () => {
+    const last = acts.findIndex((a) => a.on && !a.disabled);
+    setHi(last >= 0 ? last : Math.max(0, acts.findIndex((a) => !a.disabled)));
+    setOpen(true);
+  };
   const pick = (item) => { if (item.disabled) return; close(true); onPick(item.id); };
   const step = (by) => {
     let at = hi;
@@ -275,9 +282,9 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
   let at = -1;
   return html`<div class=${"dd menu-btn" + (className ? " " + className : "")} ref=${wrapRef} onKeyDown=${keys}
       onFocusOut=${(e) => { if (open && !(wrapRef.current && wrapRef.current.contains(e.relatedTarget))) close(false); }}>
-    <button type="button" ref=${boxRef} class=${"btn tonal small" + (open ? " open" : "")} disabled=${disabled} title=${title}
-      aria-haspopup="menu" aria-expanded=${open} aria-controls=${id}
-      onClick=${() => (open ? close(false) : show())}>${label}</button>
+    <button type="button" ref=${boxRef} class=${(icon ? "icon-btn" : "btn tonal small") + (open ? " open" : "")} disabled=${disabled} title=${title}
+      aria-haspopup="menu" aria-expanded=${open} aria-controls=${id} aria-label=${icon ? label : undefined}
+      onClick=${() => (open ? close(false) : show())}>${icon || label}</button>
     ${open && html`<div class="dd-list" ref=${listRef} id=${id} style=${style} tabindex="-1" role="menu" aria-label=${typeof label === "string" ? label : title}>
       ${items.map((item, n) => {
         if (item === "divider") return html`<div key=${"d" + n} class="dd-divider" role="separator"></div>`;
@@ -286,7 +293,11 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
           class=${"dd-opt two" + (mine === hi ? " dd-hi" : "") + (item.danger ? " danger" : "") + (item.disabled ? " off" : "")}
           onMouseMove=${() => !item.disabled && mine !== hi && setHi(mine)}
           onMouseDown=${(e) => { e.preventDefault(); pick(item); }}>
-          <span class="dd-label">${item.label}</span>
+          <span class="dd-main">
+            ${item.mark && html`<span class="dd-mark" aria-hidden="true">${item.mark}</span>`}
+            <span class="dd-label">${item.label}</span>
+            ${item.on && html`<span class="dd-check"><${IconCheck} size=${13} /></span>`}
+          </span>
           ${item.desc && html`<span class="dd-detail">${item.desc}</span>`}
         </div>`;
       })}

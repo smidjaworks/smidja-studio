@@ -1,0 +1,114 @@
+"use strict";
+
+// Open an image in another program (Aseprite, Clip Studio Paint, Photoshop): the icon a tile,
+// a lightbox and a pick frame carry. The server looks for the programs when it starts and
+// the page asks once, here; an editor not installed, or hidden in settings, is not offered,
+// and with none to offer there is no icon at all. The program is started on a copy of the
+// image, so what is saved there never reaches the render or its thumbnail.
+
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
+import * as api from "../lib/api.js";
+import { pref, setPref } from "../lib/prefs.js";
+import { useBanner } from "../ui/banner.js";
+import { MenuButton } from "../ui/components.js";
+import { IconExternal } from "../ui/icons.js";
+
+const MARKS = { aseprite: "As", "clip-studio-paint": "Cs", photoshop: "Ps" };
+const LAST = "editor.last";
+
+// One list for the page, fetched on first use and again when settings change it.
+let held = null;
+let loading = null;
+const listeners = new Set();
+
+function publish(rows) {
+  held = rows;
+  listeners.forEach((fn) => fn(rows));
+}
+
+export function loadEditors() {
+  if (!loading) {
+    loading = api.editors.read()
+      .then((answer) => publish(answer.editors))
+      // Without the list the icon stays hidden, which is the right thing to show.
+      .catch(() => publish([]))
+      .finally(() => { loading = null; });
+  }
+  return loading;
+}
+
+// What a change in settings (a scan, a path, a switch) answered with.
+export const editorsChanged = (answer) => publish(answer.editors);
+
+// Every known editor, or null until the server has answered.
+export function useEditors() {
+  const [rows, setRows] = useState(held);
+  useEffect(() => {
+    listeners.add(setRows);
+    if (held === null) loadEditors();
+    else setRows(held);
+    return () => listeners.delete(setRows);
+  }, []);
+  return rows;
+}
+
+// The editor used last, shared by every icon on the page: one used from a tile must be where
+// the list opens on all the others, which were drawn before it was.
+const lastListeners = new Set();
+function useLastEditor() {
+  const [id, setId] = useState(() => pref(LAST, "", (v) => typeof v === "string"));
+  useEffect(() => {
+    lastListeners.add(setId);
+    return () => lastListeners.delete(setId);
+  }, []);
+  return id;
+}
+function rememberEditor(id) {
+  setPref(LAST, id);
+  lastListeners.forEach((fn) => fn(id));
+}
+
+export const markOf = (id) => MARKS[id] || id.slice(0, 2);
+
+// `target` says which image: { kind: "render" | "library", id } or { kind: "pick", index }.
+// With `wide` it is a labelled button for a panel's foot, not the bare icon of a tile.
+export function OpenIn({ target, label = "open in another program", wide = false }) {
+  const rows = useEditors();
+  const showBanner = useBanner();
+  const remembered = useLastEditor();
+  const offered = (rows || []).filter((row) => row.found && row.shown);
+  if (offered.length === 0) return null;
+  const last = offered.find((row) => row.id === remembered) || offered[0];
+
+  const open = (id) => {
+    const chosen = offered.find((row) => row.id === id);
+    if (!chosen) return;
+    rememberEditor(id);
+    api.editors
+      .open({ editor: id, ...target })
+      .then((answer) => showBanner(`opened a copy in ${answer.editor}`))
+      .catch((error) => showBanner(error, true));
+  };
+  const toSettings = () => window.dispatchEvent(new CustomEvent("workbench:settings"));
+
+  // A click or double click here is about the editor, not the tile or frame under it.
+  const apart = (event) => event.stopPropagation();
+  const icon = html`<${IconExternal} size=${14} />`;
+  if (offered.length === 1) {
+    return html`<span class="open-in" onClick=${apart} onDblClick=${apart}>
+      <button type="button" class=${wide ? "btn tonal" : "icon-btn"} aria-label=${`open a copy in ${last.name}`}
+        title=${`open a copy in ${last.name}`} onClick=${() => open(last.id)}>${icon}${wide && ` open in ${last.name}`}</button>
+    </span>`;
+  }
+  const items = [
+    ...offered.map((row) => ({ id: row.id, label: row.name, mark: markOf(row.id), on: row.id === last.id })),
+    "divider",
+    { id: "settings", label: "editors in settings…" },
+  ];
+  return html`<span class="open-in" onClick=${apart} onDblClick=${apart}>
+    <${MenuButton} icon=${wide ? null : icon} label=${wide ? html`${icon} open in…` : label}
+      title="open a copy in another program" items=${items}
+      onPick=${(id) => (id === "settings" ? toSettings() : open(id))} />
+  </span>`;
+}

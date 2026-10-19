@@ -12,6 +12,7 @@ import { dropHashParam, hashParams, setHashParams, useHashParam } from "../lib/r
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconExpand, IconTrash, IconX } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
+import { OpenIn } from "../shared/open_in.js";
 import { History } from "../shared/history.js";
 // Named apart from marks.js's SelectBox, which is a tile's selection tick.
 import { SelectBox as Dropdown } from "../ui/components.js";
@@ -299,6 +300,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                   <div class="cap tools">
                     <button class="btn text small" aria-label="enlarge and show details"
                       onClick=${(e) => { e.stopPropagation(); setOpen(shown.indexOf(entry)); }}><${IconExpand} size=${13} /> details</button>
+                    ${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} />`}
                     <button class="btn text small" onClick=${(e) => { e.stopPropagation(); setRemoving([entry]); }}>
                       <${IconTrash} size=${13} /> remove</button>
                   </div>
@@ -323,6 +325,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     ${open !== null && lightboxItems.length > 0 && html`<${Lightbox} items=${lightboxItems}
       index=${Math.min(open, lightboxItems.length - 1)} onIndex=${setOpen} onClose=${() => setOpen(null)}
       onMark=${(item, change) => marked.apply([item.id], change)}
+      editorOf=${(item) => ({ kind: "library", id: item.id })}
       historyOf=${(item) => ({ kind: "library", id: item.id,
         empty: item.origin ? undefined : "Kept before history was recorded, so where it came from is not known." })}
       knownTags=${[...new Set(all.flatMap(tagsOf))]} />`}
