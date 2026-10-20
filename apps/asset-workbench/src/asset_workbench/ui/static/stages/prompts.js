@@ -63,7 +63,9 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   const [mode, setMode] = useState("add");
   const [undo, setUndo] = useState(null);
   // The saved prompts shared by every project, and whether their drawer is open.
-  const [saved, setSaved] = useState([]);
+  // The drawer searches the library itself; the stage keeps how many there are and their tags.
+  const [saved, setSaved] = useState({ total: 0, tags: [] });
+  const [revision, setRevision] = useState(0); // up whenever the library changed, so the drawer asks again
   const [styles, setStyles] = useState([]);
   const [libraryOpen, setLibraryOpen] = useState(false);
   // Describing a picture: the dialog ("new" on the picker, "again" on the stored picture), the picture the
@@ -143,8 +145,12 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   const loadImages = () => api.generate.images().then((d) => setImages(d.images)).catch(() => {});
   useEffect(() => { if (shape.fromPictures) loadImages(); }, [shape.fromPictures]);
 
-  const loadSaved = () =>
-    api.promptLibrary.list().then((d) => setSaved(d.entries)).catch((e) => showBanner(e, true));
+  const loadSaved = () => {
+    setRevision((n) => n + 1);
+    return Promise.all([api.promptLibrary.search("", { limit: 1 }), api.promptLibrary.facets()])
+      .then(([found, facets]) => setSaved({ total: found.total, tags: facets.tags.map(([tag]) => tag) }))
+      .catch((e) => showBanner(e, true));
+  };
   const loadStyles = () =>
     api.promptLibrary.styles().then((d) => setStyles(d.styles)).catch((e) => showBanner(e, true));
   useEffect(() => { loadSaved(); loadStyles(); }, []);
@@ -443,7 +449,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   const untagSaved = (entry, tag) =>
     api.promptLibrary.tag(entry.id, { remove_tags: [tag] }).then(loadSaved).catch((e) => showBanner(e, true));
   // Tags offered when typing one: those in the library and those on this batch.
-  const knownTags = [...new Set([...saved.flatMap((e) => e.tags || []), ...rows.flatMap(tagsOf)])];
+  const knownTags = [...new Set([...saved.tags, ...rows.flatMap(tagsOf)])];
   const saveStyle = (name) =>
     api.promptLibrary
       .saveStyle(name, rules)
@@ -516,7 +522,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
         <span class="grow"></span>
         <button type="button" class=${"btn tonal small" + (libraryOpen ? " on" : "")} aria-expanded=${libraryOpen}
           onClick=${() => setLibraryOpen(!libraryOpen)}><${IconBookmark} size=${13} /> prompt library
-          <span class="pcount">${saved.length + styles.length}</span></button>
+          <span class="pcount">${saved.total + styles.length}</span></button>
       </div>
       <div class="stage-body">
         ${shape.fromPictures && !kindNoteShut && rows.some((r) => !r.culled) && !rows.some((r) => r.source) && html`<div class="kind-note" role="status">
@@ -741,7 +747,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
 
       ${pasteOpen && html`<${PasteDialog} rows=${rows} onAdd=${addPasted} onClose=${() => setPasteOpen(false)} />`}
 
-      ${libraryOpen && html`<${PromptLibrary} entries=${saved} styles=${styles} rules=${rules}
+      ${libraryOpen && html`<${PromptLibrary} count=${saved.total} revision=${revision} styles=${styles} rules=${rules}
         hasPrompts=${rows.some((r) => !r.culled)} replaceable=${editing.length === 1}
         onSaveStyle=${saveStyle} onAddToRules=${addToRules} onAppendToAll=${appendToAll} onRemoveStyle=${removeStyle}
         onInsert=${insertSaved} onReplace=${replaceSaved} onRemove=${removeSaved} onUntag=${untagSaved}

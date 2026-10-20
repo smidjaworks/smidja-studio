@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 from ...services.prompt_library import PromptLibrary
@@ -24,6 +24,11 @@ class StyleBody(BaseModel):
     line: str
 
 
+class SearchBody(BaseModel):
+    name: str
+    query: str
+
+
 class TagBody(BaseModel):
     id: str
     add_tags: list[str] | None = None
@@ -31,8 +36,19 @@ class TagBody(BaseModel):
 
 
 @router.get("/prompt-library.json")
-def entries(library: PromptLibrary = Depends(get_prompt_library)) -> dict:
-    return {"entries": library.entries()}
+def entries(
+    q: str = Query("", max_length=500),
+    limit: int | None = Query(None, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    library: PromptLibrary = Depends(get_prompt_library),
+) -> dict:
+    """Newest first; ``q`` narrows them (``tag:idle project:fox-girl "fox girl"``), ``limit`` pages them."""
+    return library.search(q, limit=limit, offset=offset)
+
+
+@router.get("/prompt-library/facets")
+def facets(library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    return library.facets()
 
 
 @router.post("/prompt-library/add")
@@ -71,6 +87,22 @@ def save_style(
 @router.post("/prompt-styles/remove")
 def remove_style(body: IdBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
     library.remove_style(body.id)
+    return {"ok": True}
+
+
+@router.get("/prompt-searches.json")
+def searches(library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    return {"searches": library.searches()}
+
+
+@router.post("/prompt-searches/save")
+def save_search(body: SearchBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    return library.save_search(body.name, body.query)
+
+
+@router.post("/prompt-searches/remove")
+def remove_search(body: IdBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    library.remove_search(body.id)
     return {"ok": True}
 
 

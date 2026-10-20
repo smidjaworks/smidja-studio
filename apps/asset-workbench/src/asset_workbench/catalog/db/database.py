@@ -1,8 +1,7 @@
 """The engine for the catalog's file, and bringing its schema up to date.
 
-Unlike a service with one database, every project has its own file
-(``<project>/.asset-workbench/catalog.sqlite3``), so an engine is made per path and
-kept by the service that owns it. Nobody runs the Alembic command line against
+One file for the whole workbench (``catalog.sqlite3`` in the home), opened once and kept
+by the service that owns it. It holds the catalog and the prompt library. Nobody runs the Alembic command line against
 these: ``upgrade`` runs the migrations shipped inside the package whenever a file is
 first opened, so an older file is brought forward and a new one is made.
 """

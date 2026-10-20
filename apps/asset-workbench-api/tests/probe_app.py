@@ -146,6 +146,12 @@ def session(s: Session, root: Path) -> None:
 
     added = s.call("POST", "/prompt-library/add", body={"prompts": [{"prompt": "a deer", "label": "deer", "tags": ["animal"]}]})
     s.call("GET", "/prompt-library.json")
+    s.call("GET", "/prompt-library.json", "/prompt-library.json?q=tag%3Aanimal%20deer&limit=10&offset=0")
+    s.call("GET", "/prompt-library/facets")
+    saved = s.call("POST", "/prompt-searches/save", body={"name": "animals", "query": "tag:animal"})
+    s.call("POST", "/prompt-searches/save", body={"name": "", "query": "x"})  # 400
+    s.call("GET", "/prompt-searches.json")
+    s.call("POST", "/prompt-searches/remove", body={"id": saved["search"]["id"]})
     s.call("POST", "/prompt-library/tag", body={"id": added["added"][0]["id"], "add_tags": ["forest"]})
     s.call("POST", "/prompt-library/tag", body={"id": "nope", "add_tags": ["x"]})  # 404
     s.call("POST", "/prompt-library/remove", body={"id": added["added"][0]["id"]})

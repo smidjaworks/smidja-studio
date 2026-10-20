@@ -246,11 +246,15 @@ how the full flow goes.
    says how many.
 
    The **prompt library** button opens a drawer of prompts saved from any project
-   (`~/.asset-workbench/prompt_library.json`). The bookmark on a row saves that prompt, and
+   (in the catalog, `~/.asset-workbench/catalog.sqlite3`). The bookmark on a row saves that prompt, and
    **save kept to library** saves every prompt you have not culled; a prompt already
    saved, ignoring case and spacing, is not saved twice and the banner says how many
    were skipped. In the drawer a search box matches the prompt, its label and the
-   project it came from, **insert** adds a saved prompt below the last one, **replace**
+   project it came from. Finished `key:value` terms stand as chips: `tag:idle`,
+   `project:"fox girl"`, `label:lantern`, and a `-` in front of `tag:` or `project:` leaves
+   those out (`-tag:old`); suggestions come from the tags and projects the library holds.
+   **+ save this search** keeps a search under a name, as a chip that applies it with one
+   click. **Insert** adds a saved prompt below the last one, **replace**
    swaps it into the prompt you have open for editing (it stays off until exactly one
    is open), and the bin removes it from the library, not from any batch. Newest saved
    comes first.
@@ -273,7 +277,7 @@ how the full flow goes.
    The drawer's **styles** tab keeps the part of a prompt that stays the same, such as
    "pixel art, front view, flat white background". **Save rules as style** stores the text
    in "rules for the writer" under a name (a name already used is replaced, so naming it
-   again corrects it; styles are in `~/.asset-workbench/prompt_styles.json`). **Add to
+   again corrects it; styles are in the catalog too). **Add to
    rules** puts a style's line into the rules, so the prompts written next follow it, and
    **append to all** adds it to the end of every prompt that is not culled; a prompt that
    already says it is left alone, and a 30-second undo puts the batch back.
@@ -882,8 +886,9 @@ resume it; an older project's `waiting.json` is taken into it once), and `events
 saved, batches rendered, images kept). A project from before that folder existed has
 its loose files moved in the first time it is opened; nothing is overwritten.
 Kept images are copied into the library folder and indexed in
-`~/.asset-workbench/library.json`; saved prompts and styles are in
-`~/.asset-workbench/prompt_library.json` and `prompt_styles.json`; what was made from what is in
+`~/.asset-workbench/library.json`; saved prompts, styles and
+searches are in the catalog (`~/.asset-workbench/catalog.sqlite3`; an older `prompt_library.json`
+and `prompt_styles.json` there are imported once and left alone); what was made from what is in
 `~/.asset-workbench/lineage.json`, with its snapshots in `lineage-thumbs/`. Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 

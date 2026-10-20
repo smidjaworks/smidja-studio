@@ -191,7 +191,8 @@ src/asset_workbench/catalog/
   export.py            the hand-off as Markdown or CSV
   db/                  SQLModel entities, the engine, `upgrade`
   repository/          CatalogRepository: reads, validated writes, dump and restore
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py
+  prompt_query.py      the prompt library's search string, parsed
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_service.py   the file's lifetime, read/write, snapshot, export
 web/routes/catalog.py          the routes below
@@ -210,6 +211,29 @@ was about.
 
 The unit of work cannot order inserts across tables with no ORM relationships, so a restore
 flushes each table whole, parents first.
+
+### Prompt library (revision 0002)
+
+The prompts worth keeping across projects live in the same file, beside the catalog but not
+part of it: `saved_prompts`, `prompt_tags`, `prompt_styles` and `saved_searches`
+(`catalog/db/prompts.py`, `catalog/repository/prompts.py`). They are outside `TABLES`, so a
+catalog `dump` leaves them out and a `restore` leaves them alone. The server reaches them
+through `PromptLibrary` (`services/prompt_library.py`), which hands the repository to
+`CatalogService.read` and `.write` like everything else.
+
+- A prompt is unique by its text with case and spacing folded (`key`), enforced by the
+  database. `position` orders newest first; `created` keeps the JSON library's microsecond stamp.
+- Tags have their own table (`prompt_tags`, cascade on delete) and not the shared `tags`,
+  because a catalog restore empties that one.
+- Search is `catalog/prompt_query.py` turned into SQL, no full-text index: words must all
+  appear in the prompt, label, project or a tag; `tag:`, `project:` and `label:` terms match
+  those fields, `-tag:` and `-project:` leave matches out, double quotes keep a phrase. Thousands
+  of prompts answer in milliseconds on an indexed `LIKE`.
+- A saved search is a name and a query string, listed in the order first saved.
+- Earlier versions kept the library in `prompt_library.json` and `prompt_styles.json` in the home.
+  `PromptLibrary.import_json` brings them in once at server start (ids and dates kept, bad
+  entries skipped, duplicates dropped), writes `prompts-imported-to-catalog.json` after the
+  rows commit, and leaves the JSON files where they are.
 
 ### Coverage and gaps
 

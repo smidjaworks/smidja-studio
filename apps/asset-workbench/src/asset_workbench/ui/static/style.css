@@ -1152,6 +1152,11 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 /* Out of the flow, so an error doesn't push the row's other fields around. */
 .dd-err { position: absolute; left: 0; top: calc(100% + 3px); font-size: 11px; color: var(--accent-danger); white-space: nowrap; }
 
+/* The query box (QueryInput): the combo box's look, grown to hold its chips on more than one line. */
+.dd.query { min-width: 0; }
+.dd-box.query-box { height: auto; min-height: 34px; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 6px; cursor: text; }
+.dd-box.query-box input.dd-input { flex: 1 1 8em; min-width: 6em; padding: 4px 4px; }
+
 /* Fixed to the window and placed from its box by ui/components.js (useAnchoredList), so a
    scrolling dialog cannot clip it; its height is the room on the side it opens to. */
 .dd-list {
@@ -1614,6 +1619,7 @@ video.lbx-img { background: #000; }
 .plib-search { height: 32px; padding: 0 10px; font: inherit; font-size: 12.5px; color: var(--text-primary);
   background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
 .plib-search:focus { outline: 2px solid var(--accent-info); outline-offset: 1px; border-color: var(--border-input); }
+.sq { display: inline-flex; align-items: center; gap: 2px; }
 .plib-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .plib-item { background: var(--bg-app); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }

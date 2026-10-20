@@ -1,0 +1,20 @@
+post:
+  tags:
+  - Prompt library
+  summary: Save a search
+  operationId: savePromptSearch
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompt-library.yaml#/SearchBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/SavedSearch
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

@@ -1,0 +1,13 @@
+get:
+  tags:
+  - Prompt library
+  summary: The tags and projects the library holds
+  description: Each with how many saved prompts carry it, most used first; what the search box suggests.
+  operationId: libraryFacets
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/LibraryFacets

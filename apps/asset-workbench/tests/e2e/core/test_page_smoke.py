@@ -815,11 +815,25 @@ def test_a_prompt_can_be_tagged_and_the_tag_travels_into_the_library_where_it_fi
     expect(page.get_by_role("button", name=re.compile(r"^prompt library\s*1$"))).to_be_visible()
     page.get_by_role("button", name=re.compile(r"^prompt library")).click()
     drawer = page.get_by_label("prompt library")
-    drawer.get_by_role("button", name=re.compile(r"^enemy\s*1$")).click()
+    search = drawer.get_by_label("search saved prompts")
+    search.fill("tag:enemy ")  # a finished term stands as a chip
+    expect(drawer.get_by_role("button", name="remove tag:enemy")).to_be_visible()
     expect(drawer.locator(".plib-item")).to_have_count(1)
+    expect(drawer.get_by_role("status")).to_have_text("1 match")
+
+    # kept under a name, it comes back with one click
+    drawer.get_by_role("button", name="+ save this search").click()
+    drawer.get_by_label("name this search").fill("Enemies")
+    drawer.get_by_role("button", name="save search").click()
+    expect(drawer.get_by_role("button", name="Enemies", exact=True)).to_have_attribute("aria-pressed", "true")
+    drawer.get_by_role("button", name="remove tag:enemy").click()
+    expect(drawer.locator(".plib-item")).to_have_count(1)
+    expect(drawer.get_by_role("button", name="Enemies", exact=True)).to_have_attribute("aria-pressed", "false")
+    drawer.get_by_role("button", name="Enemies", exact=True).click()
+    expect(drawer.get_by_role("button", name="remove tag:enemy")).to_be_visible()
 
     drawer.get_by_role("button", name="remove tag enemy").click()
-    expect(drawer.get_by_text("No saved prompt matches those tags")).to_be_visible()
+    expect(drawer.get_by_text("No saved prompt matches “tag:enemy”.")).to_be_visible()
     assert get_json(workbench.base, "/prompt-library.json")["entries"][0]["tags"] == []
 
 

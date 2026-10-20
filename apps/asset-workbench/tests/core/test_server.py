@@ -537,3 +537,34 @@ def test_styles_are_saved_listed_replaced_and_removed_over_http(workbench):
 
     assert post_json(workbench.base, "/prompt-styles/remove", {"id": listed[0]["id"]})[0] == 200
     assert get_json(workbench.base, "/prompt-styles.json")["styles"] == []
+
+
+def test_the_library_is_searched_paged_and_summed_up_over_http(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    batch = get_json(workbench.base, "/prompts.json")["prompts"]
+    post_json(workbench.base, "/prompt-library/add", {"prompts": [
+        {**batch[0], "tags": ["Enemy"]}, {**batch[1], "tags": ["prop"]}, {**batch[2]},
+    ]})
+
+    found = get_json(workbench.base, "/prompt-library.json?q=tag%3Aenemy")
+    assert found["total"] == 1 and found["entries"][0]["tags"] == ["enemy"]
+    page = get_json(workbench.base, "/prompt-library.json?limit=2")
+    assert page["total"] == 3 and len(page["entries"]) == 2
+    assert get_json(workbench.base, "/prompt-library.json?q=zzzzzz") == {"entries": [], "total": 0}
+    facets = get_json(workbench.base, "/prompt-library/facets")
+    assert sorted(t for t, _ in facets["tags"]) == ["enemy", "prop"] and facets["projects"][0][1] == 3
+
+
+def test_searches_are_saved_listed_replaced_and_removed_over_http(workbench):
+    status, saved = post_json(workbench.base, "/prompt-searches/save", {"name": "Idle", "query": "tag:idle"})
+    assert status == 200 and saved["replaced"] is False
+    again = post_json(workbench.base, "/prompt-searches/save", {"name": "idle", "query": "tag:idle fox"})[1]
+    assert again["replaced"] is True
+
+    listed = get_json(workbench.base, "/prompt-searches.json")["searches"]
+    assert [s["query"] for s in listed] == ["tag:idle fox"]
+    assert post_json(workbench.base, "/prompt-searches/save", {"name": "", "query": "x"})[0] == 400
+    assert post_json(workbench.base, "/prompt-searches/save", {"name": "x", "query": " "})[0] == 400
+
+    assert post_json(workbench.base, "/prompt-searches/remove", {"id": listed[0]["id"]})[0] == 200
+    assert get_json(workbench.base, "/prompt-searches.json")["searches"] == []

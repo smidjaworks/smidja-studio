@@ -216,6 +216,12 @@ export const lineage = {
 // Prompts saved across projects (not the images in `library`).
 export const promptLibrary = {
   list: () => getJson("/prompt-library.json"),
+  // `q` is the search text (tag:idle project:"fox girl" walk); `limit` pages the answer, `total` is all matches.
+  search: (q, { limit, offset } = {}) => getJson(`/prompt-library.json${query({ q: q || null, limit, offset: offset || null })}`),
+  facets: () => getJson("/prompt-library/facets"),
+  searches: () => getJson("/prompt-searches.json"),
+  saveSearch: (name, q) => postJson("/prompt-searches/save", { name, query: q }),
+  removeSearch: (id) => postJson("/prompt-searches/remove", { id }),
   add: (prompts) => postJson("/prompt-library/add", { prompts }),
   tag: (id, change) => postJson("/prompt-library/tag", { id, ...change }),
   remove: (id) => postJson("/prompt-library/remove", { id }),

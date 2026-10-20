@@ -1,0 +1,60 @@
+"""The prompt library: prompts kept across projects, their styles, and saved searches.
+
+Not part of the catalog document (``dump``/``restore``): a prompt is reused as text, and
+restoring a catalog must not touch the prompts. They share the file, and its migrations.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import Column, ForeignKey, Index, Integer, VARCHAR
+from sqlmodel import Field, SQLModel
+
+from .base import new_id
+
+
+class SavedPrompt(SQLModel, table=True):
+    __tablename__ = "saved_prompts"
+    __table_args__ = (Index("ix_saved_prompts_project", "project"),)
+
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
+    # Newest first is highest first: a clock that ticks coarsely stamps a batch alike.
+    position: int = Field(sa_column=Column(Integer, nullable=False, unique=True))
+    prompt: str = Field(sa_column=Column(VARCHAR(4000), nullable=False))
+    # The prompt as the duplicate check sees it: case and spacing do not make a new one.
+    key: str = Field(sa_column=Column(VARCHAR(4000), nullable=False, unique=True))
+    label: str = Field(default="", sa_column=Column(VARCHAR(200), nullable=False))
+    project: str = Field(default="", sa_column=Column(VARCHAR(200), nullable=False))
+    created: str = Field(sa_column=Column(VARCHAR(40), nullable=False))
+
+
+class PromptTag(SQLModel, table=True):
+    __tablename__ = "prompt_tags"
+    __table_args__ = (Index("ix_prompt_tags_tag", "tag"),)
+
+    prompt_id: str = Field(
+        sa_column=Column(VARCHAR(8), ForeignKey("saved_prompts.id", ondelete="CASCADE"), primary_key=True)
+    )
+    tag: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
+
+
+class PromptStyle(SQLModel, table=True):
+    __tablename__ = "prompt_styles"
+
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
+    position: int = Field(sa_column=Column(Integer, nullable=False, unique=True))
+    name: str = Field(sa_column=Column(VARCHAR(60), nullable=False))
+    name_key: str = Field(sa_column=Column(VARCHAR(60), nullable=False, unique=True))
+    line: str = Field(sa_column=Column(VARCHAR(4000), nullable=False))
+    project: str = Field(default="", sa_column=Column(VARCHAR(200), nullable=False))
+    created: str = Field(sa_column=Column(VARCHAR(40), nullable=False))
+
+
+class SavedSearch(SQLModel, table=True):
+    __tablename__ = "saved_searches"
+
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
+    position: int = Field(sa_column=Column(Integer, nullable=False, unique=True))
+    name: str = Field(sa_column=Column(VARCHAR(60), nullable=False))
+    name_key: str = Field(sa_column=Column(VARCHAR(60), nullable=False, unique=True))
+    query: str = Field(sa_column=Column(VARCHAR(500), nullable=False))
+    created: str = Field(sa_column=Column(VARCHAR(40), nullable=False))

@@ -1,0 +1,13 @@
+get:
+  tags:
+  - Prompt library
+  summary: The saved searches
+  description: In the order they were first saved.
+  operationId: listPromptSearches
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/PromptSearches

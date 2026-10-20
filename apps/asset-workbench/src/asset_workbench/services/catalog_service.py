@@ -12,6 +12,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import Engine
 from sqlmodel import Session
@@ -71,20 +72,24 @@ class CatalogService:
 
     # ---- the two ways in --------------------------------------------------------------
 
-    def read(self, work: Callable[[CatalogRepository], object], empty: Callable[[], object]):
-        """Run ``work`` on the file; ``empty()`` stands in while there is no file yet."""
+    def read(self, work: Callable[[Any], object], empty: Callable[[], object], *, repo: Callable[[Session], Any] = CatalogRepository):
+        """Run ``work`` on the file; ``empty()`` stands in while there is no file yet.
+
+        ``repo`` is what ``work`` is handed: the catalog's tables by default, or the
+        prompt library's (``PromptRepository``), which lives in the same file.
+        """
         engine = self._open(create=False)
         if engine is None:
             return empty()
         with Session(engine) as session:
-            return work(CatalogRepository(session))
+            return work(repo(session))
 
-    def write(self, work: Callable[[CatalogRepository], object]):
+    def write(self, work: Callable[[Any], object], *, repo: Callable[[Session], Any] = CatalogRepository):
         """Run ``work`` in one transaction: all of it lands, or none of it."""
         engine = self._open(create=True)
         with self._lock, Session(engine) as session:
             try:
-                result = work(CatalogRepository(session))
+                result = work(repo(session))
                 session.commit()
             except Exception:
                 session.rollback()
