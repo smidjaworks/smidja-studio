@@ -174,6 +174,9 @@ function App() {
   const setLibraryOpen = (on) => setPlace(on ? "library" : "projects");
   // Closed until asked for: `activityOpen` shows it over the stage, `pinned` docks it beside.
   const [activityOpen, setActivityOpen] = useState(false);
+  // The drawer slides out before it goes: `leaving` holds it on screen for that while.
+  const [leaving, setLeaving] = useState(false);
+  const leaveTimer = useRef(null);
   const [pinned, setPinned] = useState(() => pref(PIN_PREF, stored(PIN_KEY) === "1"));
   // The open dialog, when it is up: "idea" or "frames", the door it was opened by.
   const [openAsk, setOpenAsk] = useState(null);
@@ -194,11 +197,26 @@ function App() {
     setPinned(next);
     setPref(PIN_PREF, next, { scope: "global" });
   };
+  const hideActivity = () => {
+    if (leaveTimer.current) return;
+    setLeaving(true);
+    leaveTimer.current = setTimeout(() => {
+      leaveTimer.current = null;
+      setLeaving(false);
+      setActivityOpen(false);
+    }, 180);
+  };
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
   // Pinned, the button un-docks it; otherwise it opens and closes the drawer.
   const toggleActivity = () => {
-    if (pinned) { setPin(false); setActivityOpen(false); } else setActivityOpen(!activityOpen);
+    if (pinned) { setPin(false); setActivityOpen(false); } else if (activityOpen) hideActivity(); else setActivityOpen(true);
   };
-  const closeActivity = () => { setPin(false); setActivityOpen(false); };
+  const jumpFromActivity = (stageName) => {
+    if (!pinned) hideActivity();
+    if (stageName === "library") setLibraryOpen(true);
+    else setStage(activeId, stageName);
+  };
+  const closeActivity = () => { if (pinned) setPin(false); else hideActivity(); };
   const { job: liveJob } = useLiveJob();
   const { recheck: recheckComfy } = useComfyHealth();
 
@@ -228,7 +246,7 @@ function App() {
   // Escape closes the drawer; a pinned bar is part of the page and stays.
   useEffect(() => {
     if (!activityOpen || pinned) return undefined;
-    const onKey = (event) => { if (event.key === "Escape") setActivityOpen(false); };
+    const onKey = (event) => { if (event.key === "Escape") hideActivity(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [activityOpen, pinned]);
@@ -705,18 +723,20 @@ function App() {
           ? html`<${Landing} entries=${entries} onOpen=${openEntry} onNew=${addProject} />`
           : html`<div class="empty">loading…</div>`}
         </div>
-        ${showProject && inProjects && shown && html`
-          ${!pinned && html`<div class="rail-scrim" onClick=${closeActivity}></div>`}
+        ${showProject && inProjects && pinned && html`
           <${ActivityRail} version=${version} pinned=${pinned}
             onPin=${() => { setPin(!pinned); setActivityOpen(false); }} onClose=${closeActivity}
-            onJump=${(stageName) => {
-              if (!pinned) setActivityOpen(false);
-              if (stageName === "library") setLibraryOpen(true);
-              else setStage(activeId, stageName);
-            }} />`}
+            onJump=${(stageName) => jumpFromActivity(stageName)} />`}
       </main>
       </div>
       </div>
+      ${showProject && inProjects && !pinned && activityOpen && html`
+        <div class=${"rail-layer" + (leaving ? " leaving" : "")}>
+          <div class="rail-scrim" onClick=${closeActivity}></div>
+          <${ActivityRail} version=${version} pinned=${pinned}
+            onPin=${() => { setPin(!pinned); setActivityOpen(false); }} onClose=${closeActivity}
+            onJump=${(stageName) => jumpFromActivity(stageName)} />
+        </div>`}
     </div>
   `;
 }

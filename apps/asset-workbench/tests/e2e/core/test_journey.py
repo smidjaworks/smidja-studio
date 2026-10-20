@@ -60,6 +60,9 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
         # The activity bar is closed until asked for; the pack shows up in it.
         page.get_by_role("button", name=re.compile(r"^activity")).click()
         expect(page.locator(".rl-label", has_text="packed")).to_be_visible()
+        # Open, the bar dims the page behind it; close it before moving on.
+        page.keyboard.press("Escape")
+        expect(page.locator(".rail")).to_have_count(0)
 
         # It is in the library as a sheet, and leads back to the frame set it came from.
         page.locator(".place-library").click()

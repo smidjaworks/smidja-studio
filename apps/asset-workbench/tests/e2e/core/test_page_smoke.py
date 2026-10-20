@@ -261,8 +261,10 @@ def test_the_activity_bar_takes_no_width_while_closed_and_opens_over_the_stage(w
     open_activity(page)
     rail = page.locator(".rail").bounding_box()
     assert page.locator(".rail.overlay").count() == 1
-    # A drawer on the right edge, under the step bar, that does not move the stage.
-    assert rail["x"] + rail["width"] == width and rail["y"] == stepper["y"] + stepper["height"]
+    # A drawer on the right edge, hung from the title bar's foot, that does not move the stage.
+    title = page.locator(".title-bar").bounding_box()
+    assert rail["x"] + rail["width"] == width and rail["y"] == title["y"] + title["height"]
+    assert page.locator(".rail-scrim").count() == 1
     assert page.locator(".work-main").bounding_box()["width"] == width - places
 
     page.keyboard.press("Escape")
