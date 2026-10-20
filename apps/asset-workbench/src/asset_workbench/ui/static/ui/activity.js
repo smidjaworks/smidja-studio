@@ -4,6 +4,7 @@
 // happened on a day, the stronger its cell. It knows nothing about projects; it is handed
 // `days` ([{date: "YYYY-MM-DD", total}], quiet days left out) and tells which cell was picked.
 
+import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -110,9 +111,12 @@ export function KindBar({ kinds, label = "Events by kind" }) {
 // picked one is clicked again.
 export function ActivityGrid({ days, weeks = 26, selected = null, onPick, label = "Activity by day" }) {
   const columns = buildWeeks(days, weeks);
+  // Narrower than the calendar, it scrolls: start at the newest week, not the oldest.
+  const scroller = useRef(null);
+  useEffect(() => { if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth; }, [days, weeks]);
   const max = days.reduce((m, d) => Math.max(m, d.total), 0) || 1;
   return html`<div class="activity" role="group" aria-label=${label}>
-    <div class="activity-scroll">
+    <div class="activity-scroll" ref=${scroller}>
       <div class="activity-months" aria-hidden="true">
         ${columns.map((col, i) => html`<span key=${i}>${col.label}</span>`)}
       </div>
