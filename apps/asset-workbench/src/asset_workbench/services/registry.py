@@ -59,11 +59,12 @@ class Registry:
 
     def known(self) -> list[dict]:
         """Every project the workbench knows: the list, and a folder opened on the command
-        line that is not on it. Each as ``{id, label, path, frames}``; the catalog reads
+        line that is not on it. Each as ``{id, label, path, frames, output_root}``; the catalog reads
         frame sets from all of them."""
         with self._lock:
             found = [
-                {"id": e["id"], "label": e["label"], "path": e["path"], "frames": e.get("frames")}
+                {"id": e["id"], "label": e["label"], "path": e["path"], "frames": e.get("frames"),
+                 "output_root": e.get("output_root")}
                 for e in self.entries()
             ]
             listed = {Path(p["path"]).resolve() for p in found}
@@ -71,7 +72,8 @@ class Registry:
                 if Path(studio.folder).resolve() not in listed:
                     folder = str(studio.folder)
                     frames = str(studio.frames) if studio.frames else None
-                    found.append({"id": id, "label": Path(folder).name or folder, "path": folder, "frames": frames})
+                    found.append({"id": id, "label": Path(folder).name or folder, "path": folder, "frames": frames,
+                                  "output_root": str(studio.output_root)})
             return found
 
     def add(

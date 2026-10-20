@@ -15,13 +15,13 @@ import { GapsTab } from "./gaps.js";
 import { ItemDrawer } from "./item_drawer.js";
 import { SetupTab } from "./setup.js";
 
-export function CatalogView({ catalog }) {
+export function CatalogView({ catalog, onOpenSet }) {
   const [drawer, setDrawer] = useState(null);
   const { data, matrix, tab, setTab, act, reload } = catalog;
   if (data === null || matrix === null) return html`<div class="empty">reading the catalog…</div>`;
 
   const go = (name) => { setTab(name); setDrawer(null); };
-  const ctx = { data, matrix, act, open: setDrawer, reload };
+  const ctx = { data, matrix, act, open: setDrawer, reload, onOpenSet };
   const close = () => setDrawer(null);
 
   return html`<div class="cat-view">

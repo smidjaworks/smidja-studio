@@ -209,8 +209,28 @@ def test_a_link_to_a_frame_set_in_its_project_is_ok_and_one_to_a_missing_set_is_
 
     links = {a["direction"]: a["source"] for a in get_json(workbench.base, "/catalog.json")["animations"]}
 
-    assert links["left"] == {"kind": "frameset", "ref": "run", "project": project, "ok": True}
-    assert links["right"]["ok"] is False
+    assert links["left"] == {
+        "kind": "frameset", "ref": "run", "project": project, "ok": True,
+        "stages": {"frames": True, "picked": False, "cutout": False, "sheet": False, "animation": False},
+    }
+    assert links["right"]["ok"] is False and "stages" not in links["right"]
+
+
+def test_a_linked_frame_set_reports_the_stages_it_has_been_through(workbench):
+    _frame_set(workbench)
+    out = workbench.project / "out"
+    (out / "picked" / "run").mkdir(parents=True)
+    (out / "picked" / "run" / "frame_001.png").write_bytes(b"x")
+    (out / "cutouts" / "run").mkdir(parents=True)  # an empty folder is not a stage reached
+    template, character, t = enemy(workbench, directions=1)
+    post_json(workbench.base, "/catalog/animations/save", {
+        "character_id": character, "anim_type_id": t["idle"],
+        "source": {"kind": "frameset", "ref": "run", "project": str(workbench.project)},
+    })
+
+    stages = get_json(workbench.base, "/catalog.json")["animations"][0]["source"]["stages"]
+
+    assert stages == {"frames": True, "picked": True, "cutout": False, "sheet": False, "animation": False}
 
 
 def test_a_frame_set_link_in_a_folder_that_is_not_a_project_does_not_resolve(workbench, tmp_path):

@@ -41,6 +41,43 @@ export function DirectionSquares({ slots }) {
   </span>`;
 }
 
+// How far a linked frame set got through the build half (the server reads it from the disk and
+// the library: `source.stages`). `step` is the stage of the workbench that does the next one.
+export const STAGES = [
+  { id: "frames", label: "frames", step: null },
+  { id: "picked", label: "picked", step: "pick" },
+  { id: "cutout", label: "cutout", step: "edit" },
+  { id: "sheet", label: "sheet", step: "pack" },
+  { id: "animation", label: "anim", step: "animate" },
+];
+
+// The stages of the slots a cell is made of: a stage counts as reached when every linked slot has it,
+// and `null` when none of them is linked to a frame set (nothing to read).
+export function stagesOf(slots) {
+  const linked = slots.map((s) => s.source && s.source.stages).filter(Boolean);
+  if (linked.length === 0) return null;
+  return Object.fromEntries(STAGES.map((st) => [st.id, linked.every((l) => l[st.id])]));
+}
+
+// The first stage not reached, after the frames the set is made of; null when all are, or when
+// there are no frames to go on from.
+export function nextStage(stages) {
+  if (!stages || !stages.frames) return null;
+  return STAGES.find((st) => !stages[st.id]) || null;
+}
+
+// Five small marks, one per stage, in order. Green is reached, the next one is outlined, the rest empty.
+export function StagePips({ stages }) {
+  const next = nextStage(stages);
+  const reached = stages ? STAGES.filter((st) => stages[st.id]).map((st) => st.label) : [];
+  return html`<span class="stage-pips" role="img"
+    aria-label=${stages ? `stages reached: ${reached.join(", ") || "none"}` : "not linked to a frame set"}
+    title=${stages ? `reached: ${reached.join(", ") || "none"}${next ? ` · next: ${next.label}` : ""}` : "no frame set linked"}>
+    ${STAGES.map((st) => html`<i key=${st.id}
+      class=${stages ? (stages[st.id] ? "done" : next && next.id === st.id ? "next" : "") : "off"}></i>`)}
+  </span>`;
+}
+
 // The round mark of a character, area or asset: its initials on one of six identity colours, chosen
 // from the name so it never changes. A linked portrait replaces it.
 const IDENTITIES = 6;

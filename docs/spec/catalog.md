@@ -26,7 +26,7 @@ ids), frame sets (the source of an animation) and library entries of
 | Storage            | One SQLite file for the workbench: `~/.asset-workbench/catalog.sqlite3`.                   |
 | How it is built    | SQLModel entities, a repository over a session, Alembic migrations (as `novel-codex-service`). |
 | Link to real files | Manual. The user attaches a library entry or frame set. Status is set by hand.             |
-| Status automation  | None. Building a sheet does not move a status.                                             |
+| Status automation  | None. Building a sheet does not move a status; the drawer only offers "mark approved".      |
 
 It was first a per-project view, chosen from eight placements drawn on a Claude Design
 canvas. It became global in 5.0, because a game is made across several projects; why it
@@ -144,6 +144,14 @@ A link is a pointer, never a copy.
 
 A frame-set link without a project is refused. A project that has left the projects list
 counts as gone, so its sets' links read `ok: false`.
+
+A frame-set link that resolves also carries `stages`, read on every catalog read and never stored: whether
+the set has `frames`, a non-empty `picked` or `cutouts` folder under the project's output root (or a set made
+from it by removing the background), and a library `sheet` or `animation` whose provenance names the set and its
+project (`services/catalog_links.py`, `stage_check`). The matrix shows them as five marks on a cell (a stage
+counts when every linked slot of the cell has it), the cell drawer as a strip with the next stage, "open in
+pick/edit/pack/animate" and, once every stage is reached, "mark approved". Status is still set by hand: the
+button is a suggestion you press. The gap list says "next: cutout" on a line whose slots are linked.
 
 A link whose target is gone comes back with `ok: false` and the page shows it as missing.
 It is not removed on its own.

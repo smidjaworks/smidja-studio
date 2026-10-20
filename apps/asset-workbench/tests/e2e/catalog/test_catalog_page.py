@@ -254,6 +254,39 @@ def test_a_link_to_a_frame_set_that_is_gone_is_shown_as_missing_in_the_drawer(wo
     expect(page.get_by_role("dialog", name="Moss Imp idle")).to_contain_text("goblin-idle · project (missing)")
 
 
+def test_a_linked_frame_set_shows_its_stages_in_the_cell_and_the_drawer_and_names_the_next_step(workbench, page):
+    import json
+    from PIL import Image
+    folder = workbench.project / "frames" / "goblin-idle"
+    folder.mkdir(parents=True)
+    Image.new("RGBA", (8, 8), (200, 80, 40, 255)).save(folder / "frame_001.png")
+    (folder / "frameset.json").write_text(json.dumps({"frames": ["frame_001.png"]}), encoding="utf-8")
+    picked = workbench.project / "out" / "picked" / "goblin-idle"
+    picked.mkdir(parents=True)
+    Image.new("RGBA", (8, 8), (200, 80, 40, 255)).save(picked / "frame_001.png")
+    goblin, kinds = enemy(workbench, directions=1)
+    post_json(workbench.base, "/catalog/animations/save", {
+        "character_id": goblin, "anim_type_id": kinds["idle"], "status": "in_progress",
+        "source": {"kind": "frameset", "ref": "goblin-idle", "project": str(workbench.project)},
+    })
+    open_catalog(workbench, page)
+
+    pips = page.get_by_role("button", name=re.compile("Moss Imp idle")).get_by_role("img")
+    expect(pips).to_have_attribute("title", "reached: frames, picked · next: cutout")
+    # An unlinked cell has marks too, switched off, so the cells stay the same size.
+    expect(page.get_by_role("button", name=re.compile("Moss Imp attack")).get_by_role("img")).to_have_attribute("title", "no frame set linked")
+
+    page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
+    drawer = page.get_by_role("dialog", name="Moss Imp idle")
+    expect(drawer.locator(".cat-stage.done")).to_have_text(["frames", "picked"])
+    expect(drawer.locator(".cat-stage.next")).to_have_text("cutout")
+    expect(drawer.get_by_role("button", name="open in edit")).to_be_visible()
+    expect(drawer.get_by_role("button", name="mark approved")).to_have_count(0)  # not every stage is done
+
+    drawer.get_by_role("button", name="open in edit").click()
+    expect(page.get_by_role("navigation", name="stages").locator("[aria-current=step] .step-name")).to_have_text("edit")
+
+
 def test_the_catalog_is_one_file_in_the_workbench_home_and_comes_back_after_a_reload(workbench, page):
     enemy(workbench)
     open_catalog(workbench, page)

@@ -19,8 +19,15 @@ def _with_health(data: dict, check: LinkCheck | None) -> dict:
     """Tell every link whether its target still exists; nothing is removed on its own."""
     if check is None:
         return data
+    stages = getattr(check, "stages", None)
+
     def mark(link):
-        return {**link, "ok": bool(check(link))} if link else link
+        if not link:
+            return link
+        marked = {**link, "ok": bool(check(link))}
+        # Only a slot's frame set has stages; the others are pictures.
+        found = stages(link) if stages is not None and marked["ok"] else None
+        return {**marked, "stages": found} if found is not None else marked
     for key, field in (("characters", "portrait"), ("animations", "source"), ("backgrounds", "source"), ("assets", "source")):
         for item in data[key]:
             item[field] = mark(item.get(field))

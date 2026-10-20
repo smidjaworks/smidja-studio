@@ -9,7 +9,7 @@ import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { NumberField, Segmented, SelectBox } from "../../ui/components.js";
 import { IconX } from "../../ui/icons.js";
-import { Avatar, PRIORITIES, STATUS_OPTIONS, directionLabel, statusMeta } from "../../shared/catalog_status.js";
+import { Avatar, PRIORITIES, STAGES, STATUS_OPTIONS, directionLabel, nextStage, stagesOf, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";
 
@@ -36,7 +36,7 @@ function Compass({ name, layout, rows, picked, onToggle }) {
   </div>`;
 }
 
-export function CellDrawer({ data, drawer, act, onClose }) {
+export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
   const isAsset = drawer.kind === "assetAnim";
   const owner = isAsset ? data.assets.find((a) => a.id === drawer.ownerId) : data.characters.find((c) => c.id === drawer.ownerId);
   const type = data.anim_types.find((a) => a.id === drawer.typeId);
@@ -70,11 +70,17 @@ export function CellDrawer({ data, drawer, act, onClose }) {
 
   if (!owner || !type) return null;
   const toggle = (name) => setPicked((now) => (now.includes(name) ? now.filter((d) => d !== name) : [...now, name]));
-  const save = () =>
+  // The stages of the frame set the picked directions are linked to, as saved (not as being edited).
+  const savedRows = picked.map((d) => rows[d]).filter(Boolean);
+  const stages = stagesOf(savedRows);
+  const next = nextStage(stages);
+  const everyStage = stages && STAGES.every((st) => stages[st.id]);
+  const lead0 = savedRows.find((r) => r.source && r.source.stages);
+  const save = (status = form.status) =>
     act(api.catalog.animations.save({
       ...(isAsset ? { asset_id: owner.id } : { character_id: owner.id }),
       anim_type_id: type.id, directions: picked,
-      status: form.status, priority: form.priority, frames: whole(form.frames), fps: whole(form.fps),
+      status, priority: form.priority, frames: whole(form.frames), fps: whole(form.fps),
       frame_w: whole(form.frame_w), frame_h: whole(form.frame_h), source: form.source || null, notes: form.notes,
     }), `${owner.name} · ${type.name} saved`).then((ok) => { if (ok) onClose(); });
   const reset = () =>
@@ -116,6 +122,18 @@ export function CellDrawer({ data, drawer, act, onClose }) {
         <${NumberField} label="frame height" value=${form.frame_h} min=${1} unit="px" stepper=${false} onInput=${(e) => set({ frame_h: e.currentTarget.value })} />
       </div>
       <${LinkField} label="source" value=${form.source} onChange=${(source) => set({ source })} />
+      ${stages && html`<div class="cat-stages" role="group" aria-label="stages of the linked frame set">
+        <div class="cat-stage-row">${STAGES.map((st) => html`<span key=${st.id}
+          class=${"cat-stage" + (stages[st.id] ? " done" : next && next.id === st.id ? " next" : "")}>${st.label}</span>`)}</div>
+        ${everyStage && form.status !== "approved" && html`<div class="cat-stage-note">
+          <span>Every stage is done. Mark approved?</span>
+          <button type="button" class="btn filled small" disabled=${picked.length === 0}
+            onClick=${() => { set({ status: "approved" }); save("approved"); }}>mark approved</button></div>`}
+        ${next && next.step && lead0 && onOpenSet && html`<div class="cat-stage-note">
+          <span>Next: ${next.label}</span>
+          <button type="button" class="btn tonal small"
+            onClick=${() => onOpenSet({ project_path: lead0.source.project, set: lead0.source.ref }, next.step)}>open in ${next.step}</button></div>`}
+      </div>`}
       <label class="knob cat-field"><span class="knob-label">notes</span>
         <textarea class="cat-notes" rows="3" aria-label="notes" value=${form.notes}
           onInput=${(e) => set({ notes: e.currentTarget.value })}></textarea></label>
@@ -123,7 +141,7 @@ export function CellDrawer({ data, drawer, act, onClose }) {
     </div>
     <div class="cat-drawer-foot">
       <button type="button" class="btn tonal" disabled=${!picked.some((d) => rows[d])} onClick=${reset}>reset to missing</button>
-      <button type="button" class="btn filled" disabled=${picked.length === 0} onClick=${save}>save${picked.length > 1 ? ` ${picked.length} directions` : ""}</button>
+      <button type="button" class="btn filled" disabled=${picked.length === 0} onClick=${() => save()}>save${picked.length > 1 ? ` ${picked.length} directions` : ""}</button>
     </div>
   </aside>`;
 }

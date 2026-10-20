@@ -13,7 +13,7 @@ import { useBanner } from "../../ui/banner.js";
 import { Segmented, SelectBox } from "../../ui/components.js";
 import { IconChevronDown, IconX } from "../../ui/icons.js";
 import { saveBlob } from "../../lib/download.js";
-import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel } from "../../shared/catalog_status.js";
+import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel, nextStage, stagesOf } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 
 // The scopes the list and the export both offer: the whole catalog, one character, one area, the assets.
@@ -32,8 +32,9 @@ export function fold(items, directionsOf) {
   const lines = new Map();
   for (const item of items) {
     const key = [item.kind, item.owner_id, item.what, item.status, item.priority, item.notes].join("|");
-    const line = lines.get(key) || { ...item, directions: [] };
+    const line = lines.get(key) || { ...item, directions: [], animationIds: [] };
     if (item.direction) line.directions.push(item.direction);
+    if (item.animation_id) line.animationIds.push(item.animation_id);
     lines.set(key, line);
   }
   return [...lines.values()].map((line) => {
@@ -81,6 +82,9 @@ export function GapsTab({ data, matrix, open }) {
   const toggleStatus = (id) => setStatus((now) => (now.includes(id) ? now.filter((s) => s !== id) : [...now, id]));
   const directionsOf = new Map(data.characters.map((c) => [c.id, c.directions]));
   const groups = listing ? grouped(fold(listing.items, directionsOf)) : [];
+  const rowOf = new Map(data.animations.map((a) => [a.id, a]));
+  // What the linked frame set still needs, for a line whose slots are linked to one.
+  const nextOf = (line) => nextStage(stagesOf((line.animationIds || []).map((id) => rowOf.get(id)).filter(Boolean)));
   const toggleGroup = (key) => setFolded((now) => { const next = new Set(now); if (next.has(key)) next.delete(key); else next.add(key); return next; });
   const allFolded = groups.length > 0 && groups.every((g) => folded.has(g.key));
   const counts = (name) => (listing ? listing.items.filter((i) => i.status === name).length : 0);
@@ -132,7 +136,8 @@ export function GapsTab({ data, matrix, open }) {
                 <span class=${"chev" + (open_ ? " open" : "")}><${IconChevronDown} size=${14} /></span>
               </button>
               ${open_ && g.lines.map((line, i) => html`<button type="button" key=${i} class="cat-gi" onClick=${() => edit(line)}>
-                <b>${line.what}</b><span class="hint">${line.directionText}</span>
+                <span><b>${line.what}</b>${nextOf(line) && html` <span class="hint">next: ${nextOf(line).label}</span>`}</span>
+                <span class="hint">${line.directionText}</span>
                 <${StatusTag} status=${line.status} />
                 <span><span class=${"pri " + line.priority}>${line.priority}</span></span>
                 <span class="hint">${line.notes}</span>
