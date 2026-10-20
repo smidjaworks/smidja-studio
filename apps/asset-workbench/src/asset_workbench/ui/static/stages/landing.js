@@ -8,6 +8,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
+import { ActivityGrid, activityStats, dayLabel } from "../ui/activity.js";
 import { IconFilm, IconText } from "../ui/icons.js";
 
 const PREVIEW_SLOTS = 4;
@@ -62,12 +63,47 @@ function Milestones({ summary }) {
   </span>`;
 }
 
+// How far back the calendar goes, and what a day is told as: its kinds, most first.
+const ACTIVITY_WEEKS = 26;
+
+// What was done lately: totals, the calendar, and, for the day picked, what it was made of.
+function Activity({ days, picked, onPick }) {
+  const stats = activityStats(days);
+  const day = days.find((d) => d.date === picked);
+  const kinds = day ? Object.entries(day.kinds).sort((a, b) => b[1] - a[1]) : [];
+  return html`<div class="activity-card">
+    <div class="landing-label">activity</div>
+    <div class="activity-stats">
+      <div><b>${stats.total}</b><span>events in ${ACTIVITY_WEEKS} weeks</span></div>
+      <div><b>${stats.streak} ${stats.streak === 1 ? "day" : "days"}</b><span>current streak</span></div>
+      <div><b>${stats.busiest ? dayLabel(stats.busiest.date) : "-"}</b><span>busiest day</span></div>
+    </div>
+    <div class="activity-panel">
+      <${ActivityGrid} days=${days} weeks=${ACTIVITY_WEEKS} selected=${picked} onPick=${onPick} />
+      ${day && html`<div class="activity-day">
+        <div class="activity-day-head">
+          <div>${dayLabel(day.date)} <span>· ${day.total} events in ${day.projects.length}
+            ${day.projects.length === 1 ? "project" : "projects"}</span></div>
+          <button type="button" onClick=${() => onPick(null)}>clear</button>
+        </div>
+        <div class="activity-kinds">
+          ${kinds.map(([kind, n]) => html`<span key=${kind}><b>${n}</b>${kind}</span>`)}
+        </div>
+      </div>`}
+    </div>
+  </div>`;
+}
+
 export function Landing({ entries, onOpen, onNew }) {
   const [summaries, setSummaries] = useState({});
+  const [days, setDays] = useState([]);
+  const [picked, setPicked] = useState(null);
   // A failed read just leaves the cards bare; opening a project never needs it.
   useEffect(() => {
     api.projects.summaries().then(setSummaries).catch(() => {});
+    api.projects.activity(ACTIVITY_WEEKS * 7).then((data) => setDays(data.days)).catch(() => {});
   }, [entries.length]);
+  const pickedDay = days.find((d) => d.date === picked);
 
   const recent = [...entries].sort(
     (a, b) => (Date.parse(b.last_opened) || 0) - (Date.parse(a.last_opened) || 0)
@@ -79,11 +115,14 @@ export function Landing({ entries, onOpen, onNew }) {
       <p>write prompts, render them, then turn the keepers into sprite sheets and animations.</p>
     </div>
 
+    ${days.length > 0 && html`<${Activity} days=${days} picked=${picked} onPick=${setPicked} />`}
+
     ${recent.length > 0 && html`<div class="landing-label">recent projects</div>`}
     <div class="proj-grid">
       ${recent.map((entry, i) => {
         const summary = summaries[entry.id];
-        return html`<button class=${"proj-card" + (i === 0 ? " first" : "")} key=${entry.id}
+        const state = pickedDay ? (pickedDay.projects.includes(entry.id) ? " lit" : " dim") : "";
+        return html`<button class=${"proj-card" + (i === 0 ? " first" : "") + state} key=${entry.id}
           title=${entry.path} onClick=${() => onOpen(entry.id)}>
           <${Previews} entry=${entry} summary=${summary} />
           <span class="proj-name">${entry.label || folderName(entry.path)}</span>
