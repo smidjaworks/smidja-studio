@@ -120,10 +120,10 @@ main { flex: 1; min-height: 0; display: flex; position: relative; }
 .activity-panel { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 14px; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
 .activity { display: flex; flex-direction: column; gap: 10px; --cell: 22px; --gap: 4px; }
 .activity-scroll { display: flex; flex-direction: column; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-.activity-months, .activity-grid { display: flex; gap: var(--gap); width: max-content; }
-.activity-months span { width: var(--cell); flex: none; overflow: visible; white-space: nowrap; font-size: 10.5px; line-height: 14px; color: var(--text-secondary); }
-.activity-week { display: flex; flex-direction: column; gap: var(--gap); }
-.activity-cell { display: block; flex: none; width: var(--cell); height: var(--cell); padding: 0; border: 0; border-radius: 5px; background: var(--bg-panel-raised); }
+.activity-months, .activity-grid { display: flex; gap: var(--gap); min-width: max-content; }
+.activity-months span { flex: 1 0 var(--cell); width: 0; overflow: visible; white-space: nowrap; font-size: 10.5px; line-height: 14px; color: var(--text-secondary); }
+.activity-week { flex: 1 0 var(--cell); display: flex; flex-direction: column; gap: var(--gap); }
+.activity-cell { display: block; flex: none; width: 100%; aspect-ratio: 1; min-width: var(--cell); padding: 0; border: 0; border-radius: 5px; background: var(--bg-panel-raised); }
 button.activity-cell { cursor: pointer; }
 .activity-cell.none { background: none; }
 .activity-cell.l1 { background: color-mix(in srgb, var(--kind-image) 22%, var(--bg-panel-raised)); }
@@ -133,7 +133,7 @@ button.activity-cell { cursor: pointer; }
 button.activity-cell:hover { outline: 1px solid var(--border-input); outline-offset: 1px; }
 .activity-cell.on { outline: 2px solid var(--text-primary); outline-offset: 0; }
 .activity-legend { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 11px; color: var(--text-tertiary); }
-.activity-legend .activity-cell { width: 12px; height: 12px; border-radius: 3px; }
+.activity-legend .activity-cell { width: 12px; min-width: 0; height: 12px; aspect-ratio: auto; border-radius: 3px; }
 .activity-day { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
 .activity-day-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 600; color: var(--text-primary); }
 .activity-day-head span { font-weight: 400; color: var(--text-secondary); }
