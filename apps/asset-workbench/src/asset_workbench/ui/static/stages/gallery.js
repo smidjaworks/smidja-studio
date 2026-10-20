@@ -21,13 +21,13 @@ import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
 import { KEPT, NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages } from "../shared/gallery_scope.js";
-import { Segmented, SelectBox as Dropdown } from "../ui/components.js";
+import { KeyHints, Segmented, SelectBox as Dropdown } from "../ui/components.js";
 import { saveBlob } from "../lib/download.js";
 import { useProgress } from "../state/progress.js";
 import { isPicture, mediaOf } from "../shared/pipeline_kind.js";
 import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
 import { SweepGroups, hasSweeps, sweepGroups } from "./gallery_sweeps.js";
-import { tileInRow } from "../lib/gridnav.js";
+import { useGridCursor } from "../lib/gridcursor.js";
 import { useOutOfView, useProgressive } from "../lib/hooks.js";
 import { SlimFilters } from "./gallery_top.js";
 import { CompareView } from "./gallery_compare.js";
@@ -45,13 +45,6 @@ const KEYS = [
   ["enter", "details"],
   ["esc", "clear selection"],
 ];
-
-// What the keys do, under the grid; they work whenever nothing is being typed.
-function KeyHints() {
-  return html`<div class="key-hints" aria-label="keyboard shortcuts">
-    ${KEYS.map(([key, what]) => html`<span key=${key}><kbd>${key}</kbd> ${what}</span>`)}
-  </div>`;
-}
 
 const BATCH = 96;
 const LAYOUTS = [["grid", "grid"], ["prompt", "by prompt"], ["look", "by look"], ["sweep", "by sweep"]];
@@ -183,17 +176,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
     onToPrompts();
   };
 
-  // A cursor for the keyboard: arrows move it, k / s / x / Enter act on its tile.
-  const [cursor, setCursorState] = useState(null);
-  // The ref is current the moment a key is handled, so keys typed faster than a
-  // render (an arrow then k) still act on the tile the arrow moved to.
-  const cursorAt = useRef(null);
-  const setCursor = (next) => {
-    cursorAt.current = typeof next === "function" ? next(cursorAt.current) : next;
-    setCursorState(cursorAt.current);
-  };
-  const grid = useRef(null);
-  // The selection as of the last render, for the same reason: a click then Delete takes both clicks.
+  // The selection as of the last render, so keys typed faster than a render still see it: a click then Delete takes both clicks.
   const selectedNow = useRef([]);
   selectedNow.current = renders.bulk.items;
   // Drawn a batch at a time in the order the layout shows them; the filters, the counts and
@@ -212,70 +195,27 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
   const folded = scrolledAway || slimFocus;
   const dialogOpen = open !== null || building !== null || extracting !== null || exporting !== null || comparing !== null
     || deleting !== null;
-  useEffect(() => {
-    if (dialogOpen) return undefined;
-    const onKey = (event) => {
-      const target = event.target;
-      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const shown = ordered;
-      if (event.key === "Escape") {
-        renders.bulk.onClear();
-        setCursor(null);
-        return;
-      }
-      if (shown.length === 0) return;
+  // A cursor for the keyboard (lib/gridcursor.js): arrows move it, k / s / x / Enter act on its tile.
+  const { cursor, setCursor, gridRef: grid } = useGridCursor({
+    count: ordered.length, active: !dialogOpen, batches, onEscape: renders.bulk.onClear,
+    onKey: (event, at) => {
       // Delete takes the selection when there is one, else the tile under the cursor.
       if (event.key === "Delete" || event.key === "Backspace") {
-        const chosen = selectedNow.current.length ? selectedNow.current
-          : cursorAt.current === null ? [] : [shown[Math.min(cursorAt.current, shown.length - 1)]];
+        const chosen = selectedNow.current.length ? selectedNow.current : at === null ? [] : [ordered[at]];
         if (chosen.length) { event.preventDefault(); setDeleting(chosen); }
         return;
       }
-      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-      if (step !== undefined) {
-        event.preventDefault();
-        setCursor((at) => (at === null ? 0 : Math.min(shown.length - 1, Math.max(0, at + step))));
-        return;
-      }
-      // Up and down go to the tile drawn above or below, since a group starts its own row.
-      const dir = { ArrowUp: -1, ArrowDown: 1 }[event.key];
-      if (dir !== undefined) {
-        event.preventDefault();
-        const from = cursorAt.current === null || !grid.current ? null
-          : grid.current.querySelector(`[data-at="${cursorAt.current}"]`);
-        if (!from) { setCursor(0); return; }
-        const to = tileInRow(grid.current.querySelectorAll("[data-at]"), from, dir);
-        if (to) setCursor(Number(to.dataset.at));
-        else if (dir > 0 && batches.held > 0) batches.more(); // past the last row drawn: draw the next batch
-        return;
-      }
-      const at = cursorAt.current;
-      const img = at === null ? null : shown[Math.min(at, shown.length - 1)];
+      const img = at === null ? null : ordered[at];
       if (!img) return;
       const key = event.key.toLowerCase();
       // A focused button already handles Space and Enter itself.
-      const onButton = target && /^(BUTTON|A)$/.test(target.tagName);
+      const onButton = event.target && /^(BUTTON|A)$/.test(event.target.tagName);
       if (key === "k" || (key === " " && !onButton)) { event.preventDefault(); toggle(img.id); }
       else if (key === "s") renders.apply([img.id], { starred: !img.starred });
       else if (key === "x") renders.toggleSelected(img.id);
-      else if (key === "enter" && !onButton) setOpen(Math.min(at, shown.length - 1));
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+      else if (key === "enter" && !onButton) setOpen(at);
+    },
   });
-
-  // A cursor moved past the tiles drawn (right along the last row) draws the next batch.
-  useEffect(() => {
-    if (cursor !== null && cursor >= batches.limit) batches.more();
-  }, [cursor, batches.limit]);
-
-  // Keep the cursor tile in view as it moves.
-  useEffect(() => {
-    if (cursor === null || !grid.current) return;
-    const tile = grid.current.querySelector(`[data-at="${cursor}"]`);
-    if (tile && tile.scrollIntoView) tile.scrollIntoView({ block: "nearest" });
-  }, [cursor]);
 
   const save = () =>
     api.gallery
@@ -518,7 +458,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
                 <button class="btn tonal" onClick=${batches.more}>show ${Math.min(BATCH, batches.held)} more</button>
               </div>`}
             </div>
-            <${KeyHints} />`}`}
+            <${KeyHints} keys=${KEYS} />`}`}
       </div>
 
       ${onOpenLibrary && libraryCount > 0 && html`<div class="gallery-foot">

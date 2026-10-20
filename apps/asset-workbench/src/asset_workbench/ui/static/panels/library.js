@@ -15,7 +15,8 @@ import { Lightbox } from "../shared/lightbox.js";
 import { OpenIn } from "../shared/open_in.js";
 import { History } from "../shared/history.js";
 import { ImageTile } from "../shared/imagetile.js";
-import { QueryInput, SelectBox as Dropdown, TextField } from "../ui/components.js";
+import { KeyHints, QueryInput, SelectBox as Dropdown, TextField } from "../ui/components.js";
+import { useGridCursor } from "../lib/gridcursor.js";
 import { filterLibrary } from "../lib/library_query.js";
 import { Marks, NO_FILTER, NoMatch, tagCounts as tagCountsOf, tagsOf, useMarked } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";
@@ -32,6 +33,16 @@ const SORTS = [
   { id: "newest", label: "newest first" },
   { id: "oldest", label: "oldest first" },
   { id: "starred", label: "starred first" },
+];
+
+// What the keys do, under the grid; a click opens the lineage drawer rather than selecting.
+const KEYS = [
+  ["← ↑ ↓ →", "move"],
+  ["s", "star"],
+  ["x", "select"],
+  ["del", "remove"],
+  ["enter", "details"],
+  ["esc", "clear selection"],
 ];
 
 const byCreated = (a, b) => String(b.created || "").localeCompare(String(a.created || ""));
@@ -212,22 +223,6 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
       .catch((e) => { showBanner(e, true); load(); return false; });
   };
 
-  // Delete takes the selection when there is one, else the tile whose drawer is open. Read
-  // from a ref set each render, since the listener is put back only after the next paint.
-  const chosenNow = useRef([]);
-  chosenNow.current = marked.bulk.items.length ? marked.bulk.items : all.filter((e) => e.id === focus);
-  useEffect(() => {
-    if (open !== null || exporting !== null || removing !== null) return undefined;
-    const onKey = (event) => {
-      if (event.key !== "Delete" && event.key !== "Backspace") return;
-      const target = event.target;
-      if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (chosenNow.current.length) { event.preventDefault(); setRemoving(chosenNow.current); }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  });
 
   const noun = (n) => `${n} image${n === 1 ? "" : "s"}`;
   const exportZip = (chosen) =>
@@ -261,6 +256,31 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     if (index >= 0) setOpenState(index);
   }, [itemParam, orderKey]); // the order too: a re-sort keeps the length but moves the image
   const lightboxItems = open === null ? [] : shown.map((e) => ({ ...e, src: api.library.imageUrl(e.id) }));
+
+  // The keyboard cursor (lib/gridcursor.js). Delete takes the selection when there is one, else
+  // the tile under the cursor, else the tile whose drawer is open. Read from a ref set each
+  // render, since the listener is put back only after the next paint.
+  const chosenNow = useRef([]);
+  chosenNow.current = marked.bulk.items.length ? marked.bulk.items : all.filter((e) => e.id === focus);
+  const { cursor, gridRef } = useGridCursor({
+    count: shown.length, active: open === null && exporting === null && removing === null, batches,
+    onEscape: marked.bulk.onClear,
+    onKey: (event, at) => {
+      const entry = at === null ? null : shown[at];
+      if (event.key === "Delete" || event.key === "Backspace") {
+        const chosen = marked.bulk.items.length ? marked.bulk.items : entry ? [entry] : chosenNow.current;
+        if (chosen.length) { event.preventDefault(); setRemoving(chosen); }
+        return;
+      }
+      if (!entry) return;
+      const key = event.key.toLowerCase();
+      // A focused button already handles Enter itself.
+      const onButton = event.target && /^(BUTTON|A)$/.test(event.target.tagName);
+      if (key === "s") marked.apply([entry.id], { starred: !entry.starred });
+      else if (key === "x") marked.toggleSelected(entry.id);
+      else if (key === "enter" && !onButton) setOpen(at);
+    },
+  });
 
   return html`<div class="stage library">
     <div class="stage-head">
@@ -325,8 +345,8 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
           ${shown.length === 0
             ? html`<${NoMatch} filter=${marked.filter} total=${all.length} narrowing=${narrowing}
                 onClear=${clearAll} />`
-            : html`<div class="gallery-grid">
-                ${visible.map((entry) => html`<${ImageTile} key=${entry.id} item=${entry}
+            : html`<div class="gallery-grid" ref=${gridRef}>
+                ${visible.map((entry, at) => html`<${ImageTile} key=${entry.id} item=${entry} at=${at} cursor=${at === cursor}
                   src=${api.library.thumbUrl(entry.id, 320)} stacked
                   className=${"static" + (entry.exists === false ? " missing" : "") + (focus === entry.id ? " focus" : "")}
                   selected=${marked.selected.has(entry.id)}
@@ -345,7 +365,8 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                 <span class="hint">showing ${visible.length} of ${shown.length}</span>
                 <button class="btn tonal" onClick=${batches.more}>
                   show ${Math.min(PAGE, shown.length - visible.length)} more</button>
-              </div>`}`}`}
+              </div>`}
+              <${KeyHints} keys=${KEYS} />`}`}
     </div>
     ${focused && html`<${LineageDrawer} entry=${focused} onClose=${() => setFocus(null)}
       onOpenSet=${onOpenSet} onOpenRenders=${onOpenRenders} />`}
