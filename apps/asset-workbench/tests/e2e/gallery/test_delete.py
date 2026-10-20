@@ -92,6 +92,24 @@ def test_delete_in_the_viewer_moves_it_on_to_the_next_render(workbench, page):
     assert f"image={second}" in page.url
 
 
+def test_the_viewer_foot_keeps_full_file_and_delete_in_its_more_menu(workbench, page):
+    _gallery(workbench, page)
+    ids = _ids(workbench)
+    page.locator(".gallery-tile").nth(0).get_by_role("button", name="enlarge and show details").click()
+    foot = page.get_by_role("dialog", name="image details").locator(".lbx-foot")
+    expect(foot).to_be_visible()
+
+    foot.get_by_role("button", name="more actions").click()
+    expect(page.get_by_role("menuitem", name="open full file")).to_be_visible()
+    page.get_by_role("menuitem", name="delete").click()
+
+    expect(page.get_by_role("alertdialog", name="delete this render?")).to_be_visible()
+    assert _ids(workbench) == ids  # asked first, nothing gone yet
+    # no button in the foot is taller than one line
+    heights = foot.locator("button").evaluate_all("els => els.map(e => e.getBoundingClientRect().height)")
+    assert max(heights) < 40
+
+
 def test_delete_in_the_library_removes_the_focused_item_after_asking(workbench, page):
     ids = rendered(workbench)
     post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:3]})

@@ -7,7 +7,8 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { IconCheck, IconCopy, IconStar, IconTrash, IconX } from "../ui/icons.js";
+import { IconCheck, IconCopy, IconMore, IconStar, IconX } from "../ui/icons.js";
+import { MenuButton } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import { TagEditor, tagsOf, useMarked } from "./marks.js";
 import { mediaOf, unitOf } from "./pipeline_kind.js";
@@ -140,10 +141,13 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
         ${onMore && html`<${MoreCard} item=${item} onMore=${onMore} buttonRef=${moreButton} />`}
       </div>
       <div class="lbx-foot">
-        <a class="btn tonal" href=${item.fullSrc || item.src} target="_blank" rel="noopener">open full file</a>
         ${editorOf && editorOf(item) && html`<${OpenIn} key=${item.id} target=${editorOf(item)} wide />`}
-        ${onDelete && html`<button class="btn text lbx-delete" onClick=${() => onDelete(item)}>
-          <${IconTrash} size=${13} /> delete</button>`}
+        <${MenuButton} icon=${html`<${IconMore} size=${14} />`} label="more actions" title="more actions"
+          items=${[
+            { id: "full", label: "open full file" },
+            ...(onDelete ? ["divider", { id: "delete", label: "delete", danger: true }] : []),
+          ]}
+          onPick=${(id) => (id === "full" ? window.open(item.fullSrc || item.src, "_blank", "noopener") : onDelete(item))} />
         <span class="grow"></span>
         ${onUse && html`<button class="btn filled" onClick=${() => onUse(item)}>${useLabel}</button>`}
         ${onKeep && !onMark && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>

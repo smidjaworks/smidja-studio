@@ -235,6 +235,13 @@ export function IconExternal({ size = 18 }) {
   <//>`;
 }
 
+// Lucide "ellipsis".
+export function IconMore({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" />
+  <//>`;
+}
+
 // Lucide "rotate-cw".
 export function IconRefresh({ size = 18 }) {
   return html`<${Icon} size=${size}>
