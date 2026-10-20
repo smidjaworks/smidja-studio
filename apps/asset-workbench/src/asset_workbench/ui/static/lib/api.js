@@ -206,6 +206,10 @@ export const library = {
   exportFolder: (ids, folder) => postJson("/library/export-folder", { ids, folder }),
   thumbUrl: (id, w) => `/library/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/library/image/${id}`,
+  // Saved queries over the library's renders; the page counts what each one matches.
+  collections: () => getJson("/library-collections.json"),
+  saveCollection: (name, q) => postJson("/library-collections/save", { name, query: q }),
+  removeCollection: (id) => postJson("/library-collections/remove", { id }),
 };
 
 // What an item was made from and what was made from it. A render or frame set with no

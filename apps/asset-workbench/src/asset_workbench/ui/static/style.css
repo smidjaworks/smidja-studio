@@ -1536,6 +1536,8 @@ video.lbx-img { background: #000; }
 
 /* The library holds every kind now: a kind filter above the toolbar, a badge on
    sheets and animations, and a drawer saying how the focused one was made. */
+.lib-coll { display: inline-flex; align-items: center; gap: 2px; }
+.lib-collections { margin-bottom: 10px; }
 .lib-kinds { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .lib-split { flex: 1; min-height: 0; display: flex; }
 .lib-split .stage-body { flex: 1; min-width: 0; overflow: auto; }

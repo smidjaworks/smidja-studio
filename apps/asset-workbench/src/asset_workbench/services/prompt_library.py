@@ -113,6 +113,17 @@ class PromptLibrary:
     def remove_search(self, search_id: str) -> None:
         self._writer.remove_search(search_id)
 
+    # ---- library collections -----------------------------------------------------------
+
+    def collections(self) -> list[dict]:
+        return self._read(lambda r: r.collections(), list)
+
+    def save_collection(self, name: str, query: str) -> dict:
+        return self._writer.save_collection(name, query)
+
+    def remove_collection(self, collection_id: str) -> None:
+        self._writer.remove_collection(collection_id)
+
     # ---- the JSON files of earlier versions ---------------------------------------------
 
     @staticmethod

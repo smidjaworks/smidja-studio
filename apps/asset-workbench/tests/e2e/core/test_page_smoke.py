@@ -204,6 +204,29 @@ def test_the_library_filters_by_kind_and_a_sheet_leads_back_to_its_frame_set(wor
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-walk")
 
 
+def test_a_library_query_is_kept_as_a_collection_with_a_live_count_and_applied_again(workbench, page):
+    built_and_saved(workbench)
+
+    page.goto(f"{workbench.base}/#/library?q=kind%3Asheet")
+    expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(1)
+
+    page.get_by_role("button", name="+ save as collection").click()
+    page.get_by_label("name this collection").fill("Sheets")
+    page.get_by_role("button", name="save collection").click()
+    coll = page.locator(".lib-collections .fchip")
+    expect(coll).to_have_text(re.compile(r"Sheets\s*1"))
+
+    page.goto(f"{workbench.base}/#/library")
+    page.reload()  # a fresh page with nothing typed: both entries show
+    expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(2)
+    page.locator(".lib-collections .fchip").click()
+    expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(1)
+    page.wait_for_url(re.compile(r"q=kind"))
+
+    page.get_by_role("button", name="remove the collection Sheets").click()
+    expect(page.locator(".lib-collections")).to_have_count(1)  # the query is still typed, so "save as collection" shows
+
+
 def test_the_activity_rail_lists_the_build_saves_in_blue_and_filters_them(workbench, page):
     built_and_saved(workbench)
 

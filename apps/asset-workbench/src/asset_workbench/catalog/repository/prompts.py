@@ -15,7 +15,7 @@ from sqlmodel import Session, col, select
 
 from ...marks import clean_tags
 from .. import prompt_query
-from ..db import PromptStyle, PromptTag, PromptVersion, SavedPrompt, SavedSearch
+from ..db import LibraryCollection, PromptStyle, PromptTag, PromptVersion, SavedPrompt, SavedSearch
 from ..db.base import new_id
 
 MAX_PROMPT_LENGTH = 4000
@@ -403,6 +403,46 @@ class PromptRepository:
 
     def remove_search(self, search_id: str) -> None:
         row = self.session.get(SavedSearch, search_id)
+        if row is not None:
+            self.session.delete(row)
+
+    # ---- library collections -------------------------------------------------------------
+
+    @staticmethod
+    def _collection(row: LibraryCollection) -> dict:
+        return {"id": row.id, "name": row.name, "query": row.query, "created": row.created}
+
+    def collections(self) -> list[dict]:
+        """A collection is a name and a query over the library's renders; the page counts what it matches."""
+        rows = self.session.exec(select(LibraryCollection).order_by(col(LibraryCollection.position))).all()
+        return [self._collection(r) for r in rows]
+
+    def save_collection(self, name: str, query: str) -> dict:
+        """Keep a library query under a name; naming it again replaces its query."""
+        name, query = _name(name), " ".join(str(query).split())
+        if not name:
+            raise ValueError("give the collection a name")
+        if len(name) > MAX_NAME:
+            raise ValueError(f"a collection name can be at most {MAX_NAME} characters")
+        if not query:
+            raise ValueError("there is nothing to save: the search is empty")
+        if len(query) > MAX_QUERY:
+            raise ValueError(f"a collection query can be at most {MAX_QUERY} characters")
+        key = name.casefold()
+        row = self.session.exec(select(LibraryCollection).where(LibraryCollection.name_key == key)).first()
+        if row is not None:
+            row.name, row.query = name, query
+            self.session.add(row)
+            return {"collection": self._collection(row), "replaced": True}
+        row = LibraryCollection(
+            name=name, name_key=key, query=query, position=self._next(LibraryCollection), created=stamp(),
+        )
+        self.session.add(row)
+        self.session.flush()
+        return {"collection": self._collection(row), "replaced": False}
+
+    def remove_collection(self, collection_id: str) -> None:
+        row = self.session.get(LibraryCollection, collection_id)
         if row is not None:
             self.session.delete(row)
 

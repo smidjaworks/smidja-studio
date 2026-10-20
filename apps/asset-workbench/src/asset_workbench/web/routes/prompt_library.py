@@ -127,3 +127,19 @@ def remove_search(body: IdBody, library: PromptLibrary = Depends(get_prompt_libr
 def remove(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     library.remove(body.id)
     return {"ok": True}
+
+
+@router.get("/library-collections.json")
+def collections(library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    return {"collections": library.collections()}
+
+
+@router.post("/library-collections/save")
+def save_collection(body: SearchBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
+    return library.save_collection(body.name, body.query)
+
+
+@router.post("/library-collections/remove")
+def remove_collection(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
+    library.remove_collection(body.id)
+    return {"ok": True}

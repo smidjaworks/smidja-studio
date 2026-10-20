@@ -138,6 +138,28 @@ SavedSearch:
     - search
     - replaced
 
+LibraryCollections:
+  type: object
+  properties:
+    collections:
+      type: array
+      items:
+        $ref: '#/PromptSearch'
+  required:
+    - collections
+
+SavedCollection:
+  type: object
+  properties:
+    collection:
+      $ref: '#/PromptSearch'
+    replaced:
+      type: boolean
+      description: True when a collection of that name was replaced.
+  required:
+    - collection
+    - replaced
+
 AddPromptsBody:
   type: object
   properties:
