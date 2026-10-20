@@ -258,7 +258,7 @@ export function SelectBox({
 }
 
 // A button that opens a list of actions (not a value to choose, which is SelectBox): the set
-// bar's "+ import…" and "this set". An item is { id, label, desc, danger, disabled, mark, on }
+// bar's "+ import…" and "this set". An item is { id, label, desc, danger, disabled, mark, icon, on }
 // or "divider"; `mark` is a short tag drawn before the label and `on` ticks the item that was
 // used last, which is where the list opens. `onPick(id)` hears the chosen one. Placed, closed
 // and keyed like SelectBox. With `icon` the trigger is a bare icon button (named by `label`,
@@ -321,6 +321,7 @@ export function MenuButton({ label, title, items, onPick, disabled, className = 
           onMouseDown=${(e) => { e.preventDefault(); pick(item); }}>
           <span class="dd-main">
             ${item.mark && html`<span class="dd-mark" aria-hidden="true">${item.mark}</span>`}
+            ${item.icon && html`<span class="dd-icon" aria-hidden="true">${item.icon}</span>`}
             <span class="dd-label">${item.label}</span>
             ${item.on && html`<span class="dd-check"><${IconCheck} size=${13} /></span>`}
           </span>

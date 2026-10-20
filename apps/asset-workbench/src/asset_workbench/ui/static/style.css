@@ -1239,6 +1239,8 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   border: 1px solid var(--border-input); border-radius: 4px; background: var(--bg-panel);
   color: var(--text-secondary); font: 600 10px var(--font-mono); }
 .dd-opt.danger .dd-label { color: var(--accent-danger); }
+.dd-icon { flex: none; display: inline-flex; color: var(--text-secondary); }
+.dd-opt.danger .dd-icon { color: var(--accent-danger); }
 .dd-opt.off { opacity: .45; cursor: default; }
 .dd-divider { height: 1px; margin: 4px; background: var(--border-strong); }
 .dd-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

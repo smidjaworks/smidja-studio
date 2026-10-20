@@ -29,7 +29,7 @@ def test_a_tile_opens_a_copy_in_the_editor_chosen_from_its_list(workbench, page)
     _open_in(tile).click()
     # Each editor's two-letter mark is drawn in front of its name.
     expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("Aseprite$"), re.compile("Photoshop$"), "make character…", "editors in settings…"]
+        [re.compile("Aseprite$"), re.compile("Photoshop$"), "make character…", "editors in settings…", "delete"]
     )
 
     page.get_by_role("menuitem", name="Photoshop").click()
@@ -64,7 +64,7 @@ def test_with_one_editor_found_the_list_holds_it_beside_make_character(workbench
 
     _open_in(page.locator(".gallery-tile").first).click()
     expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("Aseprite$"), "make character…", "editors in settings…"]
+        [re.compile("Aseprite$"), "make character…", "editors in settings…", "delete"]
     )
     page.get_by_role("menuitem", name="Aseprite").click()
 
@@ -80,7 +80,7 @@ def test_with_no_editor_found_the_icon_still_offers_make_character_and_no_progra
 
     _open_in(page.locator(".gallery-tile").first).click()
 
-    expect(page.get_by_role("menuitem")).to_have_text(["make character…"])
+    expect(page.get_by_role("menuitem")).to_have_text(["make character…", "delete"])
 
 
 def test_the_viewer_has_the_same_choice_in_its_foot(workbench, page):
@@ -186,7 +186,7 @@ def test_an_editor_switched_off_in_settings_leaves_the_list(workbench, page):
     # Only Aseprite is left, with make character beside it.
     _open_in(page.locator(".gallery-tile").first).click()
     expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("Aseprite$"), "make character…", "editors in settings…"]
+        [re.compile("Aseprite$"), "make character…", "editors in settings…", "delete"]
     )
 
 
