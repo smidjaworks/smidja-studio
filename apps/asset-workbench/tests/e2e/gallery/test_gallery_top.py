@@ -78,4 +78,4 @@ def test_the_selection_bar_stays_in_the_header_while_scrolled(workbench, page):
     bulk = page.get_by_role("group", name="selected images")
     expect(bulk).to_be_visible()
     assert bulk.evaluate("(el) => !!el.closest('.gallery-top')")
-    assert bulk.get_by_role("button", name=re.compile("keep selected")).evaluate(SHOWN_AT_ITS_MIDDLE)
+    assert bulk.get_by_role("button", name="keep", exact=True).evaluate(SHOWN_AT_ITS_MIDDLE)
