@@ -42,22 +42,21 @@ class CatalogService:
     def exists(self) -> bool:
         return self._repo is not None
 
-    # ---- the two ways in --------------------------------------------------------------
-
-    def read(self, work: Callable[[CatalogRepository], object], empty: Callable[[], object]):
+    def _read(self, work: Callable[[CatalogRepository], object], empty: Callable[[], object]):
         """Run ``work`` on the repository; ``empty()`` stands in while there is no file yet."""
         return empty() if self._repo is None else work(self._repo)
 
-    def write(self, work: Callable[[CatalogRepository], object]):
-        """Run ``work`` on the repository; the request's session commits it, or rolls it back."""
+    @property
+    def _writer(self) -> CatalogRepository:
+        """The repository, for a request that writes (its session made the file and will commit)."""
         if self._repo is None:
             raise RuntimeError("a write needs the writing session")
-        return work(self._repo)
+        return self._repo
 
     # ---- reads -----------------------------------------------------------------------
 
     def snapshot(self, check: LinkCheck | None = None) -> dict:
-        data = self.read(lambda repo: repo.load(), seed.empty_catalog)
+        data = self._read(lambda repo: repo.load(), seed.empty_catalog)
         return _with_health(data, check)
 
     def coverage(self) -> dict:
@@ -70,7 +69,7 @@ class CatalogService:
         return coverage.summary(self.snapshot())
 
     def history(self, kind: str, owner_id: str) -> list[dict]:
-        return self.read(lambda repo: repo.history(kind, owner_id), list)
+        return self._read(lambda repo: repo.history(kind, owner_id), list)
 
     def export(self, title: str, fmt: str, group: str, include: str, scope: str) -> tuple[str, str]:
         """The hand-off as (text, file extension)."""
@@ -88,15 +87,89 @@ class CatalogService:
         return export.to_markdown(title, listing, directions, group), "md"
 
     def dump(self) -> dict:
-        return self.read(lambda repo: repo.dump(), lambda: {"format": "asset-workbench-catalog", "version": 1, "tables": {}})
+        return self._read(lambda repo: repo.dump(), lambda: {"format": "asset-workbench-catalog", "version": 1, "tables": {}})
 
     def has_content(self) -> bool:
-        return self.read(lambda repo: not repo.is_empty(), lambda: False)
+        return self._read(lambda repo: not repo.is_empty(), lambda: False)
 
-    # ---- writes (each is one call on the repository) ---------------------------------------
+    # ---- writes: the dump ----------------------------------------------------------------
 
     def restore(self, document: dict, *, overwrite: bool = False) -> None:
         """Replace the catalog with a dump. Refused while there is anything to lose, unless told to."""
         if not overwrite and self.has_content():
             raise FileExistsError("the catalog already has content; replace it only when asked to")
-        self.write(lambda repo: repo.restore(document))
+        self._writer.restore(document)
+
+    # ---- writes: what the page saves and removes ------------------------------------------
+    # Each takes what the page sent (a save with an ``id`` updates and keeps every field it
+    # does not mention; without one it creates) and answers what the repository answers.
+
+    def save_anim_type(self, data: dict) -> dict:
+        return self._writer.save_anim_type(data)
+
+    def remove_anim_type(self, anim_type_id: str) -> None:
+        self._writer.remove_anim_type(anim_type_id)
+
+    def reorder_anim_types(self, ids: list[str]) -> None:
+        self._writer.reorder_anim_types(ids)
+
+    def save_template(self, data: dict) -> dict:
+        return self._writer.save_template(data)
+
+    def remove_template(self, template_id: str) -> None:
+        self._writer.remove_template(template_id)
+
+    def save_character(self, data: dict) -> dict:
+        return self._writer.save_character(data)
+
+    def remove_character(self, character_id: str) -> None:
+        self._writer.remove_character(character_id)
+
+    def apply_template(self, character_id: str, template_id: str | None, clear_overrides: bool) -> None:
+        self._writer.apply_template(character_id, template_id, clear_overrides)
+
+    def set_requirement(self, character_id: str, anim_type_id: str, mode: str) -> None:
+        self._writer.set_requirement(character_id, anim_type_id, mode)
+
+    def save_animation(self, data: dict) -> dict:
+        return self._writer.save_animation(data)
+
+    def save_animations(self, data: dict, directions: list[str]) -> list[dict]:
+        """The same change for each direction (a whole cell)."""
+        return self._writer.save_animations(data, directions)
+
+    def remove_animation(self, animation_id: str) -> None:
+        self._writer.remove_animation(animation_id)
+
+    def save_area(self, data: dict) -> dict:
+        return self._writer.save_area(data)
+
+    def remove_area(self, area_id: str) -> None:
+        self._writer.remove_area(area_id)
+
+    def save_layer_preset(self, data: dict) -> dict:
+        return self._writer.save_layer_preset(data)
+
+    def remove_layer_preset(self, preset_id: str) -> None:
+        self._writer.remove_layer_preset(preset_id)
+
+    def apply_layer_preset(self, area_id: str, preset_id: str) -> list[dict]:
+        return self._writer.apply_layer_preset(area_id, preset_id)
+
+    def save_background(self, data: dict) -> dict:
+        return self._writer.save_background(data)
+
+    def remove_background(self, background_id: str) -> None:
+        self._writer.remove_background(background_id)
+
+    def save_asset_type(self, data: dict) -> dict:
+        return self._writer.save_asset_type(data)
+
+    def remove_asset_type(self, type_id: str) -> None:
+        self._writer.remove_asset_type(type_id)
+
+    def save_asset(self, data: dict) -> dict:
+        return self._writer.save_asset(data)
+
+    def remove_asset(self, asset_id: str) -> None:
+        self._writer.remove_asset(asset_id)

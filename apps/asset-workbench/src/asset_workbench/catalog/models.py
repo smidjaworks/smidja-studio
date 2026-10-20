@@ -1,0 +1,163 @@
+"""What the catalog's routes accept: one body per kind of thing, and the links between them.
+
+A field left out of a body stays as it is on an update, so the fields are all optional (see
+``CatalogService``, which is handed only what the page sent).
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel
+
+
+class Link(BaseModel):
+    kind: str
+    ref: str
+    # The folder of the project a frame set lives in; a library link has none.
+    project: str | None = None
+
+
+class AnimTypeBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    category: str | None = None
+    loops: bool | None = None
+    frames: int | None = None
+    fps: int | None = None
+
+
+class TemplateBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    notes: str | None = None
+    anim_type_ids: list[str] | None = None
+
+
+class CharacterBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    description: str | None = None
+    role: str | None = None
+    directions: int | None = None
+    template_id: str | None = None
+    variant_of: str | None = None
+    portrait: Link | None = None
+    # The pictures the character is drawn from, in order; null leaves them as they are.
+    references: list[Link] | None = None
+    artist: str | None = None
+    license: str | None = None
+    notes: str | None = None
+    tags: list[str] | None = None
+
+
+class CharacterFromImagesBody(BaseModel):
+    name: str
+    role: str | None = None
+    description: str | None = None
+    # The pictures it is drawn from: renders of this project (saved to the library on the way)
+    # then library entries, in that order.
+    render_ids: list[str] = []
+    library_ids: list[str] = []
+    # Which of them is the portrait, by position in that order.
+    portrait: int = 0
+    tags: list[str] | None = None
+
+
+class ApplyTemplateBody(BaseModel):
+    character_id: str
+    template_id: str | None = None
+    clear_overrides: bool = False
+
+
+class RequirementBody(BaseModel):
+    character_id: str
+    anim_type_id: str
+    # add or remove against the template, or default to go back to what it says.
+    mode: str
+
+
+class AnimationBody(BaseModel):
+    id: str | None = None
+    character_id: str | None = None
+    asset_id: str | None = None
+    anim_type_id: str | None = None
+    direction: str | None = None
+    # Several directions at once: the same change for each (a whole cell).
+    directions: list[str] | None = None
+    status: str | None = None
+    priority: str | None = None
+    source: Link | None = None
+    frames: int | None = None
+    fps: int | None = None
+    frame_w: int | None = None
+    frame_h: int | None = None
+    notes: str | None = None
+
+
+class AreaBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    kind: str | None = None
+    notes: str | None = None
+
+
+class LayerBody(BaseModel):
+    name: str
+    type: str = "parallax"
+
+
+class LayerPresetBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    layers: list[LayerBody] | None = None
+
+
+class ApplyPresetBody(BaseModel):
+    area_id: str
+    preset_id: str
+
+
+class BackgroundBody(BaseModel):
+    id: str | None = None
+    area_id: str | None = None
+    name: str | None = None
+    type: str | None = None
+    depth: int | None = None
+    w: int | None = None
+    h: int | None = None
+    tileable: bool | None = None
+    variant: str | None = None
+    status: str | None = None
+    priority: str | None = None
+    source: Link | None = None
+    artist: str | None = None
+    license: str | None = None
+    notes: str | None = None
+    tags: list[str] | None = None
+
+
+class AssetTypeBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    parent_id: str | None = None
+    default_status: str | None = None
+
+
+class AssetBody(BaseModel):
+    id: str | None = None
+    name: str | None = None
+    type_id: str | None = None
+    status: str | None = None
+    priority: str | None = None
+    w: int | None = None
+    h: int | None = None
+    source: Link | None = None
+    artist: str | None = None
+    license: str | None = None
+    notes: str | None = None
+    tags: list[str] | None = None
+
+
+class DumpBody(BaseModel):
+    format: str
+    version: int
+    tables: dict

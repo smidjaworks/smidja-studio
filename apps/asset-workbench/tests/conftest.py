@@ -531,7 +531,11 @@ def page(page, request):
 
 WRITES = {
     # CatalogService
-    "write", "restore",
+    "restore", "reorder_anim_types", "apply_template", "set_requirement", "save_animations",
+    "save_anim_type", "remove_anim_type", "save_template", "remove_template", "save_character",
+    "remove_character", "save_animation", "remove_animation", "save_area", "remove_area",
+    "save_layer_preset", "remove_layer_preset", "apply_layer_preset", "save_background",
+    "remove_background", "save_asset_type", "remove_asset_type", "save_asset", "remove_asset",
     # PromptLibrary
     "add", "tag", "remove", "set_parent", "edit", "save_style", "remove_style",
     "save_search", "remove_search", "import_json",

@@ -39,10 +39,11 @@ class PromptLibrary:
     def _read(self, work, empty):
         return empty() if self._repo is None else work(self._repo)
 
-    def _write(self, work):
+    @property
+    def _writer(self) -> PromptRepository:
         if self._repo is None:
             raise RuntimeError("a write needs the writing session")
-        return work(self._repo)
+        return self._repo
 
     # ---- prompts -----------------------------------------------------------------------
 
@@ -60,10 +61,10 @@ class PromptLibrary:
         )
 
     def set_parent(self, entry_id: str, parent_id: str | None) -> dict:
-        return self._write(lambda r: r.set_parent(entry_id, parent_id))
+        return self._writer.set_parent(entry_id, parent_id)
 
     def edit(self, entry_id: str, prompt: str, label: str | None = None) -> dict:
-        return self._write(lambda r: r.edit(entry_id, prompt, label))
+        return self._writer.edit(entry_id, prompt, label)
 
     def versions(self, entry_id: str) -> list[dict]:
         def nothing():
@@ -72,7 +73,7 @@ class PromptLibrary:
         return self._read(lambda r: r.versions(entry_id), nothing)
 
     def restore(self, entry_id: str, version_id: str) -> dict:
-        return self._write(lambda r: r.restore(entry_id, version_id))
+        return self._writer.restore(entry_id, version_id)
 
     def entries(self) -> list[dict]:
         return self.search()["entries"]
@@ -82,13 +83,13 @@ class PromptLibrary:
 
     def add(self, prompts: list[dict], *, project: str) -> dict:
         """Save prompts; returns the entries added and how many were already there."""
-        return self._write(lambda r: r.add(prompts, project=project))
+        return self._writer.add(prompts, project=project)
 
     def tag(self, entry_id: str, *, add: list[str] | None = None, remove: list[str] | None = None) -> dict:
-        return self._write(lambda r: r.tag(entry_id, add=add, remove=remove))
+        return self._writer.tag(entry_id, add=add, remove=remove)
 
     def remove(self, entry_id: str) -> None:
-        self._write(lambda r: r.remove(entry_id))
+        self._writer.remove(entry_id)
 
     # ---- styles ------------------------------------------------------------------------
 
@@ -96,10 +97,10 @@ class PromptLibrary:
         return self._read(lambda r: r.styles(), list)
 
     def save_style(self, name: str, line: str, *, project: str) -> dict:
-        return self._write(lambda r: r.save_style(name, line, project=project))
+        return self._writer.save_style(name, line, project=project)
 
     def remove_style(self, style_id: str) -> None:
-        self._write(lambda r: r.remove_style(style_id))
+        self._writer.remove_style(style_id)
 
     # ---- saved searches ----------------------------------------------------------------
 
@@ -107,10 +108,10 @@ class PromptLibrary:
         return self._read(lambda r: r.searches(), list)
 
     def save_search(self, name: str, query: str) -> dict:
-        return self._write(lambda r: r.save_search(name, query))
+        return self._writer.save_search(name, query)
 
     def remove_search(self, search_id: str) -> None:
-        self._write(lambda r: r.remove_search(search_id))
+        self._writer.remove_search(search_id)
 
     # ---- the JSON files of earlier versions ---------------------------------------------
 
@@ -135,7 +136,7 @@ class PromptLibrary:
         styles = read_list(self._home / "prompt_styles.json")
         if not prompts and not styles:
             return None
-        counts = self._write(lambda r: r.import_entries(prompts, styles))
+        counts = self._writer.import_entries(prompts, styles)
         write_atomic(
             marker,
             json.dumps({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **counts}, indent=2),

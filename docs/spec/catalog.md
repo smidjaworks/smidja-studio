@@ -199,13 +199,15 @@ src/asset_workbench/catalog/
   coverage.py          pure arithmetic over a loaded catalog: required, matrix, gaps
   export.py            the hand-off as Markdown or CSV
   db/                  SQLModel entities, the engine, `upgrade`
+  models.py            the request bodies of the catalog routes (prompt_models.py: the prompt library's)
   repository/          CatalogRepository: reads, validated writes, dump and restore
   prompt_query.py      the prompt library's search string, parsed
   migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
-services/catalog_service.py   the catalog over a request's repository: snapshot, export
-web/routes/catalog.py          the routes below
+services/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
+services/catalog_links.py     whether a link's picture or frame set is still there
+web/routes/catalog.py          the routes below: parse the request, call the service, shape the answer
 ```
 
 ### Schema, version 1
