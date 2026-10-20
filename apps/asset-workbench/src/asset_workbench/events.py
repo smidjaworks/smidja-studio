@@ -43,11 +43,22 @@ class EventLog:
         event = make_event(kind, **detail)
         with self._lock:
             events = self.file.read()
+            self._count(event)
             events.append(event)
             if len(events) > MAX_EVENTS:
                 events = events[-MAX_EVENTS:]
             self.file.write(events)
         return event
+
+    def _count(self, event: dict) -> None:
+        """Add the event to the home's day-by-day counts; a count that cannot be kept never
+        stops the event from being logged."""
+        from . import activity_days
+
+        try:
+            activity_days.record(self.folder, event)
+        except OSError:
+            pass
 
     def recent(self, limit: int = 50) -> list[dict]:
         """The most recent events, newest first."""

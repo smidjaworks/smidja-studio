@@ -114,6 +114,8 @@ paths:
     $ref: ./paths/projects.json.yaml
   /projects/closed.json:
     $ref: ./paths/projects@closed.json.yaml
+  /projects/activity.json:
+    $ref: ./paths/projects@activity.json.yaml
   /projects/summaries.json:
     $ref: ./paths/projects@summaries.json.yaml
   /projects/{entry_id}/prompts.json:

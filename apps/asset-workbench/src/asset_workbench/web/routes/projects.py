@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
+from ... import activity_days
 from ...services.prompt_library import PromptLibrary
 from ...services.registry import Registry
 from ...services.thumbs_cache import ThumbCache
@@ -49,6 +50,27 @@ def summaries(registry: Registry = Depends(get_registry)) -> dict:
     return {
         entry["id"]: summarize(Path(entry["path"]), entry.get("output_root"), entry.get("frames"))
         for entry in registry.entries()
+    }
+
+
+@router.get("/projects/activity.json")
+def activity(days: int = 182, registry: Registry = Depends(get_registry)) -> dict:
+    """What was done on each recent day across the saved projects, for the landing page's
+    calendar. Quiet days are left out; each busy day says how much of what kind, and in
+    which projects (by id)."""
+    days = max(1, min(days, 366))
+    by_path = {entry["path"]: entry["id"] for entry in registry.entries()}
+    window = activity_days.window([Path(p) for p in by_path], days)
+    return {
+        "days": [
+            {
+                "date": day["date"],
+                "total": day["total"],
+                "kinds": day["kinds"],
+                "projects": [by_path[p] for p in day["projects"] if p in by_path],
+            }
+            for day in window
+        ]
     }
 
 

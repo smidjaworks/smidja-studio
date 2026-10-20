@@ -109,6 +109,43 @@ ProjectSummaries:
   additionalProperties:
     $ref: '#/ProjectSummary'
 
+ProjectActivity:
+  type: object
+  description: >-
+    What was done on each recent day across the saved projects, oldest first. Days with
+    nothing done are left out.
+  properties:
+    days:
+      type: array
+      items:
+        type: object
+        properties:
+          date:
+            type: string
+            format: date
+            description: The local calendar day.
+          total:
+            type: integer
+            minimum: 1
+          kinds:
+            type: object
+            description: How many events of each kind (rendered, kept, prompts, ...) that day.
+            additionalProperties:
+              type: integer
+              minimum: 1
+          projects:
+            type: array
+            description: The ids of the projects that were active that day.
+            items:
+              type: string
+        required:
+          - date
+          - total
+          - kinds
+          - projects
+  required:
+    - days
+
 ClosedProjects:
   type: object
   description: Projects closed from their tab, newest first.
