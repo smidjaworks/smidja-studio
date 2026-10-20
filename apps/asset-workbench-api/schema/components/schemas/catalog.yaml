@@ -28,6 +28,23 @@ Link:
       description: The folder of the project a frame set is in; null for a library entry.
     ok:
       type: boolean
+    stages:
+      type: object
+      description: >
+        For a frame set that exists: how far it got through the build half, read from the disk
+        and the library, never stored. Absent for a library entry or a set that is gone.
+      properties:
+        frames:
+          type: boolean
+        picked:
+          type: boolean
+        cutout:
+          type: boolean
+        sheet:
+          type: boolean
+        animation:
+          type: boolean
+      required: [frames, picked, cutout, sheet, animation]
   required: [kind, ref, project]
 
 LinkInput:

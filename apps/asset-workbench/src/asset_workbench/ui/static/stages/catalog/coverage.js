@@ -8,7 +8,7 @@
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { Segmented } from "../../ui/components.js";
-import { Avatar, DirectionSquares, Ring, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
+import { Avatar, DirectionSquares, Ring, STATUSES, StagePips, StatusTag, stagesOf, statusMeta } from "../../shared/catalog_status.js";
 import { IconPlus } from "../../ui/icons.js";
 import { ExportCatalog } from "./gaps.js";
 import { linkThumb, useLibrary } from "./portrait.js";
@@ -22,6 +22,8 @@ export function CoverageTab({ data, matrix, open, onGo }) {
   const [hideDone, setHideDone] = useState(false);
   const [exporting, setExporting] = useState(false);
   const characters = new Map(data.characters.map((c) => [c.id, c]));
+  // A slot as the matrix has it is the row without its stages: they come from the catalog read.
+  const slotRows = new Map(data.animations.map((a) => [a.id, a]));
   const columns = matrix.anim_types;
   const rows = matrix.rows.filter((row) => {
     const character = characters.get(row.character_id);
@@ -74,6 +76,7 @@ export function CoverageTab({ data, matrix, open, onGo }) {
               ${columns.map((a) => {
                 const cell = row.cells[a.id];
                 if (!cell) return html`<div key=${a.id} class="cat-na" role="cell">-</div>`;
+                const stages = stagesOf(cell.slots.map((slot) => slotRows.get(slot.animation_id) || slot));
                 const must = cell.slots.some((s) => s.priority === "must" && s.status === "missing");
                 return html`<div key=${a.id} role="cell"><button type="button"
                   class=${"cat-cell " + statusMeta(cell.status).cls + (must && cell.status === "missing" ? " must" : "") + (cell.extra ? " extra" : "")}
@@ -81,7 +84,8 @@ export function CoverageTab({ data, matrix, open, onGo }) {
                   aria-label=${`${character.name} ${a.name}: ${statusMeta(cell.status).label}, ${cell.done} of ${cell.total} approved${cell.extra ? ", not required" : ""}`}
                   onClick=${() => open({ kind: "cell", ownerId: character.id, typeId: a.id })}>
                   <${StatusTag} status=${cell.status} />
-                  <span class="cat-cell-foot"><${DirectionSquares} slots=${cell.slots} />${cell.extra && html`<span class="hint">extra</span>`}</span>
+                  <span class="cat-cell-foot"><${DirectionSquares} slots=${cell.slots} />${cell.extra && html`<span class="hint">extra</span>`}
+                    <${StagePips} stages=${stages} /></span>
                 </button></div>`;
               })}
               <div class="cat-pct" role="cell"><${Ring} percent=${row.percent} /><span class="mono">${row.done} / ${row.total}</span></div>
@@ -92,7 +96,7 @@ export function CoverageTab({ data, matrix, open, onGo }) {
         <div class="cat-legend">
           ${STATUSES.map((s) => html`<${StatusTag} key=${s.id} status=${s.id} />`)}
           <span class="grow"></span>
-          <span class="hint">a cell shows the lowest status among its directions; a square is one direction</span>
+          <span class="hint">a cell shows the lowest status among its directions; a square is one direction; the five marks are the stages of its linked frame set (frames, picked, cutout, sheet, animation)</span>
         </div>`}
     ${exporting && html`<${ExportCatalog} data=${data} onClose=${() => setExporting(false)} />`}
   </div>`;

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from .. import frameset
 from ..studio import project_sets
 from .gallery_service import GalleryService
 from .registry import Registry
@@ -44,4 +45,59 @@ def link_check(registry: Registry, gallery: GalleryService):
             return entries.get(link["ref"], False)
         return bool(link.get("project")) and link["ref"] in names(link["project"])
 
+    check.stages = stage_check(registry, gallery)
     return check
+
+
+def _has_files(folder: Path) -> bool:
+    return folder.is_dir() and any(folder.iterdir())
+
+
+def stage_check(registry: Registry, gallery: GalleryService):
+    """How far a linked frame set got through the build half: frames, picked, cutout, sheet,
+    animation. Read from what is on disk (the picked and cutouts folders, a set made by removing
+    the background) and from the library's sheets and animations that name the set. A link to
+    anything else, or to a set that is gone, has no stages (``None``)."""
+    known = registry.known()
+    built: dict[tuple[str, str], bool] = {}
+    for entry in gallery.annotated_entries():
+        if entry.get("kind") not in ("sheet", "animation"):
+            continue
+        provenance = entry.get("provenance") or {}
+        if provenance.get("set") and provenance.get("project_path"):
+            built[(str(Path(provenance["project_path"]).resolve()), provenance["set"], entry["kind"])] = True
+
+    def cut_out_set(path: Path, name: str) -> bool:
+        for other in frameset.list_sets(path):
+            if other.get("from") != name:
+                continue
+            try:
+                source = frameset.read_set(path, other["name"]).get("source") or {}
+            except KeyError:
+                continue
+            if source.get("kind") == "remove-background":
+                return True
+        return False
+
+    def stages(link: dict) -> dict | None:
+        if link["kind"] != "frameset" or not link.get("project"):
+            return None
+        project = next((p for p in known if same_path(p["path"], link["project"])), None)
+        if project is None:
+            return None
+        path = Path(project["path"])
+        name = link["ref"]
+        found = next((s for s in sets_of(project) if s["name"] == name), None)
+        if found is None:
+            return None
+        out = Path(project.get("output_root") or path / "out")
+        resolved = str(path.resolve())
+        return {
+            "frames": found["count"] > 0,
+            "picked": _has_files(out / "picked" / name),
+            "cutout": _has_files(out / "cutouts" / name) or cut_out_set(path, name),
+            "sheet": (resolved, name, "sheet") in built,
+            "animation": (resolved, name, "animation") in built,
+        }
+
+    return stages

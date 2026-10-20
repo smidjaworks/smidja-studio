@@ -421,11 +421,11 @@ function App() {
 
   // From the library: back to the frame set an output was built from, or to the
   // renders behind it, in the project that made it (found, or added, by path).
-  function openFrameSet(lineage) {
+  function openFrameSet(lineage, step = "pick") {
     api.projects
       .openPath(lineage.project_path)
       .then(([, id]) =>
-        api.build.open(lineage.set).then(() => api.state()).then((data) => landOn(data, id, "pick"))
+        api.build.open(lineage.set).then(() => api.state()).then((data) => landOn(data, id, step))
       )
       .catch((e) => showBanner(e, true));
   }
@@ -660,7 +660,7 @@ function App() {
           : promptsOpen
           ? html`<${PromptsPlace} />`
           : catalogOpen
-          ? html`<div class="project"><${CatalogView} catalog=${catalog} /></div>`
+          ? html`<div class="project"><${CatalogView} catalog=${catalog} onOpenSet=${openFrameSet} /></div>`
           : showProject
           ? html`<div class="project" key=${prefsKey}>
               ${stage === null || prefsFor !== prefsKey
