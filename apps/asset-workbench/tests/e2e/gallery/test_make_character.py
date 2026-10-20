@@ -18,6 +18,11 @@ def _gallery(workbench, page):
     expect(page.locator(".gallery-tile")).to_have_count(8)
 
 
+def _make_character(page):
+    page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
+    page.get_by_role("menuitem", name="make character…").click()
+
+
 def _select(page, indices):
     tiles = page.locator(".gallery-tile")
     for i in indices:
@@ -53,7 +58,7 @@ def test_the_selection_bar_makes_one_character_of_several_and_the_portrait_can_b
     _gallery(workbench, page)
     _select(page, [0, 2, 5])
 
-    page.get_by_role("group", name="selected images").get_by_role("button", name="make character…").click()
+    _make_character(page)
     dialog = page.get_by_role("dialog", name="make character")
     expect(dialog).to_contain_text("make a character from 3 images")
     refs = dialog.locator(".mc-refs li")
@@ -83,7 +88,7 @@ def test_the_viewer_offers_it_in_the_same_menu_as_the_editors(workbench, page):
 def test_a_reference_can_be_dropped_from_the_catalog_and_the_library_copy_stays(workbench, page):
     _gallery(workbench, page)
     _select(page, [0, 1])
-    page.get_by_role("group", name="selected images").get_by_role("button", name="make character…").click()
+    _make_character(page)
     _make(page, "Mira")
     expect(page.locator(".cat-ref")).to_have_count(2)
 

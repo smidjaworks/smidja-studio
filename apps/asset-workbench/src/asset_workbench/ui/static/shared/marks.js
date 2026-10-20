@@ -6,8 +6,8 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Segmented } from "../ui/components.js";
-import { IconArrowRight, IconCheck, IconStar, IconTrash, IconX } from "../ui/icons.js";
+import { MenuButton, Segmented } from "../ui/components.js";
+import { IconArrowRight, IconCheck, IconStar, IconX } from "../ui/icons.js";
 
 export const MAX_TAGS = 12;
 
@@ -158,40 +158,51 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
   </div>`;
 }
 
-// Over the grid while tiles are selected: star them, tag them, untag them.
+// Over the grid while tiles are selected. One row in groups: the count (its x clears the
+// selection), keep / discard / star, the tag box, then export, a "more" menu for the rarer
+// actions (make character, compare, delete) and the one forward step, "build sprites".
 export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onCharacter, onExport, onKeep, onDiscard, onCompare, onDelete, deleteLabel = "delete" }) {
   const [draft, setDraft] = useState("");
   const [untagging, setUntagging] = useState(false);
+  const more = [
+    onCharacter && { id: "character", label: "make character…" },
+    onCompare && count >= 2 && {
+      id: "compare", label: `compare ${count}`, disabled: count > 4,
+      desc: count > 4 ? "compare takes 2 to 4 renders" : "see them side by side",
+    },
+    onDelete && (onCharacter || onCompare) && "divider",
+    onDelete && { id: "delete", label: `${deleteLabel} ${count}`, danger: true },
+  ].filter(Boolean);
+  const pickMore = (id) => ({ character: onCharacter, compare: onCompare, delete: onDelete })[id]();
   return html`<div class="bulk" role="group" aria-label="selected images">
     <div class="bulk-row">
-      <span>${count} selected</span>
-      <span class="fbar-sep"></span>
-      ${onKeep && html`<button type="button" class="btn tonal small" onClick=${onKeep}>keep selected</button>`}
-      ${onDiscard && html`<button type="button" class="btn tonal small" onClick=${onDiscard}>discard selected</button>`}
-      <button type="button" class="btn tonal small" onClick=${onStar}>
-        <${IconStar} size=${12} filled=${allStarred} /> ${allStarred ? "unstar" : "star"}</button>
-      <input class="tagedit-input bulk-input" aria-label=${"tag " + count + " images"} placeholder=${"tag " + count + " images"}
-        value=${draft} maxlength="24" onInput=${(e) => setDraft(e.currentTarget.value)}
-        onKeyDown=${(e) => {
-          if ((e.key === "Enter" || e.key === ",") && draft.trim()) {
-            e.preventDefault(); onTag(draft); setDraft("");
-          }
-        }} />
-      <button type="button" class="btn tonal small" disabled=${tags.length === 0}
-        aria-expanded=${untagging} onClick=${() => setUntagging(!untagging)}>untag…</button>
+      <span class="bulk-count">${count} selected
+        <button type="button" class="icon-btn" aria-label="clear selection" title="clear selection (esc)"
+          onClick=${onClear}><${IconX} size=${12} /></button></span>
+      <span class="bulk-group">
+        ${onKeep && html`<button type="button" class="btn tonal small" title="keep the selected renders" onClick=${onKeep}>
+          <${IconCheck} size=${12} /> keep</button>`}
+        ${onDiscard && html`<button type="button" class="btn tonal small" title="discard the selected renders" onClick=${onDiscard}>
+          <${IconX} size=${12} /> discard</button>`}
+        <button type="button" class="btn tonal small" onClick=${onStar}>
+          <${IconStar} size=${12} filled=${allStarred} /> ${allStarred ? "unstar" : "star"}</button>
+      </span>
+      <span class="bulk-tag">
+        <input class="tagedit-input bulk-input" aria-label=${"tag " + count + " images"} placeholder="add a tag…"
+          value=${draft} maxlength="24" onInput=${(e) => setDraft(e.currentTarget.value)}
+          onKeyDown=${(e) => {
+            if ((e.key === "Enter" || e.key === ",") && draft.trim()) {
+              e.preventDefault(); onTag(draft); setDraft("");
+            }
+          }} />
+        <button type="button" class="btn text small" disabled=${tags.length === 0}
+          aria-expanded=${untagging} onClick=${() => setUntagging(!untagging)}>untag ▾</button>
+      </span>
       <span class="grow"></span>
-      <button type="button" class="btn text small" onClick=${onClear}>clear selection</button>
-      ${onDelete && html`<button type="button" class="btn text small bulk-delete" onClick=${onDelete}>
-        <${IconTrash} size=${12} /> ${deleteLabel} ${count}</button>`}
-      ${onCompare && count >= 2 && html`<button type="button" class="btn tonal small bulk-compare"
-        disabled=${count > 4} title=${count > 4 ? "compare takes 2 to 4 renders" : "see them side by side"}
-        onClick=${onCompare}>compare ${count}</button>`}
-      ${onExport && html`<button type="button" class="btn tonal small" onClick=${onExport}>
-        export ${count}…</button>`}
-      ${onCharacter && html`<button type="button" class="btn tonal small bulk-character" onClick=${onCharacter}>
-        make character…</button>`}
+      ${onExport && html`<button type="button" class="btn tonal small" onClick=${onExport}>export ${count}…</button>`}
+      ${more.length > 0 && html`<${MenuButton} label="more" items=${more} onPick=${pickMore} />`}
       ${onBuild && html`<button type="button" class="btn filled small bulk-build" onClick=${onBuild}>
-        <${IconArrowRight} size=${12} /> build sprites</button>`}
+        build sprites <${IconArrowRight} size=${12} /></button>`}
     </div>
     ${untagging && tags.length > 0 && html`<div class="tag-row">
       ${tags.map((tag) => html`<button type="button" class="tag-chip pick" key=${tag}

@@ -69,7 +69,8 @@ def test_the_tile_and_selection_bar_buttons_delete_too(workbench, page):
     expect(tiles).to_have_count(7)
 
     tiles.nth(0).locator("img").click()
-    page.get_by_role("group", name="selected images").get_by_role("button", name="delete 1").click()
+    page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
+    page.get_by_role("menuitem", name="delete 1").click()
     page.get_by_role("alertdialog").get_by_role("button", name="delete").click()
     expect(tiles).to_have_count(6)
 

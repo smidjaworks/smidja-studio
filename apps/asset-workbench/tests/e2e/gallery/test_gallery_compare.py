@@ -22,9 +22,12 @@ def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, 
 
     _select(page, [0])
     bulk = page.get_by_role("group", name="selected images")
-    expect(bulk.get_by_role("button", name=re.compile("^compare"))).to_have_count(0)  # one is nothing to compare
+    bulk.get_by_role("button", name="more").click()
+    expect(page.get_by_role("menuitem", name=re.compile("^compare"))).to_have_count(0)  # one is nothing to compare
+    page.keyboard.press("Escape")
     _select(page, [2, 5])
-    bulk.get_by_role("button", name="compare 3").click()
+    bulk.get_by_role("button", name="more").click()
+    page.get_by_role("menuitem", name="compare 3").click()
 
     view = page.locator(".cmp-scrim")
     expect(view).to_have_accessible_name("compare 3 renders")
@@ -66,7 +69,8 @@ def test_two_overlaid_with_a_slider_a_flicker_and_their_difference(workbench, pa
     open_stage(page, workbench, "gallery")
     expect(page.locator(".gallery-tile")).to_have_count(8)
     _select(page, [1, 3, 4])
-    page.get_by_role("group", name="selected images").get_by_role("button", name="compare 3").click()
+    page.get_by_role("group", name="selected images").get_by_role("button", name="more").click()
+    page.get_by_role("menuitem", name="compare 3").click()
     view = page.get_by_role("dialog", name="compare 3 renders")
     view.get_by_role("group", name="compare as").get_by_role("button", name="overlaid").click()
 

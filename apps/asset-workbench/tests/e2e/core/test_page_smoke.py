@@ -1251,7 +1251,7 @@ def test_the_gallery_is_reviewed_from_the_keyboard_and_kept_marks_survive_a_relo
     expect(page.locator(".stage-head .count")).to_have_text("2 kept")
 
     # The selected tile can be discarded in bulk.
-    page.get_by_role("button", name="discard selected").click()
+    page.get_by_role("group", name="selected images").get_by_role("button", name="discard", exact=True).click()
     expect(tiles.nth(1)).not_to_have_class(re.compile(r"\bkept\b"))
     expect(page.locator(".stage-head .count")).to_have_text("1 kept")
 
