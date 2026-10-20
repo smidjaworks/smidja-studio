@@ -13,6 +13,7 @@ import { ImagePicker } from "../shared/imagepicker.js";
 import { SourceField } from "./generate_sources.js";
 import { RenderBar } from "./generate_bar.js";
 import { CharacterBar, useCharacters } from "./generate_character.js";
+import { SweepPanel } from "./generate_sweep.js";
 import { ClipKnobs, VIDEO_SIZES, clipLength, initialValues, knobKeys, knobOverrides, useKnobs } from "./generate_knobs.js";
 import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { useBanner } from "../ui/banner.js";
@@ -286,8 +287,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       .finally(() => setBusy((n) => n - 1));
   };
 
-  const queue = () => {
-    setBusy((n) => n + 1);
+  const queueBody = () => {
     const body = {
       workflow: pipeline,
       size: aspectSized ? null : size.trim() || null,
@@ -299,6 +299,24 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     addOverrides(body);
     if (sources.length) body.sources = sourceBody();
     if (character) body.use_character = characterBody();
+    return body;
+  };
+
+  // The same prompts and seeds over a few values of one or two settings: one render per combination.
+  const sweep = (axes) => {
+    setBusy((n) => n + 1);
+    api.renders.sweep(queueBody(), axes)
+      .then((d) => {
+        showBanner(`Sweeping ${d.renders.length} renders; they wait their turn in the line.`);
+        onChanged && onChanged();
+      })
+      .catch((e) => showBanner(e, true))
+      .finally(() => setBusy((n) => n - 1));
+  };
+
+  const queue = () => {
+    setBusy((n) => n + 1);
+    const body = queueBody();
     // The body is fixed now; the page's view of "this run" is cleared only when
     // the render starts, so one waiting its turn leaves the last run on screen.
     track("rendering", null, {
@@ -378,6 +396,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
           : html`
             <${CharacterBar} characters=${characters} value=${character} takesPictures=${sources.length > 0}
               onChange=${setAsked} />
+            <${SweepPanel} pipeline=${pipeline} renders=${prompts.length * Number(perPrompt || 1)} unit=${unit[1]}
+              disabled=${!!blocker} onSweep=${sweep} />
             <div class="recipe">
               <section class="recipe-card" aria-label="what to render">
                 <div class="recipe-label">what</div>

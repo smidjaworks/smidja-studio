@@ -254,6 +254,8 @@ paths:
     $ref: ./paths/generate@sources.yaml
   /renders:
     $ref: ./paths/renders.yaml
+  /renders/sweep:
+    $ref: ./paths/renders@sweep.yaml
   /renders/pause:
     $ref: ./paths/renders@pause.yaml
   /renders/resume:
@@ -582,6 +584,12 @@ components:
       $ref: './components/schemas/render-queue.yaml#/RenderAnswer'
     RenderBody:
       $ref: './components/schemas/render-queue.yaml#/RenderBody'
+    SweepAxis:
+      $ref: './components/schemas/render-queue.yaml#/SweepAxis'
+    SweepBody:
+      $ref: './components/schemas/render-queue.yaml#/SweepBody'
+    SweepAnswer:
+      $ref: './components/schemas/render-queue.yaml#/SweepAnswer'
     StopRendersBody:
       $ref: './components/schemas/render-queue.yaml#/StopRendersBody'
     StopRenderBody:

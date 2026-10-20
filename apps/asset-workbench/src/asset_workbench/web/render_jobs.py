@@ -44,6 +44,9 @@ class QueueBody(BaseModel):
     prompt_prefix: str | None = Field(None, max_length=2000)
     # The catalog character the render is for, kept in the recipe so it can be told afterwards.
     character: dict[str, str] | None = None
+    # Which cell of a sweep this render is ({id, axes, values, index, of}), put on every image it
+    # makes so the gallery can lay a sweep out as a grid. Set by POST /renders/sweep.
+    sweep: dict | None = None
 
 
 class RetryItem(BaseModel):
@@ -263,6 +266,9 @@ class RenderJobs:
                 items.append({**item.model_dump(), "prompt": text})
             plan = {"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
                     "overrides": body.overrides, "sources": body.sources}
+            # What failed is retried as the cell it was a part of.
+            if studio.generate.last_sweep():
+                plan["sweep"] = studio.generate.last_sweep()
         elif kind == "more":
             source = studio.generate.image(body.image_id)
             if source.get("prompt_index") is None or not source.get("prompt"):
@@ -332,7 +338,8 @@ class RenderJobs:
             ])
             keep(plan={"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
                        "overrides": body.overrides, "sources": body.sources, "images_per_prompt": per,
-                       **({"character": body.character} if body.character else {})},
+                       **({"character": body.character} if body.character else {}),
+                       **({"sweep": body.sweep} if body.sweep else {})},
                  items=job.items())
             result = studio.generate.queue(
                 client,
@@ -352,6 +359,7 @@ class RenderJobs:
                         "images_per_prompt": per,
                         **({"character": body.character} if body.character else {})},
                 source_renders=source_ids(body.sources, len(prompts)),
+                sweep=body.sweep,
                 on_progress=lambda done, total: job.counts(done, total),
                 on_event=track(job, keep),
                 should_stop=job.should_stop,
@@ -407,6 +415,7 @@ class RenderJobs:
                 recipe={"workflow": workflow, "size": plan.get("size"), "node_map": plan.get("node_map"),
                         "overrides": plan.get("overrides"), "sources": sources},
                 source_renders=source_ids(sources, count),
+                sweep=plan.get("sweep"),
                 on_progress=lambda done, total: job.counts(done, total),
                 on_event=track(job, keep),
                 should_stop=job.should_stop,

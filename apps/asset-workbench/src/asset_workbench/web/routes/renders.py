@@ -18,7 +18,8 @@ from ...services.character_use import resolved_body
 from ...services.comfy_service import ComfyService
 from ...services.gallery_service import GalleryService
 from ...services.progress import ProgressBoard
-from ...services.render_queue import KINDS
+from ...services.render_queue import KINDS, MAX_WAITING
+from ...services.sweep import SweepAxis, cells
 from ...studio import Studio
 from ..deps import get_catalog, get_comfy, get_gallery, get_progress_board, get_studio
 
@@ -31,6 +32,12 @@ class RenderBody(BaseModel):
     label: str = Field("rendering", max_length=80)
     # The page's own id for it, so it can follow the render before the answer arrives.
     id: str | None = Field(None, min_length=1, max_length=80)
+
+
+class SweepBody(BaseModel):
+    # A queue body, as POST /renders takes it, to run once per combination of the axes' values.
+    body: dict
+    axes: list[SweepAxis] = Field(min_length=1, max_length=2)
 
 
 class StopBody(BaseModel):
@@ -76,6 +83,23 @@ def submit(body: RenderBody, studio: Studio = Depends(get_studio),
     if body.kind == "queue":
         render = resolved_body(render, studio=studio, comfy=comfy, catalog=catalog, gallery=gallery)
     return {"render": studio.renders.submit(body.kind, render, body.label, entry_id=body.id)}
+
+
+@router.post("/renders/sweep")
+def submit_sweep(body: SweepBody, studio: Studio = Depends(get_studio),
+                 comfy: ComfyService = Depends(get_comfy), catalog: CatalogService = Depends(get_catalog),
+                 gallery: GalleryService = Depends(get_gallery)) -> dict:
+    """Put one render per combination of the axes' values in line (see services/sweep.py); answers
+    at once with the entries, which the page follows as it follows any render."""
+    comfy.require_reachable()
+    queue = resolved_body(body.body, studio=studio, comfy=comfy, catalog=catalog, gallery=gallery)
+    made = cells(queue, body.axes)
+    waiting = sum(e["state"] == "waiting" for e in studio.renders.state()["entries"])
+    if waiting + len(made) > MAX_WAITING:
+        raise ValueError(f"at most {MAX_WAITING} renders can wait; this sweep would make {len(made)}")
+    # The first one that cannot run is refused before any is in line, since they differ only in values.
+    entries = [studio.renders.submit("queue", one, label) for one, label in made]
+    return {"renders": entries, "sweep": made[0][0]["sweep"]["id"]}
 
 
 @router.get("/renders/{id}")

@@ -176,6 +176,10 @@ class GenerateStage:
     def running(self) -> bool:
         return self._rendering.locked()
 
+    def last_sweep(self) -> dict | None:
+        """The sweep cell the last run was, so a retry of what failed in it stays in the cell."""
+        return (self._last_run or {}).get("sweep")
+
     @property
     def failed_count(self) -> int:
         """Images of the last run that failed and have not been retried into existence."""
@@ -268,6 +272,7 @@ class GenerateStage:
         on_event=None,
         should_stop=None,
         gate=None,
+        sweep=None,
     ) -> dict:
         """Render every prompt and hold the images.
 
@@ -291,7 +296,7 @@ class GenerateStage:
             return self._queue(
                 client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
                 images_per_prompt, node_map_overrides, overrides, prompt_overrides,
-                source_renders, on_progress, on_event, should_stop, gate,
+                source_renders, on_progress, on_event, should_stop, gate, sweep,
             )
         finally:
             self._rendering.release()
@@ -299,7 +304,7 @@ class GenerateStage:
     def _queue(
         self, client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
         images_per_prompt, node_map_overrides, overrides, prompt_overrides,
-        source_renders, on_progress, on_event, should_stop, gate,
+        source_renders, on_progress, on_event, should_stop, gate, sweep,
     ) -> dict:
         # Forget the last outcome first: a run that dies before finishing must not
         # leave the page (and retry) showing the previous run's failures.
@@ -311,6 +316,9 @@ class GenerateStage:
         batch_params = _batch_params(
             graph, node_map_overrides, overrides, Path(workflow_path).name, size
         )
+        if sweep:
+            # Which cell of a sweep every image of this render is: the gallery lays them out by it.
+            batch_params["sweep"] = sweep
         roles = _source_roles(graph)
 
         def made_from(image: dict) -> list[tuple[str, str]]:
@@ -356,6 +364,7 @@ class GenerateStage:
             "failed": failures,
             "stopped": bool(manifest.get("stopped")),
             "unfinished": [],
+            **({"sweep": sweep} if sweep else {}),
         }
         return {
             **self.payload(),
@@ -385,6 +394,7 @@ class GenerateStage:
         on_event=None,
         should_stop=None,
         gate=None,
+        sweep=None,
     ) -> dict:
         """Render again the images that failed, each with the seed it failed on.
 
@@ -405,19 +415,22 @@ class GenerateStage:
                 self.save_recipe({**(self.recipe or {}), **recipe})
             return self._retry(
                 client, workflow_path, items, size, node_map_overrides, overrides,
-                prompt_overrides, source_renders, on_progress, on_event, should_stop, gate,
+                prompt_overrides, source_renders, on_progress, on_event, should_stop, gate, sweep,
             )
         finally:
             self._rendering.release()
 
     def _retry(
         self, client, workflow_path, items, size, node_map_overrides, overrides,
-        prompt_overrides, source_renders, on_progress, on_event, should_stop, gate,
+        prompt_overrides, source_renders, on_progress, on_event, should_stop, gate, sweep,
     ) -> dict:
         graph = load_workflow(workflow_path)
         batch_params = _batch_params(
             graph, node_map_overrides, overrides, Path(workflow_path).name, size
         )
+        if sweep:
+            # Which cell of a sweep every image of this render is: the gallery lays them out by it.
+            batch_params["sweep"] = sweep
         roles = _source_roles(graph)
 
         def made_from(item: dict) -> list[tuple[str, str]]:

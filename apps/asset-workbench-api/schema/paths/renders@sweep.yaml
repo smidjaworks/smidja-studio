@@ -1,0 +1,33 @@
+post:
+  tags:
+  - Renders
+  summary: Put a sweep in line
+  description: >-
+    One queue render per combination of the axes' values (at most 48), each an ordinary entry
+    of the render line with its own overrides, so stop, pause and resume work as for any render.
+    Every combination draws the same seeds (a random seed strategy becomes `increment`), so the
+    results differ only by the swept values; each image carries its cell in `params.sweep`
+    (`id`, `axes`, `values`, `index`, `of`). A `use_character` in the body is resolved once.
+    Refused now, with nothing in line, when a render could not run or the sweep is too big.
+  operationId: submitSweep
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/render-queue.yaml#/SweepBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/render-queue.yaml#/SweepAnswer
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

@@ -195,6 +195,10 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/renders/pause")
     s.call("POST", "/renders", body={"kind": "queue", "body": {"workflow": image_ref}, "label": "deer", "id": "w1"})
     s.call("POST", "/renders", body={"kind": "dance", "body": {}})  # 400
+    s.call("POST", "/renders/sweep", body={"body": {"workflow": image_ref}, "axes": [
+        {"node": "3", "widget": "cfg", "label": "CFG", "values": [3, 5]}]})
+    s.call("POST", "/renders/sweep", body={"body": {"workflow": image_ref}, "axes": [
+        {"node": "3", "widget": "cfg", "values": [3]}]})  # 422: one value is not a sweep
     s.call("POST", "/renders", body={"kind": "queue", "body": {"workflow": "starter:nope.json"}})  # 404
     s.call("GET", "/renders")
     s.call("GET", "/renders/{id}", "/renders/w1")
