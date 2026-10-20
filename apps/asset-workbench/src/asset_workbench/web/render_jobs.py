@@ -39,6 +39,11 @@ class QueueBody(BaseModel):
     overrides: dict[str, dict] | None = None
     # {LoadImage node id: held image id, or one per prompt}: what an img2img workflow starts from.
     sources: dict[str, str | list[str]] | None = None
+    # Words put in front of every prompt at render time (a character's description); the page
+    # asks for it with ``character`` and the route turns that into these plain values.
+    prompt_prefix: str | None = Field(None, max_length=2000)
+    # The catalog character the render is for, kept in the recipe so it can be told afterwards.
+    character: dict[str, str] | None = None
 
 
 class RetryItem(BaseModel):
@@ -240,6 +245,8 @@ class RenderJobs:
             parse_size(body.size)
             if body.images_per_prompt < 1:
                 raise ValueError("images_per_prompt must be at least 1")
+            if body.prompt_prefix:
+                prompts = [f"{body.prompt_prefix}, {p}" for p in prompts]
             return {"body": body, "prompts": prompts}
         if kind == "retry":
             if not body.items:
@@ -324,7 +331,8 @@ class RenderJobs:
                 for i in range(per)
             ])
             keep(plan={"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
-                       "overrides": body.overrides, "sources": body.sources, "images_per_prompt": per},
+                       "overrides": body.overrides, "sources": body.sources, "images_per_prompt": per,
+                       **({"character": body.character} if body.character else {})},
                  items=job.items())
             result = studio.generate.queue(
                 client,
@@ -341,7 +349,8 @@ class RenderJobs:
                 # "More like this" later renders the way this run did.
                 recipe={"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
                         "overrides": body.overrides, "sources": body.sources,
-                        "images_per_prompt": per},
+                        "images_per_prompt": per,
+                        **({"character": body.character} if body.character else {})},
                 source_renders=source_ids(body.sources, len(prompts)),
                 on_progress=lambda done, total: job.counts(done, total),
                 on_event=track(job, keep),

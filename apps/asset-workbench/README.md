@@ -453,6 +453,17 @@ with the single choice, and switching back keeps what was chosen). Images come f
 (or import) one first. They are uploaded to ComfyUI when the render starts (an image used
 twice goes up once), each node is pointed at the copy for its prompt, **render N images**
 stays off until every prompt has one, and a retry uses the image chosen for its own prompt.
+When the catalog holds a character, a **character** row sits above the two cards. Pick one and its
+**description** goes in front of every prompt (joined with a comma, so the images keep the words they were
+made from), and its library **references** (up to four, each a toggle) become the source pictures of a
+pipeline that starts from one: a node you chose a picture for by hand keeps it, the others take the
+references in turn. A pipeline that starts from no picture uses the description only, and says so. The
+pick is remembered. The page sends `use_character` (`{id, references, describe}`) with the render, and the
+server turns it into plain values when the render is put in line: the words to put first, `ref:<file>`
+sources (the pictures are copied into the project's `references/` by content, as a described picture is),
+and the character's name in the recipe. What waits in line, or resumes after a restart, therefore does
+not depend on the catalog changing meanwhile. There is no likeness slider: how strongly a picture steers
+the result is a node of the pipeline, set under *edit optional parameters*.
 Under the stepper each step carries a one-line summary (the pipeline's name, "8 prompts", "14 images",
 "3 kept", the frame count), and a step that needs a look is marked: after a run with failed images the
 generate step turns amber and reads "1 failed, retry" until they are retried.

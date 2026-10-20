@@ -12,6 +12,7 @@ import { tagsOf, useMarked } from "../shared/marks.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { SourceField } from "./generate_sources.js";
 import { RenderBar } from "./generate_bar.js";
+import { CharacterBar, useCharacters } from "./generate_character.js";
 import { ClipKnobs, VIDEO_SIZES, clipLength, initialValues, knobKeys, knobOverrides, useKnobs } from "./generate_knobs.js";
 import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { useBanner } from "../ui/banner.js";
@@ -52,6 +53,11 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [strategy, setStrategy] = usePref("generate.strategy", "increment", { valid: among(STRATEGIES) });
   const [scope, setScope] = usePref("generate.scope", "image", { valid: among(SCOPES) });
   const [perPrompt, setPerPrompt] = useState(1);
+  // A catalog character to render for: its description before every prompt, its references as the
+  // source pictures. Kept per project, so a batch of renders for one character is one pick.
+  const characters = useCharacters();
+  const [asked, setAsked] = usePref("generate.character", null, { valid: (v) => v === null || (typeof v === "object" && typeof v.id === "string") });
+  const character = asked && characters.find((c) => c.id === asked.id) ? asked : null;
   // How the project was last rendered, for the clip's knobs to start where they were left.
   const [recipe, setRecipe] = useState(null);
   const [knobValues, setKnobValues] = useState({});
@@ -158,12 +164,17 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     const c = slot(s.node);
     return c.mode === "all" ? (imageOf(c.one) ? 0 : 1) : prompts.filter((_, i) => !imageOf(c.many[i])).length;
   };
-  const missing = sources.filter((s) => gaps(s) > 0);
+  // A character's references stand in for every source picture not chosen by hand.
+  const refsOn = !!(character && character.references.length > 0 && sources.length > 0);
+  const missing = refsOn ? [] : sources.filter((s) => gaps(s) > 0);
   const sourceBody = () =>
-    Object.fromEntries(sources.map((s) => {
+    Object.fromEntries(sources.filter((s) => !refsOn || gaps(s) === 0).map((s) => {
       const c = slot(s.node);
       return [s.node, c.mode === "all" ? c.one : prompts.map((_, i) => c.many[i])];
     }));
+  const characterBody = () => character && {
+    id: character.id, describe: character.describe, references: sources.length ? character.references : [],
+  };
   const setMode = (node, mode) =>
     setChosen((all) => {
       const c = all[node] || { mode: "all", one: null, many: {} };
@@ -287,6 +298,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     };
     addOverrides(body);
     if (sources.length) body.sources = sourceBody();
+    if (character) body.use_character = characterBody();
     // The body is fixed now; the page's view of "this run" is cleared only when
     // the render starts, so one waiting its turn leaves the last run on screen.
     track("rendering", null, {
@@ -364,6 +376,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         ${!pipeline
           ? html`<div class="muted">No pipeline chosen. Pick a preset in the pipeline step first.</div>`
           : html`
+            <${CharacterBar} characters=${characters} value=${character} takesPictures=${sources.length > 0}
+              onChange=${setAsked} />
             <div class="recipe">
               <section class="recipe-card" aria-label="what to render">
                 <div class="recipe-label">what</div>
