@@ -124,3 +124,17 @@ def test_delete_in_the_library_removes_the_focused_item_after_asking(workbench, 
 
     expect(tiles).to_have_count(2)
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
+
+
+def test_delete_in_a_tiles_menu_asks_first_and_deletes_that_render(workbench, page):
+    _gallery(workbench, page)
+    tile = page.locator(".gallery-tile").first
+    tile.locator(".open-in button").click()
+    page.get_by_role("menuitem", name="delete").click()
+    question = page.get_by_role("alertdialog", name="delete this render?")
+    expect(question).to_be_visible()
+
+    question.get_by_role("button", name="delete").click()
+
+    expect(page.locator(".gallery-tile")).to_have_count(7)
+    assert len(_ids(workbench)) == 7

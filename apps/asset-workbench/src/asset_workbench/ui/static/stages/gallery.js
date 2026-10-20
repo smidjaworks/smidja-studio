@@ -431,7 +431,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
     onStar=${() => renders.apply([img.id], { starred: !img.starred })}
     onOpen=${() => setOpen(ordered.indexOf(img))}
     onDelete=${() => setDeleting([img])}
-    tools=${html`<${OpenIn} target=${{ kind: "render", id: img.id }} also=${alsoFor([img])} />`}
+    tools=${html`<${OpenIn} target=${{ kind: "render", id: img.id }} also=${alsoFor([img])}
+      remove=${{ label: "delete", onPick: () => setDeleting([img]) }} />`}
     onKeep=${() => toggle(img.id)} />`;
 
   // The selection bar: in the fixed header while the filters are scrolled away, else under them.

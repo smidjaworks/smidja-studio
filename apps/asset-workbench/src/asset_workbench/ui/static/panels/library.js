@@ -338,7 +338,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                   onSelect=${() => marked.toggleSelected(entry.id)}
                   onStar=${() => marked.apply([entry.id], { starred: !entry.starred })}
                   onOpen=${() => setOpen(shown.indexOf(entry))} dblOpen=${false}
-                  tools=${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} />`}
+                  tools=${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} remove=${{ label: "remove", onPick: () => setRemoving([entry]) }} />`}
                   onDelete=${() => setRemoving([entry])} deleteLabel="remove" deleteText="remove" />`)}
               </div>
               ${shown.length > visible.length && html`<div class="lib-more" ref=${batches.sentinelRef}>
