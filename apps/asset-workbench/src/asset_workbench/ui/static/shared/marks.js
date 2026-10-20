@@ -7,7 +7,7 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { MenuButton, Segmented } from "../ui/components.js";
-import { IconArrowRight, IconCheck, IconStar, IconX } from "../ui/icons.js";
+import { IconArrowRight, IconCheck, IconChevronDown, IconStar, IconX } from "../ui/icons.js";
 
 export const MAX_TAGS = 12;
 
@@ -200,7 +200,7 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
       </span>
       <span class="grow"></span>
       ${onExport && html`<button type="button" class="btn tonal small" onClick=${onExport}>export ${count}…</button>`}
-      ${more.length > 0 && html`<${MenuButton} label="more" items=${more} onPick=${pickMore} />`}
+      ${more.length > 0 && html`<${MenuButton} label=${html`more <${IconChevronDown} size=${12} />`} title="more actions" items=${more} onPick=${pickMore} />`}
       ${onBuild && html`<button type="button" class="btn filled small bulk-build" onClick=${onBuild}>
         build sprites <${IconArrowRight} size=${12} /></button>`}
     </div>
