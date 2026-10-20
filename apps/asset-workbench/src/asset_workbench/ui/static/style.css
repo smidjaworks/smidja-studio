@@ -138,10 +138,21 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .activity-day-head span { font-weight: 400; color: var(--text-secondary); }
 .activity-day-head button { font: inherit; font-size: 12px; font-weight: 400; color: var(--text-secondary); background: none; border: 0; cursor: pointer; }
 .activity-day-head button:hover { color: var(--text-primary); }
-.activity-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
-.activity-kinds span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 12px; font-size: 12px; color: var(--text-body); background: var(--bg-panel-raised); border: 1px solid var(--border-strong); }
-.activity-kinds b { font-weight: 600; color: var(--text-primary); }
-.proj-card.dim { opacity: .45; }
+.activity-kinds { display: flex; flex-direction: column; gap: 8px; }
+.activity-bar { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; }
+.activity-bar span { flex: 1 1 0; min-width: 3px; }
+.activity-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-secondary); }
+.activity-key span { display: inline-flex; align-items: center; gap: 6px; }
+.activity-key i { width: 8px; height: 8px; border-radius: 2px; }
+.activity-key b { font-weight: 600; color: var(--text-primary); }
+/* What each event kind is drawn in: tokens the app already uses for the same ideas. */
+.ak-rendered { background: var(--kind-image); }
+.ak-kept { background: var(--accent-ok); }
+.ak-prompts { background: var(--accent-warn); }
+.ak-described { background: var(--kind-audio); }
+.ak-build { background: var(--kind-video); }
+.ak-other { background: var(--kind-text); }
+.proj-card.dim, .proj-card.dim.first { opacity: .45; border-color: var(--border-strong); }
 .proj-card.lit { border-color: var(--accent-brand); }
 .proj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
 .proj-card {

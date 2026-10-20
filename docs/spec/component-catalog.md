@@ -18,25 +18,26 @@ one, and **instead of** names the hand-rolled version a reviewer sends back.
 
 ## 1. I need to…
 
-| I need to                                                | use                                               | file                                |
-| -------------------------------------------------------- | ------------------------------------------------- | ----------------------------------- |
-| show a render or library picture as a card               | `ImageTile`                                       | `shared/imagetile.js`               |
-| star, tag, filter or bulk-mark a list of pictures        | `useMarked` + `Marks` / `MarksBulk`, `StarButton` | `shared/marks.js`                   |
-| show a picture large, with its prompt and parameters     | `Lightbox` (pass `onMark` for star and tags)      | `shared/lightbox.js`                |
-| draw a picture, clip or track at size                    | `Media`                                           | `shared/media.js`                   |
-| open a modal                                             | `Dialog` (+ `ConfirmDialog` for a question)       | `ui/dialog.js`, `shared/confirm.js` |
-| choose one of two to four views                          | `Segmented`                                       | `ui/components.js`                  |
-| show how much happened on each day, in weeks             | `ActivityGrid` (+ `activityStats`)                | `ui/activity.js`                    |
-| choose one value from a list                             | `SelectBox` / `Select`                            | `ui/components.js`                  |
-| set something on or off                                  | `Switch`                                          | `ui/components.js`                  |
-| tick rows in a list                                      | `Check`                                           | `ui/components.js`                  |
-| enter a number, a line of text, a value with suggestions | `NumberField`, `TextField`, `ComboBox` / `Combo`  | `ui/components.js`                  |
-| search with `key:value` terms that stand as chips        | `QueryInput`                                      | `ui/components.js`                  |
-| tell the user something                                  | `useBanner()`                                     | `ui/banner.js`                      |
-| follow a request that takes a while                      | `useProgress()` / `useJob(stage)`                 | `state/progress.js`                 |
-| remember a setting between visits                        | `usePref(key, fallback)`                          | `lib/prefs.js`                      |
-| call the server                                          | an object in `lib/api.js`                         | `lib/api.js`                        |
-| choose existing pictures                                 | `PicturePicker`, `ImagePicker`, `SourcesPicker`   | `shared/`                           |
+| I need to                                                   | use                                               | file                                |
+| ----------------------------------------------------------- | ------------------------------------------------- | ----------------------------------- |
+| show a render or library picture as a card                  | `ImageTile`                                       | `shared/imagetile.js`               |
+| star, tag, filter or bulk-mark a list of pictures           | `useMarked` + `Marks` / `MarksBulk`, `StarButton` | `shared/marks.js`                   |
+| show a picture large, with its prompt and parameters        | `Lightbox` (pass `onMark` for star and tags)      | `shared/lightbox.js`                |
+| draw a picture, clip or track at size                       | `Media`                                           | `shared/media.js`                   |
+| open a modal                                                | `Dialog` (+ `ConfirmDialog` for a question)       | `ui/dialog.js`, `shared/confirm.js` |
+| choose one of two to four views                             | `Segmented`                                       | `ui/components.js`                  |
+| show how much happened on each day, in weeks                | `ActivityGrid` (+ `activityStats`)                | `ui/activity.js`                    |
+| show how an activity splits by kind, as a bar with a legend | `KindBar` (+ `kindTotals`)                        | `ui/activity.js`                    |
+| choose one value from a list                                | `SelectBox` / `Select`                            | `ui/components.js`                  |
+| set something on or off                                     | `Switch`                                          | `ui/components.js`                  |
+| tick rows in a list                                         | `Check`                                           | `ui/components.js`                  |
+| enter a number, a line of text, a value with suggestions    | `NumberField`, `TextField`, `ComboBox` / `Combo`  | `ui/components.js`                  |
+| search with `key:value` terms that stand as chips           | `QueryInput`                                      | `ui/components.js`                  |
+| tell the user something                                     | `useBanner()`                                     | `ui/banner.js`                      |
+| follow a request that takes a while                         | `useProgress()` / `useJob(stage)`                 | `state/progress.js`                 |
+| remember a setting between visits                           | `usePref(key, fallback)`                          | `lib/prefs.js`                      |
+| call the server                                             | an object in `lib/api.js`                         | `lib/api.js`                        |
+| choose existing pictures                                    | `PicturePicker`, `ImagePicker`, `SourcesPicker`   | `shared/`                           |
 
 ## 2. General controls (`ui/`)
 
@@ -48,6 +49,7 @@ Know nothing about renders, prompts or projects. Any page may use them.
 | `Tabs`                          | `ui/components.js` | `label`, `tabs` (`[id, label, marked?]`), `value`, `onChange`                           | a row of tabs over one panel at a time, for a dialog whose parts are different things (arrow keys move; a marked tab shows a dot)                                                                                                   | a `Segmented` or a row of buttons for sections                          |
 | `Segmented`                     | `ui/components.js` | `label`, `value`, `options`, `onChange(value)`, `wide`, `className`, `disabled`         | two to four views of the same thing. Options are `[value, label]` or `{value, label, disabled, title, className}`; a label may be a node (a count). `onChange` gets the option's own value                                          | a `.fseg` of buttons                                                    |
 | `ActivityGrid`                  | `ui/activity.js`   | `days` (`[{date, total}]`), `weeks`, `selected`, `onPick(date \| null)`, `label`        | a GitHub-style calendar of days, stronger cells for busier days, with a legend. Click a day to pick it, again to clear. `activityStats(days)` gives total, streak and busiest day                                                   | a grid of divs built by hand                                            |
+| `KindBar`                       | `ui/activity.js`   | `kinds` (`kindTotals`' answer: `[[kind, n]]`), `label`                                  | one bar split by how much of each event kind, with a legend of swatch, count and name; colours are `.ak-<kind>` tokens. `kindTotals(days or kinds)` groups the build half's steps as `build` and the rest as `other`                | chips or a hand-made stacked bar                                        |
 | `SelectBox`                     | `ui/components.js` | `label`, `value`, `options`, `onChange`, `searchable`, `variant` (`"chip"`), `disabled` | one value from a list (searches itself past 8 options)                                                                                                                                                                              | `<select>`, popover buttons                                             |
 | `Select`                        | `ui/components.js` | `SelectBox` props plus `title`                                                          | the same, inside a `.knob` row with its caption                                                                                                                                                                                     |                                                                         |
 | `ComboBox`                      | `ui/components.js` | `label`, `value`, `options`, `onInput`, `placeholder`                                   | free text with suggestions                                                                                                                                                                                                          | `<input list>` + `<datalist>`                                           |

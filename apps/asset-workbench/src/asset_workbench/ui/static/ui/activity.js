@@ -66,6 +66,46 @@ function level(total, max) {
   return total <= 0 ? 0 : Math.max(1, Math.ceil((LEVELS * total) / max));
 }
 
+// The event kinds the bar tells apart, each by the colour it keeps (style.css, .activity-bar);
+// the build half's steps count as one, and anything else as "other".
+const BAR_GROUPS = {
+  rendered: "rendered",
+  kept: "kept",
+  prompts: "prompts",
+  described: "described",
+  built: "build",
+  picked: "build",
+  cutout: "build",
+  packed: "build",
+  animated: "build",
+};
+
+// The count by kind over `days` ({kinds: {kind: n}}), grouped as the bar shows them: largest
+// first, "other" last. A kind count object works too, for a single day.
+export function kindTotals(days) {
+  const sums = new Map();
+  for (const day of Array.isArray(days) ? days : [{ kinds: days }]) {
+    for (const [kind, n] of Object.entries(day.kinds || {})) {
+      const group = BAR_GROUPS[kind] || "other";
+      sums.set(group, (sums.get(group) || 0) + n);
+    }
+  }
+  return [...sums.entries()].sort((a, b) => (a[0] === "other") - (b[0] === "other") || b[1] - a[1]);
+}
+
+// A bar split by how much of each kind, with its legend. `kinds` is `kindTotals`' answer.
+export function KindBar({ kinds, label = "Events by kind" }) {
+  return html`<div class="activity-kinds" role="img"
+    aria-label=${label + ": " + kinds.map(([kind, n]) => `${n} ${kind}`).join(", ")}>
+    <div class="activity-bar">
+      ${kinds.map(([kind, n]) => html`<span key=${kind} class=${"ak-" + kind} style=${"flex-grow:" + n}></span>`)}
+    </div>
+    <div class="activity-key">
+      ${kinds.map(([kind, n]) => html`<span key=${kind}><i class=${"ak-" + kind}></i><b>${n}</b>${kind}</span>`)}
+    </div>
+  </div>`;
+}
+
 // `selected` is the picked day (or null); `onPick(date)` gets the day, or null when the
 // picked one is clicked again.
 export function ActivityGrid({ days, weeks = 26, selected = null, onPick, label = "Activity by day" }) {
