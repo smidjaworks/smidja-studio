@@ -18,7 +18,8 @@ from workbench_core import LocalServer, serve
 
 from . import gallery, lineage, migrate, projects, settings
 from .keystore import KeyringStore, KeyStore
-from .services.catalog_service import CatalogService
+from .catalog.repository import PromptRepository
+from .services.catalog_database import FILENAME as CATALOG_FILENAME, CatalogDatabase
 from .services.comfy_service import ComfyService
 from .services.editors import EditorService
 from .services.gallery_service import GalleryService
@@ -92,9 +93,10 @@ def studio_server(
     lineage.keep_in(gallery_path.parent if gallery_path else None)
     # One catalog for every project: what the game needs and which of it exists, and the
     # prompts worth keeping. The prompts of earlier versions (JSON files) move in once.
-    catalog_service = CatalogService(home / "catalog.sqlite3")
-    prompt_library = PromptLibrary(catalog_service, home)
-    prompt_library.import_json()
+    catalog_db = CatalogDatabase(home / CATALOG_FILENAME)
+    if PromptLibrary.has_import(home):
+        with catalog_db.writing() as session:
+            PromptLibrary(PromptRepository(session), home).import_json()
     app = create_app(
         registry=registry,
         gallery_service=gallery_service,
@@ -105,8 +107,8 @@ def studio_server(
         llm_service=LlmService(settings_service, key_store, llm_factory),
         comfy_service=ComfyService(settings_service, comfy_factory),
         key_store=key_store,
-        prompt_library=prompt_library,
-        catalog_service=catalog_service,
+        home=home,
+        catalog_db=catalog_db,
         # Searched for here, once, so the page knows at startup which programs it can offer.
         editor_service=editor_service or EditorService(home / "editors.json"),
     )

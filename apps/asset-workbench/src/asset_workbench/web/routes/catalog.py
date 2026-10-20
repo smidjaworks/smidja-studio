@@ -22,7 +22,7 @@ from ...services.registry import Registry
 from ...services.saves import SaveFlow
 from ...services.thumbs_cache import ThumbCache
 from ...studio import IMAGE_SUFFIXES, Studio, project_sets
-from ..deps import get_catalog, get_gallery, get_registry, get_save_flow, get_studio, get_thumb_cache
+from ..deps import get_catalog, get_catalog_writer, get_gallery, get_registry, get_save_flow, get_studio, get_thumb_cache
 from ..imaging import thumb_response
 from ..wire import IdBody, IdsBody
 
@@ -315,48 +315,48 @@ def dump(service: CatalogService = Depends(get_catalog)) -> dict:
 
 
 @router.post("/catalog/restore")
-def restore(body: DumpBody, request: Request, service: CatalogService = Depends(get_catalog)) -> dict:
+def restore(body: DumpBody, request: Request, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.restore(body.model_dump(), overwrite=request.headers.get("x-overwrite") == "1")
     return {"restored": True}
 
 
 @router.post("/catalog/anim-types/save")
-def save_anim_type(body: AnimTypeBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def save_anim_type(body: AnimTypeBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     return service.write(lambda repo: repo.save_anim_type(_sent(body)))
 
 
 @router.post("/catalog/anim-types/remove")
-def remove_anim_type(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def remove_anim_type(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.remove_anim_type(body.id))
     return {"removed": body.id}
 
 
 @router.post("/catalog/anim-types/reorder")
-def reorder_anim_types(body: IdsBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def reorder_anim_types(body: IdsBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.reorder_anim_types(body.ids))
     return {"ids": body.ids}
 
 
 @router.post("/catalog/templates/save")
-def save_template(body: TemplateBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def save_template(body: TemplateBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     return service.write(lambda repo: repo.save_template(_sent(body)))
 
 
 @router.post("/catalog/templates/remove")
-def remove_template(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def remove_template(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.remove_template(body.id))
     return {"removed": body.id}
 
 
 @router.post("/catalog/characters/save")
-def save_character(body: CharacterBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def save_character(body: CharacterBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     return service.write(lambda repo: repo.save_character(_sent(body)))
 
 
 @router.post("/catalog/characters/from-images")
 def character_from_images(
     body: CharacterFromImagesBody,
-    service: CatalogService = Depends(get_catalog),
+    service: CatalogService = Depends(get_catalog_writer),
     gallery: GalleryService = Depends(get_gallery),
     studio: Studio = Depends(get_studio),
     flow: SaveFlow = Depends(get_save_flow),
@@ -382,25 +382,25 @@ def character_from_images(
 
 
 @router.post("/catalog/characters/remove")
-def remove_character(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def remove_character(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.remove_character(body.id))
     return {"removed": body.id}
 
 
 @router.post("/catalog/apply-template")
-def apply_template(body: ApplyTemplateBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def apply_template(body: ApplyTemplateBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.apply_template(body.character_id, body.template_id, body.clear_overrides))
     return {"character_id": body.character_id, "template_id": body.template_id}
 
 
 @router.post("/catalog/requirements/set")
-def set_requirement(body: RequirementBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def set_requirement(body: RequirementBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.set_requirement(body.character_id, body.anim_type_id, body.mode))
     return {"character_id": body.character_id, "anim_type_id": body.anim_type_id, "mode": body.mode}
 
 
 @router.post("/catalog/animations/save")
-def save_animation(body: AnimationBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def save_animation(body: AnimationBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     data = _sent(body)
     directions = data.pop("directions", None)
     if directions:
@@ -409,24 +409,24 @@ def save_animation(body: AnimationBody, service: CatalogService = Depends(get_ca
 
 
 @router.post("/catalog/animations/remove")
-def remove_animation(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def remove_animation(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.remove_animation(body.id))
     return {"removed": body.id}
 
 
 @router.post("/catalog/areas/save")
-def save_area(body: AreaBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def save_area(body: AreaBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     return service.write(lambda repo: repo.save_area(_sent(body)))
 
 
 @router.post("/catalog/areas/remove")
-def remove_area(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def remove_area(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.remove_area(body.id))
     return {"removed": body.id}
 
 
 @router.post("/catalog/layer-presets/save")
-def save_layer_preset(body: LayerPresetBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def save_layer_preset(body: LayerPresetBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     data = _sent(body)
     if body.layers is not None:
         data["layers"] = [layer.model_dump() for layer in body.layers]
@@ -434,44 +434,44 @@ def save_layer_preset(body: LayerPresetBody, service: CatalogService = Depends(g
 
 
 @router.post("/catalog/layer-presets/remove")
-def remove_layer_preset(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def remove_layer_preset(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.remove_layer_preset(body.id))
     return {"removed": body.id}
 
 
 @router.post("/catalog/layer-presets/apply")
-def apply_layer_preset(body: ApplyPresetBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def apply_layer_preset(body: ApplyPresetBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     return {"backgrounds": service.write(lambda repo: repo.apply_layer_preset(body.area_id, body.preset_id))}
 
 
 @router.post("/catalog/backgrounds/save")
-def save_background(body: BackgroundBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def save_background(body: BackgroundBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     return service.write(lambda repo: repo.save_background(_sent(body)))
 
 
 @router.post("/catalog/backgrounds/remove")
-def remove_background(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def remove_background(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.remove_background(body.id))
     return {"removed": body.id}
 
 
 @router.post("/catalog/asset-types/save")
-def save_asset_type(body: AssetTypeBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def save_asset_type(body: AssetTypeBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     return service.write(lambda repo: repo.save_asset_type(_sent(body)))
 
 
 @router.post("/catalog/asset-types/remove")
-def remove_asset_type(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def remove_asset_type(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.remove_asset_type(body.id))
     return {"removed": body.id}
 
 
 @router.post("/catalog/assets/save")
-def save_asset(body: AssetBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def save_asset(body: AssetBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     return service.write(lambda repo: repo.save_asset(_sent(body)))
 
 
 @router.post("/catalog/assets/remove")
-def remove_asset(body: IdBody, service: CatalogService = Depends(get_catalog)) -> dict:
+def remove_asset(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.write(lambda repo: repo.remove_asset(body.id))
     return {"removed": body.id}

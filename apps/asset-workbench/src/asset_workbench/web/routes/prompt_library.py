@@ -8,7 +8,7 @@ from pydantic import BaseModel
 from ...services.prompt_library import PromptLibrary
 from ...services.registry import Registry
 from ...studio import Studio
-from ..deps import get_prompt_library, get_registry, get_studio
+from ..deps import get_prompt_library, get_prompt_library_writer, get_registry, get_studio
 from ..wire import IdBody
 
 router = APIRouter()
@@ -77,7 +77,7 @@ def add(
     body: SaveBody,
     studio: Studio = Depends(get_studio),
     registry: Registry = Depends(get_registry),
-    library: PromptLibrary = Depends(get_prompt_library),
+    library: PromptLibrary = Depends(get_prompt_library_writer),
 ) -> dict:
     # The same label the image library files a project's renders under.
     _, label = registry.project_identity(studio.folder.name)
@@ -85,18 +85,18 @@ def add(
 
 
 @router.post("/prompt-library/tag")
-def tag(body: TagBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+def tag(body: TagBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     return library.tag(body.id, add=body.add_tags, remove=body.remove_tags)
 
 
 @router.post("/prompt-library/parent")
-def set_parent(body: ParentBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+def set_parent(body: ParentBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     """Make a saved prompt a variation of another, or a root again with no ``parent_id``."""
     return library.set_parent(body.id, body.parent_id)
 
 
 @router.post("/prompt-library/edit")
-def edit(body: EditBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+def edit(body: EditBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     """Change a saved prompt's text (and label); the text it had is kept as a version."""
     return library.edit(body.id, body.prompt, body.label)
 
@@ -108,7 +108,7 @@ def versions(id: str = Query(..., max_length=8), library: PromptLibrary = Depend
 
 
 @router.post("/prompt-library/restore")
-def restore(body: RestoreBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+def restore(body: RestoreBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     """Make an earlier text current again; the one it replaces becomes a version."""
     return library.restore(body.id, body.version_id)
 
@@ -123,14 +123,14 @@ def save_style(
     body: StyleBody,
     studio: Studio = Depends(get_studio),
     registry: Registry = Depends(get_registry),
-    library: PromptLibrary = Depends(get_prompt_library),
+    library: PromptLibrary = Depends(get_prompt_library_writer),
 ) -> dict:
     _, label = registry.project_identity(studio.folder.name)
     return library.save_style(body.name, body.line, project=label)
 
 
 @router.post("/prompt-styles/remove")
-def remove_style(body: IdBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+def remove_style(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     library.remove_style(body.id)
     return {"ok": True}
 
@@ -141,17 +141,17 @@ def searches(library: PromptLibrary = Depends(get_prompt_library)) -> dict:
 
 
 @router.post("/prompt-searches/save")
-def save_search(body: SearchBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+def save_search(body: SearchBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     return library.save_search(body.name, body.query)
 
 
 @router.post("/prompt-searches/remove")
-def remove_search(body: IdBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+def remove_search(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     library.remove_search(body.id)
     return {"ok": True}
 
 
 @router.post("/prompt-library/remove")
-def remove(body: IdBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+def remove(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     library.remove(body.id)
     return {"ok": True}

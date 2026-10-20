@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from workbench_core import JsonFile, install_middleware
@@ -21,8 +22,7 @@ from ..services.gallery_service import GalleryService
 from ..services.lineage_service import LineageService
 from ..services.llm_service import LlmService
 from ..services.progress import ProgressBoard
-from ..services.catalog_service import CatalogService
-from ..services.prompt_library import PromptLibrary
+from ..services.catalog_database import CatalogDatabase
 from ..services.registry import Registry
 from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
@@ -95,8 +95,8 @@ def create_app(
     llm_service: LlmService,
     comfy_service: ComfyService,
     key_store: KeyStore,
-    prompt_library: PromptLibrary,
-    catalog_service: CatalogService,
+    home: Path,
+    catalog_db: CatalogDatabase,
     editor_service: EditorService,
 ) -> FastAPI:
     @asynccontextmanager
@@ -104,7 +104,7 @@ def create_app(
         yield
         # Windows will not delete a folder whose SQLite file is still open.
         registry.close_all()
-        catalog_service.close()
+        catalog_db.close()
 
     app = FastAPI(title="asset-workbench", redirect_slashes=False, lifespan=lifespan)
     install_middleware(app)
@@ -119,12 +119,12 @@ def create_app(
     app.state.llm = llm_service
     app.state.comfy = comfy_service
     app.state.key_store = key_store
-    app.state.prompt_library = prompt_library
-    app.state.catalog = catalog_service
+    app.state.home = home
+    app.state.catalog_db = catalog_db
     # The other programs an image can be opened in, looked for when the app was built.
     app.state.editors = editor_service
     # The extraction questions sit beside the prompt library they feed.
-    app.state.describe = DescribeService(prompt_library.home / "describe_presets.json")
+    app.state.describe = DescribeService(home / "describe_presets.json")
     # The page's remembered choices every project shares, beside the settings.
     app.state.preferences = Preferences(JsonFile(settings_service.path.with_name("preferences.json"), sort_keys=True))
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service)
