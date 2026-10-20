@@ -26,6 +26,25 @@ def test_an_editor_is_found_in_the_folder_its_installer_uses(tmp_path):
     assert found == exe
 
 
+@pytest.mark.parametrize("name", ["ProgramFiles", "PROGRAMFILES", "PROGRAMW6432"])
+def test_clip_studio_paint_is_found_under_a_versioned_celsys_folder(tmp_path, name):
+    exe = _exe(tmp_path / "CELSYS" / "CLIP STUDIO 1.5" / "CLIP STUDIO PAINT" / "CLIPStudioPaint.exe")
+    found = find(BY_ID["clip-studio-paint"], {name: str(tmp_path)}, which=_nowhere, app_path=_nowhere)
+    assert found == exe
+
+
+def test_clip_studio_alone_is_found_when_the_paint_program_is_missing(tmp_path):
+    exe = _exe(tmp_path / "CELSYS" / "CLIP STUDIO 1.5" / "CLIP STUDIO" / "CLIPStudio.exe")
+    found = find(BY_ID["clip-studio-paint"], {"ProgramFiles": str(tmp_path)}, which=_nowhere, app_path=_nowhere)
+    assert found == exe
+
+
+def test_the_real_environment_is_searched_whatever_case_its_names_come_in(tmp_path, monkeypatch):
+    exe = _exe(tmp_path / "CELSYS" / "CLIP STUDIO 1.5" / "CLIP STUDIO PAINT" / "CLIPStudioPaint.exe")
+    monkeypatch.setenv("ProgramFiles", str(tmp_path))
+    assert find(BY_ID["clip-studio-paint"], which=_nowhere, app_path=_nowhere) == exe
+
+
 def test_the_newest_of_several_installed_versions_is_the_one_found(tmp_path):
     _exe(tmp_path / "Adobe" / "Adobe Photoshop 2024" / "Photoshop.exe")
     newest = _exe(tmp_path / "Adobe" / "Adobe Photoshop 2026" / "Photoshop.exe")

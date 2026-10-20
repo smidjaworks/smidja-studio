@@ -86,6 +86,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- asset-workbench: **open in** programs are found under Program Files again. The finder looked up
+  `ProgramFiles` in an upper-cased copy of the environment, so only the registry and `PATH`
+  found anything on Windows (Clip Studio Paint in `CELSYS\CLIP STUDIO 1.5` was missed).
 - sprite-workbench: picks saved again over earlier ones reach edit and animate. The pages
   held frames by folder path and the browser cached their pictures; each stage's state now
   carries a `revision` they key on. A forced pick or edit save also clears what the earlier

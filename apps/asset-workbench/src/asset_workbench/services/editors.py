@@ -191,12 +191,12 @@ def merge(user: list[EditorSpec]) -> list[EditorSpec]:
 
 
 def _expand(text: str, env: dict) -> str:
-    return re.sub(r"%([^%]+)%", lambda m: env.get(m.group(1), m.group(0)), text)
+    return re.sub(r"%([^%]+)%", lambda m: env.get(m.group(1).upper(), m.group(0)), text)
 
 
 def _roots(env: dict) -> list[Path]:
     roots = []
-    for name in ("ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"):
+    for name in ("PROGRAMFILES", "PROGRAMW6432", "PROGRAMFILES(X86)"):
         if env.get(name):
             roots.append(Path(env[name]))
     if env.get("LOCALAPPDATA"):
@@ -265,7 +265,8 @@ def find(
     ``extra_dirs`` are the user's own search roots: the spec's directories are tried under
     them as under Program Files, and so are the folders directly in them.
     """
-    env = dict(os.environ if env is None else env)
+    # Windows names are case-insensitive, but a dict is not: upper-case them once.
+    env = {name.upper(): value for name, value in (os.environ if env is None else env).items()}
     recorded = app_path(spec.exe)
     if recorded is not None:
         return recorded
