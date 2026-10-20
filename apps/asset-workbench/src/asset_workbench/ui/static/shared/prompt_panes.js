@@ -10,6 +10,7 @@ import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { useBanner } from "../ui/banner.js";
 import { MenuButton, QueryInput, TextField } from "../ui/components.js";
+import { diffWords } from "../lib/diff.js";
 import { Dialog } from "../ui/dialog.js";
 import { IconTrash, IconX } from "../ui/icons.js";
 
@@ -125,7 +126,7 @@ export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplac
       ${found && found.total === 0 && asked && html`<div class="hint">No saved prompt matches “${query.trim()}”.</div>`}
       ${shown.map((entry) => html`<${PromptItem} key=${entry.id} entry=${entry} nested=${!asked} revision=${revision + tick}
         replaceable=${replaceable} onInsert=${onInsert} onReplace=${onReplace} onRemove=${onRemove} onUntag=${onUntag}
-        onFile=${setFiling} onRoot=${makeRoot} />`)}
+        onFile=${setFiling} onRoot=${makeRoot} onChanged=${() => setTick((n) => n + 1)} />`)}
       ${found && found.entries.length < found.total && html`<button type="button" class="btn tonal small"
         onClick=${() => setLimit((n) => n + PAGE)}>show more (${found.total - found.entries.length} left)</button>`}
     </div>
@@ -137,7 +138,7 @@ export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplac
 // One saved prompt. With nothing searched, a prompt with variations has a chevron that opens them
 // beneath it (asked for when first opened, and again when the library changes); a search lists the
 // matches flat, a variation marked as one.
-function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace, onRemove, onUntag, onFile, onRoot }) {
+function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace, onRemove, onUntag, onFile, onRoot, onChanged }) {
   const showBanner = useBanner();
   const [open, setOpen] = useState(false);
   const [kids, setKids] = useState(null);
@@ -150,12 +151,26 @@ function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace,
     return () => { current = false; };
   }, [open, expandable, entry.id, revision]);
 
+  const [draft, setDraft] = useState(null); // the text being edited in place, or null
+  const [timeline, setTimeline] = useState(false);
   const menu = [
+    { id: "edit", label: "edit", desc: "change the text; the old one is kept as a version" },
     { id: "file", label: "variation of…", desc: "file it under another saved prompt" },
     { id: "root", label: "make a root", desc: "take it out from under its prompt", disabled: !entry.parent_id },
   ];
+  const pick = (id) => (id === "edit" ? setDraft(entry.prompt) : id === "file" ? onFile(entry) : onRoot(entry));
+  const saveDraft = () =>
+    api.promptLibrary.edit(entry.id, draft)
+      .then(() => { setDraft(null); onChanged(); })
+      .catch((e) => showBanner(e, true));
   return html`<div class=${"plib-item" + (nested && entry.parent_id ? " kid" : "")}>
-    <div class="plib-text">${entry.prompt}</div>
+    ${draft === null
+      ? html`<div class="plib-text">${entry.prompt}</div>`
+      : html`<label class="field">
+          <textarea aria-label="edit the saved prompt" value=${draft} onInput=${(e) => setDraft(e.currentTarget.value)}></textarea></label>
+        <div class="plib-meta"><span class="grow"></span>
+          <button type="button" class="btn filled small" disabled=${draft.trim() === ""} onClick=${saveDraft}>save</button>
+          <button type="button" class="btn tonal small" onClick=${() => setDraft(null)}>cancel</button></div>`}
     ${(entry.tags || []).length > 0 && html`<div class="tag-row">
       ${entry.tags.map((tag) => html`<span class="tag-chip live" key=${tag}>${tag}
         <button type="button" aria-label=${"remove tag " + tag} onClick=${() => onUntag(entry, tag)}>
@@ -165,6 +180,8 @@ function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace,
       ${expandable && html`<button type="button" class="fchip" aria-expanded=${open}
         title=${open ? "hide the variations" : "show the variations"}
         onClick=${() => setOpen(!open)}>${open ? "▾" : "▸"} ${entry.variations} variation${entry.variations === 1 ? "" : "s"}</button>`}
+      ${entry.versions > 0 && html`<button type="button" class="fchip" title="see the earlier texts of this prompt"
+        onClick=${() => setTimeline(true)}>v${entry.versions + 1}</button>`}
       ${!nested && entry.parent_id && html`<span class="hint">a variation</span>`}
       <span class="hint">${entry.project || ""}${entry.project && entry.created ? " · " : ""}${savedOn(entry.created)}</span>
       <span class="grow"></span>
@@ -173,16 +190,59 @@ function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace,
         title=${replaceable ? "swap the prompt you are editing for this one" : "open a prompt for editing first"}
         onClick=${() => onReplace(entry)}>replace</button>`}
       <${MenuButton} icon=${true} label=${"more for " + entry.prompt.slice(0, 40)} items=${menu}
-        onPick=${(id) => (id === "file" ? onFile(entry) : onRoot(entry))} />
+        onPick=${pick} />
       <button type="button" class="icon-btn" aria-label=${"remove from the library: " + entry.prompt.slice(0, 40)}
         title="remove from the library" onClick=${() => onRemove(entry)}><${IconTrash} size=${14} /></button>
     </div>
+    ${timeline && html`<${VersionsDialog} entry=${entry} onChanged=${onChanged} onClose=${() => setTimeline(false)} />`}
     ${open && expandable && kids && html`<div class="plib-kids">
       ${kids.map((kid) => html`<${PromptItem} key=${kid.id} entry=${kid} nested=${true} revision=${revision}
         replaceable=${replaceable} onInsert=${onInsert} onReplace=${onReplace} onRemove=${onRemove} onUntag=${onUntag}
-        onFile=${onFile} onRoot=${onRoot} />`)}
+        onFile=${onFile} onRoot=${onRoot} onChanged=${onChanged} />`)}
     </div>`}
   </div>`;
+}
+
+// The texts a saved prompt has had, newest first, and what changed between the one picked and the
+// text it has now. Restoring keeps the text it replaces, so it can be undone by restoring that.
+function VersionsDialog({ entry, onChanged, onClose }) {
+  const showBanner = useBanner();
+  const [versions, setVersions] = useState(null);
+  const [picked, setPicked] = useState(null); // the id of the version being compared
+  const load = () => api.promptLibrary.versions(entry.id).then((d) => setVersions(d.versions)).catch((e) => showBanner(e, true));
+  useEffect(() => { load(); }, [entry.id, entry.versions]);
+  const now = versions && versions[0];
+  const chosen = versions && (versions.find((v) => v.id === picked) || versions[1] || versions[0]);
+  const restore = () =>
+    api.promptLibrary.restore(entry.id, chosen.id)
+      .then(() => { showBanner("restored that version"); onChanged(); onClose(); })
+      .catch((e) => showBanner(e, true));
+  return html`<${Dialog} label="versions of a saved prompt" onClose=${onClose} wide=${true}>
+    <h3>Versions</h3>
+    ${!versions && html`<div class="hint">loading…</div>`}
+    ${versions && html`<div class="plib-versions">
+      <ol class="plib-timeline" aria-label="versions, newest first">
+        ${versions.map((v, i) => html`<li key=${v.id}>
+          <button type="button" class=${"plib-pick" + (v === chosen ? " on" : "")} aria-pressed=${v === chosen}
+            onClick=${() => setPicked(v.id)}>
+            <b>${v.current ? "now" : `v${versions.length - i}`}</b>
+            <span class="hint">${v.current ? "current" : (v.note ? v.note + " · " : "") + "replaced " + savedOn(v.created)}</span>
+          </button></li>`)}
+      </ol>
+      <div class="plib-diff">
+        ${chosen.current
+          ? html`<div class="plib-text">${chosen.prompt}</div>`
+          : html`<div class="plib-text" aria-label="what changed from this version to now">
+              ${diffWords(chosen.prompt, now.prompt).map((part, i) => part.kind === "same"
+                ? html`<span key=${i}>${part.text} </span>`
+                : part.kind === "add" ? html`<ins key=${i}>${part.text} </ins>` : html`<del key=${i}>${part.text} </del>`)}
+            </div>`}
+        <div class="plib-meta"><span class="grow"></span>
+          <button type="button" class="btn filled small" disabled=${chosen.current} onClick=${restore}>restore this version</button>
+          <button type="button" class="btn tonal small" onClick=${onClose}>close</button></div>
+      </div>
+    </div>`}
+  <//>`;
 }
 
 // Choosing the prompt to file another one under: a search over the library, minus the prompt itself.

@@ -1,0 +1,23 @@
+get:
+  tags:
+  - Prompt library
+  summary: The texts a saved prompt has had
+  description: The current text first, then the earlier ones, newest first.
+  operationId: listPromptVersions
+  parameters:
+  - name: id
+    in: query
+    required: true
+    description: The saved prompt.
+    schema:
+      type: string
+      maxLength: 8
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/PromptVersions
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

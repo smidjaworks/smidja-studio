@@ -593,6 +593,26 @@ def test_variations_are_filed_under_their_parent_and_moved_over_http(workbench):
     assert post_json(workbench.base, "/prompt-library/parent", {"id": "nope0000", "parent_id": None})[0] == 404
 
 
+def test_a_saved_prompt_is_edited_listed_by_version_and_restored_over_http(workbench):
+    saved = post_json(workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer"}]})[1]["added"][0]
+
+    status, edited = post_json(workbench.base, "/prompt-library/edit", {"id": saved["id"], "prompt": "a stag"})
+    assert status == 200 and edited["prompt"] == "a stag" and edited["versions"] == 1
+
+    listed = get_json(workbench.base, f"/prompt-library/versions?id={saved['id']}")["versions"]
+    assert [v["prompt"] for v in listed] == ["a stag", "a deer"] and listed[0]["current"]
+
+    status, back = post_json(workbench.base, "/prompt-library/restore", {"id": saved["id"], "version_id": listed[1]["id"]})
+    assert status == 200 and back["prompt"] == "a deer" and back["versions"] == 2
+
+    assert post_json(workbench.base, "/prompt-library/edit", {"id": saved["id"], "prompt": " "})[0] == 400
+    assert post_json(workbench.base, "/prompt-library/edit", {"id": "nope0000", "prompt": "a boar"})[0] == 404
+    assert post_json(workbench.base, "/prompt-library/restore", {"id": saved["id"], "version_id": "nope0000"})[0] == 404
+    with pytest.raises(urllib.error.HTTPError) as gone:
+        get_json(workbench.base, "/prompt-library/versions?id=nope0000")
+    assert gone.value.code == 404
+
+
 def test_what_is_written_from_a_library_prompt_is_marked_a_variation_of_it(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
     first = get_json(workbench.base, "/prompts.json")["prompts"]

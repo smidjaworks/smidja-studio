@@ -15,7 +15,7 @@ from sqlmodel import Session, col, select
 
 from ...marks import clean_tags
 from .. import prompt_query
-from ..db import PromptStyle, PromptTag, SavedPrompt, SavedSearch
+from ..db import PromptStyle, PromptTag, PromptVersion, SavedPrompt, SavedSearch
 from ..db.base import new_id
 
 MAX_PROMPT_LENGTH = 4000
@@ -68,13 +68,15 @@ class PromptRepository:
             found.update({parent: n for parent, n in rows})
         return found
 
-    def _entry(self, row: SavedPrompt, tags: list[str], variations: int | None = None) -> dict:
+    def _entry(self, row: SavedPrompt, tags: list[str], variations: int | None = None, versions: int | None = None) -> dict:
         if variations is None:
             variations = self._variations([row.id])[row.id]
+        if versions is None:
+            versions = self._version_counts([row.id])[row.id]
         return {
             "id": row.id, "prompt": row.prompt, "label": row.label,
             "project": row.project, "tags": tags, "created": row.created,
-            "parent_id": row.parent_id, "variations": variations,
+            "parent_id": row.parent_id, "variations": variations, "versions": versions,
         }
 
     def _parent_for(self, parent_id: str | None, own_id: str | None) -> str | None:
@@ -153,8 +155,8 @@ class PromptRepository:
             stmt = stmt.offset(max(0, offset)).limit(-1)
         rows = self.session.exec(stmt).all()
         ids = [r.id for r in rows]
-        tags, kids = self._tags_for(ids), self._variations(ids)
-        return {"entries": [self._entry(r, tags[r.id], kids[r.id]) for r in rows], "total": total}
+        tags, kids, kept = self._tags_for(ids), self._variations(ids), self._version_counts(ids)
+        return {"entries": [self._entry(r, tags[r.id], kids[r.id], kept[r.id]) for r in rows], "total": total}
 
     def facets(self) -> dict:
         """Every tag and project with how many prompts carry it, most used first: the search's suggestions."""
@@ -219,7 +221,7 @@ class PromptRepository:
             self._set_tags(row.id, tags)
             seen[key] = row
             ids.append(row.id)
-            added.append(self._entry(row, tags, 0))
+            added.append(self._entry(row, tags, 0, 0))
         return {"added": added, "already": already, "ids": ids}
 
     def set_parent(self, entry_id: str, parent_id: str | None) -> dict:
@@ -247,9 +249,76 @@ class PromptRepository:
         self._set_tags(row.id, tags)
         return self._entry(row, sorted(tags))
 
+    def _version_counts(self, ids: list[str]) -> dict[str, int]:
+        """How many earlier texts each of these prompts has kept."""
+        found = {i: 0 for i in ids}
+        if ids:
+            rows = self.session.exec(
+                select(PromptVersion.prompt_id, func.count())
+                .where(col(PromptVersion.prompt_id).in_(ids)).group_by(PromptVersion.prompt_id)
+            ).all()
+            found.update({prompt_id: n for prompt_id, n in rows})
+        return found
+
+    def _rewrite(self, row: SavedPrompt, text: str, label: str | None, note: str) -> None:
+        """Put ``text`` on a prompt, keeping the text it had as a version. Nothing changes if the
+        text and label are the same; a text that is another saved prompt is refused."""
+        text = " ".join(str(text).split())
+        if not text:
+            raise ValueError("a saved prompt cannot be empty")
+        if len(text) > MAX_PROMPT_LENGTH:
+            raise ValueError(f"a saved prompt can be at most {MAX_PROMPT_LENGTH} characters")
+        label = row.label if label is None else str(label)
+        if text == row.prompt and label == row.label:
+            return
+        key = same(text)
+        clash = self.session.exec(select(SavedPrompt).where(SavedPrompt.key == key)).first()
+        if clash is not None and clash.id != row.id:
+            raise ValueError("that text is already saved as another prompt")
+        if text != row.prompt:
+            self.session.add(PromptVersion(prompt_id=row.id, prompt=row.prompt, label=row.label, created=stamp(), note=note))
+        row.prompt, row.key, row.label = text, key, label
+        self.session.add(row)
+        self.session.flush()
+
+    def edit(self, entry_id: str, prompt: str, label: str | None = None) -> dict:
+        """Change a saved prompt's text (and label); the old text is kept as a version."""
+        row = self.session.get(SavedPrompt, entry_id)
+        if row is None:
+            raise KeyError(entry_id)
+        self._rewrite(row, prompt, label, "edited")
+        return self._entry(row, self._tags_for([row.id])[row.id])
+
+    def versions(self, entry_id: str) -> list[dict]:
+        """The current text first, then the earlier ones newest first. ``created`` on an earlier
+        one is when it was replaced."""
+        row = self.session.get(SavedPrompt, entry_id)
+        if row is None:
+            raise KeyError(entry_id)
+        old = self.session.exec(
+            select(PromptVersion).where(PromptVersion.prompt_id == entry_id)
+            .order_by(col(PromptVersion.created).desc(), col(PromptVersion.id).desc())
+        ).all()
+        return [
+            {"id": "current", "prompt": row.prompt, "label": row.label, "created": row.created, "note": "", "current": True},
+            *({"id": v.id, "prompt": v.prompt, "label": v.label, "created": v.created, "note": v.note, "current": False} for v in old),
+        ]
+
+    def restore(self, entry_id: str, version_id: str) -> dict:
+        """Make an earlier text current again; the text it replaces becomes a version in turn."""
+        row = self.session.get(SavedPrompt, entry_id)
+        if row is None:
+            raise KeyError(entry_id)
+        version = self.session.get(PromptVersion, version_id)
+        if version is None or version.prompt_id != entry_id:
+            raise KeyError(version_id)
+        self._rewrite(row, version.prompt, version.label, "restored")
+        return self._entry(row, self._tags_for([row.id])[row.id])
+
     def remove(self, entry_id: str) -> None:
         row = self.session.get(SavedPrompt, entry_id)
         if row is not None:
+            self.session.exec(delete(PromptVersion).where(col(PromptVersion.prompt_id) == row.id))
             self._set_tags(row.id, [])
             self.session.delete(row)
 

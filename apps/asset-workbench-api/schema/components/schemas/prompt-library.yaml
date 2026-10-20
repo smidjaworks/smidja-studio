@@ -25,6 +25,10 @@ LibraryPrompt:
       type: integer
       minimum: 0
       description: How many saved prompts are variations of this one.
+    versions:
+      type: integer
+      minimum: 0
+      description: How many earlier texts of this prompt are kept (see `/prompt-library/versions`).
   required:
     - id
     - prompt
@@ -34,6 +38,7 @@ LibraryPrompt:
     - created
     - parent_id
     - variations
+    - versions
 
 LibraryPrompts:
   type: object
@@ -197,6 +202,70 @@ ParentBody:
       description: The prompt to file it under; null (or left out) makes it a root again.
   required:
     - id
+
+EditPromptBody:
+  type: object
+  properties:
+    id:
+      type: string
+    prompt:
+      type: string
+      description: The new text; spacing is collapsed, as when a prompt is saved.
+    label:
+      type: [string, 'null']
+      description: The new label; left as it is when null or left out.
+  required:
+    - id
+    - prompt
+
+RestorePromptBody:
+  type: object
+  properties:
+    id:
+      type: string
+    version_id:
+      type: string
+      description: An `id` from `/prompt-library/versions` (not `current`).
+  required:
+    - id
+    - version_id
+
+PromptVersion:
+  type: object
+  properties:
+    id:
+      type: string
+      description: "`current` for the text the prompt has now, else the version's id."
+    prompt:
+      type: string
+    label:
+      type: string
+    created:
+      type: string
+      format: date-time
+      description: When the prompt was saved (the current text), or when this text was replaced.
+    note:
+      type: string
+      description: How the text that replaced this one came about, `edited` or `restored`; empty for the current text.
+    current:
+      type: boolean
+  required:
+    - id
+    - prompt
+    - label
+    - created
+    - note
+    - current
+
+PromptVersions:
+  type: object
+  properties:
+    versions:
+      type: array
+      items:
+        $ref: '#/PromptVersion'
+  required:
+    - versions
 
 TagPromptBody:
   type: object

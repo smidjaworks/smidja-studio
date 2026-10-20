@@ -774,6 +774,30 @@ def test_variations_nest_under_their_prompt_in_the_library_and_make_a_root_takes
     assert get_json(workbench.base, "/prompt-library.json?roots=true")["total"] == 2
 
 
+def test_a_saved_prompt_can_be_edited_and_an_earlier_version_compared_and_restored(workbench, page):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
+    post_json(workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer in the snow"}]})
+
+    open_stage(page, workbench, "prompts")
+    page.get_by_role("button", name=re.compile(r"^prompt library")).click()
+    drawer = page.get_by_label("prompt library")
+    drawer.get_by_role("button", name=re.compile("^more for")).click()
+    page.get_by_role("menuitem", name=re.compile("^edit")).click()
+    drawer.get_by_label("edit the saved prompt").fill("a stag in the snow")
+    drawer.get_by_role("button", name="save", exact=True).click()
+    expect(drawer.locator(".plib-text")).to_have_text("a stag in the snow")
+
+    drawer.get_by_role("button", name="v2").click()
+    dialog = page.get_by_role("dialog")
+    changes = dialog.get_by_label("what changed from this version to now")
+    expect(changes.locator("del")).to_have_text("deer")
+    expect(changes.locator("ins")).to_have_text("stag")
+    dialog.get_by_role("button", name="restore this version").click()
+    expect(dialog).to_have_count(0)
+    expect(drawer.locator(".plib-text")).to_have_text("a deer in the snow")
+    expect(drawer.get_by_role("button", name="v3")).to_be_visible()
+
+
 def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_a_folder(workbench, page, tmp_path):
     import json
     import shutil

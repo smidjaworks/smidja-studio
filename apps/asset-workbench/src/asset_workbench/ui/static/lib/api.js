@@ -221,6 +221,10 @@ export const promptLibrary = {
   search: (q, { limit, offset, parent, roots } = {}) => getJson(`/prompt-library.json${query({
     q: q || null, limit, offset: offset || null, parent: parent || null, roots: roots ? "true" : null,
   })}`),
+  edit: (id, prompt, label) => postJson("/prompt-library/edit", { id, prompt, label: label ?? null }),
+  // The current text first, then the earlier ones newest first.
+  versions: (id) => getJson(`/prompt-library/versions${query({ id })}`),
+  restore: (id, versionId) => postJson("/prompt-library/restore", { id, version_id: versionId }),
   setParent: (id, parentId) => postJson("/prompt-library/parent", { id, parent_id: parentId || null }),
   facets: () => getJson("/prompt-library/facets"),
   searches: () => getJson("/prompt-searches.json"),

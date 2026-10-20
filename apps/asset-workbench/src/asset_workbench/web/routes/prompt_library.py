@@ -34,6 +34,17 @@ class ParentBody(BaseModel):
     parent_id: str | None = None
 
 
+class EditBody(BaseModel):
+    id: str
+    prompt: str
+    label: str | None = None
+
+
+class RestoreBody(BaseModel):
+    id: str
+    version_id: str
+
+
 class TagBody(BaseModel):
     id: str
     add_tags: list[str] | None = None
@@ -82,6 +93,24 @@ def tag(body: TagBody, library: PromptLibrary = Depends(get_prompt_library)) -> 
 def set_parent(body: ParentBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
     """Make a saved prompt a variation of another, or a root again with no ``parent_id``."""
     return library.set_parent(body.id, body.parent_id)
+
+
+@router.post("/prompt-library/edit")
+def edit(body: EditBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    """Change a saved prompt's text (and label); the text it had is kept as a version."""
+    return library.edit(body.id, body.prompt, body.label)
+
+
+@router.get("/prompt-library/versions")
+def versions(id: str = Query(..., max_length=8), library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    """The current text first, then the earlier ones, newest first."""
+    return {"versions": library.versions(id)}
+
+
+@router.post("/prompt-library/restore")
+def restore(body: RestoreBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    """Make an earlier text current again; the one it replaces becomes a version."""
+    return library.restore(body.id, body.version_id)
 
 
 @router.get("/prompt-styles.json")

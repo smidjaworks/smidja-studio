@@ -58,6 +58,18 @@ class PromptLibrary:
     def set_parent(self, entry_id: str, parent_id: str | None) -> dict:
         return self._write(lambda r: r.set_parent(entry_id, parent_id))
 
+    def edit(self, entry_id: str, prompt: str, label: str | None = None) -> dict:
+        return self._write(lambda r: r.edit(entry_id, prompt, label))
+
+    def versions(self, entry_id: str) -> list[dict]:
+        def nothing():
+            raise KeyError(entry_id)
+
+        return self._read(lambda r: r.versions(entry_id), nothing)
+
+    def restore(self, entry_id: str, version_id: str) -> dict:
+        return self._write(lambda r: r.restore(entry_id, version_id))
+
     def entries(self) -> list[dict]:
         return self.search()["entries"]
 

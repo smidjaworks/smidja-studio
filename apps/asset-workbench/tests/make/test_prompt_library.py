@@ -448,3 +448,88 @@ def test_removing_a_prompt_leaves_its_variations_as_roots(family):
     assert "a deer" not in entries
     assert entries["a young deer"]["parent_id"] is None and entries["a deer at night"]["parent_id"] is None
     assert entries["a fawn in the snow"]["parent_id"] == young["id"]
+
+
+@pytest.fixture
+def edited(library):
+    """A deer edited twice, so it has two earlier texts."""
+    [deer] = library.add([{"prompt": "a deer", "label": "deer"}], project="forest")["added"]
+    library.edit(deer["id"], "a stag")
+    library.edit(deer["id"], "a stag at dawn")
+    return library, deer
+
+
+def test_editing_a_saved_prompt_changes_its_text_and_keeps_the_old_one_as_a_version(edited):
+    library, deer = edited
+
+    [now] = library.entries()
+    versions = library.versions(deer["id"])
+
+    assert now["prompt"] == "a stag at dawn" and now["versions"] == 2 and now["label"] == "deer"
+    assert [v["prompt"] for v in versions] == ["a stag at dawn", "a stag", "a deer"]
+    assert versions[0]["current"] and not versions[1]["current"] and versions[1]["note"] == "edited"
+
+
+def test_an_edit_that_changes_nothing_keeps_no_version_and_a_new_label_alone_keeps_none(library):
+    [deer] = library.add([{"prompt": "a deer"}], project="forest")["added"]
+
+    library.edit(deer["id"], "a   deer ")
+    relabelled = library.edit(deer["id"], "a deer", "the deer")
+
+    assert relabelled["label"] == "the deer" and relabelled["versions"] == 0
+    assert len(library.versions(deer["id"])) == 1
+
+
+def test_an_edit_that_is_empty_too_long_or_another_saved_prompt_is_refused(library):
+    [deer] = library.add([{"prompt": "a deer"}], project="forest")["added"]
+    library.add([{"prompt": "a fox"}], project="forest")
+
+    for bad in ("  ", "x" * (MAX_PROMPT_LENGTH + 1), "A  FOX"):
+        with pytest.raises(ValueError):
+            library.edit(deer["id"], bad)
+    with pytest.raises(KeyError):
+        library.edit("nope0000", "a boar")
+    assert library.entries()[-1]["prompt"] == "a deer"
+
+
+def test_an_edited_prompt_is_still_found_by_its_new_text_and_a_new_save_of_the_old_text_is_new(edited):
+    library, deer = edited
+
+    assert [e["id"] for e in library.search("dawn")["entries"]] == [deer["id"]]
+    assert library.search('"a deer"')["total"] == 0  # the old text is gone (the label "deer" is not it)
+    assert library.add([{"prompt": "a deer"}], project="forest")["already"] == 0
+
+
+def test_restoring_a_version_makes_its_text_current_and_keeps_the_text_it_replaced(edited):
+    library, deer = edited
+    older = library.versions(deer["id"])[2]
+
+    restored = library.restore(deer["id"], older["id"])
+
+    assert restored["prompt"] == "a deer" and restored["versions"] == 3
+    versions = library.versions(deer["id"])
+    assert [v["prompt"] for v in versions] == ["a deer", "a stag at dawn", "a stag", "a deer"]
+    assert versions[1]["note"] == "restored"
+
+
+def test_a_version_of_another_prompt_or_an_unknown_one_cannot_be_restored(edited):
+    library, deer = edited
+    [other] = library.add([{"prompt": "a fox"}], project="forest")["added"]
+    library.edit(other["id"], "a red fox")
+    foreign = library.versions(other["id"])[1]["id"]
+
+    for entry, version in ((deer["id"], foreign), (deer["id"], "nope0000"), ("nope0000", foreign)):
+        with pytest.raises(KeyError):
+            library.restore(entry, version)
+    with pytest.raises(KeyError):
+        library.versions("nope0000")
+
+
+def test_removing_an_edited_prompt_removes_its_versions_too(edited):
+    library, deer = edited
+
+    library.remove(deer["id"])
+
+    assert library.entries() == []
+    [again] = library.add([{"prompt": "a deer"}], project="forest")["added"]
+    assert again["versions"] == 0

@@ -201,7 +201,7 @@ src/asset_workbench/catalog/
   db/                  SQLModel entities, the engine, `upgrade`
   repository/          CatalogRepository: reads, validated writes, dump and restore
   prompt_query.py      the prompt library's search string, parsed
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_service.py   the file's lifetime, read/write, snapshot, export
 web/routes/catalog.py          the routes below
@@ -245,6 +245,11 @@ through `PromptLibrary` (`services/prompt_library.py`), which hands the reposito
   came: a library prompt inserted into a batch is remembered on the row (`from_library`), the
   variations written from it carry it, and saving them to the library files them under it. A
   prompt cannot be a variation of itself or of its own variations.
+- Revision 0005 adds `prompt_versions`: when a saved prompt's text is edited (or an earlier text
+  restored) the text it had is kept there, with when it was replaced and whether it was `edited`
+  or `restored` over. The current text stays on `saved_prompts`, so a prompt never edited has no
+  rows and counts as one version. A text that is already another saved prompt is refused, and
+  removing a prompt removes its versions.
 - A saved search is a name and a query string, listed in the order first saved.
 - Earlier versions kept the library in `prompt_library.json` and `prompt_styles.json` in the home.
   `PromptLibrary.import_json` brings them in once at server start (ids and dates kept, bad
