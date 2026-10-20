@@ -241,6 +241,25 @@ def test_setup_adds_an_animation_type_and_a_template_the_characters_tab_can_use(
     assert "block" in [a["name"] for a in data["anim_types"]]
 
 
+def test_an_auto_tag_rule_is_added_in_setup_and_run_on_what_the_library_already_holds(workbench, page):
+    from conftest import render
+
+    images = render(workbench, count=2)
+    post_json(workbench.base, "/gallery/keep", {"id": images[0]["id"]})
+    post_json(workbench.base, "/gallery/save", {})
+    open_catalog(workbench, page, "Setup")
+
+    page.get_by_role("button", name="rule", exact=True).click()
+    page.get_by_label("rule value").fill("sprite")
+    page.get_by_label("rule tag").fill("sprites")
+    page.get_by_role("button", name="save", exact=True).click()
+    expect(page.locator(".cat-line").filter(has_text="prompt contains sprite")).to_contain_text("sprites")
+
+    page.get_by_role("button", name="run on the library").click()
+    expect(page.get_by_role("status")).to_contain_text("1 of 1 library image gained a tag")
+    assert get_json(workbench.base, "/library.json")["entries"][0]["tags"] == ["sprites"]
+
+
 def test_a_link_to_a_frame_set_that_is_gone_is_shown_as_missing_in_the_drawer(workbench, page):
     goblin, kinds = enemy(workbench, directions=1)
     post_json(workbench.base, "/catalog/animations/save", {

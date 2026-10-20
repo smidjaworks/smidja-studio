@@ -211,6 +211,37 @@ LayerPreset:
         $ref: '#/LayerPresetLayer'
   required: [id, name, layers]
 
+TagRule:
+  type: object
+  description: >-
+    When a render is kept to the library and `field` `op` `value` holds, it gets `tag`. The text
+    fields (`prompt`, `label`, `project`) contain the value, `kind` is one of still, clip, track,
+    sheet, animation, and `size` is a number of pixels the longer side is over.
+  properties:
+    id: {type: string}
+    position: {type: integer}
+    field: {type: string, enum: [prompt, label, project, kind, size]}
+    op: {type: string, enum: [contains, is, over]}
+    value: {type: string}
+    tag: {type: string}
+  required: [id, position, field, op, value, tag]
+
+TagRuleBody:
+  type: object
+  properties:
+    id: {type: string, description: Updates that rule; without it a rule is made.}
+    field: {type: string, enum: [prompt, label, project, kind, size]}
+    value: {type: string}
+    tag: {type: string}
+  required: [field, value, tag]
+
+TagRulesApplied:
+  type: object
+  properties:
+    tagged: {type: integer, description: How many library entries gained a tag.}
+    entries: {type: integer, description: How many entries the library holds.}
+  required: [tagged, entries]
+
 Background:
   type: object
   properties:
@@ -329,6 +360,9 @@ Catalog:
     layer_presets:
       type: array
       items: {$ref: '#/LayerPreset'}
+    tag_rules:
+      type: array
+      items: {$ref: '#/TagRule'}
     asset_types:
       type: array
       items: {$ref: '#/AssetType'}

@@ -4433,6 +4433,72 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/CatalogUnreadable'
+  /catalog/tag-rules/save:
+    post:
+      tags:
+        - Catalog
+      summary: Save an auto-tag rule
+      description: With an `id`, updates that rule; without one, adds a rule at the end. A rule is checked like a tag is (24 characters) and its value by its field; a bad one is refused and nothing changes. Rules run when a render is kept to the library.
+      operationId: saveTagRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagRuleBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CatalogUnreadable'
+  /catalog/tag-rules/remove:
+    post:
+      tags:
+        - Catalog
+      summary: Remove an auto-tag rule
+      description: Tags it already put on stay on their images.
+      operationId: removeTagRule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CatalogUnreadable'
+  /catalog/tag-rules/apply:
+    post:
+      tags:
+        - Catalog
+      summary: Run the auto-tag rules over the library
+      description: Puts the tags of every matching rule on every library entry that lacks them (up to 12 tags an entry). Nothing is taken off.
+      operationId: applyTagRules
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRulesApplied'
+        '409':
+          $ref: '#/components/responses/CatalogUnreadable'
 components:
   schemas:
     FrameSetSummary:
@@ -9023,6 +9089,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LayerPreset'
+        tag_rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/TagRule'
         asset_types:
           type: array
           items:
@@ -10548,6 +10618,39 @@ components:
         - id
         - name
         - layers
+    TagRule:
+      type: object
+      description: When a render is kept to the library and `field` `op` `value` holds, it gets `tag`. The text fields (`prompt`, `label`, `project`) contain the value, `kind` is one of still, clip, track, sheet, animation, and `size` is a number of pixels the longer side is over.
+      properties:
+        id:
+          type: string
+        position:
+          type: integer
+        field:
+          type: string
+          enum:
+            - prompt
+            - label
+            - project
+            - kind
+            - size
+        op:
+          type: string
+          enum:
+            - contains
+            - is
+            - over
+        value:
+          type: string
+        tag:
+          type: string
+      required:
+        - id
+        - position
+        - field
+        - op
+        - value
+        - tag
     AssetType:
       type: object
       description: One node of the user-editable tree assets are filed under (Sprite > Prop > Furniture).
@@ -11368,6 +11471,40 @@ components:
             $ref: '#/components/schemas/Background'
       required:
         - backgrounds
+    TagRuleBody:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Updates that rule; without it a rule is made.
+        field:
+          type: string
+          enum:
+            - prompt
+            - label
+            - project
+            - kind
+            - size
+        value:
+          type: string
+        tag:
+          type: string
+      required:
+        - field
+        - value
+        - tag
+    TagRulesApplied:
+      type: object
+      properties:
+        tagged:
+          type: integer
+          description: How many library entries gained a tag.
+        entries:
+          type: integer
+          description: How many entries the library holds.
+      required:
+        - tagged
+        - entries
   parameters:
     ProgressId:
       name: X-Progress-Id

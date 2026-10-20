@@ -111,6 +111,13 @@ class LayerPresetBody(BaseModel):
     layers: list[LayerBody] | None = None
 
 
+class TagRuleBody(BaseModel):
+    id: str | None = None
+    field: str
+    value: str
+    tag: str
+
+
 class ApplyPresetBody(BaseModel):
     area_id: str
     preset_id: str

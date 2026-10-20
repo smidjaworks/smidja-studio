@@ -15,10 +15,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, SQLModel, col, select
 
 from ...marks import clean_tags
-from .. import vocab
+from .. import tag_rules, vocab
 from ..db import (
     AnimType, Animation, Area, Asset, AssetType, Background, Character, CharacterRef, CharacterReq,
-    LayerPreset, LayerPresetLayer, StatusLog, Tag, Template, TemplateAnim,
+    LayerPreset, LayerPresetLayer, StatusLog, Tag, TagRule, Template, TemplateAnim,
 )
 from ..db.base import new_id, now
 from .mapper import link_fields, link_of, row
@@ -26,7 +26,7 @@ from .mapper import link_fields, link_of, row
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
 TABLES: tuple[type[SQLModel], ...] = (
     AnimType, Template, TemplateAnim, Character, CharacterRef, CharacterReq, Area, LayerPreset, LayerPresetLayer,
-    Background, AssetType, Asset, Animation, Tag, StatusLog,
+    Background, AssetType, Asset, Animation, Tag, StatusLog, TagRule,
 )
 
 CHARACTER_FIELDS = ("name", "description", "role", "directions", "template_id", "variant_of", "artist", "license", "notes")
@@ -152,6 +152,7 @@ class CatalogRepository:
                 row(p, layers=layers[p.id]) for p in s.exec(select(LayerPreset).order_by(col(LayerPreset.name))).all()
             ],
             "asset_types": [row(t) for t in s.exec(select(AssetType).order_by(col(AssetType.position), col(AssetType.name))).all()],
+            "tag_rules": [row(r) for r in s.exec(select(TagRule).order_by(col(TagRule.position))).all()],
             "assets": [
                 row(a, "source", tags=tags[("asset", a.id)])
                 for a in s.exec(select(Asset).order_by(col(Asset.name))).all()
@@ -538,6 +539,28 @@ class CatalogRepository:
             .limit(limit)
         ).all()
         return [row(entry) for entry in found]
+
+    # ---- auto-tag rules ---------------------------------------------------------------
+
+    def save_tag_rule(self, data: dict) -> dict:
+        fields = tag_rules.checked(data)
+        item = self._get(TagRule, data["id"], "tag rule") if data.get("id") else None
+        if item is None:
+            last = self._s.exec(select(TagRule).order_by(col(TagRule.position).desc())).first()
+            item = TagRule(position=(last.position + 1) if last else 0, **fields)
+            self._s.add(item)
+        else:
+            for key, value in fields.items():
+                setattr(item, key, value)
+        self._flush("tag rule")
+        return row(item)
+
+    def remove_tag_rule(self, rule_id: str) -> None:
+        self._s.delete(self._get(TagRule, rule_id, "tag rule"))
+        self._flush("tag rule")
+
+    def tag_rules(self) -> list[dict]:
+        return [row(r) for r in self._s.exec(select(TagRule).order_by(col(TagRule.position))).all()]
 
     # ---- dump and restore --------------------------------------------------------------
 

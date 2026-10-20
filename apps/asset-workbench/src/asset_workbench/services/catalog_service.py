@@ -163,6 +163,15 @@ class CatalogService:
     def apply_layer_preset(self, area_id: str, preset_id: str) -> list[dict]:
         return self._writer.apply_layer_preset(area_id, preset_id)
 
+    def save_tag_rule(self, data: dict) -> dict:
+        return self._writer.save_tag_rule(data)
+
+    def remove_tag_rule(self, rule_id: str) -> None:
+        self._writer.remove_tag_rule(rule_id)
+
+    def tag_rules(self) -> list[dict]:
+        return self._read(lambda repo: repo.tag_rules(), list)
+
     def save_background(self, data: dict) -> dict:
         return self._writer.save_background(data)
 

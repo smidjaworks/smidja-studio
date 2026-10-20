@@ -11,6 +11,7 @@ import threading
 from pathlib import Path
 
 from .. import gallery
+from ..catalog import tag_rules
 from ..marks import apply_marks, marks_of
 
 
@@ -18,6 +19,7 @@ class GalleryService:
     """The kept-image library, read fresh and written atomically."""
 
     def __init__(self, index_path: Path) -> None:
+        self._rules = None
         self._index_path = index_path
         self._lock = threading.Lock()  # appends and removals read, edit, then write
 
@@ -57,7 +59,18 @@ class GalleryService:
                 return entry
         return None
 
+    def use_rules(self, rules) -> None:
+        """Where the catalog's auto-tag rules come from (a callable); entries recorded after this carry their tags."""
+        self._rules = rules
+
     def append(self, entries: list[dict]) -> None:
+        if self._rules is not None:
+            try:
+                rules = self._rules()
+            except Exception:  # noqa: BLE001 -- an unreadable catalog must not stop a save
+                rules = []
+            for entry in entries:
+                tag_rules.apply_to(entry, rules)
         with self._lock:
             current = gallery.load(self._index_path)
             current.extend(entries)
@@ -76,6 +89,15 @@ class GalleryService:
                 held[entry_id].update(marks)
             gallery.save(entries, self._index_path)
             return [dict(held[i]) for i in entry_ids]
+
+    def apply_rules(self, rules: list[dict]) -> dict:
+        """Put the auto-tag rules' tags on every entry they match; how many entries gained a tag."""
+        with self._lock:
+            entries = gallery.load(self._index_path)
+            changed = sum(1 for entry in entries if tag_rules.apply_to(entry, rules))
+            if changed:
+                gallery.save(entries, self._index_path)
+            return {"tagged": changed, "entries": len(entries)}
 
     def remove(self, entry_id: str) -> None:
         with self._lock:

@@ -1,0 +1,17 @@
+post:
+  tags:
+  - Catalog
+  summary: Run the auto-tag rules over the library
+  description: >-
+    Puts the tags of every matching rule on every library entry that lacks them (up to 12 tags
+    an entry). Nothing is taken off.
+  operationId: applyTagRules
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/TagRulesApplied
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

@@ -18,7 +18,7 @@ from workbench_core import LocalServer, serve
 
 from . import gallery, lineage, migrate, projects, settings
 from .keystore import KeyringStore, KeyStore
-from .catalog.repository import PromptRepository
+from .catalog.repository import CatalogRepository, PromptRepository
 from .services.catalog_database import FILENAME as CATALOG_FILENAME, CatalogDatabase
 from .services.comfy_service import ComfyService
 from .services.editors import EditorService
@@ -97,6 +97,11 @@ def studio_server(
     if PromptLibrary.has_import(home):
         with catalog_db.writing() as session:
             PromptLibrary(PromptRepository(session), home).import_json()
+    def tag_rules() -> list[dict]:
+        with catalog_db.reading() as session:
+            return [] if session is None else CatalogRepository(session).tag_rules()
+
+    gallery_service.use_rules(tag_rules)
     app = create_app(
         registry=registry,
         gallery_service=gallery_service,

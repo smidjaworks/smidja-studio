@@ -5,4 +5,4 @@ from .character import Animation, Character, CharacterRef, CharacterReq  # noqa:
 from .database import MIGRATIONS, CatalogUnreadable, open_engine, upgrade  # noqa: F401
 from .place import Area, Background, LayerPreset, LayerPresetLayer  # noqa: F401
 from .prompts import LibraryCollection, PromptStyle, PromptTag, PromptVersion, SavedPrompt, SavedSearch  # noqa: F401
-from .shared import StatusLog, Tag  # noqa: F401
+from .shared import StatusLog, Tag, TagRule  # noqa: F401
