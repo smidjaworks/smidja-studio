@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { IconCheck, IconCopy, IconMore, IconStar, IconX } from "../ui/icons.js";
-import { MenuButton } from "../ui/components.js";
+import { MenuButton, Tabs } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import { TagEditor, tagsOf, useMarked } from "./marks.js";
 import { mediaOf, unitOf } from "./pipeline_kind.js";
@@ -21,13 +21,13 @@ import * as api from "../lib/api.js";
 const FIELDS = [
   ["seed", "seed"],
   ["size", "size"],
-  ["workflow", "workflow"],
   ["steps", "steps"],
   ["cfg", "cfg"],
   ["sampler", "sampler"],
   ["scheduler", "scheduler"],
   ["denoise", "denoise"],
   ["render_seconds", "render time"],
+  ["workflow", "workflow"],
 ];
 
 function shown(item, key) {
@@ -72,6 +72,15 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));
   const tagInput = useRef(null);
   const moreButton = useRef(null);
+  const [tab, setTab] = useState("details");
+  const focusMore = useRef(false);
+  const focusTag = useRef(false);
+  // m and t switch to the tab their control is on; focus it once that tab has painted.
+  useEffect(() => {
+    if (focusMore.current && tab === "more" && moreButton.current) moreButton.current.focus();
+    if (focusTag.current && tab === "details" && tagInput.current) tagInput.current.focus();
+    focusMore.current = focusTag.current = false;
+  }, [tab]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -88,8 +97,17 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       else if (onKeep && item && event.key.toLowerCase() === "k") onKeep(item);
       else if (onDelete && item && (event.key === "Delete" || event.key === "Backspace")) { event.preventDefault(); onDelete(item); }
       else if (onMark && item && event.key.toLowerCase() === "s") onMark(item, { starred: !item.starred });
-      else if (onMore && event.key.toLowerCase() === "m") { event.preventDefault(); moreButton.current && moreButton.current.focus(); }
-      else if (onMark && event.key.toLowerCase() === "t") { event.preventDefault(); tagInput.current && tagInput.current.focus(); }
+      else if (onMore && event.key.toLowerCase() === "m") {
+        event.preventDefault();
+        focusMore.current = true;
+        setTab("more");
+        if (moreButton.current) moreButton.current.focus();
+      } else if (onMark && event.key.toLowerCase() === "t") {
+        event.preventDefault();
+        setTab("details");
+        if (tagInput.current) tagInput.current.focus();
+        else focusTag.current = true;
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -98,6 +116,9 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   if (!item) return null;
   const copy = (text) => navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {});
   const p = item.params;
+  // One part of the panel at a time; a tab the caller gave no way to fill is not offered.
+  const tabs = [["details", "details"], ...(historyOf ? [["history", "history"]] : []), ...(onMore ? [["more", "more like this"]] : [])];
+  const shownTab = tabs.some(([id]) => id === tab) ? tab : "details";
   return html`<div class="lbx-scrim" role="dialog" aria-modal="true" aria-label="image details"
     onClick=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div class="lbx-stage" onClick=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -112,36 +133,9 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       <div class="lbx-head">
         <span class="lbx-title">${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${index + 1} of ${items.length}</span>
         <span class="grow"></span>
-        <button class="icon-btn" aria-label="close" onClick=${onClose}><${IconX} size=${14} /></button>
-      </div>
-      <div class="lbx-body">
-        ${onMark && html`<div class="lbx-marks">
-          <button type="button" class=${"btn " + (item.starred ? "starred" : "tonal")} aria-pressed=${!!item.starred}
-            onClick=${() => onMark(item, { starred: !item.starred })}>
-            <${IconStar} size=${13} filled=${!!item.starred} /> ${item.starred ? "starred" : "star"}</button>
-          ${onKeep && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
-            ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}
-        </div>
-        <${TagEditor} key=${item.id} tags=${tagsOf(item)} suggestions=${knownTags} inputRef=${tagInput}
-          onAdd=${(tag) => onMark(item, { add_tags: [tag] })}
-          onRemove=${(tag) => onMark(item, { remove_tags: [tag] })} />`}
-        <${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
-        <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />
-        ${historyOf && html`<${History} key=${item.id} ...${historyOf(item)} />`}
-        <section class="lbx-block">
-          <div class="lbx-label">parameters</div>
-          <dl class="lbx-params">
-            ${FIELDS.map(([key, label]) => {
-              const value = shown(item, key);
-              return html`<dt>${label}</dt>
-                <dd class=${value == null ? "none" : ""}>${value == null ? "not recorded" : String(value)}</dd>`;
-            })}
-          </dl>
-          ${!p && html`<p class="hint">this image has no recorded parameters; only the prompt and seed were kept.</p>`}
-        </section>
-        ${onMore && html`<${MoreCard} item=${item} onMore=${onMore} buttonRef=${moreButton} />`}
-      </div>
-      <div class="lbx-foot">
+        ${onMark && html`<button type="button" class=${"icon-btn" + (item.starred ? " on" : "")} aria-pressed=${!!item.starred}
+          aria-label=${item.starred ? "starred" : "star"} title=${item.starred ? "starred (s)" : "star (s)"}
+          onClick=${() => onMark(item, { starred: !item.starred })}><${IconStar} size=${14} filled=${!!item.starred} /></button>`}
         ${editorOf && editorOf(item) && html`<${OpenIn} key=${item.id} target=${editorOf(item)} also=${alsoOf ? alsoOf(item) : []} wide />`}
         <${MenuButton} icon=${html`<${IconMore} size=${14} />`} label="more actions" title="more actions"
           items=${[
@@ -149,11 +143,40 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
             ...(onDelete ? ["divider", { id: "delete", label: "delete", danger: true }] : []),
           ]}
           onPick=${(id) => (id === "full" ? window.open(item.fullSrc || item.src, "_blank", "noopener") : onDelete(item))} />
+        <button class="icon-btn" aria-label="close" onClick=${onClose}><${IconX} size=${14} /></button>
+      </div>
+      ${tabs.length > 1 && html`<${Tabs} label="image details" tabs=${tabs} value=${shownTab} onChange=${setTab} />`}
+      <div class="lbx-body">
+        ${shownTab === "details" && html`
+          ${onMark && html`<div class="lbx-marks">
+            <${TagEditor} key=${item.id} tags=${tagsOf(item)} suggestions=${knownTags} inputRef=${tagInput}
+              onAdd=${(tag) => onMark(item, { add_tags: [tag] })}
+              onRemove=${(tag) => onMark(item, { remove_tags: [tag] })} />
+            ${onKeep && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
+              ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}
+          </div>`}
+          <${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
+          <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />
+          <section class="lbx-block">
+            <div class="lbx-label">parameters</div>
+            <dl class="lbx-params">
+              ${FIELDS.map(([key, label]) => {
+                const value = shown(item, key);
+                return html`<div key=${key} class=${"lbx-param" + (key === "workflow" ? " wide" : "")}><dt>${label}</dt>
+                  <dd class=${value == null ? "none" : ""}>${value == null ? "not recorded" : String(value)}</dd></div>`;
+              })}
+            </dl>
+            ${!p && html`<p class="hint">this image has no recorded parameters; only the prompt and seed were kept.</p>`}
+          </section>`}
+        ${shownTab === "history" && html`<${History} key=${item.id} ...${historyOf(item)} />`}
+        ${shownTab === "more" && html`<${MoreCard} item=${item} onMore=${onMore} buttonRef=${moreButton} />`}
+      </div>
+      ${(onUse || (onKeep && !onMark)) && html`<div class="lbx-foot">
         <span class="grow"></span>
         ${onUse && html`<button class="btn filled" onClick=${() => onUse(item)}>${useLabel}</button>`}
         ${onKeep && !onMark && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
           ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}
-      </div>
+      </div>`}
     </aside>
   </div>`;
 }
@@ -163,7 +186,6 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
 function MoreCard({ item, onMore, buttonRef }) {
   const run = () => onMore(item);
   return html`<section class="lbx-block lbx-more">
-    <div class="lbx-label">more like this</div>
     <p class="hint">opens the prompts step with this prompt added; you launch it from there</p>
     <button type="button" ref=${buttonRef} class="btn filled" onClick=${run}>
       add to prompts →</button>

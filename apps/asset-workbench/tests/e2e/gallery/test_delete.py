@@ -97,7 +97,7 @@ def test_the_viewer_foot_keeps_full_file_and_delete_in_its_more_menu(workbench, 
     _gallery(workbench, page)
     ids = _ids(workbench)
     page.locator(".gallery-tile").nth(0).get_by_role("button", name="enlarge and show details").click()
-    foot = page.get_by_role("dialog", name="image details").locator(".lbx-foot")
+    foot = page.get_by_role("dialog", name="image details").locator(".lbx-head")
     expect(foot).to_be_visible()
 
     foot.get_by_role("button", name="more actions").click()

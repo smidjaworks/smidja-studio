@@ -1277,10 +1277,10 @@ def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_re
     tiles = page.locator(".gallery-grid .gallery-tile")
     expect(tiles).to_have_count(before)
 
-    # Open the first image; the viewer offers more like it, and m jumps to the button.
+    # Open the first image; the viewer offers more like it, and m switches to the more like this tab and jumps to the button.
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Enter")
-    expect(page.locator(".lbx-more")).to_be_visible()
+    expect(page.locator(".lbx-panel")).to_be_visible()
     # The viewer's key handler is registered just after it paints, so a key pressed in that
     # instant is lost; press again until it has taken hold rather than racing it.
     add = page.get_by_role("button", name=re.compile("add to prompts"))

@@ -41,6 +41,7 @@ def test_the_viewer_and_the_library_drawer_lead_a_clip_and_a_sheet_back_to_the_s
     # The viewer shows a clip's start frame, and opening it goes to the still.
     page.goto(f"{chain['base']}/#/projects/workflow/gallery?image={chain['clip']}")
     viewer = page.get_by_role("dialog", name="image details")
+    viewer.get_by_role("tab", name="history").click()
     history = viewer.get_by_role("region", name="history")
     expect(history.locator(".hist-role").first).to_have_text("start frame")
     expect(history.locator(".hist-card").first).to_contain_text("still")
@@ -73,18 +74,23 @@ def test_a_kept_still_in_the_library_leads_to_its_render_in_the_gallery(chain, p
     page.goto(f"{chain['base']}/#/library?kind=still")
     page.locator(".gallery-grid .gallery-tile").first.get_by_role("button", name="enlarge and show details").click()
     viewer = page.get_by_role("dialog", name="image details")
+    expect(viewer.locator(".lbx-params")).to_contain_text("flux.json")  # the settings came with it
+    viewer.get_by_role("tab", name="history").click()
     history = viewer.get_by_role("region", name="history")
     expect(history.locator(".hist-role").first).to_have_text("kept from")
-    expect(viewer.locator(".lbx-params")).to_contain_text("flux.json")  # the settings came with it
 
     history.locator(".hist-card-main").first.click()
     expect(page).to_have_url(re.compile(f"/gallery\\?.*image={chain['still']}"))
-    expect(page.get_by_role("dialog", name="image details").get_by_role("region", name="history")).to_be_visible()
+    viewer = page.get_by_role("dialog", name="image details")
+    viewer.get_by_role("tab", name="history").click()
+    expect(viewer.get_by_role("region", name="history")).to_be_visible()
 
 
 def test_a_render_made_from_nothing_says_so(workbench, page):
     seed_prompts(workbench, 3)
     _, made = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     page.goto(f"{workbench.base}/#/projects/workflow/gallery?image={made['images'][0]['id']}")
-    history = page.get_by_role("dialog", name="image details").get_by_role("region", name="history")
+    viewer = page.get_by_role("dialog", name="image details")
+    viewer.get_by_role("tab", name="history").click()
+    history = viewer.get_by_role("region", name="history")
     expect(history.locator(".hist-empty")).to_contain_text("nothing has been made from it yet")
