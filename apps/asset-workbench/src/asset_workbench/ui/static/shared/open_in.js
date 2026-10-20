@@ -116,11 +116,11 @@ export function OpenIn({ target, label, wide = false, also = [], remove = null }
     ...offered.map((row) => ({ id: row.id, label: row.name, mark: markOf(row), on: row.id === last.id })),
     ...(also.length > 0 && offered.length > 0 ? ["divider"] : []),
     ...also.map((item) => ({ id: item.id, label: item.label })),
-    ...(offered.length > 0 ? ["divider", { id: "settings", label: "editors in settings…" }] : []),
+    ...(offered.length > 0 ? ["divider", { id: "settings", label: "manage programs in settings…" }] : []),
     ...(remove ? ["divider", { id: "delete", label: remove.label, icon: html`<${IconTrash} size=${14} />`, danger: true }] : []),
   ];
   return html`<span class="open-in" onClick=${apart} onDblClick=${apart}>
-    <${MenuButton} icon=${wide ? null : icon} label=${wide ? html`${icon} open in…` : label}
+    <${MenuButton} icon=${wide ? null : icon} label=${wide ? html`${icon} open in` : label}
       title=${extra ? "open a copy in another program, or make a character" : "open a copy in another program"} items=${items}
       onPick=${(id) => (id === "settings" ? toSettings() : id === "delete" ? remove.onPick() : own.has(id) ? own.get(id).onPick() : open(id))} />
   </span>`;

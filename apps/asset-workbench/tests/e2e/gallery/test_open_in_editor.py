@@ -29,7 +29,7 @@ def test_a_tile_opens_a_copy_in_the_editor_chosen_from_its_list(workbench, page)
     _open_in(tile).click()
     # Each editor's two-letter mark is drawn in front of its name.
     expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("Aseprite$"), re.compile("Photoshop$"), "make character…", "editors in settings…", "delete"]
+        [re.compile("Aseprite$"), re.compile("Photoshop$"), "make character…", "manage programs in settings…", "delete"]
     )
 
     page.get_by_role("menuitem", name="Photoshop").click()
@@ -64,7 +64,7 @@ def test_with_one_editor_found_the_list_holds_it_beside_make_character(workbench
 
     _open_in(page.locator(".gallery-tile").first).click()
     expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("Aseprite$"), "make character…", "editors in settings…", "delete"]
+        [re.compile("Aseprite$"), "make character…", "manage programs in settings…", "delete"]
     )
     page.get_by_role("menuitem", name="Aseprite").click()
 
@@ -86,9 +86,9 @@ def test_with_no_editor_found_the_icon_still_offers_make_character_and_no_progra
 def test_the_viewer_has_the_same_choice_in_its_foot(workbench, page):
     _gallery(workbench, page)
     page.locator(".gallery-tile").first.get_by_role("button", name="enlarge and show details").click()
-    foot = page.locator(".lbx-foot")
+    foot = page.locator(".lbx-head")
 
-    foot.get_by_role("button", name="open in…").click()
+    foot.get_by_role("button", name="open in").click()
     page.get_by_role("menuitem", name="Aseprite").click()
 
     expect(page.get_by_text("opened a copy in Aseprite")).to_be_visible()
@@ -186,14 +186,14 @@ def test_an_editor_switched_off_in_settings_leaves_the_list(workbench, page):
     # Only Aseprite is left, with make character beside it.
     _open_in(page.locator(".gallery-tile").first).click()
     expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("Aseprite$"), "make character…", "editors in settings…", "delete"]
+        [re.compile("Aseprite$"), "make character…", "manage programs in settings…", "delete"]
     )
 
 
 def test_the_list_ends_with_a_way_to_the_editors_in_settings(workbench, page):
     _gallery(workbench, page)
     _open_in(page.locator(".gallery-tile").first).click()
-    page.get_by_role("menuitem", name="editors in settings…").click()
+    page.get_by_role("menuitem", name="manage programs in settings…").click()
     # It opens on the programs tab, whatever tab was looked at last, and there is nothing to save.
     dialog = page.locator(".dialog")
     expect(dialog.get_by_role("tab", name="programs")).to_have_attribute("aria-selected", "true")

@@ -1279,15 +1279,19 @@ video.lbx-img { background: #000; }
 .lbx-head, .lbx-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
 .lbx-head { border-bottom: 1px solid var(--border-subtle); }
 .lbx-foot { border-top: 1px solid var(--border-subtle); }
-.lbx-title { font-size: 13px; font-weight: 600; }
+.lbx-title { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .lbx-body { flex: 1; min-height: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 16px; }
 .lbx-block-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .lbx-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); }
 .lbx-text { margin: 0; color: var(--text-body); overflow-wrap: anywhere; }
 .lbx-text.none, .lbx-params dd.none { color: var(--text-tertiary); }
-.lbx-params { margin: 6px 0 0; display: grid; grid-template-columns: auto 1fr; column-gap: 16px; row-gap: 6px; font-size: 12px; }
+.lbx-params { margin: 6px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; row-gap: 6px; font-size: 12px; }
+.lbx-param { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+.lbx-param.wide { grid-column: span 2; }
 .lbx-params dt { color: var(--text-secondary); }
 .lbx-params dd { margin: 0; text-align: right; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.lbx-panel .tabstrip { padding: 0 8px; }
+.lbx-head { padding: 8px 8px 8px 14px; gap: 4px; }
 .lbx-gone { margin: auto; padding: 16px 20px; background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md); color: var(--text-body); }
 .lbx-open { cursor: zoom-in; }
 @media (max-width: 760px) {
@@ -1478,9 +1482,10 @@ video.lbx-img { background: #000; }
 .no-match-title { font-size: 12.5px; color: var(--text-body); }
 
 /* In the lightbox: the star beside keep, then the tag editor. */
-.lbx-marks { display: flex; gap: 8px; }
+.lbx-marks { display: flex; align-items: flex-start; gap: 8px; }
+.lbx-marks > :first-child { flex: 1; min-width: 0; }
 .lbx-more .btn.filled:not(.small) { width: 100%; justify-content: center; }
-.lbx-marks .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; }
+.lbx-marks .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; }
 .btn.starred { background: var(--accent-brand); color: var(--accent-brand-text); }
 .tagedit { display: flex; flex-direction: column; gap: 8px; }
 .tagedit .tag-row.sug { margin-top: 2px; }

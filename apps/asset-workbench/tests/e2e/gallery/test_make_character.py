@@ -79,7 +79,7 @@ def test_the_viewer_offers_it_in_the_same_menu_as_the_editors(workbench, page):
     _gallery(workbench, page)
     page.locator(".gallery-tile").first.get_by_role("button", name="enlarge and show details").click()
 
-    page.locator(".lbx-foot").get_by_role("button", name="open in…").click()
+    page.locator(".lbx-head").get_by_role("button", name="open in").click()
     page.get_by_role("menuitem", name="make character…").click()
 
     expect(page.get_by_role("dialog", name="make character")).to_contain_text("make a character from 1 image")
