@@ -71,6 +71,10 @@ RenderParams:
       type: number
     negative:
       type: string
+    sweep:
+      type: object
+      description: Which cell of a sweep the image is, when it was made by one.
+      additionalProperties: true
     width:
       type: [integer, 'null']
     height:
@@ -347,6 +351,10 @@ QueueBody:
       description: The `{id, name}` of the character a render was made for, kept in its recipe. Set from `use_character`.
       additionalProperties:
         type: string
+    sweep:
+      type: [object, 'null']
+      description: Which cell of a sweep this render is; set by `POST /renders/sweep`, not by the page's own renders.
+      additionalProperties: true
   required:
     - workflow
 

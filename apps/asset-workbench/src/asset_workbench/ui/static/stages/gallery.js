@@ -26,6 +26,7 @@ import { saveBlob } from "../lib/download.js";
 import { useProgress } from "../state/progress.js";
 import { isPicture, mediaOf } from "../shared/pipeline_kind.js";
 import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
+import { SweepGroups, hasSweeps, sweepGroups } from "./gallery_sweeps.js";
 import { tileInRow } from "../lib/gridnav.js";
 import { useOutOfView, useProgressive } from "../lib/hooks.js";
 import { SlimFilters } from "./gallery_top.js";
@@ -53,7 +54,7 @@ function KeyHints() {
 }
 
 const BATCH = 96;
-const LAYOUTS = [["grid", "grid"], ["prompt", "by prompt"], ["look", "by look"]];
+const LAYOUTS = [["grid", "grid"], ["prompt", "by prompt"], ["look", "by look"], ["sweep", "by sweep"]];
 const KEPT_PREF = "gallery.kept";
 
 // The look groups with only the drawn renders in them; a group with none drawn yet waits.
@@ -116,9 +117,12 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
   // A grouping tags renders; the tags it moved are merged in so tiles and filters show them.
   const looks = useLooks((changed) => setImages((current) => merged(current, changed)));
   const groups = byPrompt ? groupByPrompt(renders.shown) : null;
+  const sweeps = layout === "sweep" && hasSweeps(renders.shown) ? sweepGroups(renders.shown) : null;
   const laid = layout === "look" ? lookGroups(looks.looks, renders.shown) : null;
   const ordered = groups
     ? groups.flatMap((g) => (unfolded.has(g.index) ? [...g.items, ...g.earlier] : g.items))
+    : sweeps
+    ? [...sweeps.groups.flatMap((g) => g.items), ...sweeps.ungrouped]
     : laid
     ? [...laid.groups.flatMap((g) => g.items), ...laid.ungrouped]
     : renders.shown;
@@ -457,7 +461,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
         <div class="actions">
           <div class="gallery-sort"><span class="hint">sort</span>
             <${Dropdown} label="sort" value=${sort} onChange=${(e) => setSort(e.currentTarget.value)} options=${SORTS} /></div>
-          <${Segmented} label="layout" value=${layout} onChange=${setLayout} options=${LAYOUTS} />
+          <${Segmented} label="layout" value=${layout} onChange=${setLayout} options=${hasSweeps(images) || layout === "sweep" ? LAYOUTS : LAYOUTS.filter(([id]) => id !== "sweep")} />
           <button class="btn tonal" onClick=${() => setKeptFor(renders.shown, true)}
             disabled=${renders.shown.length === 0}>keep shown (${renders.shown.length})</button>
           <button class="btn filled" onClick=${save} disabled=${kept.size === 0}>save kept</button>
@@ -483,7 +487,9 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
               ? html`<${NoMatch} filter=${renders.filter} total=${images.length} narrowing=${isScoped(scope)}
                   onClear=${() => { renders.setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`
               : html`<div ref=${grid}>
-              ${laid
+              ${sweeps
+                ? html`<${SweepGroups} laid=${sweeps} isDrawn=${isDrawn} tile=${tile} ordered=${ordered} />`
+                : laid
                 ? html`<${LookGroups} state=${looks} shown=${renders.shown} laid=${drawnLooks(laid, isDrawn)} tile=${tile} ordered=${ordered}
                     selected=${renders.selected} onClear=${renders.bulk.onClear}
                     onKeep=${(items) => setKeptFor(items, true)} onBuild=${onBuilt ? toBuild : undefined}

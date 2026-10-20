@@ -140,6 +140,8 @@ const renderPath = (id) => "/renders/" + encodeURIComponent(id);
 export const renders = {
   line: () => getJson("/renders"),
   submit: (kind, body, label, id) => postJson("/renders", { kind, body, label, id }),
+  // One queue render per combination of the axes' values: [{node, widget, label, values}].
+  sweep: (body, axes) => postJson("/renders/sweep", { body, axes }),
   remove: (id) => sendJson("DELETE", renderPath(id)),
   pause: () => postJson("/renders/pause", {}),
   resume: () => postJson("/renders/resume", {}),

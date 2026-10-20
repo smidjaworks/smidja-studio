@@ -464,6 +464,12 @@ sources (the pictures are copied into the project's `references/` by content, as
 and the character's name in the recipe. What waits in line, or resumes after a restart, therefore does
 not depend on the catalog changing meanwhile. There is no likeness slider: how strongly a picture steers
 the result is a node of the pipeline, set under *edit optional parameters*.
+A **sweep** row follows it: *vary a setting* picks one or two numeric settings of the pipeline (CFG, steps; never
+the seed) and two to eight values each, up to 48 combinations. Each combination is an ordinary render in the line
+(`POST /renders/sweep` puts them there), drawn from the **same seeds** as the others, so a random seed strategy is
+made repeatable. Every image remembers its cell in `params.sweep` and keeps the values it was made with, and the
+gallery's **by sweep** layout (offered once a sweep exists) lays them out as a table of the settings; keeping a
+tile there keeps the winner. LoRA strength is not offered: the pipeline's parameters list only the sampler's.
 Under the stepper each step carries a one-line summary (the pipeline's name, "8 prompts", "14 images",
 "3 kept", the frame count), and a step that needs a look is marked: after a run with failed images the
 generate step turns amber and reads "1 failed, retry" until they are retried.
