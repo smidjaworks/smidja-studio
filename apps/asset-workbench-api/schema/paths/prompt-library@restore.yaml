@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Prompt library
+  summary: Make an earlier text of a saved prompt current again
+  description: >
+    The text it replaces is kept as a version in turn, so a restore can be undone by restoring
+    again. A version of another prompt, or one that does not exist, is a 404.
+  operationId: restorePromptVersion
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompt-library.yaml#/RestorePromptBody
+  responses:
+    '200':
+      description: The prompt as it is now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/LibraryPrompt
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

@@ -41,6 +41,22 @@ class PromptTag(SQLModel, table=True):
     tag: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
 
 
+class PromptVersion(SQLModel, table=True):
+    """A text a saved prompt had before it was edited; the current text stays on the prompt."""
+
+    __tablename__ = "prompt_versions"
+    __table_args__ = (Index("ix_prompt_versions_prompt_id", "prompt_id", "created"),)
+
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
+    prompt_id: str = Field(sa_column=Column(VARCHAR(8), ForeignKey("saved_prompts.id", ondelete="CASCADE"), nullable=False))
+    prompt: str = Field(sa_column=Column(VARCHAR(4000), nullable=False))
+    label: str = Field(default="", sa_column=Column(VARCHAR(200), nullable=False))
+    # When this text was replaced.
+    created: str = Field(sa_column=Column(VARCHAR(40), nullable=False))
+    # How the text that replaced it came about: "edited" or "restored".
+    note: str = Field(default="", sa_column=Column(VARCHAR(80), nullable=False))
+
+
 class PromptStyle(SQLModel, table=True):
     __tablename__ = "prompt_styles"
 

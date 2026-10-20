@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Prompt library
+  summary: Change a saved prompt's text
+  description: >
+    Replaces the text (and the label, when one is sent) of a saved prompt. The text it had is kept
+    as a version, listed by `/prompt-library/versions`. Sending the same text changes nothing.
+    A blank text, one over 4000 characters, or one that is already another saved prompt is
+    refused (400).
+  operationId: editPromptLibraryEntry
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompt-library.yaml#/EditPromptBody
+  responses:
+    '200':
+      description: The prompt as it is now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/LibraryPrompt
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

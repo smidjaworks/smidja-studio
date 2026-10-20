@@ -161,8 +161,16 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/prompt-searches/remove", body={"id": saved["search"]["id"]})
     s.call("POST", "/prompt-library/tag", body={"id": added["added"][0]["id"], "add_tags": ["forest"]})
     s.call("POST", "/prompt-library/tag", body={"id": "nope", "add_tags": ["x"]})  # 404
+    deer = added["added"][0]["id"]
+    s.call("POST", "/prompt-library/edit", body={"id": deer, "prompt": "a stag"})
+    s.call("POST", "/prompt-library/edit", body={"id": deer, "prompt": " "})  # 400
+    s.call("POST", "/prompt-library/edit", body={"id": "nope", "prompt": "a boar"})  # 404
+    older = s.call("GET", "/prompt-library/versions", f"/prompt-library/versions?id={deer}")
+    s.call("GET", "/prompt-library/versions", "/prompt-library/versions?id=nope")  # 404
+    s.call("POST", "/prompt-library/restore", body={"id": deer, "version_id": older["versions"][1]["id"]})
+    s.call("POST", "/prompt-library/restore", body={"id": deer, "version_id": "nope"})  # 404
     s.call("POST", "/prompt-library/remove", body={"id": added["added"][0]["id"]})
-    style = s.call("POST", "/prompt-styles/save", body={"name": "pixel", "line": "pixel art, flat white background"})
+    style =s.call("POST", "/prompt-styles/save", body={"name": "pixel", "line": "pixel art, flat white background"})
     s.call("GET", "/prompt-styles.json")
     s.call("POST", "/prompt-styles/remove", body={"id": style["style"]["id"]})
 

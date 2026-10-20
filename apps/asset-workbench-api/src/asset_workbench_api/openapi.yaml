@@ -1073,6 +1073,78 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+  /prompt-library/edit:
+    post:
+      tags:
+        - Prompt library
+      summary: Change a saved prompt's text
+      description: |
+        Replaces the text (and the label, when one is sent) of a saved prompt. The text it had is kept as a version, listed by `/prompt-library/versions`. Sending the same text changes nothing. A blank text, one over 4000 characters, or one that is already another saved prompt is refused (400).
+      operationId: editPromptLibraryEntry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditPromptBody'
+      responses:
+        '200':
+          description: The prompt as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryPrompt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /prompt-library/versions:
+    get:
+      tags:
+        - Prompt library
+      summary: The texts a saved prompt has had
+      description: The current text first, then the earlier ones, newest first.
+      operationId: listPromptVersions
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: The saved prompt.
+          schema:
+            type: string
+            maxLength: 8
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptVersions'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /prompt-library/restore:
+    post:
+      tags:
+        - Prompt library
+      summary: Make an earlier text of a saved prompt current again
+      description: |
+        The text it replaces is kept as a version in turn, so a restore can be undone by restoring again. A version of another prompt, or one that does not exist, is a 404.
+      operationId: restorePromptVersion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestorePromptBody'
+      responses:
+        '200':
+          description: The prompt as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryPrompt'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /prompt-library/add:
     post:
       tags:
@@ -6078,6 +6150,10 @@ components:
           type: integer
           minimum: 0
           description: How many saved prompts are variations of this one.
+        versions:
+          type: integer
+          minimum: 0
+          description: How many earlier texts of this prompt are kept (see `/prompt-library/versions`).
       required:
         - id
         - prompt
@@ -6087,6 +6163,7 @@ components:
         - created
         - parent_id
         - variations
+        - versions
     LibraryPrompts:
       type: object
       properties:
@@ -6244,6 +6321,68 @@ components:
           description: The prompt to file it under; null (or left out) makes it a root again.
       required:
         - id
+    EditPromptBody:
+      type: object
+      properties:
+        id:
+          type: string
+        prompt:
+          type: string
+          description: The new text; spacing is collapsed, as when a prompt is saved.
+        label:
+          type:
+            - string
+            - 'null'
+          description: The new label; left as it is when null or left out.
+      required:
+        - id
+        - prompt
+    RestorePromptBody:
+      type: object
+      properties:
+        id:
+          type: string
+        version_id:
+          type: string
+          description: An `id` from `/prompt-library/versions` (not `current`).
+      required:
+        - id
+        - version_id
+    PromptVersion:
+      type: object
+      properties:
+        id:
+          type: string
+          description: '`current` for the text the prompt has now, else the version''s id.'
+        prompt:
+          type: string
+        label:
+          type: string
+        created:
+          type: string
+          format: date-time
+          description: When the prompt was saved (the current text), or when this text was replaced.
+        note:
+          type: string
+          description: How the text that replaced this one came about, `edited` or `restored`; empty for the current text.
+        current:
+          type: boolean
+      required:
+        - id
+        - prompt
+        - label
+        - created
+        - note
+        - current
+    PromptVersions:
+      type: object
+      properties:
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromptVersion'
+      required:
+        - versions
     TagPromptBody:
       type: object
       properties:
