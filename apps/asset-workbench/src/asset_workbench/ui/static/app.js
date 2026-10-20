@@ -33,6 +33,7 @@ import { PlacesRail } from "./panels/places.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
 import { BuildStage } from "./stages/build/build.js";
 import { CatalogView } from "./stages/catalog/catalog.js";
+import { showCharacter } from "./stages/catalog/characters.js";
 import { CatalogTabs } from "./stages/catalog/row.js";
 import { TABS, useCatalog } from "./stages/catalog/state.js";
 
@@ -684,6 +685,13 @@ function App() {
                 ? html`<${GenerateStage} pipeline=${activePipeline} onChanged=${bump}
                     goGallery=${() => setStage(activeId, "gallery")} />`
                 : html`<${GalleryStage} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
+                    onCharacter=${(made) => {
+                      showBanner(`made ${made.name}`);
+                      bump();
+                      showCharacter(made.id);
+                      catalog.setTab("characters");
+                      setPlace("catalog");
+                    }}
                     onToPrompts=${() => setStage(activeId, "prompts")}
                     onBuilt=${(result, then) => {
                       const count = result.frames.length;

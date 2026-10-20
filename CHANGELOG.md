@@ -9,6 +9,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: **make character** in the gallery. A tile's open-in menu (and the viewer's
+  **open in…**) gains *make character…*, the selection bar gains **make character…** and a look's
+  header **make character**; all open one dialog that takes a name and a role, a portrait, a look
+  description read from the portrait by the describe pipeline, and the *check they match*
+  likeness check. The renders are kept in the library and the catalog links them: a character
+  now has **references** (a new `character_refs` table, migration `0004`), shown and editable on
+  its page. `POST /catalog/characters/from-images` in the API (6.1.0), and `references` on the character
+  body and answer.
 - asset-workbench: **more like this** in the details view now opens the prompts step with the
   image's prompt added as a row of your own, and you launch the render from that row.
 - asset-workbench: a render can be **paused, resumed and stopped**, the whole render or one

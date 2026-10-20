@@ -56,6 +56,15 @@ licence, an optional portrait link, an optional `variant_of` (a skin or palette 
 as "Fox Girl - Ember"), and `directions`: 1, 2, 4 or 8. A variant of a variant is refused; the
 variant points at the original.
 
+A character also keeps `references`: the pictures it is drawn from, in order, each a link
+like the portrait (a library entry, or a frame set with its project). They live in their own
+table, `character_refs`, and go with the character when it is removed; the files they point
+at are never touched. A save that sends `references` replaces the list, one that leaves them
+out keeps it. `POST /catalog/characters/from-images` makes a character from renders: it keeps
+each render in the library first (one already kept there is reused, found by its `render_id`),
+then links the library entries as the references and one of them as the portrait. The
+`description` holds what it looks like, for the prompts that will draw it.
+
 Direction names are fixed per count, so a cell means the same thing everywhere:
 
 | Directions | Names                                                                |
@@ -192,7 +201,7 @@ src/asset_workbench/catalog/
   db/                  SQLModel entities, the engine, `upgrade`
   repository/          CatalogRepository: reads, validated writes, dump and restore
   prompt_query.py      the prompt library's search string, parsed
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_service.py   the file's lifetime, read/write, snapshot, export
 web/routes/catalog.py          the routes below

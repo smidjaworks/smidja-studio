@@ -1,7 +1,7 @@
 from . import base  # noqa: F401  (names the constraints before any entity exists)
 from .anim import AnimType, Template, TemplateAnim  # noqa: F401
 from .asset import Asset, AssetType  # noqa: F401
-from .character import Animation, Character, CharacterReq  # noqa: F401
+from .character import Animation, Character, CharacterRef, CharacterReq  # noqa: F401
 from .database import MIGRATIONS, CatalogUnreadable, open_engine, upgrade  # noqa: F401
 from .place import Area, Background, LayerPreset, LayerPresetLayer  # noqa: F401
 from .prompts import PromptStyle, PromptTag, SavedPrompt, SavedSearch  # noqa: F401

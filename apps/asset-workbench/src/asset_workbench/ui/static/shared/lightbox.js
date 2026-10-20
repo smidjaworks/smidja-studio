@@ -64,8 +64,9 @@ function TextBlock({ label, text, onCopy }) {
 // heading replaces the "image" in the title ("portrait for Fox Girl · 1 of 8").
 // historyOf(item) names the item for its history ({kind, id, project?}); without it the panel has none.
 // editorOf(item) names the image for opening in another program ({kind, id}, or null); without it there is no such button.
+// alsoOf(item) adds the workbench's own actions to that menu (see OpenIn's `also`).
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, knownTags = [], useLabel = "use this one", heading = "" }) {
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, alsoOf, knownTags = [], useLabel = "use this one", heading = "" }) {
   const item = items[index];
   const last = items.length - 1;
   const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));
@@ -141,7 +142,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
         ${onMore && html`<${MoreCard} item=${item} onMore=${onMore} buttonRef=${moreButton} />`}
       </div>
       <div class="lbx-foot">
-        ${editorOf && editorOf(item) && html`<${OpenIn} key=${item.id} target=${editorOf(item)} wide />`}
+        ${editorOf && editorOf(item) && html`<${OpenIn} key=${item.id} target=${editorOf(item)} also=${alsoOf ? alsoOf(item) : []} wide />`}
         <${MenuButton} icon=${html`<${IconMore} size=${14} />`} label="more actions" title="more actions"
           items=${[
             { id: "full", label: "open full file" },

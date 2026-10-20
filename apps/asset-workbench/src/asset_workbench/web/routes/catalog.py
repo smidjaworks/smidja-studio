@@ -19,9 +19,10 @@ from pydantic import BaseModel
 from ...services.catalog_service import CatalogService
 from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
+from ...services.saves import SaveFlow
 from ...services.thumbs_cache import ThumbCache
-from ...studio import IMAGE_SUFFIXES, project_sets
-from ..deps import get_catalog, get_gallery, get_registry, get_thumb_cache
+from ...studio import IMAGE_SUFFIXES, Studio, project_sets
+from ..deps import get_catalog, get_gallery, get_registry, get_save_flow, get_studio, get_thumb_cache
 from ..imaging import thumb_response
 from ..wire import IdBody, IdsBody
 
@@ -60,9 +61,24 @@ class CharacterBody(BaseModel):
     template_id: str | None = None
     variant_of: str | None = None
     portrait: Link | None = None
+    # The pictures the character is drawn from, in order; null leaves them as they are.
+    references: list[Link] | None = None
     artist: str | None = None
     license: str | None = None
     notes: str | None = None
+    tags: list[str] | None = None
+
+
+class CharacterFromImagesBody(BaseModel):
+    name: str
+    role: str | None = None
+    description: str | None = None
+    # The pictures it is drawn from: renders of this project (saved to the library on the way)
+    # then library entries, in that order.
+    render_ids: list[str] = []
+    library_ids: list[str] = []
+    # Which of them is the portrait, by position in that order.
+    portrait: int = 0
     tags: list[str] | None = None
 
 
@@ -335,6 +351,34 @@ def remove_template(body: IdBody, service: CatalogService = Depends(get_catalog)
 @router.post("/catalog/characters/save")
 def save_character(body: CharacterBody, service: CatalogService = Depends(get_catalog)) -> dict:
     return service.write(lambda repo: repo.save_character(_sent(body)))
+
+
+@router.post("/catalog/characters/from-images")
+def character_from_images(
+    body: CharacterFromImagesBody,
+    service: CatalogService = Depends(get_catalog),
+    gallery: GalleryService = Depends(get_gallery),
+    studio: Studio = Depends(get_studio),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    """Make a character out of generated images: the library keeps them, the catalog links them."""
+    if not body.render_ids and not body.library_ids:
+        raise ValueError("pick at least one image")
+    if not 0 <= body.portrait < len(body.render_ids) + len(body.library_ids):
+        raise ValueError("the portrait is one of the images")
+    for library_id in body.library_ids:
+        if gallery.entry(library_id) is None:
+            raise KeyError(f"no such image in the library: {library_id}")
+    ids = [entry["id"] for entry in flow.library_entries(studio, body.render_ids)] + body.library_ids
+    data = {
+        "name": body.name,
+        "portrait": {"kind": "library", "ref": ids[body.portrait]},
+        "references": [{"kind": "library", "ref": library_id} for library_id in ids],
+    }
+    for key in ("role", "description", "tags"):
+        if getattr(body, key) is not None:
+            data[key] = getattr(body, key)
+    return service.write(lambda repo: repo.save_character(data))
 
 
 @router.post("/catalog/characters/remove")
