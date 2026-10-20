@@ -180,5 +180,5 @@ def test_detecting_one_editor_reports_it_and_leaves_the_others_as_they_were(work
 
 
 def test_detecting_an_editor_that_is_not_one_of_the_three_is_a_400(workbench):
-    status, _ = post_json(workbench.base, "/editors/gimp/scan", {})
+    status, _ = post_json(workbench.base, "/editors/nonesuch/scan", {})
     assert status == 400

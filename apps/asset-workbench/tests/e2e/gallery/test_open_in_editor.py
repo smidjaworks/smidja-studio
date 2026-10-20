@@ -134,7 +134,7 @@ def test_settings_lists_what_was_found_and_a_detect_picks_up_a_later_install(wor
     _gallery(workbench, page)
     dialog = _programs_tab(page)
     rows = dialog.locator(".editor-row")
-    expect(rows).to_have_count(3)
+    expect(rows).to_have_count(6)
     expect(rows.nth(0)).to_contain_text("Aseprite")
     expect(rows.nth(0)).to_contain_text("found")
     expect(rows.nth(2)).to_contain_text("Photoshop")
@@ -197,5 +197,5 @@ def test_the_list_ends_with_a_way_to_the_editors_in_settings(workbench, page):
     # It opens on the programs tab, whatever tab was looked at last, and there is nothing to save.
     dialog = page.locator(".dialog")
     expect(dialog.get_by_role("tab", name="programs")).to_have_attribute("aria-selected", "true")
-    expect(dialog.locator(".editor-row")).to_have_count(3)
+    expect(dialog.locator(".editor-row")).to_have_count(6)
     expect(dialog.get_by_role("button", name="save", exact=True)).to_have_count(0)
