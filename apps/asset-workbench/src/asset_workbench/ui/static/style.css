@@ -35,6 +35,7 @@
   --kind-audio: #5fd4c8;
   --kind-text: #a3a6ae;
   --scrim: rgba(0, 0, 0, .7);
+  --rail-scrim: rgba(0, 0, 0, .28);
   --shadow-panel: none;
   --shadow-snackbar: 0 8px 20px rgba(0, 0, 0, .25);
   --shadow-thumb: none;
@@ -97,7 +98,7 @@ a { color: var(--accent-info); }
 
 /* The shell: a full-height column -- fixed bars on top, one scrolling area
    beneath -- so the app fills the window instead of a centered strip. */
-.shell { height: 100vh; display: flex; flex-direction: column; }
+.shell { position: relative; height: 100vh; display: flex; flex-direction: column; }
 /* Below the bars: the scrolling stage, with the activity rail beside it. */
 main { flex: 1; min-height: 0; display: flex; position: relative; }
 .work-main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
@@ -1005,10 +1006,24 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
   border-left: 1px solid var(--border-subtle); background: var(--bg-bar);
 }
 .rail:focus { outline: none; }
+/* Opened as a drawer it hangs from the title bar's foot down the window's right edge, over the
+   tabs, the places and the stage, which a light scrim dims. It slides in and out. */
+.rail-layer { position: absolute; top: 44px; right: 0; bottom: 0; left: 0; z-index: 24; overflow: hidden; }
 .rail.overlay { position: absolute; top: 0; right: 0; bottom: 0; z-index: 25;
-  box-shadow: var(--shadow-snackbar); animation: rail-in .16s ease-out; }
-.rail-scrim { position: absolute; inset: 0; z-index: 24; }
-@keyframes rail-in { from { transform: translateX(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+  box-shadow: var(--shadow-snackbar); animation: rail-in .2s ease-out; }
+.rail-scrim { position: absolute; inset: 0; background: var(--rail-scrim); animation: scrim-in .2s ease-out; }
+.rail-layer.leaving .rail.overlay { animation: rail-out .18s ease-in forwards; }
+.rail-layer.leaving .rail-scrim { animation: scrim-out .18s ease-in forwards; }
+@keyframes rail-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes rail-out { from { transform: none; } to { transform: translateX(100%); } }
+@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scrim-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rail-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rail-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rail.overlay { animation-name: rail-fade-in; }
+  .rail-layer.leaving .rail.overlay { animation-name: rail-fade-out; }
+}
 .rail-pin.on { color: var(--accent-info); }
 .activity-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; font: inherit; font-size: 12.5px;
   color: var(--text-secondary); background: transparent; border: none; border-radius: var(--radius-sm); cursor: pointer; }
