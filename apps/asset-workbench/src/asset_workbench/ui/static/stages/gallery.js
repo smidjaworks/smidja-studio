@@ -170,9 +170,9 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
 
   // More images from one image's prompt: the prompt goes to the prompts step as a row of the
   // person's own, and the render is launched from that row.
-  const moreLike = (img, count) => {
+  const moreLike = (img) => {
     if (!img.prompt) { showBanner("this image has no recorded prompt to render again", true); return; }
-    offerPrompt({ label: `More like seed ${img.seed}`, prompt: img.prompt, count });
+    offerPrompt({ label: `More like seed ${img.seed}`, prompt: img.prompt });
     onToPrompts();
   };
 
@@ -442,7 +442,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
                       <span class="group-text">${g.prompt}</span>
                       <span class="hint">${g.items.length} image${g.items.length === 1 ? "" : "s"}</span>
                       ${g.index !== null && html`<button type="button" class="btn text small"
-                        onClick=${() => moreLike(g.items[g.items.length - 1], 4)}>render 4 more</button>`}
+                        onClick=${() => moreLike(g.items[g.items.length - 1])}>more like this</button>`}
                     </div>
                     <div class="gallery-grid">${g.items.filter(isDrawn).map((img) => tile(img, ordered.indexOf(img)))}</div>
                     ${g.earlier.length > 0 && html`<button type="button" class="group-earlier"

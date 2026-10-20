@@ -6,7 +6,7 @@
 
 let offered = null;
 
-// `{ label, prompt, count }`: the row's label and words, and how many images per prompt were asked for.
+// `{ label, prompt }`: the row's label and words.
 export function offerPrompt(offer) {
   offered = offer;
 }

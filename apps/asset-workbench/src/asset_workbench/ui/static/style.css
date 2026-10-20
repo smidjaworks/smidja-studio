@@ -1479,8 +1479,6 @@ video.lbx-img { background: #000; }
 
 /* In the lightbox: the star beside keep, then the tag editor. */
 .lbx-marks { display: flex; gap: 8px; }
-.more-counts { display: flex; gap: 6px; margin: 6px 0; }
-.more-counts .btn { flex: 1; justify-content: center; }
 .lbx-more .btn.filled:not(.small) { width: 100%; justify-content: center; }
 .lbx-marks .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; }
 .btn.starred { background: var(--accent-brand); color: var(--accent-brand-text); }
