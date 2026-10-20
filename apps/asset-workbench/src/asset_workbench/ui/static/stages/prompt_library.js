@@ -20,7 +20,7 @@ export function withStyle(prompt, line) {
 // `replaceable` is true while exactly one prompt is open for editing: the one
 // "replace" would swap.
 export function PromptLibrary({
-  entries, styles, rules, hasPrompts, replaceable,
+  count, revision, styles, rules, hasPrompts, replaceable,
   onInsert, onReplace, onRemove, onUntag, onSaveStyle, onAddToRules, onAppendToAll, onRemoveStyle, onClose,
 }) {
   const [tab, setTab] = useState("prompts");
@@ -33,12 +33,12 @@ export function PromptLibrary({
     </div>
     <div class="plib-tabs" role="tablist">
       <button type="button" role="tab" aria-selected=${tab === "prompts"} class=${"fchip" + (tab === "prompts" ? " on" : "")}
-        onClick=${() => setTab("prompts")}>prompts <span class="mono">${entries.length}</span></button>
+        onClick=${() => setTab("prompts")}>prompts <span class="mono">${count}</span></button>
       <button type="button" role="tab" aria-selected=${tab === "styles"} class=${"fchip" + (tab === "styles" ? " on" : "")}
         onClick=${() => setTab("styles")}>styles <span class="mono">${styles.length}</span></button>
     </div>
     ${tab === "prompts"
-      ? html`<${PromptsPane} entries=${entries} replaceable=${replaceable} onInsert=${onInsert}
+      ? html`<${PromptsPane} revision=${revision} prefKey="prompts_drawer.query" replaceable=${replaceable} onInsert=${onInsert}
           onReplace=${onReplace} onRemove=${onRemove} onUntag=${onUntag} />`
       : html`<${StylesPane} styles=${styles} rules=${rules} hasPrompts=${hasPrompts} onSave=${onSaveStyle}
           onAddToRules=${onAddToRules} onAppendToAll=${onAppendToAll} onRemove=${onRemoveStyle} />`}

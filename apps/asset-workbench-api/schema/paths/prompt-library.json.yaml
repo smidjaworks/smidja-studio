@@ -1,8 +1,38 @@
 get:
   tags:
   - Prompt library
-  summary: The saved prompts
+  summary: The saved prompts, searched
+  description: >
+    Newest first. `q` narrows them: words must all appear in the prompt, label, project
+    or a tag; `tag:`, `project:` and `label:` terms match those fields, a `-` in front of
+    `tag:` or `project:` leaves them out, and double quotes keep a phrase together
+    (`tag:idle -tag:old project:"fox girl" walk`). With no `limit` every match is
+    returned; `total` is always how many matched in all.
   operationId: listLibraryPrompts
+  parameters:
+  - name: q
+    in: query
+    required: false
+    description: The search; every prompt when left out.
+    schema:
+      type: string
+      maxLength: 500
+  - name: limit
+    in: query
+    required: false
+    description: At most this many entries; all of them when left out.
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 1000
+  - name: offset
+    in: query
+    required: false
+    description: Skip this many matches, for the next page.
+    schema:
+      type: integer
+      minimum: 0
+      default: 0
   responses:
     '200':
       description: OK.

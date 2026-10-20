@@ -30,6 +30,7 @@ one, and **instead of** names the hand-rolled version a reviewer sends back.
 | set something on or off                                | `Switch`                                                | `ui/components.js`           |
 | tick rows in a list                                    | `Check`                                                 | `ui/components.js`           |
 | enter a number, a line of text, a value with suggestions | `NumberField`, `TextField`, `ComboBox` / `Combo`      | `ui/components.js`           |
+| search with `key:value` terms that stand as chips      | `QueryInput`                                            | `ui/components.js`           |
 | tell the user something                                | `useBanner()`                                           | `ui/banner.js`               |
 | follow a request that takes a while                    | `useProgress()` / `useJob(stage)`                       | `state/progress.js`          |
 | remember a setting between visits                      | `usePref(key, fallback)`                                | `lib/prefs.js`               |
@@ -49,6 +50,7 @@ Know nothing about renders, prompts or projects. Any page may use them.
 | `Select`      | `ui/components.js` | `SelectBox` props plus `title`                                                          | the same, inside a `.knob` row with its caption         |                                 |
 | `ComboBox`    | `ui/components.js` | `label`, `value`, `options`, `onInput`, `placeholder`                                   | free text with suggestions                              | `<input list>` + `<datalist>`   |
 | `Combo`       | `ui/components.js` | `ComboBox` props plus `title`                                                           | captioned `ComboBox`                                    |                                 |
+| `QueryInput`  | `ui/components.js` | `label`, `value`, `onChange(text)`, `keys`, `suggestions`, `placeholder`                | a search box whose finished `key:value` terms are chips | a hand-made chip row + `<input type=search>` |
 | `MenuButton`  | `ui/components.js` | `label`, `items`, `onPick`, `disabled`, `className`                                     | a button that opens a list of actions                   | a dropdown of buttons           |
 | `NumberField` | `ui/components.js` | `label`, `value`, `onChange`/`onInput`, `min`, `max`, `step`, `stepper`, `unit`         | a number (`stepper=${false}` for ids)                   | `<input type="number">`         |
 | `TextField`   | `ui/components.js` | `label`, `value`, `placeholder`, `onInput`                                              | a short line of text                                    | a bare styled `<input>`         |

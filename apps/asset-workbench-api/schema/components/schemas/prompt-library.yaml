@@ -31,11 +31,98 @@ LibraryPrompts:
   properties:
     entries:
       type: array
-      description: Newest first.
+      description: Newest first; one page of the matches when `limit` was given.
       items:
         $ref: '#/LibraryPrompt'
+    total:
+      type: integer
+      minimum: 0
+      description: How many prompts matched in all, whatever the page holds.
   required:
     - entries
+    - total
+
+LibraryFacets:
+  type: object
+  properties:
+    tags:
+      type: array
+      description: "`[tag, count]` pairs, most used first."
+      items:
+        type: array
+        prefixItems:
+          - type: string
+          - type: integer
+        minItems: 2
+        maxItems: 2
+    projects:
+      type: array
+      description: "`[project label, count]` pairs, most used first."
+      items:
+        type: array
+        prefixItems:
+          - type: string
+          - type: integer
+        minItems: 2
+        maxItems: 2
+  required:
+    - tags
+    - projects
+
+PromptSearch:
+  type: object
+  description: A search kept under a name, to run again with one click.
+  properties:
+    id:
+      type: string
+    name:
+      type: string
+    query:
+      type: string
+      description: The search text, as typed into the search box.
+    created:
+      type: string
+      format: date-time
+  required:
+    - id
+    - name
+    - query
+    - created
+
+PromptSearches:
+  type: object
+  properties:
+    searches:
+      type: array
+      items:
+        $ref: '#/PromptSearch'
+  required:
+    - searches
+
+SearchBody:
+  type: object
+  properties:
+    name:
+      type: string
+      description: Saving under a name already used (ignoring case) replaces that search's query.
+    query:
+      type: string
+      maxLength: 500
+  required:
+    - name
+    - query
+
+SavedSearch:
+  type: object
+  properties:
+    search:
+      $ref: '#/PromptSearch'
+    replaced:
+      type: boolean
+      description: True when a search of that name was replaced.
+  required:
+    - search
+    - replaced
 
 AddPromptsBody:
   type: object

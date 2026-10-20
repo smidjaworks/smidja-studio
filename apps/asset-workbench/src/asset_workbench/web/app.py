@@ -124,7 +124,7 @@ def create_app(
     # The other programs an image can be opened in, looked for when the app was built.
     app.state.editors = editor_service
     # The extraction questions sit beside the prompt library they feed.
-    app.state.describe = DescribeService(prompt_library.path.with_name("describe_presets.json"))
+    app.state.describe = DescribeService(prompt_library.home / "describe_presets.json")
     # The page's remembered choices every project shares, beside the settings.
     app.state.preferences = Preferences(settings_service.path.with_name("preferences.json"))
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service)

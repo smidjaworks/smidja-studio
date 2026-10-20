@@ -165,6 +165,7 @@ Tests find controls by role and name, so the roles are part of the API:
 | ------------------ | --------------------------------------------------------------------------------------------------------------- |
 | `SelectBox`        | trigger `button[role=combobox]` with `aria-expanded`, `aria-controls`; `listbox`, `option` with `aria-selected` |
 | `ComboBox`         | the `input[role=combobox]`; the same list                                                                       |
+| `QueryInput`       | the `input[role=combobox]`; its chips are `button`s named `remove {term}`; suggestions are `option`s            |
 | its search field   | a text input labelled `search {label}`                                                                          |
 | a toggle button    | `aria-pressed`                                                                                                  |
 | a dialog           | `role=dialog` with an `aria-label`                                                                              |

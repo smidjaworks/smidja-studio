@@ -4,10 +4,17 @@
 // drawer on the prompts step passes insert and replace handlers; the prompts place
 // leaves them out, since it has no batch to put a prompt into.
 
-import { useState } from "../vendor/hooks.module.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import * as api from "../lib/api.js";
+import { usePref } from "../lib/prefs.js";
+import { useBanner } from "../ui/banner.js";
+import { QueryInput, TextField } from "../ui/components.js";
 import { IconTrash, IconX } from "../ui/icons.js";
-import { tagCounts } from "./marks.js";
+
+const PAGE = 100; // how many saved prompts show before "show more"
+const SEARCH_DELAY = 150; // ms of quiet after typing before the library is asked
+const QUERY_KEYS = ["tag", "project", "label"];
 
 export function savedOn(iso) {
   const when = new Date(iso);
@@ -16,8 +23,9 @@ export function savedOn(iso) {
     : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-// Every word typed has to appear in the prompt, its label, its tags or the project
-// it came from, and an entry must carry every tag picked.
+// Every word typed has to appear in the prompt, its label, its tags or the project it came
+// from. The library itself is searched by the server (see PromptsPane); this is for the lists
+// the page already holds whole, such as one project's prompts.
 export function matching(entries, query, picked = []) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return entries.filter((entry) => {
@@ -27,26 +35,82 @@ export function matching(entries, query, picked = []) {
   });
 }
 
-// With no `onInsert` (the prompts page, which has no batch) the insert and replace buttons go.
-export function PromptsPane({ entries, replaceable, onInsert, onReplace, onRemove, onUntag }) {
-  const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState([]);
-  const counts = tagCounts(entries);
-  const shown = matching(entries, query, picked);
-  const toggleTag = (tag) =>
-    setPicked((now) => (now.includes(tag) ? now.filter((t) => t !== tag) : [...now, tag]));
-  return html`<input type="search" class="plib-search" aria-label="search saved prompts"
-      placeholder="search saved prompts" value=${query}
-      onInput=${(e) => setQuery(e.currentTarget.value)} />
-    ${counts.length > 0 && html`<div class="tag-row" role="group" aria-label="filter by tag">
-      ${counts.map(([tag, n]) => html`<button type="button" key=${tag}
-        class=${"fchip" + (picked.includes(tag) ? " on" : "")} aria-pressed=${picked.includes(tag)}
-        onClick=${() => toggleTag(tag)}>${tag} <span class="mono">${n}</span></button>`)}
+// A value as a search term spells it: quoted when it holds a space.
+const term = (key, value) => `${key}:${/\s/.test(value) ? `"${value}"` : value}`;
+
+// The saved prompts, searched by the library as the box is typed in. `revision` goes up when the
+// page changed the library (a prompt saved, tagged or removed), so the answer is asked for again;
+// `prefKey` remembers the last search. With no `onInsert` (the prompts page, which has no batch)
+// the insert and replace buttons go.
+export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplace, onRemove, onUntag }) {
+  const showBanner = useBanner();
+  const [query, setQuery] = usePref(prefKey, "", { scope: "global" });
+  const [limit, setLimit] = useState(PAGE);
+  const [found, setFound] = useState(null); // { entries, total } of the last answer
+  const [facets, setFacets] = useState({ tags: [], projects: [] });
+  const [searches, setSearches] = useState([]);
+  const [naming, setNaming] = useState(null); // the name being typed for the search, or null
+  const fail = (e) => showBanner(e, true);
+
+  // What the box can suggest, and the searches kept: asked for again whenever the library changed.
+  useEffect(() => {
+    api.promptLibrary.facets().then(setFacets).catch(fail);
+    api.promptLibrary.searches().then((d) => setSearches(d.searches)).catch(fail);
+  }, [revision]);
+  // The answer, after a pause in typing; a slow answer to an older search is dropped.
+  useEffect(() => {
+    let current = true;
+    const timer = setTimeout(() => {
+      api.promptLibrary.search(query, { limit }).then((d) => current && setFound(d)).catch(fail);
+    }, SEARCH_DELAY);
+    return () => { current = false; clearTimeout(timer); };
+  }, [query, limit, revision]);
+
+  const suggestions = [
+    ...facets.tags.map(([tag, n]) => ({ value: term("tag", tag), label: term("tag", tag), desc: String(n) })),
+    ...facets.projects.map(([name, n]) => ({ value: term("project", name), label: term("project", name), desc: String(n) })),
+  ];
+  const change = (text) => { setQuery(text); setLimit(PAGE); };
+  const shown = found ? found.entries : [];
+  const asked = query.trim() !== "";
+  const kept = searches.find((s) => s.query === query.trim());
+  const saveSearch = () =>
+    api.promptLibrary.saveSearch(naming, query)
+      .then((r) => {
+        setNaming(null);
+        showBanner(r.replaced ? `replaced the search “${r.search.name}”` : `saved the search “${r.search.name}”`);
+        return api.promptLibrary.searches();
+      })
+      .then((d) => setSearches(d.searches))
+      .catch(fail);
+  const dropSearch = (search) =>
+    api.promptLibrary.removeSearch(search.id)
+      .then(() => setSearches((now) => now.filter((s) => s.id !== search.id)))
+      .catch(fail);
+  return html`<${QueryInput} label="search saved prompts" value=${query} onChange=${change} keys=${QUERY_KEYS}
+      suggestions=${suggestions} placeholder="search, or tag:idle project:fox-girl -tag:old" />
+    <div class="tag-row" role="group" aria-label="saved searches">
+      ${searches.map((search) => html`<span class="sq" key=${search.id}>
+        <button type="button" class=${"fchip" + (search.query === query.trim() ? " on" : "")}
+          aria-pressed=${search.query === query.trim()} title=${search.query}
+          onClick=${() => change(search.query)}>${search.name}</button>
+        <button type="button" class="icon-btn" aria-label=${"remove the saved search " + search.name}
+          title="remove this saved search" onClick=${() => dropSearch(search)}><${IconX} size=${10} /></button>
+      </span>`)}
+      ${asked && !kept && naming === null && html`<button type="button" class="fchip"
+        onClick=${() => setNaming("")}>+ save this search</button>`}
+    </div>
+    ${naming !== null && html`<div class="plib-meta">
+      <${TextField} label="name this search" value=${naming} placeholder="name"
+        onInput=${(e) => setNaming(e.currentTarget.value)} />
+      <button type="button" class="btn filled small" disabled=${naming.trim() === ""} onClick=${saveSearch}>save search</button>
+      <button type="button" class="btn tonal small" onClick=${() => setNaming(null)}>cancel</button>
     </div>`}
+    ${found && asked && html`<div class="hint" role="status">${found.total} match${found.total === 1 ? "" : "es"}</div>`}
     <div class="plib-list">
-      ${entries.length === 0 && html`<div class="hint">Nothing saved yet. Use the bookmark on a prompt, or
+      ${found && found.total === 0 && !asked && html`<div class="hint">Nothing saved yet. Use the bookmark on a prompt, or
         <b>save kept to library</b>, and it shows up here for every project.</div>`}
-      ${entries.length > 0 && shown.length === 0 && html`<div class="hint">No saved prompt matches${query.trim() ? " “" + query.trim() + "”" : " those tags"}.</div>`}
+      ${found && found.total === 0 && asked && html`<div class="hint">No saved prompt matches “${query.trim()}”.</div>`}
       ${shown.map((entry) => html`<div class="plib-item" key=${entry.id}>
         <div class="plib-text">${entry.prompt}</div>
         ${(entry.tags || []).length > 0 && html`<div class="tag-row">
@@ -65,6 +129,8 @@ export function PromptsPane({ entries, replaceable, onInsert, onReplace, onRemov
             title="remove from the library" onClick=${() => onRemove(entry)}><${IconTrash} size=${14} /></button>
         </div>
       </div>`)}
+      ${found && found.entries.length < found.total && html`<button type="button" class="btn tonal small"
+        onClick=${() => setLimit((n) => n + PAGE)}>show more (${found.total - found.entries.length} left)</button>`}
     </div>
     <div class="hint plib-foot">Shared by every project.${onInsert && html` <b>Insert</b> adds below the last prompt;
       <b>replace</b> swaps the prompt you have open for editing.`}</div>`;

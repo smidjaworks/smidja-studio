@@ -194,12 +194,20 @@ paths:
     $ref: ./paths/prompts@reference@{name}@thumb.yaml
   /prompt-library.json:
     $ref: ./paths/prompt-library.json.yaml
+  /prompt-library/facets:
+    $ref: ./paths/prompt-library@facets.yaml
   /prompt-library/add:
     $ref: ./paths/prompt-library@add.yaml
   /prompt-library/tag:
     $ref: ./paths/prompt-library@tag.yaml
   /prompt-library/remove:
     $ref: ./paths/prompt-library@remove.yaml
+  /prompt-searches.json:
+    $ref: ./paths/prompt-searches.json.yaml
+  /prompt-searches/save:
+    $ref: ./paths/prompt-searches@save.yaml
+  /prompt-searches/remove:
+    $ref: ./paths/prompt-searches@remove.yaml
   /prompt-styles.json:
     $ref: ./paths/prompt-styles.json.yaml
   /prompt-styles/save:
@@ -580,6 +588,16 @@ components:
       $ref: './components/schemas/prompt-library.yaml#/LibraryPrompt'
     LibraryPrompts:
       $ref: './components/schemas/prompt-library.yaml#/LibraryPrompts'
+    LibraryFacets:
+      $ref: './components/schemas/prompt-library.yaml#/LibraryFacets'
+    PromptSearch:
+      $ref: './components/schemas/prompt-library.yaml#/PromptSearch'
+    PromptSearches:
+      $ref: './components/schemas/prompt-library.yaml#/PromptSearches'
+    SearchBody:
+      $ref: './components/schemas/prompt-library.yaml#/SearchBody'
+    SavedSearch:
+      $ref: './components/schemas/prompt-library.yaml#/SavedSearch'
     AddPromptsBody:
       $ref: './components/schemas/prompt-library.yaml#/AddPromptsBody'
     AddedPrompts:

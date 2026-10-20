@@ -1,13 +1,23 @@
+import json
 import threading
+import time
 
 import pytest
 
-from asset_workbench.services.prompt_library import MAX_PROMPT_LENGTH, PromptLibrary
+from asset_workbench.services.catalog_service import CatalogService
+from asset_workbench.services.prompt_library import MARKER, MAX_PROMPT_LENGTH, PromptLibrary
+
+
+def open_library(home):
+    catalog = CatalogService(home / "catalog.sqlite3")
+    return PromptLibrary(catalog, home), catalog
 
 
 @pytest.fixture
 def library(tmp_path):
-    return PromptLibrary(tmp_path / "prompt_library.json")
+    lib, catalog = open_library(tmp_path)
+    yield lib
+    catalog.close()
 
 
 def test_a_saved_prompt_is_listed_with_its_label_and_project(library):
@@ -22,7 +32,20 @@ def test_a_saved_prompt_is_listed_with_its_label_and_project(library):
 def test_the_library_is_still_there_for_a_new_instance_reading_the_same_file(library, tmp_path):
     library.add([{"prompt": "a deer"}], project="forest")
 
-    assert [e["prompt"] for e in PromptLibrary(tmp_path / "prompt_library.json").entries()] == ["a deer"]
+    again, catalog = open_library(tmp_path)
+    try:
+        assert [e["prompt"] for e in again.entries()] == ["a deer"]
+    finally:
+        catalog.close()
+
+
+def test_an_empty_library_leaves_no_catalog_file_behind(tmp_path):
+    lib, catalog = open_library(tmp_path)
+
+    assert lib.entries() == [] and lib.styles() == [] and lib.searches() == []
+    assert lib.facets() == {"tags": [], "projects": []}
+    assert not (tmp_path / "catalog.sqlite3").exists()
+    catalog.close()
 
 
 def test_saving_a_prompt_twice_keeps_one_ignoring_case_and_spacing(library):
@@ -64,12 +87,6 @@ def test_a_removed_prompt_is_gone_and_removing_an_unknown_id_changes_nothing(lib
     assert library.entries() == []
 
 
-def test_an_entry_hand_edited_without_an_id_is_skipped_not_fatal(library, tmp_path):
-    (tmp_path / "prompt_library.json").write_text('[{"prompt": "no id"}, "junk", {"id": "a", "prompt": "ok"}]')
-
-    assert [e["prompt"] for e in library.entries()] == ["ok"]
-
-
 def test_prompts_saved_at_the_same_time_from_two_threads_all_land(library):
     def save(n):
         library.add([{"prompt": f"prompt {n}"}], project="forest")
@@ -85,12 +102,6 @@ def test_a_saved_prompt_keeps_its_tags_cleaned_like_an_images(library):
     library.add([{"prompt": "a deer", "tags": ["Enemy", " enemy ", "Forest Folk"]}], project="forest")
 
     assert library.entries()[0]["tags"] == ["enemy", "forest folk"]
-
-
-def test_a_prompt_saved_before_tags_existed_reads_as_untagged(library, tmp_path):
-    (tmp_path / "prompt_library.json").write_text('[{"id": "a", "prompt": "old one"}]')
-
-    assert library.entries()[0]["tags"] == []
 
 
 def test_saving_a_prompt_again_adds_the_new_tags_without_a_second_copy(library):
@@ -127,7 +138,11 @@ def test_a_saved_style_is_listed_newest_first_and_survives_a_new_instance(librar
     library.save_style("Pixel, front", "pixel art, front view", project="forest")
     library.save_style("Pixel, side", "pixel art, side view", project="forest")
 
-    assert [s["name"] for s in PromptLibrary(tmp_path / "prompt_library.json").styles()] == ["Pixel, side", "Pixel, front"]
+    again, catalog = open_library(tmp_path)
+    try:
+        assert [s["name"] for s in again.styles()] == ["Pixel, side", "Pixel, front"]
+    finally:
+        catalog.close()
 
 
 def test_saving_a_style_under_a_name_already_used_replaces_its_line(library):
@@ -151,9 +166,178 @@ def test_a_style_needs_a_name_and_some_text_and_is_not_unbounded(library):
 
 
 def test_a_removed_style_is_gone_and_styles_do_not_mix_with_prompts(library):
-    [entry] = library.add([{"prompt": "a deer"}], project="forest")["added"]
+    library.add([{"prompt": "a deer"}], project="forest")
     style = library.save_style("Pixel", "pixel art", project="forest")["style"]
 
     library.remove_style(style["id"])
 
     assert library.styles() == [] and [e["prompt"] for e in library.entries()] == ["a deer"]
+
+
+# ---- the JSON files of earlier versions ------------------------------------------------
+
+
+def test_the_old_json_library_and_styles_are_imported_once_and_left_in_place(library, tmp_path):
+    (tmp_path / "prompt_library.json").write_text(json.dumps([
+        {"prompt": "no id"}, "junk",
+        {"id": "a1", "prompt": "old one", "label": "L", "project": "forest", "created": "2026-01-01T00:00:00+00:00"},
+        {"id": "b2", "prompt": "A  deer", "tags": ["Enemy"]},
+        {"id": "c3", "prompt": "a deer"},
+    ]))
+    (tmp_path / "prompt_styles.json").write_text(json.dumps([
+        {"id": "s1", "name": "Pixel", "line": "pixel art", "project": "forest"}, {"name": "no id", "line": "x"},
+    ]))
+
+    assert library.import_json() == {"prompts": 2, "styles": 1}
+
+    # the file's order is oldest first, so the last entry is the newest
+    assert [e["prompt"] for e in library.entries()] == ["A deer", "old one"]
+    old = library.entries()[1]
+    assert (old["id"], old["label"], old["project"], old["created"]) == ("a1", "L", "forest", "2026-01-01T00:00:00+00:00")
+    assert library.entries()[0]["tags"] == ["enemy"] and library.entries()[0]["id"] == "b2"
+    assert [s["name"] for s in library.styles()] == ["Pixel"]
+    assert (tmp_path / MARKER).is_file()
+    assert (tmp_path / "prompt_library.json").is_file() and (tmp_path / "prompt_styles.json").is_file()
+
+    assert library.import_json() is None  # the marker: not twice
+    assert len(library.entries()) == 2
+
+
+def test_a_prompt_saved_before_tags_existed_imports_as_untagged(library, tmp_path):
+    (tmp_path / "prompt_library.json").write_text('[{"id": "a", "prompt": "old one"}]')
+
+    library.import_json()
+
+    assert library.entries()[0]["tags"] == []
+
+
+def test_nothing_to_import_writes_no_marker_and_no_catalog(library, tmp_path):
+    assert library.import_json() is None
+
+    assert not (tmp_path / MARKER).exists() and not (tmp_path / "catalog.sqlite3").exists()
+
+
+# ---- search -----------------------------------------------------------------------------
+
+
+@pytest.fixture
+def stocked(library):
+    library.add([
+        {"prompt": "pixel art fox girl, side view, idle pose", "label": "Idle", "tags": ["idle", "fox"]},
+        {"prompt": "fox girl walk cycle, 8 frames", "tags": ["walk", "fox"]},
+        {"prompt": "chibi fox girl, big eyes", "tags": ["idle"]},
+    ], project="fox-girl")
+    library.add([{"prompt": "oak tree, 100% pixel_art tile", "tags": ["tile"]}], project="Forest Tiles")
+    return library
+
+
+def found(library, query, **kw):
+    return [e["prompt"] for e in library.search(query, **kw)["entries"]]
+
+
+def test_words_must_all_appear_in_the_prompt_label_project_or_tags(stocked):
+    assert len(found(stocked, "")) == 4
+    assert found(stocked, "FOX walk") == ["fox girl walk cycle, 8 frames"]
+    assert found(stocked, "idle") == ["chibi fox girl, big eyes", "pixel art fox girl, side view, idle pose"]
+    assert found(stocked, "forest") == ["oak tree, 100% pixel_art tile"]  # its project
+    assert found(stocked, '"fox girl, big"') == ["chibi fox girl, big eyes"]
+    assert found(stocked, "nothing like this") == []
+
+
+def test_key_value_terms_narrow_by_tag_project_and_label(stocked):
+    assert len(found(stocked, "tag:fox")) == 2
+    assert found(stocked, "tag:fox tag:walk") == ["fox girl walk cycle, 8 frames"]
+    assert found(stocked, "tag:fox -tag:idle") == ["fox girl walk cycle, 8 frames"]
+    assert len(found(stocked, "project:FOX-GIRL")) == 3
+    assert found(stocked, 'project:"forest tiles"') == ["oak tree, 100% pixel_art tile"]
+    assert len(found(stocked, "-project:fox-girl")) == 1
+    assert len(found(stocked, 'project:fox-girl project:"forest tiles"')) == 4  # a project is one OR the other
+    assert found(stocked, "label:idle") == ["pixel art fox girl, side view, idle pose"]
+    assert found(stocked, "tag:fox -tag:walk -tag:idle") == []
+
+
+def test_an_unknown_key_or_a_stray_dash_is_just_a_word(stocked):
+    stocked.add([{"prompt": "see http://example.com for -ish colours"}], project="x")
+
+    assert found(stocked, "http://example.com") == ["see http://example.com for -ish colours"]
+    assert found(stocked, "-ish") == ["see http://example.com for -ish colours"]
+
+
+def test_percent_and_underscore_in_a_search_are_not_wildcards(stocked):
+    assert found(stocked, "100%") == ["oak tree, 100% pixel_art tile"]
+    assert found(stocked, "pixel_art") == ["oak tree, 100% pixel_art tile"]
+    assert found(stocked, "pixel_") == ["oak tree, 100% pixel_art tile"]
+    assert found(stocked, "%") == ["oak tree, 100% pixel_art tile"]
+    assert found(stocked, "_") == ["oak tree, 100% pixel_art tile"]
+
+
+def test_a_page_of_results_says_how_many_there_are_in_all(stocked):
+    first = stocked.search("fox", limit=2)
+    rest = stocked.search("fox", limit=2, offset=2)
+
+    assert first["total"] == 3 and len(first["entries"]) == 2 and len(rest["entries"]) == 1
+    assert {e["id"] for e in first["entries"]}.isdisjoint(e["id"] for e in rest["entries"])
+
+
+def test_facets_count_tags_and_projects_most_used_first(stocked):
+    assert stocked.facets() == {
+        "tags": [["fox", 2], ["idle", 2], ["tile", 1], ["walk", 1]],
+        "projects": [["fox-girl", 3], ["Forest Tiles", 1]],
+    }
+
+
+def test_removing_a_prompt_takes_its_tags_with_it(stocked):
+    [entry] = stocked.search("walk")["entries"]
+
+    stocked.remove(entry["id"])
+
+    assert ["walk", 1] not in stocked.facets()["tags"] and len(stocked.entries()) == 3
+
+
+def test_a_search_of_thousands_of_prompts_is_quick(library):
+    library.add(
+        [{"prompt": f"fox girl number {n}, pose {n % 7}", "tags": [f"t{n % 20}"]} for n in range(5000)],
+        project="big",
+    )
+
+    started = time.perf_counter()
+    result = library.search("fox tag:t3 pose 4", limit=50)
+    took = time.perf_counter() - started
+
+    assert result["total"] > 0 and took < 0.5
+
+
+# ---- saved searches -----------------------------------------------------------------------
+
+
+def test_a_search_can_be_kept_under_a_name_and_naming_it_again_replaces_it(library):
+    first = library.save_search("Idle foxes", "tag:idle fox")
+    library.save_search("Walks", "tag:walk")
+    again = library.save_search("  idle   FOXES ", "tag:idle project:fox-girl")
+
+    assert first["replaced"] is False and again["replaced"] is True
+    assert [(s["name"], s["query"]) for s in library.searches()] == [
+        ("idle FOXES", "tag:idle project:fox-girl"), ("Walks", "tag:walk"),
+    ]  # in the order first saved
+    assert again["search"]["id"] == first["search"]["id"]
+
+
+def test_a_search_needs_a_name_and_a_query_and_is_not_unbounded(library):
+    with pytest.raises(ValueError, match="name"):
+        library.save_search(" ", "tag:idle")
+    with pytest.raises(ValueError, match="empty"):
+        library.save_search("Idle", "  ")
+    with pytest.raises(ValueError, match="at most"):
+        library.save_search("n" * 61, "tag:idle")
+    with pytest.raises(ValueError, match="at most"):
+        library.save_search("Idle", "x" * 501)
+    assert library.searches() == []
+
+
+def test_a_removed_search_is_gone(library):
+    saved = library.save_search("Idle", "tag:idle")["search"]
+
+    library.remove_search("nope")
+    library.remove_search(saved["id"])
+
+    assert library.searches() == []

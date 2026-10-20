@@ -985,8 +985,34 @@ paths:
     get:
       tags:
         - Prompt library
-      summary: The saved prompts
+      summary: The saved prompts, searched
+      description: |
+        Newest first. `q` narrows them: words must all appear in the prompt, label, project or a tag; `tag:`, `project:` and `label:` terms match those fields, a `-` in front of `tag:` or `project:` leaves them out, and double quotes keep a phrase together (`tag:idle -tag:old project:"fox girl" walk`). With no `limit` every match is returned; `total` is always how many matched in all.
       operationId: listLibraryPrompts
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: The search; every prompt when left out.
+          schema:
+            type: string
+            maxLength: 500
+        - name: limit
+          in: query
+          required: false
+          description: At most this many entries; all of them when left out.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+        - name: offset
+          in: query
+          required: false
+          description: Skip this many matches, for the next page.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
       responses:
         '200':
           description: OK.
@@ -994,6 +1020,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LibraryPrompts'
+  /prompt-library/facets:
+    get:
+      tags:
+        - Prompt library
+      summary: The tags and projects the library holds
+      description: Each with how many saved prompts carry it, most used first; what the search box suggests.
+      operationId: libraryFacets
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryFacets'
   /prompt-library/add:
     post:
       tags:
@@ -1046,6 +1086,62 @@ paths:
         - Prompt library
       summary: Remove a saved prompt
       operationId: removeLibraryPrompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /prompt-searches.json:
+    get:
+      tags:
+        - Prompt library
+      summary: The saved searches
+      description: In the order they were first saved.
+      operationId: listPromptSearches
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromptSearches'
+  /prompt-searches/save:
+    post:
+      tags:
+        - Prompt library
+      summary: Save a search
+      operationId: savePromptSearch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedSearch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /prompt-searches/remove:
+    post:
+      tags:
+        - Prompt library
+      summary: Remove a saved search
+      operationId: removePromptSearch
       requestBody:
         required: true
         content:
@@ -5920,11 +6016,93 @@ components:
       properties:
         entries:
           type: array
-          description: Newest first.
+          description: Newest first; one page of the matches when `limit` was given.
           items:
             $ref: '#/components/schemas/LibraryPrompt'
+        total:
+          type: integer
+          minimum: 0
+          description: How many prompts matched in all, whatever the page holds.
       required:
         - entries
+        - total
+    LibraryFacets:
+      type: object
+      properties:
+        tags:
+          type: array
+          description: '`[tag, count]` pairs, most used first.'
+          items:
+            type: array
+            prefixItems:
+              - type: string
+              - type: integer
+            minItems: 2
+            maxItems: 2
+        projects:
+          type: array
+          description: '`[project label, count]` pairs, most used first.'
+          items:
+            type: array
+            prefixItems:
+              - type: string
+              - type: integer
+            minItems: 2
+            maxItems: 2
+      required:
+        - tags
+        - projects
+    PromptSearch:
+      type: object
+      description: A search kept under a name, to run again with one click.
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        query:
+          type: string
+          description: The search text, as typed into the search box.
+        created:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - query
+        - created
+    PromptSearches:
+      type: object
+      properties:
+        searches:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromptSearch'
+      required:
+        - searches
+    SearchBody:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Saving under a name already used (ignoring case) replaces that search's query.
+        query:
+          type: string
+          maxLength: 500
+      required:
+        - name
+        - query
+    SavedSearch:
+      type: object
+      properties:
+        search:
+          $ref: '#/components/schemas/PromptSearch'
+        replaced:
+          type: boolean
+          description: True when a search of that name was replaced.
+      required:
+        - search
+        - replaced
     AddPromptsBody:
       type: object
       properties:

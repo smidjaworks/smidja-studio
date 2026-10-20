@@ -73,17 +73,25 @@ export function PromptsPlace() {
   const showBanner = useBanner();
   const [scope, setScope] = useState(() => (pref(SCOPE_PREF) === "project" ? "project" : "global"));
   const [tab, setTab] = useState("prompts");
-  const [entries, setEntries] = useState([]);
+  const [total, setTotal] = useState(0); // how many prompts the library holds, whatever the search shows
+  const [revision, setRevision] = useState(0); // up whenever the library changed, so the pane asks again
+  const [entries, setEntries] = useState([]); // all of them, only for the project view's "in the library"
   const [styles, setStyles] = useState([]);
   const [projects, setProjects] = useState([]);
   const [projectId, setProjectId] = useState(() => pref(PROJECT_PREF, null));
-  const loadSaved = () => api.promptLibrary.list().then((d) => setEntries(d.entries)).catch((e) => showBanner(e, true));
+  const loadSaved = () => {
+    setRevision((n) => n + 1);
+    return api.promptLibrary.search("", { limit: 1 }).then((d) => setTotal(d.total)).catch((e) => showBanner(e, true));
+  };
   const loadStyles = () => api.promptLibrary.styles().then((d) => setStyles(d.styles)).catch((e) => showBanner(e, true));
   useEffect(() => {
     loadSaved();
     loadStyles();
     api.projects.list().then((d) => setProjects(d.entries)).catch((e) => showBanner(e, true));
   }, []);
+  useEffect(() => {
+    if (scope === "project") api.promptLibrary.list().then((d) => setEntries(d.entries)).catch((e) => showBanner(e, true));
+  }, [scope, revision]);
 
   // The remembered project may be gone; fall back to the open one, then the first.
   const project = projects.find((p) => p.id === projectId)
@@ -104,9 +112,9 @@ export function PromptsPlace() {
       <span class="hint">${scope === "global" ? "saved from any project" : "what that project saved"}</span>
     </div>
     ${scope === "global"
-      ? html`<div class="plib-tabs" role="tablist">${tabButton("prompts", "prompts", entries.length)}${tabButton("styles", "styles", styles.length)}</div>
+      ? html`<div class="plib-tabs" role="tablist">${tabButton("prompts", "prompts", total)}${tabButton("styles", "styles", styles.length)}</div>
         ${tab === "prompts"
-          ? html`<${PromptsPane} entries=${entries}
+          ? html`<${PromptsPane} revision=${revision} prefKey="prompts_place.query"
               onRemove=${(entry) => api.promptLibrary.remove(entry.id).then(loadSaved).catch((e) => showBanner(e, true))}
               onUntag=${(entry, tag) => api.promptLibrary.tag(entry.id, { remove_tags: [tag] }).then(loadSaved).catch((e) => showBanner(e, true))} />`
           : html`<${StylesPane} styles=${styles}

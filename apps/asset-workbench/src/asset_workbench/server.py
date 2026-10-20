@@ -90,6 +90,11 @@ def studio_server(
     home = gallery_path.parent if gallery_path else settings.home()
     # The history of what was made from what, too: renders record it from their own thread.
     lineage.keep_in(gallery_path.parent if gallery_path else None)
+    # One catalog for every project: what the game needs and which of it exists, and the
+    # prompts worth keeping. The prompts of earlier versions (JSON files) move in once.
+    catalog_service = CatalogService(home / "catalog.sqlite3")
+    prompt_library = PromptLibrary(catalog_service, home)
+    prompt_library.import_json()
     app = create_app(
         registry=registry,
         gallery_service=gallery_service,
@@ -100,9 +105,8 @@ def studio_server(
         llm_service=LlmService(settings_service, key_store, llm_factory),
         comfy_service=ComfyService(settings_service, comfy_factory),
         key_store=key_store,
-        prompt_library=PromptLibrary(home / "prompt_library.json"),
-        # One catalog for every project: what the game needs and which of it exists.
-        catalog_service=CatalogService(home / "catalog.sqlite3"),
+        prompt_library=prompt_library,
+        catalog_service=catalog_service,
         # Searched for here, once, so the page knows at startup which programs it can offer.
         editor_service=editor_service or EditorService(home / "editors.json"),
     )
