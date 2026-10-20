@@ -13,16 +13,13 @@ says which tags go where (``retag``); the caller writes them through the renders
 
 from __future__ import annotations
 
-import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from workbench_core.jsonstore import write_atomic
 
 from ..marks import clean_tags
-from ..projectdir import state_file
+from ..projectdir import project_file
 
-FILE = "looks.json"
 
 
 def letter(at: int) -> str:
@@ -43,11 +40,8 @@ def clean_tag(text: str) -> str:
 
 def read(folder: Path, held: set[str]) -> dict | None:
     """The saved groups, keeping only renders in ``held``; None when there are none."""
-    try:
-        data = json.loads(state_file(folder, FILE).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if not isinstance(data, dict) or not isinstance(data.get("groups"), list):
+    data = project_file(folder, "looks").read()
+    if not isinstance(data.get("groups"), list):
         return None
     groups = []
     for group in data["groups"]:
@@ -69,7 +63,7 @@ def save(folder: Path, workflow: str | None, groups: list[dict], made: str | Non
         "made": made or datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "groups": [{"summary": g["summary"], "ids": list(g["ids"]), "tag": g.get("tag")} for g in groups],
     }
-    write_atomic(state_file(folder, FILE), json.dumps(looks, indent=2))
+    project_file(folder, "looks").write(looks)
     return looks
 
 

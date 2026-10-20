@@ -12,10 +12,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from workbench_core.jsonstore import read_list
 
 from .. import frameset, lineage
-from ..projectdir import state_file
+from ..projectdir import project_file
 from .gallery_service import GalleryService
 from .registry import Registry
 
@@ -127,7 +126,7 @@ class LineageService:
             if entry is not None and Path(entry["file"]).is_file():
                 return "held"
         elif node["kind"] == "render" and node.get("project"):
-            held = {e.get("id") for e in read_list(state_file(Path(node["project"]), "images.json"))
+            held = {e.get("id") for e in project_file(Path(node["project"]), "images").read()
                     if isinstance(e, dict)}
             if node["id"] in held and on_disk:
                 return "held"

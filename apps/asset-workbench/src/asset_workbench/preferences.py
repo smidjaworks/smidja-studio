@@ -13,10 +13,9 @@ from __future__ import annotations
 
 import json
 import re
-import threading
 from pathlib import Path
 
-from workbench_core import write_atomic
+from workbench_core import JsonFile
 
 KEY = re.compile(r"^[a-z][a-z0-9._-]{0,63}$")
 MAX_VALUE_BYTES = 8 * 1024
@@ -26,25 +25,24 @@ MAX_KEYS = 200
 class Preferences:
     """One preferences file, read fresh and written atomically."""
 
-    def __init__(self, path: Path) -> None:
-        self.path = Path(path)
-        self._lock = threading.Lock()
+    def __init__(self, file: JsonFile | Path) -> None:
+        self.file = file if isinstance(file, JsonFile) else JsonFile(Path(file), sort_keys=True)
+        self.path = self.file.path
 
     def get(self) -> dict:
         """What is stored; a missing or unreadable file is empty."""
         try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return {}
-        if not isinstance(data, dict):
+            data = self.file.read()
+        except OSError:
             return {}
         return {k: v for k, v in data.items() if isinstance(k, str) and KEY.match(k)}
 
     def update(self, values: dict) -> dict:
         """Fold ``values`` in (``None`` forgets a key) and write the result."""
         check(values)
-        with self._lock:
-            held = self.get()
+
+        def fold(data: dict) -> dict:
+            held = {k: v for k, v in data.items() if isinstance(k, str) and KEY.match(k)}
             for key, value in values.items():
                 if value is None:
                     held.pop(key, None)
@@ -52,8 +50,9 @@ class Preferences:
                     held[key] = value
             if len(held) > MAX_KEYS:
                 raise ValueError(f"at most {MAX_KEYS} preferences are kept")
-            write_atomic(self.path, json.dumps(held, indent=2, sort_keys=True))
             return held
+
+        return self.file.update(fold)
 
 
 def check(values: dict) -> None:

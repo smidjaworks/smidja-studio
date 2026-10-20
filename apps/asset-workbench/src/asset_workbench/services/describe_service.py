@@ -15,7 +15,7 @@ import threading
 import uuid
 from pathlib import Path
 
-from workbench_core.jsonstore import read_list, write_list
+from workbench_core.jsonstore import JsonFile
 
 MAX_INSTRUCTION = 4000
 MAX_NAME = 60
@@ -136,12 +136,13 @@ class DescribeService:
 
     def __init__(self, path: Path) -> None:
         self._path = path
+        self._file = JsonFile(path, list)
         self._lock = threading.Lock()
 
     def presets(self) -> list[dict]:
         """Built-ins first (with the user's edit of one applied), then the user's own."""
         stored = [
-            e for e in read_list(self._path)
+            e for e in self._file.read()
             if isinstance(e, dict) and isinstance(e.get("id"), str)
             and isinstance(e.get("name"), str) and isinstance(e.get("text"), str)
         ]
@@ -167,7 +168,7 @@ class DescribeService:
             raise ValueError(f"a preset name is at most {MAX_NAME} characters")
         build_instruction(text, "free")  # the same checks as a run
         with self._lock:
-            current = read_list(self._path)
+            current = self._file.read()
             if preset_id is None:
                 preset_id = uuid.uuid4().hex[:12]
             elif preset_id not in {b["id"] for b in BUILTIN_PRESETS} and not any(
@@ -176,18 +177,18 @@ class DescribeService:
                 raise KeyError(preset_id)
             entry = {"id": preset_id, "name": name, "text": text}
             kept = [e for e in current if e.get("id") != preset_id]
-            write_list(self._path, [*kept, entry])
+            self._file.write([*kept, entry])
         return entry
 
     def remove_preset(self, preset_id: str) -> None:
         """Delete a preset of the user's; for a built-in, forget the edit (reset it)."""
         with self._lock:
-            current = read_list(self._path)
+            current = self._file.read()
             if not any(e.get("id") == preset_id for e in current):
                 if preset_id in {b["id"] for b in BUILTIN_PRESETS}:
                     return  # nothing edited, nothing to reset
                 raise KeyError(preset_id)
-            write_list(self._path, [e for e in current if e.get("id") != preset_id])
+            self._file.write([e for e in current if e.get("id") != preset_id])
 
     def describe(
         self,

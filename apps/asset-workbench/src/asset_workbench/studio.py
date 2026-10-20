@@ -12,18 +12,16 @@ set is opened, because measuring a set's frames is not.
 
 from __future__ import annotations
 
-import json
 import shutil
 import threading
 from pathlib import Path
 
-from workbench_core import write_atomic
 
 from . import frameset, lineage
 from .events import EventLog
 from .generate_stage import GenerateStage
 from .preferences import Preferences
-from .projectdir import adopt_legacy, state_file
+from .projectdir import adopt_legacy, project_file
 from .prompts_stage import PromptsStage
 from .review_stage import ReviewStage
 from .services.refine_runner import RefineLoops
@@ -96,7 +94,7 @@ class Studio:
         # switch to another project; kept in refine.json.
         self.refine = RefineLoops(self.folder)
         # The choices the page made in this project, read before the shared ones.
-        self.preferences = Preferences(state_file(self.folder, "preferences.json"))
+        self.preferences = Preferences(project_file(self.folder, "preferences"))
         self.active_set: str | None = None
         # What the describe pipeline said about a held render, by (render id, pipeline ref):
         # the likeness checks describe each picture with a ComfyUI run, so a render checked
@@ -126,15 +124,12 @@ class Studio:
     @property
     def pipeline(self) -> str | None:
         """The preset ref this project renders with, or None when none was chosen."""
-        try:
-            value = json.loads(state_file(self.folder, "pipeline.json").read_text(encoding="utf-8"))["pipeline"]
-        except (OSError, ValueError, KeyError, TypeError):
-            return None
+        value = project_file(self.folder, "pipeline").read().get("pipeline")
         return value if isinstance(value, str) else None
 
     @pipeline.setter
     def pipeline(self, ref: str | None) -> None:
-        write_atomic(state_file(self.folder, "pipeline.json"), json.dumps({"pipeline": ref}, indent=2))
+        project_file(self.folder, "pipeline").write({"pipeline": ref})
 
     # ---- the build half ----------------------------------------------------
 

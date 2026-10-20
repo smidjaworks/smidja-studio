@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from asset_workbench.projectdir import DIRNAME, adopt_legacy, readable, state_file
+from asset_workbench.projectdir import DIRNAME, STATE, adopt_legacy, project_file, readable, state_file
 from asset_workbench.studio import Studio
 
 
@@ -61,3 +61,22 @@ def test_a_reopened_project_keeps_its_renders_and_pipeline(tmp_path):
     studio = Studio(tmp_path)
 
     assert studio.pipeline == "starter:x.json"
+
+
+def test_every_state_file_round_trips_by_its_key(tmp_path):
+    for key, spec in STATE.items():
+        file = project_file(tmp_path, key)
+        assert file.path == state_file(tmp_path, spec.name)
+        assert file.read() == spec.kind()
+        value = {"k": 1} if spec.kind is dict else [{"k": 1}]
+        file.write(value)
+        assert project_file(tmp_path, key).read() == value
+
+
+def test_a_state_file_of_the_wrong_shape_is_set_aside_not_written_over(tmp_path):
+    path = state_file(tmp_path, "looks.json")
+    path.parent.mkdir()
+    path.write_text("[1, 2]", encoding="utf-8")
+    assert project_file(tmp_path, "looks").read() == {}
+    assert not path.exists()
+    assert list(path.parent.glob("looks.json.corrupt-*"))

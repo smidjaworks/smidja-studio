@@ -8,11 +8,10 @@ the tests keep their hands off the user's real state.
 
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 
-from workbench_core.jsonstore import write_atomic
+from workbench_core.jsonstore import JsonFile
 
 # Only what a feature needs: where ComfyUI is, which LLM provider and endpoint
 # to reach and which model it serves, which model's formatting rules to prompt
@@ -56,10 +55,8 @@ def load(path: Path) -> dict:
     cannot linger invisibly and confuse a later default.
     """
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return dict(DEFAULTS)
-    if not isinstance(data, dict):
+        data = JsonFile(path).read()
+    except OSError:
         return dict(DEFAULTS)
     settings = dict(DEFAULTS)
     for key, default in DEFAULTS.items():
@@ -77,7 +74,7 @@ def _fits(value, default) -> bool:
 
 def save(settings: dict, path: Path) -> None:
     """Write the settings atomically, keys sorted, so the file diffs cleanly."""
-    write_atomic(path, json.dumps(settings, indent=2, sort_keys=True))
+    JsonFile(path, sort_keys=True).write(settings)
 
 
 def migrate_legacy_key(path: Path, key_store) -> None:
@@ -90,10 +87,8 @@ def migrate_legacy_key(path: Path, key_store) -> None:
     key left to find.
     """
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return
-    if not isinstance(raw, dict):
+        raw = JsonFile(path, sort_keys=True).read()
+    except OSError:
         return
     legacy = raw.get("llm_api_key")
     if not isinstance(legacy, str) or not legacy:

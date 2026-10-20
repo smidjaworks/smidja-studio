@@ -7,7 +7,7 @@ from pathlib import Path
 
 from datetime import datetime, timezone
 
-from workbench_core.jsonstore import read_list, write_list
+from workbench_core.jsonstore import JsonFile
 
 from .. import projects
 from ..generate_stage import Busy
@@ -28,6 +28,7 @@ class Registry:
         self.projects_path = projects_path
         # Projects closed from their tab, newest first, so the open menu can bring one back.
         self.closed_path = projects_path.with_name("closed_projects.json")
+        self._closed_file = JsonFile(self.closed_path, list)
         self._open: dict[str, Studio] = {}
         self._lock = threading.RLock()  # add/remove/open edit projects.json in place
         self.active_id: str | None = None
@@ -97,13 +98,13 @@ class Registry:
 
     def closed(self) -> list[dict]:
         """Projects closed from their tab, newest first: ``{label, path, output_root, closed}``."""
-        return [e for e in read_list(self.closed_path) if isinstance(e, dict) and e.get("path")]
+        return [e for e in self._closed_file.read() if isinstance(e, dict) and e.get("path")]
 
     def _forget_closed(self, resolved: str) -> None:
         closed = self.closed()
         kept = [e for e in closed if str(Path(e["path"]).resolve()) != resolved]
         if len(kept) != len(closed):
-            write_list(self.closed_path, kept)
+            self._closed_file.write(kept)
 
     def remove(self, entry_id: str) -> None:
         with self._lock:
@@ -136,7 +137,7 @@ class Registry:
             "output_root": entry.get("output_root"),
             "closed": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
-        write_list(self.closed_path, [record, *rest][: self.CLOSED_KEPT])
+        self._closed_file.write([record, *rest][: self.CLOSED_KEPT])
 
     def close_all(self) -> None:
         """The server is stopping: every open project lets go of its files."""

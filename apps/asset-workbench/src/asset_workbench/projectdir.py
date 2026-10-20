@@ -13,20 +13,43 @@ landing page's cards, which never open a Studio) find them before that happens.
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from pathlib import Path
+
+from workbench_core.jsonstore import JsonFile
 
 DIRNAME = ".asset-workbench"
 
-# Each state file's old place, relative to the project, by its name in DIRNAME.
-LEGACY = {
-    "prompts.json": "prompts.json",
-    "events.json": "events.json",
-    "waiting.json": "waiting.json",
-    "looks.json": "looks.json",
-    "pipeline.json": "pipeline.json",
-    "images.json": "renders/images.json",
-    "recipe.json": "renders/recipe.json",
+
+
+@dataclass(frozen=True)
+class StateFile:
+    """One file the workbench keeps per project: its name in DIRNAME and what it holds."""
+
+    name: str
+    kind: type = dict
+    indent: int = 2
+    sort_keys: bool = False
+    legacy: str | None = None  # where projects from before DIRNAME kept it, relative to the project
+
+
+# Every per-project JSON file, by the key the code asks for it with. A new file is
+# one line here; reading, writing, corrupt-file handling and adoption follow.
+STATE = {
+    "prompts": StateFile("prompts.json", legacy="prompts.json"),
+    "events": StateFile("events.json", list, legacy="events.json"),
+    "waiting": StateFile("waiting.json", list, legacy="waiting.json"),
+    "queue": StateFile("render_queue.json", list),
+    "looks": StateFile("looks.json", legacy="looks.json"),
+    "pipeline": StateFile("pipeline.json", legacy="pipeline.json"),
+    "images": StateFile("images.json", list, legacy="renders/images.json"),
+    "recipe": StateFile("recipe.json", legacy="renders/recipe.json"),
+    "refine": StateFile("refine.json", list),
+    "preferences": StateFile("preferences.json", sort_keys=True),
 }
+
+# Each state file's old place, relative to the project, by its name in DIRNAME.
+LEGACY = {f.name: f.legacy for f in STATE.values() if f.legacy}
 
 
 def state_dir(folder: str | Path) -> Path:
@@ -36,6 +59,12 @@ def state_dir(folder: str | Path) -> Path:
 def state_file(folder: str | Path, name: str) -> Path:
     """Where ``name`` lives for this project; nothing is created."""
     return state_dir(folder) / name
+
+
+def project_file(folder: str | Path, key: str) -> JsonFile:
+    """The project's state file ``key`` (a key of STATE), to read and write."""
+    spec = STATE[key]
+    return JsonFile(state_file(folder, spec.name), spec.kind, indent=spec.indent, sort_keys=spec.sort_keys)
 
 
 def readable(folder: str | Path, name: str) -> Path:

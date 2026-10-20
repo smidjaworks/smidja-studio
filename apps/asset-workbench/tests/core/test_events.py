@@ -1,5 +1,7 @@
 import asset_workbench.events as events_mod
-from asset_workbench.events import EventLog, load
+from workbench_core import read_list
+
+from asset_workbench.events import EventLog
 from conftest import get_json, post_json, render
 
 
@@ -7,7 +9,7 @@ def test_recording_an_event_appends_it_to_the_log(tmp_path):
     log = EventLog(tmp_path)
     log.record("rendered", count=8, seed=5)
 
-    stored = load(tmp_path / ".asset-workbench" / "events.json")
+    stored = read_list(tmp_path / ".asset-workbench" / "events.json")
     assert len(stored) == 1
     assert stored[0]["kind"] == "rendered"
     assert stored[0]["count"] == 8

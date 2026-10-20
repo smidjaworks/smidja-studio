@@ -5,7 +5,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from workbench_core import install_middleware
+from workbench_core import JsonFile, install_middleware
 
 from sprite_workbench import STAGE_ROUTERS
 from sprite_workbench.web import deps as sprite_deps
@@ -126,7 +126,7 @@ def create_app(
     # The extraction questions sit beside the prompt library they feed.
     app.state.describe = DescribeService(prompt_library.home / "describe_presets.json")
     # The page's remembered choices every project shares, beside the settings.
-    app.state.preferences = Preferences(settings_service.path.with_name("preferences.json"))
+    app.state.preferences = Preferences(JsonFile(settings_service.path.with_name("preferences.json"), sort_keys=True))
     app.state.build_flow = BuildFlow(registry, gallery_service, settings_service)
     # What a refine loop's steps call, for a loop running in its own project (studio.refine).
     app.state.refine_steps = RefineSteps(app.state)

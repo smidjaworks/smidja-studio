@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -57,27 +58,60 @@ def _set_aside(path: Path) -> None:
         pass  # nothing more can be done; the next write replaces it as before
 
 
-def read_list(path: Path) -> list:
-    """The JSON list at ``path``; empty if it is missing or empty.
-
-    A file that holds anything else (broken JSON, an object) is set aside as
-    ``<name>.corrupt-<time>`` and reads as empty. A file that cannot be read at
-    all (locked, no permission) raises, since an empty answer would be written back.
-    """
+def _read(path: Path, kind: type):
     try:
         text = path.read_text(encoding="utf-8")
     except (FileNotFoundError, NotADirectoryError):
-        return []
+        return kind()
     if not text.strip():
-        return []
+        return kind()
     try:
         data = json.loads(text)
     except ValueError:
         data = None
-    if not isinstance(data, list):
+    if not isinstance(data, kind):
         _set_aside(path)
-        return []
+        return kind()
     return data
+
+
+class JsonFile:
+    """One JSON file holding a list or an object, read fresh and written atomically.
+
+    A file that holds anything else (broken JSON, the other shape) is set aside as
+    ``<name>.corrupt-<time>`` and reads as empty. A file that cannot be read at all
+    (locked, no permission) raises, since an empty answer would be written back.
+    ``update`` is the read-change-write that holds the file's lock for all three.
+    """
+
+    def __init__(self, path: Path, kind: type = dict, *, indent: int = 2, sort_keys: bool = False) -> None:
+        if kind not in (dict, list):
+            raise ValueError("a JSON file holds a dict or a list")
+        self.path = Path(path)
+        self.kind = kind
+        self.indent = indent
+        self.sort_keys = sort_keys
+        self._lock = threading.RLock()
+
+    def read(self):
+        return _read(self.path, self.kind)
+
+    def write(self, value) -> None:
+        write_atomic(self.path, json.dumps(value, indent=self.indent, sort_keys=self.sort_keys))
+
+    def update(self, change):
+        """Fold ``change(value)`` in: it returns the new value, or None to keep editing in place."""
+        with self._lock:
+            value = self.read()
+            result = change(value)
+            value = value if result is None else result
+            self.write(value)
+            return value
+
+
+def read_list(path: Path) -> list:
+    """The JSON list at ``path``; empty if it is missing or empty (see ``JsonFile``)."""
+    return _read(path, list)
 
 
 def write_list(path: Path, items: list) -> None:

@@ -11,7 +11,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from workbench_core.jsonstore import read_list, write_list
+from workbench_core.jsonstore import JsonFile
 
 
 def default_path() -> Path:
@@ -42,7 +42,7 @@ def make_entry(
 
 
 def load(path: Path) -> list[dict]:
-    data = read_list(path)
+    data = JsonFile(path, list).read()
     # A hand-edited entry missing its id or path cannot be opened or listed;
     # skip it here rather than let every reader trip over it as a KeyError.
     return [e for e in data if isinstance(e, dict) and _text(e, "id") and _text(e, "path")]
@@ -53,7 +53,7 @@ def _text(entry: dict, key: str) -> bool:
 
 
 def save(entries: list[dict], path: Path) -> None:
-    write_list(path, entries)
+    JsonFile(path, list).write(entries)
 
 
 def touch(entry: dict) -> dict:
