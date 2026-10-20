@@ -16,12 +16,19 @@ from sqlmodel import SQLModel
 
 from asset_workbench.catalog import coverage, export, seed
 from asset_workbench.catalog.db import CatalogUnreadable, open_engine, upgrade
+from asset_workbench.catalog.repository import CatalogRepository
+from asset_workbench.services.catalog_database import CatalogDatabase
 from asset_workbench.services.catalog_service import CatalogService
+from conftest import PerCall
+
+
+def CatalogHandle(path):
+    return PerCall(CatalogDatabase(path), lambda s: CatalogService(None if s is None else CatalogRepository(s)))
 
 
 @pytest.fixture
 def catalog(tmp_path):
-    service = CatalogService(tmp_path / "catalog.sqlite3")
+    service = CatalogHandle(tmp_path / "catalog.sqlite3")
     yield service
     service.close()
 
@@ -101,7 +108,7 @@ def test_foreign_keys_are_enforced_on_every_connection(tmp_path):
 
 
 def test_a_file_that_is_not_a_database_is_refused_and_left_as_it_is(tmp_path):
-    service = CatalogService(tmp_path / "catalog.sqlite3")
+    service = CatalogHandle(tmp_path / "catalog.sqlite3")
     service.path.parent.mkdir(parents=True, exist_ok=True)
     service.path.write_bytes(b"this is not a database at all, just some prose in a file " * 8)
 
@@ -112,12 +119,12 @@ def test_a_file_that_is_not_a_database_is_refused_and_left_as_it_is(tmp_path):
 
 
 def test_a_file_from_a_newer_app_is_refused_and_left_alone(tmp_path):
-    service = CatalogService(tmp_path / "catalog.sqlite3")
+    service = CatalogHandle(tmp_path / "catalog.sqlite3")
     service.write(lambda r: r.save_area({"name": "Whispering Woods"}))
     service.close()
     with sqlite3.connect(service.path) as raw:
         raw.execute("update alembic_version set version_num = '9999'")
-    service = CatalogService(tmp_path / "catalog.sqlite3")
+    service = CatalogHandle(tmp_path / "catalog.sqlite3")
 
     with pytest.raises(CatalogUnreadable):
         service.snapshot()
@@ -555,7 +562,7 @@ def test_a_dump_restores_to_the_same_catalog(catalog, tmp_path):
     area = catalog.write(lambda r: r.save_area({"name": "Whispering Woods"}))
     catalog.write(lambda r: r.apply_layer_preset(area["id"], catalog.snapshot()["layer_presets"][0]["id"]))
     catalog.write(lambda r: r.save_asset({"name": "Lantern", "tags": ["loot"]}))
-    other = CatalogService(tmp_path / "other" / "catalog.sqlite3")
+    other = CatalogHandle(tmp_path / "other" / "catalog.sqlite3")
 
     other.restore(catalog.dump())
 

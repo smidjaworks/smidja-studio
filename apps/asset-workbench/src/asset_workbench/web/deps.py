@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
-from fastapi import HTTPException, Request
+from collections.abc import Iterator
 
+from fastapi import Depends, HTTPException, Request
+from sqlmodel import Session
+
+from ..catalog.repository import CatalogRepository, PromptRepository
 from ..keystore import KeyStore
 from ..preferences import Preferences
 from ..services.backgrounds import BackgroundCheck
+from ..services.catalog_database import CatalogDatabase
 from ..services.catalog_service import CatalogService
 from ..services.comfy_service import ComfyService
 from ..services.describe_service import DescribeService
@@ -35,12 +40,45 @@ def get_lineage(request: Request) -> LineageService:
     return request.app.state.lineage
 
 
-def get_catalog(request: Request) -> CatalogService:
-    return request.app.state.catalog
+def get_catalog_db(request: Request) -> CatalogDatabase:
+    return request.app.state.catalog_db
 
 
-def get_prompt_library(request: Request) -> PromptLibrary:
-    return request.app.state.prompt_library
+# A request's session lives for the request alone. ``scope="function"`` ends it, and so
+# commits it, when the route returns and before the answer is sent: the page's next
+# request, made on that answer, then finds what was written.
+
+
+def get_read_session(db: CatalogDatabase = Depends(get_catalog_db, scope="function")) -> Iterator[Session | None]:
+    """A session to read the catalog with; ``None`` while there is no file yet."""
+    with db.reading() as session:
+        yield session
+
+
+def get_write_session(db: CatalogDatabase = Depends(get_catalog_db, scope="function")) -> Iterator[Session]:
+    """A session whose work is one transaction: committed if the route returns, undone if it raises."""
+    with db.writing() as session:
+        yield session
+
+
+def get_catalog(session: Session | None = Depends(get_read_session, scope="function")) -> CatalogService:
+    return CatalogService(None if session is None else CatalogRepository(session))
+
+
+def get_catalog_writer(session: Session = Depends(get_write_session, scope="function")) -> CatalogService:
+    return CatalogService(CatalogRepository(session))
+
+
+def get_prompt_library(
+    request: Request, session: Session | None = Depends(get_read_session, scope="function")
+) -> PromptLibrary:
+    return PromptLibrary(None if session is None else PromptRepository(session), request.app.state.home)
+
+
+def get_prompt_library_writer(
+    request: Request, session: Session = Depends(get_write_session, scope="function")
+) -> PromptLibrary:
+    return PromptLibrary(PromptRepository(session), request.app.state.home)
 
 
 def get_describe(request: Request) -> DescribeService:

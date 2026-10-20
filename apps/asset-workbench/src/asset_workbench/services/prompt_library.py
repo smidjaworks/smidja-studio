@@ -18,16 +18,18 @@ from workbench_core.jsonstore import read_list, write_atomic
 from ..catalog.repository import PromptRepository
 from ..catalog.repository.prompts import MAX_NAME as MAX_STYLE_NAME  # noqa: F401
 from ..catalog.repository.prompts import MAX_PROMPT_LENGTH  # noqa: F401
-from .catalog_service import CatalogService
 
 MARKER = "prompts-imported-to-catalog.json"
 
 
 class PromptLibrary:
-    """The saved prompts, styles and searches; one transaction per call."""
+    """The saved prompts, styles and searches, over the repository a request was given.
 
-    def __init__(self, catalog: CatalogService, home: Path) -> None:
-        self._catalog = catalog
+    ``repo`` is ``None`` while there is no file and the request only reads.
+    """
+
+    def __init__(self, repo: PromptRepository | None, home: Path) -> None:
+        self._repo = repo
         self._home = home
 
     @property
@@ -35,10 +37,12 @@ class PromptLibrary:
         return self._home
 
     def _read(self, work, empty):
-        return self._catalog.read(work, empty, repo=PromptRepository)
+        return empty() if self._repo is None else work(self._repo)
 
     def _write(self, work):
-        return self._catalog.write(work, repo=PromptRepository)
+        if self._repo is None:
+            raise RuntimeError("a write needs the writing session")
+        return work(self._repo)
 
     # ---- prompts -----------------------------------------------------------------------
 
@@ -109,6 +113,13 @@ class PromptLibrary:
         self._write(lambda r: r.remove_search(search_id))
 
     # ---- the JSON files of earlier versions ---------------------------------------------
+
+    @staticmethod
+    def has_import(home: Path) -> bool:
+        """Is there an old JSON library to bring in? Asked first so that no catalog is made for nothing."""
+        if (home / MARKER).exists():
+            return False
+        return bool(read_list(home / "prompt_library.json") or read_list(home / "prompt_styles.json"))
 
     def import_json(self) -> dict | None:
         """Bring the old JSON library and styles into the catalog, once.

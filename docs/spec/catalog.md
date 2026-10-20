@@ -167,9 +167,9 @@ database, with the differences a local file needs:
 
 | `novel-codex-service`                     | here                                                              |
 |-------------------------------------------|-------------------------------------------------------------------|
-| PostgreSQL, one `DATABASE_URL`            | SQLite, one engine, kept by the one `CatalogService` on `app.state` |
-| `get_engine()` cached globally            | the service owns the engine; `close()` lets go of the file         |
-| `Depends(get_session)` per request        | `CatalogService.read` and `.write` open a session; `write` is one transaction |
+| PostgreSQL, one `DATABASE_URL`            | SQLite, one engine, kept by the one `CatalogDatabase` on `app.state` |
+| `get_engine()` cached globally            | `CatalogDatabase` owns the engine; `close()` lets go of the file   |
+| `Depends(get_session)` per request        | `Depends(get_read_session)` / `get_write_session` (`web/deps.py`); a write session is one transaction per request, so the catalog and the prompt library commit together |
 | `alembic upgrade head` from a script      | the same migrations, run in code when a file is first opened      |
 | `uuid.uuid7` ids                          | `uuid4().hex[:8]` (this app targets Python 3.11)                  |
 
@@ -203,7 +203,8 @@ src/asset_workbench/catalog/
   prompt_query.py      the prompt library's search string, parsed
   migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py
   alembic.ini          for the command line (autogenerate)
-services/catalog_service.py   the file's lifetime, read/write, snapshot, export
+services/catalog_database.py  the file's lifetime, reading and writing sessions
+services/catalog_service.py   the catalog over a request's repository: snapshot, export
 web/routes/catalog.py          the routes below
 ```
 
@@ -227,8 +228,8 @@ The prompts worth keeping across projects live in the same file, beside the cata
 part of it: `saved_prompts`, `prompt_tags`, `prompt_styles` and `saved_searches`
 (`catalog/db/prompts.py`, `catalog/repository/prompts.py`). They are outside `TABLES`, so a
 catalog `dump` leaves them out and a `restore` leaves them alone. The server reaches them
-through `PromptLibrary` (`services/prompt_library.py`), which hands the repository to
-`CatalogService.read` and `.write` like everything else.
+through `PromptLibrary` (`services/prompt_library.py`), built over a `PromptRepository` on
+the same request session as the catalog.
 
 - A prompt is unique by its text with case and spacing folded (`key`), enforced by the
   database. `position` orders newest first; `created` keeps the JSON library's microsecond stamp.

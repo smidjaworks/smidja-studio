@@ -12,7 +12,7 @@ from ...services.prompt_library import PromptLibrary
 from ...services.registry import Registry
 from ...services.thumbs_cache import ThumbCache
 from ...summary import preview_files, saved_prompts, summarize
-from ..deps import get_prompt_library, get_registry, get_thumb_cache
+from ..deps import get_prompt_library_writer, get_registry, get_thumb_cache
 from ..imaging import thumb_response
 from ..wire import IdBody
 
@@ -95,7 +95,7 @@ def save_project_prompts(
     entry_id: str,
     body: LibraryBody,
     registry: Registry = Depends(get_registry),
-    library: PromptLibrary = Depends(get_prompt_library),
+    library: PromptLibrary = Depends(get_prompt_library_writer),
 ) -> dict:
     """Save some of a project's prompts to the shared library, filed under that project.
 

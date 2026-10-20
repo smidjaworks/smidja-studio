@@ -527,3 +527,40 @@ def page(page, request):
     yield page
     if request.node.get_closest_marker("allow_problems") is None:
         assert page.problems == []
+
+
+WRITES = {
+    # CatalogService
+    "write", "restore",
+    # PromptLibrary
+    "add", "tag", "remove", "set_parent", "edit", "save_style", "remove_style",
+    "save_search", "remove_search", "import_json",
+}
+
+
+class PerCall:
+    """A service over a catalog file that takes a session for each call, as a request would.
+
+    Every method named in ``WRITES`` runs in a writing session (committed when it returns),
+    every other in a reading one (``None`` while there is no file).
+    """
+
+    def __init__(self, db, build):
+        self._db = db
+        self._build = build
+
+    def __getattr__(self, name):
+        if name in ("path", "close", "exists"):
+            return getattr(self._db, name)
+
+        def call(*args, **kwargs):
+            session_for = self._db.writing if name in WRITES else self._db.reading
+            with session_for() as session:
+                return getattr(self._build(session), name)(*args, **kwargs)
+
+        return call
+
+
+@pytest.fixture
+def per_call():
+    return PerCall

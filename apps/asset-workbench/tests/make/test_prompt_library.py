@@ -4,13 +4,21 @@ import time
 
 import pytest
 
-from asset_workbench.services.catalog_service import CatalogService
+from asset_workbench.catalog.repository import PromptRepository
+from asset_workbench.services.catalog_database import CatalogDatabase
+from conftest import PerCall
 from asset_workbench.services.prompt_library import MARKER, MAX_PROMPT_LENGTH, PromptLibrary
 
 
 def open_library(home):
-    catalog = CatalogService(home / "catalog.sqlite3")
-    return PromptLibrary(catalog, home), catalog
+    catalog = CatalogDatabase(home / "catalog.sqlite3")
+    library = PerCall(catalog, lambda s: PromptLibrary(None if s is None else PromptRepository(s), home))
+    return library, catalog
+
+
+def import_old(library, home):
+    """What the server does at start: ask first, so that nothing to import makes no catalog."""
+    return library.import_json() if PromptLibrary.has_import(home) else None
 
 
 @pytest.fixture
@@ -188,7 +196,7 @@ def test_the_old_json_library_and_styles_are_imported_once_and_left_in_place(lib
         {"id": "s1", "name": "Pixel", "line": "pixel art", "project": "forest"}, {"name": "no id", "line": "x"},
     ]))
 
-    assert library.import_json() == {"prompts": 2, "styles": 1}
+    assert import_old(library, tmp_path) == {"prompts": 2, "styles": 1}
 
     # the file's order is oldest first, so the last entry is the newest
     assert [e["prompt"] for e in library.entries()] == ["A deer", "old one"]
@@ -199,20 +207,20 @@ def test_the_old_json_library_and_styles_are_imported_once_and_left_in_place(lib
     assert (tmp_path / MARKER).is_file()
     assert (tmp_path / "prompt_library.json").is_file() and (tmp_path / "prompt_styles.json").is_file()
 
-    assert library.import_json() is None  # the marker: not twice
+    assert import_old(library, tmp_path) is None  # the marker: not twice
     assert len(library.entries()) == 2
 
 
 def test_a_prompt_saved_before_tags_existed_imports_as_untagged(library, tmp_path):
     (tmp_path / "prompt_library.json").write_text('[{"id": "a", "prompt": "old one"}]')
 
-    library.import_json()
+    import_old(library, tmp_path)
 
     assert library.entries()[0]["tags"] == []
 
 
 def test_nothing_to_import_writes_no_marker_and_no_catalog(library, tmp_path):
-    assert library.import_json() is None
+    assert import_old(library, tmp_path) is None
 
     assert not (tmp_path / MARKER).exists() and not (tmp_path / "catalog.sqlite3").exists()
 

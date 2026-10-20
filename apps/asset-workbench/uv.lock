@@ -96,7 +96,7 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.13" },
     { name = "comfy-batch", editable = "../../tools/comfy-batch" },
     { name = "contact-sheet", editable = "../../tools/contact-sheet" },
-    { name = "fastapi", specifier = ">=0.115.0,<0.140" },
+    { name = "fastapi", specifier = ">=0.121.0,<0.140" },
     { name = "keyring", specifier = ">=25.0.0" },
     { name = "pillow", specifier = ">=11.0.0" },
     { name = "prompt-forge", editable = "../../tools/prompt-forge" },
