@@ -202,7 +202,7 @@ src/asset_workbench/catalog/
   models.py            the request bodies of the catalog routes (prompt_models.py: the prompt library's)
   repository/          CatalogRepository: reads, validated writes, dump and restore
   prompt_query.py      the prompt library's search string, parsed
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 services/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -254,6 +254,10 @@ the same request session as the catalog.
   rows and counts as one version. A text that is already another saved prompt is refused, and
   removing a prompt removes its versions.
 - A saved search is a name and a query string, listed in the order first saved.
+- Revision 0006 adds `library_collections`: a name and a query over the *library's* kept renders
+  (`tag:fox -tag:old project:"fox girl" kind:sheet starred:yes missing:yes walk`), in the order first
+  saved. It is not a prompt search, so it has its own table, and it stores no count: the page filters
+  the list it already holds (`lib/library_query.js`) and counts live. Naming one again replaces its query.
 - Earlier versions kept the library in `prompt_library.json` and `prompt_styles.json` in the home.
   `PromptLibrary.import_json` brings them in once at server start (ids and dates kept, bad
   entries skipped, duplicates dropped), writes `prompts-imported-to-catalog.json` after the

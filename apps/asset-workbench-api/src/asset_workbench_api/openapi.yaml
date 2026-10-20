@@ -1292,6 +1292,62 @@ paths:
                 $ref: '#/components/schemas/Ok'
         '400':
           $ref: '#/components/responses/BadRequest'
+  /library-collections.json:
+    get:
+      tags:
+        - Prompt library
+      summary: The library's saved collections
+      description: Each is a name and a query over the library's kept renders, in the order first saved. The page counts what a query matches, so a collection is always current.
+      operationId: listLibraryCollections
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryCollections'
+  /library-collections/save:
+    post:
+      tags:
+        - Prompt library
+      summary: Save a library collection
+      operationId: saveLibraryCollection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCollection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /library-collections/remove:
+    post:
+      tags:
+        - Prompt library
+      summary: Remove a library collection
+      operationId: removeLibraryCollection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ok'
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /prompt-styles.json:
     get:
       tags:
@@ -9316,6 +9372,26 @@ components:
       required:
         - id
         - 'n'
+    LibraryCollections:
+      type: object
+      properties:
+        collections:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromptSearch'
+      required:
+        - collections
+    SavedCollection:
+      type: object
+      properties:
+        collection:
+          $ref: '#/components/schemas/PromptSearch'
+        replaced:
+          type: boolean
+          description: True when a collection of that name was replaced.
+      required:
+        - collection
+        - replaced
     ComfyHealth:
       type: object
       description: Whether ComfyUI answered a short check, and why not when it did not.

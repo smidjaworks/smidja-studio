@@ -570,6 +570,23 @@ def test_searches_are_saved_listed_replaced_and_removed_over_http(workbench):
     assert get_json(workbench.base, "/prompt-searches.json")["searches"] == []
 
 
+def test_library_collections_are_saved_listed_replaced_and_removed_over_http(workbench):
+    status, saved = post_json(workbench.base, "/library-collections/save", {"name": "Foxes", "query": "tag:fox"})
+    assert status == 200 and saved["replaced"] is False
+    again = post_json(workbench.base, "/library-collections/save", {"name": "foxes", "query": "tag:fox starred:yes"})[1]
+    assert again["replaced"] is True
+
+    listed = get_json(workbench.base, "/library-collections.json")["collections"]
+    assert [c["query"] for c in listed] == ["tag:fox starred:yes"]
+    # a collection is not a prompt search: each list keeps to its own
+    assert get_json(workbench.base, "/prompt-searches.json")["searches"] == []
+    assert post_json(workbench.base, "/library-collections/save", {"name": "", "query": "x"})[0] == 400
+    assert post_json(workbench.base, "/library-collections/save", {"name": "x", "query": " "})[0] == 400
+
+    assert post_json(workbench.base, "/library-collections/remove", {"id": listed[0]["id"]})[0] == 200
+    assert get_json(workbench.base, "/library-collections.json")["collections"] == []
+
+
 def test_variations_are_filed_under_their_parent_and_moved_over_http(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
     batch = get_json(workbench.base, "/prompts.json")["prompts"]

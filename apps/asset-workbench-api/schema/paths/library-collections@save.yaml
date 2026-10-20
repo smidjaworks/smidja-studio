@@ -1,0 +1,20 @@
+post:
+  tags:
+  - Prompt library
+  summary: Save a library collection
+  operationId: saveLibraryCollection
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompt-library.yaml#/SearchBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/SavedCollection
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

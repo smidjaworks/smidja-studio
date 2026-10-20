@@ -1,0 +1,15 @@
+get:
+  tags:
+  - Prompt library
+  summary: The library's saved collections
+  description: >-
+    Each is a name and a query over the library's kept renders, in the order first saved.
+    The page counts what a query matches, so a collection is always current.
+  operationId: listLibraryCollections
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/LibraryCollections

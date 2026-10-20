@@ -1,0 +1,20 @@
+post:
+  tags:
+  - Prompt library
+  summary: Remove a library collection
+  operationId: removeLibraryCollection
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Ok
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

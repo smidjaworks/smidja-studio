@@ -78,3 +78,16 @@ class SavedSearch(SQLModel, table=True):
     name_key: str = Field(sa_column=Column(VARCHAR(60), nullable=False, unique=True))
     query: str = Field(sa_column=Column(VARCHAR(500), nullable=False))
     created: str = Field(sa_column=Column(VARCHAR(40), nullable=False))
+
+
+class LibraryCollection(SQLModel, table=True):
+    """A named query over the library's kept renders; its count is read live, never stored."""
+
+    __tablename__ = "library_collections"
+
+    id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
+    position: int = Field(sa_column=Column(Integer, nullable=False, unique=True))
+    name: str = Field(sa_column=Column(VARCHAR(60), nullable=False))
+    name_key: str = Field(sa_column=Column(VARCHAR(60), nullable=False, unique=True))
+    query: str = Field(sa_column=Column(VARCHAR(500), nullable=False))
+    created: str = Field(sa_column=Column(VARCHAR(40), nullable=False))

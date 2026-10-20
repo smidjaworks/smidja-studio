@@ -218,6 +218,12 @@ paths:
     $ref: ./paths/prompt-searches@save.yaml
   /prompt-searches/remove:
     $ref: ./paths/prompt-searches@remove.yaml
+  /library-collections.json:
+    $ref: ./paths/library-collections.json.yaml
+  /library-collections/save:
+    $ref: ./paths/library-collections@save.yaml
+  /library-collections/remove:
+    $ref: ./paths/library-collections@remove.yaml
   /prompt-styles.json:
     $ref: ./paths/prompt-styles.json.yaml
   /prompt-styles/save:

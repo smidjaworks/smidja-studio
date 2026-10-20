@@ -15,14 +15,18 @@ import { Lightbox } from "../shared/lightbox.js";
 import { OpenIn } from "../shared/open_in.js";
 import { History } from "../shared/history.js";
 import { ImageTile } from "../shared/imagetile.js";
-import { SelectBox as Dropdown } from "../ui/components.js";
-import { Marks, NO_FILTER, NoMatch, tagsOf, useMarked } from "../shared/marks.js";
+import { QueryInput, SelectBox as Dropdown, TextField } from "../ui/components.js";
+import { filterLibrary } from "../lib/library_query.js";
+import { Marks, NO_FILTER, NoMatch, tagCounts as tagCountsOf, tagsOf, useMarked } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
 import * as api from "../lib/api.js";
 
 const PAGE = 120;
+const QUERY_KEYS = ["tag", "project", "kind", "starred", "missing"];
+// A value as a search term spells it: quoted when it holds a space.
+const term = (key, value) => `${key}:${/\s/.test(value) ? `"${value}"` : value}`;
 
 const SORTS = [
   { id: "newest", label: "newest first" },
@@ -129,6 +133,12 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     });
   }, [kind, query, project, sort, missingOnly]);
 
+  const [collections, setCollections] = useState([]);
+  const [naming, setNaming] = useState(null); // the name being typed for the collection, or null
+  const loadCollections = () =>
+    api.library.collections().then((d) => setCollections(d.collections)).catch((e) => showBanner(e, true));
+  useEffect(() => { loadCollections(); }, []);
+
   const [open, setOpenState] = useState(null); // index into what is shown
   const itemParam = useHashParam("item");
   const setOpen = (index) => {
@@ -148,19 +158,18 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   const all = entries || [];
   const projects = [...new Set(all.map((e) => e.project).filter(Boolean))].sort();
   const missing = all.filter((e) => e.exists === false).length;
-  const needle = query.trim().toLowerCase();
+  const needle = query.trim();
 
   // The tag counts and the star count follow these picks, so they say what is left.
   const narrowed = sorted(
-    all.filter(
-      (e) =>
-        (kind === "all" || kindOf(e) === kind) &&
-        (project === "all" || e.project === project) &&
-        (!missingOnly || e.exists === false) &&
-        (!needle ||
-          String(e.prompt || "").toLowerCase().includes(needle) ||
-          String(e.project || "").toLowerCase().includes(needle) ||
-          tagsOf(e).some((tag) => tag.includes(needle)))
+    filterLibrary(
+      all.filter(
+        (e) =>
+          (kind === "all" || kindOf(e) === kind) &&
+          (project === "all" || e.project === project) &&
+          (!missingOnly || e.exists === false)
+      ),
+      needle
     ),
     sort
   );
@@ -169,6 +178,24 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   const clearAll = () => {
     setQuery(""); setKind("all"); setProject("all"); setMissingOnly(false); marked.setFilter(NO_FILTER);
   };
+  const kept = collections.find((c) => c.query === needle);
+  const countOf = (c) => filterLibrary(all, c.query).length;
+  const saveCollection = () =>
+    api.library.saveCollection(naming, needle)
+      .then((r) => {
+        setNaming(null);
+        showBanner(r.replaced ? `replaced the collection “${r.collection.name}”` : `saved the collection “${r.collection.name}”`);
+        return loadCollections();
+      })
+      .catch((e) => showBanner(e, true));
+  const dropCollection = (c) =>
+    api.library.removeCollection(c.id)
+      .then(() => setCollections((now) => now.filter((x) => x.id !== c.id)))
+      .catch((e) => showBanner(e, true));
+  const suggestions = [
+    ...tagCountsOf(all).map(([tag, n]) => ({ value: term("tag", tag), label: term("tag", tag), desc: String(n) })),
+    ...projects.map((name) => ({ value: term("project", name), label: term("project", name), desc: "" })),
+  ];
   const kindCount = (id) => (id === "all" ? all.length : all.filter((e) => kindOf(e) === id).length);
   const focused = focus && all.find((e) => e.id === focus);
 
@@ -260,11 +287,11 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
               onClick=${() => setKind(k.id)}>${k.label} <span class="mono">${kindCount(k.id)}</span></button>`)}
           </div>
           <div class="lib-tools">
-            <label class="lib-search">
-              <input type="search" aria-label="search prompts, tags and projects"
-                placeholder="search prompts, tags, projects" value=${query}
-                onInput=${(e) => setQuery(e.currentTarget.value)} />
-            </label>
+            <div class="lib-search">
+              <${QueryInput} label="search prompts, tags and projects" value=${query} onChange=${setQuery}
+                keys=${QUERY_KEYS} suggestions=${suggestions}
+                placeholder="search, or tag:fox starred:yes kind:sheet" />
+            </div>
             <div class="lib-pick"><span>project</span>
               <${Dropdown} label="project" value=${project} onChange=${(e) => setProject(e.currentTarget.value)}
                 options=${[["all", "all projects"], ...projects.map((p) => [p, p])]} /></div>
@@ -275,6 +302,24 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
               aria-pressed=${missingOnly} onClick=${() => setMissingOnly(!missingOnly)}>
               file missing <span class="mono">${missing}</span></button>`}
           </div>
+          ${(collections.length > 0 || (needle !== "" && !kept)) && html`<div class="tag-row lib-collections" role="group" aria-label="collections">
+            ${collections.map((c) => html`<span class="lib-coll" key=${c.id}>
+              <button type="button" class=${"fchip" + (c.query === needle ? " on" : "")}
+                aria-pressed=${c.query === needle} title=${c.query}
+                onClick=${() => setQuery(c.query === needle ? "" : c.query)}>${c.name} <span class="mono">${countOf(c)}</span></button>
+              <button type="button" class="icon-btn" aria-label=${"remove the collection " + c.name}
+                title="remove this collection" onClick=${() => dropCollection(c)}><${IconX} size=${10} /></button>
+            </span>`)}
+            ${needle !== "" && !kept && naming === null && html`<button type="button" class="fchip"
+              onClick=${() => setNaming("")}>+ save as collection</button>`}
+          </div>
+          ${naming !== null && html`<div class="plib-meta">
+            <${TextField} label="name this collection" value=${naming} placeholder="name"
+              onInput=${(e) => setNaming(e.currentTarget.value)} />
+            <button type="button" class="btn filled small" disabled=${naming.trim() === ""}
+              onClick=${saveCollection}>save collection</button>
+            <button type="button" class="btn tonal small" onClick=${() => setNaming(null)}>cancel</button>
+          </div>`}`}
           <${Marks} marked=${marked} items=${narrowed} onExport=${setExporting}
             onDelete=${setRemoving} deleteLabel="remove" />
           ${shown.length === 0
