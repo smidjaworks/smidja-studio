@@ -110,3 +110,28 @@ def test_clicking_a_tile_selects_it_shift_click_takes_a_range_and_keep_is_its_ow
     expect(tiles.nth(1)).to_have_class(re.compile(r"\bkept\b"))
     expect(page.locator(".stage-head .count")).to_have_text("1 kept")
     expect(bulk).to_contain_text("4 selected")  # keeping did not change the selection
+
+
+def test_the_library_has_the_same_key_bar_and_cursor(workbench, page):
+    ids = rendered(workbench)
+    post_json(workbench.base, "/gallery/keep-all", {"ids": ids[:3]})
+    post_json(workbench.base, "/gallery/save", {})
+    page.goto(f"{workbench.base}/#/library")
+    tiles = page.locator(".library .gallery-tile")
+    expect(tiles).to_have_count(3)
+    expect(page.locator(".library .key-hints")).to_be_visible()
+    page.locator(".stage-title").click()
+
+    page.keyboard.press("ArrowRight")  # the first press puts the cursor on the first tile
+    page.keyboard.press("ArrowRight")
+    expect(_cursor(page)).to_have_attribute("data-at", "1")
+    page.keyboard.press("x")
+    expect(tiles.nth(1)).to_have_class(re.compile(r"\bpicked\b"))
+    page.keyboard.press("Escape")
+    expect(tiles.nth(1)).not_to_have_class(re.compile(r"\bpicked\b"))
+    expect(_cursor(page)).to_have_count(0)
+
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Delete")  # the cursor's tile, asked first
+    page.get_by_role("alertdialog", name="remove from the library?").get_by_role("button", name="remove").click()
+    expect(tiles).to_have_count(2)

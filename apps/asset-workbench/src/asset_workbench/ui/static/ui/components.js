@@ -44,6 +44,14 @@ export function Segmented({ label, value, options, onChange, wide = false, class
   </div>`;
 }
 
+// The bar of keyboard shortcuts pinned under a grid or a view: `keys` is [[key, what]], drawn as
+// `<kbd>key</kbd> what`. `className` adds to `.key-hints` (the compare view un-pins it).
+export function KeyHints({ keys, className = "" }) {
+  return html`<div class=${"key-hints" + (className ? " " + className : "")} aria-label="keyboard shortcuts">
+    ${keys.map(([key, what]) => html`<span key=${key}><kbd>${key}</kbd> ${what}</span>`)}
+  </div>`;
+}
+
 // ---- Select, Combo, NumberField -------------------------------------------
 //
 // Custom controls, because the native ones can't be themed the same on every OS

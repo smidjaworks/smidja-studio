@@ -50,6 +50,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | a render or library picture as a card               | `ImageTile` (`shared/imagetile.js`)                                  | `.gallery-tile` / `.rtile` markup per view   |
 | two to four views of the same thing                 | `Segmented`                                                          | a hand-written `.fseg`, tabs, radio inputs   |
 | the parts of a dialog, each its own panel           | `Tabs` (`ui/components.js`)                                          | a `.fseg`, a row of `.btn`s                  |
+| the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/components.js`), with `useGridCursor` for the cursor | a hand-written `.key-hints` div              |
 | a filter that is on or off                          | a `.fchip` button with `aria-pressed`                                | a checkbox                                   |
 | an icon                                             | an export of `ui/icons.js`                                           | an inline `<svg>`, an icon font              |
 | telling the user anything                           | `useBanner()`                                                        | `alert()`, a stage-local message line        |

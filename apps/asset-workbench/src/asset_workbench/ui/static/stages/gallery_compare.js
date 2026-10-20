@@ -8,7 +8,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Segmented } from "../ui/components.js";
+import { KeyHints, Segmented } from "../ui/components.js";
 import { IconCheck, IconStar, IconX } from "../ui/icons.js";
 import { isPicture } from "../shared/pipeline_kind.js";
 import { Media } from "../shared/media.js";
@@ -181,13 +181,12 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
         ? html`<${Columns} items=${items} focus=${focus} setFocus=${setFocus} kept=${kept}
             onKeep=${onKeep} onStar=${onStar} onDrop=${drop} />`
         : html`<${Overlay} items=${items} kept=${kept} onKeep=${onKeep} />`}
-      <div class="key-hints cmp-keys">
-        ${mode === "columns"
-          ? html`<span><kbd>← →</kbd> focus a column</span><span><kbd>k</kbd> keep</span><span><kbd>d</kbd> discard</span>
-            <span><kbd>s</kbd> star</span><span><kbd>x</kbd> drop it from the comparison</span>`
-          : html`<span><kbd>space</kbd> pause the flicker</span>`}
-        <span><kbd>esc</kbd> back to the gallery, selection kept</span>
-      </div>
+      <${KeyHints} className="cmp-keys" keys=${[
+        ...(mode === "columns"
+          ? [["← →", "focus a column"], ["k", "keep"], ["d", "discard"], ["s", "star"], ["x", "drop it from the comparison"]]
+          : [["space", "pause the flicker"]]),
+        ["esc", "back to the gallery, selection kept"],
+      ]} />
     </div>
   </div>`;
 }
