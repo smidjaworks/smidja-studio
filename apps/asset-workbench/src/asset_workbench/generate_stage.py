@@ -22,6 +22,7 @@ from comfy_batch import auto_map, find_source_images, load_workflow, media_of, p
 from . import lineage
 from .marks import apply_marks, marks_of
 from .projectdir import project_file
+from .services.references import resolve_reference
 
 # The index keeps the newest this many images; older run folders stay on disk.
 MAX_IMAGES = 500
@@ -230,9 +231,9 @@ class GenerateStage:
 
         def upload(image_id: str) -> str:
             if image_id not in uploaded:
-                file = Path(self.picture(image_id, "a source image has to be a picture")["file"])
+                file = self.source_file(image_id)
                 uploaded[image_id] = client.upload_image(
-                    file.read_bytes(), f"asset-workbench-{image_id}{file.suffix}"
+                    file.read_bytes(), f"asset-workbench-{image_id.replace(':', '-')}{file.suffix}"
                 )
             return uploaded[image_id]
 
@@ -668,6 +669,13 @@ class GenerateStage:
             if image["id"] == image_id:
                 return image
         raise KeyError(image_id)
+
+    def source_file(self, image_id: str) -> Path:
+        """The file behind a source id: a held picture, or ``ref:<name>`` for a character's
+        reference copied into the project's ``references/`` folder."""
+        if image_id.startswith("ref:"):
+            return resolve_reference(self.folder, image_id[4:])
+        return Path(self.picture(image_id, "a source image has to be a picture")["file"])
 
     def picture(self, image_id: str, why: str) -> dict:
         """The held render ``image_id`` when it is a picture; a clip or a track is refused

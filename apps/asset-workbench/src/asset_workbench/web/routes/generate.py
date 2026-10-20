@@ -11,6 +11,8 @@ from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from ...services.catalog_service import CatalogService
+from ...services.character_use import CharacterUse, resolved_body
 from ...services.media_knobs import media_knobs
 from ...services.backgrounds import BackgroundCheck
 from ...services.comfy_service import ComfyService
@@ -18,7 +20,7 @@ from ...services.gallery_service import GalleryService
 from ...services.exporter import contact_sheet, export_folder, export_zip
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
-from ..deps import get_backgrounds, get_comfy, get_gallery, get_studio, get_thumb_cache, progress_id
+from ..deps import get_backgrounds, get_catalog, get_comfy, get_gallery, get_studio, get_thumb_cache, progress_id
 from ..imaging import image_response, thumb_response
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
 from ..wire import FolderExportBody, IdsBody, MarkBody, zip_response
@@ -258,15 +260,24 @@ def export_to_folder(body: FolderExportBody, studio: Studio = Depends(get_studio
     return export_folder(chosen, body.folder, source=studio.folder.name)
 
 
+class CharacterQueueBody(QueueBody):
+    # A catalog character to render for: its description before every prompt and/or its
+    # references as the pipeline's source pictures (see services/character_use.py).
+    use_character: CharacterUse | None = None
+
+
 @router.post("/generate/queue")
 def queue(
-    body: QueueBody,
+    body: CharacterQueueBody,
     studio: Studio = Depends(get_studio),
     comfy: ComfyService = Depends(get_comfy),
+    catalog: CatalogService = Depends(get_catalog),
+    gallery: GalleryService = Depends(get_gallery),
     watch: str | None = Depends(progress_id),
 ) -> dict:
     """Render every prompt: put in the project's render line and answered when it is over."""
-    return render_and_wait(studio, comfy, "queue", body.model_dump(), watch)
+    plain = resolved_body(body.model_dump(), studio=studio, comfy=comfy, catalog=catalog, gallery=gallery)
+    return render_and_wait(studio, comfy, "queue", plain, watch)
 
 
 @router.post("/generate/retry")

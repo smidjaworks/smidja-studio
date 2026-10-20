@@ -327,8 +327,48 @@ QueueBody:
       oneOf:
         - type: 'null'
         - $ref: '#/Sources'
+    use_character:
+      description: >-
+        Render for a catalog character: its description goes in front of every prompt, and the
+        chosen library references become the pipeline's source pictures (a node the `sources`
+        already fill keeps its own). Unknown character is a 404; references on a pipeline that
+        starts from no picture, or `describe` on a character with no description, is a 400.
+      oneOf:
+        - type: 'null'
+        - $ref: '#/CharacterUse'
+    prompt_prefix:
+      type: [string, 'null']
+      maxLength: 2000
+      description: >-
+        Words put before every prompt at render time. `use_character` fills it from the character's
+        description; the page does not send it itself.
+    character:
+      type: [object, 'null']
+      description: The `{id, name}` of the character a render was made for, kept in its recipe. Set from `use_character`.
+      additionalProperties:
+        type: string
   required:
     - workflow
+
+CharacterUse:
+  type: object
+  properties:
+    id:
+      type: string
+      description: The character's id in the catalog.
+    references:
+      type: array
+      maxItems: 16
+      items:
+        type: string
+        description: The id of one of the character's library references.
+      default: []
+    describe:
+      type: boolean
+      default: false
+      description: Put the character's description before every prompt, joined with a comma.
+  required:
+    - id
 
 RetryBody:
   type: object

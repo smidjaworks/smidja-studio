@@ -1,0 +1,81 @@
+"""A catalog character put to work in a render: its description in front of every prompt, and its
+references as the source pictures of a pipeline that starts from one.
+
+The page names a character and which of its references to use; this reads the catalog, copies the
+chosen pictures into the project (``references/``, by content, as a described picture is) and hands
+the render plain values it can keep: the words to put first and ``ref:<file>`` source ids. A render
+interrupted by a restart resumes from those, whatever happens to the catalog meanwhile.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from pydantic import BaseModel, Field, ValidationError
+
+from .references import store_reference
+
+REF_PREFIX = "ref:"
+
+
+class CharacterUse(BaseModel):
+    id: str
+    # Ids of the character's library references to start from; none leaves the pictures out.
+    references: list[str] = Field(default_factory=list, max_length=16)
+    # Put the character's description in front of every prompt.
+    describe: bool = False
+
+
+def apply_character(use: CharacterUse, *, project: Path, wanted: list[dict], chosen: dict | None,
+                    snapshot: dict, library_entry) -> dict:
+    """What ``use`` changes in a queue body: ``prompt_prefix``, ``sources`` and ``character``.
+
+    ``wanted`` is the pipeline's source-image nodes (``{node, label}``), ``chosen`` the sources the
+    page already picked (they win), ``library_entry`` finds a library entry by id.
+    """
+    character = next((c for c in snapshot["characters"] if c["id"] == use.id), None)
+    if character is None:
+        raise KeyError(use.id)
+    prefix = None
+    if use.describe:
+        prefix = " ".join(character.get("description", "").split())
+        if not prefix:
+            raise ValueError(f"{character['name']} has no description to put in front of the prompts")
+    sources = {node: pick for node, pick in (chosen or {}).items() if pick}  # a node left empty is the references'
+    if use.references:
+        files: list[str] = []
+        for link in character.get("references", []):
+            if link["kind"] != "library" or link["ref"] not in use.references:
+                continue
+            entry = library_entry(link["ref"])
+            if entry is None or not Path(entry["file"]).is_file():
+                raise ValueError(f"a reference of {character['name']} is no longer on disk")
+            file = Path(entry["file"])
+            files.append(REF_PREFIX + store_reference(project, file.read_bytes(), file.suffix).split("/", 1)[1])
+        if not files:
+            raise ValueError(f"none of the chosen references belong to {character['name']}")
+        if not wanted:
+            raise ValueError("this pipeline starts from no picture, so the references cannot be used; "
+                             "use the description instead")
+        for position, source in enumerate(wanted):
+            sources.setdefault(source["node"], files[position % len(files)])
+    return {"prompt_prefix": prefix, "sources": sources or None,
+            "character": {"id": character["id"], "name": character["name"]}}
+
+
+def resolved_body(body: dict, *, studio, comfy, catalog, gallery) -> dict:
+    """A queue body with its ``use_character`` (if any) turned into the plain values the render keeps:
+    ``prompt_prefix``, the ``sources`` and ``character``. Any other body is returned as it came."""
+    use = body.get("use_character")
+    plain = {k: v for k, v in body.items() if k != "use_character"}
+    if not use:
+        return plain
+    try:
+        use = CharacterUse.model_validate(use)
+    except ValidationError as e:
+        raise ValueError(f"use_character: {e.errors()[0].get('msg')}") from None
+    wanted = studio.generate.sources(comfy.resolve_workflow(plain["workflow"], studio.folder))
+    return {**plain, **apply_character(
+        use, project=studio.folder, wanted=wanted, chosen=plain.get("sources"),
+        snapshot=catalog.snapshot(), library_entry=gallery.entry,
+    )}

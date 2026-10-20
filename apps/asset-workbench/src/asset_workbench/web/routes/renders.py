@@ -13,11 +13,14 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from ...services.catalog_service import CatalogService
+from ...services.character_use import resolved_body
 from ...services.comfy_service import ComfyService
+from ...services.gallery_service import GalleryService
 from ...services.progress import ProgressBoard
 from ...services.render_queue import KINDS
 from ...studio import Studio
-from ..deps import get_comfy, get_progress_board, get_studio
+from ..deps import get_catalog, get_comfy, get_gallery, get_progress_board, get_studio
 
 router = APIRouter()
 
@@ -63,11 +66,16 @@ def renders(studio: Studio = Depends(get_studio), board: ProgressBoard = Depends
 
 @router.post("/renders")
 def submit(body: RenderBody, studio: Studio = Depends(get_studio),
-           comfy: ComfyService = Depends(get_comfy)) -> dict:
+           comfy: ComfyService = Depends(get_comfy), catalog: CatalogService = Depends(get_catalog),
+           gallery: GalleryService = Depends(get_gallery)) -> dict:
     """Put a render at the end of the line; refused now if it could not run (ComfyUI not answering
-    among those reasons)."""
+    among those reasons). A queue render for a catalog character (``use_character``) is turned into
+    the plain words and pictures it keeps, here, so what waits in line does not depend on the catalog."""
     comfy.require_reachable()
-    return {"render": studio.renders.submit(body.kind, body.body, body.label, entry_id=body.id)}
+    render = body.body
+    if body.kind == "queue":
+        render = resolved_body(render, studio=studio, comfy=comfy, catalog=catalog, gallery=gallery)
+    return {"render": studio.renders.submit(body.kind, render, body.label, entry_id=body.id)}
 
 
 @router.get("/renders/{id}")
