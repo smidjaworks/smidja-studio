@@ -21,6 +21,13 @@ Prompt:
       type: boolean
       const: true
       description: Present when the person wrote this prompt rather than the writer.
+    from_library:
+      type: string
+      minLength: 1
+      maxLength: 8
+      description: >
+        The id of the saved library prompt this one was inserted from or written as a variation
+        of. Saving it to the library files it under that prompt. Written only when set.
     refine:
       $ref: '#/Refine'
     source:
@@ -325,6 +332,12 @@ GenerateBody:
     nudge:
       type: [string, 'null']
       description: A one-off instruction for this call, e.g. what to change in one prompt.
+    parent:
+      type: [string, 'null']
+      maxLength: 8
+      description: >
+        The saved library prompt the anchor came from: every prompt written by this call is
+        marked a variation of it (`from_library`).
     temperature:
       type: number
       default: 0.9

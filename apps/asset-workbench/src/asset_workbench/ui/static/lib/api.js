@@ -217,7 +217,11 @@ export const lineage = {
 export const promptLibrary = {
   list: () => getJson("/prompt-library.json"),
   // `q` is the search text (tag:idle project:"fox girl" walk); `limit` pages the answer, `total` is all matches.
-  search: (q, { limit, offset } = {}) => getJson(`/prompt-library.json${query({ q: q || null, limit, offset: offset || null })}`),
+  // `parent` asks for the variations of one saved prompt, `roots` for the ones that are not variations.
+  search: (q, { limit, offset, parent, roots } = {}) => getJson(`/prompt-library.json${query({
+    q: q || null, limit, offset: offset || null, parent: parent || null, roots: roots ? "true" : null,
+  })}`),
+  setParent: (id, parentId) => postJson("/prompt-library/parent", { id, parent_id: parentId || null }),
   facets: () => getJson("/prompt-library/facets"),
   searches: () => getJson("/prompt-searches.json"),
   saveSearch: (name, q) => postJson("/prompt-searches/save", { name, query: q }),

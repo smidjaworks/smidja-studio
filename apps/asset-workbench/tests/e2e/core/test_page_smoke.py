@@ -752,6 +752,28 @@ def test_prompts_can_be_saved_to_the_library_and_inserted_or_swapped_back_in(wor
     assert len(get_json(workbench.base, "/prompt-library.json")["entries"]) == 7
 
 
+def test_variations_nest_under_their_prompt_in_the_library_and_make_a_root_takes_one_out(workbench, page):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
+    _, root = post_json(workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer at dawn"}]})
+    parent = root["ids"][0]
+    post_json(workbench.base, "/prompt-library/add",
+              {"prompts": [{"prompt": "a deer at dusk", "parent_id": parent}]})
+
+    open_stage(page, workbench, "prompts")
+    page.get_by_role("button", name=re.compile(r"^prompt library")).click()
+    drawer = page.get_by_label("prompt library")
+    expect(drawer.locator(".plib-item")).to_have_count(1)
+    drawer.get_by_role("button", name="1 variation").click()
+    expect(drawer.locator(".plib-kids .plib-item")).to_have_count(1)
+    expect(drawer.locator(".plib-kids")).to_contain_text("a deer at dusk")
+
+    drawer.locator(".plib-kids").get_by_role("button", name=re.compile("^more for")).click()
+    page.get_by_role("menuitem", name=re.compile("make a root")).click()
+    expect(drawer.locator(".plib-kids")).to_have_count(0)
+    expect(drawer.locator(".plib-item")).to_have_count(2)
+    assert get_json(workbench.base, "/prompt-library.json?roots=true")["total"] == 2
+
+
 def test_the_gallery_narrows_by_kept_pipeline_and_run_and_copies_a_selection_to_a_folder(workbench, page, tmp_path):
     import json
     import shutil

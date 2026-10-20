@@ -148,6 +148,13 @@ def session(s: Session, root: Path) -> None:
     s.call("GET", "/prompt-library.json")
     s.call("GET", "/prompt-library.json", "/prompt-library.json?q=tag%3Aanimal%20deer&limit=10&offset=0")
     s.call("GET", "/prompt-library/facets")
+    s.call("GET", "/prompt-library.json", f"/prompt-library.json?roots=true&parent={added['added'][0]['id']}")
+    child = s.call("POST", "/prompt-library/add", body={"prompts": [
+        {"prompt": "a young deer", "parent_id": added["added"][0]["id"]}]})
+    s.call("POST", "/prompt-library/parent", body={"id": child["added"][0]["id"], "parent_id": None})
+    s.call("POST", "/prompt-library/parent", body={"id": child["added"][0]["id"], "parent_id": child["added"][0]["id"]})  # 400
+    s.call("POST", "/prompt-library/parent", body={"id": "nope", "parent_id": None})  # 404
+    s.call("POST", "/prompt-library/remove", body={"id": child["added"][0]["id"]})
     saved = s.call("POST", "/prompt-searches/save", body={"name": "animals", "query": "tag:animal"})
     s.call("POST", "/prompt-searches/save", body={"name": "", "query": "x"})  # 400
     s.call("GET", "/prompt-searches.json")

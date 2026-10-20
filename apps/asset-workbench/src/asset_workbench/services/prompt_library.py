@@ -42,11 +42,21 @@ class PromptLibrary:
 
     # ---- prompts -----------------------------------------------------------------------
 
-    def search(self, query: str = "", *, limit: int | None = None, offset: int = 0) -> dict:
-        """``{"entries", "total"}``: newest first, the ones that fit ``query`` (see ``catalog.prompt_query``)."""
+    def search(
+        self, query: str = "", *, limit: int | None = None, offset: int = 0,
+        parent: str | None = None, roots: bool = False,
+    ) -> dict:
+        """``{"entries", "total"}``: newest first, the ones that fit ``query`` (see ``catalog.prompt_query``).
+
+        ``parent`` narrows to one prompt's variations, ``roots`` to the prompts that are not a variation.
+        """
         return self._read(
-            lambda r: r.search(query, limit=limit, offset=offset), lambda: {"entries": [], "total": 0}
+            lambda r: r.search(query, limit=limit, offset=offset, parent=parent, roots=roots),
+            lambda: {"entries": [], "total": 0},
         )
+
+    def set_parent(self, entry_id: str, parent_id: str | None) -> dict:
+        return self._write(lambda r: r.set_parent(entry_id, parent_id))
 
     def entries(self) -> list[dict]:
         return self.search()["entries"]

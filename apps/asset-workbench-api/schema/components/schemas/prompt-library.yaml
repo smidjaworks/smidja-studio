@@ -18,6 +18,13 @@ LibraryPrompt:
     created:
       type: string
       format: date-time
+    parent_id:
+      type: [string, 'null']
+      description: The saved prompt this one is a variation of; null for a prompt that is not a variation.
+    variations:
+      type: integer
+      minimum: 0
+      description: How many saved prompts are variations of this one.
   required:
     - id
     - prompt
@@ -25,6 +32,8 @@ LibraryPrompt:
     - project
     - tags
     - created
+    - parent_id
+    - variations
 
 LibraryPrompts:
   type: object
@@ -129,7 +138,7 @@ AddPromptsBody:
   properties:
     prompts:
       type: array
-      description: Each `{prompt, label, tags}`; tags are optional.
+      description: Each `{prompt, label, tags, parent_id}`; tags and the parent are optional.
       items:
         type: object
         properties:
@@ -141,6 +150,11 @@ AddPromptsBody:
             type: array
             items:
               type: string
+          parent_id:
+            type: [string, 'null']
+            description: >
+              The saved prompt this one is a variation of. A new prompt takes it, a prompt already
+              saved takes it only if it had none, and one that would make a loop is saved without it.
         required:
           - prompt
         additionalProperties: true
@@ -161,9 +175,28 @@ AddedPrompts:
       type: integer
       minimum: 0
       description: How many of those were already there.
+    ids:
+      type: array
+      description: >
+        The saved id of each prompt sent, in order, the new and the already-saved alike; null for a
+        blank one. A page uses it to file the next variation under it.
+      items:
+        type: [string, 'null']
   required:
     - added
     - already
+    - ids
+
+ParentBody:
+  type: object
+  properties:
+    id:
+      type: string
+    parent_id:
+      type: [string, 'null']
+      description: The prompt to file it under; null (or left out) makes it a root again.
+  required:
+    - id
 
 TagPromptBody:
   type: object

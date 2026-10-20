@@ -119,6 +119,43 @@ def test_a_prompt_of_your_own_is_marked_and_the_mark_survives_save_and_reload(tm
     assert [p.get("yours", False) for p in PromptsStage(tmp_path).prompts] == [True, False]
 
 
+def test_the_library_prompt_a_row_came_from_survives_save_and_reload(tmp_path):
+    stage = PromptsStage(tmp_path)
+    stage.set_prompts([
+        {"label": "From the library", "prompt": "a deer", "from_library": "ab12cd34"},
+        {"label": "V1", "prompt": "a writer prompt"},
+    ])
+    stage.save()
+
+    on_disk = json.loads((tmp_path / ".asset-workbench" / "prompts.json").read_text(encoding="utf-8"))
+    assert on_disk["prompts"][0]["from_library"] == "ab12cd34"
+    # Only written when set, so a batch from the writer reads exactly as before.
+    assert "from_library" not in on_disk["prompts"][1]
+    assert [p.get("from_library") for p in PromptsStage(tmp_path).prompts] == ["ab12cd34", None]
+
+
+@pytest.mark.parametrize("junk", [None, "", 7, ["ab12cd34"], "x" * 9])
+def test_a_stray_from_library_value_is_dropped(tmp_path, junk):
+    stage = PromptsStage(tmp_path)
+
+    stage.set_prompts([{"label": "A", "prompt": "a deer", "from_library": junk}])
+
+    assert "from_library" not in stage.prompts[0]
+
+
+def test_what_the_writer_writes_for_a_library_prompt_is_marked_as_its_variations(tmp_path):
+    stage = PromptsStage(tmp_path)
+    existing = [{"label": "From the library", "prompt": "a deer", "axes": [], "from_library": "ab12cd34"}]
+
+    _generate(stage, FakeCompleter(), existing=existing, parent="ab12cd34")
+
+    kept, *written = stage.prompts
+    assert kept["from_library"] == "ab12cd34" and written
+    assert all(p["from_library"] == "ab12cd34" for p in written)
+    _generate(stage, FakeCompleter(), existing=stage.prompts)  # no parent: nothing new is marked
+    assert [p.get("from_library") for p in stage.prompts][len(written) + 1:] == [None] * len(written)
+
+
 def test_a_batch_made_only_of_your_own_prompts_saves_without_an_anchor(tmp_path):
     stage = PromptsStage(tmp_path)
     stage.set_prompts([{"label": "Mine 1", "prompt": "a deer", "yours": True}])

@@ -192,7 +192,7 @@ src/asset_workbench/catalog/
   db/                  SQLModel entities, the engine, `upgrade`
   repository/          CatalogRepository: reads, validated writes, dump and restore
   prompt_query.py      the prompt library's search string, parsed
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_service.py   the file's lifetime, read/write, snapshot, export
 web/routes/catalog.py          the routes below
@@ -229,6 +229,13 @@ through `PromptLibrary` (`services/prompt_library.py`), which hands the reposito
   appear in the prompt, label, project or a tag; `tag:`, `project:` and `label:` terms match
   those fields, `-tag:` and `-project:` leave matches out, double quotes keep a phrase. Thousands
   of prompts answer in milliseconds on an indexed `LIKE`.
+- The flags `is:root`, `is:variation` and `has:variations` pick prompts by where they sit in a
+  family of variations.
+- Revision 0003 gives `saved_prompts` a `parent_id` (itself a saved prompt, `ON DELETE SET NULL`,
+  so removing a prompt turns its variations into roots). The parent comes from where a prompt
+  came: a library prompt inserted into a batch is remembered on the row (`from_library`), the
+  variations written from it carry it, and saving them to the library files them under it. A
+  prompt cannot be a variation of itself or of its own variations.
 - A saved search is a name and a query string, listed in the order first saved.
 - Earlier versions kept the library in `prompt_library.json` and `prompt_styles.json` in the home.
   `PromptLibrary.import_json` brings them in once at server start (ids and dates kept, bad

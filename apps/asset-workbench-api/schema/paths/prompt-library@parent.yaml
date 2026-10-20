@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Prompt library
+  summary: File a saved prompt under another, or make it a root
+  description: >
+    Makes a saved prompt a variation of another, or a root again when `parent_id` is null or left
+    out. A prompt cannot be a variation of itself or of one of its own variations (400).
+  operationId: setPromptParent
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompt-library.yaml#/ParentBody
+  responses:
+    '200':
+      description: The prompt as it is now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/LibraryPrompt
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

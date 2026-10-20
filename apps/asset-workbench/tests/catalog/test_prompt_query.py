@@ -34,5 +34,14 @@ def test_an_unknown_key_a_dash_or_a_missing_value_is_a_word():
     assert parse("note:fox").words == ["note:fox"]
 
 
+def test_flag_terms_are_read_and_other_values_are_words():
+    assert parse("IS:Root has:variations").flags == ["is:root", "has:variations"]
+    assert parse("is:variation walk").words == ["walk"]
+    assert not parse("is:variation").is_empty()
+    assert parse("is:blue").words == ["is:blue"]
+    assert parse("-is:root").words == ["-is:root"]
+    assert parse("has:children").words == ["has:children"]
+
+
 def test_an_unclosed_quote_still_means_something():
     assert parse('tag:idle "fox').words == ["fox"]

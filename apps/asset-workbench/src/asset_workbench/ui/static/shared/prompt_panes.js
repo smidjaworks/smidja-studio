@@ -9,12 +9,13 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { useBanner } from "../ui/banner.js";
-import { QueryInput, TextField } from "../ui/components.js";
+import { MenuButton, QueryInput, TextField } from "../ui/components.js";
+import { Dialog } from "../ui/dialog.js";
 import { IconTrash, IconX } from "../ui/icons.js";
 
 const PAGE = 100; // how many saved prompts show before "show more"
 const SEARCH_DELAY = 150; // ms of quiet after typing before the library is asked
-const QUERY_KEYS = ["tag", "project", "label"];
+const QUERY_KEYS = ["tag", "project", "label", "is", "has"];
 
 export function savedOn(iso) {
   const when = new Date(iso);
@@ -50,6 +51,8 @@ export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplac
   const [facets, setFacets] = useState({ tags: [], projects: [] });
   const [searches, setSearches] = useState([]);
   const [naming, setNaming] = useState(null); // the name being typed for the search, or null
+  const [filing, setFiling] = useState(null); // the prompt being filed under another, or null
+  const [tick, setTick] = useState(0); // goes up when this pane changed the library itself
   const fail = (e) => showBanner(e, true);
 
   // What the box can suggest, and the searches kept: asked for again whenever the library changed.
@@ -61,10 +64,19 @@ export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplac
   useEffect(() => {
     let current = true;
     const timer = setTimeout(() => {
-      api.promptLibrary.search(query, { limit }).then((d) => current && setFound(d)).catch(fail);
+      // Nothing searched: the prompts that are not variations, each with its variations under it.
+      api.promptLibrary.search(query, { limit, roots: query.trim() === "" }).then((d) => current && setFound(d)).catch(fail);
     }, SEARCH_DELAY);
     return () => { current = false; clearTimeout(timer); };
-  }, [query, limit, revision]);
+  }, [query, limit, revision, tick]);
+  const fileUnder = (entry, parent) =>
+    api.promptLibrary.setParent(entry.id, parent.id)
+      .then(() => { setFiling(null); setTick((n) => n + 1); showBanner("filed as a variation"); })
+      .catch(fail);
+  const makeRoot = (entry) =>
+    api.promptLibrary.setParent(entry.id, null)
+      .then(() => { setTick((n) => n + 1); showBanner("no longer a variation"); })
+      .catch(fail);
 
   const suggestions = [
     ...facets.tags.map(([tag, n]) => ({ value: term("tag", tag), label: term("tag", tag), desc: String(n) })),
@@ -111,29 +123,96 @@ export function PromptsPane({ revision, prefKey, replaceable, onInsert, onReplac
       ${found && found.total === 0 && !asked && html`<div class="hint">Nothing saved yet. Use the bookmark on a prompt, or
         <b>save kept to library</b>, and it shows up here for every project.</div>`}
       ${found && found.total === 0 && asked && html`<div class="hint">No saved prompt matches “${query.trim()}”.</div>`}
-      ${shown.map((entry) => html`<div class="plib-item" key=${entry.id}>
-        <div class="plib-text">${entry.prompt}</div>
-        ${(entry.tags || []).length > 0 && html`<div class="tag-row">
-          ${entry.tags.map((tag) => html`<span class="tag-chip live" key=${tag}>${tag}
-            <button type="button" aria-label=${"remove tag " + tag} onClick=${() => onUntag(entry, tag)}>
-              <${IconX} size=${9} /></button></span>`)}
-        </div>`}
-        <div class="plib-meta">
-          <span class="hint">${entry.project || ""}${entry.project && entry.created ? " · " : ""}${savedOn(entry.created)}</span>
-          <span class="grow"></span>
-          ${onInsert && html`<button type="button" class="btn tonal small" onClick=${() => onInsert(entry)}>insert</button>
-          <button type="button" class="btn tonal small" disabled=${!replaceable}
-            title=${replaceable ? "swap the prompt you are editing for this one" : "open a prompt for editing first"}
-            onClick=${() => onReplace(entry)}>replace</button>`}
-          <button type="button" class="icon-btn" aria-label=${"remove from the library: " + entry.prompt.slice(0, 40)}
-            title="remove from the library" onClick=${() => onRemove(entry)}><${IconTrash} size=${14} /></button>
-        </div>
-      </div>`)}
+      ${shown.map((entry) => html`<${PromptItem} key=${entry.id} entry=${entry} nested=${!asked} revision=${revision + tick}
+        replaceable=${replaceable} onInsert=${onInsert} onReplace=${onReplace} onRemove=${onRemove} onUntag=${onUntag}
+        onFile=${setFiling} onRoot=${makeRoot} />`)}
       ${found && found.entries.length < found.total && html`<button type="button" class="btn tonal small"
         onClick=${() => setLimit((n) => n + PAGE)}>show more (${found.total - found.entries.length} left)</button>`}
     </div>
+    ${filing && html`<${ParentPicker} entry=${filing} onPick=${fileUnder} onClose=${() => setFiling(null)} />`}
     <div class="hint plib-foot">Shared by every project.${onInsert && html` <b>Insert</b> adds below the last prompt;
       <b>replace</b> swaps the prompt you have open for editing.`}</div>`;
+}
+
+// One saved prompt. With nothing searched, a prompt with variations has a chevron that opens them
+// beneath it (asked for when first opened, and again when the library changes); a search lists the
+// matches flat, a variation marked as one.
+function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace, onRemove, onUntag, onFile, onRoot }) {
+  const showBanner = useBanner();
+  const [open, setOpen] = useState(false);
+  const [kids, setKids] = useState(null);
+  const expandable = nested && entry.variations > 0;
+  useEffect(() => {
+    if (!open || !expandable) return undefined;
+    let current = true;
+    api.promptLibrary.search("", { parent: entry.id }).then((d) => current && setKids(d.entries))
+      .catch((e) => showBanner(e, true));
+    return () => { current = false; };
+  }, [open, expandable, entry.id, revision]);
+
+  const menu = [
+    { id: "file", label: "variation of…", desc: "file it under another saved prompt" },
+    { id: "root", label: "make a root", desc: "take it out from under its prompt", disabled: !entry.parent_id },
+  ];
+  return html`<div class=${"plib-item" + (nested && entry.parent_id ? " kid" : "")}>
+    <div class="plib-text">${entry.prompt}</div>
+    ${(entry.tags || []).length > 0 && html`<div class="tag-row">
+      ${entry.tags.map((tag) => html`<span class="tag-chip live" key=${tag}>${tag}
+        <button type="button" aria-label=${"remove tag " + tag} onClick=${() => onUntag(entry, tag)}>
+          <${IconX} size=${9} /></button></span>`)}
+    </div>`}
+    <div class="plib-meta">
+      ${expandable && html`<button type="button" class="fchip" aria-expanded=${open}
+        title=${open ? "hide the variations" : "show the variations"}
+        onClick=${() => setOpen(!open)}>${open ? "▾" : "▸"} ${entry.variations} variation${entry.variations === 1 ? "" : "s"}</button>`}
+      ${!nested && entry.parent_id && html`<span class="hint">a variation</span>`}
+      <span class="hint">${entry.project || ""}${entry.project && entry.created ? " · " : ""}${savedOn(entry.created)}</span>
+      <span class="grow"></span>
+      ${onInsert && html`<button type="button" class="btn tonal small" onClick=${() => onInsert(entry)}>insert</button>
+      <button type="button" class="btn tonal small" disabled=${!replaceable}
+        title=${replaceable ? "swap the prompt you are editing for this one" : "open a prompt for editing first"}
+        onClick=${() => onReplace(entry)}>replace</button>`}
+      <${MenuButton} icon=${true} label=${"more for " + entry.prompt.slice(0, 40)} items=${menu}
+        onPick=${(id) => (id === "file" ? onFile(entry) : onRoot(entry))} />
+      <button type="button" class="icon-btn" aria-label=${"remove from the library: " + entry.prompt.slice(0, 40)}
+        title="remove from the library" onClick=${() => onRemove(entry)}><${IconTrash} size=${14} /></button>
+    </div>
+    ${open && expandable && kids && html`<div class="plib-kids">
+      ${kids.map((kid) => html`<${PromptItem} key=${kid.id} entry=${kid} nested=${true} revision=${revision}
+        replaceable=${replaceable} onInsert=${onInsert} onReplace=${onReplace} onRemove=${onRemove} onUntag=${onUntag}
+        onFile=${onFile} onRoot=${onRoot} />`)}
+    </div>`}
+  </div>`;
+}
+
+// Choosing the prompt to file another one under: a search over the library, minus the prompt itself.
+// One of its own variations is refused by the server, which says so in the banner.
+function ParentPicker({ entry, onPick, onClose }) {
+  const showBanner = useBanner();
+  const [text, setText] = useState("");
+  const [options, setOptions] = useState([]);
+  useEffect(() => {
+    let current = true;
+    const timer = setTimeout(() => {
+      api.promptLibrary.search(text, { limit: 30 })
+        .then((d) => current && setOptions(d.entries.filter((o) => o.id !== entry.id)))
+        .catch((e) => showBanner(e, true));
+    }, SEARCH_DELAY);
+    return () => { current = false; clearTimeout(timer); };
+  }, [text]);
+  return html`<${Dialog} label="file under another prompt" onClose=${onClose}>
+    <h3>Make this a variation of…</h3>
+    <div class="plib-text">${entry.prompt}</div>
+    <${TextField} label="search saved prompts" value=${text} placeholder="search"
+      onInput=${(e) => setText(e.currentTarget.value)} />
+    <div class="plib-list">
+      ${options.length === 0 && html`<div class="hint">No saved prompt matches.</div>`}
+      ${options.map((option) => html`<button type="button" class="plib-pick" key=${option.id}
+        onClick=${() => onPick(entry, option)}>${option.prompt}</button>`)}
+    </div>
+    <div class="plib-meta"><span class="grow"></span>
+      <button type="button" class="btn tonal small" onClick=${onClose}>cancel</button></div>
+  <//>`;
 }
 
 // A style is the part of a prompt that stays the same, kept under a name.

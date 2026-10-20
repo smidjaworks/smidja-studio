@@ -178,6 +178,10 @@ class PromptsStage:
         # Only written when set, so a batch the writer made reads exactly as before.
         if item.get("yours") is True:
             cleaned["yours"] = True
+        # The saved prompt in the library this one was inserted from or written as a variation of.
+        library_id = item.get("from_library")
+        if isinstance(library_id, str) and 0 < len(library_id) <= 8:
+            cleaned["from_library"] = library_id
         source = clean_source(item.get("source"))
         if source:
             cleaned["source"] = source
@@ -202,6 +206,7 @@ class PromptsStage:
         rules: str | None = None,
         existing: list[dict] | None = None,
         nudge: str | None = None,
+        parent: str | None = None,
         model: str,
         base_url: str,
         temperature: float,
@@ -218,7 +223,9 @@ class PromptsStage:
         becomes those followed by the new ones, and the writer is told not to repeat
         them; without it the batch is replaced. ``nudge`` is a one-off instruction
         for this call, such as what to change in a prompt being rewritten. It is
-        not remembered as one of the batch's rules.
+        not remembered as one of the batch's rules. ``parent`` is the library prompt the
+        anchor came from: every prompt written now is marked as a variation of it
+        (``from_library``), so saving them to the library files them under it.
         """
         kept = None if existing is None else [self._clean(i, p) for i, p in enumerate(existing)]
         asked = rules
@@ -240,7 +247,7 @@ class PromptsStage:
             on_phase=on_phase,
             should_stop=should_stop,
         )
-        written = manifest["prompts"]
+        written = [{**p, "from_library": parent} for p in manifest["prompts"]] if parent else manifest["prompts"]
         self.prompts = [
             self._clean(i, p) for i, p in enumerate([*(kept or []), *written])
         ]

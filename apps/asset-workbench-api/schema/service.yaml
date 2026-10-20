@@ -196,6 +196,8 @@ paths:
     $ref: ./paths/prompt-library.json.yaml
   /prompt-library/facets:
     $ref: ./paths/prompt-library@facets.yaml
+  /prompt-library/parent:
+    $ref: ./paths/prompt-library@parent.yaml
   /prompt-library/add:
     $ref: ./paths/prompt-library@add.yaml
   /prompt-library/tag:
@@ -602,6 +604,8 @@ components:
       $ref: './components/schemas/prompt-library.yaml#/AddPromptsBody'
     AddedPrompts:
       $ref: './components/schemas/prompt-library.yaml#/AddedPrompts'
+    ParentBody:
+      $ref: './components/schemas/prompt-library.yaml#/ParentBody'
     TagPromptBody:
       $ref: './components/schemas/prompt-library.yaml#/TagPromptBody'
     PromptStyle:
