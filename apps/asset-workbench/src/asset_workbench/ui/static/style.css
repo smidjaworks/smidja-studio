@@ -1008,9 +1008,9 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rail:focus { outline: none; }
 /* Opened as a drawer it hangs from the title bar's foot down the window's right edge, over the
    tabs, the places and the stage, which a light scrim dims. It slides in and out. */
-.rail-layer { position: absolute; top: 44px; right: 0; bottom: 0; left: 0; z-index: 24; overflow: hidden; }
+.rail-layer { position: absolute; top: 44px; right: 0; bottom: 0; left: 0; z-index: 24; overflow: hidden; overflow: clip; }
 .rail.overlay { position: absolute; top: 0; right: 0; bottom: 0; z-index: 25;
-  box-shadow: var(--shadow-snackbar); animation: rail-in .2s ease-out; }
+  box-shadow: var(--shadow-snackbar); animation: rail-in .22s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
 .rail-scrim { position: absolute; inset: 0; background: var(--rail-scrim); animation: scrim-in .2s ease-out; }
 .rail-layer.leaving .rail.overlay { animation: rail-out .18s ease-in forwards; }
 .rail-layer.leaving .rail-scrim { animation: scrim-out .18s ease-in forwards; }
