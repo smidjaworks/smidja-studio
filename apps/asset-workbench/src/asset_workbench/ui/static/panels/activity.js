@@ -265,8 +265,9 @@ export function ActivityRail({ version, pinned, onPin, onClose, onJump }) {
     else if (shape.stage) onJump(shape.stage);
   };
 
-  // Opened over the stage, it takes focus, so Escape and the keyboard work at once.
-  useEffect(() => { if (!pinned && railRef.current) railRef.current.focus(); }, []);
+  // Opened over the stage, it takes focus, so Escape and the keyboard work at once. Without
+  // preventScroll the browser scrolls the clipped layer to the rail while it is still off screen.
+  useEffect(() => { if (!pinned && railRef.current) railRef.current.focus({ preventScroll: true }); }, []);
 
   useEffect(() => {
     api.events().then((data) => setEvents(data.events)).catch(() => {});
