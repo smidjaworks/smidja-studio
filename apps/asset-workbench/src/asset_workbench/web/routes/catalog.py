@@ -29,6 +29,7 @@ from ...catalog.models import (
     LayerBody,
     LayerPresetBody,
     ApplyPresetBody,
+    TagRuleBody,
     BackgroundBody,
     AssetTypeBody,
     AssetBody,
@@ -269,6 +270,25 @@ def remove_layer_preset(body: IdBody, service: CatalogService = Depends(get_cata
 @router.post("/catalog/layer-presets/apply")
 def apply_layer_preset(body: ApplyPresetBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     return {"backgrounds": service.apply_layer_preset(body.area_id, body.preset_id)}
+
+
+@router.post("/catalog/tag-rules/save")
+def save_tag_rule(body: TagRuleBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    return service.save_tag_rule(_sent(body))
+
+
+@router.post("/catalog/tag-rules/remove")
+def remove_tag_rule(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    service.remove_tag_rule(body.id)
+    return {"removed": body.id}
+
+
+@router.post("/catalog/tag-rules/apply")
+def apply_tag_rules(
+    service: CatalogService = Depends(get_catalog), gallery: GalleryService = Depends(get_gallery)
+) -> dict:
+    """Run the rules over everything already in the library: the tags put on, never taken off."""
+    return gallery.apply_rules(service.tag_rules())
 
 
 @router.post("/catalog/backgrounds/save")

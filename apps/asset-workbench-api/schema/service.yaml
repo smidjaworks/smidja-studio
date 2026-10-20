@@ -458,6 +458,12 @@ paths:
     $ref: ./paths/catalog@animations@remove.yaml
   /catalog/layer-presets/apply:
     $ref: ./paths/catalog@layer-presets@apply.yaml
+  /catalog/tag-rules/save:
+    $ref: ./paths/catalog@tag-rules@save.yaml
+  /catalog/tag-rules/remove:
+    $ref: ./paths/catalog@tag-rules@remove.yaml
+  /catalog/tag-rules/apply:
+    $ref: ./paths/catalog@tag-rules@apply.yaml
 components:
   schemas:
     FrameSetSummary:

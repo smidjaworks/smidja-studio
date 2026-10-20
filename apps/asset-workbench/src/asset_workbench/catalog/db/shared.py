@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import Column, Index, VARCHAR
+from sqlalchemy import Column, Index, Integer, VARCHAR
 from sqlmodel import Field, SQLModel
 
 from .base import new_id, now
@@ -31,3 +31,18 @@ class StatusLog(SQLModel, table=True):
     from_status: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     to_status: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
     at: str = Field(default_factory=now, sa_column=Column(VARCHAR(20), nullable=False))
+
+
+class TagRule(SQLModel, table=True):
+    """When a render is kept to the library and ``field`` ``op`` ``value`` holds, it gets ``tag``."""
+
+    __tablename__ = "tag_rules"
+
+    id: str = Field(
+        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
+    )
+    position: int = Field(sa_column=Column(Integer, nullable=False))
+    field: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
+    op: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
+    value: str = Field(sa_column=Column(VARCHAR(120), nullable=False))
+    tag: str = Field(sa_column=Column(VARCHAR(24), nullable=False))

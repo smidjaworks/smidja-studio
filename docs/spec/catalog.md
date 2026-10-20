@@ -210,7 +210,7 @@ src/asset_workbench/catalog/
   models.py            the request bodies of the catalog routes (prompt_models.py: the prompt library's)
   repository/          CatalogRepository: reads, validated writes, dump and restore
   prompt_query.py      the prompt library's search string, parsed
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 services/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -266,6 +266,13 @@ the same request session as the catalog.
   (`tag:fox -tag:old project:"fox girl" kind:sheet starred:yes missing:yes walk`), in the order first
   saved. It is not a prompt search, so it has its own table, and it stores no count: the page filters
   the list it already holds (`lib/library_query.js`) and counts live. Naming one again replaces its query.
+- Revision 0007 adds `tag_rules`: `field op value -> tag`, in the order added (`catalog/tag_rules.py`).
+  `prompt`, `label` and `project` contain the value (lower-cased), `kind` is one of still, clip, track, sheet,
+  animation, and `size` is a number of pixels the longer side of `params.width`/`height` is over. The
+  library's `GalleryService.append` puts the tags of every matching rule on an entry as it is recorded (so
+  a keep, a pack and an animation all pass through it) and a failing catalog read never stops a save;
+  `POST /catalog/tag-rules/apply` runs them over the entries already there. Tags are only ever added, up
+  to the 12 an image may have, and removing a rule leaves the tags it put on. The table is part of a dump.
 - Earlier versions kept the library in `prompt_library.json` and `prompt_styles.json` in the home.
   `PromptLibrary.import_json` brings them in once at server start (ids and dates kept, bad
   entries skipped, duplicates dropped), writes `prompts-imported-to-catalog.json` after the

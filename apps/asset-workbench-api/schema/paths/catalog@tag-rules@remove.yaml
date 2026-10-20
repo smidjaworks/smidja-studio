@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Catalog
+  summary: Remove an auto-tag rule
+  description: Tags it already put on stay on their images.
+  operationId: removeTagRule
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Removed
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

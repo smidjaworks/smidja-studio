@@ -9,6 +9,7 @@ import { html } from "../../lib/html.js";
 import { NumberField, SelectBox, Switch, TextField } from "../../ui/components.js";
 import { IconArrowUp, IconPlus, IconTrash } from "../../ui/icons.js";
 import { saveBlob } from "../../lib/download.js";
+import { TagRules } from "./tag_rules.js";
 import * as api from "../../lib/api.js";
 
 const CATEGORIES = ["movement", "combat", "reaction", "interaction", "emote"];
@@ -198,6 +199,6 @@ function Backup({ data, act }) {
 
 export function SetupTab(props) {
   return html`<div class="cat-page cat-stack">
-    <${AnimTypes} ...${props} /><${Templates} ...${props} /><${Presets} ...${props} /><${Backup} ...${props} />
+    <${AnimTypes} ...${props} /><${Templates} ...${props} /><${Presets} ...${props} /><${TagRules} ...${props} /><${Backup} ...${props} />
   </div>`;
 }

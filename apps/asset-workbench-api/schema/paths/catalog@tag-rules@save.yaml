@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Catalog
+  summary: Save an auto-tag rule
+  description: >-
+    With an `id`, updates that rule; without one, adds a rule at the end. A rule is checked
+    like a tag is (24 characters) and its value by its field; a bad one is refused and nothing changes.
+    Rules run when a render is kept to the library.
+  operationId: saveTagRule
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/TagRuleBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/TagRule
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

@@ -308,6 +308,10 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/catalog/backgrounds/save", body={"name": "sky"})  # 400: an area is needed
     s.call("POST", "/catalog/backgrounds/remove", body={"id": background["id"]})
     s.call("POST", "/catalog/layer-presets/remove", body={"id": preset["id"]})
+    rule = s.call("POST", "/catalog/tag-rules/save", body={"field": "prompt", "value": "fox", "tag": "fox"})
+    s.call("POST", "/catalog/tag-rules/save", body={"field": "size", "value": "big", "tag": "hires"})  # 400
+    s.call("POST", "/catalog/tag-rules/apply", body={})
+    s.call("POST", "/catalog/tag-rules/remove", body={"id": rule["id"]})
     kind = s.call("POST", "/catalog/asset-types/save", body={"name": "Furniture", "default_status": "planned"})
     s.call("POST", "/catalog/asset-types/remove", body={"id": kind["id"]})
     chest = s.call("POST", "/catalog/assets/save", body={"name": "Lantern", "w": 32, "h": 32, "tags": ["loot"]})

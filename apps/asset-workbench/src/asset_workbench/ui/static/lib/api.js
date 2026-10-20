@@ -350,6 +350,7 @@ export const catalog = {
   animations: entity("animations"),
   areas: entity("areas"),
   layerPresets: { ...entity("layer-presets"), apply: (body) => postJson("/catalog/layer-presets/apply", body) },
+  tagRules: { ...entity("tag-rules"), apply: () => postJson("/catalog/tag-rules/apply", {}) },
   backgrounds: entity("backgrounds"),
   assetTypes: entity("asset-types"),
   assets: entity("assets"),
