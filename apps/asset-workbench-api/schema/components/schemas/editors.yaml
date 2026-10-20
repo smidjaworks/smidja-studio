@@ -1,12 +1,15 @@
 Editor:
   type: object
   description: >
-    One program an image can be opened in. The server looks for the three it knows when it
-    starts (the Windows registry's App Paths, `PATH`, the folders each installs into and Steam's
-    libraries); a path set by hand wins over what was found.
+    One program an image can be opened in. The server looks for the ones built in and those the
+    user lists in `editors.yaml` when it starts (the Windows registry's App Paths, the folders
+    each is said to install into, Steam's libraries and `PATH`); a path set by hand wins over
+    what was found.
   required:
     - id
     - name
+    - mark
+    - builtin
     - found
     - path
     - source
@@ -15,14 +18,21 @@ Editor:
   properties:
     id:
       type: string
-      enum:
-        - aseprite
+      description: Made from the name; a program in `editors.yaml` with a built-in's id replaces it.
+      examples:
         - clip-studio-paint
-        - photoshop
     name:
       type: string
       examples:
         - Clip Studio Paint
+    mark:
+      type: string
+      description: The short text on the open button.
+      examples:
+        - Cs
+    builtin:
+      type: boolean
+      description: False for a program that comes from `editors.yaml`.
     found:
       type: boolean
       description: Whether there is a program on disk to start.
@@ -49,10 +59,22 @@ Editor:
         - 'null'
 Editors:
   type: object
-  description: Every program the server knows, found or not, in a fixed order.
+  description: Every program the server knows, found or not, built-in ones first.
   required:
     - editors
+    - file
+    - problems
   properties:
+    file:
+      type: string
+      description: >
+        The user's hand-edited `editors.yaml` in the workbench home, where programs and extra
+        search directories are listed. It is read again on every scan.
+    problems:
+      type: array
+      description: What in that file could not be used, one sentence each; empty when all is well.
+      items:
+        type: string
     editors:
       type: array
       items:

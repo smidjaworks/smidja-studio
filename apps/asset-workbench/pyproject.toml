@@ -28,6 +28,8 @@ dependencies = [
     # SQLite file: SQLModel entities, with Alembic migrations that run when it opens.
     "sqlmodel>=0.0.22",
     "alembic>=1.13",
+    # editors.yaml, the programs the open-in menu can start, is edited by hand.
+    "pyyaml>=6.0",
 ]
 
 [project.scripts]

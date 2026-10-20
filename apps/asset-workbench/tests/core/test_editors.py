@@ -66,7 +66,8 @@ def test_the_listing_names_every_editor_and_says_which_were_found(tmp_path):
     ase = _exe(tmp_path / "Aseprite.exe")
     service, _ = _service(tmp_path, {"aseprite": ase})
     rows = {row["id"]: row for row in service.listing()}
-    assert set(rows) == {"aseprite", "clip-studio-paint", "photoshop"}
+    assert set(rows) == set(BY_ID)
+    assert rows["aseprite"]["mark"] == "As" and rows["aseprite"]["builtin"] is True
     assert rows["aseprite"]["found"] and rows["aseprite"]["source"] == "found"
     assert not rows["photoshop"]["found"] and rows["photoshop"]["path"] is None
     assert rows["aseprite"]["shown"] is True
@@ -229,4 +230,4 @@ def test_detecting_one_editor_keeps_a_path_set_by_hand(tmp_path):
 def test_detecting_an_editor_that_is_not_one_of_the_three_is_refused(tmp_path):
     service, _ = _service(tmp_path)
     with pytest.raises(ValueError, match="no such editor"):
-        service.scan_one("gimp")
+        service.scan_one("nonesuch")

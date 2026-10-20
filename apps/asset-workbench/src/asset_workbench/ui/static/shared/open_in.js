@@ -1,6 +1,6 @@
 "use strict";
 
-// Open an image in another program (Aseprite, Clip Studio Paint, Photoshop): the icon a tile,
+// Open an image in another program (the ones built in and those in editors.yaml): the icon a tile,
 // a lightbox and a pick frame carry. The server looks for the programs when it starts and
 // the page asks once, here; an editor not installed, or hidden in settings, is not offered,
 // and with none to offer there is no icon at all. The program is started on a copy of the
@@ -14,23 +14,27 @@ import { useBanner } from "../ui/banner.js";
 import { MenuButton } from "../ui/components.js";
 import { IconExternal } from "../ui/icons.js";
 
-const MARKS = { aseprite: "As", "clip-studio-paint": "Cs", photoshop: "Ps" };
 const LAST = "editor.last";
 
 // One list for the page, fetched on first use and again when settings change it.
 let held = null;
 let loading = null;
+// Where the user's editors.yaml is and what in it could not be used, from the same answer.
+let info = { file: "", problems: [] };
 const listeners = new Set();
 
-function publish(rows) {
+function publish(rows, about) {
   held = rows;
+  if (about) info = about;
   listeners.forEach((fn) => fn(rows));
 }
+
+export const editorsInfo = () => info;
 
 export function loadEditors() {
   if (!loading) {
     loading = api.editors.read()
-      .then((answer) => publish(answer.editors))
+      .then((answer) => publish(answer.editors, answer))
       // Without the list the icon stays hidden, which is the right thing to show.
       .catch(() => publish([]))
       .finally(() => { loading = null; });
@@ -39,7 +43,7 @@ export function loadEditors() {
 }
 
 // What a change in settings (a scan, a path, a switch) answered with.
-export const editorsChanged = (answer) => publish(answer.editors);
+export const editorsChanged = (answer) => publish(answer.editors, answer);
 
 // Every known editor, or null until the server has answered.
 export function useEditors() {
@@ -69,7 +73,7 @@ function rememberEditor(id) {
   lastListeners.forEach((fn) => fn(id));
 }
 
-export const markOf = (id) => MARKS[id] || id.slice(0, 2);
+export const markOf = (row) => row.mark || row.id.slice(0, 2);
 
 // `target` says which image: { kind: "render" | "library", id } or { kind: "pick", index }.
 // With `wide` it is a labelled button for a panel's foot, not the bare icon of a tile.
@@ -107,7 +111,7 @@ export function OpenIn({ target, label, wide = false, also = [] }) {
     </span>`;
   }
   const items = [
-    ...offered.map((row) => ({ id: row.id, label: row.name, mark: markOf(row.id), on: row.id === last.id })),
+    ...offered.map((row) => ({ id: row.id, label: row.name, mark: markOf(row), on: row.id === last.id })),
     ...(also.length > 0 && offered.length > 0 ? ["divider"] : []),
     ...also.map((item) => ({ id: item.id, label: item.label })),
     ...(offered.length > 0 ? ["divider", { id: "settings", label: "editors in settings…" }] : []),

@@ -53,7 +53,7 @@ class OpenBody(BaseModel):
 
 
 def _payload(editors: EditorService) -> dict:
-    return {"editors": editors.listing()}
+    return {"editors": editors.listing(), **editors.settings()}
 
 
 @router.get("/editors.json")

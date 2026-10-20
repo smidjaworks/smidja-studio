@@ -9,6 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: the **open in** programs are data. GIMP, Krita and Paint.NET join Aseprite,
+  Clip Studio Paint and Photoshop (Clip Studio Paint also from `CLIP STUDIO/CLIPStudio.exe`), and
+  `editors.yaml` in the workbench home takes more programs (name, exe, directories to search,
+  command, badge) and extra search directories, read on every scan. Needs `pyyaml`. `Editor`
+  gains `mark` and `builtin`, `Editors` gains `file` and `problems`, and `Editor.id` is no
+  longer a closed list.
 - asset-workbench: **make character** in the gallery. A tile's open-in menu (and the viewer's
   **open in…**) gains *make character…*, the selection bar gains **make character…** and a look's
   header **make character**; all open one dialog that takes a name and a role, a portrait, a look

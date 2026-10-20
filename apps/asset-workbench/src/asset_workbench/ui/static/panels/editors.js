@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Switch } from "../ui/components.js";
-import { editorsChanged, markOf, useEditors } from "../shared/open_in.js";
+import { editorsChanged, editorsInfo, markOf, useEditors } from "../shared/open_in.js";
 
 function Row({ row, apply }) {
   const [typed, setTyped] = useState(row.set_path || "");
@@ -40,7 +40,7 @@ function Row({ row, apply }) {
   };
   const setPath = (path) => run(() => api.editors.setPath(row.id, path), path ? `${row.name}: using ${path}` : null);
   return html`<div class=${"editor-row" + (row.found ? "" : " missing")}>
-    <span class="dd-mark" aria-hidden="true">${markOf(row.id)}</span>
+    <span class="dd-mark" aria-hidden="true">${markOf(row)}</span>
     <div class="editor-main">
       <span class="editor-head">
         <span class="editor-name">${row.name}<span class="editor-state">${row.found ? "found" : "not found"}</span></span>
@@ -69,8 +69,11 @@ export function EditorsSection() {
   const rows = useEditors();
   if (rows === null) return null;
   const none = !rows.some((r) => r.found);
+  const { file, problems } = editorsInfo();
   return html`<p class="hint editors-note">${none
-      ? "none of Aseprite, Clip Studio Paint or Photoshop was found, so the open-in buttons stay hidden. detect one after installing it, or set its path."
-      : "only the programs found, and shown, are offered to open an image in a copy. changes here apply at once; they do not wait for save."}</p>
+      ? "no program was found, so the open-in buttons stay hidden. detect one after installing it, or set its path."
+      : "only the programs found, and shown, are offered to open an image in a copy. changes here apply at once; they do not wait for save."}
+      ${file ? ` to add a program or a folder to search, edit ${file}, then detect.` : ""}</p>
+    ${problems.map((problem) => html`<p class="hint editors-note" role="alert" key=${problem}>${problem}</p>`)}
     ${rows.map((row) => html`<${Row} key=${row.id + (row.set_path || "")} row=${row} apply=${editorsChanged} />`)}`;
 }
