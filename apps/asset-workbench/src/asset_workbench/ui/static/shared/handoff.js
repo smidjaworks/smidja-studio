@@ -17,11 +17,11 @@ import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "./de
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 
-const CHECK_MIN = 3;
+export const CHECK_MIN = 3;
 const CHECK_MAX = 32;
 
 // The likeness check of the renders in the sheet: run it, what it found, and its progress.
-function useMatchCheck(ids) {
+export function useMatchCheck(ids) {
   const track = useProgress();
   const showBanner = useBanner();
   const pick = useDescribePipelines();
@@ -104,7 +104,7 @@ function Verdict({ odd, onLeaveOut }) {
   </span>`;
 }
 
-function MatchSummary({ result }) {
+export function MatchSummary({ result }) {
   const same = result.checked.length - result.odd.length;
   return html`<p class="hint lk-summary" role="status">
     ${result.odd.length

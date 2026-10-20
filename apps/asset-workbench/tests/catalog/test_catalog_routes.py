@@ -6,7 +6,7 @@ import json
 import urllib.parse
 import urllib.request
 
-from conftest import get_bytes, get_json, post_json
+from conftest import get_bytes, get_json, post_json, render
 
 
 def types(wb):
@@ -343,3 +343,68 @@ def test_the_thumbnail_route_reads_no_folder_that_is_not_a_known_project(workben
         assert error.code == 404
     else:
         raise AssertionError("expected a 404")
+
+
+def made_from(wb, count=3, **body):
+    images = render(wb, save=False)[:count]
+    ids = [image["id"] for image in images]
+    status, answer = post_json(wb.base, "/catalog/characters/from-images", {"name": "Mira", "render_ids": ids, **body})
+    return ids, status, answer
+
+
+def test_a_character_made_from_renders_keeps_them_in_the_library_and_links_them_in_order(workbench):
+    ids, status, answer = made_from(workbench, portrait=1, role="npc", description="a red fox girl")
+
+    assert status == 200, answer
+    saved = next(c for c in get_json(workbench.base, "/catalog.json")["characters"] if c["id"] == answer["id"])
+    library = [entry["id"] for entry in get_json(workbench.base, "/library.json")["entries"]]
+    refs = [link["ref"] for link in saved["references"]]
+    assert (saved["name"], saved["role"], saved["description"]) == ("Mira", "npc", "a red fox girl")
+    assert refs == [e["id"] for e in sorted(get_json(workbench.base, "/library.json")["entries"], key=lambda e: ids.index(e["render_id"]))]
+    assert all(link["kind"] == "library" and link["ok"] for link in saved["references"])
+    assert saved["portrait"]["ref"] == refs[1] and set(refs) <= set(library)
+
+
+def test_making_two_characters_from_the_same_render_does_not_save_it_twice(workbench):
+    images = render(workbench, save=False)[:2]
+    ids = [image["id"] for image in images]
+
+    post_json(workbench.base, "/catalog/characters/from-images", {"name": "Mira", "render_ids": ids})
+    post_json(workbench.base, "/catalog/characters/from-images", {"name": "Mira II", "render_ids": ids[:1]})
+
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
+
+
+def test_removing_a_character_removes_its_references_but_not_the_library_entries(workbench):
+    _, _, answer = made_from(workbench, count=2)
+
+    post_json(workbench.base, "/catalog/characters/remove", {"id": answer["id"]})
+
+    assert get_json(workbench.base, "/catalog.json")["characters"] == []
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 2
+
+
+def test_references_sent_with_a_save_replace_the_old_ones_and_none_leaves_them(workbench):
+    _, _, answer = made_from(workbench, count=2)
+    character = next(c for c in get_json(workbench.base, "/catalog.json")["characters"] if c["id"] == answer["id"])
+    first, second = (link["ref"] for link in character["references"])
+
+    post_json(workbench.base, "/catalog/characters/save", {"id": answer["id"], "notes": "x"})
+    post_json(workbench.base, "/catalog/characters/save", {"id": answer["id"], "references": [{"kind": "library", "ref": second}]})
+
+    saved = next(c for c in get_json(workbench.base, "/catalog.json")["characters"] if c["id"] == answer["id"])
+    assert [link["ref"] for link in saved["references"]] == [second] and first != second
+
+
+def test_a_character_from_images_refuses_nothing_chosen_and_a_portrait_outside_the_choice(workbench):
+    images = render(workbench, save=False)[:1]
+    cases = [
+        ({"name": "Mira"}, 400, "pick at least one image"),
+        ({"name": "Mira", "render_ids": [images[0]["id"]], "portrait": 3}, 400, "portrait is one of"),
+        ({"name": "Mira", "render_ids": ["nope"]}, 404, "no such item"),
+        ({"name": "Mira", "library_ids": ["nope"]}, 404, "no such item"),
+        ({"name": " ", "render_ids": [images[0]["id"]]}, 400, "needs a name"),
+    ]
+    for body, code, message in cases:
+        status, answer = post_json(workbench.base, "/catalog/characters/from-images", body)
+        assert (status, message in answer["error"]) == (code, True), (body, answer)

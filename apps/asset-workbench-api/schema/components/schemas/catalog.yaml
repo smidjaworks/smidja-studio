@@ -101,6 +101,11 @@ Character:
       oneOf:
         - type: 'null'
         - $ref: '#/Link'
+    references:
+      type: array
+      description: The pictures it is drawn from, in order. The portrait is normally one of them.
+      items:
+        $ref: '#/Link'
     artist: {type: string}
     license: {type: string}
     notes: {type: string}
@@ -117,7 +122,7 @@ Character:
         enum: [add, remove]
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, name, description, role, directions, template_id, variant_of, portrait, artist, license, notes, tags, extras, created, updated]
+  required: [id, name, description, role, directions, template_id, variant_of, portrait, references, artist, license, notes, tags, extras, created, updated]
 
 Animation:
   type: object
@@ -511,12 +516,46 @@ CharacterBody:
       oneOf:
         - type: 'null'
         - $ref: '#/LinkInput'
+    references:
+      type: array
+      description: Replaces the pictures it is drawn from; left out, they stay as they are.
+      items:
+        $ref: '#/LinkInput'
     artist: {type: string}
     license: {type: string}
     notes: {type: string}
     tags:
       type: array
       items: {type: string}
+
+CharacterFromImagesBody:
+  type: object
+  description: >
+    Pictures to make a character from. Each render is kept in the library first (one already
+    kept there is reused), so the character points at library entries that outlive the render.
+  properties:
+    name: {type: string}
+    role:
+      type: string
+      enum: [player, npc, enemy, boss, other]
+    description: {type: string}
+    render_ids:
+      type: array
+      items: {type: string}
+      description: Renders held by the open project.
+    library_ids:
+      type: array
+      items: {type: string}
+      description: Library entries, placed after the renders.
+    portrait:
+      type: integer
+      minimum: 0
+      default: 0
+      description: Which picture is the portrait, by position in `render_ids` then `library_ids`.
+    tags:
+      type: array
+      items: {type: string}
+  required: [name]
 
 ApplyTemplateBody:
   type: object

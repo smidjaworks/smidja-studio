@@ -16,6 +16,7 @@ import { OpenIn } from "../shared/open_in.js";
 import { dropHashParam, setHashParams, useHashParam } from "../lib/route.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
+import { MakeCharacter } from "../shared/character_dialog.js";
 import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
@@ -63,7 +64,7 @@ function drawnLooks(laid, isDrawn) {
   };
 }
 
-export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts }) {
+export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, onCharacter }) {
   const showBanner = useBanner();
   const track = useProgress();
   const [images, setImages] = useState([]);
@@ -71,6 +72,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts })
   const [building, setBuilding] = useState(null);
   // The clip "build sprites" is extracting frames from, or null.
   const [extracting, setExtracting] = useState(null);
+  // The renders "make character" is open for, or null.
+  const [characterFor, setCharacterFor] = useState(null);
   const [kept, setKept] = useState(() => new Set());
   const [libraryCount, setLibraryCount] = useState(0);
   const [open, setOpenState] = useState(null); // index into the shown renders
@@ -364,6 +367,18 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts })
     return pictures.length > 0;
   };
 
+  // A character is drawn from pictures: a clip or a track chosen with them is left out, said in the banner.
+  const toCharacter = (chosen) => {
+    const pictures = chosen.filter(isPicture);
+    const left = chosen.length - pictures.length;
+    if (left) showBanner(pictures.length ? `${left} left out: a character is made from pictures` : "a character is made from pictures");
+    if (pictures.length) setCharacterFor(pictures);
+    return pictures.length > 0;
+  };
+  // What the open-in menu adds for these renders.
+  const alsoFor = (chosen) => (chosen.every(isPicture) && onCharacter
+    ? [{ id: "character", label: "make character…", onPick: () => toCharacter(chosen) }] : []);
+
   // The viewer steps through what the filter shows, so a starred-only view
   // opens onto starred images only.
   const lightboxItems = open === null
@@ -412,7 +427,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts })
     onStar=${() => renders.apply([img.id], { starred: !img.starred })}
     onOpen=${() => setOpen(ordered.indexOf(img))}
     onDelete=${() => setDeleting([img])}
-    tools=${html`<${OpenIn} target=${{ kind: "render", id: img.id }} />`}
+    tools=${html`<${OpenIn} target=${{ kind: "render", id: img.id }} also=${alsoFor([img])} />`}
     onKeep=${() => toggle(img.id)} />`;
 
   // The selection bar: in the fixed header while the filters are scrolled away, else under them.
@@ -422,6 +437,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts })
     onKeep=${(chosen) => setKeptFor(chosen, true)}
     onDiscard=${(chosen) => setKeptFor(chosen, false)}
     onDelete=${setDeleting}
+    onCharacter=${onCharacter ? toCharacter : undefined}
     onBuild=${onBuilt ? (chosen) => toBuild(chosen) : undefined} />`;
   const backToFilters = () => {
     // Back at the full bars the row folds away, so it lets go of the focus it was holding.
@@ -470,7 +486,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts })
               ${laid
                 ? html`<${LookGroups} state=${looks} shown=${renders.shown} laid=${drawnLooks(laid, isDrawn)} tile=${tile} ordered=${ordered}
                     selected=${renders.selected} onClear=${renders.bulk.onClear}
-                    onKeep=${(items) => setKeptFor(items, true)} onBuild=${onBuilt ? toBuild : undefined} />`
+                    onKeep=${(items) => setKeptFor(items, true)} onBuild=${onBuilt ? toBuild : undefined}
+                    onCharacter=${onCharacter ? toCharacter : undefined} />`
                 : groups
                 ? groups.filter((g) => g.items.some(isDrawn) || g.earlier.some(isDrawn)).map((g) => html`<section class="prompt-group" key=${g.index ?? "none"}>
                     <div class="group-head">
@@ -517,6 +534,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts })
         action="delete" onConfirm=${() => deleteRenders(deleting)} onClose=${() => setDeleting(null)} />`}
       ${building && html`<${BuildSheet} images=${building} onClose=${() => setBuilding(null)}
         onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
+      ${characterFor && html`<${MakeCharacter} images=${characterFor} onClose=${() => setCharacterFor(null)}
+        onMade=${(made) => { setCharacterFor(null); onCharacter(made); }} />`}
       ${extracting && html`<${ImportSheet} render=${extracting} onClose=${() => setExtracting(null)}
         onDone=${(result) => { setExtracting(null); onBuilt(result, "pick"); }} />`}
       ${open !== null && lightboxItems.length > 0 && html`<${Lightbox}
@@ -527,6 +546,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts })
         onDelete=${(img) => setDeleting([img])}
         historyOf=${(img) => ({ kind: "render", id: img.id })}
         editorOf=${(img) => ({ kind: "render", id: img.id })}
+        alsoOf=${(img) => alsoFor([img])}
         onMark=${(item, change) => renders.apply([item.id], change)}
         knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
     </div>

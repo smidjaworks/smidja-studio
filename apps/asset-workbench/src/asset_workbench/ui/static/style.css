@@ -1475,6 +1475,19 @@ video.lbx-img { background: #000; }
 .handoff-opt b { color: var(--text-primary); font-weight: 600; font-size: 12.5px; }
 .handoff-opt span { color: var(--text-secondary); font-size: 11.5px; line-height: 1.45; }
 .handoff-opt.on { border-color: var(--accent-info); }
+
+/* Make character: the portrait beside the identity fields, and the references as a strip of thumbnails. */
+.mc-top { display: flex; gap: 16px; align-items: flex-start; }
+.mc-top .grow { flex: 1; }
+.mc-portrait img { width: 140px; height: 140px; object-fit: cover; border-radius: var(--radius-sm); display: block; }
+.mc-refs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.mc-refs li { position: relative; }
+.mc-thumb { padding: 0; border: 2px solid transparent; border-radius: var(--radius-sm); background: none; cursor: pointer; display: block; }
+.mc-thumb img { width: 72px; height: 72px; object-fit: cover; display: block; border-radius: 4px; }
+.mc-refs li.portrait .mc-thumb { border-color: var(--accent-brand); }
+.mc-refs li.odd .mc-thumb { opacity: .6; }
+.mc-leave { position: absolute; top: 3px; right: 3px; background: color-mix(in srgb, var(--bg-app) 80%, transparent); }
+.mc-refs .lk-differs { position: absolute; left: 4px; bottom: 4px; font-size: 10px; padding: 1px 5px; border-radius: 3px; }
 .bulk-build { margin-left: 8px; }
 @media (max-width: 760px) { .handoff { grid-template-columns: 1fr; } }
 
@@ -2031,6 +2044,14 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .cat-linkrow img { width: 40px; height: 40px; object-fit: contain; background: var(--bg-app); border-radius: 4px; flex: none; }
 .cat-linkrow .hint { display: block; }
 .cat-linkthumb { width: 36px; height: 36px; border-radius: 6px; background: var(--bg-app); border: 1px solid var(--border-strong); overflow: hidden; flex: none; }
+/* A character's references: a strip of thumbnails, the portrait ringed. */
+.cat-refs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.cat-ref { position: relative; width: 84px; height: 84px; border-radius: var(--radius-sm); border: 2px solid var(--border-strong);
+  background: var(--bg-app); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.cat-ref .pic { width: 100%; height: 100%; object-fit: cover; }
+.cat-ref.portrait { border-color: var(--accent-brand); }
+.cat-ref.broken { border-style: dashed; }
+.cat-ref .icon-btn { position: absolute; top: 2px; right: 2px; background: color-mix(in srgb, var(--bg-app) 80%, transparent); }
 
 /* A picture that stands for a link: pixel art stays crisp and shows whole. */
 .pic { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }

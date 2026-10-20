@@ -54,6 +54,35 @@ function Requirements({ data, character, act }) {
   </div>`;
 }
 
+// The pictures a character is drawn from. Made from the gallery's images; one can be dropped, or
+// another library file or frame set linked. The ringed one is the portrait.
+function References({ character, act }) {
+  const { byId } = useLibrary();
+  const refs = character.references || [];
+  const same = (a, b) => a.kind === b.kind && a.ref === b.ref && (a.project || null) === (b.project || null);
+  const write = (next, message) =>
+    act(api.catalog.characters.save({ id: character.id, references: next.map(({ kind, ref, project }) => ({ kind, ref, project })) }), message);
+  return html`<div class="cat-section">
+    <div class="cat-row"><h3>References</h3>
+      <span class="hint">${refs.length === 0 ? "none yet" : "the pictures it is drawn from, in order"}</span></div>
+    <div class="cat-refs">
+      ${refs.map((link) => html`<span key=${link.kind + link.ref + (link.project || "")}
+        class=${"cat-ref" + (character.portrait && same(link, character.portrait) ? " portrait" : "") + (link.ok === false ? " broken" : "")}>
+        ${linkThumb(link, byId, 160)
+          ? html`<img class="pic" src=${linkThumb(link, byId, 160)} alt="" />` : html`<span class="hint">missing</span>`}
+        <button type="button" class="icon-btn" aria-label="drop this reference" title="drop this reference"
+          onClick=${() => write(refs.filter((other) => other !== link), "dropped a reference")}><${IconX} size=${11} /></button>
+      </span>`)}
+    </div>
+    <${LinkField} label="add a reference" value=${null}
+      onChange=${(link) => link && !refs.some((other) => same(other, link)) && write([...refs, link], "added a reference")} />
+  </div>`;
+}
+
+// Set by the gallery's "make character", so the catalog opens on the character just made.
+let wanted = null;
+export const showCharacter = (id) => { wanted = id; };
+
 function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
   const [draft, setDraft] = useState(start);
   const [confirming, setConfirming] = useState(false);
@@ -121,13 +150,18 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
             options=${[{ value: NO_TEMPLATE, label: "no template" }, ...data.templates.map((t) => ({ value: t.id, label: t.name, detail: `${t.anim_type_ids.length} animations` }))]}
             onChange=${(e) => set({ template_id: e.currentTarget.value })} />
           <span class="hint">${draft.variant_of ? "a variant starts with its original's template unless you pick one" : "you can change what it requires once it is added"}</span></div></div>`
-      : html`<${Requirements} data=${data} character=${live} act=${act} />`}
+      : html`<${Requirements} data=${data} character=${live} act=${act} />
+        <${References} character=${live} act=${act} />`}
   </div>`;
 }
 
 export function CharactersTab({ data, matrix, act }) {
   const { byId } = useLibrary();
-  const [chosen, setChosen] = useState(data.characters[0]?.id ?? "new");
+  const [chosen, setChosen] = useState(() => {
+    const first = data.characters.some((c) => c.id === wanted) ? wanted : data.characters[0]?.id ?? "new";
+    wanted = null;
+    return first;
+  });
   const [variantOf, setVariantOf] = useState("");
   const selected = data.characters.find((c) => c.id === chosen);
   const start = selected ? { ...selected, template_id: selected.template_id || NO_TEMPLATE, variant_of: selected.variant_of || "" } : blank(variantOf);

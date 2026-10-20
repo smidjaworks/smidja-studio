@@ -46,15 +46,47 @@ class SaveFlow:
         kept = studio.review.kept_images(studio.generate.snapshot())
         if not kept:
             raise ValueError("nothing is kept")
+        entries, notes = self._copy_in(studio, kept)
+        return self._record(entries, notes)
 
+    def library_entries(self, studio: Studio, render_ids: list[str]) -> list[dict]:
+        """The library entry of each render, in order; one not there yet is saved first.
+
+        A character is drawn from library entries, which outlive the render and the server.
+        """
+        here = str(studio.folder.resolve())
+        held = {
+            (e["render_id"], e["project_path"]): e
+            for e in self._gallery.annotated_entries() if e.get("render_id") and e.get("project_path")
+        }
+        found: dict[str, dict] = {}
+        missing: list[dict] = []
+        for render_id in dict.fromkeys(render_ids):
+            entry = held.get((render_id, here))
+            if entry is not None:
+                found[render_id] = entry
+                continue
+            try:
+                missing.append(studio.generate.image(render_id))
+            except KeyError:
+                raise KeyError(f"render {render_id} is no longer held") from None
+        if missing:
+            entries, notes = self._copy_in(studio, missing)
+            if len(entries) != len(missing):
+                raise ValueError(notes[0] if notes else "could not save the images to the library")
+            self._record(entries, notes)
+            found.update({e["render_id"]: e for e in entries})
+        return [found[render_id] for render_id in render_ids]
+
+    def _copy_in(self, studio: Studio, images: list[dict]) -> tuple[list[dict], list[str]]:
+        """Copy ``images`` into the library folder and make their entries (not yet recorded)."""
         root = self._settings.library_root()
         _, label = self._registry.project_identity(studio.folder.name)
         safe_label = _UNSAFE_IN_NAMES.sub("_", label)
 
         entries: list[dict] = []
         notes: list[str] = []
-        saved = 0
-        for image in kept:
+        for image in images:
             source = Path(image["file"])
             recorded = source
             if root is not None:
@@ -82,13 +114,15 @@ class SaveFlow:
             if origin is not None:
                 entry["origin"] = origin
             entries.append(entry)
-            saved += 1
+        return entries, notes
 
+    def _record(self, entries: list[dict], notes: list[str]) -> dict:
+        root = self._settings.library_root()
         if entries:
             self._gallery.append(entries)
         if self._on_save is not None:
-            self._on_save("keep", saved, root)
-        return {"saved": saved, "library": str(root) if root else None, "notes": notes}
+            self._on_save("keep", len(entries), root)
+        return {"saved": len(entries), "library": str(root) if root else None, "notes": notes}
 
 
 def _kept_from(studio: Studio, image: dict, entry: dict) -> dict | None:

@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Catalog
+  summary: Make a character from images
+  description: >-
+    Keeps the chosen renders in the library, then makes a character whose portrait and
+    references are those library entries. A render no longer held is a 404; nothing chosen, or
+    a portrait outside the choice, is a 400, and nothing changes.
+  operationId: characterFromImages
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/CharacterFromImagesBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/SavedId
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

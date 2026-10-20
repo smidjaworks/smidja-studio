@@ -73,13 +73,18 @@ export const markOf = (id) => MARKS[id] || id.slice(0, 2);
 
 // `target` says which image: { kind: "render" | "library", id } or { kind: "pick", index }.
 // With `wide` it is a labelled button for a panel's foot, not the bare icon of a tile.
-export function OpenIn({ target, label = "open in another program", wide = false }) {
+// `also` adds actions of the workbench's own to the menu, after the programs, each
+// { id, label, onPick }: "make character…". The control is then always a menu, and is drawn
+// even where no program was found.
+export function OpenIn({ target, label, wide = false, also = [] }) {
   const rows = useEditors();
   const showBanner = useBanner();
   const remembered = useLastEditor();
   const offered = (rows || []).filter((row) => row.found && row.shown);
-  if (offered.length === 0) return null;
+  if (offered.length === 0 && also.length === 0) return null;
+  if (!label) label = also.length > 0 ? "open in another program, or make a character" : "open in another program";
   const last = offered.find((row) => row.id === remembered) || offered[0];
+  const own = new Map(also.map((item) => [item.id, item]));
 
   const open = (id) => {
     const chosen = offered.find((row) => row.id === id);
@@ -95,7 +100,7 @@ export function OpenIn({ target, label = "open in another program", wide = false
   // A click or double click here is about the editor, not the tile or frame under it.
   const apart = (event) => event.stopPropagation();
   const icon = html`<${IconExternal} size=${14} />`;
-  if (offered.length === 1) {
+  if (offered.length === 1 && also.length === 0) {
     return html`<span class="open-in" onClick=${apart} onDblClick=${apart}>
       <button type="button" class=${wide ? "btn tonal" : "icon-btn"} aria-label=${`open a copy in ${last.name}`}
         title=${`open a copy in ${last.name}`} onClick=${() => open(last.id)}>${icon}${wide && ` open in ${last.name}`}</button>
@@ -103,12 +108,13 @@ export function OpenIn({ target, label = "open in another program", wide = false
   }
   const items = [
     ...offered.map((row) => ({ id: row.id, label: row.name, mark: markOf(row.id), on: row.id === last.id })),
-    "divider",
-    { id: "settings", label: "editors in settings…" },
+    ...(also.length > 0 && offered.length > 0 ? ["divider"] : []),
+    ...also.map((item) => ({ id: item.id, label: item.label })),
+    ...(offered.length > 0 ? ["divider", { id: "settings", label: "editors in settings…" }] : []),
   ];
   return html`<span class="open-in" onClick=${apart} onDblClick=${apart}>
     <${MenuButton} icon=${wide ? null : icon} label=${wide ? html`${icon} open in…` : label}
-      title="open a copy in another program" items=${items}
-      onPick=${(id) => (id === "settings" ? toSettings() : open(id))} />
+      title=${also.length > 0 ? "open a copy in another program, or make a character" : "open a copy in another program"} items=${items}
+      onPick=${(id) => (id === "settings" ? toSettings() : own.has(id) ? own.get(id).onPick() : open(id))} />
   </span>`;
 }

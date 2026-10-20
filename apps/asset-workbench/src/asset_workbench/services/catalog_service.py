@@ -36,6 +36,8 @@ def _with_health(data: dict, check: LinkCheck | None) -> dict:
     for key, field in (("characters", "portrait"), ("animations", "source"), ("backgrounds", "source"), ("assets", "source")):
         for item in data[key]:
             item[field] = mark(item.get(field))
+    for character in data["characters"]:
+        character["references"] = [mark(link) for link in character.get("references", [])]
     return data
 
 

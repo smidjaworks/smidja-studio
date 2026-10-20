@@ -29,7 +29,7 @@ def test_a_tile_opens_a_copy_in_the_editor_chosen_from_its_list(workbench, page)
     _open_in(tile).click()
     # Each editor's two-letter mark is drawn in front of its name.
     expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("Aseprite$"), re.compile("Photoshop$"), "editors in settings…"]
+        [re.compile("Aseprite$"), re.compile("Photoshop$"), "make character…", "editors in settings…"]
     )
 
     page.get_by_role("menuitem", name="Photoshop").click()
@@ -57,23 +57,30 @@ def test_the_editor_used_last_is_where_the_list_opens_so_enter_repeats_it(workbe
     ]
 
 
-def test_with_one_editor_found_the_icon_opens_it_without_a_list(workbench, page):
+def test_with_one_editor_found_the_list_holds_it_beside_make_character(workbench, page):
     workbench.editors.found.pop("photoshop")
     post_json(workbench.base, "/editors/scan", {})
     _gallery(workbench, page)
 
-    page.locator(".gallery-tile").first.get_by_role("button", name="open a copy in Aseprite").click()
+    _open_in(page.locator(".gallery-tile").first).click()
+    expect(page.get_by_role("menuitem")).to_have_text(
+        [re.compile("Aseprite$"), "make character…", "editors in settings…"]
+    )
+    page.get_by_role("menuitem", name="Aseprite").click()
 
     expect(page.get_by_text("opened a copy in Aseprite")).to_be_visible()
     assert len(workbench.editors.launched) == 1
 
 
-def test_with_no_editor_found_there_is_no_icon_to_press(workbench, page):
+def test_with_no_editor_found_the_icon_still_offers_make_character_and_no_program(workbench, page):
     workbench.editors.found.clear()
     post_json(workbench.base, "/editors/scan", {})
     _gallery(workbench, page)
     expect(page.locator(".gallery-tile").first.get_by_role("button", name="delete this render")).to_be_visible()
-    expect(page.get_by_role("button", name=re.compile("open (a copy )?in"))).to_have_count(0)
+
+    _open_in(page.locator(".gallery-tile").first).click()
+
+    expect(page.get_by_role("menuitem")).to_have_text(["make character…"])
 
 
 def test_the_viewer_has_the_same_choice_in_its_foot(workbench, page):
@@ -176,8 +183,11 @@ def test_an_editor_switched_off_in_settings_leaves_the_list(workbench, page):
     expect(dialog.get_by_role("checkbox", name="show").nth(1)).not_to_be_checked()
     dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
 
-    # Only Aseprite is left, so the icon opens it directly.
-    expect(page.locator(".gallery-tile").first.get_by_role("button", name="open a copy in Aseprite")).to_be_visible()
+    # Only Aseprite is left, with make character beside it.
+    _open_in(page.locator(".gallery-tile").first).click()
+    expect(page.get_by_role("menuitem")).to_have_text(
+        [re.compile("Aseprite$"), "make character…", "editors in settings…"]
+    )
 
 
 def test_the_list_ends_with_a_way_to_the_editors_in_settings(workbench, page):

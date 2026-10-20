@@ -17,15 +17,15 @@ from sqlmodel import Session, SQLModel, col, select
 from ...marks import clean_tags
 from .. import vocab
 from ..db import (
-    AnimType, Animation, Area, Asset, AssetType, Background, Character, CharacterReq,
+    AnimType, Animation, Area, Asset, AssetType, Background, Character, CharacterRef, CharacterReq,
     LayerPreset, LayerPresetLayer, StatusLog, Tag, Template, TemplateAnim,
 )
 from ..db.base import new_id, now
-from .mapper import link_fields, row
+from .mapper import link_fields, link_of, row
 
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
 TABLES: tuple[type[SQLModel], ...] = (
-    AnimType, Template, TemplateAnim, Character, CharacterReq, Area, LayerPreset, LayerPresetLayer,
+    AnimType, Template, TemplateAnim, Character, CharacterRef, CharacterReq, Area, LayerPreset, LayerPresetLayer,
     Background, AssetType, Asset, Animation, Tag, StatusLog,
 )
 
@@ -124,6 +124,9 @@ class CatalogRepository:
         extras: dict[str, dict[str, str]] = defaultdict(dict)
         for req in s.exec(select(CharacterReq)).all():
             extras[req.character_id][req.anim_type_id] = req.mode
+        references: dict[str, list[dict]] = defaultdict(list)
+        for ref in s.exec(select(CharacterRef).order_by(col(CharacterRef.position))).all():
+            references[ref.character_id].append(link_of(ref.kind, ref.ref, ref.project))
         template_ids: dict[str, list[str]] = defaultdict(list)
         for link in s.exec(select(TemplateAnim)).all():
             template_ids[link.template_id].append(link.anim_type_id)
@@ -136,7 +139,7 @@ class CatalogRepository:
                 row(t, anim_type_ids=template_ids[t.id]) for t in s.exec(select(Template).order_by(col(Template.name))).all()
             ],
             "characters": [
-                row(c, "portrait", tags=tags[("character", c.id)], extras=dict(extras[c.id]))
+                row(c, "portrait", tags=tags[("character", c.id)], extras=dict(extras[c.id]), references=references[c.id])
                 for c in s.exec(select(Character).order_by(col(Character.name))).all()
             ],
             "animations": [row(a, "source") for a in s.exec(select(Animation)).all()],
@@ -254,7 +257,22 @@ class CatalogRepository:
         self._s.add(item)
         self._flush("character", item.name)
         self._tags("character", item.id, data.get("tags"))
+        if data.get("references") is not None:
+            self._set_references(item.id, data["references"])
         return {"id": item.id}
+
+    def _set_references(self, character_id: str, links: list) -> None:
+        """Replace the pictures a character is drawn from, kept in the order sent."""
+        self._s.exec(delete(CharacterRef).where(col(CharacterRef.character_id) == character_id))
+        for position, link in enumerate(links):
+            fields = link_fields(link, "ref")
+            if fields["ref_kind"] is None:
+                raise ValueError("a reference is a link, not empty")
+            self._s.add(CharacterRef(
+                character_id=character_id, position=position,
+                kind=fields["ref_kind"], ref=fields["ref_ref"], project=fields["ref_project"],
+            ))
+        self._s.flush()
 
     def remove_character(self, character_id: str) -> None:
         self._s.delete(self._get(Character, character_id, "character"))

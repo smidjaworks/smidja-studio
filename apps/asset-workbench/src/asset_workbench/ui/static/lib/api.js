@@ -328,7 +328,11 @@ export const catalog = {
     postJson("/catalog/restore", document, overwrite ? { "X-Overwrite": "1" } : undefined),
   animTypes: { ...entity("anim-types"), reorder: (ids) => postJson("/catalog/anim-types/reorder", { ids }) },
   templates: entity("templates"),
-  characters: entity("characters"),
+  characters: {
+    ...entity("characters"),
+    // Renders (kept in the library on the way) or library entries made into a character.
+    fromImages: (body) => postJson("/catalog/characters/from-images", body),
+  },
   applyTemplate: (body) => postJson("/catalog/apply-template", body),
   setRequirement: (body) => postJson("/catalog/requirements/set", body),
   animations: entity("animations"),

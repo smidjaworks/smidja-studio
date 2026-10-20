@@ -1,0 +1,93 @@
+"""Make character: renders chosen in the gallery become a character in the catalog, from a
+tile's open-in menu, from the selection bar and from the lightbox."""
+
+from __future__ import annotations
+
+import re
+
+from playwright.sync_api import expect
+
+from conftest import get_json
+from e2e.conftest import open_stage, rendered
+
+
+def _gallery(workbench, page):
+    rendered(workbench)
+    page.set_viewport_size({"width": 1400, "height": 900})
+    open_stage(page, workbench, "gallery")
+    expect(page.locator(".gallery-tile")).to_have_count(8)
+
+
+def _select(page, indices):
+    tiles = page.locator(".gallery-tile")
+    for i in indices:
+        tiles.nth(i).locator(".thumb img").click()
+
+
+def _make(page, name):
+    dialog = page.get_by_role("dialog", name="make character")
+    dialog.get_by_label("character name").fill(name)
+    dialog.get_by_role("button", name="make character", exact=True).click()
+
+
+def test_a_tile_makes_a_character_from_its_open_in_menu_and_the_catalog_opens_on_it(workbench, page):
+    _gallery(workbench, page)
+
+    page.locator(".gallery-tile").nth(1).get_by_role("button", name="open in another program").click()
+    page.get_by_role("menuitem", name="make character…").click()
+    dialog = page.get_by_role("dialog", name="make character")
+    expect(dialog).to_contain_text("make a character from 1 image")
+    expect(dialog.get_by_role("button", name="make character", exact=True)).to_be_disabled()  # it needs a name
+    _make(page, "Mira")
+
+    expect(page.get_by_text("made Mira")).to_be_visible()
+    expect(page.locator(".cat-form")).to_contain_text("Mira")
+    expect(page.locator(".cat-ref")).to_have_count(1)
+    expect(page.locator(".cat-ref.portrait")).to_have_count(1)
+    (character,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert character["name"] == "Mira" and character["portrait"]["kind"] == "library"
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 1
+
+
+def test_the_selection_bar_makes_one_character_of_several_and_the_portrait_can_be_changed(workbench, page):
+    _gallery(workbench, page)
+    _select(page, [0, 2, 5])
+
+    page.get_by_role("group", name="selected images").get_by_role("button", name="make character…").click()
+    dialog = page.get_by_role("dialog", name="make character")
+    expect(dialog).to_contain_text("make a character from 3 images")
+    refs = dialog.locator(".mc-refs li")
+    expect(refs).to_have_count(3)
+    expect(refs.nth(0)).to_have_class(re.compile("portrait"))
+    refs.nth(2).locator(".mc-thumb").click()
+    expect(refs.nth(2)).to_have_class(re.compile("portrait"))
+    refs.nth(1).get_by_role("button", name="leave this one out").click()
+    expect(refs).to_have_count(2)
+    _make(page, "Moss Imp")
+
+    expect(page.locator(".cat-ref")).to_have_count(2)
+    (character,) = get_json(workbench.base, "/catalog.json")["characters"]
+    assert [link["ref"] for link in character["references"]][1] == character["portrait"]["ref"]
+
+
+def test_the_viewer_offers_it_in_the_same_menu_as_the_editors(workbench, page):
+    _gallery(workbench, page)
+    page.locator(".gallery-tile").first.get_by_role("button", name="enlarge and show details").click()
+
+    page.locator(".lbx-foot").get_by_role("button", name="open in…").click()
+    page.get_by_role("menuitem", name="make character…").click()
+
+    expect(page.get_by_role("dialog", name="make character")).to_contain_text("make a character from 1 image")
+
+
+def test_a_reference_can_be_dropped_from_the_catalog_and_the_library_copy_stays(workbench, page):
+    _gallery(workbench, page)
+    _select(page, [0, 1])
+    page.get_by_role("group", name="selected images").get_by_role("button", name="make character…").click()
+    _make(page, "Mira")
+    expect(page.locator(".cat-ref")).to_have_count(2)
+
+    page.locator(".cat-ref").first.get_by_role("button", name="drop this reference").click()
+
+    expect(page.locator(".cat-ref")).to_have_count(1)
+    assert len(get_json(workbench.base, "/library.json")["entries"]) == 2

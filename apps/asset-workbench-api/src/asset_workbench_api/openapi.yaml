@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 6.0.0
+  version: 6.1.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -3790,6 +3790,32 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CharacterBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedId'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CatalogUnreadable'
+  /catalog/characters/from-images:
+    post:
+      tags:
+        - Catalog
+      summary: Make a character from images
+      description: Keeps the chosen renders in the library, then makes a character whose portrait and references are those library entries. A render no longer held is a 404; nothing chosen, or a portrait outside the choice, is a 400, and nothing changes.
+      operationId: characterFromImages
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CharacterFromImagesBody'
       responses:
         '200':
           description: OK.
@@ -9815,6 +9841,11 @@ components:
           oneOf:
             - type: 'null'
             - $ref: '#/components/schemas/Link'
+        references:
+          type: array
+          description: The pictures it is drawn from, in order. The portrait is normally one of them.
+          items:
+            $ref: '#/components/schemas/Link'
         artist:
           type: string
         license:
@@ -9849,6 +9880,7 @@ components:
         - template_id
         - variant_of
         - portrait
+        - references
         - artist
         - license
         - notes
@@ -10582,6 +10614,11 @@ components:
           oneOf:
             - type: 'null'
             - $ref: '#/components/schemas/LinkInput'
+        references:
+          type: array
+          description: Replaces the pictures it is drawn from; left out, they stay as they are.
+          items:
+            $ref: '#/components/schemas/LinkInput'
         artist:
           type: string
         license:
@@ -10592,6 +10629,44 @@ components:
           type: array
           items:
             type: string
+    CharacterFromImagesBody:
+      type: object
+      description: |
+        Pictures to make a character from. Each render is kept in the library first (one already kept there is reused), so the character points at library entries that outlive the render.
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+            - player
+            - npc
+            - enemy
+            - boss
+            - other
+        description:
+          type: string
+        render_ids:
+          type: array
+          items:
+            type: string
+          description: Renders held by the open project.
+        library_ids:
+          type: array
+          items:
+            type: string
+          description: Library entries, placed after the renders.
+        portrait:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Which picture is the portrait, by position in `render_ids` then `library_ids`.
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+        - name
     AreaBody:
       type: object
       properties:

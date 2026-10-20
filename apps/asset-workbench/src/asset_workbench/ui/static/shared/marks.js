@@ -159,7 +159,7 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
 }
 
 // Over the grid while tiles are selected: star them, tag them, untag them.
-export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onExport, onKeep, onDiscard, onCompare, onDelete, deleteLabel = "delete" }) {
+export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onCharacter, onExport, onKeep, onDiscard, onCompare, onDelete, deleteLabel = "delete" }) {
   const [draft, setDraft] = useState("");
   const [untagging, setUntagging] = useState(false);
   return html`<div class="bulk" role="group" aria-label="selected images">
@@ -188,6 +188,8 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
         onClick=${onCompare}>compare ${count}</button>`}
       ${onExport && html`<button type="button" class="btn tonal small" onClick=${onExport}>
         export ${count}…</button>`}
+      ${onCharacter && html`<button type="button" class="btn tonal small bulk-character" onClick=${onCharacter}>
+        make character…</button>`}
       ${onBuild && html`<button type="button" class="btn filled small bulk-build" onClick=${onBuild}>
         <${IconArrowRight} size=${12} /> build sprites</button>`}
     </div>
@@ -257,11 +259,12 @@ export function Marks({ marked, items, onBuild, onExport, onKeep, onDiscard, onD
       onKeep=${onKeep} onDiscard=${onDiscard} onDelete=${onDelete} deleteLabel=${deleteLabel} />`}`;
 }
 
-export function MarksBulk({ marked, onBuild, onExport, onKeep, onDiscard, onCompare, onDelete, deleteLabel }) {
+export function MarksBulk({ marked, onBuild, onCharacter, onExport, onKeep, onDiscard, onCompare, onDelete, deleteLabel }) {
   if (marked.selected.size === 0) return null;
   return html`<${BulkBar} ...${marked.bulk}
     onCompare=${onCompare ? () => onCompare(marked.bulk.items) : undefined}
     onBuild=${onBuild ? () => onBuild(marked.bulk.items) : undefined}
+    onCharacter=${onCharacter ? () => onCharacter(marked.bulk.items) : undefined}
     onExport=${onExport ? () => onExport(marked.bulk.items) : undefined}
     onKeep=${onKeep ? () => onKeep(marked.bulk.items) : undefined}
     onDiscard=${onDiscard ? () => onDiscard(marked.bulk.items) : undefined}

@@ -58,6 +58,31 @@ class Character(SQLModel, table=True):
     )
 
 
+class CharacterRef(SQLModel, table=True):
+    """One picture a character is drawn from: shown in the catalog, offered as a generate source.
+
+    A link like a portrait is: a library entry (``project`` null) or a frame set in a project.
+    """
+
+    __tablename__ = "character_refs"
+    __table_args__ = (Index("ix_character_refs_character_id", "character_id"),)
+
+    id: str = Field(
+        default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True)
+    )
+    character_id: str = Field(
+        sa_column=Column(
+            VARCHAR(8), ForeignKey("characters.id", ondelete="CASCADE"), nullable=False
+        )
+    )
+    position: int = Field(default=0, sa_column=Column(Integer, nullable=False))
+    kind: str = Field(sa_column=Column(VARCHAR(16), nullable=False))
+    ref: str = Field(sa_column=Column(VARCHAR(1024), nullable=False))
+    project: str | None = Field(
+        default=None, sa_column=Column(VARCHAR(1024), nullable=True)
+    )
+
+
 class CharacterReq(SQLModel, table=True):
     """One animation a character adds to, or removes from, what its template requires."""
 
