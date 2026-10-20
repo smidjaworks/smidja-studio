@@ -158,17 +158,12 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   </div>`;
 }
 
-// Render more images from this one's prompt: the count, and the button that hands the prompt
-// to the prompts step. `onMore(item, count)` opens it; the render is launched from there.
+// The button that hands this image's prompt to the prompts step. `onMore(item)` opens it;
+// the render is launched from there.
 function MoreCard({ item, onMore, buttonRef }) {
-  const [count, setCount] = useState(8);
-  const run = () => onMore(item, count);
+  const run = () => onMore(item);
   return html`<section class="lbx-block lbx-more">
     <div class="lbx-label">more like this</div>
-    <div class="more-counts" role="group" aria-label="how many more">
-      ${[4, 8, 16].map((n) => html`<button type="button" key=${n} aria-pressed=${n === count}
-        class=${"btn small " + (n === count ? "filled" : "tonal")} onClick=${() => setCount(n)}>${n}</button>`)}
-    </div>
     <p class="hint">opens the prompts step with this prompt added; you launch it from there</p>
     <button type="button" ref=${buttonRef} class="btn filled" onClick=${run}>
       add to prompts →</button>

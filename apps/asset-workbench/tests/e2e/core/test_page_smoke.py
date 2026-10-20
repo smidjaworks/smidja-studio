@@ -1293,7 +1293,7 @@ def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_re
             if attempt == 4:
                 raise
 
-    page.get_by_role("group", name="how many more").get_by_role("button", name="4").click()
+    expect(page.get_by_role("group", name="how many more")).to_have_count(0)
     add.click()
 
     # The prompts step opens with the prompt as a new row of the person's own; nothing renders yet.
@@ -1303,9 +1303,11 @@ def test_more_like_this_in_the_viewer_adds_the_prompt_to_the_prompts_step_and_re
     expect(new.locator(".yourtag")).to_be_visible()
     assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before
 
-    new.get_by_role("button", name=re.compile("render prompt .*4 images")).click()
+    render = new.get_by_role("button", name=re.compile(r"render prompt .*?(\d+) images"))
+    per = int(re.search(r"(\d+) images", render.get_attribute("aria-label") or render.inner_text()).group(1))
+    render.click()
     expect(new.locator(".render-state")).to_have_text("rendered")
-    assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before + 4
+    assert len(get_json(workbench.base, "/generate/images.json")["images"]) == before + per
 
 
 def test_a_prompt_is_edited_and_rendered_from_its_row_without_leaving_the_list(workbench, page):

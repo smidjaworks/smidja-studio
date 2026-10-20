@@ -129,7 +129,6 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
           ? [...data.prompts, { index: first, label: offer.label, prompt: offer.prompt, axes: [], tags: [], yours: true, fresh: true }]
           : data.prompts);
         if (offer) {
-          rr.setPer(offer.count);
           showBanner("added the prompt from the details view; render it from its row");
         }
         if (data.defaults?.target_model) setTarget(data.defaults.target_model);

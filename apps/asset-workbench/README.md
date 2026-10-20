@@ -351,8 +351,8 @@ how the full flow goes.
    the server, so a reload still shows it.
 
    In the viewer, **more like this** (**m** jumps to the button) opens the prompts step with
-   that image's prompt added as a new row of your own, for 4, 8 or 16 images; you edit the words
-   if you like and launch it from the row. It is rendered the way the project was last rendered,
+   that image's prompt added as a new row of your own; you edit the words
+   and the number of images if you like and launch it from the row. It is rendered the way the project was last rendered,
    so a project has to have been rendered once from Generate first; its settings (workflow, size,
    overrides, source images) are kept in `.asset-workbench/recipe.json`. The new images land under
    the new row's prompt, and the job strip shows the render while you carry on.
