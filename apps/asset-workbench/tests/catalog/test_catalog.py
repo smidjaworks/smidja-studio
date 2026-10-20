@@ -39,17 +39,13 @@ def types_by_name(catalog):
 
 def make_enemy(catalog, directions=4, names=("idle", "walk", "attack")):
     types = types_by_name(catalog)
-    template = catalog.write(lambda r: r.save_template({"name": "Basic Enemy", "anim_type_ids": [types[n] for n in names]}))
-    character = catalog.write(
-        lambda r: r.save_character({"name": "Moss Imp", "role": "enemy", "directions": directions, "template_id": template["id"]})
-    )
+    template = catalog.save_template({"name": "Basic Enemy", "anim_type_ids": [types[n] for n in names]})
+    character = catalog.save_character({"name": "Moss Imp", "role": "enemy", "directions": directions, "template_id": template["id"]})
     return template["id"], character["id"], types
 
 
 def slot(catalog, character_id, type_id, direction="", **fields):
-    return catalog.write(
-        lambda r: r.save_animation({"character_id": character_id, "anim_type_id": type_id, "direction": direction, **fields})
-    )
+    return catalog.save_animation({"character_id": character_id, "anim_type_id": type_id, "direction": direction, **fields})
 
 
 # ---- the file ------------------------------------------------------------------------
@@ -66,7 +62,7 @@ def test_a_catalog_with_no_file_reads_the_seeded_lists_and_makes_none(catalog):
 def test_the_first_write_makes_the_file_with_the_same_seeded_ids_the_empty_read_showed(catalog):
     before = catalog.snapshot()["anim_types"]
 
-    catalog.write(lambda r: r.save_area({"name": "Whispering Woods"}))
+    catalog.save_area({"name": "Whispering Woods"})
 
     assert catalog.exists() is True
     assert catalog.snapshot()["anim_types"] == before
@@ -120,7 +116,7 @@ def test_a_file_that_is_not_a_database_is_refused_and_left_as_it_is(tmp_path):
 
 def test_a_file_from_a_newer_app_is_refused_and_left_alone(tmp_path):
     service = CatalogHandle(tmp_path / "catalog.sqlite3")
-    service.write(lambda r: r.save_area({"name": "Whispering Woods"}))
+    service.save_area({"name": "Whispering Woods"})
     service.close()
     with sqlite3.connect(service.path) as raw:
         raw.execute("update alembic_version set version_num = '9999'")
@@ -149,8 +145,8 @@ def test_a_character_requires_what_its_template_lists(catalog):
 
 def test_added_and_removed_requirements_adjust_the_template(catalog):
     template, character, types = make_enemy(catalog)
-    catalog.write(lambda r: r.set_requirement(character, types["run"], "add"))
-    catalog.write(lambda r: r.set_requirement(character, types["walk"], "remove"))
+    catalog.set_requirement(character, types["run"], "add")
+    catalog.set_requirement(character, types["walk"], "remove")
 
     row = catalog.coverage()["rows"][0]
 
@@ -159,9 +155,9 @@ def test_added_and_removed_requirements_adjust_the_template(catalog):
 
 def test_going_back_to_default_forgets_an_override(catalog):
     template, character, types = make_enemy(catalog)
-    catalog.write(lambda r: r.set_requirement(character, types["walk"], "remove"))
+    catalog.set_requirement(character, types["walk"], "remove")
 
-    catalog.write(lambda r: r.set_requirement(character, types["walk"], "default"))
+    catalog.set_requirement(character, types["walk"], "default")
 
     assert types["walk"] in catalog.coverage()["rows"][0]["cells"]
     assert catalog.coverage()["rows"][0]["cells"][types["walk"]]["required"] is True
@@ -169,9 +165,9 @@ def test_going_back_to_default_forgets_an_override(catalog):
 
 def test_editing_a_template_changes_every_character_using_it(catalog):
     template, character, types = make_enemy(catalog, names=("idle",))
-    catalog.write(lambda r: r.save_character({"name": "Stag King", "template_id": template}))
+    catalog.save_character({"name": "Stag King", "template_id": template})
 
-    catalog.write(lambda r: r.save_template({"id": template, "anim_type_ids": [types["idle"], types["death"]]}))
+    catalog.save_template({"id": template, "anim_type_ids": [types["idle"], types["death"]]})
 
     for row in catalog.coverage()["rows"]:
         assert set(row["cells"]) == {types["idle"], types["death"]}
@@ -180,7 +176,7 @@ def test_editing_a_template_changes_every_character_using_it(catalog):
 def test_a_variant_starts_with_the_template_directions_and_role_of_its_original(catalog):
     template, character, types = make_enemy(catalog, directions=8)
 
-    variant = catalog.write(lambda r: r.save_character({"name": "Moss Imp - Pale", "variant_of": character}))
+    variant = catalog.save_character({"name": "Moss Imp - Pale", "variant_of": character})
 
     saved = next(c for c in catalog.snapshot()["characters"] if c["id"] == variant["id"])
     assert (saved["template_id"], saved["directions"], saved["role"]) == (template, 8, "enemy")
@@ -188,16 +184,16 @@ def test_a_variant_starts_with_the_template_directions_and_role_of_its_original(
 
 def test_a_variant_of_a_variant_is_refused(catalog):
     template, character, types = make_enemy(catalog)
-    variant = catalog.write(lambda r: r.save_character({"name": "Red", "variant_of": character}))
+    variant = catalog.save_character({"name": "Red", "variant_of": character})
 
     with pytest.raises(ValueError, match="variant of a variant"):
-        catalog.write(lambda r: r.save_character({"name": "Dark red", "variant_of": variant["id"]}))
+        catalog.save_character({"name": "Dark red", "variant_of": variant["id"]})
 
 
 def test_variants_are_listed_straight_after_their_original(catalog):
     template, character, types = make_enemy(catalog)
-    catalog.write(lambda r: r.save_character({"name": "Zed", "template_id": template}))
-    catalog.write(lambda r: r.save_character({"name": "Moss Imp - Pale", "variant_of": character}))
+    catalog.save_character({"name": "Zed", "template_id": template})
+    catalog.save_character({"name": "Moss Imp - Pale", "variant_of": character})
     names = {c["id"]: c["name"] for c in catalog.snapshot()["characters"]}
 
     assert [names[row["character_id"]] for row in catalog.coverage()["rows"]] == ["Moss Imp", "Moss Imp - Pale", "Zed"]
@@ -239,7 +235,7 @@ def test_the_percentage_counts_slots_not_cells(catalog):
 def test_a_removed_requirement_keeps_the_work_already_done_visible_as_extra(catalog):
     template, character, types = make_enemy(catalog, directions=1)
     slot(catalog, character, types["walk"], "", status="approved")
-    catalog.write(lambda r: r.set_requirement(character, types["walk"], "remove"))
+    catalog.set_requirement(character, types["walk"], "remove")
 
     cell = catalog.coverage()["rows"][0]["cells"][types["walk"]]
 
@@ -266,7 +262,7 @@ def test_removing_a_slot_puts_it_back_to_missing(catalog):
     template, character, types = make_enemy(catalog, directions=1)
     saved = slot(catalog, character, types["idle"], "", status="approved")
 
-    catalog.write(lambda r: r.remove_animation(saved["id"]))
+    catalog.remove_animation(saved["id"])
 
     assert catalog.coverage()["rows"][0]["cells"][types["idle"]]["status"] == "missing"
 
@@ -297,10 +293,10 @@ def test_a_bad_status_or_priority_is_refused(catalog):
 
 def test_deleting_a_character_deletes_its_animations_and_tags(catalog):
     template, character, types = make_enemy(catalog, directions=1)
-    catalog.write(lambda r: r.save_character({"id": character, "tags": ["forest"]}))
+    catalog.save_character({"id": character, "tags": ["forest"]})
     slot(catalog, character, types["idle"], "", status="approved")
 
-    catalog.write(lambda r: r.remove_character(character))
+    catalog.remove_character(character)
 
     data = catalog.snapshot()
     assert data["characters"] == [] and data["animations"] == []
@@ -310,7 +306,7 @@ def test_deleting_a_character_deletes_its_animations_and_tags(catalog):
 def test_deleting_a_template_keeps_its_characters_without_a_template(catalog):
     template, character, types = make_enemy(catalog)
 
-    catalog.write(lambda r: r.remove_template(template))
+    catalog.remove_template(template)
 
     kept = catalog.snapshot()["characters"][0]
     assert kept["template_id"] is None
@@ -321,32 +317,35 @@ def test_deleting_an_animation_type_removes_it_from_templates_and_slots(catalog)
     template, character, types = make_enemy(catalog, directions=1)
     slot(catalog, character, types["idle"], "", status="approved")
 
-    catalog.write(lambda r: r.remove_anim_type(types["idle"]))
+    catalog.remove_anim_type(types["idle"])
 
     assert types["idle"] not in catalog.snapshot()["templates"][0]["anim_type_ids"]
     assert catalog.snapshot()["animations"] == []
 
 
 def test_a_name_that_is_taken_is_refused(catalog):
-    catalog.write(lambda r: r.save_area({"name": "Whispering Woods"}))
+    catalog.save_area({"name": "Whispering Woods"})
 
     with pytest.raises(ValueError, match="already a area named 'Whispering Woods'"):
-        catalog.write(lambda r: r.save_area({"name": "Whispering Woods"}))
+        catalog.save_area({"name": "Whispering Woods"})
 
 
 def test_a_failed_write_leaves_nothing_half_saved(catalog):
     types = types_by_name(catalog)
 
     with pytest.raises(KeyError):
-        catalog.write(lambda r: (r.save_area({"name": "Cave"}), r.set_requirement("nobody", types["idle"], "add")))
+        with catalog._db.writing() as session:  # one request: both calls share its transaction
+            service = CatalogService(CatalogRepository(session))
+            service.save_area({"name": "Cave"})
+            service.set_requirement("nobody", types["idle"], "add")
 
     assert catalog.snapshot()["areas"] == []
 
 
 def test_an_update_that_leaves_out_the_name_keeps_it(catalog):
-    area = catalog.write(lambda r: r.save_area({"name": "Whispering Woods"}))
+    area = catalog.save_area({"name": "Whispering Woods"})
 
-    catalog.write(lambda r: r.save_area({"id": area["id"], "kind": "biome"}))
+    catalog.save_area({"id": area["id"], "kind": "biome"})
 
     assert [(a["name"], a["kind"]) for a in catalog.snapshot()["areas"]] == [("Whispering Woods", "biome")]
 
@@ -355,40 +354,40 @@ def test_an_update_that_leaves_out_the_name_keeps_it(catalog):
 
 
 def test_applying_a_layer_preset_makes_one_missing_background_per_layer(catalog):
-    area = catalog.write(lambda r: r.save_area({"name": "Whispering Woods"}))
+    area = catalog.save_area({"name": "Whispering Woods"})
     preset = catalog.snapshot()["layer_presets"][0]
 
-    made = catalog.write(lambda r: r.apply_layer_preset(area["id"], preset["id"]))
+    made = catalog.apply_layer_preset(area["id"], preset["id"])
 
     assert [b["name"] for b in made] == ["sky", "far hills", "mid trees", "near trees", "foreground"]
     assert {b["status"] for b in made} == {"missing"}
 
 
 def test_applying_a_preset_twice_does_not_add_the_layers_again(catalog):
-    area = catalog.write(lambda r: r.save_area({"name": "Whispering Woods"}))
+    area = catalog.save_area({"name": "Whispering Woods"})
     preset = catalog.snapshot()["layer_presets"][0]
-    catalog.write(lambda r: r.apply_layer_preset(area["id"], preset["id"]))
+    catalog.apply_layer_preset(area["id"], preset["id"])
 
-    again = catalog.write(lambda r: r.apply_layer_preset(area["id"], preset["id"]))
+    again = catalog.apply_layer_preset(area["id"], preset["id"])
 
     assert again == [] and len(catalog.snapshot()["backgrounds"]) == 5
 
 
 def test_deleting_an_area_deletes_its_backgrounds(catalog):
-    area = catalog.write(lambda r: r.save_area({"name": "Whispering Woods"}))
-    catalog.write(lambda r: r.save_background({"area_id": area["id"], "name": "sky", "type": "skybox"}))
+    area = catalog.save_area({"name": "Whispering Woods"})
+    catalog.save_background({"area_id": area["id"], "name": "sky", "type": "skybox"})
 
-    catalog.write(lambda r: r.remove_area(area["id"]))
+    catalog.remove_area(area["id"])
 
     assert catalog.snapshot()["backgrounds"] == []
 
 
 def test_a_background_needs_an_area_and_a_known_type(catalog):
     with pytest.raises(ValueError, match="belongs to an area"):
-        catalog.write(lambda r: r.save_background({"name": "sky"}))
-    area = catalog.write(lambda r: r.save_area({"name": "Whispering Woods"}))
+        catalog.save_background({"name": "sky"})
+    area = catalog.save_area({"name": "Whispering Woods"})
     with pytest.raises(ValueError, match="type must be one of"):
-        catalog.write(lambda r: r.save_background({"area_id": area["id"], "name": "sky", "type": "mural"}))
+        catalog.save_background({"area_id": area["id"], "name": "sky", "type": "mural"})
 
 
 # ---- assets ---------------------------------------------------------------------------------
@@ -404,9 +403,9 @@ def test_the_asset_types_start_as_a_tree_under_sprite(catalog):
 
 def test_a_new_asset_starts_with_its_types_default_status(catalog):
     kinds = {k["name"]: k["id"] for k in catalog.snapshot()["asset_types"]}
-    catalog.write(lambda r: r.save_asset_type({"id": kinds["Prop"], "default_status": "planned"}))
+    catalog.save_asset_type({"id": kinds["Prop"], "default_status": "planned"})
 
-    catalog.write(lambda r: r.save_asset({"name": "Lantern", "type_id": kinds["Prop"]}))
+    catalog.save_asset({"name": "Lantern", "type_id": kinds["Prop"]})
 
     assert catalog.snapshot()["assets"][0]["status"] == "planned"
 
@@ -416,34 +415,34 @@ def test_an_asset_type_cannot_sit_under_itself(catalog):
     sprite, prop = kinds["Sprite"], kinds["Prop"]
 
     with pytest.raises(ValueError, match="under itself"):
-        catalog.write(lambda r: r.save_asset_type({"id": sprite, "parent_id": prop}))
+        catalog.save_asset_type({"id": sprite, "parent_id": prop})
 
 
 def test_deleting_an_asset_type_leaves_its_assets_untyped(catalog):
     kinds = {k["name"]: k["id"] for k in catalog.snapshot()["asset_types"]}
-    catalog.write(lambda r: r.save_asset({"name": "Lantern", "type_id": kinds["Prop"]}))
+    catalog.save_asset({"name": "Lantern", "type_id": kinds["Prop"]})
 
-    catalog.write(lambda r: r.remove_asset_type(kinds["Prop"]))
+    catalog.remove_asset_type(kinds["Prop"])
 
     assert catalog.snapshot()["assets"][0]["type_id"] is None
 
 
 def test_an_asset_can_carry_an_animation_with_the_same_slots_as_a_character(catalog):
-    asset = catalog.write(lambda r: r.save_asset({"name": "Lantern", "status": "approved"}))
+    asset = catalog.save_asset({"name": "Lantern", "status": "approved"})
     idle = types_by_name(catalog)["idle"]
 
-    catalog.write(lambda r: r.save_animation({"asset_id": asset["id"], "anim_type_id": idle, "status": "planned"}))
+    catalog.save_animation({"asset_id": asset["id"], "anim_type_id": idle, "status": "planned"})
 
     items = catalog.gaps("assets")["items"]
     assert [(i["kind"], i["what"]) for i in items] == [("asset_animation", "idle")]
 
 
 def test_tags_are_cleaned_the_way_the_images_tags_are(catalog):
-    asset = catalog.write(lambda r: r.save_asset({"name": "Lantern", "tags": ["  Wood ", "wood", "Loot"]}))
+    asset = catalog.save_asset({"name": "Lantern", "tags": ["  Wood ", "wood", "Loot"]})
 
     assert catalog.snapshot()["assets"][0]["tags"] == ["loot", "wood"]
     with pytest.raises(ValueError, match="at most 24 characters"):
-        catalog.write(lambda r: r.save_asset({"id": asset["id"], "tags": ["x" * 30]}))
+        catalog.save_asset({"id": asset["id"], "tags": ["x" * 30]})
 
 
 # ---- gaps and the hand-off ------------------------------------------------------------------
@@ -468,7 +467,7 @@ def test_approved_work_is_not_a_gap(catalog):
 
 def test_gaps_scoped_to_one_character_leave_the_rest_out(catalog):
     template, character, types = make_enemy(catalog, directions=1, names=("idle",))
-    other = catalog.write(lambda r: r.save_character({"name": "Stag King", "template_id": template}))
+    other = catalog.save_character({"name": "Stag King", "template_id": template})
 
     scoped = catalog.gaps(f"character:{other['id']}")
 
@@ -559,9 +558,9 @@ def test_a_link_of_an_unknown_kind_is_refused(catalog):
 def test_a_dump_restores_to_the_same_catalog(catalog, tmp_path):
     template, character, types = make_enemy(catalog, directions=2)
     slot(catalog, character, types["idle"], "left", status="approved", source={"kind": "library", "ref": "abc"})
-    area = catalog.write(lambda r: r.save_area({"name": "Whispering Woods"}))
-    catalog.write(lambda r: r.apply_layer_preset(area["id"], catalog.snapshot()["layer_presets"][0]["id"]))
-    catalog.write(lambda r: r.save_asset({"name": "Lantern", "tags": ["loot"]}))
+    area = catalog.save_area({"name": "Whispering Woods"})
+    catalog.apply_layer_preset(area["id"], catalog.snapshot()["layer_presets"][0]["id"])
+    catalog.save_asset({"name": "Lantern", "tags": ["loot"]})
     other = CatalogHandle(tmp_path / "other" / "catalog.sqlite3")
 
     other.restore(catalog.dump())
@@ -577,7 +576,7 @@ def test_restore_refuses_to_replace_a_catalog_that_has_content_unless_told_to(ca
 
     with pytest.raises(FileExistsError):
         catalog.restore(dump)
-    catalog.write(lambda r: r.save_area({"name": "Extra"}))
+    catalog.save_area({"name": "Extra"})
     catalog.restore(dump, overwrite=True)
 
     assert catalog.snapshot()["areas"] == []
@@ -598,14 +597,14 @@ def test_a_dump_that_is_wrong_changes_nothing(catalog):
 def test_the_summary_counts_what_is_there_and_what_is_open(catalog):
     template, character, types = make_enemy(catalog, directions=1, names=("idle", "walk"))
     slot(catalog, character, types["idle"], "", status="approved")
-    catalog.write(lambda r: r.save_asset({"name": "Lantern"}))
+    catalog.save_asset({"name": "Lantern"})
 
     assert catalog.summary() == {"characters": 1, "areas": 0, "backgrounds": 0, "assets": 1, "gaps": 2, "must": 2}
 
 
 def test_the_empty_catalog_has_the_shape_the_repository_loads(catalog):
-    catalog.write(lambda r: r.save_area({"name": "x"}))
-    catalog.write(lambda r: r.remove_area(catalog.snapshot()["areas"][0]["id"]))
+    catalog.save_area({"name": "x"})
+    catalog.remove_area(catalog.snapshot()["areas"][0]["id"])
 
     assert catalog.snapshot() == seed.empty_catalog()
 

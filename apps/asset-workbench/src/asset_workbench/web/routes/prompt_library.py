@@ -5,6 +5,15 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
+from ...catalog.prompt_models import (
+    SaveBody,
+    StyleBody,
+    SearchBody,
+    ParentBody,
+    EditBody,
+    RestoreBody,
+    TagBody,
+)
 from ...services.prompt_library import PromptLibrary
 from ...services.registry import Registry
 from ...studio import Studio
@@ -12,43 +21,6 @@ from ..deps import get_prompt_library, get_prompt_library_writer, get_registry, 
 from ..wire import IdBody
 
 router = APIRouter()
-
-
-class SaveBody(BaseModel):
-    # Each {prompt, label, tags, parent_id}; tags and the saved prompt this is a variation of are optional.
-    prompts: list[dict]
-
-
-class StyleBody(BaseModel):
-    name: str
-    line: str
-
-
-class SearchBody(BaseModel):
-    name: str
-    query: str
-
-
-class ParentBody(BaseModel):
-    id: str
-    parent_id: str | None = None
-
-
-class EditBody(BaseModel):
-    id: str
-    prompt: str
-    label: str | None = None
-
-
-class RestoreBody(BaseModel):
-    id: str
-    version_id: str
-
-
-class TagBody(BaseModel):
-    id: str
-    add_tags: list[str] | None = None
-    remove_tags: list[str] | None = None
 
 
 @router.get("/prompt-library.json")
