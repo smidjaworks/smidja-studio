@@ -14,7 +14,7 @@ from .base import new_id
 
 class SavedPrompt(SQLModel, table=True):
     __tablename__ = "saved_prompts"
-    __table_args__ = (Index("ix_saved_prompts_project", "project"),)
+    __table_args__ = (Index("ix_saved_prompts_project", "project"), Index("ix_saved_prompts_parent_id", "parent_id"))
 
     id: str = Field(default_factory=new_id, sa_column=Column(VARCHAR(8), primary_key=True))
     # Newest first is highest first: a clock that ticks coarsely stamps a batch alike.
@@ -25,6 +25,10 @@ class SavedPrompt(SQLModel, table=True):
     label: str = Field(default="", sa_column=Column(VARCHAR(200), nullable=False))
     project: str = Field(default="", sa_column=Column(VARCHAR(200), nullable=False))
     created: str = Field(sa_column=Column(VARCHAR(40), nullable=False))
+    # The prompt this one is a variation of; removing that prompt makes this one a root again.
+    parent_id: str | None = Field(
+        default=None, sa_column=Column(VARCHAR(8), ForeignKey("saved_prompts.id", ondelete="SET NULL"), nullable=True)
+    )
 
 
 class PromptTag(SQLModel, table=True):

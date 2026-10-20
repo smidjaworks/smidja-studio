@@ -42,7 +42,8 @@ let rowSeq = 0;
 // left out too: they belong to the prompt library, not to the saved batch.
 // `yours` marks a prompt written by hand, and is saved with it. `refine` is what its refine panel
 // kept (settings and rounds), which travels with the prompt. `source` is the render a clip prompt starts from.
-const plain = ({ label, prompt, axes, yours, refine, source }) => ({ label, prompt, axes, yours, refine, source });
+const plain = ({ label, prompt, axes, yours, refine, source, from_library }) =>
+  ({ label, prompt, axes, yours, refine, source, from_library });
 const tagsOf = (row) => row.tags || [];
 
 export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
@@ -75,6 +76,8 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   const [referenceGone, setReferenceGone] = useState(false);
   // Set by "write variations of this one"; page-only, and shown in place of the picture while it is the anchor.
   const [fromPrompt, setFromPrompt] = useState(null);
+  // The library prompt the anchor came from, so the variations written from it are filed under it.
+  const [fromLibrary, setFromLibrary] = useState(null);
   const [describeUndo, setDescribeUndo] = useState(null);
   // Writing prompts by hand: the composer at the end of the list, and the paste dialog.
   const [composerOpen, setComposerOpen] = useState(false);
@@ -189,6 +192,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
       rules: rules.trim() || null,
       existing: keep ? rows.map(plain) : null,
       nudge: nudge || null,
+      parent: fromPrompt && fromLibrary ? fromLibrary : null,
     };
     setIncomplete(null);
     track(label, (id) => api.prompts.generate(body, id), {
@@ -274,7 +278,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
       asked: 1, keep: true, nudge: row.nudge, label: "rewriting a prompt",
       place: (written, rs) => rs.map((r) =>
         r.uid !== uid ? r : written.length
-          ? { ...written[0], source: row.source, fresh: true, rewritten: true, old: { ...plain(row), tags: row.tags }, tags: row.tags }
+          ? { ...written[0], source: row.source, from_library: row.from_library, fresh: true, rewritten: true, old: { ...plain(row), tags: row.tags }, tags: row.tags }
           : { ...r, regen: false, editing: false, rewriting: false }),
     });
   };
@@ -292,7 +296,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
       .then((data) => {
         const written = data.prompts.slice(data.prompts.length - data.added);
         setRows((rs) => rs.map((r) => (r.uid !== uid ? r : written.length
-          ? { ...written[0], label: r.label, fresh: true, rewritten: true, old: { ...plain(r), tags: r.tags }, tags: r.tags }
+          ? { ...written[0], label: r.label, from_library: r.from_library, fresh: true, rewritten: true, old: { ...plain(r), tags: r.tags }, tags: r.tags }
           : { ...r, rewriting: false })));
       })
       .catch((e) => {
@@ -368,6 +372,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
     setDescribeUndo({ anchor, rules, reference, fromPrompt });
     setAnchor(row.prompt);
     setFromPrompt(`your prompt “${row.label}”`);
+    setFromLibrary(row.from_library || null);
     setMode("add");
     showBanner("your prompt is now the anchor; say how many and press add");
     if (anchorRef.current) { anchorRef.current.scrollIntoView({ block: "center" }); anchorRef.current.focus(); }
@@ -425,7 +430,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
 
   const saveToLibrary = (chosen) =>
     api.promptLibrary
-      .add(chosen.map((row) => ({ label: row.label, prompt: row.prompt, tags: tagsOf(row) })))
+      .add(chosen.map((row) => ({ label: row.label, prompt: row.prompt, tags: tagsOf(row), parent_id: row.from_library || null })))
       .then((r) => {
         const n = r.added.length;
         showBanner(
@@ -442,7 +447,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
     setRows((rs) => [
       ...rs,
       { index: Math.max(-1, ...rs.map((r) => r.index)) + 1, label: entry.label || "From the library",
-        prompt: entry.prompt, axes: [], tags: entry.tags || [], fresh: true },
+        prompt: entry.prompt, axes: [], tags: entry.tags || [], from_library: entry.id, fresh: true },
     ]);
   const editing = rows.map((r, i) => (r.editing ? i : -1)).filter((i) => i >= 0);
   const replaceSaved = (entry) => editing.length === 1 && editRow(editing[0], entry.prompt);
@@ -668,7 +673,8 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                 <div class="pbody">
                   <div class="phead"><span class="plabel">${row.label}</span>
                     ${row.yours && html`<span class="yourtag">yours</span>`}
-                    ${row.yours && html`<button class="btn text small" disabled=${writing}
+                    ${row.from_library && html`<span class="yourtag" title="from the prompt library; variations written from it are filed under it">from library</span>`}
+                    ${(row.yours || row.from_library) && html`<button class="btn text small" disabled=${writing}
                       onClick=${() => variationsOf(i)}>write variations of this one</button>`}
                     ${!(refining[i] && (isBusy(refining[i]) || refining[i].unseen)) && row.refine && row.refine.rounds.length > 0 && html`<button class="btn text small"
                       title="open the refine panel for this prompt" onClick=${() => openRefine(i)}>refined · ${row.refine.rounds.length} round${row.refine.rounds.length === 1 ? "" : "s"}</button>`}

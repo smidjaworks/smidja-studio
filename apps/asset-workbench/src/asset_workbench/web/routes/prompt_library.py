@@ -15,7 +15,7 @@ router = APIRouter()
 
 
 class SaveBody(BaseModel):
-    # Each {prompt, label, tags}; tags are optional.
+    # Each {prompt, label, tags, parent_id}; tags and the saved prompt this is a variation of are optional.
     prompts: list[dict]
 
 
@@ -29,6 +29,11 @@ class SearchBody(BaseModel):
     query: str
 
 
+class ParentBody(BaseModel):
+    id: str
+    parent_id: str | None = None
+
+
 class TagBody(BaseModel):
     id: str
     add_tags: list[str] | None = None
@@ -40,10 +45,15 @@ def entries(
     q: str = Query("", max_length=500),
     limit: int | None = Query(None, ge=1, le=1000),
     offset: int = Query(0, ge=0),
+    parent: str | None = Query(None, max_length=8),
+    roots: bool = False,
     library: PromptLibrary = Depends(get_prompt_library),
 ) -> dict:
-    """Newest first; ``q`` narrows them (``tag:idle project:fox-girl "fox girl"``), ``limit`` pages them."""
-    return library.search(q, limit=limit, offset=offset)
+    """Newest first; ``q`` narrows them (``tag:idle project:fox-girl "fox girl"``), ``limit`` pages them.
+
+    ``parent`` is one prompt's variations, ``roots`` the prompts that are not a variation of another.
+    """
+    return library.search(q, limit=limit, offset=offset, parent=parent, roots=roots)
 
 
 @router.get("/prompt-library/facets")
@@ -66,6 +76,12 @@ def add(
 @router.post("/prompt-library/tag")
 def tag(body: TagBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
     return library.tag(body.id, add=body.add_tags, remove=body.remove_tags)
+
+
+@router.post("/prompt-library/parent")
+def set_parent(body: ParentBody, library: PromptLibrary = Depends(get_prompt_library)) -> dict:
+    """Make a saved prompt a variation of another, or a root again with no ``parent_id``."""
+    return library.set_parent(body.id, body.parent_id)
 
 
 @router.get("/prompt-styles.json")

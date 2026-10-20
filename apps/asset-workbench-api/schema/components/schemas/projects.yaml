@@ -157,6 +157,9 @@ ProjectPrompts:
             type: string
           prompt:
             type: string
+          parent_id:
+            type: string
+            description: The saved library prompt it is a variation of, when the project's row says so.
         required:
           - label
           - prompt

@@ -987,7 +987,7 @@ paths:
         - Prompt library
       summary: The saved prompts, searched
       description: |
-        Newest first. `q` narrows them: words must all appear in the prompt, label, project or a tag; `tag:`, `project:` and `label:` terms match those fields, a `-` in front of `tag:` or `project:` leaves them out, and double quotes keep a phrase together (`tag:idle -tag:old project:"fox girl" walk`). With no `limit` every match is returned; `total` is always how many matched in all.
+        Newest first. `q` narrows them: words must all appear in the prompt, label, project or a tag; `tag:`, `project:` and `label:` terms match those fields, a `-` in front of `tag:` or `project:` leaves them out, and double quotes keep a phrase together (`tag:idle -tag:old project:"fox girl" walk`). The flags `is:root`, `is:variation` and `has:variations` pick prompts by where they sit in a family of variations. With no `limit` every match is returned; `total` is always how many matched in all.
       operationId: listLibraryPrompts
       parameters:
         - name: q
@@ -1013,6 +1013,20 @@ paths:
             type: integer
             minimum: 0
             default: 0
+        - name: parent
+          in: query
+          required: false
+          description: Only the variations of this saved prompt.
+          schema:
+            type: string
+            maxLength: 8
+        - name: roots
+          in: query
+          required: false
+          description: Only the prompts that are not a variation of another.
+          schema:
+            type: boolean
+            default: false
       responses:
         '200':
           description: OK.
@@ -1034,6 +1048,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LibraryFacets'
+  /prompt-library/parent:
+    post:
+      tags:
+        - Prompt library
+      summary: File a saved prompt under another, or make it a root
+      description: |
+        Makes a saved prompt a variation of another, or a root again when `parent_id` is null or left out. A prompt cannot be a variation of itself or of one of its own variations (400).
+      operationId: setPromptParent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParentBody'
+      responses:
+        '200':
+          description: The prompt as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryPrompt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /prompt-library/add:
     post:
       tags:
@@ -6004,6 +6043,15 @@ components:
         created:
           type: string
           format: date-time
+        parent_id:
+          type:
+            - string
+            - 'null'
+          description: The saved prompt this one is a variation of; null for a prompt that is not a variation.
+        variations:
+          type: integer
+          minimum: 0
+          description: How many saved prompts are variations of this one.
       required:
         - id
         - prompt
@@ -6011,6 +6059,8 @@ components:
         - project
         - tags
         - created
+        - parent_id
+        - variations
     LibraryPrompts:
       type: object
       properties:
@@ -6108,7 +6158,7 @@ components:
       properties:
         prompts:
           type: array
-          description: Each `{prompt, label, tags}`; tags are optional.
+          description: Each `{prompt, label, tags, parent_id}`; tags and the parent are optional.
           items:
             type: object
             properties:
@@ -6120,6 +6170,12 @@ components:
                 type: array
                 items:
                   type: string
+              parent_id:
+                type:
+                  - string
+                  - 'null'
+                description: |
+                  The saved prompt this one is a variation of. A new prompt takes it, a prompt already saved takes it only if it had none, and one that would make a loop is saved without it.
             required:
               - prompt
             additionalProperties: true
@@ -6138,9 +6194,30 @@ components:
           type: integer
           minimum: 0
           description: How many of those were already there.
+        ids:
+          type: array
+          description: |
+            The saved id of each prompt sent, in order, the new and the already-saved alike; null for a blank one. A page uses it to file the next variation under it.
+          items:
+            type:
+              - string
+              - 'null'
       required:
         - added
         - already
+        - ids
+    ParentBody:
+      type: object
+      properties:
+        id:
+          type: string
+        parent_id:
+          type:
+            - string
+            - 'null'
+          description: The prompt to file it under; null (or left out) makes it a root again.
+      required:
+        - id
     TagPromptBody:
       type: object
       properties:
@@ -6236,6 +6313,12 @@ components:
           type: boolean
           const: true
           description: Present when the person wrote this prompt rather than the writer.
+        from_library:
+          type: string
+          minLength: 1
+          maxLength: 8
+          description: |
+            The id of the saved library prompt this one was inserted from or written as a variation of. Saving it to the library files it under that prompt. Written only when set.
         refine:
           $ref: '#/components/schemas/Refine'
         source:
@@ -6538,6 +6621,13 @@ components:
             - string
             - 'null'
           description: A one-off instruction for this call, e.g. what to change in one prompt.
+        parent:
+          type:
+            - string
+            - 'null'
+          maxLength: 8
+          description: |
+            The saved library prompt the anchor came from: every prompt written by this call is marked a variation of it (`from_library`).
         temperature:
           type: number
           default: 0.9
@@ -8668,6 +8758,9 @@ components:
                 type: string
               prompt:
                 type: string
+              parent_id:
+                type: string
+                description: The saved library prompt it is a variation of, when the project's row says so.
             required:
               - label
               - prompt

@@ -71,7 +71,7 @@ def test_the_newest_prompt_comes_first(library):
 
 
 def test_blank_prompts_are_ignored_and_a_huge_one_is_refused(library):
-    assert library.add([{"prompt": "   "}, {}], project="forest") == {"added": [], "already": 0}
+    assert library.add([{"prompt": "   "}, {}], project="forest") == {"added": [], "already": 0, "ids": [None, None]}
 
     with pytest.raises(ValueError, match="at most"):
         library.add([{"prompt": "x" * (MAX_PROMPT_LENGTH + 1)}], project="forest")
@@ -341,3 +341,110 @@ def test_a_removed_search_is_gone(library):
     library.remove_search(saved["id"])
 
     assert library.searches() == []
+
+
+# ---- variations ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def family(library):
+    """A deer with two variations, one of which has a variation of its own, and a loner."""
+    [deer] = library.add([{"prompt": "a deer"}], project="forest")["added"]
+    young = library.add([{"prompt": "a young deer", "parent_id": deer["id"]}], project="forest")["added"][0]
+    library.add([{"prompt": "a deer at night", "parent_id": deer["id"]}], project="forest")
+    library.add([{"prompt": "a fawn in the snow", "parent_id": young["id"]}], project="forest")
+    library.add([{"prompt": "an oak tree"}], project="forest")
+    return library, deer, young
+
+
+def test_a_prompt_saved_with_a_parent_is_filed_under_it_and_the_parent_counts_its_variations(family):
+    library, deer, young = family
+
+    by_text = {e["prompt"]: e for e in library.entries()}
+
+    assert by_text["a deer"]["parent_id"] is None and by_text["a deer"]["variations"] == 2
+    assert by_text["a young deer"]["parent_id"] == deer["id"] and by_text["a young deer"]["variations"] == 1
+    assert by_text["an oak tree"]["variations"] == 0
+
+
+def test_the_roots_and_one_prompts_variations_can_be_listed_apart(family):
+    library, deer, _ = family
+
+    assert [e["prompt"] for e in library.search("", roots=True)["entries"]] == ["an oak tree", "a deer"]
+    kids = library.search("", parent=deer["id"])
+    assert kids["total"] == 2 and {e["prompt"] for e in kids["entries"]} == {"a young deer", "a deer at night"}
+    assert [e["prompt"] for e in library.search("night", parent=deer["id"])["entries"]] == ["a deer at night"]
+
+
+def test_the_flag_terms_find_roots_variations_and_prompts_with_variations(family):
+    library, _, _ = family
+
+    assert {e["prompt"] for e in library.search("is:root")["entries"]} == {"a deer", "an oak tree"}
+    assert len(library.search("is:variation")["entries"]) == 3
+    assert {e["prompt"] for e in library.search("has:variations")["entries"]} == {"a deer", "a young deer"}
+    assert [e["prompt"] for e in library.search("has:variations is:variation")["entries"]] == ["a young deer"]
+
+
+def test_ids_say_which_saved_prompt_each_item_is_new_or_already_there(library):
+    first = library.add([{"prompt": "a deer"}], project="forest")
+
+    again = library.add([{"prompt": "  "}, {"prompt": "A DEER"}, {"prompt": "a fox"}], project="forest")
+
+    assert again["ids"][0] is None and again["ids"][1] == first["added"][0]["id"]
+    assert again["ids"][2] == again["added"][0]["id"]
+
+
+def test_a_prompt_already_saved_takes_a_parent_only_if_it_had_none(family):
+    library, deer, young = family
+    [loner] = [e for e in library.entries() if e["prompt"] == "an oak tree"]
+
+    library.add([{"prompt": "an oak tree", "parent_id": deer["id"]}], project="forest")
+    assert [e for e in library.entries() if e["id"] == loner["id"]][0]["parent_id"] == deer["id"]
+
+    library.add([{"prompt": "an oak tree", "parent_id": young["id"]}], project="forest")
+    assert [e for e in library.entries() if e["id"] == loner["id"]][0]["parent_id"] == deer["id"]
+
+
+def test_a_parent_that_does_not_exist_or_would_make_a_loop_is_saved_without_it(family):
+    library, deer, young = family
+
+    ghost = library.add([{"prompt": "a ghost deer", "parent_id": "nope0000"}], project="forest")["added"][0]
+    library.add([{"prompt": "a deer", "parent_id": young["id"]}], project="forest")  # deer is young's parent
+
+    assert ghost["parent_id"] is None
+    assert [e for e in library.entries() if e["id"] == deer["id"]][0]["parent_id"] is None
+
+
+def test_a_prompt_can_be_moved_under_another_or_made_a_root_again(family):
+    library, deer, young = family
+    [loner] = [e for e in library.entries() if e["prompt"] == "an oak tree"]
+
+    assert library.set_parent(loner["id"], deer["id"])["parent_id"] == deer["id"]
+    assert library.search("", parent=deer["id"])["total"] == 3
+    assert library.set_parent(loner["id"], None)["parent_id"] is None
+    assert library.search("", parent=deer["id"])["total"] == 2
+
+
+def test_a_prompt_cannot_be_moved_under_itself_or_its_own_variation(family):
+    library, deer, young = family
+
+    with pytest.raises(ValueError, match="itself"):
+        library.set_parent(deer["id"], deer["id"])
+    with pytest.raises(ValueError, match="itself"):
+        library.set_parent(deer["id"], young["id"])
+    with pytest.raises(KeyError):
+        library.set_parent("nope0000", deer["id"])
+    with pytest.raises(KeyError):
+        library.set_parent(deer["id"], "nope0000")
+    assert [e for e in library.entries() if e["id"] == deer["id"]][0]["parent_id"] is None
+
+
+def test_removing_a_prompt_leaves_its_variations_as_roots(family):
+    library, deer, young = family
+
+    library.remove(deer["id"])
+
+    entries = {e["prompt"]: e for e in library.entries()}
+    assert "a deer" not in entries
+    assert entries["a young deer"]["parent_id"] is None and entries["a deer at night"]["parent_id"] is None
+    assert entries["a fawn in the snow"]["parent_id"] == young["id"]

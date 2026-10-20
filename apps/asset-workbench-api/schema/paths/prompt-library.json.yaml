@@ -6,8 +6,9 @@ get:
     Newest first. `q` narrows them: words must all appear in the prompt, label, project
     or a tag; `tag:`, `project:` and `label:` terms match those fields, a `-` in front of
     `tag:` or `project:` leaves them out, and double quotes keep a phrase together
-    (`tag:idle -tag:old project:"fox girl" walk`). With no `limit` every match is
-    returned; `total` is always how many matched in all.
+    (`tag:idle -tag:old project:"fox girl" walk`). The flags `is:root`, `is:variation` and
+    `has:variations` pick prompts by where they sit in a family of variations. With no `limit`
+    every match is returned; `total` is always how many matched in all.
   operationId: listLibraryPrompts
   parameters:
   - name: q
@@ -33,6 +34,20 @@ get:
       type: integer
       minimum: 0
       default: 0
+  - name: parent
+    in: query
+    required: false
+    description: Only the variations of this saved prompt.
+    schema:
+      type: string
+      maxLength: 8
+  - name: roots
+    in: query
+    required: false
+    description: Only the prompts that are not a variation of another.
+    schema:
+      type: boolean
+      default: false
   responses:
     '200':
       description: OK.

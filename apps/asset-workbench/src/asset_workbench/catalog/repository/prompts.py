@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from sqlalchemy import and_, delete, exists, func, not_, or_
+from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
 from ...marks import clean_tags
@@ -56,11 +57,41 @@ class PromptRepository:
                 found[r.prompt_id].append(r.tag)
         return found
 
-    def _entry(self, row: SavedPrompt, tags: list[str]) -> dict:
+    def _variations(self, ids: list[str]) -> dict[str, int]:
+        """How many variations each of these prompts has."""
+        found = {i: 0 for i in ids}
+        if ids:
+            rows = self.session.exec(
+                select(SavedPrompt.parent_id, func.count())
+                .where(col(SavedPrompt.parent_id).in_(ids)).group_by(SavedPrompt.parent_id)
+            ).all()
+            found.update({parent: n for parent, n in rows})
+        return found
+
+    def _entry(self, row: SavedPrompt, tags: list[str], variations: int | None = None) -> dict:
+        if variations is None:
+            variations = self._variations([row.id])[row.id]
         return {
             "id": row.id, "prompt": row.prompt, "label": row.label,
             "project": row.project, "tags": tags, "created": row.created,
+            "parent_id": row.parent_id, "variations": variations,
         }
+
+    def _parent_for(self, parent_id: str | None, own_id: str | None) -> str | None:
+        """``parent_id`` if a prompt may sit under it, else ``None``: it must exist, and must not be
+        the prompt itself or one of the prompt's own variations (a family has no loops)."""
+        if not parent_id or parent_id == own_id:
+            return None
+        node = self.session.get(SavedPrompt, parent_id)
+        if node is None:
+            return None
+        seen = set()
+        while node is not None and node.id not in seen:
+            if own_id is not None and node.id == own_id:
+                return None
+            seen.add(node.id)
+            node = self.session.get(SavedPrompt, node.parent_id) if node.parent_id else None
+        return parent_id
 
     def _set_tags(self, prompt_id: str, tags: list[str]) -> None:
         self.session.exec(delete(PromptTag).where(col(PromptTag.prompt_id) == prompt_id))
@@ -68,11 +99,27 @@ class PromptRepository:
             self.session.add(PromptTag(prompt_id=prompt_id, tag=tag))
 
     @staticmethod
-    def _matches(q: prompt_query.Query) -> list:
-        """The query as SQL conditions on ``saved_prompts``; every one must hold."""
+    def _matches(q: prompt_query.Query, *, parent: str | None = None, roots: bool = False) -> list:
+        """The query as SQL conditions on ``saved_prompts``; every one must hold.
+
+        ``parent`` keeps only that prompt's variations, ``roots`` only the prompts that are
+        not a variation of anything.
+        """
         P, T = SavedPrompt, PromptTag
         has_tag = lambda cond: exists().where(and_(T.prompt_id == P.id, cond))  # noqa: E731
+        child = aliased(SavedPrompt)
         conds = []
+        if parent is not None:
+            conds.append(P.parent_id == parent)
+        if roots:
+            conds.append(col(P.parent_id).is_(None))
+        for flag in q.flags:
+            if flag == "is:root":
+                conds.append(col(P.parent_id).is_(None))
+            elif flag == "is:variation":
+                conds.append(col(P.parent_id).is_not(None))
+            elif flag == "has:variations":
+                conds.append(exists().where(child.parent_id == P.id))
         for word in q.words:
             conds.append(or_(
                 col(P.key).contains(word, autoescape=True),
@@ -92,9 +139,12 @@ class PromptRepository:
             conds.append(func.lower(P.label).contains(label, autoescape=True))
         return conds
 
-    def search(self, text: str = "", *, limit: int | None = None, offset: int = 0) -> dict:
+    def search(
+        self, text: str = "", *, limit: int | None = None, offset: int = 0,
+        parent: str | None = None, roots: bool = False,
+    ) -> dict:
         """Saved prompts newest first that fit ``text`` (see ``prompt_query``), and how many do in all."""
-        conds = self._matches(prompt_query.parse(text))
+        conds = self._matches(prompt_query.parse(text), parent=parent, roots=roots)
         total = self.session.exec(select(func.count()).select_from(SavedPrompt).where(*conds)).one()
         stmt = select(SavedPrompt).where(*conds).order_by(col(SavedPrompt.position).desc())
         if limit is not None:
@@ -102,8 +152,9 @@ class PromptRepository:
         elif offset:
             stmt = stmt.offset(max(0, offset)).limit(-1)
         rows = self.session.exec(stmt).all()
-        tags = self._tags_for([r.id for r in rows])
-        return {"entries": [self._entry(r, tags[r.id]) for r in rows], "total": total}
+        ids = [r.id for r in rows]
+        tags, kids = self._tags_for(ids), self._variations(ids)
+        return {"entries": [self._entry(r, tags[r.id], kids[r.id]) for r in rows], "total": total}
 
     def facets(self) -> dict:
         """Every tag and project with how many prompts carry it, most used first: the search's suggestions."""
@@ -121,14 +172,21 @@ class PromptRepository:
         """Save prompts; one already saved (ignoring case and spacing) is not saved twice.
 
         A prompt that was already there still takes any new tags it comes with, so
-        tagging a saved prompt is saving it again.
+        tagging a saved prompt is saving it again. An item may carry ``parent_id``, the saved
+        prompt it is a variation of: a new prompt takes it, one already saved takes it only
+        if it had no parent, and one that would make a loop is saved without it.
+
+        ``ids`` is the saved id of each item in order (``None`` for a blank one), the new
+        ones and the ones already there alike, so a page can chain the next variation on it.
         """
         added: list[dict] = []
+        ids: list[str | None] = []
         already = 0
         seen: dict[str, SavedPrompt] = {}
         for item in prompts:
             text = " ".join(str(item.get("prompt", "")).split())
             if not text:
+                ids.append(None)
                 continue
             if len(text) > MAX_PROMPT_LENGTH:
                 raise ValueError(f"a saved prompt can be at most {MAX_PROMPT_LENGTH} characters")
@@ -137,24 +195,47 @@ class PromptRepository:
             row = seen.get(key) or self.session.exec(
                 select(SavedPrompt).where(SavedPrompt.key == key)
             ).first()
+            wanted = item.get("parent_id")
+            wanted = wanted if isinstance(wanted, str) else None
             if row is not None:
                 seen[key] = row
                 already += 1
+                ids.append(row.id)
                 old = self._tags_for([row.id])[row.id]
                 merged = clean_tags([*old, *tags])
                 if merged != old:
                     self._set_tags(row.id, merged)
+                if row.parent_id is None:
+                    row.parent_id = self._parent_for(wanted, row.id)
+                    self.session.add(row)
                 continue
             row = SavedPrompt(
                 prompt=text, key=key, label=str(item.get("label", "")), project=project,
                 position=self._next(SavedPrompt), created=stamp(),
+                parent_id=self._parent_for(wanted, None),
             )
             self.session.add(row)
             self.session.flush()
             self._set_tags(row.id, tags)
             seen[key] = row
-            added.append(self._entry(row, tags))
-        return {"added": added, "already": already}
+            ids.append(row.id)
+            added.append(self._entry(row, tags, 0))
+        return {"added": added, "already": already, "ids": ids}
+
+    def set_parent(self, entry_id: str, parent_id: str | None) -> dict:
+        """Make a saved prompt a variation of another, or a root again with ``None``."""
+        row = self.session.get(SavedPrompt, entry_id)
+        if row is None:
+            raise KeyError(entry_id)
+        if parent_id is not None:
+            if self.session.get(SavedPrompt, parent_id) is None:
+                raise KeyError(parent_id)
+            if self._parent_for(parent_id, row.id) is None:
+                raise ValueError("a prompt cannot be a variation of itself or of one of its own variations")
+        row.parent_id = parent_id
+        self.session.add(row)
+        self.session.flush()
+        return self._entry(row, self._tags_for([row.id])[row.id])
 
     def tag(self, entry_id: str, *, add: list[str] | None = None, remove: list[str] | None = None) -> dict:
         """Add and remove tags on one saved prompt; an unknown id or a bad tag changes nothing."""

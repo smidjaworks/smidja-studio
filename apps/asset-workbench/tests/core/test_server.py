@@ -568,3 +568,38 @@ def test_searches_are_saved_listed_replaced_and_removed_over_http(workbench):
 
     assert post_json(workbench.base, "/prompt-searches/remove", {"id": listed[0]["id"]})[0] == 200
     assert get_json(workbench.base, "/prompt-searches.json")["searches"] == []
+
+
+def test_variations_are_filed_under_their_parent_and_moved_over_http(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 3})
+    batch = get_json(workbench.base, "/prompts.json")["prompts"]
+    root = post_json(workbench.base, "/prompt-library/add", {"prompts": [batch[0]]})[1]["added"][0]
+
+    status, saved = post_json(workbench.base, "/prompt-library/add", {"prompts": [
+        {**batch[1], "parent_id": root["id"]}, {**batch[2], "parent_id": root["id"]},
+    ]})
+    assert status == 200 and len(saved["ids"]) == 2 and saved["added"][0]["parent_id"] == root["id"]
+
+    roots = get_json(workbench.base, "/prompt-library.json?roots=true")
+    assert roots["total"] == 1 and roots["entries"][0]["variations"] == 2
+    kids = get_json(workbench.base, f"/prompt-library.json?parent={root['id']}")
+    assert kids["total"] == 2
+    assert get_json(workbench.base, "/prompt-library.json?q=has%3Avariations")["total"] == 1
+
+    child = kids["entries"][0]["id"]
+    status, moved = post_json(workbench.base, "/prompt-library/parent", {"id": child, "parent_id": None})
+    assert status == 200 and moved["parent_id"] is None
+    assert post_json(workbench.base, "/prompt-library/parent", {"id": root["id"], "parent_id": root["id"]})[0] == 400
+    assert post_json(workbench.base, "/prompt-library/parent", {"id": "nope0000", "parent_id": None})[0] == 404
+
+
+def test_what_is_written_from_a_library_prompt_is_marked_a_variation_of_it(workbench):
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
+    first = get_json(workbench.base, "/prompts.json")["prompts"]
+
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2, "existing": first, "parent": "ab12cd34"})
+
+    rows = get_json(workbench.base, "/prompts.json")["prompts"]
+    assert len(rows) > len(first)
+    assert [r.get("from_library") for r in rows[: len(first)]] == [None] * len(first)
+    assert {r.get("from_library") for r in rows[len(first):]} == {"ab12cd34"}

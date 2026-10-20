@@ -36,6 +36,8 @@ class GenerateBody(BaseModel):
     existing: list[dict] | None = None
     # A one-off instruction for this call, e.g. what to change in one prompt.
     nudge: str | None = None
+    # The saved library prompt the anchor came from: what is written is marked a variation of it.
+    parent: str | None = Field(None, max_length=8)
     temperature: float = 0.9
 
     @model_validator(mode="after")
@@ -98,6 +100,7 @@ def generate(
                 rules=body.rules,
                 existing=body.existing,
                 nudge=body.nudge,
+                parent=body.parent,
                 model=defaults["model"],
                 base_url=defaults["base_url"],
                 temperature=body.temperature,
