@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from comfy_batch import media_of
-from workbench_core.jsonstore import read_list, write_list
+from workbench_core.jsonstore import JsonFile
 
 from .marks import marks_of
 
@@ -105,7 +105,7 @@ def make_build_entry(
 
 
 def load(path: Path) -> list[dict]:
-    data = read_list(path)
+    data = JsonFile(path, list).read()
     # Skip hand-edited entries without an id or file, which no reader can use.
     return [
         e for e in data
@@ -114,4 +114,4 @@ def load(path: Path) -> list[dict]:
 
 
 def save(entries: list[dict], path: Path) -> None:
-    write_list(path, entries)
+    JsonFile(path, list).write(entries)

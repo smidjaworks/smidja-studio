@@ -17,13 +17,12 @@ still shows in the history of what was made from it.
 from __future__ import annotations
 
 import hashlib
-import json
 import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from workbench_core.jsonstore import write_atomic
+from workbench_core.jsonstore import JsonFile
 
 # The kinds an item can be, by where it lives: a render is held by a project, a
 # library entry by the home, a frame set by a project's frames/ folder.
@@ -103,12 +102,7 @@ class Lineage:
     # ---- reading ---------------------------------------------------------
 
     def _load(self) -> dict:
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return {"nodes": {}, "edges": []}
-        if not isinstance(data, dict):
-            return {"nodes": {}, "edges": []}
+        data = JsonFile(self.path).read()
         nodes = data.get("nodes") if isinstance(data.get("nodes"), dict) else {}
         edges = [e for e in data.get("edges") or [] if isinstance(e, dict) and e.get("child") and e.get("parent")]
         return {"nodes": nodes, "edges": edges}
@@ -183,7 +177,7 @@ class Lineage:
                     **({"count": parent["count"]} if parent.get("count") else {}),
                     **({"detail": detail} if detail else {}),
                 })
-            write_atomic(self.path, json.dumps(data, indent=1))
+            JsonFile(self.path, indent=1).write(data)
         return origin
 
     # ---- walking ---------------------------------------------------------

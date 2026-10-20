@@ -24,10 +24,9 @@ import time
 import uuid
 from pathlib import Path
 
-from workbench_core.jsonstore import read_list, write_list
 
 from ..prompts_stage import clean_refine
-from ..projectdir import state_file
+from ..projectdir import project_file
 
 BUSY = ("render", "describe", "improve")
 MAX_AUTO = 5
@@ -115,12 +114,13 @@ class RefineLoops:
     """One project's refine loops, kept in refine.json beside its other state."""
 
     def __init__(self, folder: Path) -> None:
-        self.path = state_file(Path(folder), "refine.json")
+        self.file = project_file(Path(folder), "refine")
+        self.path = self.file.path
         self._lock = threading.RLock()
         self._threads: dict[str, threading.Thread] = {}
         self._stop: dict[str, threading.Event] = {}
         self.sessions: list[dict] = []
-        for kept in read_list(self.path)[:MAX_SESSIONS]:
+        for kept in self.file.read()[:MAX_SESSIONS]:
             if not isinstance(kept, dict) or not isinstance(kept.get("id"), str):
                 continue
             # A round that was running when the server stopped did not finish; say so.
@@ -170,7 +170,7 @@ class RefineLoops:
             if picture is not None:
                 picture.pop("data", None)
             kept.append(stored)
-        write_list(self.path, kept)
+        self.file.write(kept)
 
     def _update(self, s: dict, **change) -> None:
         with self._lock:

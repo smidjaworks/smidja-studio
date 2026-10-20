@@ -10,7 +10,6 @@ them wherever a picture is needed.
 
 from __future__ import annotations
 
-import json
 import os
 import threading
 import time
@@ -19,11 +18,10 @@ from datetime import datetime
 from pathlib import Path
 
 from comfy_batch import auto_map, find_source_images, load_workflow, media_of, param_fields, run_batch
-from workbench_core.jsonstore import read_list, write_atomic, write_list
 
 from . import lineage
 from .marks import apply_marks, marks_of
-from .projectdir import state_file
+from .projectdir import project_file
 
 # The index keeps the newest this many images; older run folders stay on disk.
 MAX_IMAGES = 500
@@ -139,10 +137,11 @@ class GenerateStage:
     def __init__(self, folder: Path) -> None:
         self.folder = Path(folder)
         self.renders_dir = self.folder / "renders"
-        self.index_path = state_file(self.folder, "images.json")
+        self.index_file = project_file(self.folder, "images")
+        self.index_path = self.index_file.path
         # Every entry the index holds, files relative to the project. ``images`` is
         # the subset whose file still exists, with absolute paths for the routes.
-        self._index: list[dict] = [e for e in read_list(self.index_path) if _is_entry(e)]
+        self._index: list[dict] = [e for e in self.index_file.read() if _is_entry(e)]
         self.images: list[dict] = self._restore()
         self._skipped: list[str] = []
         # The newest render's outcome, so the page can show it after the person has
@@ -150,7 +149,8 @@ class GenerateStage:
         self._last_run: dict | None = None
         self._lock = threading.Lock()  # the render thread appends while requests read
         self._rendering = threading.Lock()  # held for the length of one queue()
-        self.recipe_path = state_file(self.folder, "recipe.json")
+        self.recipe_file = project_file(self.folder, "recipe")
+        self.recipe_path = self.recipe_file.path
 
     @property
     def recipe(self) -> dict | None:
@@ -160,14 +160,11 @@ class GenerateStage:
         this" from the gallery -- renders the same way without the Generate stage's
         settings being in hand. None before the first render of a project.
         """
-        try:
-            data = json.loads(self.recipe_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
-        return data if isinstance(data, dict) and data.get("workflow") else None
+        data = self.recipe_file.read()
+        return data if data.get("workflow") else None
 
     def save_recipe(self, recipe: dict) -> None:
-        write_atomic(self.recipe_path, json.dumps(recipe, indent=2))
+        self.recipe_file.write(recipe)
 
     @property
     def count(self) -> int:
@@ -614,7 +611,7 @@ class GenerateStage:
             # Older entries drop out of the index; their files stay on disk.
             del self._index[:-MAX_IMAGES]
             del self.images[:-MAX_IMAGES]
-            write_list(self.index_path, self._index)
+            self.index_file.write(self._index)
         return entry["id"]
 
     def history_node(self, image: dict) -> dict:
@@ -707,7 +704,7 @@ class GenerateStage:
                 held[image_id].update(marks)
                 if image_id in index:
                     index[image_id].update(marks)
-            write_list(self.index_path, self._index)
+            self.index_file.write(self._index)
             return [dict(held[i]) for i in image_ids]
 
     def delete(self, image_ids: list[str], *, keep_files: frozenset[str] = frozenset()) -> list[str]:
@@ -727,7 +724,7 @@ class GenerateStage:
             gone = set(image_ids)
             self.images = [image for image in self.images if image["id"] not in gone]
             self._index = [row for row in self._index if row["id"] not in gone]
-            write_list(self.index_path, self._index)
+            self.index_file.write(self._index)
         left = []
         for image_id in dict.fromkeys(image_ids):
             if os.path.normcase(str(Path(held[image_id]["file"]).resolve())) in keep_files:

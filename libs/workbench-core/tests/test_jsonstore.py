@@ -2,7 +2,7 @@ import threading
 
 import pytest
 
-from workbench_core import read_list, write_atomic, write_list
+from workbench_core import JsonFile, read_list, write_atomic, write_list
 
 
 def test_a_list_written_comes_back_as_it_was(tmp_path):
@@ -54,3 +54,39 @@ def test_racing_writers_leave_one_whole_file_and_no_temp_files(tmp_path):
         thread.join()
     assert path.read_text(encoding="utf-8") in texts
     assert [p.name for p in tmp_path.iterdir()] == ["items.json"]
+
+
+@pytest.mark.parametrize("kind", [dict, list])
+def test_a_json_file_round_trips_and_reads_empty_when_missing(tmp_path, kind):
+    file = JsonFile(tmp_path / "x" / "state.json", kind)
+    assert file.read() == kind()
+    value = {"a": 1} if kind is dict else [1, 2]
+    file.write(value)
+    assert file.read() == value
+
+
+@pytest.mark.parametrize(
+    ("kind", "text"),
+    [(dict, "[1]"), (dict, "not json"), (list, '{"a": 1}'), (list, "[1, ")],
+)
+def test_a_json_file_of_the_wrong_shape_is_set_aside(tmp_path, kind, text):
+    path = tmp_path / "state.json"
+    path.write_text(text, encoding="utf-8")
+    assert JsonFile(path, kind).read() == kind()
+    assert not path.exists()
+    assert len(list(tmp_path.glob("state.json.corrupt-*"))) == 1
+
+
+def test_updates_from_many_threads_are_not_lost(tmp_path):
+    file = JsonFile(tmp_path / "counts.json", dict)
+
+    def bump():
+        for _ in range(20):
+            file.update(lambda d: {**d, "n": d.get("n", 0) + 1})
+
+    threads = [threading.Thread(target=bump) for _ in range(5)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert file.read() == {"n": 100}

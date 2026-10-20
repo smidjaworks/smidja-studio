@@ -14,9 +14,7 @@ import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
-from workbench_core.jsonstore import read_list, write_list
-
-from .projectdir import state_file
+from .projectdir import project_file
 
 # A project's timeline is recent history, not an archive; keep the file bounded.
 MAX_EVENTS = 200
@@ -31,36 +29,29 @@ def make_event(kind: str, **detail: object) -> dict:
     }
 
 
-def load(path: Path) -> list[dict]:
-    return read_list(path)
-
-
-def save(events: list[dict], path: Path) -> None:
-    write_list(path, events)
-
-
 class EventLog:
     """One project's activity timeline, backed by events.json in its folder."""
 
     def __init__(self, folder: Path) -> None:
         self.folder = Path(folder)
-        self.path = state_file(self.folder, "events.json")
+        self.file = project_file(self.folder, "events")
+        self.path = self.file.path
         self._lock = threading.Lock()
 
     def record(self, kind: str, **detail: object) -> dict:
         """Append one event, trimming the file back to the most recent cap."""
         event = make_event(kind, **detail)
         with self._lock:
-            events = load(self.path)
+            events = self.file.read()
             events.append(event)
             if len(events) > MAX_EVENTS:
                 events = events[-MAX_EVENTS:]
-            save(events, self.path)
+            self.file.write(events)
         return event
 
     def recent(self, limit: int = 50) -> list[dict]:
         """The most recent events, newest first."""
-        events = load(self.path)
+        events = self.file.read()
         return list(reversed(events[-limit:]))
 
     def payload(self) -> dict:

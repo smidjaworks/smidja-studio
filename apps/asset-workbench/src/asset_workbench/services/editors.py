@@ -29,7 +29,6 @@ both telling different stories. What is edited there is the user's to bring back
 from __future__ import annotations
 
 import glob
-import json
 import os
 import re
 import shutil
@@ -42,7 +41,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
-from workbench_core import write_atomic
+from workbench_core import JsonFile
 
 # Copies kept in the home before the oldest are deleted.
 KEEP_COPIES = 50
@@ -354,12 +353,7 @@ class EditorService:
 
     # What the user chose: {"paths": {id: str}, "hidden": [id]}.
     def _state(self) -> dict:
-        try:
-            data = json.loads(self.path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            data = {}
-        if not isinstance(data, dict):
-            data = {}
+        data = JsonFile(self.path, sort_keys=True).read()
         paths = data.get("paths")
         hidden = data.get("hidden")
         return {
@@ -369,7 +363,7 @@ class EditorService:
         }
 
     def _write(self, state: dict) -> None:
-        write_atomic(self.path, json.dumps(state, indent=2, sort_keys=True))
+        JsonFile(self.path, sort_keys=True).write(state)
 
     def _search(self) -> dict[str, Path]:
         if self._finder is not None:

@@ -31,9 +31,8 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
-from workbench_core.jsonstore import read_list, write_list
 
-from ..projectdir import state_file
+from ..projectdir import project_file
 
 # What the runner knows how to render. ``items`` is a list of exact images (prompt, words,
 # seed): what an interrupted render resumes as.
@@ -76,11 +75,12 @@ class RenderQueue:
     """
 
     def __init__(self, folder: Path) -> None:
-        self.path = state_file(Path(folder), "render_queue.json")
+        self.file = project_file(Path(folder), "queue")
+        self.path = self.file.path
         # The page's waiting list from before the line was kept here, taken in once.
-        legacy_path = state_file(Path(folder), "waiting.json")
+        legacy_file = project_file(Path(folder), "waiting")
         legacy_waiting = [
-            e for e in read_list(legacy_path)
+            e for e in legacy_file.read()
             if isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("body"), dict)
         ]
         self._lock = threading.RLock()
@@ -94,7 +94,7 @@ class RenderQueue:
         self._answers: dict[str, dict] = {}
         self._errors: dict[str, BaseException] = {}
         self.entries: list[dict] = []
-        for kept in read_list(self.path):
+        for kept in self.file.read():
             if not _is_entry(kept):
                 continue
             if kept["state"] == "running":
@@ -109,9 +109,9 @@ class RenderQueue:
         stale = any(e["state"] in ("waiting", "interrupted") for e in self.entries)
         self.paused = stale
         self.reason: str | None = "restarted" if stale else None
-        if legacy_path.exists():
+        if legacy_file.path.exists():
             self._save()
-            legacy_path.unlink(missing_ok=True)
+            legacy_file.path.unlink(missing_ok=True)
 
     # ---- wiring ----------------------------------------------------------------
 
@@ -435,7 +435,7 @@ class RenderQueue:
 
     def _save(self) -> None:
         self._trim()
-        write_list(self.path, self.entries)
+        self.file.write(self.entries)
 
 
 def _summary(answer: dict) -> dict:
