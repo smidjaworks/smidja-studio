@@ -8,7 +8,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { ActivityGrid, activityStats, dayLabel } from "../ui/activity.js";
+import { ActivityGrid, KindBar, activityStats, dayLabel, kindTotals } from "../ui/activity.js";
 import { IconFilm, IconText } from "../ui/icons.js";
 
 const PREVIEW_SLOTS = 4;
@@ -70,7 +70,7 @@ const ACTIVITY_WEEKS = 26;
 function Activity({ days, picked, onPick }) {
   const stats = activityStats(days);
   const day = days.find((d) => d.date === picked);
-  const kinds = day ? Object.entries(day.kinds).sort((a, b) => b[1] - a[1]) : [];
+  const kinds = kindTotals(day ? day.kinds : days);
   return html`<div class="activity-card">
     <div class="landing-label">activity</div>
     <div class="activity-stats">
@@ -80,16 +80,14 @@ function Activity({ days, picked, onPick }) {
     </div>
     <div class="activity-panel">
       <${ActivityGrid} days=${days} weeks=${ACTIVITY_WEEKS} selected=${picked} onPick=${onPick} />
-      ${day && html`<div class="activity-day">
-        <div class="activity-day-head">
+      <div class="activity-day">
+        ${day && html`<div class="activity-day-head">
           <div>${dayLabel(day.date)} <span>· ${day.total} events in ${day.projects.length}
             ${day.projects.length === 1 ? "project" : "projects"}</span></div>
           <button type="button" onClick=${() => onPick(null)}>clear</button>
-        </div>
-        <div class="activity-kinds">
-          ${kinds.map(([kind, n]) => html`<span key=${kind}><b>${n}</b>${kind}</span>`)}
-        </div>
-      </div>`}
+        </div>`}
+        <${KindBar} kinds=${kinds} />
+      </div>
     </div>
   </div>`;
 }
