@@ -571,7 +571,7 @@ library index); pipeline just chooses what the later stages work on.
 
 Renders become sprites without leaving the project. The stepper has two halves
 joined at one seam: **make** (pipeline, prompts, generate, gallery) and
-**build** (pick, edit, pack, animate). The build steps are sprite-workbench's own
+**build** (pick, edit, pack, animate, compose). The build steps are sprite-workbench's own
 pages, mounted in this one. They need a frame set, but not the make half: with
 none, each opens a start page with three doors (see **Import frames** below).
 The set bar over them names the open set. **+ import…** brings frames in from outside (the
@@ -676,6 +676,24 @@ the seam after its last tile, and a card shows the two frames with **show the se
 (stand on the last frame, so ▶ is the jump), **play there and back** (turns boomerang on)
 and **it is fine**.
 
+**Compose** is the step after animate, and animate itself stays the plain animation of one set.
+Compose attaches the project's other frame sets to the open one, a sword to a deer's hand, and
+saves what they make together. A layer rides a **point** of the base, the `hand` that edit's
+anchors tool placed on each frame, by its own **grip** (its pivot, or a point of its own). Its
+frames line up with the base's by **fit** (spread over them), **runs** (it cycles on its own, and
+the file is as long as it takes to line up again), **once** (from a position, then rests) or
+**pin** (each position names the frame it shows). Drag the layer on the frame in view (or turn
+it with the turn tool) and that frame is **moved**: a key; arrows nudge, shift 5 px, **Del**
+follows the hand again, **ctrl+d** copies the previous frame's placement, and **apply to** says
+whether a change reaches this frame, the ones from here on or all of them. A frame between two
+keys is worked out (hold, linear or ease). The timeline has a column for each composed position:
+the base's frame, the layer's, where it was moved and whether it is in front of the base or
+behind it on that frame. A base frame without the point holds the layer where it was, works it
+out from the frames either side, or hides it, and a note says which frames. **save composed
+animation** writes `anims/<set>-compose.<gif|png|webp>` and `<set>-compose.layers.json` beside
+it, the layers and their keys for an engine that puts them together itself. The layers are kept
+in `<output root>/compose/<set>.json`.
+
 **Play from the sheet** on pack: **play** beside the preview animates the packed sheet itself,
 each frame cut from it at the box the atlas gives and put back at its offset (as an engine
 reading the atlas would), at the fps under the exports. A small copy of the sheet marks the
@@ -731,7 +749,7 @@ Under the page: `POST /build/frames/build` makes a set from renders,
 lists videos for it), `/build/frames/open`
 switches, `GET /build/state.json` is what the pages are mounted with, and
 sprite-workbench's own routers answer under `/build/pick/*`, `/build/edit/*`,
-`/build/pack/*` and `/build/animate/*`. Its page code is served from its own package
+`/build/pack/*`, `/build/animate/*` and `/build/compose/*`. Its page code is served from its own package
 under `/build-ui/`; the few modules that must be one instance with this page's
 (Preact, htm, the banner) are mapped onto this page's copies by the import map in
 `index.html`, and its stylesheet is served scoped to the build pages

@@ -107,6 +107,10 @@ tags:
     description: sprite-workbench's pack stage, the sprite sheet (sprite-packer).
   - name: Animate
     description: sprite-workbench's animate stage, the animation (animation-builder).
+  - name: Compose
+    description: >-
+      sprite-workbench's compose stage: sprites attached to the open set's points (a weapon on
+      a hand), each moving on its own frames, and the animation they make together.
   - name: Server
     description: The server itself.
 paths:
@@ -396,6 +400,16 @@ paths:
     $ref: ./paths/build@animate@plan.yaml
   /build/animate/save:
     $ref: ./paths/build@animate@save.yaml
+  /build/compose/state.json:
+    $ref: ./paths/build@compose@state.json.yaml
+  /build/compose/layers:
+    $ref: ./paths/build@compose@layers.yaml
+  /build/compose/layer/{name}/{index}:
+    $ref: ./paths/build@compose@layer@{name}@{index}.yaml
+  /build/compose/plan:
+    $ref: ./paths/build@compose@plan.yaml
+  /build/compose/save:
+    $ref: ./paths/build@compose@save.yaml
   /quit:
     $ref: ./paths/quit.yaml
   /catalog.json:

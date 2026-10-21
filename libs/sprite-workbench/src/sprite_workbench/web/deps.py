@@ -10,7 +10,13 @@ from __future__ import annotations
 from fastapi import HTTPException, Request
 
 from ..chain import Workbench
+from ..compose import ComposeStage, Layers, NoLayers
 from ..services.saves import SaveFlow
+
+
+def get_layers(request: Request) -> Layers:
+    """The frame sets a layer may be attached from; none unless the host says (see compose)."""
+    return getattr(request.app.state, "layers", None) or NoLayers()
 
 
 def get_save_flow(request: Request) -> SaveFlow:

@@ -1,0 +1,35 @@
+"""The frame sets a layer can be attached from: the project's other sets, as their stages left them.
+
+sprite-workbench's compose stage names a set and asks where its finished frames are; this answers
+for the open project. A set's finished frames are the cutouts when it has been through edit, else
+its picks, else the set itself, which is where `Workbench` aims the pack and animate stages too.
+No bench is built for it: that measures every frame, and a layer only needs to read them.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from ..studio import Studio
+
+
+def _has_files(folder: Path) -> bool:
+    return folder.is_dir() and any(folder.iterdir())
+
+
+class StudioLayers:
+    def __init__(self, studio: Studio) -> None:
+        self._studio = studio
+
+    def names(self) -> list[str]:
+        """Every set but the open one, which is the base."""
+        return [s["name"] for s in self._studio.sets() if s["name"] != self._studio.active_set]
+
+    def folder(self, name: str) -> Path:
+        source = self._studio._folder_of(name)  # KeyError when there is no such set
+        root = Path(self._studio.output_root)
+        for stage in ("cutouts", "picked"):
+            held = root / stage / source.resolve().name
+            if _has_files(held):
+                return held
+        return source

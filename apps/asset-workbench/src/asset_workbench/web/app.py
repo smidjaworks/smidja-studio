@@ -28,7 +28,7 @@ from ..services.saves import SaveFlow
 from ..services.settings_service import SettingsService
 from ..services.thumbs_cache import ThumbCache
 from . import errors
-from .deps import get_bench, get_build_flow
+from .deps import get_bench, get_build_flow, get_layers
 from .refine_steps import RefineSteps
 from .routes import (
     browse,
@@ -134,6 +134,7 @@ def create_app(
     # answer with the active frame set's stages and the build flow.
     app.dependency_overrides[sprite_deps.get_workbench] = get_bench
     app.dependency_overrides[sprite_deps.get_save_flow] = get_build_flow
+    app.dependency_overrides[sprite_deps.get_layers] = get_layers
     for router in ROUTERS[:-2]:
         app.include_router(router)
     # sprite-workbench's own stage routers, mounted whole under /build.

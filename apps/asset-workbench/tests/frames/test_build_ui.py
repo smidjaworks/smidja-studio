@@ -32,7 +32,7 @@ def test_build_state_carries_what_the_stage_pages_take(workbench):
 
     assert state["active"] == "deer-walk"
     assert state["input"].endswith("deer-walk")
-    assert set(state["stages"]) == {"pick", "edit", "pack", "animate"}
+    assert set(state["stages"]) == {"pick", "edit", "pack", "animate", "compose"}
     assert state["stages"]["pick"]["count"] == 3
     assert state["stages"]["pack"]["input"].endswith("deer-walk")
 

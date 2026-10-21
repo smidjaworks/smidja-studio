@@ -14,7 +14,7 @@ import { remember, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
 import { StageHead } from "../chrome.js";
 import { NumberField, Select, Switch, TextField } from "../components.js";
 
-const DEFAULTS = {
+export const DEFAULTS = {
   format: "gif",
   fps: 12,
   duration: "",
@@ -33,7 +33,7 @@ const DEFAULTS = {
   quality: 80,
 };
 
-function payload(knobs, repeats = {}) {
+export function payload(knobs, repeats = {}) {
   return {
     format: knobs.format,
     fps: knobs.fps === "" ? null : Number(knobs.fps),
@@ -59,7 +59,7 @@ function payload(knobs, repeats = {}) {
   };
 }
 
-function playerStyle(plan, resample) {
+export function playerStyle(plan, resample) {
   return (
     `width: ${plan.size[0]}px; max-width: 100%; image-rendering: ` +
     (resample === "nearest" ? "pixelated" : "auto")

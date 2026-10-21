@@ -57,6 +57,16 @@ export async function postJson(url, payload, headers) {
   return (await post(url, payload, headers)).json();
 }
 
+export async function putJson(url, payload) {
+  const response = await fetch(url, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...extraHeaders() },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await failure(response);
+  return response.json();
+}
+
 // An image answer as an object URL; the caller revokes it when done.
 export async function postImage(url, payload) {
   return URL.createObjectURL(await (await post(url, payload)).blob());
@@ -111,6 +121,15 @@ export const pack = {
   preview: (body) => postImage(BUILD + "/pack/preview", body),
   snapPreview: (body) => postImage(BUILD + "/pack/snap-preview", body),
   save: (body) => postJson(BUILD + "/pack/save", body),
+};
+
+// Compose: layers attached to the open set. `put` is the layers document as the page holds it.
+export const compose = {
+  state: () => getJson(BUILD + "/compose/state.json"),
+  setLayers: (layers) => putJson(BUILD + "/compose/layers", { layers }),
+  plan: (body) => postJson(BUILD + "/compose/plan", body),
+  save: (body) => postJson(BUILD + "/compose/save", body),
+  layerUrl: (set, index, v) => `${BUILD}/compose/layer/${encodeURIComponent(set)}/${index}${query({ v })}`,
 };
 
 export const animate = {

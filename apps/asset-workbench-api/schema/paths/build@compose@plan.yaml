@@ -1,0 +1,31 @@
+post:
+  tags:
+  - Compose
+  summary: Work out the composed animation's timing
+  description: >-
+    Draws the composed frames (again only when something changed) and times them as animate
+    does; `layout` is where each layer stands, `animate` the timing the page plays at.
+  operationId: planCompose
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/AnimateKnobs
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              layout:
+                $ref: ../components/schemas/stages.yaml#/ComposePlan
+              animate:
+                $ref: ../components/schemas/stages.yaml#/AnimatePlan
+            required: [layout, animate]
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

@@ -17,7 +17,9 @@ from typing import Protocol
 
 from sprite_packer import export_path, write_exports
 
+from ..animate import SUFFIX
 from ..chain import Workbench
+from ..compose import ComposeStage
 
 
 class EventSink(Protocol):
@@ -125,6 +127,22 @@ class SaveFlow:
             "animation": manifest["animation"],
             "library_copy": extra["library_copy"],
             "note": extra["note"],
+        }
+
+    def compose(
+        self, workbench: Workbench, stage: ComposeStage, knobs: dict, *, overwrite: bool = False
+    ) -> dict:
+        """Save the composed animation and its layers file, next to the plain animation."""
+        output = (
+            workbench.output_root / "anims"
+            / f"{stage.folder.name}-compose{SUFFIX[workbench.animate.format_of(knobs)]}"
+        )
+        manifest = stage.save(knobs, output, force=True if overwrite else None)
+        self._log(workbench, "composed", name=output.name)
+        return {
+            "output": str(output),
+            "layers_file": manifest["layers_file"],
+            "animation": manifest["animation"],
         }
 
     def _copy_to_library(

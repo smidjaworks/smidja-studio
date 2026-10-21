@@ -158,6 +158,13 @@ def get_bench(request: Request):
     return studio.bench()
 
 
+def get_layers(request: Request):
+    """The frame sets a layer may be attached from: the project's others, as their stages left them."""
+    from ..services.layers import StudioLayers
+
+    return StudioLayers(get_studio(request))
+
+
 def get_build_flow(request: Request):
     """The build save flow; one that may replace earlier output when asked to.
 

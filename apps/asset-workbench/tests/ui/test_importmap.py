@@ -68,6 +68,6 @@ def test_every_stage_page_build_js_loads_exists_in_sprite_workbench():
     source = (STATIC / "stages" / "build" / "build.js").read_text(encoding="utf-8")
     urls = re.findall(r'"(/build-ui/[^"]+\.js)"', source)
 
-    assert len(urls) == 4
+    assert len(urls) == 5
     for url in urls:
         assert (SPRITE_STATIC / url.removeprefix("/build-ui/")).is_file(), url

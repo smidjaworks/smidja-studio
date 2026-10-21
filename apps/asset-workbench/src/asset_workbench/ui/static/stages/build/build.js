@@ -1,6 +1,6 @@
 "use strict";
 
-// The build half's page: sprite-workbench's own pick, edit, pack and animate
+// The build half's page: sprite-workbench's own pick, edit, pack, animate and compose
 // pages, mounted here rather than copied. Their code is served from its package
 // under /build-ui/ (see web/routes/build_ui.py) and loaded the first time a
 // build step is opened, so a session that only makes images never pays for it.
@@ -29,6 +29,7 @@ const PAGES = {
   edit: ["/build-ui/stages/edit/index.js", "EditStage"],
   pack: ["/build-ui/stages/pack.js", "PackStage"],
   animate: ["/build-ui/stages/animate.js", "AnimateStage"],
+  compose: ["/build-ui/stages/compose.js", "ComposeStage"],
 };
 
 // One import per page for the life of the session.

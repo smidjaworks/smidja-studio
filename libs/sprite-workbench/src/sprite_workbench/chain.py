@@ -174,5 +174,11 @@ class Workbench:
                     "count": self.animate.count,
                     "revision": self.stage_revision("animate"),
                 },
+                # Compose reads the frames animate does; its layers come from the host.
+                "compose": {
+                    "input": str(self.animate.folder),
+                    "count": self.animate.count,
+                    "revision": self.stage_revision("animate"),
+                },
             },
         }

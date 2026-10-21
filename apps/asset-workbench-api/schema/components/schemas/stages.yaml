@@ -1013,3 +1013,217 @@ AnimateSaved:
       required:
         - output
         - animation
+
+ComposeLayer:
+  type: object
+  description: >-
+    A set attached to a point of the open set. It is held by its own grip, nudged and turned
+    on any frame by keys, and its own frames line up with the base's by `mode`.
+  properties:
+    id:
+      type: string
+      description: Lowercase letters, digits, - or _, starting with a letter.
+    set:
+      type: string
+      description: The frame set it is made from.
+    to:
+      type: string
+      description: The base's point it rides, as the anchors tool names it.
+    grip:
+      type: string
+      default: pivot
+      description: '`pivot`, or a point of its own frames.'
+    mode:
+      type: string
+      enum: [fit, runs, once, pin]
+      default: fit
+    speed:
+      type: number
+      minimum: 0.1
+      maximum: 16
+    start:
+      type: integer
+      description: '`runs`: the frame it starts on.'
+    at:
+      type: integer
+      description: '`once`: the position it starts from.'
+    before:
+      type: string
+      enum: [first, hidden]
+    after:
+      type: string
+      enum: [last, first, hidden]
+    pin:
+      type: object
+      description: '`pin`: position to the frame shown there, null to hide.'
+      additionalProperties:
+        type: [integer, 'null']
+    between:
+      type: string
+      enum: [hold, linear, ease]
+      description: How a frame between two keys is worked out.
+    missing:
+      type: string
+      enum: [hold, interpolate, hide]
+      description: What to do on a base frame with no such point.
+    order:
+      type: string
+      enum: [front, behind]
+    flip:
+      type: boolean
+    visible:
+      type: boolean
+    dx:
+      type: number
+    dy:
+      type: number
+    rot:
+      type: number
+      description: Degrees, clockwise, about the grip.
+    frames:
+      type: object
+      description: Keys, by the base frame's file stem.
+      additionalProperties:
+        type: object
+        properties:
+          dx:
+            type: number
+          dy:
+            type: number
+          rot:
+            type: number
+          z:
+            type: string
+            enum: [front, behind]
+  required: [id, set, to]
+
+ComposePlan:
+  type: object
+  description: Where every layer stands on every composed position.
+  properties:
+    length:
+      type: integer
+      description: Composed positions; longer than the base when a layer runs on its own.
+    base:
+      type: array
+      description: The base frame at each position.
+      items:
+        type: integer
+    canvas:
+      type: object
+      properties:
+        size:
+          type: array
+          items:
+            type: integer
+        origin:
+          type: array
+          description: Where the base's corner is on the canvas.
+          items:
+            type: integer
+      required: [size, origin]
+    layers:
+      type: object
+      description: Each layer's place at every position, null where it is hidden.
+      additionalProperties:
+        type: array
+        items:
+          type: [object, 'null']
+          additionalProperties: true
+          properties:
+            child:
+              type: integer
+              description: Which of the layer's frames is shown.
+            x:
+              type: number
+              description: Where the layer's frame corner stands, before turning.
+            y:
+              type: number
+            rot:
+              type: number
+            grip:
+              type: array
+              items:
+                type: number
+            size:
+              type: array
+              items:
+                type: integer
+            flip:
+              type: boolean
+            z:
+              type: string
+              enum: [front, behind]
+            hand:
+              type: array
+              items:
+                type: number
+            keyed:
+              type: boolean
+            missing:
+              type: boolean
+    notes:
+      type: array
+      items:
+        type: string
+  required: [length, base, canvas, layers, notes]
+
+ComposeState:
+  type: object
+  properties:
+    folder:
+      type: string
+    document:
+      type: object
+      properties:
+        version:
+          type: integer
+        layers:
+          type: array
+          items:
+            $ref: '#/ComposeLayer'
+      required: [version, layers]
+    gone:
+      type: array
+      description: Layers whose set has been removed.
+      items:
+        type: string
+    sets:
+      type: array
+      items:
+        type: object
+        properties:
+          name:
+            type: string
+          count:
+            type: integer
+          points:
+            type: array
+            items:
+              type: string
+        required: [name, count, points]
+    base:
+      type: object
+      properties:
+        count:
+          type: integer
+        stems:
+          type: array
+          items:
+            type: string
+        sizes:
+          type: array
+          items:
+            type: array
+            items:
+              type: integer
+        points:
+          type: array
+          items:
+            type: string
+      required: [count, stems, sizes, points]
+    plan:
+      oneOf:
+        - $ref: '#/ComposePlan'
+        - type: 'null'
+  required: [folder, document, gone, sets, base, plan]

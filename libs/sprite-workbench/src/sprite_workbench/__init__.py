@@ -8,6 +8,7 @@ app to mount.
 
 from .animate import AnimateStage
 from .chain import Workbench
+from .compose import ComposeStage, Layers
 from .edit import EditStage
 from .pack import PackStage
 from .pick import PickStage
@@ -18,8 +19,10 @@ from .web.app import STAGE_ROUTERS, create_app
 
 __all__ = [
     "AnimateStage",
+    "ComposeStage",
     "EditStage",
     "EventSink",
+    "Layers",
     "PackStage",
     "PickStage",
     "ResizeSettings",
