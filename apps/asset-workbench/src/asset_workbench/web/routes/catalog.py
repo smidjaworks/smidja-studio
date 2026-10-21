@@ -36,6 +36,7 @@ from ...catalog.models import (
     DumpBody,
 )
 from ...services.catalog_links import known_project, link_check, sets_of
+from ...services import game_export
 from ...services.character_sizes import character_sizes, standing_for
 from ...services.catalog_service import CatalogService
 from ...services.gallery_service import GalleryService
@@ -148,6 +149,38 @@ def export(
     return Response(
         text, media_type=media, headers={"Content-Disposition": f'attachment; filename="hand-off.{extension}"'},
     )
+
+
+class GameExportBody(BaseModel):
+    """What to write and where: the engine, the game's folder, the id pattern, which sheets and what else."""
+
+    engine: str = "godot"
+    folder: str = ""
+    pattern: str = game_export.DEFAULT_PATTERN
+    which: str = "approved"
+    frame_data: bool = True
+    manifest: bool = True
+    hold_drift: bool = True
+    replace: bool = False
+    # The animations ticked in the dialog; left out, the sheets the plan ticks by itself.
+    only: list[str] | None = None
+
+
+@router.post("/catalog/export/game/plan")
+def game_export_plan(
+    body: GameExportBody, service: CatalogService = Depends(get_catalog), registry: Registry = Depends(get_registry)
+) -> dict:
+    """The sheets an export would write, one row each, and the assets.json it would keep. Writes nothing."""
+    return game_export.plan(service.snapshot(), registry, body.model_dump(exclude={"only"}), body.only)
+
+
+@router.post("/catalog/export/game")
+def game_export_write(
+    body: GameExportBody, service: CatalogService = Depends(get_catalog), registry: Registry = Depends(get_registry)
+) -> dict:
+    """Pack the ticked sheets into the game's folder, each with its atlas (and the engine's file), and
+    keep an assets.json of them."""
+    return game_export.export(service.snapshot(), registry, body.model_dump(exclude={"only"}), body.only)
 
 
 @router.get("/catalog/dump")

@@ -329,6 +329,7 @@ and adds only what a coverage view needs.
 | `.cat-section`, `.cat-inline`, `.cat-rows`, `.cat-line`, `.cat-chips`, `.cat-confirm` | Setup's lists and inline forms, requirement chips, and the confirm bar before a destructive restore |
 | `.cat-tree`, `.cat-node`, `.cat-nodebtn` | the asset-type tree |
 | `.cat-preview` | the monospace preview in the export dialog |
+| `.game-export`, `.game-body`, `.game-side`, `.game-main`, `.game-table`, `.game-foot` | the game-assets export: options left, the sheets and `assets.json` right |
 
 New tokens: `--accent-warn-bg` (dark `#3a311b`, light `#fbf0d6`), the companion the review status needed,
 and `--id-0`..`--id-5`, the six identity colours of the round marks. The other four statuses use `--accent-danger`, `--text-secondary`, `--accent-info` and

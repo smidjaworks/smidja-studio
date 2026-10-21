@@ -3906,6 +3906,50 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/CatalogUnreadable'
+  /catalog/export/game/plan:
+    post:
+      tags:
+        - Catalog
+      summary: The sheets an export of game assets would write
+      description: 'One row per animation that links a frame set at one of the chosen statuses: the id the game loads it by, the files it would make, its size, whether it is ticked by default (a sheet whose frames'' height drifts past 10% of the character''s is held back, as is one whose files are already in the folder and one whose id is taken) and whether it can be written at all. Also the `assets.json` it would keep. Writes nothing, and the folder may be left empty.'
+      operationId: planGameExport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameExportBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameExportPlan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /catalog/export/game:
+    post:
+      tags:
+        - Catalog
+      summary: Write game assets into the game's folder
+      description: Packs each ticked sheet's frame set (`only`, or what the plan ticks) into `<folder>/<id>.png` with its `.json` atlas, each frame's anchors under its `data`, and the engine's file (`.tres` for Godot, `.png.meta` for Unity), then merges them into `<folder>/assets.json`. A sheet whose png is already there is skipped unless `replace`; nothing outside the folder is written. A missing folder, an unknown engine or which, or a pattern with no token or an unknown one is a 400.
+      operationId: exportGameAssets
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameExportBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameExported'
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /catalog/dump:
     get:
       tags:
@@ -11501,6 +11545,176 @@ components:
         - median
         - min
         - max
+    GameExportBody:
+      type: object
+      properties:
+        engine:
+          type: string
+          enum:
+            - godot
+            - unity
+            - plain
+          default: godot
+          description: Which engine's file goes beside each sheet; `plain` writes only the png and the atlas.
+        folder:
+          type: string
+          default: ''
+          description: The game's folder. Required to write; the plan may leave it out.
+        pattern:
+          type: string
+          default: '{character}/{animation}_{direction}'
+          description: The id of a sheet, which is also its path under the folder. Uses `{character}`, `{animation}` and `{direction}`, each as a plain name; at least one is needed.
+        which:
+          type: string
+          enum:
+            - approved
+            - review
+            - all
+          default: approved
+          description: The statuses a sheet must have reached (`review` adds needs-review, `all` any).
+        frame_data:
+          type: boolean
+          default: true
+          description: Carry the pivots, boxes and points set in edit into each atlas.
+        manifest:
+          type: boolean
+          default: true
+          description: Keep an `assets.json` in the folder.
+        hold_drift:
+          type: boolean
+          default: true
+          description: Untick (hold back) a sheet whose frames' height drifts past 10% of the character's.
+        replace:
+          type: boolean
+          default: false
+          description: Overwrite a sheet whose png is already there instead of skipping it.
+        only:
+          type:
+            - array
+            - 'null'
+          description: The animations ticked, by id. Left out, the plan's own ticks.
+          items:
+            type: string
+    GameExportRow:
+      type: object
+      properties:
+        animation_id:
+          type: string
+        id:
+          type: string
+          description: The sheet's id and path under the folder (no extension).
+        owner:
+          type: string
+        animation:
+          type: string
+        direction:
+          type: string
+        files:
+          type: array
+          description: The extensions it would write.
+          items:
+            type: string
+        size:
+          type: string
+          description: Frames and cell height, "6 × 96 px"; empty when there is nothing to pack.
+        frames:
+          type: integer
+        cell:
+          type: array
+          items:
+            type: integer
+        fps:
+          type: integer
+        loop:
+          type: boolean
+        state:
+          type: string
+          description: What the row says about itself (approved, height off 31%, exists, set gone ...).
+        tone:
+          type: string
+          enum:
+            - ok
+            - warn
+        note:
+          type: string
+        'on':
+          type: boolean
+          description: Ticked by default.
+        exportable:
+          type: boolean
+          description: False when the set is gone, has no frames or its id is taken by another row.
+        drift:
+          type: integer
+          description: How far the character's height strays inside the set, in percent.
+        folder:
+          type:
+            - string
+            - 'null'
+          description: The frame set's folder on this machine.
+      required:
+        - animation_id
+        - id
+        - files
+        - size
+        - state
+        - tone
+        - 'on'
+        - exportable
+    GameExportPlan:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/GameExportRow'
+        manifest:
+          type: string
+          description: The `assets.json` text the ticked rows would give.
+        engine:
+          type: string
+      required:
+        - rows
+        - manifest
+        - engine
+    GameExported:
+      type: object
+      properties:
+        written:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              files:
+                type: array
+                description: Paths under the folder, with forward slashes.
+                items:
+                  type: string
+            required:
+              - id
+              - files
+        skipped:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              why:
+                type: string
+            required:
+              - id
+              - why
+        manifest:
+          type:
+            - string
+            - 'null'
+          description: The path of the `assets.json` written; null when none was.
+      required:
+        - written
+        - skipped
+        - manifest
     Dump:
       type: object
       description: The whole catalog as JSON, table by table; what `POST /catalog/restore` takes back.

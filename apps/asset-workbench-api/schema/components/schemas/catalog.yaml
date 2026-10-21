@@ -554,6 +554,150 @@ TemplateBody:
       type: array
       items: {type: string}
 
+GameExportBody:
+  type: object
+  properties:
+    engine:
+      type: string
+      enum: [godot, unity, plain]
+      default: godot
+      description: Which engine's file goes beside each sheet; `plain` writes only the png and the atlas.
+    folder:
+      type: string
+      default: ''
+      description: The game's folder. Required to write; the plan may leave it out.
+    pattern:
+      type: string
+      default: '{character}/{animation}_{direction}'
+      description: >-
+        The id of a sheet, which is also its path under the folder. Uses `{character}`, `{animation}`
+        and `{direction}`, each as a plain name; at least one is needed.
+    which:
+      type: string
+      enum: [approved, review, all]
+      default: approved
+      description: The statuses a sheet must have reached (`review` adds needs-review, `all` any).
+    frame_data:
+      type: boolean
+      default: true
+      description: Carry the pivots, boxes and points set in edit into each atlas.
+    manifest:
+      type: boolean
+      default: true
+      description: Keep an `assets.json` in the folder.
+    hold_drift:
+      type: boolean
+      default: true
+      description: Untick (hold back) a sheet whose frames' height drifts past 10% of the character's.
+    replace:
+      type: boolean
+      default: false
+      description: Overwrite a sheet whose png is already there instead of skipping it.
+    only:
+      type: [array, 'null']
+      description: The animations ticked, by id. Left out, the plan's own ticks.
+      items:
+        type: string
+
+GameExportRow:
+  type: object
+  properties:
+    animation_id:
+      type: string
+    id:
+      type: string
+      description: The sheet's id and path under the folder (no extension).
+    owner:
+      type: string
+    animation:
+      type: string
+    direction:
+      type: string
+    files:
+      type: array
+      description: The extensions it would write.
+      items:
+        type: string
+    size:
+      type: string
+      description: Frames and cell height, "6 × 96 px"; empty when there is nothing to pack.
+    frames:
+      type: integer
+    cell:
+      type: array
+      items:
+        type: integer
+    fps:
+      type: integer
+    loop:
+      type: boolean
+    state:
+      type: string
+      description: What the row says about itself (approved, height off 31%, exists, set gone ...).
+    tone:
+      type: string
+      enum: [ok, warn]
+    note:
+      type: string
+    on:
+      type: boolean
+      description: Ticked by default.
+    exportable:
+      type: boolean
+      description: False when the set is gone, has no frames or its id is taken by another row.
+    drift:
+      type: integer
+      description: How far the character's height strays inside the set, in percent.
+    folder:
+      type: [string, 'null']
+      description: The frame set's folder on this machine.
+  required: [animation_id, id, files, size, state, tone, on, exportable]
+
+GameExportPlan:
+  type: object
+  properties:
+    rows:
+      type: array
+      items:
+        $ref: '#/GameExportRow'
+    manifest:
+      type: string
+      description: The `assets.json` text the ticked rows would give.
+    engine:
+      type: string
+  required: [rows, manifest, engine]
+
+GameExported:
+  type: object
+  properties:
+    written:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          files:
+            type: array
+            description: Paths under the folder, with forward slashes.
+            items:
+              type: string
+        required: [id, files]
+    skipped:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          why:
+            type: string
+        required: [id, why]
+    manifest:
+      type: [string, 'null']
+      description: The path of the `assets.json` written; null when none was.
+  required: [written, skipped, manifest]
+
 CharacterSizes:
   type: object
   description: A character's linked frame sets, measured.

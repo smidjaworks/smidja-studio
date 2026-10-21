@@ -326,6 +326,16 @@ app through them.
 
 ### Export
 
+*Game assets* (coverage tab, export ▾ → game assets…) are the other export: every animation whose
+source is a frame set, at the chosen statuses, becomes a sheet in the game's folder. The id of a
+sheet is `pattern` (default `{character}/{animation}_{direction}`) with each token slugged, and is
+also its path. `services/game_export.py` plans (`POST /catalog/export/game/plan`, writes nothing)
+and writes (`POST /catalog/export/game`) with `PackStage(...).save(force=True)`, adds `.tres`
+(Godot) or `.png.meta` (Unity), and merges `assets.json` (owner → animation → direction →
+entry; direction is `default` when the cell has none). Rows are held back, not dropped: height
+drift over 10% of the character's standing height (or the set's median), files already there
+without *replace*, an id another row has. A gone set or an empty one cannot be ticked.
+
 Markdown, grouped by character, is the hand-off to an artist:
 
 ```markdown

@@ -9,6 +9,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: **export game assets**. The coverage tab's export button is now a menu: *hand-off
+  markdown…* as before, and *game assets…*, which packs every animation that links a frame set at
+  an allowed status (approved, + review, all) into the game's folder: `<id>.png`, its `.json` atlas
+  with each frame's anchors under `data`, an engine file (`.tres` for Godot, `.png.meta` for
+  Unity) and a merged `assets.json`. The id is made from a pattern (`{character}/{animation}_{direction}`).
+  A sheet whose frames' height drifts past 10% of the character's is held back (unticked, and
+  says why), as is one whose files exist (unless *replace*) or whose id is taken; any row can be
+  ticked anyway. `POST /catalog/export/game/plan` shows what would be written, `POST
+  /catalog/export/game` writes it; nothing outside the folder is touched.
 - asset-workbench: **character size**. Frames from video or a model seldom hold the character at
   one size, and an animation shows it as the sprite shrinking for a frame. Edit gains a
   **character** section (bars of each frame's height against the set's median, a target, an

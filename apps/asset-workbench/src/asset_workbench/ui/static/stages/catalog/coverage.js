@@ -7,10 +7,11 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { Segmented } from "../../ui/components.js";
+import { MenuButton, Segmented } from "../../ui/components.js";
 import { Avatar, DirectionSquares, Ring, STATUSES, StagePips, StatusTag, stagesOf, statusMeta } from "../../shared/catalog_status.js";
-import { IconPlus } from "../../ui/icons.js";
+import { IconChevronDown, IconPlus } from "../../ui/icons.js";
 import { ExportCatalog } from "./gaps.js";
+import { GameExport } from "./game_export.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 
 const ROLES = ["all", "player", "npc", "enemy", "boss", "other"];
@@ -20,7 +21,8 @@ export function CoverageTab({ data, matrix, open, onGo }) {
   const [role, setRole] = useState("all");
   const [mustOnly, setMustOnly] = useState(false);
   const [hideDone, setHideDone] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  // "hand-off" (a list for an artist) or "game" (sheets for the engine) while its dialog is open.
+  const [exporting, setExporting] = useState(null);
   const characters = new Map(data.characters.map((c) => [c.id, c]));
   // A slot as the matrix has it is the row without its stages: they come from the catalog read.
   const slotRows = new Map(data.animations.map((a) => [a.id, a]));
@@ -55,7 +57,13 @@ export function CoverageTab({ data, matrix, open, onGo }) {
         onClick=${() => setMustOnly(!mustOnly)}>must only</button>
       <button type="button" class=${"fchip" + (hideDone ? " on" : "")} aria-pressed=${hideDone}
         onClick=${() => setHideDone(!hideDone)}>hide complete</button>
-      <button type="button" class="btn filled" onClick=${() => setExporting(true)}>export hand-off</button>
+      <${MenuButton} className="cat-export-menu" label=${html`export <${IconChevronDown} size=${12} />`}
+        title="hand the catalog on: a list for an artist, or the sheets for the game"
+        items=${[
+          { id: "hand-off", label: "hand-off markdown…", desc: "what is still to do, for an artist" },
+          { id: "game", label: "game assets…", desc: "approved sheets, into the game's folder" },
+        ]}
+        onPick=${setExporting} />
     </div>
     ${columns.length === 0
       ? html`<p class="hint">No character has a template or any animation yet. Give one a template in Characters.</p>`
@@ -98,6 +106,7 @@ export function CoverageTab({ data, matrix, open, onGo }) {
           <span class="grow"></span>
           <span class="hint">a cell shows the lowest status among its directions; a square is one direction; the five marks are the stages of its linked frame set (frames, picked, cutout, sheet, animation)</span>
         </div>`}
-    ${exporting && html`<${ExportCatalog} data=${data} onClose=${() => setExporting(false)} />`}
+    ${exporting === "hand-off" && html`<${ExportCatalog} data=${data} onClose=${() => setExporting(null)} />`}
+    ${exporting === "game" && html`<${GameExport} onClose=${() => setExporting(null)} />`}
   </div>`;
 }

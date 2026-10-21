@@ -1,0 +1,26 @@
+post:
+  tags:
+  - Catalog
+  summary: The sheets an export of game assets would write
+  description: >-
+    One row per animation that links a frame set at one of the chosen statuses: the id the game
+    loads it by, the files it would make, its size, whether it is ticked by default (a sheet whose
+    frames' height drifts past 10% of the character's is held back, as is one whose files are
+    already in the folder and one whose id is taken) and whether it can be written at all. Also
+    the `assets.json` it would keep. Writes nothing, and the folder may be left empty.
+  operationId: planGameExport
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/GameExportBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/GameExportPlan
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
