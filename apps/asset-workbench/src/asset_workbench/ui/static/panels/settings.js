@@ -7,11 +7,11 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Dialog } from "../ui/dialog.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { SelectBox, Tabs, TARGET_MODELS } from "../ui/components.js";
-import { IconActivity, IconAlert, IconCheck, IconX } from "../ui/icons.js";
+import { IconActivity, IconAlert, IconCheck } from "../ui/icons.js";
 import { EditorsSection } from "./editors.js";
 
 // Settings grouped by what they drive: the renderer (ComfyUI), the prompt
@@ -120,10 +120,7 @@ export function Settings({ settings, tab: wanted, onSaved, onClose }) {
   };
 
   return html`<${Dialog} label="settings" className="settings" onClose=${onClose}>
-      <div class="dialog-header">
-        <span>settings</span>
-        <button class="icon-btn" title="close" onClick=${onClose}><${IconX} size=${15} /></button>
-      </div>
+      <${DialogHeader} title="settings" onClose=${onClose} />
       <${Tabs} label="settings sections" value=${tab} onChange=${setTab}
         tabs=${TABS.map((id) => [id, id, dirty[id]])} />
       <div class="dialog-body" role="tabpanel" aria-label=${tab}>

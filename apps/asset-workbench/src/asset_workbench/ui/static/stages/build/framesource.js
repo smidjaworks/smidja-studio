@@ -9,9 +9,9 @@
 
 import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { Dialog } from "../../ui/dialog.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
-import { IconArrowUp, IconFolder, IconX } from "../../ui/icons.js";
+import { IconArrowUp, IconFolder } from "../../ui/icons.js";
 import { clock, useJob, useProgress } from "../../state/progress.js";
 import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
@@ -124,10 +124,7 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
   };
 
   return html`<${Dialog} wide label="import frames" locked=${busy} onClose=${onClose}>
-      <div class="dialog-header">
-        <span>${render ? "extract frames from the clip" : "import frames"}</span>
-        <button class="icon-btn" aria-label="close" disabled=${busy} onClick=${onClose}><${IconX} size=${15} /></button>
-      </div>
+      <${DialogHeader} title=${render ? "extract frames from the clip" : "import frames"} disabled=${busy} onClose=${onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
           ${render ? html`<div class="handoff-field">

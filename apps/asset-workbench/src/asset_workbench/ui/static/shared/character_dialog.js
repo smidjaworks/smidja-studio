@@ -8,7 +8,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Dialog } from "../ui/dialog.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { Segmented } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
@@ -65,10 +65,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
   };
 
   return html`<${Dialog} wide label="make character" onClose=${onClose} locked=${busy}>
-    <div class="dialog-header">
-      <span>make a character from ${chosen.length} image${chosen.length === 1 ? "" : "s"}</span>
-      <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
-    </div>
+    <${DialogHeader} title=${`make a character from ${chosen.length} image${chosen.length === 1 ? "" : "s"}`} onClose=${onClose} />
     <div class="dialog-body make-character">
       <div class="handoff-main">
         <div class="mc-top">

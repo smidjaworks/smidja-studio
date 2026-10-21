@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { Dialog } from "../../ui/dialog.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { IconX } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
@@ -41,10 +41,7 @@ export function RemoveSheet({ set, onClose, onDone }) {
   };
   const children = found ? found.made_from : [];
   return html`<${Dialog} label="remove frame set" locked=${busy} onClose=${onClose}>
-      <div class="dialog-header">
-        <span>Remove ${set}?</span>
-        <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
-      </div>
+      <${DialogHeader} title=${`Remove ${set}?`} onClose=${onClose} />
       <div class="dialog-body remove-body">
         <p>This deletes the set and everything built from it:</p>
         <table class="remove-counts" aria-label="what is deleted">

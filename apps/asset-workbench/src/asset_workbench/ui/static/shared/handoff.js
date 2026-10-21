@@ -9,10 +9,10 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Dialog } from "../ui/dialog.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useBanner } from "../ui/banner.js";
 import { clock, useJob, useProgress } from "../state/progress.js";
-import { IconCheck, IconStar, IconX } from "../ui/icons.js";
+import { IconCheck, IconStar } from "../ui/icons.js";
 import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "./describe_pick.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
@@ -155,10 +155,7 @@ export function BuildSheet({ images, onClose, onBuilt }) {
   };
 
   return html`<${Dialog} wide label="build sprites" onClose=${onClose}>
-      <div class="dialog-header">
-        <span>build sprites from ${frames.length} image${frames.length === 1 ? "" : "s"}</span>
-        <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
-      </div>
+      <${DialogHeader} title=${`build sprites from ${frames.length} image${frames.length === 1 ? "" : "s"}`} onClose=${onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
           <label class="handoff-field"><span class="cap">frame set name</span>

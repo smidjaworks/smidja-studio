@@ -6,7 +6,7 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { Dialog } from "../../ui/dialog.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented, Switch, TextField } from "../../ui/components.js";
 import { IconX } from "../../ui/icons.js";
@@ -42,10 +42,7 @@ export function MirrorSheet({ set, taken, onClose, onDone }) {
   };
 
   return html`<${Dialog} label="mirrored copy" locked=${busy} onClose=${onClose}>
-      <div class="dialog-header">
-        <span>a mirrored copy of ${set}</span>
-        <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
-      </div>
+      <${DialogHeader} title=${`a mirrored copy of ${set}`} onClose=${onClose} />
       <div class="dialog-body mirror-body">
         <${Segmented} label="flip" value=${flip} onChange=${(id) => choose(id, FLIPS.find(([f]) => f === id)[2])}
           options=${FLIPS.map(([id, label]) => [id, label])} />

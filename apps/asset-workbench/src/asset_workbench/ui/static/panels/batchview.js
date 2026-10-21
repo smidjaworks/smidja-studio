@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Dialog } from "../ui/dialog.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { IconX } from "../ui/icons.js";
 import { useBanner } from "../ui/banner.js";
@@ -31,12 +31,7 @@ export function BatchView({ event, onClose }) {
   const total = (event.image_ids || []).length;
 
   return html`<${Dialog} label=${`rendered ${total}`} onClose=${onClose}>
-      <div class="dialog-header">
-        <span>rendered ${total} · ${event.workflow || ""}</span>
-        <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}>
-          <${IconX} size=${15} />
-        </button>
-      </div>
+      <${DialogHeader} title=${`rendered ${total} · ${event.workflow || ""}`} onClose=${onClose} />
       <div class="dialog-body">
         ${images === null
           ? html`<div class="muted">loading…</div>`

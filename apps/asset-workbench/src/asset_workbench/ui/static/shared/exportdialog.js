@@ -7,9 +7,9 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Dialog } from "../ui/dialog.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useBanner } from "../ui/banner.js";
-import { IconArrowUp, IconFolder, IconX } from "../ui/icons.js";
+import { IconArrowUp, IconFolder } from "../ui/icons.js";
 import { NumberField, Segmented } from "../ui/components.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
@@ -99,10 +99,7 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
   };
 
   return html`<${Dialog} label=${`export ${count} images`} onClose=${onClose}>
-      <div class="dialog-header">
-        <span>export ${count} image${count === 1 ? "" : "s"}</span>
-        <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
-      </div>
+      <${DialogHeader} title=${`export ${count} image${count === 1 ? "" : "s"}`} onClose=${onClose} />
       <div class="dialog-body exp-body">
         <div class="exp-ways" role="radiogroup" aria-label="how to export">
           ${ways.map((w) => html`<button type="button" key=${w.id} role="radio" aria-checked=${way === w.id}

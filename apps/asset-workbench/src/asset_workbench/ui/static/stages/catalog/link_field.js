@@ -10,8 +10,8 @@
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { Segmented } from "../../ui/components.js";
-import { Dialog } from "../../ui/dialog.js";
-import { IconAlert, IconCheck, IconExpand, IconImage, IconStar, IconX } from "../../ui/icons.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { IconAlert, IconCheck, IconExpand, IconImage, IconStar } from "../../ui/icons.js";
 import { Lightbox } from "../../shared/lightbox.js";
 import * as api from "../../lib/api.js";
 import { entrySize, folderLabel, linkLabel, linkThumb, markLibrary, useLibrary } from "./portrait.js";
@@ -101,10 +101,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
   };
 
   return html`<${Dialog} wide className="pk" scrimClass="cat-scrim" label="choose a file to link" onClose=${onClose}>
-      <div class="dialog-header">
-        <span>${title}</span>
-        <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
-      </div>
+      <${DialogHeader} title=${title} onClose=${onClose} />
       <div class="pk-bar">
         <${Segmented} label="what to link" value=${kind} onChange=${setKind} options=${[
           { value: "library", label: html`library <span class="mono hint">${every.length}</span>` },

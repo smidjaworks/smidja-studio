@@ -4,7 +4,7 @@
 // picture. It only picks: the caller holds the choice and says what happens next.
 
 import { html } from "../lib/html.js";
-import { Dialog } from "../ui/dialog.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { IconX } from "../ui/icons.js";
 import { PickCaption, PickDetail, usePointed } from "./pickdetail.js";
 import * as api from "../lib/api.js";
@@ -14,10 +14,7 @@ export function ImagePicker({ images, title, current, onPick, onClose }) {
   const pointed = usePointed(images);
 
   return html`<${Dialog} wide label=${title} onClose=${onClose}>
-      <div class="dialog-header">
-        <span>${title}</span>
-        <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
-      </div>
+      <${DialogHeader} title=${title} onClose=${onClose} />
       <div class="dialog-body">
         ${images.length === 0
           ? html`<p class="hint">the gallery is empty; render something first, then come back</p>`
