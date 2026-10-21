@@ -1,0 +1,213 @@
+"""Character size: pick and edit say how tall the character is in each frame, flag the ones off the
+set, and normalise makes a new set at one height."""
+
+from __future__ import annotations
+
+import random
+import re
+from pathlib import Path
+
+from PIL import Image
+from playwright.sync_api import expect
+
+from conftest import open_section
+from e2e.conftest import PICK_THUMBS, import_set, open_stage
+
+HEIGHTS = [64, 62, 66, 44, 63, 74]
+
+
+def walker(n: int) -> Image.Image:
+    """A cutout: an opaque figure HEIGHTS[n] tall standing on row 90 of a transparent 96x96 cell.
+    Its blocks differ per frame, so pick sees six looks and not one run."""
+    rng = random.Random(n)
+    image = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+    top = 90 - HEIGHTS[n]
+    for y in range(top, 90, 6):
+        for x in range(38, 58, 5):
+            shade = rng.randrange(40, 255)
+            for dy in range(6):
+                for dx in range(5):
+                    if y + dy < 90:
+                        image.putpixel((x + dx, y + dy), (shade, 110, 50, 255))
+    return image
+
+
+def heights_in(folder: Path) -> list[int]:
+    out = []
+    for path in sorted(folder.glob("*.png")):
+        with Image.open(path) as frame:
+            box = frame.getchannel("A").getbbox()
+            out.append(box[3] - box[1])
+    return out
+
+
+def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_new_set(workbench, page, tmp_path):
+    source = import_set(workbench, tmp_path, walker, count=6) / "deer"
+    before = {p.name: p.read_bytes() for p in source.iterdir()}
+    open_stage(page, workbench, "edit")
+    panel = page.locator(".edit-panel")
+    open_section(panel, "character")
+
+    section = panel.locator(".character-section")
+    expect(section.locator(".fold-sum")).to_have_text("2 of 6 off size")
+    expect(section.locator(".height-bars .hb-bar")).to_have_count(6)
+    expect(section.locator(".height-bars .hb-bar.off")).to_have_count(2)
+    expect(section.get_by_text("frames 4 and 6 are rescaled; the other 4 keep their pixels")).to_be_visible()
+
+    # The filmstrip carries a height per frame, amber on the two; the canvas draws the guides.
+    expect(page.locator(".film-height")).to_have_text([str(h) for h in HEIGHTS])
+    expect(page.locator(".film-tile.off")).to_have_count(2)
+    expect(page.locator(".hud-chip.size-chip")).to_have_text("character 64 px")
+    expect(page.locator(".size-guides .guide-box")).to_be_visible()
+    expect(page.locator(".size-guides")).to_contain_text("set median 64 px")
+    page.locator(".film-tile").nth(3).click()
+    expect(page.locator(".hud-chip.size-chip.warn")).to_contain_text("character 44 px · −31% of the set")
+
+    with page.expect_response("**/build/edit/size"):
+        section.get_by_label("flag past %").fill("40")
+    expect(section.locator(".fold-sum")).to_have_text("64 px · even")
+    expect(section.get_by_role("button", name="normalise · new set")).to_be_disabled()
+    section.get_by_label("flag past %").fill("10")
+    expect(section.locator(".fold-sum")).to_have_text("2 of 6 off size")
+
+    section.get_by_role("button", name="normalise · new set").click()
+    dialog = page.get_by_role("dialog", name="normalise character size")
+    expect(dialog.locator(".norm-table tbody tr")).to_have_count(6)
+    expect(dialog.locator(".norm-strip")).to_have_count(2)
+    footer = dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · new set$"))
+    expect(footer).to_have_text("normalise 2 frames · new set")
+
+    # A tick forces a frame either way: the crouch (frame 4) stays short.
+    dialog.get_by_label("rescale frame 4").uncheck()
+    expect(footer).to_have_text("normalise 1 frame · new set")
+    dialog.get_by_label("rescale frame 4").check()
+    expect(footer).to_have_text("normalise 2 frames · new set")
+
+    with page.expect_response("**/build/frames/derive") as made:
+        footer.click()
+    body = made.value.json()
+    assert body["name"] == "deer-h64" and body["source"] == {"kind": "normalise", "set": "deer", "height": "64 px"}
+    assert body["normalise"]["flagged"] == [3, 5]
+    # Every frame is now within a pixel or two of the set's 64, and the first set was never written to.
+    assert all(abs(h - 64) <= 3 for h in heights_in(Path(body["path"])))
+    assert {p.name: p.read_bytes() for p in source.iterdir()} == before
+    expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
+
+
+def test_pick_flags_the_off_size_picks_with_a_note_a_filter_and_a_switch(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, walker, count=6)
+    open_stage(page, workbench, "pick")
+    expect(page.locator(PICK_THUMBS)).to_have_count(6)
+    # Every frame its own run, so all six are suggested.
+    page.locator("label.switch", has_text="near-duplicates").click()
+    expect(page.locator(".grid .cell.selected")).to_have_count(6)
+
+    expect(page.locator(".stage-head .size-chip")).to_contain_text("height 44–74 px · 2 off size")
+    note = page.locator(".size-note")
+    expect(note).to_contain_text("2 picks are off size")
+    expect(page.locator(".cell .size-badge")).to_have_text(["44 px · −31%", "74 px · +16%"])
+    expect(page.locator(".picks-tray .pick-drift")).to_have_text(["−31%", "+16%"])
+
+    note.get_by_role("button", name=re.compile(r"off size")).click()
+    expect(page.locator(".grid .cell:not(.hidden)")).to_have_count(2)
+    note.get_by_role("button", name=re.compile(r"off size")).click()
+    expect(page.locator(".grid .cell:not(.hidden)")).to_have_count(6)
+
+    # Un-picking the two takes the note away: the picks are even.
+    for index in (3, 5):
+        page.locator(".grid .cell").nth(index).click()
+    expect(note).to_have_count(0)
+    expect(page.locator(".stage-head .size-chip")).to_have_text(re.compile(r"height 62–66 px$"))
+
+
+def test_normalise_on_save_opens_edit_on_the_dialog_once(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, walker, count=6)
+    open_stage(page, workbench, "pick")
+    expect(page.locator(PICK_THUMBS)).to_have_count(6)
+    # Every frame its own run, so all six are suggested.
+    page.locator("label.switch", has_text="near-duplicates").click()
+    expect(page.locator(".grid .cell.selected")).to_have_count(6)
+    page.locator("label.switch", has_text="normalise on save").click()
+    expect(page.locator(".picks-save")).to_contain_text("all picks at 64 px, then edit")
+    page.get_by_role("button", name=re.compile(r"^save 6 picks")).click()
+    expect(page.get_by_role("dialog", name="normalise character size")).to_be_visible()
+    expect(page.locator(".character-section")).to_have_class(re.compile(r"\bopen\b"))
+    page.get_by_role("button", name="cancel").click()
+
+    # Once: the next visit to edit does not open it again.
+    open_stage(page, workbench, "edit")
+    expect(page.locator(".edit-panel")).to_be_visible()
+    expect(page.get_by_role("dialog", name="normalise character size")).to_have_count(0)
+
+
+# ---- the catalog's standing height ------------------------------------------------------------
+
+
+def link_set_to_character(workbench, name="Knight", height=None):
+    """A catalog character whose idle animation links the open set `deer`."""
+    from conftest import get_json, post_json
+
+    kinds = {a["name"]: a["id"] for a in get_json(workbench.base, "/catalog.json")["anim_types"]}
+    body = {"name": name, "role": "player"}
+    if height:
+        body["standing_height"] = height
+    _, made = post_json(workbench.base, "/catalog/characters/save", body)
+    post_json(workbench.base, "/catalog/animations/save", {
+        "character_id": made["id"], "anim_type_id": kinds["idle"],
+        "source": {"kind": "frameset", "ref": "deer", "project": str(workbench.project)},
+    })
+    return made["id"]
+
+
+def test_the_catalog_keeps_a_standing_height_read_against_the_sets_it_links(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, walker, count=6)
+    character = link_set_to_character(workbench)
+    open_stage(page, workbench, "gallery")
+    page.locator(".place-catalog").click()
+    page.get_by_role("tab", name=re.compile(r"^Characters")).click()
+
+    field = page.locator(".cat-sprite-size")
+    # The set measures 44-74 px, median 64; nothing is typed yet, so use median fills it in.
+    expect(field.locator(".badge")).to_have_text("1 set · 64 px")
+    field.get_by_role("button", name="use median").click()
+    expect(field.get_by_label("standing height")).to_have_value("64")
+    with page.expect_response("**/catalog/characters/save"):
+        page.get_by_role("button", name="save", exact=True).click()
+    expect(field.locator(".badge")).not_to_have_class(re.compile(r"warn"))
+
+    from conftest import get_json
+    saved = next(c for c in get_json(workbench.base, "/catalog.json")["characters"] if c["id"] == character)
+    assert saved["standing_height"] == 64
+
+    # A height the set does not keep turns the chip amber.
+    field.get_by_label("standing height").fill("100")
+    with page.expect_response("**/catalog/characters/save") as sent:
+        page.get_by_role("button", name="save", exact=True).click()
+    assert sent.value.request.post_data_json["standing_height"] == 100
+    expect(field.locator(".badge")).to_have_class(re.compile(r"warn"))
+
+
+def test_edit_and_pick_offer_the_characters_height_as_the_target(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, walker, count=6)
+    link_set_to_character(workbench, height=60)
+
+    open_stage(page, workbench, "pick")
+    expect(page.locator(PICK_THUMBS)).to_have_count(6)
+    page.locator("label.switch", has_text="near-duplicates").click()
+    # Against Knight's 60, not the picks' own median of 64.
+    expect(page.locator(".stage-head .size-chip")).to_contain_text("Knight 60")
+
+    open_stage(page, workbench, "edit")
+    panel = page.locator(".edit-panel")
+    open_section(panel, "character")
+    section = panel.locator(".character-section")
+    section.get_by_role("button", name="Knight 60").click()
+    # 60 ± 10%: 54-66. Frames 4 (44) and 6 (74) are still out; so is nothing else.
+    expect(section.locator(".fold-sum")).to_have_text("2 of 6 off size")
+    section.get_by_role("button", name="normalise · new set").click()
+    dialog = page.get_by_role("dialog", name="normalise character size")
+    expect(dialog.get_by_role("button", name="Knight 60")).to_have_attribute("aria-pressed", "true")
+    with page.expect_response("**/build/frames/derive") as made:
+        dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · new set$")).click()
+    assert made.value.json()["name"] == "deer-h60"
+    assert all(abs(h - 60) <= 6 for h in heights_in(Path(made.value.json()["path"])))
