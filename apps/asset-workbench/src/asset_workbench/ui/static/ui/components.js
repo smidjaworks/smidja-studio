@@ -21,9 +21,9 @@ export function Switch({ label, title, checked, onChange, ariaLabel }) {
 
 // A plain tick box, for choosing rows in a list (a Switch is for a setting that is on or off).
 // It stays a visible native input, so it is found and ticked like one.
-export function Check({ label, title, checked, onChange, ariaLabel }) {
+export function Check({ label, title, checked, onChange, ariaLabel, disabled = false }) {
   return html`<label class="check-row" title=${title}>
-    <input type="checkbox" checked=${checked} aria-label=${ariaLabel} onChange=${onChange} />
+    <input type="checkbox" checked=${checked} disabled=${disabled} aria-label=${ariaLabel} onChange=${onChange} />
     ${label && html`<span>${label}</span>`}
   </label>`;
 }

@@ -1,0 +1,82 @@
+"""Export game assets: the coverage tab's export menu opens a dialog that plans the sheets, holds back
+the one whose height drifts, and writes the ticked ones into the game's folder."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from PIL import Image
+from playwright.sync_api import expect
+
+from conftest import get_json, post_json
+from e2e.catalog.test_catalog_page import enemy, open_catalog
+from e2e.conftest import import_set
+from e2e.frames.test_character_size import walker
+
+
+def steady(n: int) -> Image.Image:
+    """A figure 64 px tall standing on row 90 of a transparent 96x96 cell."""
+    image = Image.new("RGBA", (96, 96), (0, 0, 0, 0))
+    for y in range(26, 90):
+        for x in range(40, 56):
+            image.putpixel((x, y), (200 - n, 80, 40, 255))
+    return image
+
+
+def link(workbench, character, kind, ref, status="approved"):
+    post_json(workbench.base, "/catalog/animations/save", {
+        "character_id": character, "anim_type_id": kind, "status": status,
+        "source": {"kind": "frameset", "ref": ref, "project": str(workbench.project)},
+    })
+
+
+def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes_the_rest(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, steady, count=4, name="idle-set")
+    import_set(workbench, tmp_path, walker, count=6, name="attack-set")
+    character, kinds = enemy(workbench, directions=1)
+    post_json(workbench.base, "/catalog/characters/save", {"id": character, "standing_height": 64})
+    link(workbench, character, kinds["idle"], "idle-set")
+    link(workbench, character, kinds["attack"], "attack-set")
+    game = tmp_path / "knight-quest"
+    game.mkdir()
+
+    open_catalog(workbench, page, "Coverage")
+    page.get_by_role("button", name="export").click()
+    page.get_by_role("menuitem", name=re.compile("^game assets")).click()
+    dialog = page.get_by_role("dialog", name="export game assets")
+
+    rows = dialog.locator(".game-table tbody tr")
+    expect(rows).to_have_count(2)
+    expect(rows.nth(0)).to_contain_text("moss_imp/attack")
+    expect(rows.nth(0).locator(".badge")).to_have_text(re.compile(r"^height off \d+%$"))
+    expect(rows.nth(0).get_by_label("export moss_imp/attack")).not_to_be_checked()
+    expect(rows.nth(1)).to_contain_text("moss_imp/idle")
+    expect(rows.nth(1).locator(".badge")).to_have_text("approved")
+    expect(dialog.get_by_text("moss_imp/attack is held back")).to_be_visible()
+    expect(dialog.get_by_label("assets.json", exact=True)).to_contain_text('"idle"')
+    expect(dialog.get_by_label("assets.json", exact=True)).not_to_contain_text('"attack"')
+
+    go = dialog.get_by_role("button", name=re.compile(r"^export \d+ sheets?$"))
+    expect(go).to_be_disabled()  # no folder yet
+    dialog.get_by_placeholder("paste a path, or browse").fill(str(game))
+    expect(go).to_have_text("export 1 sheet")
+
+    # Ticking the held row writes it anyway, and the manifest follows the ticks.
+    rows.nth(0).get_by_label("export moss_imp/attack").check()
+    expect(go).to_have_text("export 2 sheets")
+    expect(dialog.get_by_label("assets.json", exact=True)).to_contain_text('"attack"')
+    rows.nth(0).get_by_label("export moss_imp/attack").uncheck()
+    expect(go).to_have_text("export 1 sheet")
+
+    with page.expect_response("**/catalog/export/game") as answer:
+        go.click()
+    assert answer.value.status == 200, answer.value.text()
+    expect(dialog).to_have_count(0)
+    expect(page.locator(".snackbar")).to_contain_text("wrote 1 sheet and assets.json")
+    assert sorted(p.name for p in (game / "moss_imp").iterdir()) == ["idle.json", "idle.png", "idle.tres"]
+    manifest = json.loads((game / "assets.json").read_text(encoding="utf-8"))
+    assert manifest["moss_imp"]["idle"]["default"]["sheet"] == "moss_imp/idle.png"
+    assert manifest["moss_imp"]["idle"]["default"]["frames"] == 4
+    assert (game / "moss_imp" / "idle.png").stat().st_size > 0

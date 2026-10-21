@@ -339,6 +339,10 @@ export const catalog = {
   history: (kind, id) => getJson("/catalog/history.json" + query({ kind, id })),
   // The hand-off as a file: format md|csv, group character|area|none, include gaps|all.
   exportFile: (params) => getBlob("/catalog/export" + query(params)),
+  // Game assets: the sheets an export would write (nothing is written), and the export. The body is
+  // engine, folder, pattern, which, frame_data, manifest, hold_drift, replace and the ticked `only`.
+  gamePlan: (body) => postJson("/catalog/export/game/plan", body),
+  gameExport: (body) => postJson("/catalog/export/game", body),
   dump: () => getJson("/catalog/dump"),
   restore: (document, overwrite = false) =>
     postJson("/catalog/restore", document, overwrite ? { "X-Overwrite": "1" } : undefined),

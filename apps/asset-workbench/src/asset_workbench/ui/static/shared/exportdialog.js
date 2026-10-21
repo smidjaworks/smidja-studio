@@ -39,7 +39,11 @@ function ContactFields({ knobs, onChange }) {
 }
 
 // A folder chooser inside the dialog: the path to type, and a list to walk.
-function FolderField({ value, onChange }) {
+// `label` and `hint` say what the folder is for; the defaults are the image export's.
+export function FolderField({
+  value, onChange, label = "folder",
+  hint = "A folder that does not exist is made. A file already there keeps its name and the new one gets a number, so exporting twice loses nothing.",
+}) {
   const showBanner = useBanner();
   const [open, setOpen] = useState(false);
   const [parent, setParent] = useState(null);
@@ -55,7 +59,7 @@ function FolderField({ value, onChange }) {
       .catch((e) => showBanner(e, true));
 
   return html`<div class="exp-folder">
-    <label class="field"><span>folder</span>
+    <label class="field"><span>${label}</span>
       <div class="browse-bar">
         <input class="select text" value=${value} placeholder="paste a path, or browse"
           onInput=${(e) => onChange(e.currentTarget.value)} />
@@ -71,8 +75,7 @@ function FolderField({ value, onChange }) {
       </ul>
       ${entries.length === 0 && html`<p class="hint">no subfolders here</p>`}
     </div>`}
-    <span class="hint">A folder that does not exist is made. A file already there keeps its name and the
-      new one gets a number, so exporting twice loses nothing.</span>
+    <span class="hint">${hint}</span>
   </div>`;
 }
 

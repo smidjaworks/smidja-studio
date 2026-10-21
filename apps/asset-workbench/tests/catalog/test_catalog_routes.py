@@ -504,3 +504,87 @@ def test_the_open_set_belongs_to_the_character_whose_animation_links_it(workbenc
 
     post_json(workbench.base, "/catalog/characters/save", {"id": character, "standing_height": 48})
     assert get_json(workbench.base, "/catalog/standing.json") == {"character": {"id": character, "name": "Moss Imp"}, "height": 48}
+
+
+# ---- export game assets ------------------------------------------------------------------------
+
+
+def _linked_enemy(wb, tmp_path):
+    """Moss Imp, 40 px tall: idle links an even set, attack a set with one frame 50% taller; both approved."""
+    _walker_set(wb, tmp_path, [40, 40, 40], name="idle-set")
+    _walker_set(wb, tmp_path, [40, 60, 40], name="attack-set")
+    template, character, t = enemy(wb, directions=1)
+    post_json(wb.base, "/catalog/characters/save", {"id": character, "standing_height": 40})
+    for anim, ref in (("idle", "idle-set"), ("attack", "attack-set")):
+        post_json(wb.base, "/catalog/animations/save", {
+            "character_id": character, "anim_type_id": t[anim], "status": "approved",
+            "source": {"kind": "frameset", "ref": ref, "project": str(wb.project)},
+        })
+    return character
+
+
+def test_the_export_plan_lists_a_sheet_per_approved_animation_and_holds_back_the_one_that_drifts(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path)
+
+    _, plan = post_json(workbench.base, "/catalog/export/game/plan", {"engine": "godot"})
+
+    rows = {r["id"]: r for r in plan["rows"]}
+    assert list(rows) == ["moss_imp/attack", "moss_imp/idle"]
+    assert rows["moss_imp/idle"]["on"] and rows["moss_imp/idle"]["state"] == "approved"
+    assert rows["moss_imp/idle"]["files"] == [".png", ".json", ".tres"]
+    assert rows["moss_imp/idle"]["size"] == "3 × 64 px"
+    held = rows["moss_imp/attack"]
+    assert not held["on"] and held["exportable"] and held["state"] == "height off 50%" and held["tone"] == "warn"
+    # The manifest previews what is ticked.
+    assert list(json.loads(plan["manifest"])["moss_imp"]) == ["idle"]
+    _, loose = post_json(workbench.base, "/catalog/export/game/plan", {"hold_drift": False})
+    assert all(r["on"] for r in loose["rows"])
+
+
+def test_an_export_writes_each_ticked_sheet_with_its_atlas_and_engine_file_and_keeps_assets_json(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path)
+    game = tmp_path / "game-art"
+    game.mkdir()
+
+    status, done = post_json(workbench.base, "/catalog/export/game", {"engine": "godot", "folder": str(game)})
+
+    assert status == 200, done
+    assert [w["id"] for w in done["written"]] == ["moss_imp/idle"]
+    assert sorted(p.name for p in (game / "moss_imp").iterdir()) == ["idle.json", "idle.png", "idle.tres"]
+    atlas = json.loads((game / "moss_imp" / "idle.json").read_text(encoding="utf-8"))
+    assert atlas["frames"][0]["data"]["pivot"] == [32, 64]  # no anchors set: the bottom centre of the frame
+    assert '"name": &"idle"' in (game / "moss_imp" / "idle.tres").read_text(encoding="utf-8")
+    manifest = json.loads((game / "assets.json").read_text(encoding="utf-8"))
+    assert manifest["moss_imp"]["idle"]["default"] == {
+        "sheet": "moss_imp/idle.png", "frames": 3, "fps": 8, "loop": True, "cell": [64, 64], "pivot": [32, 64],
+    }
+
+    # A second export skips what is there; ticking the held sheet and replacing writes both.
+    _, again = post_json(workbench.base, "/catalog/export/game", {"folder": str(game)})
+    assert again["written"] == [] and again["skipped"] == [{"id": "moss_imp/idle", "why": "exists"}]
+    _, forced = post_json(workbench.base, "/catalog/export/game", {"folder": str(game), "replace": True, "hold_drift": False})
+    assert [w["id"] for w in forced["written"]] == ["moss_imp/attack", "moss_imp/idle"]
+    _, plan = post_json(workbench.base, "/catalog/export/game/plan", {"folder": str(game)})
+    assert {r["id"]: r["state"] for r in plan["rows"]}["moss_imp/idle"] == "exists"
+
+
+def test_an_export_refuses_a_bad_folder_pattern_or_engine(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path)
+    for body, why in (
+        ({"folder": ""}, "choose the game's folder"),
+        ({"folder": str(tmp_path / "nope")}, "is not a folder"),
+        ({"folder": str(tmp_path), "pattern": "sheets"}, "at least one of"),
+        ({"folder": str(tmp_path), "pattern": "{hero}/x"}, "no {hero}"),
+        ({"folder": str(tmp_path), "engine": "cocos"}, "engine must be"),
+    ):
+        status, answer = post_json(workbench.base, "/catalog/export/game", body)
+        assert status == 400 and why in answer["error"], (body, answer)
+
+
+def test_an_id_pattern_cannot_climb_out_of_the_game_folder(workbench, tmp_path):
+    _linked_enemy(workbench, tmp_path)
+    game = tmp_path / "art"
+    game.mkdir()
+    _, done = post_json(workbench.base, "/catalog/export/game", {"folder": str(game), "pattern": "../../{character}/{animation}"})
+    assert [w["id"] for w in done["written"]] == ["moss_imp/idle"]
+    assert (game / "moss_imp" / "idle.png").is_file() and not (tmp_path / "moss_imp").exists()
