@@ -7,15 +7,12 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { folderName } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { ActivityGrid, KindBar, activityStats, dayLabel, kindTotals } from "../ui/activity.js";
 import { IconFilm, IconText } from "../ui/icons.js";
 
 const PREVIEW_SLOTS = 4;
-
-function folderName(path) {
-  return String(path).split(/[\\/]/).filter(Boolean).pop() || String(path);
-}
 
 // "opened 3 days ago"; a project never opened since it was added says so.
 function ago(stamp) {

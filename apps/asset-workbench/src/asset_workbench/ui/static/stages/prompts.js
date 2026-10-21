@@ -22,7 +22,7 @@ import { ClipPanel, KindChip, RowSource, TARGET_FOR_KIND, picturesOf, usePipelin
 import { SourcesPicker } from "../shared/sourcespicker.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { isPicture } from "../shared/pipeline_kind.js";
-import { saveBlob } from "../lib/download.js";
+import { copyText, saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 
@@ -387,8 +387,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   const toggle = (index, key) =>
     setRows((rs) => rs.map((r, i) => (i === index ? { ...r, [key]: !r[key] } : r)));
   const copyRow = (prompt) => {
-    if (navigator.clipboard) navigator.clipboard.writeText(prompt).then(
-      () => showBanner("prompt copied"), () => {});
+    copyText(prompt).then((ok) => ok && showBanner("prompt copied"));
   };
 
   // Only the kept prompts are committed; a culled one stays in the list until

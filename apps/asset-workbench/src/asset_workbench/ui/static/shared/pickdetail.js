@@ -6,6 +6,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { copyText } from "../lib/download.js";
 import { IconCopy } from "../ui/icons.js";
 import * as api from "../lib/api.js";
 
@@ -17,9 +18,8 @@ export function PickCaption({ img }) {
 export function PickDetail({ img, hint = "point at a picture to read the prompt it was made from" }) {
   const [copied, setCopied] = useState(null);
   if (!img) return html`<aside class="pick-detail empty" aria-label="the picture's prompt"><p class="hint">${hint}</p></aside>`;
-  const copy = () => {
-    if (!navigator.clipboard) return;
-    navigator.clipboard.writeText(img.prompt || "").then(() => setCopied(img.id), () => {});
+  const copy = async () => {
+    if (await copyText(img.prompt || "")) setCopied(img.id);
   };
   return html`<aside class="pick-detail" aria-label="the picture's prompt">
     <img src=${api.generate.thumbUrl(img.id, 320)} alt="" />
