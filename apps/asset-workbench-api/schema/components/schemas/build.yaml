@@ -368,6 +368,17 @@ StageState:
         revision:
           $ref: '#/StageRevision'
       required: [input, count, revision]
+    compose:
+      description: Reads the frames animate reads; its layers come from the project's other sets.
+      type: object
+      properties:
+        input:
+          type: string
+        count:
+          type: integer
+        revision:
+          $ref: '#/StageRevision'
+      required: [input, count, revision]
   required:
     - pick
     - edit

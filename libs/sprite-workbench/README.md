@@ -1,6 +1,6 @@
 # sprite-workbench
 
-The build stages a browser host runs: pick, edit, pack and animate, each a
+The build stages a browser host runs: pick, edit, pack, animate and compose, each a
 page where the knobs of `pick-frames`, `remove-background`, `pack-sprites`
 and `build-animation` can be turned with the result drawn on screen, a frame
 can be touched up by hand at its own pixels, and every save writes exactly
@@ -80,6 +80,13 @@ uv run asset-workbench
   reverse, boomerang, GIF's hundredths-of-a-second rounding) without
   encoding anything; the page plays the frames at the computed durations
   instead.
+- `compose.py` is the compose stage: layers attached to points of the open set (a weapon on a
+  `hand`). `compose.json` holds them, one per base set; `resolve` works out where every layer
+  stands on every composed position (the grip on the point, keys for the frames moved by hand,
+  the frames between keys worked out, the layer's own frames lined up with the base's by `fit`,
+  `runs`, `once` or `pin`) and `render` draws the frames, which animate's own stage then times
+  and encodes. The page only draws what `resolve` says, so the maths is in one place. The sets a
+  layer may use come from the host (`Layers`: names and folders); alone, there are none.
 - `thumbs.py` shrinks frames into the JPEG thumbnails pick's grid and
   animate's sequence strip share.
 - `services/saves.py` is the `SaveFlow`: everything after a stage's save,
@@ -88,12 +95,14 @@ uv run asset-workbench
 - `services/extraction.py` is stage zero, `extract_frames`: a video decoded
   into a folder of frames by frame-extractor's `write_frames`, for a host to
   open like any other folder.
-- `web/` is the four stages' routes on FastAPI, one module per stage, and
+- `web/` is the stages' routes on FastAPI, one module per stage, and
   `create_app`, which mounts them in an app of their own.
 - `ui/static/` is their pages: [Preact](https://preactjs.com) with
   [htm](https://github.com/developit/htm), vendored under `vendor/`, native
   ES modules with no build step. `stages/pick.js`, `stages/edit/index.js`,
-  `stages/pack.js` and `stages/animate.js` each export one stage's page.
+  `stages/pack.js` and `stages/animate.js` each export one stage's page, and
+  `stages/compose.js` (with `compose_player.js`, `compose_timeline.js`, `compose_inspector.js` and
+  the pure `compose_model.js`) the compose page.
 
 ## Output
 

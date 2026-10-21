@@ -158,10 +158,18 @@ const SHAPES = {
     stage: "animate",
     open: "open animate",
   }),
+  composed: (e) => ({
+    icon: IconFilm,
+    tint: "build",
+    label: `composed ${e.name || "an animation"}`,
+    chips: [e.set].filter(Boolean),
+    stage: "compose",
+    open: "open compose",
+  }),
 };
 
 // The build half's kinds, which the "build" filter groups.
-const BUILD_KINDS = ["built", "removed", "picked", "cutout", "packed", "animated"];
+const BUILD_KINDS = ["built", "removed", "picked", "cutout", "packed", "animated", "composed"];
 const inFilter = (event, filter) =>
   filter === "all" || (filter === "build" ? BUILD_KINDS.includes(event.kind) : event.kind === filter);
 

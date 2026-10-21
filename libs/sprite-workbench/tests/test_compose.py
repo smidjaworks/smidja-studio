@@ -1,0 +1,155 @@
+"""Compose: which layer frame shows where, where it stands, and the frames it draws."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from sprite_workbench import compose
+
+
+def sheet_of(folder: Path, count: int, size=(20, 40), colour=(200, 80, 40, 255)) -> Path:
+    folder.mkdir(parents=True)
+    for n in range(count):
+        Image.new("RGBA", size, colour).save(folder / f"f_{n}.png")
+    return folder
+
+
+def anchored(folder: Path, hands: dict[int, list[int]]) -> None:
+    frames = {f"f_{n}": {"points": {"hand": at}} for n, at in hands.items()}
+    (folder / "anchors.json").write_text(json.dumps({"version": 1, "points": ["hand"], "frames": frames}))
+
+
+class Sets:
+    def __init__(self, **folders: Path) -> None:
+        self.found = folders
+
+    def names(self):
+        return list(self.found)
+
+    def folder(self, name):
+        return self.found[name]
+
+
+@pytest.fixture()
+def world(tmp_path):
+    base = sheet_of(tmp_path / "base", 6)
+    anchored(base, {n: [18, 20 + n] for n in range(6)})
+    sword = sheet_of(tmp_path / "sword", 4, size=(6, 20), colour=(180, 190, 210, 255))
+    return compose.ComposeStage(base, tmp_path / "out" / "compose.json", tmp_path / "out" / "cache", Sets(sword=sword))
+
+
+def layer(**over) -> dict:
+    return {"id": "sword", "set": "sword", "to": "hand", **over}
+
+
+def test_a_layer_is_checked_against_the_frames_and_the_sets(world):
+    with pytest.raises(ValueError, match="no frame set"):
+        world.set_document({"layers": [layer(set="axe")]})
+    with pytest.raises(ValueError, match="no base frame"):
+        world.set_document({"layers": [layer(frames={"nope": {"dx": 1}})]})
+    with pytest.raises(ValueError, match="mode"):
+        world.set_document({"layers": [layer(mode="spin")]})
+    state = world.set_document({"layers": [layer(frames={"f_2": {"dx": 3, "dy": -2, "rot": 32}})]})
+    assert state["document"]["layers"][0]["frames"]["f_2"] == {"dx": 3, "dy": -2, "rot": 32}
+    assert world.store.is_file()
+    assert world.set_document({"layers": []})["document"]["layers"] == []
+    assert not world.store.exists()
+
+
+def test_fit_spreads_the_four_frames_over_six_positions():
+    assert compose.schedule({"mode": "fit"}, 6, 4) == ([0, 0, 1, 2, 2, 3], 6)
+
+
+def test_runs_on_its_own_until_the_cycles_meet_again():
+    layer_ = {"mode": "runs", "speed": 1, "start": 0}
+    shown, length = compose.schedule(layer_, 6, 4)
+    assert length == 12
+    assert shown == [0, 1, 2, 3] * 3
+    assert compose.schedule(layer_, 4, 4)[1] == 4
+
+
+def test_once_rests_before_and_after():
+    layer_ = {"mode": "once", "at": 2, "speed": 1, "before": "first", "after": "hidden"}
+    assert compose.schedule(layer_, 6, 3)[0] == [0, 0, 0, 1, 2, None]
+    assert compose.schedule({**layer_, "before": "hidden", "after": "last"}, 6, 3)[0] == [None, None, 0, 1, 2, 2]
+
+
+def test_pin_names_each_position():
+    shown, _ = compose.schedule({"mode": "pin", "pin": {"1": 3, "2": None}}, 4, 4)
+    assert shown == [0, 3, None, 3]
+
+
+def test_the_grip_lands_on_the_hand_and_a_key_moves_it(world):
+    world.set_document({"layers": [layer(frames={"f_2": {"dx": 3, "dy": -2}})]})
+    rows = world.state()["plan"]["layers"]["sword"]
+    # No pivot on the sword: it is held by the middle of its bottom edge, (3, 20).
+    assert (rows[0]["x"], rows[0]["y"]) == (18 - 3, 20 - 20)
+    assert (rows[2]["x"], rows[2]["y"]) == (18 + 3 - 3, 22 - 2 - 20)
+    assert rows[2]["keyed"] and not rows[0]["keyed"]
+
+
+def test_between_two_keys_a_frame_is_worked_out(world):
+    keys = {"f_1": {"dx": 0}, "f_3": {"dx": 10}}
+    for between, expected in (("linear", 5), ("hold", 0), ("ease", 5)):
+        world.set_document({"layers": [layer(between=between, frames=keys)]})
+        assert world.state()["plan"]["layers"]["sword"][2]["x"] == 18 - 3 + expected
+    # Outside the keys it follows the hand with the layer's own offset.
+    world.set_document({"layers": [layer(dx=1, frames=keys)]})
+    assert world.state()["plan"]["layers"]["sword"][5]["x"] == 18 + 1 - 3
+
+
+def test_a_frame_without_the_point_holds_works_it_out_or_hides(world):
+    marks = json.loads((world.folder / "anchors.json").read_text())
+    del marks["frames"]["f_1"]
+    (world.folder / "anchors.json").write_text(json.dumps(marks))
+    held = world.set_document({"layers": [layer()]})["plan"]
+    assert held["layers"]["sword"][1]["hand"] == [18.0, 20.0] and held["layers"]["sword"][1]["missing"]
+    assert any("#1 have no hand point" in n for n in held["notes"])
+    worked = world.set_document({"layers": [layer(missing="interpolate")]})["plan"]
+    assert worked["layers"]["sword"][1]["hand"] == [18.0, 21.0]
+    assert world.set_document({"layers": [layer(missing="hide")]})["plan"]["layers"]["sword"][1] is None
+
+
+def test_a_base_with_no_point_at_all_holds_the_layer_at_the_middle(world):
+    (world.folder / "anchors.json").unlink()
+    plan = world.set_document({"layers": [layer()]})["plan"]
+    assert plan["layers"]["sword"][0]["hand"] == [10.0, 20.0]
+    assert any("no hand point" in n for n in plan["notes"])
+
+
+def test_the_canvas_grows_to_hold_a_sword_that_hangs_out(world):
+    plan = world.set_document({"layers": [layer(dx=40)]})["plan"]
+    assert plan["canvas"]["size"][0] > 20
+    plan = world.set_document({"layers": [layer(dx=-40)]})["plan"]
+    assert plan["canvas"]["origin"][0] > 0
+
+
+def test_the_composed_frames_are_drawn_behind_and_in_front_and_encoded(world, tmp_path):
+    world.set_document({"layers": [layer(dx=-6, frames={"f_3": {"z": "behind"}})]})
+    stage = world.plan({})
+    assert stage["animate"]["count"] == 6 and stage["layout"]["length"] == 6
+    drawn = sorted(world.cache.glob("*.png"))
+    assert len(drawn) == 6
+    front = Image.open(drawn[0]).convert("RGBA")
+    behind = Image.open(drawn[3]).convert("RGBA")
+    # Where they overlap, the pale blade covers the base in front and the base covers it behind.
+    spot = (10, 10)
+    assert front.getpixel(spot) != behind.getpixel(spot)
+    out = tmp_path / "out" / "comp.gif"
+    saved = world.save({"format": "gif"}, out)
+    assert out.is_file()
+    sockets = json.loads(Path(saved["layers_file"]).read_text())
+    assert sockets["layers"][0]["frames"] == [{"frame": "f_3", "z": "behind"}]
+    with pytest.raises(FileExistsError):
+        world.save({"format": "gif"}, out, force=False)
+
+
+def test_a_removed_set_leaves_the_layer_in_the_document_and_out_of_the_plan(world):
+    world.set_document({"layers": [layer()]})
+    world.layers = Sets()
+    state = world.state()
+    assert state["gone"] == ["sword"] and state["plan"]["layers"] == {}

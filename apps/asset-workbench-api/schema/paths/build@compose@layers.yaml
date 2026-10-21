@@ -1,0 +1,32 @@
+put:
+  tags:
+  - Compose
+  summary: Keep the layers
+  description: >-
+    Replaces the open set's layers, checked against its frames and the other sets; an empty
+    list removes the file. A layer whose set has since been removed stays in the file and is
+    left out of the plan (`gone`).
+  operationId: putComposeLayers
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            layers:
+              type: array
+              items:
+                $ref: ../components/schemas/stages.yaml#/ComposeLayer
+          required: [layers]
+  responses:
+    '200':
+      description: The state as it is afterwards.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/ComposeState
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

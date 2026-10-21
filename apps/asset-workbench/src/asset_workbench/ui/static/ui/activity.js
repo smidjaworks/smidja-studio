@@ -79,6 +79,7 @@ const BAR_GROUPS = {
   cutout: "build",
   packed: "build",
   animated: "build",
+  composed: "build",
 };
 
 // The count by kind over `days` ({kinds: {kind: n}}), grouped as the bar shows them: largest

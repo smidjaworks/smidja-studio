@@ -103,6 +103,8 @@ tags:
     description: sprite-workbench's pack stage, the sprite sheet (sprite-packer).
   - name: Animate
     description: sprite-workbench's animate stage, the animation (animation-builder).
+  - name: Compose
+    description: 'sprite-workbench''s compose stage: sprites attached to the open set''s points (a weapon on a hand), each moving on its own frames, and the animation they make together.'
   - name: Server
     description: The server itself.
 paths:
@@ -3637,6 +3639,155 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/StageConflict'
+  /build/compose/state.json:
+    get:
+      tags:
+        - Compose
+      summary: The layers, the sets that can be attached and where everything stands
+      description: 'The saved layers of the open set, the project''s other sets a layer may be made from (with the points their anchors name), the base''s own points, and the plan: where each layer stands on every composed position, which the page only draws.'
+      operationId: getComposeState
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComposeState'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/compose/layers:
+    put:
+      tags:
+        - Compose
+      summary: Keep the layers
+      description: Replaces the open set's layers, checked against its frames and the other sets; an empty list removes the file. A layer whose set has since been removed stays in the file and is left out of the plan (`gone`).
+      operationId: putComposeLayers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                layers:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/ComposeLayer'
+              required:
+                - layers
+      responses:
+        '200':
+          description: The state as it is afterwards.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ComposeState'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/compose/layer/{name}/{index}:
+    get:
+      tags:
+        - Compose
+      summary: A frame of a set a layer can be made from
+      operationId: getComposeLayerFrame
+      parameters:
+        - name: name
+          in: path
+          required: true
+          description: One of the sets `GET /build/compose/state.json` lists.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/FrameIndex'
+      responses:
+        '200':
+          description: The frame as it is on disk.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+        '415':
+          description: The frame is a kind a browser cannot show.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /build/compose/plan:
+    post:
+      tags:
+        - Compose
+      summary: Work out the composed animation's timing
+      description: Draws the composed frames (again only when something changed) and times them as animate does; `layout` is where each layer stands, `animate` the timing the page plays at.
+      operationId: planCompose
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimateKnobs'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  layout:
+                    $ref: '#/components/schemas/ComposePlan'
+                  animate:
+                    $ref: '#/components/schemas/AnimatePlan'
+                required:
+                  - layout
+                  - animate
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/compose/save:
+    post:
+      tags:
+        - Compose
+      summary: Write the composed animation and its layers file
+      description: '`anims/<set>-compose.<gif|png|webp>` and `<set>-compose.layers.json` beside it, the sockets an engine can put the layers together from. Refused (409) when either exists, unless the save may overwrite.'
+      operationId: saveCompose
+      parameters:
+        - $ref: '#/components/parameters/Overwrite'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimateKnobs'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  output:
+                    type: string
+                  layers_file:
+                    type: string
+                  animation:
+                    type: object
+                    additionalProperties: true
+                required:
+                  - output
+                  - layers_file
+                  - animation
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
   /quit:
     post:
       tags:
@@ -4923,6 +5074,20 @@ components:
         pack:
           $ref: '#/components/schemas/StageFolders'
         animate:
+          type: object
+          properties:
+            input:
+              type: string
+            count:
+              type: integer
+            revision:
+              $ref: '#/components/schemas/StageRevision'
+          required:
+            - input
+            - count
+            - revision
+        compose:
+          description: Reads the frames animate reads; its layers come from the project's other sets.
           type: object
           properties:
             input:
@@ -10688,6 +10853,265 @@ components:
         - flagged
         - scales
         - cell
+    ComposeLayer:
+      type: object
+      description: A set attached to a point of the open set. It is held by its own grip, nudged and turned on any frame by keys, and its own frames line up with the base's by `mode`.
+      properties:
+        id:
+          type: string
+          description: Lowercase letters, digits, - or _, starting with a letter.
+        set:
+          type: string
+          description: The frame set it is made from.
+        to:
+          type: string
+          description: The base's point it rides, as the anchors tool names it.
+        grip:
+          type: string
+          default: pivot
+          description: '`pivot`, or a point of its own frames.'
+        mode:
+          type: string
+          enum:
+            - fit
+            - runs
+            - once
+            - pin
+          default: fit
+        speed:
+          type: number
+          minimum: 0.1
+          maximum: 16
+        start:
+          type: integer
+          description: '`runs`: the frame it starts on.'
+        at:
+          type: integer
+          description: '`once`: the position it starts from.'
+        before:
+          type: string
+          enum:
+            - first
+            - hidden
+        after:
+          type: string
+          enum:
+            - last
+            - first
+            - hidden
+        pin:
+          type: object
+          description: '`pin`: position to the frame shown there, null to hide.'
+          additionalProperties:
+            type:
+              - integer
+              - 'null'
+        between:
+          type: string
+          enum:
+            - hold
+            - linear
+            - ease
+          description: How a frame between two keys is worked out.
+        missing:
+          type: string
+          enum:
+            - hold
+            - interpolate
+            - hide
+          description: What to do on a base frame with no such point.
+        order:
+          type: string
+          enum:
+            - front
+            - behind
+        flip:
+          type: boolean
+        visible:
+          type: boolean
+        dx:
+          type: number
+        dy:
+          type: number
+        rot:
+          type: number
+          description: Degrees, clockwise, about the grip.
+        frames:
+          type: object
+          description: Keys, by the base frame's file stem.
+          additionalProperties:
+            type: object
+            properties:
+              dx:
+                type: number
+              dy:
+                type: number
+              rot:
+                type: number
+              z:
+                type: string
+                enum:
+                  - front
+                  - behind
+      required:
+        - id
+        - set
+        - to
+    ComposePlan:
+      type: object
+      description: Where every layer stands on every composed position.
+      properties:
+        length:
+          type: integer
+          description: Composed positions; longer than the base when a layer runs on its own.
+        base:
+          type: array
+          description: The base frame at each position.
+          items:
+            type: integer
+        canvas:
+          type: object
+          properties:
+            size:
+              type: array
+              items:
+                type: integer
+            origin:
+              type: array
+              description: Where the base's corner is on the canvas.
+              items:
+                type: integer
+          required:
+            - size
+            - origin
+        layers:
+          type: object
+          description: Each layer's place at every position, null where it is hidden.
+          additionalProperties:
+            type: array
+            items:
+              type:
+                - object
+                - 'null'
+              additionalProperties: true
+              properties:
+                child:
+                  type: integer
+                  description: Which of the layer's frames is shown.
+                x:
+                  type: number
+                  description: Where the layer's frame corner stands, before turning.
+                'y':
+                  type: number
+                rot:
+                  type: number
+                grip:
+                  type: array
+                  items:
+                    type: number
+                size:
+                  type: array
+                  items:
+                    type: integer
+                flip:
+                  type: boolean
+                z:
+                  type: string
+                  enum:
+                    - front
+                    - behind
+                hand:
+                  type: array
+                  items:
+                    type: number
+                keyed:
+                  type: boolean
+                missing:
+                  type: boolean
+        notes:
+          type: array
+          items:
+            type: string
+      required:
+        - length
+        - base
+        - canvas
+        - layers
+        - notes
+    ComposeState:
+      type: object
+      properties:
+        folder:
+          type: string
+        document:
+          type: object
+          properties:
+            version:
+              type: integer
+            layers:
+              type: array
+              items:
+                $ref: '#/components/schemas/ComposeLayer'
+          required:
+            - version
+            - layers
+        gone:
+          type: array
+          description: Layers whose set has been removed.
+          items:
+            type: string
+        sets:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              count:
+                type: integer
+              points:
+                type: array
+                items:
+                  type: string
+            required:
+              - name
+              - count
+              - points
+        base:
+          type: object
+          properties:
+            count:
+              type: integer
+            stems:
+              type: array
+              items:
+                type: string
+            sizes:
+              type: array
+              items:
+                type: array
+                items:
+                  type: integer
+            points:
+              type: array
+              items:
+                type: string
+          required:
+            - count
+            - stems
+            - sizes
+            - points
+        plan:
+          oneOf:
+            - $ref: '#/components/schemas/ComposePlan'
+            - type: 'null'
+      required:
+        - folder
+        - document
+        - gone
+        - sets
+        - base
+        - plan
     AnimType:
       type: object
       description: One animation any character may need, from the master list every character shares.

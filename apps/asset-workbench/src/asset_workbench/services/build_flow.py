@@ -56,6 +56,9 @@ class _Overwriting:
     def animate(self, workbench: Workbench, knobs: dict) -> dict:
         return self._flow.animate(workbench, knobs, overwrite=True)
 
+    def compose(self, workbench: Workbench, stage, knobs: dict) -> dict:
+        return self._flow.compose(workbench, stage, knobs, overwrite=True)
+
 
 class BuildFlow(SaveFlow):
     """sprite-workbench's save flow, recording into the merged library."""
@@ -92,6 +95,12 @@ class BuildFlow(SaveFlow):
     def animate(self, workbench: Workbench, knobs: dict, *, overwrite: bool = False) -> dict:
         try:
             return super().animate(workbench, knobs, overwrite=overwrite)
+        except FileExistsError as exc:
+            raise _reworded(exc) from None
+
+    def compose(self, workbench: Workbench, stage, knobs: dict, *, overwrite: bool = False) -> dict:
+        try:
+            return super().compose(workbench, stage, knobs, overwrite=overwrite)
         except FileExistsError as exc:
             raise _reworded(exc) from None
 

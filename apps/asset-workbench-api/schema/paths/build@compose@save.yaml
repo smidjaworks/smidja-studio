@@ -1,0 +1,37 @@
+post:
+  tags:
+  - Compose
+  summary: Write the composed animation and its layers file
+  description: >-
+    `anims/<set>-compose.<gif|png|webp>` and `<set>-compose.layers.json` beside it, the sockets
+    an engine can put the layers together from. Refused (409) when either exists, unless the
+    save may overwrite.
+  operationId: saveCompose
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/Overwrite
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/AnimateKnobs
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              output:
+                type: string
+              layers_file:
+                type: string
+              animation:
+                type: object
+                additionalProperties: true
+            required: [output, layers_file, animation]
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

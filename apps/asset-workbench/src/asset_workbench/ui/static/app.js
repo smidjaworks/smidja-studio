@@ -51,12 +51,13 @@ const BUILD_STEPS = [
   { id: "edit", name: "edit" },
   { id: "pack", name: "pack" },
   { id: "animate", name: "animate" },
+  { id: "compose", name: "compose" },
 ];
 const STEPS = [...MAKE_STEPS, ...BUILD_STEPS];
 const STEP_NAMES = STEPS.map((s) => s.id);
 const BUILD_NAMES = BUILD_STEPS.map((s) => s.id);
 // The activity event that says a build step has been saved for a frame set.
-const BUILD_EVENTS = { pick: "picked", edit: "cutout", pack: "packed", animate: "animated" };
+const BUILD_EVENTS = { pick: "picked", edit: "cutout", pack: "packed", animate: "animated", compose: "composed" };
 // A folder opened from the command line has no projects.json entry.
 const CLI_ID = "cli";
 
@@ -564,7 +565,7 @@ function App() {
       : (s.generate?.count || 0) > 0 ? plural(s.generate.count, "image") : "",
     pick: activeFrames ? plural(activeFrames.count, "frame") : "needs frames",
   };
-  for (const name of ["edit", "pack", "animate"]) if (done.has(name)) notes[name] = "saved";
+  for (const name of ["edit", "pack", "animate", "compose"]) if (done.has(name)) notes[name] = "saved";
   // A step that needs a look: the last render left images that failed.
   const attention = new Set(failedImages > 0 ? ["generate"] : []);
 
