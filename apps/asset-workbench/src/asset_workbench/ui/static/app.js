@@ -7,6 +7,7 @@
 import { render } from "./vendor/preact.module.js";
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { html } from "./lib/html.js";
+import { folderName, plural } from "./lib/format.js";
 import { applyRememberedTheme, useTheme } from "./lib/hooks.js";
 import { loadPrefs, pref, prefStore, setPref } from "./lib/prefs.js";
 import { formatRoute, hashPath, parseRoute, setHashParams } from "./lib/route.js";
@@ -118,10 +119,6 @@ export function resumeStage({ studio, pipeline, buildOnly }) {
   if ((stages.generate?.count || 0) > 0) return "gallery";
   if (pipeline && (stages.prompts?.count || 0) > 0) return "generate";
   return pipeline ? "prompts" : "pipeline";
-}
-
-function folderName(path) {
-  return String(path).split(/[\\/]/).filter(Boolean).pop() || String(path);
 }
 
 // The chain as numbered steps joined by hairlines: the current one filled, a
@@ -553,7 +550,6 @@ function App() {
   );
 
   // One line under each step saying what it holds, so the band reads as a summary.
-  const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   const failedImages = s.generate?.failed || 0;
   const activeFrames = studio?.build?.sets?.find((x) => x.name === studio.build.active);
   const notes = {

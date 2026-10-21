@@ -9,6 +9,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { plural } from "../lib/format.js";
 import { Dialog } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
@@ -28,7 +29,6 @@ const SCOPE_HINT = {
   starter: "bundled with the app; import it to make it yours",
 };
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // "imported wan.json into this project: a video pipeline, since it saves with VHS_VideoCombine"
 function importedLine(wf, into) {

@@ -6,10 +6,10 @@
 // button says "render 8 clips".
 
 import { html } from "../lib/html.js";
+import { plural } from "../lib/format.js";
 import { IconAlert, IconCheck } from "../ui/icons.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const IMAGES = ["image", "images"];
 const count = (n, unit) => `${n} ${unit[n === 1 ? 0 : 1]}`;
 

@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { copyText } from "../lib/download.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { IconAlert, IconArrowRight, IconCheck, IconComfy, IconPlus } from "../ui/icons.js";
@@ -114,10 +115,9 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onCha
       showBanner("opened ComfyUI");
       return;
     }
-    try {
-      await navigator.clipboard.writeText(path);
+    if (await copyText(path)) {
       showBanner("opened ComfyUI — preset path copied; load it with Workflow ▸ Open or by dragging the file in");
-    } catch {
+    } else {
       showBanner(`opened ComfyUI — load this preset: ${path}`);
     }
   };

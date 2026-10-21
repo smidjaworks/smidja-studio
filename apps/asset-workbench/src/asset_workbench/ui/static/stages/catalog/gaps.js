@@ -12,7 +12,7 @@ import { Dialog } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented, SelectBox } from "../../ui/components.js";
 import { IconChevronDown, IconX } from "../../ui/icons.js";
-import { saveBlob } from "../../lib/download.js";
+import { copyText, saveBlob } from "../../lib/download.js";
 import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel, nextStage, stagesOf } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 
@@ -174,8 +174,8 @@ export function ExportCatalog({ data, scope: start = "project", onClose }) {
   const download = () =>
     api.catalog.exportFile(params).then((blob) => { saveBlob(blob, `hand-off.${format}`); onClose(); })
       .catch((e) => showBanner(e, true));
-  const copy = () =>
-    navigator.clipboard.writeText(preview || "").then(() => showBanner("copied")).catch(() => showBanner("could not copy", true));
+  const copy = async () =>
+    (await copyText(preview || "")) ? showBanner("copied") : showBanner("could not copy", true);
 
   return html`<${Dialog} wide label="export hand-off" onClose=${onClose}>
       <div class="dialog-header"><span>hand-off for the artist</span>

@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { copyText } from "../lib/download.js";
 import { IconCheck, IconCopy, IconMore, IconStar, IconX } from "../ui/icons.js";
 import { MenuButton, Tabs } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
@@ -114,7 +115,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   }, [index, items.length, onClose, item, onMark, onUse, onKeep, onMore, onDelete]);
 
   if (!item) return null;
-  const copy = (text) => navigator.clipboard && navigator.clipboard.writeText(text).catch(() => {});
+  const copy = copyText;
   const p = item.params;
   // One part of the panel at a time; a tab the caller gave no way to fill is not offered.
   const tabs = [["details", "details"], ...(historyOf ? [["history", "history"]] : []), ...(onMore ? [["more", "more like this"]] : [])];
