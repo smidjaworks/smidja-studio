@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: **character size on the filmstrip**. The character fold left edit's side panel,
+  since it measures the whole set and ends in a new set while the rest of the panel acts on one
+  frame. Its height bars, median and off-size count are a *size strip* over the filmstrip, with
+  *guides* (the canvas chip toggles them too), *report…* and *normalise…*; the target, anchor and
+  band are knobs of the normalise dialog, which also opens from *this set ▾ → character size…*. A
+  *measure* switch turns it off for a set that holds an item or a tile; nothing is measured then,
+  and the choice is remembered per set.
 - asset-workbench: **anchor shapes and clearing**. A hurtbox or hitbox is no longer only a
   rectangle: the anchors tool's options bar has a *shape* row (rect, ellipse, capsule, polygon,
   freehand). A polygon is clicked out and closed on its first corner (Backspace drops one,
@@ -128,6 +135,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   library's **remove** asks first too, and **Delete** removes the selection or the open item.
 
 ### Fixed
+
+- asset-workbench: the set bar's *+ import…* and *this set ▾* sat far apart, with a wide margin after
+  the last one: a menu button carried the select's 9em minimum width.
+- asset-workbench: the anchors tool's *shape* row is always shown (it was hidden until a hurtbox or
+  hitbox was picked); choosing a shape from pivot or point moves to the hurtbox.
 
 - asset-workbench: **open in** programs are found under Program Files again. The finder looked up
   `ProgramFiles` in an upper-cased copy of the environment, so only the registry and `PATH`

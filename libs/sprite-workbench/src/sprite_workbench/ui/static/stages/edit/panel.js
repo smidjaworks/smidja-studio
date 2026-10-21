@@ -3,7 +3,7 @@
 // The properties panel at the right of the edit workspace: background
 // removal as an explicit action with its knobs, the size the whole set is
 // resized to, or saved at when the host keeps no sets (with what the server's
-// preview says it will do), how tall the character is in each frame, the batch of checked
+// preview says it will do), the batch of checked
 // frames, the active frame's history, and the reset / save foot. Each section
 // folds to a line that says what it is set to, and one is open at a time, so
 // the panel fits without scrolling. Props only; the arithmetic behind every
@@ -11,7 +11,7 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
-import { Check, HeightBars, NumberField, Select, TextField } from "../../components.js";
+import { Check, NumberField, Select, TextField } from "../../components.js";
 import { IconContrast, IconGrid } from "../../icons.js";
 import { Pills } from "./pills.js";
 import { boundsOf, countOf, entryOf, marked, shapeOf, summary as markSummary, withShape } from "./anchors.js";
@@ -220,51 +220,6 @@ function SizeSection({ resize, setResize, info, frameCount, open, onToggle, deri
   <//>`;
 }
 
-// How tall the character is in each frame against the set's median, from the server's survey
-// (size.py). Folded it says how many frames are off; open it shows the bars, where the set
-// is brought to, and the way to a new set at one height.
-function CharacterSection({
-  survey, character, setCharacter, active, onPickFrame, derives, canNormalise, busy, onNormalise, onReport,
-  standing, open, onToggle,
-}) {
-  const off = survey ? survey.flagged.length : 0;
-  const summary = !survey ? "measuring…" : off ? `${off} of ${survey.frames.length} off size` : `${survey.median} px · even`;
-  const custom = character.target === "custom";
-  return html`<${Section} title="character" summary=${summary} open=${open} onToggle=${onToggle}
-                          className=${"character-section" + (off ? " warn" : "")}>
-    ${survey
-      ? html`<${HeightBars} frames=${survey.frames} median=${survey.median} flag=${survey.flag}
-                            active=${active} onPick=${onPickFrame} />`
-      : html`<p class="panel-hint">measuring the character in each frame…</p>`}
-    <${Pills} label="target" value=${character.target}
-      options=${[
-        ["median", "median"],
-        ...(standing ? [["standing", `${standing.name} ${standing.height}`]] : []),
-        ["custom", "custom"],
-      ]}
-      onPick=${(target) => setCharacter({ target })} />
-    ${custom &&
-      html`<${NumberField} label="height" min="1" max="4096" value=${character.height}
-        onInput=${(e) => setCharacter({ height: e.currentTarget.value })} />`}
-    <${Pills} label="anchor" value=${character.anchor}
-      options=${[["feet", "feet"], ["centre", "centre"], ["top", "top"]]}
-      onPick=${(anchor) => setCharacter({ anchor })} />
-    <${NumberField} label="flag past %" title="a frame this far from the target is off size" min="1" max="100"
-      value=${character.flag} onInput=${(e) => setCharacter({ flag: e.currentTarget.value })} />
-    ${survey &&
-      html`<p class="panel-hint">${off
-        ? `frame${off === 1 ? "" : "s"} ${survey.flagged.map((i) => i + 1).join(" and ")} ${off === 1 ? "is" : "are"} rescaled; the other ${survey.frames.length - off} keep their pixels`
-        : "every frame is inside the band; nothing would change"}</p>`}
-    <div class="action-row">
-      ${canNormalise &&
-        html`<button class="btn filled" disabled=${busy || !survey || !off} onClick=${onNormalise}
-                     title="a new set with every frame at this height; this one stays as it is">normalise · new set</button>`}
-      <button class="btn tonal" disabled=${!survey} onClick=${onReport}
-              title="copy the sizes as a table">report…</button>
-    </div>
-  <//>`;
-}
-
 // A pair or quad of whole numbers on one mark of the active frame. `fields` names them in order.
 function MarkFields({ fields, value, onChange }) {
   return html`<div class="mark-fields">
@@ -442,15 +397,7 @@ export function EditPanel({
   onSection,
   moreKnobs,
   onToggleMore,
-  survey,
-  standing,
-  character,
-  setCharacter,
   active,
-  onPickFrame,
-  canNormalise,
-  onNormalise,
-  onReport,
   held,
   anchors,
   setAnchors,
@@ -479,9 +426,6 @@ export function EditPanel({
     />
     <${SizeSection} ...${fold("size")} resize=${resize} setResize=${setResize} info=${resizeInfo} frameCount=${frameCount}
       derives=${derives} ready=${resizeReady} busy=${busy} onResize=${onResize} />
-    <${CharacterSection} ...${fold("character")} survey=${survey} character=${character} setCharacter=${setCharacter}
-      active=${active} onPickFrame=${onPickFrame} derives=${derives} canNormalise=${canNormalise} busy=${busy} standing=${standing}
-      onNormalise=${onNormalise} onReport=${onReport} />
     <${AnchorsSection} ...${fold("anchors")} held=${held} active=${active} size=${size} anchors=${anchors}
       setAnchors=${setAnchors} act=${anchorActs} frameCount=${frameCount} MenuButton=${MenuButton} />
     <${FramesSection}

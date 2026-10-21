@@ -23,6 +23,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
 import { OptionSlider } from "../../components.js";
+import { SizeStrip } from "./sizestrip.js";
 import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
 import { remember, remembered } from "../../hooks.js";
@@ -76,10 +77,11 @@ function LoopPopover({ count, corners, simplify, onSimplify, onAgain, onAccept }
   </div>`;
 }
 
-// `Normalise`, when the host passes one with `onDerive`, is the dialog behind the character
-// section's "normalise · new set"; it is handed the knobs, the hand work and what to derive with.
+// `Normalise`, when the host passes one with `onDerive`, is the dialog behind the size strip's
+// "normalise…"; it is handed the knobs, the hand work and what to derive with. `sizeAsk` is a count
+// the host raises to open it from outside (the set bar's "character size…").
 // `standing` ({name, height}) is the catalog height of the character the set belongs to, offered as a target.
-export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = null, standing = null, MenuButton = null }) {
+export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = null, standing = null, MenuButton = null, sizeAsk = 0 }) {
   const folder = stage.input;
   const store = storeFor(folder, stage.revision);
   const [frames, setFrames] = useState([]);
@@ -99,6 +101,14 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   // How tall the character is in each frame (size.py), and whether the normalise dialog is up.
   const [survey, setSurvey] = useState(null);
   const [normalising, setNormalising] = useState(false);
+  // Whether this set is measured at all: an item or a tile has no character, so it can be turned off.
+  const [measure, setMeasureState] = useState(() => !remembered("edit.measure", { off: [] }).off.includes(folder));
+  const setMeasure = (on) => {
+    const off = remembered("edit.measure", { off: [] }).off.filter((f) => f !== folder);
+    remember("edit.measure", { off: on ? off : [...off, folder] });
+    setMeasureState(on);
+    if (!on) setSurvey(null);
+  };
   // A box being dragged out with the anchors tool: [x, y, w, h] until the pointer lifts.
   const [draft, setDraft] = useState(null);
   // A polygon being clicked out (its corners and where the pointer is), the loop being drawn with the
@@ -259,7 +269,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   // touched since the last look costs anything. After a pause, as a stroke comes in bursts.
   const characterKey = JSON.stringify(normaliseKnobs(settings.character, {}, standing));
   useEffect(() => {
-    if (!frames.length) return undefined;
+    if (!frames.length || !measure) return undefined;
     let cancelled = false;
     const timer = setTimeout(() => {
       api.edit
@@ -271,16 +281,22 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [characterKey, frames.length, tick]);
+  }, [characterKey, frames.length, tick, measure]);
 
   // Picks saved with "normalise on save" come here once, to the dialog for them.
   useEffect(() => {
     if (!Normalise || !onDerive || !survey || !survey.flagged.length) return;
     if (!remembered("size.arm", { armed: false }).armed) return;
     remember("size.arm", { armed: false });
-    setSettings({ section: "character" });
     setNormalising(true);
   }, [survey]);
+
+  // The set bar's "character size…".
+  useEffect(() => {
+    if (!sizeAsk) return;
+    if (!measure) showBanner("character size is off for this set; turn it on in the size strip", true);
+    else if (Normalise && onDerive) setNormalising(true);
+  }, [sizeAsk]);
 
   const markDirty = (rect) => {
     dirty.current = unionRect(dirty.current, rect);
@@ -1121,7 +1137,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           style=${`left:${pan.x}px;top:${pan.y}px;width:${frame.width * zoom}px;height:${frame.height * zoom}px`}
         >
           <canvas class="pixels" ref=${canvas}></canvas>
-          ${settings.section === "character" && survey && survey.frames[active] &&
+          ${settings.guides && survey && survey.frames[active] &&
             html`<${SizeGuides} survey=${survey} index=${active} zoom=${zoom} />`}
           ${(current === "anchors" || settings.section === "anchors") &&
             html`<${marks.AnchorLayer} entry=${marks.entryOf(held, active)} draft=${draft} draftKind=${settings.anchors.place}
@@ -1147,9 +1163,9 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           ${batch && html`<span class="hud-chip batch">batch · ${batchCount} frames</span>`}
           ${survey && survey.frames[active] && survey.frames[active].height > 0 &&
           html`<button type="button" class=${"hud-chip size-chip" + (survey.frames[active].off ? " warn" : "")}
-                       title="how tall the character is in this frame, against the set's median"
+                       title="how tall the character is in this frame, against the set's median; click for the guides"
                        onPointerDown=${(event) => event.stopPropagation()}
-                       onClick=${() => setSettings({ section: "character" })}>
+                       onClick=${() => setSettings({ guides: !settings.guides })}>
             character ${survey.frames[active].height} px${survey.frames[active].off ? ` · ${percent(survey.frames[active].drift)} of the set` : ""}
           </button>`}
         </div>
@@ -1196,15 +1212,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         onSection=${(section) => setSettings({ section })}
         moreKnobs=${settings.moreKnobs}
         onToggleMore=${() => setSettings({ moreKnobs: !settings.moreKnobs })}
-        survey=${survey}
-        standing=${standing}
-        character=${settings.character}
-        setCharacter=${setCharacter}
         active=${active}
-        onPickFrame=${setActive}
-        canNormalise=${!!(onDerive && Normalise)}
-        onNormalise=${() => setNormalising(true)}
-        onReport=${report}
         held=${held}
         anchors=${settings.anchors}
         setAnchors=${setAnchors}
@@ -1214,6 +1222,9 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       />
     </div>
 
+    <${SizeStrip} measure=${measure} onMeasure=${setMeasure} survey=${survey} active=${active} onPick=${setActive}
+      guides=${settings.guides} onGuides=${(guides) => setSettings({ guides })}
+      canNormalise=${!!(onDerive && Normalise)} busy=${busy} onNormalise=${() => setNormalising(true)} onReport=${report} />
     <${Filmstrip}
       frames=${frames}
       held=${store.frames}
@@ -1236,6 +1247,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         hands=${() => exportStore(store)}
         busy=${busy}
         onClose=${() => setNormalising(false)}
+        onKnobs=${setCharacter}
         onNormalise=${async (knobs) => {
           await derive({ op: "normalise", normalise: knobs });
           setNormalising(false);

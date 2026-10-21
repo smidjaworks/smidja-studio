@@ -1,6 +1,6 @@
 "use strict";
 
-// "normalise · new set" in edit's character section: the open set's frames brought to one
+// "normalise…" on edit's size strip, and "character size…" in the set bar: the open set's frames brought to one
 // character height, as a new set made from it (the same road as resize and remove background).
 // The dialog asks for the height and the line the frames stand on, shows every frame before and
 // after with the feet aligned, and lists each frame's scale with a tick to force it either way:
@@ -72,7 +72,7 @@ function Strip({ label, survey, revision, after, onion }) {
 
 // `character` is edit's saved character knobs, the starting point; `hands()` the page's hand work;
 // `onNormalise(knobs)` makes the set (and closes the dialog when it is made).
-export function NormaliseDialog({ character, standing, frames, revision, hands, busy, onClose, onNormalise }) {
+export function NormaliseDialog({ character, standing, frames, revision, hands, busy, onClose, onNormalise, onKnobs }) {
   const showBanner = useBanner();
   const [knobs, setKnobs] = useState(() => ({
     which: character.target === "standing" && !standing ? "median" : character.target,
@@ -103,6 +103,11 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
     keep: [...kept],
   };
   const sentKey = JSON.stringify(sent);
+
+  // The target, anchor and band also drive the strip behind the dialog, so they go back to edit.
+  useEffect(() => {
+    if (onKnobs) onKnobs({ target: knobs.which, height: knobs.height, anchor: knobs.anchor, flag: knobs.flag, resample: knobs.resample, grow: knobs.grow });
+  }, [knobs]);
 
   useEffect(() => {
     let current = true;
@@ -145,7 +150,7 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
 
   return html`<${Dialog} label="normalise character size" wide locked=${busy} onClose=${onClose} className="norm-dialog">
     <${DialogHeader} onClose=${onClose} disabled=${busy}
-      title=${html`normalise character size <span class="hint norm-sub">${frames.length} frames · opens from the character section</span>`} />
+      title=${html`normalise character size <span class="hint norm-sub">${frames.length} frames · opens from the size strip and from this set ▾</span>`} />
     <div class="dialog-body norm-body">
       <div class="norm-side">
         <div class="cap">target</div>

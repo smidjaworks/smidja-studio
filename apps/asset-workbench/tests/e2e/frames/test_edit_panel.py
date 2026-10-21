@@ -32,15 +32,13 @@ def test_the_panel_fits_without_scrolling_and_a_folded_section_says_what_it_is_s
     panel = page.locator(".edit-panel")
     expect(panel.get_by_label("method")).to_have_value("smooth")
     heads = panel.locator(".fold-head")
-    expect(heads).to_have_count(6)
+    expect(heads).to_have_count(5)
     expect(heads.nth(0)).to_have_attribute("aria-expanded", "true")
     expect(heads.nth(1).locator(".fold-sum")).to_have_text("source size")
-    # character: the height of what the cut keeps, even in a set of two like frames.
-    expect(heads.nth(2).locator(".fold-title")).to_have_text("character")
-    # anchors: nothing placed yet.
-    expect(heads.nth(3).locator(".fold-title")).to_have_text("anchors")
-    expect(heads.nth(3).locator(".fold-sum")).to_have_text("none yet")
-    expect(heads.nth(4).locator(".fold-sum")).to_have_text("0/2 cleaned")
+    # anchors: nothing placed yet. (The character's height is on the size strip, not in the panel.)
+    expect(heads.nth(2).locator(".fold-title")).to_have_text("anchors")
+    expect(heads.nth(2).locator(".fold-sum")).to_have_text("none yet")
+    expect(heads.nth(3).locator(".fold-sum")).to_have_text("0/2 cleaned")
     assert fits(panel)
 
     # Opening size folds background, and the head left behind names the method.

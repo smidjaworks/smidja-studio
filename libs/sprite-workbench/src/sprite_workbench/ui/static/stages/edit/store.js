@@ -45,6 +45,8 @@ export const SETTINGS = {
   // seldom-touched knobs are shown.
   section: "background",
   moreKnobs: false,
+  // The median, the foot line and the frame's character box drawn over the picture.
+  guides: false,
   bg: {
     method: "smooth", mode: "auto", colour: "#ffffff", tolerance: 12, soft: 0, despill: false, defringe: 2,
     everywhere: false, border: 1, grid: "off", cell: 8, haloWidth: 2, haloTolerance: 128, outlineDark: 60, outlineGap: 1,
