@@ -27,10 +27,10 @@ def test_shapes_clear_and_undo(workbench, page, tmp_path):
     page.get_by_title("anchors (a)").click()
     bar = page.locator(".edit-options")
 
-    # The shape row shows for the boxes only.
-    expect(bar).not_to_contain_text("freehand")
-    bar.get_by_role("button", name="hurtbox").click()
+    # The shape row is there from the start; choosing a shape from pivot moves to the hurtbox.
     expect(bar).to_contain_text("freehand")
+    bar.get_by_role("button", name="capsule", exact=True).click()
+    expect(bar.get_by_role("button", name="hurtbox")).to_have_attribute("aria-pressed", "true")
 
     bar.get_by_role("button", name="capsule", exact=True).click()
     drag(page, (40, 30), (58, 90))

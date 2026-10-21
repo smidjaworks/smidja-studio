@@ -45,10 +45,13 @@ export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUn
     html`<span class="option-label">place</span>
       <${Pills} value=${settings.anchors.place}
         options=${PLACES} onPick=${(place) => setSettings({ anchors: { place } })} />
-      ${(settings.anchors.place === "hurtbox" || settings.anchors.place === "hitbox") &&
-      html`<span class="option-label">shape</span>
-        <${Pills} value=${settings.anchors.shape}
-          options=${SHAPES} onPick=${(shape) => setSettings({ anchors: { shape } })} />`}
+      <span class="option-label" title="the shape of a hurtbox or hitbox">shape</span>
+      <${Pills} value=${settings.anchors.shape} options=${SHAPES}
+        onPick=${(shape) => {
+          // A shape is for a box: choosing one from pivot or point moves to the hurtbox.
+          const box = settings.anchors.place === "hurtbox" || settings.anchors.place === "hitbox";
+          setSettings({ anchors: box ? { shape } : { shape, place: "hurtbox" } });
+        }} />
       <span class="option-label">apply to</span>
       <${Pills} value=${settings.anchors.apply}
         options=${APPLY.map(([key, text]) => [key, key === "checked" ? `checked · ${checkedCount}` : text])}
