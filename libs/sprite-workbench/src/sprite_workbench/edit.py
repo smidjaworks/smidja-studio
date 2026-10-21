@@ -48,6 +48,7 @@ from background_remover.mask import (
 from frame_picker.images import find_images
 from PIL import Image
 
+from . import anchors as anchor_marks
 from .outputs import drop_stale, images_in
 from .positions import at
 from .pack import _whole
@@ -267,6 +268,13 @@ class EditStage:
         """How many frames the stage holds."""
         return len(self.paths)
 
+    def anchors(self) -> dict:
+        """The set's anchors: what an earlier save left beside the cutouts, else the folder's own."""
+        for where in (self.output, self.folder):
+            if (where / anchor_marks.FILE).is_file():
+                return anchor_marks.read(where)
+        return anchor_marks.empty()
+
     def payload(self) -> dict:
         """The folder as the page sees it."""
         return {
@@ -275,7 +283,26 @@ class EditStage:
             "frames": [
                 {"index": index, "name": path.name} for index, path in enumerate(self.paths)
             ],
+            "anchors": self.anchors(),
         }
+
+    def decode_anchors(self, raw: dict | None) -> dict:
+        """The page's anchors (``frames`` keyed by frame index) checked against the frames,
+        as the document that is written. Never writes."""
+        if raw is None:
+            return anchor_marks.empty()
+        if not isinstance(raw, dict):
+            raise ValueError("anchors must be an object")
+        stems = {}
+        for index, path in enumerate(self.paths):
+            stems[str(index)] = path.stem
+        by_stem = {}
+        for key, entry in (raw.get("frames") or {}).items():
+            if str(key) not in stems:
+                raise ValueError(f"no frame {key} to put anchors on")
+            by_stem[stems[str(key)]] = entry
+        sizes = {path.stem: _frame_size(path) for path in self.paths}
+        return anchor_marks.clean({"points": raw.get("points"), "frames": by_stem}, sizes)
 
     def _original(self, index: int) -> Image.Image:
         path = at(self.paths, index)  # IndexError reaches the page as a 404
@@ -505,7 +532,12 @@ class EditStage:
         return decoded
 
     def save(
-        self, frames: dict | None = None, *, force: bool | None = None, size: dict | None = None
+        self,
+        frames: dict | None = None,
+        *,
+        force: bool | None = None,
+        size: dict | None = None,
+        anchors: dict | None = None,
     ) -> dict:
         """Write every frame into the output with the page's edits baked in.
 
@@ -524,6 +556,9 @@ class EditStage:
             raise FileExistsError(f"{output} is not empty; save with overwrite on to replace it")
         edits = self.decode_edits(frames)
         resize = resize_settings(size)
+        marks = self.decode_anchors(anchors)
+        if resize is not None and marks["frames"]:
+            raise ValueError("anchors are placed on the frames as they are; save the resize first, then place them")
 
         images = [self._composed(index, edits.get(index)) for index in range(len(self.paths))]
         info = None
@@ -559,11 +594,15 @@ class EditStage:
             )
         # Cutouts saved again from fewer frames must not leave the old ones behind.
         drop_stale(earlier, names)
+        # No anchors sent leaves the file as it was; an empty set of them takes it away.
+        if anchors is not None:
+            anchor_marks.write(output, marks)
         return {
             "images": len(cutouts),
             "keyed": sum(1 for c in cutouts if c["keyed"]),
             "edited": sum(1 for c in cutouts if c["edited"]),
             "cleared": cleared / len(cutouts) if cutouts else 0.0,
             "resize": info,
+            "anchors": len(marks["frames"]),
             "cutouts": cutouts,
         }

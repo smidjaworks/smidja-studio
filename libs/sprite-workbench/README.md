@@ -66,6 +66,12 @@ uv run asset-workbench
   one detected grid, a crop to the box holding every frame's sprite, and the
   fit (pad, crop or stretch) at the centre or the feet, with a `note` when
   the scale is not a whole step.
+- `size.py` measures the character in a frame (its alpha's box) and plans a normalise: every frame
+  brought to one height with the feet on one line.
+- `anchors.py` is `anchors.json` beside a set's frames: a pivot, a hurtbox, a hitbox and named points
+  per frame, in the frame's own pixels. Edit writes it beside the cutouts it saves (`anchors` on
+  `save`); pack reads it (`frame_data`) and the atlas carries each frame's marks under `data`, a
+  pivot on every frame (the first anchored frame's, else the bottom centre).
 - `pack.py` wraps sprite-packer's `pack`/`compose`/`write_sheet`; sources
   are loaded once per trim setting and cached, so turning a knob after that
   is pure geometry.

@@ -238,6 +238,9 @@ sheet; `write_exports(atlas, "sheet.png", ["aseprite"])` writes them later from
 an atlas already on disk, and `godot_sprite_frames`, `aseprite_json` and
 `unity_meta` return the text without writing anything.
 
+`write_sheet(..., frame_data={"walk_0": {...}})` keeps whatever you hand it for a frame (its file stem)
+in the atlas, under that frame's `data`: pivots, hit boxes, anything an engine loader wants.
+
 `grid_layout` and `shelf_layout` take plain `Sprite(width, height, ...)` records
 and return rectangles, so a different source of images — or a different notion
 of what to pack — needs none of the file handling above.

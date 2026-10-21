@@ -116,10 +116,70 @@ EditFrames:
           name:
             type: string
         required: [index, name]
+    anchors:
+      $ref: '#/Anchors'
   required:
     - folder
     - count
     - frames
+    - anchors
+
+Anchors:
+  type: object
+  description: >
+    The set's anchors as `anchors.json` keeps them beside the frames, every frame named by its
+    file stem and every number in the frame's own pixels. Empty (no points, no frames) when the
+    set has none.
+  properties:
+    version:
+      type: integer
+    points:
+      type: array
+      description: The names of the points a frame may place (a hand, a head, a muzzle).
+      maxItems: 16
+      items:
+        type: string
+        pattern: '^[a-z][a-z0-9_-]{0,23}$'
+    frames:
+      type: object
+      additionalProperties:
+        $ref: '#/FrameAnchors'
+  required: [points, frames]
+
+FrameAnchors:
+  type: object
+  description: One frame's marks. Each is inside the frame; a box is at least 1x1.
+  properties:
+    pivot:
+      type: array
+      description: x, y -- the point the engine places the sprite by.
+      minItems: 2
+      maxItems: 2
+      items:
+        type: integer
+    hurtbox:
+      type: array
+      description: x, y, width, height -- where the sprite can be hit.
+      minItems: 4
+      maxItems: 4
+      items:
+        type: integer
+    hitbox:
+      type: array
+      description: x, y, width, height -- where the sprite hits.
+      minItems: 4
+      maxItems: 4
+      items:
+        type: integer
+    points:
+      type: object
+      description: Named points (each listed in the set's `points`), as x, y.
+      additionalProperties:
+        type: array
+        minItems: 2
+        maxItems: 2
+        items:
+          type: integer
 
 FrameEdits:
   type: object
@@ -160,6 +220,26 @@ EditSaveBody:
       oneOf:
         - type: 'null'
         - $ref: '#/ResizeKnobs'
+    anchors:
+      description: >
+        The set's anchors: `points` (names) and `frames`, keyed by frame *index*. Written as
+        `anchors.json` beside the cutouts; an empty set takes the file away, null leaves it as
+        it was. Every mark must sit inside its frame (a 400 names the first that does not), and
+        they cannot share a save with a `size` (the frames change size under them).
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            points:
+              type: array
+              items:
+                type: string
+            frames:
+              type: object
+              propertyNames:
+                pattern: '^\d+$'
+              additionalProperties:
+                $ref: '#/FrameAnchors'
     revision:
       $ref: '#/StageRevisionAsked'
 
@@ -440,6 +520,10 @@ EditSaved:
       oneOf:
         - type: 'null'
         - $ref: '#/ResizeInfo'
+    anchors:
+      type: integer
+      minimum: 0
+      description: Frames that carry anchors in the file written (0 when there is none).
   required:
     - output
     - written
@@ -447,6 +531,7 @@ EditSaved:
     - edited
     - cleared
     - resize
+    - anchors
 
 PackKnobs:
   type: object
@@ -517,6 +602,12 @@ PackKnobs:
     keep_size:
       type: boolean
       description: With pixel snap, scale back up to the frames' size.
+    frame_data:
+      type: boolean
+      description: >
+        Carry each frame's anchors (from `anchors.json` beside the frames) into the atlas under
+        the frame's `data`, a pivot on every frame. Refused (400) together with pixel snap,
+        which resizes the frames the marks sit on.
     index:
       type: integer
       description: '`/build/pack/snap-preview` only: the frame to show before and after.'
@@ -582,6 +673,9 @@ PackLayout:
             type: object
             description: Where the frame sat in its file before a trim.
             additionalProperties: true
+          data:
+            description: With `frame_data`, this frame's anchors, in its own pixels before any trim.
+            $ref: '#/FrameAnchors'
         required:
           - x
           - y
@@ -598,6 +692,30 @@ PackLayout:
     settings:
       type: object
       additionalProperties: true
+    drift:
+      type: object
+      description: With `frame_data`, the frames whose character stands off the set's median height.
+      properties:
+        median:
+          type: integer
+        flag:
+          type: integer
+          description: The percentage a frame may drift.
+        off:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+              name:
+                type: string
+              height:
+                type: integer
+              median:
+                type: integer
+            required: [index, name, height, median]
+      required: [median, flag, off]
     pixel_snap:
       type: object
       description: With pixel snap on, what was found.

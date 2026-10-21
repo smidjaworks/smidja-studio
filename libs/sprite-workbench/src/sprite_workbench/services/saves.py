@@ -69,10 +69,13 @@ class SaveFlow:
         workbench: Workbench,
         frames: dict | None,
         size: dict | None = None,
+        anchors: dict | None = None,
         *,
         overwrite: bool = False,
     ) -> dict:
-        summary = workbench.edit.save(frames, force=True if overwrite else None, size=size)
+        summary = workbench.edit.save(
+            frames, force=True if overwrite else None, size=size, anchors=anchors
+        )
         # New cutouts mean new inputs for both endings.
         workbench.note_saved_edit()
         self._log(workbench, "cutout", count=summary["images"])
@@ -83,6 +86,7 @@ class SaveFlow:
             "edited": summary["edited"],
             "cleared": summary["cleared"],
             "resize": summary["resize"],
+            "anchors": summary["anchors"],
         }
 
     def pack(

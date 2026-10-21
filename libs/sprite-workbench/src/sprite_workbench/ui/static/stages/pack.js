@@ -14,6 +14,7 @@ import { useKnobs } from "../hooks.js";
 import { StageHead } from "../chrome.js";
 import { NumberField, Select, Switch, TextField } from "../components.js";
 import { SheetPlayer } from "./pack_play.js";
+import { FrameData } from "./pack_data.js";
 
 const DEFAULTS = {
   mode: "grid",
@@ -35,6 +36,7 @@ const DEFAULTS = {
   pixel_size: "",
   colors: "",
   keep_size: false,
+  frame_data: false,
 };
 
 // What each engine export writes beside the sheet, as pack-sprites names it.
@@ -208,6 +210,11 @@ export function PackStage({ stage, onSaved }) {
             checked=${knobs.exports.includes(engine)}
             onChange=${(e) => toggleExport(engine, e.currentTarget.checked)} />`)}
         </div>
+        <div class="fields">
+          <${Switch} label="frame data" title="write each frame's pivot, boxes and points (from the anchors saved in edit) into the atlas"
+            checked=${knobs.frame_data}
+            onChange=${(e) => set("frame_data", e.currentTarget.checked)} />
+        </div>
         ${exporting > 0 && html`<div class="fields">
           <${TextField} label="animation" title="the exported animation's name; empty takes the sheet's"
             value=${knobs.animation} placeholder=${name}
@@ -229,9 +236,11 @@ export function PackStage({ stage, onSaved }) {
             sheet preview${sheet ? ` · ${sheet.width}×${sheet.height}` : ""}
           </div>
           <div class="fseg" role="group" aria-label="preview">
-            ${[["sheet", "sheet"], ["play", "play"]].map(([id, label]) => html`<button type="button" key=${id}
-              class=${view === id ? "on" : ""} aria-pressed=${view === id} disabled=${id === "play" && !(preview && layout)}
-              title=${id === "play" ? "play the sheet through the atlas the save would write" : ""}
+            ${[["sheet", "sheet"], ["play", "play"], ["data", "data"]].map(([id, label]) => html`<button type="button" key=${id}
+              class=${view === id ? "on" : ""} aria-pressed=${view === id}
+              disabled=${(id === "play" && !(preview && layout)) || (id === "data" && !layout)}
+              title=${id === "play" ? "play the sheet through the atlas the save would write"
+                : id === "data" ? "each frame's rect, pivot, boxes and points, as the atlas will carry them" : ""}
               onClick=${() => setView(id)}>${label}</button>`)}
           </div>
         </div>
@@ -247,7 +256,9 @@ export function PackStage({ stage, onSaved }) {
               ${used}% used
             </div>`
           : html`<div class="stats">turn the knobs to see a sheet</div>`}
-        ${view === "play" && preview && layout
+        ${view === "data" && layout
+          ? html`<${FrameData} layout=${layout} on=${knobs.frame_data} name=${name} onTurnOn=${() => set("frame_data", true)} />`
+          : view === "play" && preview && layout
           ? html`<${SheetPlayer} src=${preview} layout=${layout} fps=${Number(knobs.fps) || 12}
               pixelated=${!!(snapped && snapped.size > 1)} />`
           : html`<div class=${"checker" + (snapped && snapped.size > 1 ? " pixelated" : "")}>

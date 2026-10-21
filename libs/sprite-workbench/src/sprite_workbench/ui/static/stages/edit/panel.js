@@ -9,9 +9,12 @@
 // the panel fits without scrolling. Props only; the arithmetic behind every
 // button lives in index.js and store.js.
 
+import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
-import { Check, HeightBars, NumberField, Select } from "../../components.js";
+import { Check, HeightBars, NumberField, Select, TextField } from "../../components.js";
 import { IconContrast, IconGrid } from "../../icons.js";
+import { Pills } from "./pills.js";
+import { entryOf, marked, summary as markSummary } from "./anchors.js";
 
 // background-remover's methods, and what each is for, in one line.
 const METHODS = {
@@ -43,18 +46,6 @@ function Range({ label, unit = "", title, min, max, value, onInput }) {
            onInput=${(e) => onInput(Number(e.currentTarget.value))} />
     <b class="row-value">${value}${unit}</b>
   </label>`;
-}
-
-function Pills({ label, value, options, onPick }) {
-  const pills = html`<div class="pills">
-    ${options.map(
-      ([key, text]) => html`<button key=${key} type="button" class=${"pill" + (value === key ? " on" : "")}
-                                    aria-pressed=${value === key} onClick=${() => onPick(key)}>${text}</button>`
-    )}
-  </div>`;
-  return label
-    ? html`<div class="knob-row pill-row"><span class="row-label">${label}</span>${pills}</div>`
-    : pills;
 }
 
 // What the background knobs are set to, in the few words the folded head has room for.
@@ -274,6 +265,88 @@ function CharacterSection({
   <//>`;
 }
 
+// A pair or quad of whole numbers on one mark of the active frame. `fields` names them in order.
+function MarkFields({ fields, value, onChange }) {
+  return html`<div class="mark-fields">
+    ${fields.map((name, i) => html`<${NumberField} key=${name} label=${name} min="0" value=${value[i]}
+      onInput=${(e) => {
+        const n = Math.round(Number(e.currentTarget.value));
+        if (e.currentTarget.value === "" || Number.isNaN(n)) return;
+        const next = [...value];
+        next[i] = n;
+        onChange(next);
+      }} />`)}
+  </div>`;
+}
+
+// Pivot, boxes and points of the active frame (anchors.js), by number as well as by hand on the
+// canvas. Folded it says what the frame carries and how many frames carry anything.
+function AnchorsSection({ held, active, size, anchors, setAnchors, act, frameCount, open, onToggle }) {
+  const entry = entryOf(held, active);
+  const names = held.points;
+  const summary = marked(held) ? `${markSummary(held, active) || "none here"} · ${marked(held)}/${frameCount}` : "none yet";
+  const box = (kind, label) => {
+    const value = entry[kind];
+    return html`<div class="mark-block">
+      <div class="mark-head"><span class="row-label">${label}</span>
+        ${value
+          ? html`<button type="button" class="btn text small" onClick=${() => act.clear(kind)}>remove</button>`
+          : html`<button type="button" class="btn tonal small" disabled=${!size}
+                         onClick=${() => act.add(kind)}>add</button>`}
+      </div>
+      ${value
+        ? html`<${MarkFields} fields=${["x", "y", "w", "h"]} value=${value} onChange=${(v) => act.set(kind, v)} />`
+        : html`<p class="panel-hint">none on this frame</p>`}
+    </div>`;
+  };
+  return html`<${Section} title="anchors" summary=${summary} open=${open} onToggle=${onToggle} className="anchors-section">
+    <div class="mark-block">
+      <div class="mark-head"><span class="row-label">pivot</span>
+        ${entry.pivot
+          ? html`<button type="button" class="btn text small" onClick=${() => act.clear("pivot")}>remove</button>`
+          : html`<button type="button" class="btn tonal small" disabled=${!size} onClick=${() => act.add("pivot")}
+                         title="on the character's feet">add</button>`}
+      </div>
+      ${entry.pivot
+        ? html`<${MarkFields} fields=${["x", "y"]} value=${entry.pivot} onChange=${(v) => act.set("pivot", v)} />`
+        : html`<p class="panel-hint">${anchors.follow ? "saved on the feet" : "none on this frame"}</p>`}
+    </div>
+    ${box("hurtbox", "hurtbox")}
+    ${box("hitbox", "hitbox")}
+    <div class="mark-block">
+      <div class="mark-head"><span class="row-label">points</span>
+        <button type="button" class="btn text small" disabled=${active < 1 || !marked(held)}
+                title="copy the previous frame's marks onto this one (ctrl+d)" onClick=${act.copyPrevious}>copy previous</button>
+      </div>
+      ${names.map((name) => {
+        const at = (entry.points || {})[name];
+        return html`<div class="point-row" key=${name}>
+          <button type="button" class=${"pill" + (anchors.point === name ? " on" : "")} aria-pressed=${anchors.point === name}
+                  title="place this point with the tool" onClick=${() => act.pick(name)}>${name}</button>
+          ${at
+            ? html`<${MarkFields} fields=${["x", "y"]} value=${at} onChange=${(v) => act.set("point", v, name)} />
+                   <button type="button" class="btn text small" onClick=${() => act.clear("point", name)}>clear</button>`
+            : html`<span class="panel-hint grow">not on this frame</span>`}
+          <button type="button" class="btn text small" title=${`drop ${name} from the set`}
+                  onClick=${() => act.drop(name)}>✕</button>
+        </div>`;
+      })}
+      <${PointAdder} taken=${names} onAdd=${act.addName} />
+    </div>
+  <//>`;
+}
+
+function PointAdder({ taken, onAdd }) {
+  const [name, setName] = useState("");
+  const clean = name.trim().toLowerCase();
+  const ok = /^[a-z][a-z0-9_-]{0,23}$/.test(clean) && !taken.includes(clean);
+  const add = () => { if (ok) { onAdd(clean); setName(""); } };
+  return html`<div class="point-add" onKeyDown=${(e) => e.key === "Enter" && add()}>
+    <${TextField} label="new point" placeholder="hand" value=${name} onInput=${(e) => setName(e.currentTarget.value)} />
+    <button type="button" class="btn tonal small" disabled=${!ok} onClick=${add}>+ point</button>
+  </div>`;
+}
+
 function FramesSection({ keyedCount, frameCount, batchCount, onSelectAll, onClear, open, onToggle }) {
   return html`<${Section} title="frames" summary=${`${keyedCount}/${frameCount} cleaned`} open=${open} onToggle=${onToggle}>
     <div class="pair">
@@ -349,6 +422,11 @@ export function EditPanel({
   canNormalise,
   onNormalise,
   onReport,
+  held,
+  anchors,
+  setAnchors,
+  anchorActs,
+  size,
 }) {
   // A click on the open section's head folds it, leaving every section a line.
   const fold = (name) => ({ open: section === name, onToggle: () => onSection(section === name ? "" : name) });
@@ -374,6 +452,8 @@ export function EditPanel({
     <${CharacterSection} ...${fold("character")} survey=${survey} character=${character} setCharacter=${setCharacter}
       active=${active} onPickFrame=${onPickFrame} derives=${derives} canNormalise=${canNormalise} busy=${busy} standing=${standing}
       onNormalise=${onNormalise} onReport=${onReport} />
+    <${AnchorsSection} ...${fold("anchors")} held=${held} active=${active} size=${size} anchors=${anchors}
+      setAnchors=${setAnchors} act=${anchorActs} frameCount=${frameCount} />
     <${FramesSection}
       ...${fold("frames")}
       keyedCount=${keyedCount}

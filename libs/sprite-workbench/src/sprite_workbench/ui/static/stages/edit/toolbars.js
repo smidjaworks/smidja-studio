@@ -7,11 +7,13 @@
 import { html } from "../../html.js";
 import { Check, OptionSlider } from "../../components.js";
 import { IconRedo, IconUndo } from "../../icons.js";
+import { APPLY, PLACES } from "./anchors.js";
+import { Pills } from "./pills.js";
 import { BRUSH_LIKE, TOOLS } from "./tools.js";
 
 // `tool` is the record of the tool in effect -- the hand while space is
 // held, the restore brush while alt is -- not just the one selected.
-export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo }) {
+export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, checkedCount = 0 }) {
   const brushLike = BRUSH_LIKE.has(tool.id);
   return html`<div class="edit-options">
     <span class="tool-name">
@@ -39,6 +41,16 @@ export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUn
         onInput=${(e) => setSettings({ tolerance: Number(e.currentTarget.value) })} />
       <${Check} label="contiguous" checked=${settings.contiguous}
         onChange=${(e) => setSettings({ contiguous: e.currentTarget.checked })} />`}
+    ${tool.id === "anchors" &&
+    html`<span class="option-label">place</span>
+      <${Pills} value=${settings.anchors.place}
+        options=${PLACES} onPick=${(place) => setSettings({ anchors: { place } })} />
+      <span class="option-label">apply to</span>
+      <${Pills} value=${settings.anchors.apply}
+        options=${APPLY.map(([key, text]) => [key, key === "checked" ? `checked · ${checkedCount}` : text])}
+        onPick=${(apply) => setSettings({ anchors: { apply } })} />
+      <${Check} label="pivot follows foot line" checked=${settings.anchors.follow}
+        onChange=${(e) => setSettings({ anchors: { follow: e.currentTarget.checked } })} />`}
     ${tool.id === "hand" && html`<span class="option-hint">${tool.hint}</span>`}
     <span class="grow"></span>
     <button class="square-btn" title="undo (ctrl+z)" disabled=${!canUndo} onClick=${onUndo}>
@@ -53,7 +65,7 @@ export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUn
 export function ToolRail({ current, onPick }) {
   return html`<div class="tool-rail">
     ${TOOLS.map(
-      (t, i) => html`${i === 1 && html`<span class="rail-sep"></span>`}
+      (t, i) => html`${(i === 1 || t.id === "anchors") && html`<span class="rail-sep"></span>`}
         <button
           key=${t.id}
           class=${"tool" + (t.id === current ? " on" : "")}

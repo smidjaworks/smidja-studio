@@ -113,6 +113,14 @@ def test_atlas_lands_next_to_the_sheet_and_describes_every_frame(frames, tmp_pat
     }
 
 
+def test_frame_data_rides_in_the_atlas_under_the_frames_it_names(frames, tmp_path):
+    atlas = write_sheet(frames, tmp_path / "d.png", frame_data={"frame_1": {"pivot": [4, 8]}})
+
+    assert atlas["frames"][0]["data"] == {"pivot": [4, 8]}
+    assert all("data" not in frame for frame in atlas["frames"][1:])
+    assert json.loads((tmp_path / "d.json").read_text(encoding="utf-8")) == atlas
+
+
 def test_atlas_can_be_put_somewhere_else_or_skipped(frames, tmp_path):
     write_sheet(frames, tmp_path / "a.png", atlas=tmp_path / "meta" / "a.json")
     assert (tmp_path / "meta" / "a.json").is_file()

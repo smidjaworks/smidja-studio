@@ -29,6 +29,9 @@ from sprite_packer import (
 )
 from sprite_packer.layout import DEFAULT_MAX_WIDTH
 
+from . import anchors as anchor_marks
+from .size import DEFAULT_FLAG, Measure, measure, median_height
+
 # The preview is a picture to look at, not pixels to ship, so it never needs
 # to be wider than a screen comfortably shows.
 PREVIEW_MAX_WIDTH = 1280
@@ -121,6 +124,8 @@ class PackSettings:
     pixel_size: int | str | None = None
     colors: int | None = None
     keep_size: bool = False
+    # Carry the folder's anchors (pivot, boxes, points) into the atlas, a pivot for every frame.
+    frame_data: bool = False
 
     @property
     def snap_key(self) -> tuple:
@@ -196,6 +201,7 @@ def pack_settings(knobs: dict) -> PackSettings:
         pixel_size=_pixel_size(knobs),
         colors=_colors(knobs) if knobs.get("pixel_snap") else None,
         keep_size=bool(knobs.get("keep_size")) and bool(knobs.get("pixel_snap")),
+        frame_data=bool(knobs.get("frame_data")),
     )
 
 
@@ -217,6 +223,7 @@ class PackStage:
         self.paths = find_images(folder, recursive=recursive, sort=sort)
         self._sources: dict[tuple, list[Source]] = {}
         self._snapped: dict[tuple, dict | None] = {}
+        self._measured: dict[tuple, list[Measure]] = {}
 
     @property
     def count(self) -> int:
@@ -254,6 +261,32 @@ class PackStage:
         sources = self.sources(trim=settings.trim, snap=settings.snap_key)
         return settings, sources, self._snapped.get((settings.trim, *settings.snap_key))
 
+    def frame_data(self, settings: PackSettings) -> dict[str, dict] | None:
+        """Each frame's anchors as the atlas carries them, or None when the knob is off.
+
+        Anchors sit on the frames as they are, so pixel snap (which resizes them) cannot share a
+        save with them.
+        """
+        if not settings.frame_data:
+            return None
+        if settings.pixel_size is not None or settings.colors:
+            raise ValueError("frame data sits on the frames as they are; turn pixel snap off to write it")
+        frames = [(source.path.stem, source.source_size) for source in self.sources(trim=False)]
+        return anchor_marks.frame_data(anchor_marks.read(self.folder), frames)
+
+    def drift(self, flag: int = DEFAULT_FLAG) -> dict:
+        """The frames whose character is more than ``flag`` percent off the set's median height."""
+        key = tuple(str(path) for path in self.paths)
+        if key not in self._measured:
+            self._measured = {key: [measure(s.image, max_side=320) for s in self.sources(trim=False)]}
+        found = self._measured[key]
+        median = median_height(found)
+        off = []
+        for index, (path, item) in enumerate(zip(self.paths, found)):
+            if item.height and median and abs(item.height - median) * 100 > flag * median:
+                off.append({"index": index, "name": path.stem, "height": item.height, "median": median})
+        return {"median": median, "flag": flag, "off": off}
+
     def layout(self, knobs: dict) -> dict:
         """The atlas as the page sees it: the shape, and every frame's box."""
         settings, sources, snapped = self._settled(knobs)
@@ -264,9 +297,12 @@ class PackStage:
             sheet_file=self.folder.name + ".png",
             input_dir=self.folder,
             settings={"knobs": knobs},
+            frame_data=self.frame_data(settings),
         )
         if snapped is not None:
             atlas["pixel_snap"] = snapped
+        if settings.frame_data:
+            atlas["drift"] = self.drift()
         return atlas
 
     def preview(self, knobs: dict) -> bytes:
@@ -333,5 +369,6 @@ class PackStage:
             pixel_size=settings.pixel_size,
             colors=settings.colors,
             keep_size=settings.keep_size,
+            frame_data=self.frame_data(settings),
             **settings.layout,
         )

@@ -11,7 +11,7 @@ import * as api from "../../api.js";
 
 // `held` is the store's map of loaded frames, read for thumbs and key marks.
 // `sizes` is the size survey's frames ([{height, off}] by index) or null while it is measured.
-export function Filmstrip({ frames, held, revision, active, checked, sizes = null, onSelect, onToggleChecked, onCheckAll, onClearChecked }) {
+export function Filmstrip({ frames, held, revision, active, checked, sizes = null, marks = null, onSelect, onToggleChecked, onCheckAll, onClearChecked }) {
   const all = frames.length > 0 && frames.every((f) => checked.has(f.index));
   return html`<div class="filmstrip">
     <div class="film-batch" role="group" aria-label="batch">
@@ -37,6 +37,8 @@ export function Filmstrip({ frames, held, revision, active, checked, sizes = nul
         ${loaded && loaded.key && html`<span class="keyed-mark">✓</span>`}
         ${sizes && sizes[f.index] && sizes[f.index].height > 0 &&
           html`<span class="film-height" title="the character's height in this frame">${sizes[f.index].height}</span>`}
+        ${marks && html`<span class=${"film-marks" + (marks.has(f.index) ? " on" : "")}
+              title=${marks.has(f.index) ? "this frame carries anchors" : "no anchors on this frame"}>${marks.has(f.index) ? "◆" : "◇"}</span>`}
         <button
           class=${"tile-check" + (isChecked ? " on" : "")}
           title=${isChecked ? "uncheck" : "check for a batch"}
