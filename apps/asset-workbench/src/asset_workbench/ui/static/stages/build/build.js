@@ -329,6 +329,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
         ? html`<${Page} key=${pageKey} stage=${stages[name]}
             onDerive=${name === "edit" ? derive : undefined}
             Normalise=${name === "edit" ? NormaliseDialog : undefined}
+            MenuButton=${name === "edit" ? MenuButton : undefined}
             standing=${standing}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} />`

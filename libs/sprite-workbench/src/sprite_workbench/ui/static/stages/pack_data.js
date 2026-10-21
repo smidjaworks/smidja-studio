@@ -6,7 +6,13 @@
 
 import { html } from "../html.js";
 
-const list = (value) => (value ? value.join(", ") : "none");
+// A box as the atlas holds it: `x, y, w, h`, or a shape's name with its box or its corners.
+const list = (value) => {
+  if (!value) return "none";
+  if (Array.isArray(value)) return value.join(", ");
+  if (value.points) return `polygon · ${value.points.map((q) => q.join(",")).join(" ")}`;
+  return `${value.shape} · ${value.box.join(", ")}`;
+};
 
 // How the set's heights drift, in one line: the frames the survey flagged, or nothing.
 function driftNote(drift) {

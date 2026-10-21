@@ -14,7 +14,7 @@ import { html } from "../../html.js";
 import { Check, HeightBars, NumberField, Select, TextField } from "../../components.js";
 import { IconContrast, IconGrid } from "../../icons.js";
 import { Pills } from "./pills.js";
-import { entryOf, marked, summary as markSummary } from "./anchors.js";
+import { boundsOf, countOf, entryOf, marked, shapeOf, summary as markSummary, withShape } from "./anchors.js";
 
 // background-remover's methods, and what each is for, in one line.
 const METHODS = {
@@ -281,25 +281,54 @@ function MarkFields({ fields, value, onChange }) {
 
 // Pivot, boxes and points of the active frame (anchors.js), by number as well as by hand on the
 // canvas. Folded it says what the frame carries and how many frames carry anything.
-function AnchorsSection({ held, active, size, anchors, setAnchors, act, frameCount, open, onToggle }) {
+function AnchorsSection({ held, active, size, anchors, setAnchors, act, frameCount, open, onToggle, MenuButton = null }) {
   const entry = entryOf(held, active);
   const names = held.points;
   const summary = marked(held) ? `${markSummary(held, active) || "none here"} · ${marked(held)}/${frameCount}` : "none yet";
   const box = (kind, label) => {
     const value = entry[kind];
+    const shape = value ? shapeOf(value) : "";
     return html`<div class="mark-block">
-      <div class="mark-head"><span class="row-label">${label}</span>
+      <div class="mark-head"><span class="row-label">${label}${value && html` <span class="size-chip">${shape}</span>`}</span>
         ${value
           ? html`<button type="button" class="btn text small" onClick=${() => act.clear(kind)}>remove</button>`
           : html`<button type="button" class="btn tonal small" disabled=${!size}
                          onClick=${() => act.add(kind)}>add</button>`}
       </div>
       ${value
-        ? html`<${MarkFields} fields=${["x", "y", "w", "h"]} value=${value} onChange=${(v) => act.set(kind, v)} />`
+        ? shape === "polygon"
+          ? html`<p class="panel-hint">${value.points.length} corners inside ${boundsOf(value)[2]}×${boundsOf(value)[3]} at
+              ${boundsOf(value)[0]}, ${boundsOf(value)[1]}; drag a corner on the canvas. It stays convex.</p>`
+          : html`<${MarkFields} fields=${["x", "y", "w", "h"]} value=${boundsOf(value)} onChange=${(v) => act.set(kind, withShape(shape, v))} />`
         : html`<p class="panel-hint">none on this frame</p>`}
     </div>`;
   };
+  // What each line of the clear menu would take, so nothing is guessed.
+  const here = (scope) => countOf(held, scope, active);
+  const everywhere = (scope) => countOf(held, scope);
+  const picked = anchors.place === "point" ? (entry.points || {})[anchors.point] : entry[anchors.place];
+  const line = (id, label, n, extra = {}) => ({ id, label, desc: String(n), disabled: n === 0, ...extra });
+  const clearItems = [
+    line("selected", `the selected ${anchors.place === "point" ? anchors.point || "point" : anchors.place}`, picked ? 1 : 0),
+    line("frame", "every mark on this frame", here("all")),
+    "divider",
+    line("hurtbox", "all hurtboxes", everywhere("hurtbox")),
+    line("hitbox", "all hitboxes", everywhere("hitbox")),
+    line("points", "all points", everywhere("points")),
+    line("pivot", "all pivots", everywhere("pivot")),
+    "divider",
+    line("everything", "everything, every frame", everywhere("all"), { danger: true }),
+  ];
+  const clearPick = (id) => {
+    if (id === "selected") act.deleteMark(false);
+    else if (id === "frame") act.clearScope("all", true);
+    else act.clearScope(id === "everything" ? "all" : id, false);
+  };
   return html`<${Section} title="anchors" summary=${summary} open=${open} onToggle=${onToggle} className="anchors-section">
+    ${MenuButton && marked(held) > 0 &&
+    html`<div class="mark-head"><span class="row-label">marks</span>
+      <${MenuButton} label="clear ▾" title="take marks off this frame or the whole set" items=${clearItems} onPick=${clearPick} />
+    </div>`}
     <div class="mark-block">
       <div class="mark-head"><span class="row-label">pivot</span>
         ${entry.pivot
@@ -427,6 +456,7 @@ export function EditPanel({
   setAnchors,
   anchorActs,
   size,
+  MenuButton = null,
 }) {
   // A click on the open section's head folds it, leaving every section a line.
   const fold = (name) => ({ open: section === name, onToggle: () => onSection(section === name ? "" : name) });
@@ -453,7 +483,7 @@ export function EditPanel({
       active=${active} onPickFrame=${onPickFrame} derives=${derives} canNormalise=${canNormalise} busy=${busy} standing=${standing}
       onNormalise=${onNormalise} onReport=${onReport} />
     <${AnchorsSection} ...${fold("anchors")} held=${held} active=${active} size=${size} anchors=${anchors}
-      setAnchors=${setAnchors} act=${anchorActs} frameCount=${frameCount} />
+      setAnchors=${setAnchors} act=${anchorActs} frameCount=${frameCount} MenuButton=${MenuButton} />
     <${FramesSection}
       ...${fold("frames")}
       keyedCount=${keyedCount}

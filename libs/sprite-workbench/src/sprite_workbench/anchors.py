@@ -10,10 +10,16 @@ Edit writes the file beside the cutouts it saves; pack reads it and the atlas ca
 each frame's anchors under ``data`` (``sprite_packer.build_atlas``), so an engine
 loader has one place to look. A frame with no anchors takes the first frame that has
 some, and a set with none still gets a pivot at the bottom centre of each frame.
+
+A box is a rectangle, ``[x, y, w, h]``, or another shape an engine has a collider for:
+``{"shape": "ellipse" | "capsule", "box": [x, y, w, h]}`` (a circle when w = h; a capsule stands
+up when it is taller than wide) or ``{"shape": "polygon", "points": [[x, y], ...]}``, always
+convex because physics engines refuse a concave one.
 """
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 from pathlib import Path
@@ -22,6 +28,8 @@ FILE = "anchors.json"
 VERSION = 1
 BOXES = ("hurtbox", "hitbox")
 MAX_POINTS = 16
+BOX_SHAPES = ("ellipse", "capsule")
+MAX_VERTICES = 32
 
 _POINT = re.compile(r"^[a-z][a-z0-9_-]{0,23}$")
 
@@ -87,6 +95,38 @@ def _box(value: object, what: str, size: tuple[int, int]) -> list[int]:
     return [x, y, w, h]
 
 
+def _polygon(value: object, what: str, size: tuple[int, int]) -> list[list[int]]:
+    if not isinstance(value, (list, tuple)) or not 3 <= len(value) <= MAX_VERTICES:
+        raise ValueError(f"{what} must have 3 to {MAX_VERTICES} corners")
+    corners = [_pair(v, f"{what} corner", size) for v in value]
+    if any(a == b for a, b in zip(corners, corners[1:] + corners[:1])):
+        raise ValueError(f"{what} has two corners in the same place")
+    turns = []
+    for i, (ax, ay) in enumerate(corners):
+        bx, by = corners[(i + 1) % len(corners)]
+        cx, cy = corners[(i + 2) % len(corners)]
+        turns.append((bx - ax) * (cy - by) - (by - ay) * (cx - bx))
+    if all(t == 0 for t in turns):
+        raise ValueError(f"{what} has no area")
+    if any(t > 0 for t in turns) and any(t < 0 for t in turns):
+        raise ValueError(f"{what} must be convex (no corner may point inward)")
+    return corners
+
+
+def _shape(value: object, what: str, size: tuple[int, int]) -> list[int] | dict:
+    """A hurtbox or hitbox: a rectangle as ``[x, y, w, h]``, else one of the shapes in the module doc."""
+    if isinstance(value, (list, tuple)):
+        return _box(value, what, size)
+    if not isinstance(value, dict):
+        raise ValueError(f"{what} must be [x, y, w, h] or a shape")
+    shape = value.get("shape")
+    if shape in BOX_SHAPES:
+        return {"shape": shape, "box": _box(value.get("box"), what, size)}
+    if shape == "polygon":
+        return {"shape": shape, "points": _polygon(value.get("points"), what, size)}
+    raise ValueError(f"{what} has an unknown shape {shape!r}")
+
+
 def clean(raw: object, sizes: dict[str, tuple[int, int]]) -> dict:
     """The page's anchors checked against the frames (``sizes``: file stem -> width, height).
 
@@ -120,7 +160,7 @@ def clean(raw: object, sizes: dict[str, tuple[int, int]]) -> dict:
             kept["pivot"] = _pair(entry["pivot"], f"{stem} pivot", size)
         for kind in BOXES:
             if entry.get(kind) is not None:
-                kept[kind] = _box(entry[kind], f"{stem} {kind}", size)
+                kept[kind] = _shape(entry[kind], f"{stem} {kind}", size)
         placed = entry.get("points") or {}
         if not isinstance(placed, dict):
             raise ValueError(f"points of {stem} must be an object")
@@ -147,7 +187,7 @@ def frame_data(document: dict, frames: list[tuple[str, tuple[int, int]]]) -> dic
     data: dict[str, dict] = {}
     for stem, (width, height) in frames:
         entry = held.get(stem) or first or {}
-        carried = {key: (dict(value) if key == "points" else list(value)) for key, value in entry.items()}
+        carried = copy.deepcopy(entry)
         carried.setdefault("pivot", [width // 2, height])
         data[stem] = carried
     return data
