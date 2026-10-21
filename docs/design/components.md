@@ -191,7 +191,8 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | `.anchor-layer` / `.anchor-chips`           | the anchors tool's marks over the frame: `.mark-box.hurt` solid green (can be hit), `.hit` dashed amber (hits), a white crosshair for the pivot, amber diamonds for points; chips beside them placed by zoom |
 | `.mark-handle` / `.mark-ring` / `.mark-lasso` / `.lasso-pop` | polygon corners, the ring that closes it, the dotted freehand loop, and the popover with the simplify slider |
 | `.film-marks`                               | ◆ on a film tile whose frame carries anchors (`.on` green), ◇ when it does not                                       |
-| `.mark-block` / `.mark-fields` / `.point-row` | the anchors fold: one block per mark with its numbers on one row                                                    |
+| `.mark-list` / `.mark-row` / `.mark-pick` / `.mark-x` | the anchors fold's list of the frame's marks, the selected row (`.on`) lit as on the canvas, a dimmed `.ghost` row for a named point not placed here |
+| `.mark-block` / `.mark-fields` | the inspector under the list: the fields of the selected mark only                                                  |
 | `.data-table` / `.frame-data`               | pack's data view: a row per frame of rect, pivot, boxes and points                                                   |
 | `.keyed-mark` / `.tile-check` / `.tile-num` | a keyed ✓, a batch checkbox, and the index on each film tile                                                         |
 

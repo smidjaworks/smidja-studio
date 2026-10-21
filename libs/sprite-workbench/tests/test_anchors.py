@@ -180,7 +180,7 @@ def test_frame_data_and_pixel_snap_cannot_share_a_pack(frames):
         PackStage(frames).layout({"frame_data": True, "pixel_snap": True, "pixel_size": 2})
 
 
-def test_a_box_can_be_an_ellipse_a_capsule_or_a_convex_polygon_and_a_rectangle_still_reads():
+def test_a_box_can_be_an_ellipse_a_capsule_or_a_polygon_and_a_rectangle_still_reads():
     document = anchors.clean(
         {
             "frames": {
@@ -201,8 +201,9 @@ def test_a_box_can_be_an_ellipse_a_capsule_or_a_convex_polygon_and_a_rectangle_s
 @pytest.mark.parametrize(
     "hitbox, complaint",
     [
-        ({"shape": "polygon", "points": [[0, 0], [10, 0], [10, 10], [5, 3], [0, 10]]}, "convex"),
-        ({"shape": "polygon", "points": [[0, 0], [10, 0]]}, "3 to 32 corners"),
+        ({"shape": "polygon", "points": [[0, 0], [10, 10], [10, 0], [0, 10]]}, "crosses itself"),
+        ({"shape": "polygon", "points": [[0, 0], [10, 0]]}, "3 to 64 corners"),
+        ({"shape": "polygon", "points": [[i % 30, i // 30 + (i % 2)] for i in range(65)]}, "3 to 64 corners"),
         ({"shape": "polygon", "points": [[0, 0], [5, 5], [10, 10]]}, "no area"),
         ({"shape": "polygon", "points": [[0, 0], [0, 0], [10, 10], [0, 10]]}, "same place"),
         ({"shape": "polygon", "points": [[0, 0], [40, 0], [40, 10]]}, "outside"),
@@ -214,6 +215,12 @@ def test_a_box_can_be_an_ellipse_a_capsule_or_a_convex_polygon_and_a_rectangle_s
 def test_a_shape_that_cannot_be_a_collider_is_refused(hitbox, complaint):
     with pytest.raises(ValueError, match=complaint):
         anchors.clean({"frames": {"walk_0": {"hitbox": hitbox}}}, SIZES)
+
+
+def test_an_outline_may_be_concave_as_drawn():
+    notch = [[0, 0], [20, 0], [20, 20], [10, 8], [0, 20]]
+    document = anchors.clean({"frames": {"walk_0": {"hitbox": {"shape": "polygon", "points": notch}}}}, SIZES)
+    assert document["frames"]["walk_0"]["hitbox"]["points"] == notch
 
 
 def test_the_atlas_carries_a_shape_as_it_was_drawn(frames, tmp_path):

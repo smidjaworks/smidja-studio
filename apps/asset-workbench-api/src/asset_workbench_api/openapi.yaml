@@ -10364,7 +10364,7 @@ components:
         - frames
     AnchorBox:
       description: |
-        A rectangle as `[x, y, w, h]`, or a shape an engine has a collider for. Every number is a whole pixel inside the frame. A polygon has 3 to 32 corners, no two neighbours alike, some area, and is convex (a 400 names the first mark that is not).
+        A rectangle as `[x, y, w, h]`, or a shape an engine has a collider for. Every number is a whole pixel inside the frame. A polygon is an outline of 3 to 64 corners as drawn, no two neighbours alike, some area, and not crossing itself (concave is fine; a 400 names the first mark that does not fit).
       oneOf:
         - type: array
           description: A rectangle, x, y, width, height.
@@ -10390,7 +10390,7 @@ components:
             - shape
             - box
         - type: object
-          description: A convex polygon, its corners in order.
+          description: A polygon outline, its corners in order.
           properties:
             shape:
               type: string
@@ -10399,7 +10399,7 @@ components:
             points:
               type: array
               minItems: 3
-              maxItems: 32
+              maxItems: 64
               items:
                 type: array
                 minItems: 2
