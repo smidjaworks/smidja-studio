@@ -14,7 +14,7 @@ import { html } from "../../html.js";
 import { Check, NumberField, Select, TextField } from "../../components.js";
 import { IconContrast, IconGrid } from "../../icons.js";
 import { Pills } from "./pills.js";
-import { boundsOf, countOf, entryOf, marked, shapeOf, summary as markSummary, withShape } from "./anchors.js";
+import { SHAPES, boundsOf, countOf, entryOf, isConvex, marked, shapeOf, summary as markSummary, withShape } from "./anchors.js";
 
 // background-remover's methods, and what each is for, in one line.
 const METHODS = {
@@ -234,30 +234,23 @@ function MarkFields({ fields, value, onChange }) {
   </div>`;
 }
 
-// Pivot, boxes and points of the active frame (anchors.js), by number as well as by hand on the
-// canvas. Folded it says what the frame carries and how many frames carry anything.
+// A glyph and a name for each kind of mark, in the list.
+const GLYPH = { pivot: "⌖", hurtbox: "▭", hitbox: "⬚", point: "◆" };
+const BOX_SHAPES = SHAPES.filter(([key]) => key === "rect" || key === "ellipse" || key === "capsule");
+
+// The marks of the active frame (anchors.js) as a list: one row each, the selected one drawn lit and
+// the same as on the canvas. Under it, the fields of that mark only. Folded it says what the frame
+// carries and how many frames carry anything.
 function AnchorsSection({ held, active, size, anchors, setAnchors, act, frameCount, open, onToggle, MenuButton = null }) {
+  const [naming, setNaming] = useState(false);
   const entry = entryOf(held, active);
   const names = held.points;
   const summary = marked(held) ? `${markSummary(held, active) || "none here"} · ${marked(held)}/${frameCount}` : "none yet";
-  const box = (kind, label) => {
-    const value = entry[kind];
-    const shape = value ? shapeOf(value) : "";
-    return html`<div class="mark-block">
-      <div class="mark-head"><span class="row-label">${label}${value && html` <span class="size-chip">${shape}</span>`}</span>
-        ${value
-          ? html`<button type="button" class="btn text small" onClick=${() => act.clear(kind)}>remove</button>`
-          : html`<button type="button" class="btn tonal small" disabled=${!size}
-                         onClick=${() => act.add(kind)}>add</button>`}
-      </div>
-      ${value
-        ? shape === "polygon"
-          ? html`<p class="panel-hint">${value.points.length} corners inside ${boundsOf(value)[2]}×${boundsOf(value)[3]} at
-              ${boundsOf(value)[0]}, ${boundsOf(value)[1]}; drag a corner on the canvas. It stays convex.</p>`
-          : html`<${MarkFields} fields=${["x", "y", "w", "h"]} value=${boundsOf(value)} onChange=${(v) => act.set(kind, withShape(shape, v))} />`
-        : html`<p class="panel-hint">none on this frame</p>`}
-    </div>`;
-  };
+  const selected = anchors.place === "point" ? "point:" + anchors.point : anchors.place;
+  const select = (key) => (key.startsWith("point:") ? act.pick(key.slice(6)) : setAnchors({ place: key }));
+  const placed = (entry.points && Object.keys(entry.points).length) || 0;
+  const count = (entry.pivot ? 1 : 0) + (entry.hurtbox ? 1 : 0) + (entry.hitbox ? 1 : 0) + placed;
+
   // What each line of the clear menu would take, so nothing is guessed.
   const here = (scope) => countOf(held, scope, active);
   const everywhere = (scope) => countOf(held, scope);
@@ -279,43 +272,106 @@ function AnchorsSection({ held, active, size, anchors, setAnchors, act, frameCou
     else if (id === "frame") act.clearScope("all", true);
     else act.clearScope(id === "everything" ? "all" : id, false);
   };
+  // What the frame lacks: a pivot or box once placed is greyed; a point is named first.
+  const addItems = [
+    { id: "pivot", label: "pivot", desc: "on the feet", disabled: !!entry.pivot || !size },
+    { id: "hurtbox", label: "hurtbox", desc: "where it can be hit", disabled: !!entry.hurtbox || !size },
+    { id: "hitbox", label: "hitbox", desc: "where it hits", disabled: !!entry.hitbox || !size },
+    "divider",
+    { id: "point", label: "point…", desc: "name it, then click the canvas" },
+  ];
+  const addPick = (id) => {
+    if (id === "point") {
+      setNaming(true);
+      return;
+    }
+    act.add(id);
+    setAnchors({ place: id });
+  };
+
+  const row = (key, kind, name, chip, remove) => html`<div class=${"mark-row" + (selected === key ? " on" : "")} key=${key}>
+    <button type="button" class="mark-pick" aria-pressed=${selected === key} title=${`select ${name}`} onClick=${() => select(key)}>
+      <span class="mark-glyph" aria-hidden="true">${GLYPH[kind]}</span>
+      <span class="mark-name">${name}</span>
+      ${chip && html`<span class="size-chip">${chip}</span>`}
+    </button>
+    ${remove}
+  </div>`;
+  const x = (title, onClick) => html`<button type="button" class="mark-x" title=${title} aria-label=${title} onClick=${onClick}>✕</button>`;
+  const boxChip = (value) => {
+    const b = boundsOf(value);
+    return shapeOf(value) === "polygon" ? `outline · ${value.points.length} pts` : `${shapeOf(value)} ${b[2]}×${b[3]}`;
+  };
+
+  // The fields of the selected mark.
+  const inspector = () => {
+    const kind = anchors.place;
+    if (kind === "point") {
+      const at = (entry.points || {})[anchors.point];
+      return at
+        ? html`<div class="mark-block"><div class="cap">point · ${anchors.point}</div>
+            <${MarkFields} fields=${["x", "y"]} value=${at} onChange=${(v) => act.set("point", v, anchors.point)} /></div>`
+        : html`<p class="panel-hint">${anchors.point ? `${anchors.point} is not on this frame: click the canvas to place it` : "name a point above, then click the canvas"}</p>`;
+    }
+    const value = entry[kind];
+    if (!value) {
+      return html`<p class="panel-hint">${kind === "pivot" && anchors.follow ? "no pivot here; one is saved on the feet" : `no ${kind} on this frame: click or drag on the canvas`}</p>`;
+    }
+    if (kind === "pivot") {
+      return html`<div class="mark-block"><div class="cap">pivot</div>
+        <${MarkFields} fields=${["x", "y"]} value=${value} onChange=${(v) => act.set("pivot", v)} /></div>`;
+    }
+    const shape = shapeOf(value);
+    if (shape === "polygon") {
+      const b = boundsOf(value);
+      return html`<div class="mark-block"><div class="cap">${kind} · outline</div>
+        <p class="panel-hint">${value.points.length} corners inside ${b[2]}×${b[3]} at ${b[0]}, ${b[1]}. Drag a corner on the canvas.</p>
+        <div class="mark-head">
+          <button type="button" class="btn tonal small" disabled=${isConvex(value.points)}
+                  title="replace the outline by its convex hull, for an engine or a physics body that wants one"
+                  onClick=${() => act.makeConvex(kind)}>make convex</button>
+        </div></div>`;
+    }
+    return html`<div class="mark-block"><div class="cap">${kind}</div>
+      <${MarkFields} fields=${["x", "y", "w", "h"]} value=${b4(value)} onChange=${(v) => act.set(kind, withShape(shape, v))} />
+      <${Pills} label="shape" value=${shape} options=${BOX_SHAPES}
+        onPick=${(next) => act.set(kind, withShape(next, b4(value)))} /></div>`;
+  };
+  const b4 = (value) => boundsOf(value);
+
   return html`<${Section} title="anchors" summary=${summary} open=${open} onToggle=${onToggle} className="anchors-section">
-    ${MenuButton && marked(held) > 0 &&
-    html`<div class="mark-head"><span class="row-label">marks</span>
-      <${MenuButton} label="clear ▾" title="take marks off this frame or the whole set" items=${clearItems} onPick=${clearPick} />
-    </div>`}
-    <div class="mark-block">
-      <div class="mark-head"><span class="row-label">pivot</span>
-        ${entry.pivot
-          ? html`<button type="button" class="btn text small" onClick=${() => act.clear("pivot")}>remove</button>`
-          : html`<button type="button" class="btn tonal small" disabled=${!size} onClick=${() => act.add("pivot")}
-                         title="on the character's feet">add</button>`}
-      </div>
-      ${entry.pivot
-        ? html`<${MarkFields} fields=${["x", "y"]} value=${entry.pivot} onChange=${(v) => act.set("pivot", v)} />`
-        : html`<p class="panel-hint">${anchors.follow ? "saved on the feet" : "none on this frame"}</p>`}
+    <div class="mark-head">
+      <span class="cap">this frame · ${count} mark${count === 1 ? "" : "s"}</span>
+      <span class="mark-tools">
+        ${MenuButton && html`<${MenuButton} label="+ add ▾" title="place a pivot, a box or a named point" items=${addItems} onPick=${addPick} />`}
+        ${MenuButton && marked(held) > 0 &&
+        html`<${MenuButton} label="clear ▾" title="take marks off this frame or the whole set" items=${clearItems} onPick=${clearPick} />`}
+      </span>
     </div>
-    ${box("hurtbox", "hurtbox")}
-    ${box("hitbox", "hitbox")}
-    <div class="mark-block">
-      <div class="mark-head"><span class="row-label">points</span>
-        <button type="button" class="btn text small" disabled=${active < 1 || !marked(held)}
-                title="copy the previous frame's marks onto this one (ctrl+d)" onClick=${act.copyPrevious}>copy previous</button>
-      </div>
+    <div class="mark-list" role="group" aria-label="marks on this frame">
+      ${entry.pivot && row("pivot", "pivot", "pivot", `${entry.pivot[0]}, ${entry.pivot[1]}`, x("remove the pivot", () => act.clear("pivot")))}
+      ${entry.hurtbox && row("hurtbox", "hurtbox", "hurtbox", boxChip(entry.hurtbox), x("remove the hurtbox", () => act.clear("hurtbox")))}
+      ${entry.hitbox && row("hitbox", "hitbox", "hitbox", boxChip(entry.hitbox), x("remove the hitbox", () => act.clear("hitbox")))}
       ${names.map((name) => {
         const at = (entry.points || {})[name];
-        return html`<div class="point-row" key=${name}>
-          <button type="button" class=${"pill" + (anchors.point === name ? " on" : "")} aria-pressed=${anchors.point === name}
-                  title="place this point with the tool" onClick=${() => act.pick(name)}>${name}</button>
-          ${at
-            ? html`<${MarkFields} fields=${["x", "y"]} value=${at} onChange=${(v) => act.set("point", v, name)} />
-                   <button type="button" class="btn text small" onClick=${() => act.clear("point", name)}>clear</button>`
-            : html`<span class="panel-hint grow">not on this frame</span>`}
-          <button type="button" class="btn text small" title=${`drop ${name} from the set`}
-                  onClick=${() => act.drop(name)}>✕</button>
-        </div>`;
+        return at
+          ? row("point:" + name, "point", name, `${at[0]}, ${at[1]}`, x(`clear ${name} from this frame`, () => act.clear("point", name)))
+          : html`<div class=${"mark-row ghost" + (selected === "point:" + name ? " on" : "")} key=${"point:" + name}>
+              <button type="button" class="mark-pick" aria-pressed=${selected === "point:" + name} title=${`select ${name}, then click the canvas`} onClick=${() => select("point:" + name)}>
+                <span class="mark-glyph" aria-hidden="true">${GLYPH.point}</span><span class="mark-name">${name}</span>
+                <span class="panel-hint">not on this frame</span>
+              </button>
+              ${x(`drop ${name} from the set`, () => act.drop(name))}
+            </div>`;
       })}
-      <${PointAdder} taken=${names} onAdd=${act.addName} />
+      ${count === 0 && names.length === 0 && html`<p class="panel-hint">no marks on this frame. Click the canvas with a place chosen, or use + add.</p>`}
+    </div>
+    ${naming && html`<${PointAdder} taken=${names} onAdd=${(name) => { act.addName(name); setNaming(false); }} />`}
+    <div class="mark-rule"></div>
+    ${inspector()}
+    <div class="mark-head">
+      <button type="button" class="btn text small" disabled=${active < 1 || !marked(held)}
+              title="copy the previous frame's marks onto this one (ctrl+d)" onClick=${act.copyPrevious}>copy previous</button>
     </div>
   <//>`;
 }

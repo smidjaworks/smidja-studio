@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: **free-form anchor outlines, and one list instead of four blocks**. A freehand
+  loop or a clicked polygon is kept as drawn, concave included, up to 64 corners; *simplify*
+  thins the least useful corner first, *make convex* (a check on the loop, a button on a placed
+  outline) takes the hull for an engine that wants one, and only an outline that crosses itself is
+  refused (by the editor and by the server). The anchors fold is now a list of the frame's marks,
+  one row each and in step with the canvas selection, with `+ add ▾` and `clear ▾` and the fields
+  of the selected mark only.
 - asset-workbench: **character size on the filmstrip**. The character fold left edit's side panel,
   since it measures the whole set and ends in a new set while the rest of the panel acts on one
   frame. Its height bars, median and off-size count are a *size strip* over the filmstrip, with

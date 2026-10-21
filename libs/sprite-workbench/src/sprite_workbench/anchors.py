@@ -13,8 +13,10 @@ some, and a set with none still gets a pivot at the bottom centre of each frame.
 
 A box is a rectangle, ``[x, y, w, h]``, or another shape an engine has a collider for:
 ``{"shape": "ellipse" | "capsule", "box": [x, y, w, h]}`` (a circle when w = h; a capsule stands
-up when it is taller than wide) or ``{"shape": "polygon", "points": [[x, y], ...]}``, always
-convex because physics engines refuse a concave one.
+up when it is taller than wide) or ``{"shape": "polygon", "points": [[x, y], ...]}``, an outline
+of up to 64 corners as drawn: concave is fine (Godot's CollisionPolygon2D and Unity's
+PolygonCollider2D split it), crossing itself is not. The editor offers a convex hull for an
+engine that wants one.
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ VERSION = 1
 BOXES = ("hurtbox", "hitbox")
 MAX_POINTS = 16
 BOX_SHAPES = ("ellipse", "capsule")
-MAX_VERTICES = 32
+MAX_VERTICES = 64
 
 _POINT = re.compile(r"^[a-z][a-z0-9_-]{0,23}$")
 
@@ -95,6 +97,35 @@ def _box(value: object, what: str, size: tuple[int, int]) -> list[int]:
     return [x, y, w, h]
 
 
+def _side(a, b, c) -> int:
+    t = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    return (t > 0) - (t < 0)
+
+
+def _on(a, b, c) -> bool:
+    return min(a[0], b[0]) <= c[0] <= max(a[0], b[0]) and min(a[1], b[1]) <= c[1] <= max(a[1], b[1])
+
+
+def _meet(a, b, c, d) -> bool:
+    """Whether the segments ab and cd share a point."""
+    d1, d2, d3, d4 = _side(c, d, a), _side(c, d, b), _side(a, b, c), _side(a, b, d)
+    if d1 != d2 and d3 != d4:
+        return True
+    return (d1 == 0 and _on(c, d, a)) or (d2 == 0 and _on(c, d, b)) or (d3 == 0 and _on(a, b, c)) or (d4 == 0 and _on(a, b, d))
+
+
+def _crosses(corners: list[list[int]]) -> bool:
+    """Whether an edge of the outline touches an edge it is not next to."""
+    n = len(corners)
+    for i in range(n):
+        for j in range(i + 1, n):
+            if j == i + 1 or (i == 0 and j == n - 1):
+                continue
+            if _meet(corners[i], corners[(i + 1) % n], corners[j], corners[(j + 1) % n]):
+                return True
+    return False
+
+
 def _polygon(value: object, what: str, size: tuple[int, int]) -> list[list[int]]:
     if not isinstance(value, (list, tuple)) or not 3 <= len(value) <= MAX_VERTICES:
         raise ValueError(f"{what} must have 3 to {MAX_VERTICES} corners")
@@ -108,8 +139,8 @@ def _polygon(value: object, what: str, size: tuple[int, int]) -> list[list[int]]
         turns.append((bx - ax) * (cy - by) - (by - ay) * (cx - bx))
     if all(t == 0 for t in turns):
         raise ValueError(f"{what} has no area")
-    if any(t > 0 for t in turns) and any(t < 0 for t in turns):
-        raise ValueError(f"{what} must be convex (no corner may point inward)")
+    if _crosses(corners):
+        raise ValueError(f"{what} crosses itself")
     return corners
 
 

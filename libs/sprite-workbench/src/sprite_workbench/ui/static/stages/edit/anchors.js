@@ -21,7 +21,8 @@ export const APPLY = [
 ];
 
 // A box is a rectangle, `[x, y, w, h]`, or a shape an engine has a collider for:
-// `{shape: "ellipse" | "capsule", box}` or `{shape: "polygon", points: [[x, y], ...]}` (convex).
+// `{shape: "ellipse" | "capsule", box}` or `{shape: "polygon", points: [[x, y], ...]}`, an outline as
+// drawn: concave is fine, crossing itself is not.
 export const SHAPES = [
   ["rect", "rect"],
   ["ellipse", "ellipse"],
@@ -29,7 +30,7 @@ export const SHAPES = [
   ["polygon", "polygon"],
   ["freehand", "freehand"],
 ];
-export const MAX_CORNERS = 32;
+export const MAX_CORNERS = 64;
 
 export const empty = () => ({ points: [], frames: {} });
 
@@ -67,8 +68,8 @@ export function hull(points) {
   return [...half(pts), ...half([...pts].reverse())];
 }
 
-// A hull thinned to at most `max` corners by dropping the corner that adds the least area; taking a
-// corner off a convex polygon leaves it convex.
+// An outline thinned to at most `max` corners by dropping the corner that adds the least area, so a
+// notch that matters stays and a wobble goes.
 export function thin(corners, max) {
   const out = [...corners];
   while (out.length > Math.max(3, max)) {
@@ -99,12 +100,44 @@ export function isConvex(points) {
   return sign !== 0;
 }
 
-// A polygon from clicked or drawn pixels: their hull inside the frame, or null when it has no area.
-export function polygonFrom(points, size, max = MAX_CORNERS) {
-  const inside = points.map((p) => [Math.max(0, Math.min(size.width, Math.round(p[0]))), Math.max(0, Math.min(size.height, Math.round(p[1])))]);
-  const corners = thin(hull(inside), max);
-  return corners.length >= 3 && isConvex(corners) ? { shape: "polygon", points: corners } : null;
+const meets = (a, b, c, d) => {
+  const side = (p, q, r) => Math.sign(cross(p, q, r));
+  const within = (p, q, r) => Math.min(p[0], q[0]) <= r[0] && r[0] <= Math.max(p[0], q[0]) && Math.min(p[1], q[1]) <= r[1] && r[1] <= Math.max(p[1], q[1]);
+  const d1 = side(c, d, a);
+  const d2 = side(c, d, b);
+  const d3 = side(a, b, c);
+  const d4 = side(a, b, d);
+  if (d1 !== d2 && d3 !== d4) return true;
+  return (d1 === 0 && within(c, d, a)) || (d2 === 0 && within(c, d, b)) || (d3 === 0 && within(a, b, c)) || (d4 === 0 && within(a, b, d));
+};
+
+// Whether an edge of the outline touches an edge it is not next to (the server refuses it too).
+export function selfIntersects(points) {
+  const n = points.length;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      if (j === i + 1 || (i === 0 && j === n - 1)) continue;
+      if (meets(points[i], points[(i + 1) % n], points[j], points[(j + 1) % n])) return true;
+    }
+  }
+  return false;
 }
+
+// An outline from clicked or drawn pixels, as drawn: inside the frame, repeats and straight-through
+// corners dropped, thinned to `max` corners. `convex` takes the hull instead. A loop that crosses
+// itself falls back to its hull (a figure of eight has no outline); null when there is no area.
+export function polygonFrom(points, size, max = MAX_CORNERS, convex = false) {
+  const inside = points.map((p) => [Math.max(0, Math.min(size.width, Math.round(p[0]))), Math.max(0, Math.min(size.height, Math.round(p[1])))]);
+  const apart = inside.filter((p, i) => i === 0 || p[0] !== inside[i - 1][0] || p[1] !== inside[i - 1][1]);
+  while (apart.length > 1 && apart[0][0] === apart[apart.length - 1][0] && apart[0][1] === apart[apart.length - 1][1]) apart.pop();
+  const bent = apart.filter((p, i) => cross(apart[(i + apart.length - 1) % apart.length], p, apart[(i + 1) % apart.length]) !== 0);
+  let corners = convex || selfIntersects(bent) ? thin(hull(inside), max) : thin(bent, max);
+  if (!convex && corners.length >= 3 && selfIntersects(corners)) corners = thin(hull(inside), max);
+  return corners.length >= 3 ? { shape: "polygon", points: corners } : null;
+}
+
+// A polygon replaced by its convex hull, for an engine or a physics body that wants one.
+export const convexOf = (value) => polygonFrom(value.points, { width: Infinity, height: Infinity }, MAX_CORNERS, true);
 
 // How many marks a clear would take, for the clear menu's counts.
 export function countOf(held, scope, index = null) {

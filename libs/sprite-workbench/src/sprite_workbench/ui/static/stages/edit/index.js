@@ -22,7 +22,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
-import { OptionSlider } from "../../components.js";
+import { Check, OptionSlider } from "../../components.js";
 import { SizeStrip } from "./sizestrip.js";
 import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
@@ -63,13 +63,15 @@ function pct(share) {
   return `${Math.round(share * 100)}%`;
 }
 
-// The freehand loop waiting to be accepted: how finely the shape follows it, and what it became.
-function LoopPopover({ count, corners, simplify, onSimplify, onAgain, onAccept }) {
+// The freehand loop waiting to be accepted: how finely the outline follows it, whether it is taken
+// as its convex hull, and what it became.
+function LoopPopover({ count, corners, simplify, onSimplify, convex, onConvex, onAgain, onAccept }) {
   return html`<div class="lasso-pop" role="group" aria-label="freehand shape" onPointerDown=${(e) => e.stopPropagation()}>
     <span class="option-label">freehand</span>
     <${OptionSlider} label="simplify" min="0" max="100" value=${simplify}
       onInput=${(e) => onSimplify(Number(e.currentTarget.value))} />
-    <span class="lasso-count">${count} → ${corners} corners · convex</span>
+    <${Check} label="make convex" checked=${convex} onChange=${(e) => onConvex(e.currentTarget.checked)} />
+    <span class="lasso-count">${count} points → ${corners} corners</span>
     <div class="pair">
       <button type="button" class="btn tonal small" onClick=${onAgain}>draw again</button>
       <button type="button" class="btn filled small" disabled=${corners < 3} onClick=${onAccept}>accept</button>
@@ -717,8 +719,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   function closePolygon(list) {
     const size = frameSize();
     const poly = size && marks.polygonFrom(list, size);
-    if (!poly) {
-      showBanner("those corners enclose no area", true);
+    if (!poly || marks.selfIntersects(poly.points)) {
+      showBanner("those corners enclose no area or cross each other; click them in order round the outline", true);
       return;
     }
     snapshot();
@@ -727,7 +729,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     setRubber(null);
   }
 
-  // A corner dragged: the polygon follows unless it would stop being convex.
+  // A corner dragged: the outline follows unless it would cross itself.
   function moveCorner(p) {
     const going = vertexDrag.current;
     const size = frameSize();
@@ -735,14 +737,14 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     if (!going || !size || !here || !here.points) return;
     const to = clampPair([Math.round(p.x), Math.round(p.y)], size);
     const points = here.points.map((q, i) => (i === going.i ? to : q));
-    if (marks.isConvex(points)) put(going.kind, { shape: "polygon", points });
+    if (!marks.selfIntersects(points)) put(going.kind, { shape: "polygon", points });
   }
 
   // The loop, as the polygon the simplify slider asks for.
   const loopShape = () => {
     const size = frameSize();
     const keep = Math.round(marks.MAX_CORNERS - (live.current.settings.anchors.simplify / 100) * (marks.MAX_CORNERS - 3));
-    return live.current.loop && size ? marks.polygonFrom(live.current.loop, size, keep) : null;
+    return live.current.loop && size ? marks.polygonFrom(live.current.loop, size, keep, live.current.settings.anchors.convex) : null;
   };
   const acceptLoop = () => {
     const shape = loopShape();
@@ -801,6 +803,14 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       if (a > 0) setHeld(marks.copyFrom(currentMarks(), a - 1, a));
     },
     pick: (name) => setAnchors({ point: name, place: "point" }),
+    // The selected box's outline as its convex hull.
+    makeConvex: (kind) => {
+      const there = marks.entryOf(currentMarks(), live.current.active)[kind];
+      const hull = there && there.points && marks.convexOf(there);
+      if (!hull) return;
+      snapshot();
+      put(kind, hull);
+    },
     drop: (name) => {
       snapshot();
       setHeld(marks.removePoint(currentMarks(), name));
@@ -1152,6 +1162,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         ${loop &&
         html`<${LoopPopover} count=${loop.length} corners=${(loopShape() || { points: [] }).points.length}
           simplify=${settings.anchors.simplify} onSimplify=${(simplify) => setAnchors({ simplify })}
+          convex=${settings.anchors.convex} onConvex=${(convex) => setAnchors({ convex })}
           onAgain=${() => setLoop(null)} onAccept=${acceptLoop} />`}
         <div class="hud top-left">
           <span class="hud-chip">frame ${active + 1}/${frames.length}</span>
