@@ -8,10 +8,9 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { Dialog } from "../../ui/dialog.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, Segmented, Switch, TextField } from "../../ui/components.js";
-import { IconX } from "../../ui/icons.js";
 import { FolderField } from "../../shared/exportdialog.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
@@ -66,10 +65,8 @@ export function GameExport({ onClose }) {
   };
 
   return html`<${Dialog} wide label="export game assets" onClose=${onClose} className="game-export">
-    <div class="dialog-header">
-      <span>export game assets <span class="hint">approved sheets of the catalog, written into the game's folder</span></span>
-      <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
-    </div>
+    <${DialogHeader} onClose=${onClose}
+      title=${html`export game assets <span class="hint">approved sheets of the catalog, written into the game's folder</span>`} />
     <div class="dialog-body game-body">
       <div class="game-side">
         <span class="cap">where</span>
