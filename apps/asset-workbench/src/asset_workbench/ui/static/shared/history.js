@@ -133,6 +133,7 @@ const FORWARD = {
   "mirrored from": "mirrored into",
   "background removed from": "background removed into",
   "resized from": "resized into",
+  "normalised from": "normalised into",
   "more like": "rendered again as",
 };
 

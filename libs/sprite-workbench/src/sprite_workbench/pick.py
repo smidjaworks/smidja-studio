@@ -40,10 +40,14 @@ from frame_picker.unique import (
 
 from .outputs import drop_stale, images_in
 from .positions import at
+from .size import DEFAULT_FLAG, Measure, measure
 from .thumbs import flatten_over_white, jpeg_thumbnail
 
 THUMB_WIDTH = 320
 THUMB_CACHE = 512  # entries; a 320px JPEG is a few KB, so this is tens of MB
+# Frames are measured for character size on a copy this long on its longest side:
+# a whole clip is looked at, and a pixel or two of the height is not worth the wait.
+SIZE_SIDE = 320
 
 # What a browser can decode straight from the wire. The rest of SUFFIXES is
 # re-encoded before the lightbox ever asks for it.
@@ -82,6 +86,7 @@ class PickStage:
         self.sort = sort
         self._lock = threading.RLock()
         self._thumbs: OrderedDict[tuple[int, int], bytes] = OrderedDict()
+        self._sizes: dict[int, Measure] = {}
 
         self.stats: list[FrameStats] = []
         self.test: Uniqueness | None = None
@@ -217,6 +222,25 @@ class PickStage:
                     for stats in self.stats
                 ],
             }
+
+    def sizes(self, flag: int = DEFAULT_FLAG) -> dict:
+        """The character's height in every frame of the folder, measured once each.
+
+        The frames are the folder's own, so one with no cut yet is keyed by
+        default to find its silhouette (see ``size``); ``flag`` rides along so
+        the page and edit agree on how far off is off. Which frames are picked
+        is the page's: the median it compares with is the picks', not the folder's.
+        """
+        for stats in list(self.stats):
+            with self._lock:
+                held = self._sizes.get(stats.index)
+            if held is None:
+                with Image.open(stats.path) as opened:
+                    held = measure(opened.convert("RGBA"), max_side=SIZE_SIDE)
+                with self._lock:
+                    self._sizes[stats.index] = held
+        with self._lock:
+            return {"flag": flag, "frames": [self._sizes[s.index].as_dict() for s in self.stats]}
 
     def thumbnail(self, index: int, width: int = THUMB_WIDTH) -> bytes:
         """A JPEG thumbnail of one frame, cached by frame and width."""

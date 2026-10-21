@@ -267,6 +267,31 @@ def test_removing_the_background_or_resizing_makes_a_new_set_from_the_open_one(w
     assert post_json(workbench.base, "/build/frames/derive", {"op": "resize"})[0] == 400
 
 
+def test_normalising_makes_a_new_set_at_one_character_height_and_leaves_the_open_one(workbench):
+    ids = [image["id"] for image in render(workbench)[:3]]
+    source = Path(post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[1]["path"])
+    before = {p.name: p.read_bytes() for p in source.iterdir()}
+
+    status, survey = post_json(workbench.base, "/build/edit/size", {"normalise": {"target": 12, "flag": 5}})
+    assert status == 200, survey
+    assert survey["target"] == 12 and len(survey["scales"]) == 3 and survey["cell"]
+
+    status, made = post_json(workbench.base, "/build/frames/derive",
+                             {"op": "normalise", "normalise": {"target": 12, "flag": 5, "force": [0]}})
+    assert status == 200, made
+    assert made["name"] == "deer-walk-h12"
+    assert made["source"] == {"kind": "normalise", "set": "deer-walk", "height": "12 px"}
+    assert made["resize"] is None
+    assert made["normalise"]["median"] == 12 and len(made["normalise"]["frames"]) == 3
+    assert get_json(workbench.base, "/state.json")["build"]["active"] == "deer-walk-h12"
+    assert {p.name: p.read_bytes() for p in source.iterdir()} == before
+    assert "normalised from" in json.dumps(get_json(workbench.base, "/lineage.json?kind=frameset&id=deer-walk-h12"))
+
+    assert post_json(workbench.base, "/build/frames/derive", {"op": "normalise"})[0] == 400
+    assert post_json(workbench.base, "/build/frames/derive",
+                     {"op": "normalise", "normalise": {"anchor": "side"}})[0] == 400
+
+
 def test_replacing_a_set_drops_the_picks_and_cutouts_of_the_old_one(workbench):
     ids = [image["id"] for image in render(workbench)[:3]]
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})

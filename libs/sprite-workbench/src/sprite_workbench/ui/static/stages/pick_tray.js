@@ -24,8 +24,9 @@ function useLoop(length, playing) {
   return Math.min(at, Math.max(0, length - 1));
 }
 
-// `picks` are frame indices, sorted; `frames` the measured frames, for names.
-export function PicksTray({ picks, frames, revision, onFind, onUnpick, onSave, saveLabel, saveTitle, next }) {
+// `picks` are frame indices, sorted; `frames` the measured frames, for names; `drifts` a
+// pick's size drift as text ({index: "−31%"}) for the ones that are off size.
+export function PicksTray({ picks, frames, revision, onFind, onUnpick, onSave, saveLabel, saveTitle, next, drifts = {} }) {
   const [playing, setPlaying] = useState(true);
   const at = useLoop(picks.length, playing);
   const shown = picks.slice(0, SHOWN);
@@ -45,6 +46,7 @@ export function PicksTray({ picks, frames, revision, onFind, onUnpick, onSave, s
             aria-label=${`find frame ${i + 1}`} onClick=${() => onFind(i)}>
             <img draggable="false" alt=${name(i)} src=${api.pick.thumbUrl(i, 192, revision)} />
             <span class="pick-num">${i + 1}</span>
+            ${drifts[i] && html`<span class="size-chip warn pick-drift" title="off the picks' median height">${drifts[i]}</span>`}
           </button>
           <button type="button" class="pick-drop" title="unpick it" aria-label=${`unpick frame ${i + 1}`}
             onClick=${() => onUnpick(i)}>×</button>

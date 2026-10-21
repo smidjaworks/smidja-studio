@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import base64
 import binascii
+import hashlib
+import json
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -50,6 +52,7 @@ from .outputs import drop_stale, images_in
 from .positions import at
 from .pack import _whole
 from .resize import resize_set, resize_settings
+from .size import Measure, anchor_line, measure, normalise_set, normalise_settings, plan, survey
 
 SOURCE_CACHE = 512  # entries; a shrunk RGBA PNG is tens of KB, so tens of MB
 # Keyed frames kept for the resize preview, which composes the whole set on every
@@ -257,6 +260,7 @@ class EditStage:
         self._lock = threading.RLock()
         self._sources: OrderedDict[tuple, bytes] = OrderedDict()
         self._keyed_images: OrderedDict[tuple, Image.Image] = OrderedDict()
+        self._measures: dict[tuple[int, str], Measure] = {}
 
     @property
     def count(self) -> int:
@@ -333,6 +337,7 @@ class EditStage:
         key: dict | None = None,
         indices: list[int] | None = None,
         size: dict | None = None,
+        normalise: dict | None = None,
     ) -> tuple[list[Image.Image], dict | None]:
         """Every frame with the page's hand work, then keyed, then resized. Never writes.
 
@@ -340,7 +345,9 @@ class EditStage:
         ``key`` keys the frames in ``indices`` (every frame when None) as the
         page's "remove background" does: the key replaces the base and its
         alpha the mask, and the paint stays on top. ``size`` resizes the whole
-        set as one, as a save would; the info is None without it.
+        set as one, as a save would; the info is None without it. ``normalise``
+        brings the character in every frame to one height instead (see ``size``);
+        a set is resized or normalised, not both in one go.
         """
         edits = self.decode_edits(frames)
         if key is not None:
@@ -353,10 +360,67 @@ class EditStage:
                 held = edits.get(index)
                 edits[index] = FrameEdits(key=settings, mask=None, paint=held.paint if held else None)
         resize = resize_settings(size)
+        again = normalise_settings(normalise)
+        if resize is not None and again is not None:
+            raise ValueError("resize the set or normalise it, not both at once")
         images = [self._composed(index, edits.get(index)) for index in range(len(self.paths))]
+        if again is not None:
+            # A key given here is not in the hand work the cache is keyed on, so measure afresh.
+            measures = [measure(i) for i in images] if key is not None else self._measured(frames, edits, images)
+            return normalise_set(images, again, measures)
         if resize is None:
             return images, None
         return resize_set(images, resize)
+
+    def _signature(self, spec: object) -> str:
+        """A short stamp of one frame's hand work, to tell a measured frame from a changed one."""
+        text = json.dumps(spec, sort_keys=True, default=str)
+        return hashlib.sha1(text.encode()).hexdigest()[:16]
+
+    def _measured(
+        self, frames: dict | None, edits: dict[int, FrameEdits], images: list[Image.Image] | None = None
+    ) -> list[Measure]:
+        """The character box of each frame as a save would write it, kept per frame and its hand work.
+
+        A frame already composed is passed in ``images``; any other is composed
+        only when it has not been measured in its present state.
+        """
+        out = []
+        for index in range(len(self.paths)):
+            spec = (frames or {}).get(index, (frames or {}).get(str(index)))
+            sig = self._signature(spec)
+            with self._lock:
+                held = self._measures.get((index, sig))
+            if held is None:
+                image = images[index] if images is not None else self._composed(index, edits.get(index))
+                held = measure(image)
+                with self._lock:
+                    self._measures[(index, sig)] = held
+            out.append(held)
+        return out
+
+    def size_survey(self, frames: dict | None, knobs: dict | None = None) -> dict:
+        """The character's height in every frame, as the save would see them. Never writes.
+
+        Measuring is the long part (a frame with no cut yet is keyed to find
+        its silhouette), so each frame is measured once per state of its hand
+        work. ``knobs`` are normalise's (target, flag, ...); the answer is the
+        survey and the scale each frame would get (None where it is kept).
+        """
+        measures = self._measured(frames, self.decode_edits(frames))
+        settings = normalise_settings(knobs)
+        # The frames' cell (the first frame's size), which the page draws a normalise on.
+        cell = list(_frame_size(self.paths[0])) if self.paths else None
+        if settings is None:
+            return {**survey(measures).as_dict(), "scales": None, "cell": cell}
+        found, scales = plan(measures, settings)
+        return {
+            **found.as_dict(),
+            **settings.as_knobs(),
+            "scales": scales,
+            "line": anchor_line(measures, scales, settings.anchor),
+            "cell": cell,
+        }
 
     def resized_preview(self, index: int, frames: dict | None, size: dict | None) -> tuple[bytes, dict]:
         """Frame ``index`` as a save under ``size`` would write it, and the resize's info.

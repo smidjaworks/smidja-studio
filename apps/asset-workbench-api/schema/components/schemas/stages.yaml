@@ -280,6 +280,142 @@ ResizePreview:
           description: The frame at its saved size, as a PNG data URL.
       required: [image]
 
+NormaliseKnobs:
+  type: object
+  description: >
+    Where the set's character is brought to. A frame more than `flag` percent off `target`
+    (the set's median height by default) is scaled about its character's box to the target and
+    placed so its anchor line meets the other frames' median; the rest keep their pixels. A bad
+    value is a 400 naming it.
+  properties:
+    target:
+      type: [integer, string, 'null']
+      description: A height in pixels, or `median` (or left out) for the median of the frames that have a character.
+    anchor:
+      type: string
+      enum: [feet, centre, top]
+      default: feet
+      description: The line of the character's box that frames are placed by.
+    flag:
+      type: integer
+      minimum: 1
+      maximum: 100
+      default: 10
+      description: Percent of the target a frame may drift before it is rescaled.
+    resample:
+      type: string
+      enum: [nearest, smooth]
+      default: nearest
+    grow:
+      type: boolean
+      default: false
+      description: The cell grows to hold the largest rescaled frame, instead of keeping the frames' size.
+    force:
+      type: array
+      items: {type: integer}
+      description: Frames (by position) rescaled though inside the band.
+    keep:
+      type: array
+      items: {type: integer}
+      description: Frames (by position) left alone though past the band, a crouch for one.
+
+SizeSurveyBody:
+  type: object
+  properties:
+    frames:
+      $ref: '#/EditSaveBody/properties/frames'
+    normalise:
+      oneOf:
+        - type: 'null'
+        - $ref: '#/NormaliseKnobs'
+    revision:
+      $ref: '#/StageRevisionAsked'
+
+SizeFrame:
+  type: object
+  description: The character's box in one frame, in the frame's own pixels. Zero or null when the frame holds no character.
+  properties:
+    height:
+      type: integer
+    width:
+      type: integer
+    top:
+      type: [integer, 'null']
+    left:
+      type: [integer, 'null']
+    foot:
+      type: [integer, 'null']
+      description: The last row with a pixel of the character in it.
+  required: [height, width, top, left, foot]
+
+SizeSurvey:
+  type: object
+  description: The character's height in every frame, against the target.
+  properties:
+    frames:
+      type: array
+      items:
+        allOf:
+          - $ref: '#/SizeFrame'
+          - type: object
+            properties:
+              drift:
+                type: number
+                description: How far from the target, as a share of it; -0.31 is 31% shorter.
+              off:
+                type: boolean
+                description: Past the flag.
+            required: [drift, off]
+    median:
+      type: integer
+      description: The target frames are compared with (the set's median, or the typed height).
+    min:
+      type: integer
+    max:
+      type: integer
+    flag:
+      type: integer
+    flagged:
+      type: array
+      items: {type: integer}
+      description: The frames past the flag, by position.
+    scales:
+      type: [array, 'null']
+      items: {type: [number, 'null']}
+      description: With `normalise`, the scale each frame gets, null where its pixels are kept; null without it.
+    line:
+      type: number
+      description: With `normalise`, the row the anchors meet on.
+    cell:
+      type: [array, 'null']
+      items: {type: integer}
+      description: The first frame's size, the cell a normalise is drawn on.
+    anchor:
+      type: string
+      description: With `normalise`, the anchor in force.
+    target:
+      type: [integer, string]
+      description: With `normalise`, the target asked for (`median` or pixels).
+    resample:
+      type: string
+    grow:
+      type: boolean
+    note:
+      type: [string, 'null']
+  required: [frames, median, min, max, flag, flagged, scales, cell]
+
+PickSizes:
+  type: object
+  properties:
+    flag:
+      type: integer
+    frames:
+      type: array
+      description: The character's box in each frame of the folder, by position.
+      items:
+        $ref: '#/SizeFrame'
+  required: [flag, frames]
+
 EditSaved:
   type: object
   properties:

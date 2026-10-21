@@ -304,7 +304,11 @@ def remove_set(project: Path, name: str) -> None:
 
 
 # What each way of making a set from another calls the link, in the frames and the history.
-DERIVED = {"remove-background": "background removed from", "resize": "resized from"}
+DERIVED = {
+    "remove-background": "background removed from",
+    "resize": "resized from",
+    "normalise": "normalised from",
+}
 
 
 def derive_set(

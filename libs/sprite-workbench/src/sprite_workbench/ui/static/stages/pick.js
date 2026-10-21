@@ -10,8 +10,10 @@ import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { remember, remembered, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
 import { StageHead } from "../chrome.js";
+import { IconWarn } from "../icons.js";
 import { Lightbox, NumberField, Select, Slider, Switch } from "../components.js";
 import { tileInRow } from "../gridnav.js";
+import { DEFAULT_FLAG, percent, surveyOf } from "../sizes.js";
 import { PicksTray } from "./pick_tray.js";
 
 const EMPTY_KNOBS = {
@@ -34,6 +36,20 @@ const KEYS =
 function groupingSummary(knobs) {
   const cuts = knobs.scenes ? `cuts at ${knobs.scene_threshold}` : "no cuts";
   return `runs: t ${knobs.threshold} · vs ${knobs.compare} · ${cuts}`;
+}
+
+// What the advisory says about the picks that are off size, in a sentence.
+function sizeAdvice(survey, offIndices, picked) {
+  const spread = `${survey.min}–${survey.max} px`;
+  if (offIndices.length === 1) {
+    const i = offIndices[0];
+    const f = survey.frames[picked.indexOf(i)];
+    const way = f.drift < 0 ? "shorter" : "taller";
+    return html`<b>Pick ${picked.indexOf(i) + 1} is ${Math.abs(Math.round(f.drift * 100))}% ${way} than the rest.</b>
+      In the animation the character would ${f.drift < 0 ? "shrink" : "grow"} for one frame. The picks as a group span ${spread}.`;
+  }
+  return html`<b>${offIndices.length} picks are off size.</b>
+    In the animation the character would change size between frames. The picks as a group span ${spread}, against a median of ${survey.target} px.`;
 }
 
 function suggestedOf(frames) {
@@ -80,6 +96,11 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
       return next;
     });
   const zoom = view.zoom;
+  // How tall the character is in each frame (size.py), measured after the grid is up; and the
+  // size line's own settings: only the off-size picks shown, and normalising when picks go to edit.
+  const [sizes, setSizes] = useState(null);
+  const [offOnly, setOffOnly] = useState(false);
+  const [normaliseOnSave, setNormaliseOnSave] = useState(() => !!remembered("pick.normalise", { on: false }).on);
   const [enlarged, setEnlarged] = useState(false);
   const [focus, setFocus] = useState(0);
   const lastClicked = useRef(null);
@@ -134,6 +155,18 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
   useEffect(() => {
     if (following.current) setSelected(suggestedOf(frames));
   }, [frames]);
+
+  // The character's height in every frame; the long part, so the grid does not wait for it.
+  useEffect(() => {
+    let current = true;
+    api.pick
+      .sizes(DEFAULT_FLAG)
+      .then((data) => current && setSizes(data))
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [stage.revision]);
 
   // Only a selection made by hand is held; one that follows the suggestions is
   // worked out again, and the empty start before the frames arrive is no choice.
@@ -208,7 +241,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
   };
 
   // A frame the filter hides is not drawn, so the keys step over it.
-  const drawn = (i) => !only || only.includes(i);
+  const drawn = (i) => !shown || shown.includes(i);
   const onGridKey = (event) => {
     if (enlarged) return; // the lightbox has the keys
     const cells = grid.current.children;
@@ -252,6 +285,8 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
     try {
       const data = await api.pick.save([...selected].sort((a, b) => a - b));
       showBanner(`written to ${data.output} (${data.written} frames)`);
+      // Edit opens on its normalise dialog once, for the picks just saved.
+      remember("size.arm", { armed: normaliseOnSave && offIndices.length > 0 });
       if (onSaved) onSaved();
       if (onContinue) onContinue();
     } catch (error) {
@@ -261,6 +296,19 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
 
   const count = selected.size;
   const focused = frames[focus];
+  // The size line compares the picks with each other when there are any: those are the frames
+  // that become the animation. With none picked it looks at the whole folder.
+  const heights = sizes ? sizes.frames.map((f) => f.height) : [];
+  const scope = (selected.size ? [...selected] : frames.map((_, i) => i)).sort((a, b) => a - b);
+  const sizeSurvey = sizes && scope.length ? surveyOf(scope.map((i) => heights[i]), sizes.flag) : null;
+  const offIndices = sizeSurvey ? sizeSurvey.off.map((k) => scope[k]) : [];
+  const driftOf = (i) => (sizeSurvey ? sizeSurvey.frames[scope.indexOf(i)] : null);
+  const filterOnly = offOnly && offIndices.length ? offIndices : null;
+  const shown = only && filterOnly ? only.filter((i) => filterOnly.includes(i)) : filterOnly || only;
+  const setNormalise = (on) => {
+    setNormaliseOnSave(on);
+    remember("pick.normalise", { on });
+  };
   const offSuggestions = frames.length > 0 && !sameSet(selected, suggested);
   const picks = [...selected].sort((a, b) => a - b);
   // A pick clicked in the tray: the grid scrolls to it and the cursor lands on it.
@@ -274,7 +322,11 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
   return html`<div class="stage">
     <${StageHead}
       title="pick candidates"
-      count=${html`<span title=${KEYS}>${count} of ${frames.length} picked</span>`}
+      count=${html`<span title=${KEYS}>${count} of ${frames.length} picked</span>${sizeSurvey &&
+        html` <span class=${"size-chip" + (offIndices.length ? " warn" : "")}
+                    title=${`the character's height in ${count ? "the picks" : "every frame"}, against their median of ${sizeSurvey.target} px`}>
+          height ${sizeSurvey.min === sizeSurvey.max ? sizeSurvey.min : `${sizeSurvey.min}–${sizeSurvey.max}`} px${offIndices.length ? ` · ${offIndices.length} off size` : ""}
+        </span>`}`}
       folder=${stage.input}
       actions=${html`${offSuggestions && html`<button class="btn text"
             title="pick the frame each run would give up, and follow the knobs again"
@@ -314,12 +366,24 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
           onInput=${(e) => setKnob("scene_threshold", Number(e.currentTarget.value))} />
       </div>`}
     </div>
+    ${sizeSurvey && offIndices.length > 0 &&
+      html`<div class="size-note" role="note">
+        <${IconWarn} size=${18} />
+        <div class="grow">${sizeAdvice(sizeSurvey, offIndices, scope)}</div>
+        <button type="button" class=${"size-chip filter" + (offOnly ? " on" : "")} aria-pressed=${offOnly}
+                title="show only the frames that are off size" onClick=${() => setOffOnly(!offOnly)}>
+          off size <b>${offIndices.length}</b>
+        </button>
+        <${Switch} label="normalise on save"
+          title="after the picks are saved, edit opens on the normalise dialog for them"
+          checked=${normaliseOnSave} onChange=${(e) => setNormalise(e.currentTarget.checked)} />
+      </div>`}
     ${frames.length
       ? html`<div class="grid" ref=${grid} tabIndex="0" onKeyDown=${onGridKey}
                    title=${KEYS} style=${`--cell: ${zoom}px`}>
           ${frames.map(
             (frame, i) => html`<div key=${i}
-              class=${cellClass(frame, selected.has(i), !!(marks && marks[i]), !!only && !only.includes(i))}
+              class=${cellClass(frame, selected.has(i), !!(marks && marks[i]), !!shown && !shown.includes(i))}
               tabIndex="-1"
               title=${`${frame.name} - run ${frame.group} of ${frame.group_size} - sharpness ${frame.sharpness}`}
               onClick=${(event) => onClick(event, i)}
@@ -333,6 +397,9 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
                 run ${frame.group} ×${frame.group_size} · ${fmt(frame.sharpness)}
               </span>
               <span class="mark" title="suggested, not picked"></span>
+              ${driftOf(i) && driftOf(i).off &&
+                html`<span class="size-chip warn size-badge" title=${`${heights[i]} px against a median of ${sizeSurvey.target} px`}>
+                  ${heights[i]} px · ${percent(driftOf(i).drift)}</span>`}
               ${marks && marks[i] && html`<span class="flag" title=${marks[i].title || ""}>${marks[i].text}</span>`}
               ${CellAction && html`<span class="cell-open"><${CellAction} index=${i} frame=${frame} /></span>`}
             </div>`
@@ -342,7 +409,12 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
     ${frames.length > 0 && html`<${PicksTray} picks=${picks} frames=${frames} revision=${stage.revision} onFind=${find} onUnpick=${unpick}
       onSave=${save} saveLabel=${`save ${count || ""} ${count === 1 ? "pick" : "picks"}${onContinue ? " →" : ""}`}
       saveTitle=${onContinue ? "save the picks and go on to edit" : "save the picks"}
-      next=${onContinue ? "then edit: cut them out" : ""} />`}
+      drifts=${Object.fromEntries(offIndices.filter((i) => selected.has(i)).map((i) => [i, percent(driftOf(i).drift)]))}
+      next=${onContinue
+        ? normaliseOnSave && sizeSurvey
+          ? `all picks at ${sizeSurvey.target} px, then edit`
+          : "then edit: cut them out"
+        : ""} />`}
     ${enlarged && focused
       ? html`<${Lightbox} src=${api.pick.frameUrl(focus, stage.revision)}
           caption=${focused.name + " - run " + focused.group + " of " +

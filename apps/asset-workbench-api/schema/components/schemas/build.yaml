@@ -282,7 +282,7 @@ DeriveBody:
   properties:
     op:
       type: string
-      enum: [remove-background, resize]
+      enum: [remove-background, resize, normalise]
     frames:
       type: [object, 'null']
       description: The edit page's hand work per frame, baked in, as `/build/edit/save` takes it.
@@ -301,6 +301,13 @@ DeriveBody:
       type: [object, 'null']
       description: resize's size, as `/build/edit/save` takes it.
       additionalProperties: true
+    normalise:
+      description: >-
+        normalise's character height and how to place it, as `/build/edit/size` takes it. The set
+        is named `<set>-h<height>` and recorded as normalised from the open one.
+      oneOf:
+        - type: 'null'
+        - $ref: './stages.yaml#/NormaliseKnobs'
     revision:
       $ref: './stages.yaml#/StageRevisionAsked'
   required:
@@ -312,11 +319,16 @@ DerivedSet:
     - type: object
       properties:
         resize:
-          description: What the resize did; null for remove-background.
+          description: What the resize did; null for the other ways.
+          type: [object, 'null']
+          additionalProperties: true
+        normalise:
+          description: What the normalise did (the survey and each frame's scale); null for the other ways.
           type: [object, 'null']
           additionalProperties: true
       required:
         - resize
+        - normalise
 
 NewerRenders:
   type: object

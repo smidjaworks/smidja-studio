@@ -9,6 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: **character size**. Frames from video or a model seldom hold the character at
+  one size, and an animation shows it as the sprite shrinking for a frame. Edit gains a
+  **character** section (bars of each frame's height against the set's median, a target, an
+  anchor of feet, centre or top, the flag percentage), guides on the canvas, a height on every
+  film tile and a chip in the header; **normalise · new set** opens a dialog with the frames
+  before and after and a tick per frame, and makes a new linked set (`<set>-h64`, "normalised
+  from") like resize does. Pick measures the folder, flags the picks off size on their tiles
+  and in the tray, with an *off size* filter and a *normalise on save* switch that opens edit on
+  the dialog once. `POST /build/edit/size`, `GET /build/pick/sizes.json` and `op: "normalise"`
+  on `/build/frames/derive` in the API; `sprite_workbench.size` does the measuring.
 - asset-workbench: the **open in** programs are data. GIMP, Krita and Paint.NET join Aseprite,
   Clip Studio Paint and Photoshop (Clip Studio Paint also from `CLIP STUDIO/CLIPStudio.exe`), and
   `editors.yaml` in the workbench home takes more programs (name, exe, directories to search,

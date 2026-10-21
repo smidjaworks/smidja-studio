@@ -2985,9 +2985,9 @@ paths:
     post:
       tags:
         - Frame sets
-      summary: Remove the background from, or resize, the open set as a new set
+      summary: Remove the background from, resize or normalise the open set as a new set
       description: |
-        Edit's "remove background" and "resize": the open set's frames, with the edit page's hand work, keyed or resized into a new set named after it (`<set>-nobg`, `<set>-64`, `-2` and on when taken), recorded as made from it and opened.
+        Edit's "remove background", "resize" and "normalise": the open set's frames, with the edit page's hand work, keyed, resized or brought to one character height into a new set named after it (`<set>-nobg`, `<set>-64`, `<set>-h64`, `-2` and on when taken), recorded as made from it and opened.
       operationId: deriveFrameSet
       requestBody:
         required: true
@@ -3100,6 +3100,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PickFrames'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/pick/sizes.json:
+    get:
+      tags:
+        - Pick
+      summary: How tall the character is in each frame of the folder
+      description: Every frame measured once, on a copy at most 320 px on its longest side, so a whole clip is looked at without a long wait. The page compares the picks with each other; the median it uses is theirs, not the folder's.
+      operationId: getPickSizes
+      parameters:
+        - name: flag
+          in: query
+          description: Percent of the target a frame may drift before the page calls it off size.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickSizes'
         '400':
           $ref: '#/components/responses/BadRequest'
         '409':
@@ -3368,6 +3395,30 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/edit/size:
+    post:
+      tags:
+        - Edit
+      summary: How tall the character is in each frame
+      description: The whole set composed as a save would (each frame's key, mask and paint), and the box of what survives the background cut measured in each; a frame with no transparency at all is keyed with the default cut first. The survey names the frames past `flag` percent of the set's height. With `normalise` the answer also carries the scale each frame would be given and the row the anchors meet on. Each frame is measured once per state of its hand work. Nothing is written.
+      operationId: surveySize
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SizeSurveyBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SizeSurvey'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/StageConflict'
   /build/edit/save:
@@ -10007,6 +10058,51 @@ components:
       required:
         - active
         - sets
+    NormaliseKnobs:
+      type: object
+      description: |
+        Where the set's character is brought to. A frame more than `flag` percent off `target` (the set's median height by default) is scaled about its character's box to the target and placed so its anchor line meets the other frames' median; the rest keep their pixels. A bad value is a 400 naming it.
+      properties:
+        target:
+          type:
+            - integer
+            - string
+            - 'null'
+          description: A height in pixels, or `median` (or left out) for the median of the frames that have a character.
+        anchor:
+          type: string
+          enum:
+            - feet
+            - centre
+            - top
+          default: feet
+          description: The line of the character's box that frames are placed by.
+        flag:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 10
+          description: Percent of the target a frame may drift before it is rescaled.
+        resample:
+          type: string
+          enum:
+            - nearest
+            - smooth
+          default: nearest
+        grow:
+          type: boolean
+          default: false
+          description: The cell grows to hold the largest rescaled frame, instead of keeping the frames' size.
+        force:
+          type: array
+          items:
+            type: integer
+          description: Frames (by position) rescaled though inside the band.
+        keep:
+          type: array
+          items:
+            type: integer
+          description: Frames (by position) left alone though past the band, a crouch for one.
     StageRevisionAsked:
       type:
         - string
@@ -10023,6 +10119,7 @@ components:
           enum:
             - remove-background
             - resize
+            - normalise
         frames:
           type:
             - object
@@ -10049,6 +10146,11 @@ components:
             - 'null'
           description: resize's size, as `/build/edit/save` takes it.
           additionalProperties: true
+        normalise:
+          description: normalise's character height and how to place it, as `/build/edit/size` takes it. The set is named `<set>-h<height>` and recorded as normalised from the open one.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/NormaliseKnobs'
         revision:
           $ref: '#/components/schemas/StageRevisionAsked'
       required:
@@ -10059,13 +10161,60 @@ components:
         - type: object
           properties:
             resize:
-              description: What the resize did; null for remove-background.
+              description: What the resize did; null for the other ways.
+              type:
+                - object
+                - 'null'
+              additionalProperties: true
+            normalise:
+              description: What the normalise did (the survey and each frame's scale); null for the other ways.
               type:
                 - object
                 - 'null'
               additionalProperties: true
           required:
             - resize
+            - normalise
+    SizeFrame:
+      type: object
+      description: The character's box in one frame, in the frame's own pixels. Zero or null when the frame holds no character.
+      properties:
+        height:
+          type: integer
+        width:
+          type: integer
+        top:
+          type:
+            - integer
+            - 'null'
+        left:
+          type:
+            - integer
+            - 'null'
+        foot:
+          type:
+            - integer
+            - 'null'
+          description: The last row with a pixel of the character in it.
+      required:
+        - height
+        - width
+        - top
+        - left
+        - foot
+    PickSizes:
+      type: object
+      properties:
+        flag:
+          type: integer
+        frames:
+          type: array
+          description: The character's box in each frame of the folder, by position.
+          items:
+            $ref: '#/components/schemas/SizeFrame'
+      required:
+        - flag
+        - frames
     frames:
       description: |
         Each edited frame's hand work, by its index: the key's knobs where "remove background" ran on it, and its mask and paint layers. A frame left out is written as it is. Every value is checked before anything is written.
@@ -10209,6 +10358,95 @@ components:
               description: The frame at its saved size, as a PNG data URL.
           required:
             - image
+    SizeSurveyBody:
+      type: object
+      properties:
+        frames:
+          $ref: '#/components/schemas/frames'
+        normalise:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/NormaliseKnobs'
+        revision:
+          $ref: '#/components/schemas/StageRevisionAsked'
+    SizeSurvey:
+      type: object
+      description: The character's height in every frame, against the target.
+      properties:
+        frames:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/SizeFrame'
+              - type: object
+                properties:
+                  drift:
+                    type: number
+                    description: How far from the target, as a share of it; -0.31 is 31% shorter.
+                  'off':
+                    type: boolean
+                    description: Past the flag.
+                required:
+                  - drift
+                  - 'off'
+        median:
+          type: integer
+          description: The target frames are compared with (the set's median, or the typed height).
+        min:
+          type: integer
+        max:
+          type: integer
+        flag:
+          type: integer
+        flagged:
+          type: array
+          items:
+            type: integer
+          description: The frames past the flag, by position.
+        scales:
+          type:
+            - array
+            - 'null'
+          items:
+            type:
+              - number
+              - 'null'
+          description: With `normalise`, the scale each frame gets, null where its pixels are kept; null without it.
+        line:
+          type: number
+          description: With `normalise`, the row the anchors meet on.
+        cell:
+          type:
+            - array
+            - 'null'
+          items:
+            type: integer
+          description: The first frame's size, the cell a normalise is drawn on.
+        anchor:
+          type: string
+          description: With `normalise`, the anchor in force.
+        target:
+          type:
+            - integer
+            - string
+          description: With `normalise`, the target asked for (`median` or pixels).
+        resample:
+          type: string
+        grow:
+          type: boolean
+        note:
+          type:
+            - string
+            - 'null'
+      required:
+        - frames
+        - median
+        - min
+        - max
+        - flag
+        - flagged
+        - scales
+        - cell
     AnimType:
       type: object
       description: One animation any character may need, from the master list every character shares.

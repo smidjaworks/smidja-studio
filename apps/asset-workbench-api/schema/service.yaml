@@ -360,6 +360,8 @@ paths:
     $ref: ./paths/build@pick@frames.json.yaml
   /build/pick/group:
     $ref: ./paths/build@pick@group.yaml
+  /build/pick/sizes.json:
+    $ref: ./paths/build@pick@sizes.json.yaml
   /build/pick/thumb/{index}:
     $ref: ./paths/build@pick@thumb@{index}.yaml
   /build/pick/frame/{index}:
@@ -374,6 +376,8 @@ paths:
     $ref: ./paths/build@edit@frame@{index}.yaml
   /build/edit/resize:
     $ref: ./paths/build@edit@resize.yaml
+  /build/edit/size:
+    $ref: ./paths/build@edit@size.yaml
   /build/edit/save:
     $ref: ./paths/build@edit@save.yaml
   /build/pack/layout:

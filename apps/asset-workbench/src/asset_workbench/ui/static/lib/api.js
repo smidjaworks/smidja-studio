@@ -302,6 +302,8 @@ export const build = {
   make: (body) => postJson("/build/frames/build", body),
   mirror: (body) => postJson("/build/frames/mirror", body),
   derive: (body) => postJson("/build/frames/derive", body),
+  // The character's height in each frame of the open set, and a normalise's scales (sprite_workbench.size).
+  editSize: (body) => postJson("/build/edit/size", body),
   duplicate: (body) => postJson("/build/frames/duplicate", body),
   // What removing a set would delete, and the removal itself.
   footprint: (name) => getJson(`/build/frames/footprint${query({ name })}`),
