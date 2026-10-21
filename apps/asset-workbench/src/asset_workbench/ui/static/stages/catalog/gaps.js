@@ -8,10 +8,10 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { Dialog } from "../../ui/dialog.js";
+import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented, SelectBox } from "../../ui/components.js";
-import { IconChevronDown, IconX } from "../../ui/icons.js";
+import { IconChevronDown } from "../../ui/icons.js";
 import { copyText, saveBlob } from "../../lib/download.js";
 import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel, nextStage, stagesOf } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
@@ -178,8 +178,7 @@ export function ExportCatalog({ data, scope: start = "project", onClose }) {
     (await copyText(preview || "")) ? showBanner("copied") : showBanner("could not copy", true);
 
   return html`<${Dialog} wide label="export hand-off" onClose=${onClose}>
-      <div class="dialog-header"><span>hand-off for the artist</span>
-        <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button></div>
+      <${DialogHeader} title="hand-off for the artist" onClose=${onClose} />
       <div class="dialog-body cat-export">
         <div class="cat-grid2">
           <${Choice} label="format" value=${format} options=${[["md", "Markdown"], ["csv", "CSV"]]} onChange=${setFormat} />

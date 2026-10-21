@@ -10,6 +10,7 @@
 
 import { useLayoutEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { IconX } from "./icons.js";
 
 const openDialogs = [];
 
@@ -45,5 +46,13 @@ export function Dialog({ label, onClose, wide = false, className = "", scrimClas
     <div class=${"dialog" + (wide ? " wide" : "") + (className ? " " + className : "")} role=${role} aria-label=${label}>
       ${children}
     </div>
+  </div>`;
+}
+
+// The dialog's title row with its close button. `disabled` holds the button while a job runs.
+export function DialogHeader({ title, onClose, disabled = false }) {
+  return html`<div class="dialog-header">
+    <span>${title}</span>
+    <button type="button" class="icon-btn" title="close" aria-label="close" disabled=${disabled} onClick=${onClose}><${IconX} size=${15} /></button>
   </div>`;
 }

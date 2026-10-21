@@ -46,7 +46,8 @@ Know nothing about renders, prompts or projects. Any page may use them.
 
 | component                       | file               | props                                                                                   | use for                                                                                                                                                                                                                             | instead of                                                              |
 | ------------------------------- | ------------------ | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `Dialog`                        | `ui/dialog.js`     | `label`, `onClose`, `wide`, `className`, `scrimClass`, `locked`, `role`, children       | the modal shell: scrim click, Escape, role and name. You draw `.dialog-header`, `.dialog-body`, `.dialog-footer` inside. `locked` while a job runs. Escape closes the innermost dialog only, and leaves the lightbox to close first | a `.dialog-scrim` + `.dialog` written by hand, a window Escape listener |
+| `Dialog`                        | `ui/dialog.js`     | `label`, `onClose`, `wide`, `className`, `scrimClass`, `locked`, `role`, children       | the modal shell: scrim click, Escape, role and name. You draw `DialogHeader`, `.dialog-body`, `.dialog-footer` inside. `locked` while a job runs. Escape closes the innermost dialog only, and leaves the lightbox to close first | a `.dialog-scrim` + `.dialog` written by hand, a window Escape listener |
+| `DialogHeader`                 | `ui/dialog.js`     | `title`, `onClose`, `disabled` | the title row of a `Dialog` with its close button; `disabled` while a job runs | a `.dialog-header` with a hand-written `icon-btn` close |
 | `KeyHints`                      | `ui/components.js` | `keys` (`[[key, what]]`), `className`                                                   | the sticky bar of keyboard shortcuts under a grid (gallery, library) or view (compare, with `cmp-keys` to un-pin it)                                                                                                               | a hand-written `.key-hints` div                                         |
 | `Tabs`                          | `ui/components.js` | `label`, `tabs` (`[id, label, marked?]`), `value`, `onChange`                           | a row of tabs over one panel at a time, for a dialog whose parts are different things (arrow keys move; a marked tab shows a dot)                                                                                                   | a `Segmented` or a row of buttons for sections                          |
 | `Segmented`                     | `ui/components.js` | `label`, `value`, `options`, `onChange(value)`, `wide`, `className`, `disabled`         | two to four views of the same thing. Options are `[value, label]` or `{value, label, disabled, title, className}`; a label may be a node (a count). `onChange` gets the option's own value                                          | a `.fseg` of buttons                                                    |
@@ -161,7 +162,8 @@ Not components, but every page uses them; do not re-implement.
 | `lib/gridnav.js` | `tileInRow(tiles, from, dir)`                                                                         | arrow-key movement across a tile grid             |
 | `lib/gridcursor.js` | `useGridCursor({count, active, batches, onEscape, onKey})`                                         | the keyboard cursor over a tile grid (gallery, library); pair it with `KeyHints` |
 | `lib/route.js`   | `parseRoute`, `formatRoute`, `useHashParam`, `setHashParams`, `dropHashParam`, `hashParams`           | everything that reads or writes the url hash      |
-| `lib/download.js`| `saveBlob(blob, filename)`                                                                            | saving a file from the browser                    |
+| `lib/download.js`| `saveBlob(blob, filename)`, `copyText(text)`                                                          | saving a file; the clipboard (true when copied)   |
+| `lib/format.js`  | `folderName`, `plural`, `clamp`, `pad`                                                                | path tails, "3 prompts", clamping, "01"           |
 
 ## 7. What is still not unified
 
@@ -220,8 +222,7 @@ Render `marked.shown` (not `images`); the filter has already been applied.
 
 ```js
 html`<${Dialog} label="export 3 images" wide locked=${busy} onClose=${onClose}>
-  <div class="dialog-header"><span>export</span>
-    <button class="icon-btn" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button></div>
+  <${DialogHeader} title="export" disabled=${busy} onClose=${onClose} />
   <div class="dialog-body">…</div>
   <div class="dialog-footer">
     <button class="btn tonal" onClick=${onClose}>cancel</button>

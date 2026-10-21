@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Dialog } from "../ui/dialog.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { MAX_AUTO, differing, isBusy, recordOf, useRefineLoops } from "../state/refine.js";
 import { clock, stripDetail, useJob } from "../state/progress.js";
 import { Segmented, Select, SelectBox } from "../ui/components.js";
@@ -378,8 +378,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
       </div>
     </${Dialog}>
     ${choosing && html`<${Dialog} wide scrimClass="rf-picker" label="choose the picture to match" onClose=${() => setChoosing(null)}>
-        <div class="dialog-header"><span>The picture to match</span>
-          <button class="icon-btn" title="close" aria-label="close" onClick=${() => setChoosing(null)}><${IconX} size=${15} /></button></div>
+        <${DialogHeader} title="The picture to match" onClose=${() => setChoosing(null)} />
         <div class="dialog-body"><${PicturePicker} picked=${choosing.picked} onPick=${(p) => setChoosing({ picked: p })}
           onUse=${(p) => { setPicture(p); setChoosing(null); }} /></div>
         <div class="dialog-footer">
