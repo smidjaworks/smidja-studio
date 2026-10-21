@@ -1243,7 +1243,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .dd-opt.dd-hi { background: var(--bg-panel-hover); color: var(--text-primary); }
 .dd-opt.on { color: var(--text-primary); }
 /* MenuButton (ui/components.js): actions, not a value, so one can be a danger and one can be off. */
-.dd.menu-btn { display: inline-block; flex: none; }
+.dd.menu-btn { display: inline-block; flex: none; min-width: 0; } /* a button, not a select: .dd's 9em floor left a gap round it */
 .menu-btn .btn.open, .menu-btn .icon-btn.open { background: var(--bg-panel-hover); color: var(--text-primary); }
 .menu-btn .icon-btn:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
 /* A short tag before a menu item (an editor's initials): a mark, never a program's own artwork. */

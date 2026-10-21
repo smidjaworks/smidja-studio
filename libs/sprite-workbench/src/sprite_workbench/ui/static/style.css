@@ -1342,7 +1342,7 @@ canvas.pixels {
 .size-chip.ok { border-color: transparent; background: var(--accent-ok-bg); color: var(--accent-ok); }
 button.size-chip { cursor: pointer; font-family: inherit; }
 button.size-chip:hover { color: var(--text-primary); }
-.hud-chip.size-chip { height: auto; border-radius: 4px; padding: 3px 7px; font-size: 10px; background: rgba(24, 26, 31, .9); }
+.hud-chip.size-chip { pointer-events: auto; cursor: pointer; height: auto; border-radius: 4px; padding: 3px 7px; font-size: 10px; background: rgba(24, 26, 31, .9); }
 .hud-chip.size-chip.warn { color: var(--accent-warn, #e0a93b); border-color: var(--accent-warn, #e0a93b); }
 
 .height-bars { display: block; overflow: visible; }
@@ -1363,6 +1363,13 @@ button.size-chip:hover { color: var(--text-primary); }
 .size-guides .guide-box { position: absolute; border: 1px solid var(--text-secondary); background: transparent; }
 .size-guides .guide-box.off { border-color: var(--accent-warn, #e0a93b); background: color-mix(in srgb, var(--accent-warn, #e0a93b) 6%, transparent); }
 
+/* The set's character heights over the filmstrip (sizestrip.js). */
+.size-strip { flex: none; display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 3px 14px; background: var(--bg-bar); border-top: 1px solid var(--border-subtle); }
+.size-strip.off { min-height: 28px; }
+.size-strip .cap { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); white-space: nowrap; }
+.size-strip .option { font-size: 11.5px; }
+.size-bars { flex: 0 1 240px; min-width: 120px; }
+.size-bars .height-bars { display: block; }
 .film-height { position: absolute; top: 3px; right: 3px; height: 14px; padding: 0 4px; border-radius: 3px; font-size: 9px; line-height: 14px; font-family: var(--font-mono); background: rgba(0, 0, 0, .55); color: #c7cad1; }
 .film-tile.off .film-height { background: var(--accent-warn, #e0a93b); color: #17181c; font-weight: 700; }
 .film-tile .keyed-mark + .film-height { right: 20px; }

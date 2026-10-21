@@ -185,7 +185,8 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | `.history` / `.history-item`                | the op list; `.on` is current, `.undone` is dimmed, `.dot` marks each                                                |
 | `.filmstrip` / `.film-tile`                 | the frame strip; `.on` outlines the current, `.dim` fades others                                                     |
 | `.height-bars` / `.hb-bar`                  | the character section's bars: one per frame against the dashed median and its band; `.off` is amber, `.hb-active` outlines the frame in view |
-| `.size-guides` / `.guide` / `.guide-box`    | the lines over the canvas with the section open: the set's median, the foot line and the frame's character box      |
+| `.size-guides` / `.guide` / `.guide-box`    | the lines over the canvas with *guides* on: the set's median, the foot line and the frame's character box           |
+| `.size-strip` / `.size-bars`                | the set's character heights over the filmstrip (`.warn` with frames off size, `.off` for a set that is not a character): the bars, median and count chips, guides / measure checks, report and normalise |
 | `.film-height`                              | a frame's character height on its film tile; `.film-tile.off` makes it amber                                         |
 | `.anchor-layer` / `.anchor-chips`           | the anchors tool's marks over the frame: `.mark-box.hurt` solid green (can be hit), `.hit` dashed amber (hits), a white crosshair for the pivot, amber diamonds for points; chips beside them placed by zoom |
 | `.mark-handle` / `.mark-ring` / `.mark-lasso` / `.lasso-pop` | polygon corners, the ring that closes it, the dotted freehand loop, and the popover with the simplify slider |

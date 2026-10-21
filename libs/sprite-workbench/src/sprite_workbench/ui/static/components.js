@@ -73,8 +73,8 @@ export function OptionSlider({ label, min, max, value, unit, onInput }) {
   </label>`;
 }
 
-export function Check({ label, checked, onChange }) {
-  return html`<label class="option check">
+export function Check({ label, checked, onChange, title }) {
+  return html`<label class="option check" title=${title}>
     <input type="checkbox" checked=${checked} onChange=${onChange} />
     <span class="box">${checked ? "✓" : ""}</span>
     ${label}
@@ -86,9 +86,9 @@ export function Check({ label, checked, onChange }) {
 // One bar per frame, as tall as the character in it, against the set's median
 // (dashed) and the band a frame may drift in. A frame past the band is amber;
 // `active` outlines one. `heights` is the survey's frames: [{height, off}].
-export function HeightBars({ frames, median, flag, active, onPick, label = "character height of each frame against the set median" }) {
+export function HeightBars({ frames, median, flag, active, onPick, height = 64, label = "character height of each frame against the set median" }) {
   const W = 267;
-  const H = 64;
+  const H = height;
   const floor = H - 3.5;
   const top = 4;
   const most = Math.max(median, ...frames.map((f) => f.height), 1);

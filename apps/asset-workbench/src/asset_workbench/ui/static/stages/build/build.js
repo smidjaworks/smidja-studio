@@ -101,14 +101,15 @@ const IMPORTS = [
   { id: "renders", label: "from your renders", desc: "choose kept renders in the gallery" },
 ];
 // A folder of frames opened as it is was not made here: it can be mirrored, not copied or removed.
-const THIS_SET = (set, external) => [
+const THIS_SET = (set, external, step) => [
+  ...(step === "edit" ? [{ id: "size", label: "character size…", desc: "the heights of the frames, and a new set at one height" }] : []),
   { id: "duplicate", label: "duplicate", desc: external ? "import the folder first" : `${set}-copy, the same frames`, disabled: external },
   { id: "mirror", label: "mirrored copy…", desc: "every frame flipped, as a set of its own" },
   "divider",
   { id: "remove", label: "remove set…", desc: external ? "a folder of yours; nothing here to delete" : "asks first, and says what goes with it", danger: true, disabled: external },
 ];
 
-function SetBar({ state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onImport, onThisSet }) {
+function SetBar({ step, state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer, onImport, onThisSet }) {
   const active = state.sets.find((s) => s.name === state.active);
   return html`<div class="setbar">
     <span class="setbar-label">frame set</span>
@@ -126,7 +127,7 @@ function SetBar({ state, replace, onReplace, onOpen, onNewSet, onAddNewer, newer
       checked=${replace} onChange=${(e) => onReplace(e.currentTarget.checked)} />
     <${MenuButton} label="+ import…" title="frames from a folder, a video or your renders" items=${IMPORTS}
       onPick=${onImport} />
-    <${MenuButton} label="this set ▾" title="copy, flip or remove the open set" items=${THIS_SET(state.active, !!(active && active.external))}
+    <${MenuButton} label="this set ▾" title="copy, flip or remove the open set" items=${THIS_SET(state.active, !!(active && active.external), step)}
       disabled=${!state.active} onPick=${onThisSet} />
   </div>`;
 }
@@ -147,6 +148,8 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   const [importing, setImporting] = useState(null);
   // The mirrored-copy sheet, open or not.
   const [mirroring, setMirroring] = useState(false);
+  // Raised to open the size dialog in edit from the set bar.
+  const [sizeAsk, setSizeAsk] = useState(0);
   // The remove-set sheet: the set it is for, or null.
   const [removing, setRemoving] = useState(null);
   // A save the server refused because it would overwrite, waiting on the person.
@@ -272,6 +275,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
     if (action === "duplicate") duplicate();
     else if (action === "mirror") setMirroring(true);
     else if (action === "remove") setRemoving(state.active);
+    else if (action === "size") setSizeAsk((n) => n + 1);
   };
 
   const open = (setName) =>
@@ -313,7 +317,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   // page left mounted would go on showing (and addressing by position) the frames it opened on.
   const pageKey = `${name}:${input}:${stages && stages[name] ? stages[name].revision : ""}:${added}`;
   return html`<div class="project">
-    <${SetBar} state=${state} replace=${replace} onReplace=${setReplace}
+    <${SetBar} step=${name} state=${state} replace=${replace} onReplace=${setReplace}
       onOpen=${open} onNewSet=${onNewSet} newer=${newer} onAddNewer=${addNewer}
       onImport=${importFrom} onThisSet=${thisSet} />
     ${asking && html`<${ReplaceAsk} message=${asking.message} onAnswer=${answer} />`}
@@ -330,6 +334,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
             onDerive=${name === "edit" ? derive : undefined}
             Normalise=${name === "edit" ? NormaliseDialog : undefined}
             MenuButton=${name === "edit" ? MenuButton : undefined}
+            sizeAsk=${name === "edit" ? sizeAsk : undefined}
             standing=${standing}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} />`

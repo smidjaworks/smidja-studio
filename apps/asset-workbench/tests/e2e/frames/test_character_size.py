@@ -45,33 +45,32 @@ def test_edit_measures_every_frame_flags_the_two_off_size_and_normalise_makes_a_
     source = import_set(workbench, tmp_path, walker, count=6) / "deer"
     before = {p.name: p.read_bytes() for p in source.iterdir()}
     open_stage(page, workbench, "edit")
-    panel = page.locator(".edit-panel")
-    open_section(panel, "character")
-
-    section = panel.locator(".character-section")
-    expect(section.locator(".fold-sum")).to_have_text("2 of 6 off size")
-    expect(section.locator(".height-bars .hb-bar")).to_have_count(6)
-    expect(section.locator(".height-bars .hb-bar.off")).to_have_count(2)
-    expect(section.get_by_text("frames 4 and 6 are rescaled; the other 4 keep their pixels")).to_be_visible()
+    # The survey is on the strip over the filmstrip, not in the panel.
+    expect(page.locator(".edit-panel .character-section")).to_have_count(0)
+    strip = page.locator(".size-strip")
+    expect(strip).to_contain_text("median 64 px")
+    expect(strip).to_contain_text("2 of 6 off size")
+    expect(strip.locator(".height-bars .hb-bar")).to_have_count(6)
+    expect(strip.locator(".height-bars .hb-bar.off")).to_have_count(2)
 
     # The filmstrip carries a height per frame, amber on the two; the canvas draws the guides.
     expect(page.locator(".film-height")).to_have_text([str(h) for h in HEIGHTS])
     expect(page.locator(".film-tile.off")).to_have_count(2)
     expect(page.locator(".hud-chip.size-chip")).to_have_text("character 64 px")
+    expect(page.locator(".size-guides")).to_have_count(0)
+    page.locator(".hud-chip.size-chip").click()
     expect(page.locator(".size-guides .guide-box")).to_be_visible()
     expect(page.locator(".size-guides")).to_contain_text("set median 64 px")
     page.locator(".film-tile").nth(3).click()
     expect(page.locator(".hud-chip.size-chip.warn")).to_contain_text("character 44 px · −31% of the set")
 
-    with page.expect_response("**/build/edit/size"):
-        section.get_by_label("flag past %").fill("40")
-    expect(section.locator(".fold-sum")).to_have_text("64 px · even")
-    expect(section.get_by_role("button", name="normalise · new set")).to_be_disabled()
-    section.get_by_label("flag past %").fill("10")
-    expect(section.locator(".fold-sum")).to_have_text("2 of 6 off size")
-
-    section.get_by_role("button", name="normalise · new set").click()
+    # The band is a knob of the dialog; the strip behind it follows.
+    strip.get_by_role("button", name="normalise…").click()
     dialog = page.get_by_role("dialog", name="normalise character size")
+    dialog.get_by_label("flag past").fill("40")
+    expect(strip).to_contain_text("even")
+    dialog.get_by_label("flag past").fill("10")
+    expect(strip).to_contain_text("2 of 6 off size")
     expect(dialog.locator(".norm-table tbody tr")).to_have_count(6)
     expect(dialog.locator(".norm-strip")).to_have_count(2)
     footer = dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · new set$"))
@@ -131,7 +130,6 @@ def test_normalise_on_save_opens_edit_on_the_dialog_once(workbench, page, tmp_pa
     expect(page.locator(".picks-save")).to_contain_text("all picks at 64 px, then edit")
     page.get_by_role("button", name=re.compile(r"^save 6 picks")).click()
     expect(page.get_by_role("dialog", name="normalise character size")).to_be_visible()
-    expect(page.locator(".character-section")).to_have_class(re.compile(r"\bopen\b"))
     page.get_by_role("button", name="cancel").click()
 
     # Once: the next visit to edit does not open it again.
@@ -198,16 +196,46 @@ def test_edit_and_pick_offer_the_characters_height_as_the_target(workbench, page
     expect(page.locator(".stage-head .size-chip")).to_contain_text("Knight 60")
 
     open_stage(page, workbench, "edit")
-    panel = page.locator(".edit-panel")
-    open_section(panel, "character")
-    section = panel.locator(".character-section")
-    section.get_by_role("button", name="Knight 60").click()
-    # 60 ± 10%: 54-66. Frames 4 (44) and 6 (74) are still out; so is nothing else.
-    expect(section.locator(".fold-sum")).to_have_text("2 of 6 off size")
-    section.get_by_role("button", name="normalise · new set").click()
+    strip = page.locator(".size-strip")
+    strip.get_by_role("button", name="normalise…").click()
     dialog = page.get_by_role("dialog", name="normalise character size")
+    dialog.get_by_role("button", name="Knight 60").click()
     expect(dialog.get_by_role("button", name="Knight 60")).to_have_attribute("aria-pressed", "true")
+    # 60 ± 10%: 54-66. Frames 4 (44) and 6 (74) are still out; so is nothing else.
+    expect(strip).to_contain_text("2 of 6 off size")
     with page.expect_response("**/build/frames/derive") as made:
         dialog.get_by_role("button", name=re.compile(r"^normalise \d+ frames? · new set$")).click()
     assert made.value.json()["name"] == "deer-h60"
     assert all(abs(h - 60) <= 6 for h in heights_in(Path(made.value.json()["path"])))
+
+
+def test_character_size_opens_from_the_set_bar_and_turns_off_for_an_item(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, walker, count=6)
+    open_stage(page, workbench, "edit")
+    expect(page.locator(".size-strip")).to_contain_text("2 of 6 off size")
+
+    page.get_by_role("button", name="this set ▾").click()
+    page.get_by_role("menuitem", name=re.compile(r"character size")).click()
+    expect(page.get_by_role("dialog", name="normalise character size")).to_be_visible()
+    page.get_by_role("button", name="cancel").click()
+
+    # An item has no character: off measures nothing, and the chip, heights and strip go.
+    page.locator(".size-strip label.check", has_text="measure").click()
+    expect(page.locator(".size-strip.off")).to_contain_text("off for this set")
+    expect(page.locator(".film-height")).to_have_count(0)
+    expect(page.locator(".hud-chip.size-chip")).to_have_count(0)
+
+    # It is remembered with the set across a reload, and switches back on.
+    page.reload()
+    open_stage(page, workbench, "edit")
+    expect(page.locator(".size-strip.off")).to_be_visible()
+    page.locator(".size-strip label.check", has_text="measure character size").click()
+    expect(page.locator(".size-strip")).to_contain_text("2 of 6 off size")
+
+
+def test_the_set_bar_buttons_sit_ten_pixels_apart(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, walker, count=2)
+    open_stage(page, workbench, "edit")
+    imp = page.get_by_role("button", name="+ import…").bounding_box()
+    this = page.get_by_role("button", name="this set ▾").bounding_box()
+    assert 8 <= this["x"] - (imp["x"] + imp["width"]) <= 12
