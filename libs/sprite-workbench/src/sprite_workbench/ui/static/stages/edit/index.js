@@ -27,6 +27,7 @@ import { useBanner } from "../../banner.js";
 import { remember, remembered } from "../../hooks.js";
 import { percent } from "../../sizes.js";
 import { composite, fullRect, imageDataOf, thumbOf, unionRect } from "./pixels.js";
+import * as marks from "./anchors.js";
 import { BRUSH_LIKE, TOOLS, brushFor, stamp, toolById, wand } from "./tools.js";
 import {
   SETTINGS,
@@ -71,7 +72,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const [checked, setChecked] = useState(() => new Set());
   const [settings, setSettingsState] = useState(() => {
     const now = recallSettings();
-    return { ...now, bg: { ...now.bg }, resize: { ...now.resize }, character: { ...now.character } };
+    return { ...now, bg: { ...now.bg }, resize: { ...now.resize }, character: { ...now.character }, anchors: { ...now.anchors } };
   });
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -83,6 +84,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   // How tall the character is in each frame (size.py), and whether the normalise dialog is up.
   const [survey, setSurvey] = useState(null);
   const [normalising, setNormalising] = useState(false);
+  // A box being dragged out with the anchors tool: [x, y, w, h] until the pointer lifts.
+  const [draft, setDraft] = useState(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [altHeld, setAltHeld] = useState(false);
   const [hovering, setHovering] = useState(false);
@@ -98,11 +101,14 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const dirty = useRef(null);
   const raf = useRef(0);
   const stroke = useRef(null);
+  const placing = useRef(null);
   const drag = useRef(null);
   const fitted = useRef(null);
   // Fresh values for the keyboard and pointer handlers, which are bound once.
   const live = useRef({});
+  const surveyRef = useRef(null);
   live.current = { settings, zoom, pan, active, checked, previewMask, comparing, spaceHeld, altHeld, frames };
+  surveyRef.current = survey;
 
   const setSettings = (patch) => {
     setSettingsState((was) => {
@@ -112,6 +118,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         bg: { ...was.bg, ...(patch.bg || {}) },
         resize: { ...was.resize, ...(patch.resize || {}) },
         character: { ...was.character, ...(patch.character || {}) },
+        anchors: { ...was.anchors, ...(patch.anchors || {}) },
       };
       Object.assign(SETTINGS, next);
       rememberSettings(next);
@@ -120,6 +127,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   };
   const setBg = (patch) => setSettings({ bg: patch });
   const setCharacter = (patch) => setSettings({ character: patch });
+  const setAnchors = (patch) => setSettings({ anchors: patch });
   // A new size makes what was saved out of date, so the button saves again;
   // unless the size is a new set's, when the save never carries it.
   const setResize = (patch) => {
@@ -146,7 +154,13 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   useEffect(() => {
     api.edit
       .frames()
-      .then((data) => setFrames(data.frames))
+      .then((data) => {
+        if (!store.anchors) {
+          store.anchors = marks.fromServer(data.anchors, data.frames);
+          store.anchored = !marks.isEmpty(store.anchors);
+        }
+        setFrames(data.frames);
+      })
       .catch((error) => showBanner(error, true));
   }, []);
 
@@ -403,6 +417,10 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     }
     if (!store.frames.get(live.current.active)) return;
     const p = pixelAt(event);
+    if (which === "anchors") {
+      startPlacing(event, p);
+      return;
+    }
     if (which === "wand") {
       const f0 = store.frames.get(live.current.active);
       const px = Math.floor(p.x);
@@ -441,6 +459,10 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       cursorEl.current.style.left = p.x + "px";
       cursorEl.current.style.top = p.y + "px";
     }
+    if (placing.current) {
+      keepPlacing(pixelAt(event));
+      return;
+    }
     if (drag.current) {
       const p = viewportPoint(event);
       setPan({
@@ -458,6 +480,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
   const onPointerUp = () => {
     drag.current = null;
+    endPlacing();
     endStroke();
   };
 
@@ -465,6 +488,139 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     event.preventDefault();
     zoomBy(event.deltaY < 0 ? 1.25 : 0.8, viewportPoint(event));
   };
+
+  // ---- anchors
+
+  const held = store.anchors || marks.empty();
+  const frameIndices = () => live.current.frames.map((f) => f.index);
+  // The frames a mark lands on, by the options bar's "apply to".
+  const anchorTargets = () => {
+    const apply = live.current.settings.anchors.apply;
+    if (apply === "all") return frameIndices();
+    if (apply === "checked") return targetIndices();
+    return [live.current.active];
+  };
+  const setHeld = (next) => {
+    store.anchors = next;
+    if (store.saved) {
+      store.saved = false;
+      setSaved(false);
+    }
+    bump();
+  };
+  const currentMarks = () => store.anchors || marks.empty();
+  const frameSize = () => {
+    const f = store.frames.get(live.current.active);
+    return f ? { width: f.width, height: f.height } : null;
+  };
+  const surveyed = (index) => {
+    const f = surveyRef.current && surveyRef.current.frames[index];
+    return f && f.height ? f : null;
+  };
+  const clampPair = (v, size) => [Math.max(0, Math.min(size.width, v[0])), Math.max(0, Math.min(size.height, v[1]))];
+  const clampBox = (v, size) => {
+    const x = Math.max(0, Math.min(size.width - 1, v[0]));
+    const y = Math.max(0, Math.min(size.height - 1, v[1]));
+    return [x, y, Math.max(1, Math.min(size.width - x, v[2])), Math.max(1, Math.min(size.height - y, v[3]))];
+  };
+  const pointName = () => live.current.settings.anchors.point || currentMarks().points[0] || "";
+
+  // What the tool puts at a pixel; a pivot follows each target's feet when asked to.
+  function put(kind, value, name = "") {
+    const set = live.current.settings.anchors;
+    const size = frameSize();
+    if (!size) return;
+    let make;
+    if (kind === "pivot") {
+      const at = clampPair(value, size);
+      make = (index) => {
+        const s = set.follow ? surveyed(index) : null;
+        return s ? [at[0], s.foot + 1] : at;
+      };
+    } else if (kind === "point") {
+      make = clampPair(value, size);
+    } else {
+      make = clampBox(value, size);
+    }
+    setHeld(marks.place(currentMarks(), anchorTargets(), kind, make, name));
+  }
+
+  function startPlacing(event, p) {
+    const set = live.current.settings.anchors;
+    const size = frameSize();
+    const at = { x: Math.round(p.x), y: Math.round(p.y) };
+    if (set.place === "point" && !pointName()) {
+      setSettings({ section: "anchors" });
+      showBanner("name a point in the anchors section first (hand, head, muzzle ...)", true);
+      return;
+    }
+    const kind = set.place;
+    placing.current = { kind, start: at, name: kind === "point" ? pointName() : "" };
+    viewport.current.setPointerCapture(event.pointerId);
+    if (kind === "hurtbox" || kind === "hitbox") setDraft(marks.boxBetween(at, at, size));
+    else put(kind, [at.x, at.y], placing.current.name);
+  }
+
+  function keepPlacing(p) {
+    const going = placing.current;
+    const size = frameSize();
+    const at = { x: Math.round(p.x), y: Math.round(p.y) };
+    if (going.kind === "hurtbox" || going.kind === "hitbox") setDraft(marks.boxBetween(going.start, at, size));
+    else put(going.kind, [at.x, at.y], going.name);
+  }
+
+  function endPlacing() {
+    const going = placing.current;
+    if (!going) return;
+    placing.current = null;
+    if (going.kind === "hurtbox" || going.kind === "hitbox") {
+      setDraft((box) => {
+        if (box) put(going.kind, box);
+        return null;
+      });
+    }
+  }
+
+  // Typed numbers, buttons and keys on the marks.
+  const anchorActs = {
+    set: (kind, value, name = "") => put(kind, value, name),
+    clear: (kind, name = "") => setHeld(marks.clear(currentMarks(), anchorTargets(), kind, name)),
+    add: (kind) => {
+      const size = frameSize();
+      const s = surveyed(live.current.active);
+      if (!size) return;
+      if (kind === "pivot") {
+        put("pivot", s ? marks.footPivot(s) : [Math.round(size.width / 2), size.height]);
+      } else if (s) {
+        const wide = kind === "hitbox" ? Math.max(1, Math.round(s.width / 3)) : s.width;
+        put(kind, [kind === "hitbox" ? s.left + s.width : s.left, s.top, wide, s.height]);
+      } else {
+        put(kind, [Math.round(size.width / 4), Math.round(size.height / 4), Math.round(size.width / 2), Math.round(size.height / 2)]);
+      }
+    },
+    copyPrevious: () => {
+      const a = live.current.active;
+      if (a > 0) setHeld(marks.copyFrom(currentMarks(), a - 1, a));
+    },
+    pick: (name) => setAnchors({ point: name, place: "point" }),
+    drop: (name) => setHeld(marks.removePoint(currentMarks(), name)),
+    addName: (name) => {
+      setHeld(marks.addPoint(currentMarks(), name));
+      setAnchors({ point: name, place: "point" });
+    },
+  };
+
+  // Arrow keys move the selected mark; false when there is none on this frame, so they step frames.
+  function nudge(dx, dy) {
+    const set = live.current.settings.anchors;
+    const size = frameSize();
+    const here = marks.entryOf(currentMarks(), live.current.active);
+    const name = pointName();
+    const present = set.place === "point" ? (here.points || {})[name] : here[set.place];
+    if (!size || !present) return false;
+    setHeld(marks.move(currentMarks(), anchorTargets(), set.place, name, dx, dy, size));
+    return true;
+  }
 
   // ---- actions
 
@@ -567,7 +723,10 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     setBusy(true);
     try {
       const size = onDerive ? null : resizeKnobs(live.current.settings.resize);
-      const data = await api.edit.save(exportStore(store), size, stage.revision);
+      const withMarks = !marks.isEmpty(held) || store.anchored;
+      const anchorBody = withMarks ? marks.toServer(held, survey, live.current.settings.anchors.follow) : null;
+      const data = await api.edit.save(exportStore(store), size, stage.revision, anchorBody);
+      store.anchored = !marks.isEmpty(held);
       const sized = data.resize ? `, at ${data.resize.to[0]}×${data.resize.to[1]} (${data.resize.resample_used})` : "";
       showBanner(
         `written to ${data.output} (${data.written} images, ${data.keyed} keyed, ` +
@@ -621,6 +780,18 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       } else if (key === "alt") {
         event.preventDefault();
         setAltHeld(true);
+      } else if (ctrl && key === "d" && live.current.settings.tool === "anchors") {
+        event.preventDefault();
+        anchorActs.copyPrevious();
+      } else if (
+        live.current.settings.tool === "anchors" &&
+        ["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(key) &&
+        nudge(
+          ({ arrowleft: -1, arrowright: 1 }[key] || 0) * (event.shiftKey ? 8 : 1),
+          ({ arrowup: -1, arrowdown: 1 }[key] || 0) * (event.shiftKey ? 8 : 1)
+        )
+      ) {
+        event.preventDefault();
       } else if (key === "[" || key === "]") {
         const s = live.current.settings;
         const step = key === "[" ? -Math.max(1, Math.round(s.size / 10)) : Math.max(1, Math.round(s.size / 10));
@@ -704,6 +875,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       canRedo=${canRedo(frame)}
       onUndo=${undo}
       onRedo=${redo}
+      checkedCount=${checked.size}
     />
 
     <div class="edit-body">
@@ -726,7 +898,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
             ${sizeToggle}
           <//>`
         : html`<div
-        class=${"edit-viewport" + (current === "hand" ? " hand" : "")}
+        class=${"edit-viewport" + (current === "hand" ? " hand" : "") + (current === "anchors" ? " anchoring" : "")}
         ref=${viewport}
         onPointerDown=${onPointerDown}
         onMouseDown=${(event) => event.button === 1 && event.preventDefault()}
@@ -746,6 +918,10 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           <canvas class="pixels" ref=${canvas}></canvas>
           ${settings.section === "character" && survey && survey.frames[active] &&
             html`<${SizeGuides} survey=${survey} index=${active} zoom=${zoom} />`}
+          ${(current === "anchors" || settings.section === "anchors") &&
+            html`<${marks.AnchorLayer} entry=${marks.entryOf(held, active)} draft=${draft} draftKind=${settings.anchors.place}
+              width=${frame.width} height=${frame.height} zoom=${zoom}
+              selected=${settings.anchors.place === "point" ? "point:" + settings.anchors.point : settings.anchors.place} />`}
         </div>`}
         ${brushLike &&
         html`<div class="brush-cursor" ref=${cursorEl}
@@ -818,6 +994,11 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         canNormalise=${!!(onDerive && Normalise)}
         onNormalise=${() => setNormalising(true)}
         onReport=${report}
+        held=${held}
+        anchors=${settings.anchors}
+        setAnchors=${setAnchors}
+        anchorActs=${anchorActs}
+        size=${frame ? { width: frame.width, height: frame.height } : null}
       />
     </div>
 
@@ -828,6 +1009,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       active=${active}
       checked=${checked}
       sizes=${survey ? survey.frames : null}
+      marks=${marks.isEmpty(held) ? null : new Set(Object.keys(held.frames).map(Number))}
       onSelect=${setActive}
       onToggleChecked=${toggleChecked}
       onCheckAll=${checkAll}

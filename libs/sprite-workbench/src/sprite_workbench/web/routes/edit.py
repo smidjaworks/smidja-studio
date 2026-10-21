@@ -62,7 +62,7 @@ class FrameEditsBody(BaseModel):
     paint: str | None = None
 
 
-class EditSaveBody(BaseModel):
+class HandWorkBody(BaseModel):
     frames: dict[int, FrameEditsBody] | None = None
     # The set's resize (`art` or `width`/`height`, `fit`, `anchor`, `resample`,
     # `trim`); none keeps every frame at its own size. The stage checks it.
@@ -77,7 +77,13 @@ class EditSaveBody(BaseModel):
         }
 
 
-class ResizePreviewBody(EditSaveBody):
+class EditSaveBody(HandWorkBody):
+    # The set's anchors: `points` (names) and `frames` (frame index -> pivot, hurtbox, hitbox,
+    # points). None leaves the saved file alone; an empty set takes it away.
+    anchors: dict | None = None
+
+
+class ResizePreviewBody(HandWorkBody):
     index: int = 0
 
 
@@ -147,4 +153,4 @@ def save(
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
     workbench.require_revision("edit", body.revision)
-    return flow.edit(workbench, body.edits(), body.size)
+    return flow.edit(workbench, body.edits(), body.size, body.anchors)

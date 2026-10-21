@@ -822,12 +822,13 @@ canvas.pixels {
   bottom: 0;
   padding: 10px 16px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
   background: var(--bg-bar);
   border-top: 1px solid var(--border-subtle);
 }
 .panel-foot .btn { justify-content: center; }
+.panel-foot .btn.filled { flex: 1; min-width: 0; }
 
 .filmstrip {
   flex: none;
@@ -1366,6 +1367,39 @@ button.size-chip:hover { color: var(--text-primary); }
 .film-tile.off .film-height { background: var(--accent-warn, #e0a93b); color: #17181c; font-weight: 700; }
 .film-tile .keyed-mark + .film-height { right: 20px; }
 
+/* Anchors: a pivot, a hurtbox (can be hit: solid green), a hitbox (hits: dashed amber) and named
+   points over the frame, in the frame's own pixels; the chips beside them are placed by zoom. */
+.edit-viewport.anchoring { cursor: crosshair; }
+.edit-options .option-label { font-size: 11px; color: var(--text-tertiary); }
+.anchor-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.anchor-layer .mark-box { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.anchor-layer .mark-box.hurt { stroke: var(--accent-ok, #7fd18a); fill: color-mix(in srgb, var(--accent-ok, #7fd18a) 10%, transparent); }
+.anchor-layer .mark-box.hit { stroke: var(--accent-warn, #e0a93b); stroke-dasharray: 5 3; fill: color-mix(in srgb, var(--accent-warn, #e0a93b) 10%, transparent); }
+.anchor-layer .mark-box.draft { opacity: .7; }
+.anchor-layer .mark-cross path { stroke: #fff; stroke-width: 1.5; fill: none; vector-effect: non-scaling-stroke; }
+.anchor-layer .mark-cross circle { fill: none; stroke: #fff; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.anchor-layer .mark-cross.on path, .anchor-layer .mark-cross.on circle { stroke: var(--accent-brand); }
+.anchor-layer .mark-point path { fill: var(--accent-warn, #e0a93b); stroke: #1b1e24; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.anchor-layer .mark-point.on path { stroke: #fff; }
+.anchor-chips { position: absolute; inset: 0; pointer-events: none; }
+.anchor-chips .mark-chip { position: absolute; transform: translateY(-120%); background: rgba(24, 26, 31, .9); }
+.anchor-chips .mark-chip.below { transform: translate(8px, 8px); }
+.anchor-chips .mark-chip.side { transform: translate(10px, -50%); }
+.film-marks { position: absolute; left: 3px; top: 3px; font-size: 10px; line-height: 14px; padding: 0 3px; border-radius: 3px; background: rgba(0, 0, 0, .55); color: var(--text-tertiary); }
+.film-marks.on { color: var(--accent-ok, #7fd18a); }
+.mark-block { display: flex; flex-direction: column; gap: 4px; }
+.mark-head { display: flex; align-items: center; justify-content: space-between; }
+.mark-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.mark-fields .knob { display: flex; flex-direction: row; align-items: center; gap: 3px; font-size: 10px; color: var(--text-tertiary); }
+.mark-fields .select.number { flex: 1; width: 100%; min-width: 0; padding: 0 4px; }
+.edit-options .pills { display: inline-flex; gap: 2px; width: auto; }
+.edit-options .pill { padding: 3px 9px; }
+.point-row { display: flex; align-items: center; gap: 6px; }
+.point-row .pill { flex: none; padding: 5px 10px; border: 1px solid var(--border-strong); }
+.point-row .mark-fields { flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.point-add { display: flex; align-items: center; gap: 6px; padding-bottom: 2px; }
+.point-add .knob { flex: 1; min-width: 0; }
+
 /* The pick page's size line: a chip, and a notice when a pick is off size. */
 .size-note {
   display: flex; align-items: center; gap: 12px;
@@ -1381,3 +1415,12 @@ button.size-chip:hover { color: var(--text-primary); }
 .size-chip.filter b { color: var(--accent-warn, #e0a93b); font-weight: 600; font-family: var(--font-mono); }
 .size-chip.filter.on { border-color: var(--accent-info); color: var(--text-primary); }
 .pick-drift { position: absolute; left: 2px; bottom: 2px; height: 14px; padding: 0 4px; font-size: 9px; background: var(--bg-panel); }
+
+/* The pack page's data view: one row per frame of what the atlas carries. */
+.frame-data { display: flex; flex-direction: column; gap: 10px; padding: 6px 2px; min-height: 0; overflow: auto; }
+.frame-data-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.frame-data-head .grow-end { margin-left: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 11.5px; }
+.data-table th { text-align: left; font-weight: 500; color: var(--text-tertiary); padding: 6px 10px; border-bottom: 1px solid var(--border-strong); }
+.data-table td { padding: 6px 10px; border-bottom: 1px solid var(--border-subtle); color: var(--text-body); }
+.data-table td.none { color: var(--text-tertiary); }

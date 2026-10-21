@@ -23,6 +23,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   card with the measured spread of its linked sets; pick, edit and normalise offer it as a target
   for the sets that belong to the character. `GET /catalog/characters/{id}/sizes.json`,
   `GET /catalog/standing.json`.
+- asset-workbench: **anchors**. Edit gains an anchors tool (key `a`): click or drag to put a pivot, drag a
+  hurtbox or hitbox, name and place points (a hand, a head); apply to this frame, the checked ones or all,
+  arrows nudge, ctrl+d copies the previous frame's marks, and *pivot follows foot line* saves a pivot on
+  the feet of any frame without one. An **anchors** fold lists them by number and the filmstrip marks
+  the frames that carry some. They are saved as `anchors.json` beside the cutouts. Pack gains a **frame
+  data** switch and a **data** view of the sheet preview (rect, pivot, boxes, points per frame, and a note
+  when a frame's height drifts); a save puts each frame's marks under its `data` in the atlas.
+  `POST /build/edit/save` takes `anchors`, `GET /build/edit/frames.json` and the pack layout answer
+  them back. sprite-packer's `build_atlas` and `write_sheet` take `frame_data`. The edit panel's foot
+  is one row so the sixth fold still fits.
 - asset-workbench: the **open in** programs are data. GIMP, Krita and Paint.NET join Aseprite,
   Clip Studio Paint and Photoshop (Clip Studio Paint also from `CLIP STUDIO/CLIPStudio.exe`), and
   `editors.yaml` in the workbench home takes more programs (name, exe, directories to search,

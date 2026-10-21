@@ -134,8 +134,14 @@ def build_atlas(
     sheet_file: str,
     input_dir: Path | None = None,
     settings: dict | None = None,
+    frame_data: dict[str, dict] | None = None,
 ) -> dict:
-    """Describe the sheet: its shape, the settings used, and every frame."""
+    """Describe the sheet: its shape, the settings used, and every frame.
+
+    ``frame_data`` maps a frame's name (its file stem) to anything the caller wants kept with
+    it -- pivots, hit boxes -- and lands under that frame's ``data``. A frame it does not
+    name gets no ``data``.
+    """
     frames = [
         {
             "name": source.name,
@@ -154,6 +160,10 @@ def build_atlas(
         }
         for source, box in zip(sources, layout.boxes)
     ]
+    if frame_data:
+        for frame in frames:
+            if frame["name"] in frame_data:
+                frame["data"] = frame_data[frame["name"]]
 
     sheet = {
         "file": sheet_file,
@@ -197,6 +207,7 @@ def write_sheet(
     pixel_size: int | str | None = None,
     colors: int | None = None,
     keep_size: bool = False,
+    frame_data: dict[str, dict] | None = None,
     **pack_kwargs,
 ) -> dict:
     """Pack ``input_dir`` into ``output`` and return the atlas.
@@ -213,6 +224,8 @@ def write_sheet(
     ``pixel_size`` (a block size, or ``"auto"``) and ``colors`` put the frames
     back on their own pixel grid and share a palette between them first (see
     :mod:`sprite_packer.pixelsnap`); the atlas records it under ``pixel_snap``.
+
+    ``frame_data`` (frame name -> a dict) is carried into the atlas under each frame's ``data``.
     """
     input_dir = Path(input_dir)
     output = Path(output)
@@ -260,6 +273,7 @@ def write_sheet(
         sheet_file=output.name,
         input_dir=input_dir,
         settings=settings,
+        frame_data=frame_data,
     )
 
     if snapped is not None:

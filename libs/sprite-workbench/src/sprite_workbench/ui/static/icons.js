@@ -101,6 +101,14 @@ export function IconGrid({ size = 18 }) {
   <//>`;
 }
 
+// A crosshair: the anchors tool (a pivot, boxes and points on a frame).
+export function IconAnchor({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2v5M12 17v5M2 12h5M17 12h5" />
+  <//>`;
+}
+
 // A triangle with a bang: a notice that something is off (the pick page's size advisory).
 export function IconWarn({ size = 18 }) {
   return html`<${Icon} size=${size}>

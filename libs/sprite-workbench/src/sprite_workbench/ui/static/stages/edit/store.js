@@ -57,6 +57,9 @@ export const SETTINGS = {
   // The character's size across the set (size.py): the height frames are brought to ("median", or
   // a typed `height`), where they stand, how far off is off, and how a rescaled frame is resampled.
   character: { target: "median", height: 64, anchor: "feet", flag: 10, resample: "nearest", grow: false },
+  // The anchors tool (anchors.js): what a click places, which frames it lands on, the selected point's
+  // name, and whether a frame with no pivot is saved with one on its feet.
+  anchors: { place: "pivot", apply: "frame", point: "", follow: true },
 };
 
 // What the host remembers is laid over SETTINGS once, on the first mount of
@@ -66,13 +69,14 @@ let recalled = false;
 export function recallSettings() {
   if (recalled) return SETTINGS;
   recalled = true;
-  const { tool, bg, resize, character, ...rest } = SETTINGS;
-  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null });
-  const { bg: savedBg, resize: savedResize, character: savedCharacter, ...kept } = saved;
+  const { tool, bg, resize, character, anchors, ...rest } = SETTINGS;
+  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null, anchors: null });
+  const { bg: savedBg, resize: savedResize, character: savedCharacter, anchors: savedAnchors, ...kept } = saved;
   Object.assign(SETTINGS, kept);
   SETTINGS.bg = layOver(bg, savedBg);
   SETTINGS.resize = layOver(resize, savedResize);
   SETTINGS.character = layOver(character, savedCharacter);
+  SETTINGS.anchors = layOver(anchors, savedAnchors);
   return SETTINGS;
 }
 
@@ -114,7 +118,9 @@ export function rememberSettings(settings) {
 export function storeFor(folder, revision) {
   let entry = STORE.get(folder);
   if (!entry || (revision !== undefined && entry.revision !== revision)) {
-    entry = { frames: new Map(), saved: false, revision };
+    // `anchors` is the set's marks (anchors.js), loaded once from the server; `anchored` says the
+    // server had a file, so emptying them all still sends the empty set that takes it away.
+    entry = { frames: new Map(), saved: false, revision, anchors: null, anchored: false };
   }
   // Most recently used last, and only the last few folders kept: every frame held is
   // about thirteen bytes a pixel, and sets that are no longer being edited are not worth it.

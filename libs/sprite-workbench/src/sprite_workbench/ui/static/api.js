@@ -96,7 +96,8 @@ export const edit = {
   source: (index, v) => getBlob(`${BUILD}/edit/source/${index}${query({ v })}`),
   keyed: (index, knobs) => getBlob(`${BUILD}/edit/frame/${index}${query(knobs)}`),
   // `revision` is the stage's, so a write on frames that have changed since is refused.
-  save: (frames, size = null, revision = null) => postJson(BUILD + "/edit/save", { frames, size, revision }),
+  save: (frames, size = null, revision = null, anchors = null) =>
+    postJson(BUILD + "/edit/save", { frames, size, anchors, revision }),
   resized: (index, frames, size, revision = null) =>
     postJson(BUILD + "/edit/resize", { index, frames, size, revision }),
   // The character's height in every frame, and with `normalise` knobs the scale each would get.

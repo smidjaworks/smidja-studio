@@ -4,7 +4,7 @@
 // called and keyed, the round stamp the brushes lay down, what each brush
 // does to a pixel it covers, and the magic eraser's flood fill.
 
-import { IconBrush, IconEraser, IconHand, IconPalette, IconWand } from "../../icons.js";
+import { IconAnchor, IconBrush, IconEraser, IconHand, IconPalette, IconWand } from "../../icons.js";
 import { hexToRgb, unionRect } from "./pixels.js";
 
 export const TOOLS = [
@@ -18,6 +18,8 @@ export const TOOLS = [
     hint: "paint a colour · [ ] resize" },
   { id: "wand", label: "magic eraser", Icon: IconWand, key: "w",
     hint: "click a colour region to erase it" },
+  { id: "anchors", label: "anchors", Icon: IconAnchor, key: "a",
+    hint: "click or drag to place · arrows nudge · ctrl+d copies the previous frame's marks" },
 ];
 export const BRUSH_LIKE = new Set(["restore", "eraser", "colour"]);
 export const STROKE_LABEL = { restore: "restore brush", eraser: "eraser stroke", colour: "colour brush" };
