@@ -159,6 +159,7 @@ The layout the extract stage and settings use: panels laid side by side.
 | `.badge`                           | the run + sharpness readout across the cell's foot (mono), shown on hover or focus                                                |
 | `.mark`                            | a brand ring on a suggested frame that is not picked                                                                              |
 | `.grouping-toggle` / `.knobs-more` | the run-grouping summary button, and the knob line it opens                                                                       |
+| `.size-chip` / `.size-note`        | how tall the character is: a mono chip (`.warn` past the band, `.ok`, `.filter` a toggle) on the header, a cell's `.size-badge` and a tray pick's `.pick-drift`; the note above the grid with its off-size filter and "normalise on save" |
 | `.picks-tray`                      | the tray pinned to the page's foot: `.pick-chip`s (a `.pick-thumb` and its `.pick-drop` ×), the `.picks-play` loop, `.picks-save` |
 
 ### edit — the workspace
@@ -183,6 +184,9 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | `.action-row` / `.btn.square`               | a section's main button with icon buttons beside it                                                                  |
 | `.history` / `.history-item`                | the op list; `.on` is current, `.undone` is dimmed, `.dot` marks each                                                |
 | `.filmstrip` / `.film-tile`                 | the frame strip; `.on` outlines the current, `.dim` fades others                                                     |
+| `.height-bars` / `.hb-bar`                  | the character section's bars: one per frame against the dashed median and its band; `.off` is amber, `.hb-active` outlines the frame in view |
+| `.size-guides` / `.guide` / `.guide-box`    | the lines over the canvas with the section open: the set's median, the foot line and the frame's character box      |
+| `.film-height`                              | a frame's character height on its film tile; `.film-tile.off` makes it amber                                         |
 | `.keyed-mark` / `.tile-check` / `.tile-num` | a keyed ✓, a batch checkbox, and the index on each film tile                                                         |
 
 ### pack — the sheet preview

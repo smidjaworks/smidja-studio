@@ -183,6 +183,13 @@ change touches it.
 | a drawer's own Escape handler                            | `stages/catalog/item_drawer.js` `Shell`            | a `Drawer` beside `Dialog`       |
 | sprite-workbench's own `Switch`, `Select`, `NumberField`, `TextField`, `Lightbox` | `libs/sprite-workbench/.../static/components.js` | copy asset-workbench's `ui/` into its own (the tools share no package) |
 
+sprite-workbench's own **`HeightBars`** (`components.js`; `frames` as the size survey's `[{height, off}]`,
+`median`, `flag`, `active`, `onPick`) draws one bar per frame against the set's median and the band a
+frame may drift in, amber past it. It is the edit page's character section, and the first shared piece
+of the game-asset features; the size chip is the `.size-chip` class (`warn`, `ok`, `filter`).
+The normalise dialog is asset-workbench's own (`stages/build/normalise.js`, a `Dialog` of `Segmented`,
+`NumberField`, `SelectBox` and `Check`), handed to the edit page as its `Normalise` prop.
+
 sprite-workbench's frame grids (pick, animate, edit filmstrip) carry no star, sit below
 asset-workbench in the layer order, and are out of scope for `ImageTile`.
 

@@ -311,14 +311,17 @@ class Studio:
         key: dict | None = None,
         indices: list[int] | None = None,
         size: dict | None = None,
+        normalise: dict | None = None,
         revision: str | None = None,
     ) -> dict:
-        """The open set's frames, keyed or resized, as a new set made from it, opened.
+        """The open set's frames, keyed, resized or normalised, as a new set made from it, opened.
 
         The open set is not touched: it is the way back. ``frames`` is the edit
         page's hand work, baked in; ``key`` with ``indices`` is "remove
         background" on those frames (every one when None), ``size`` is a resize
-        of the whole set. The answer is the new set, with the resize's info.
+        of the whole set, ``normalise`` brings the character in every frame to one
+        height (see ``sprite_workbench.size``). The answer is the new set, with
+        the resize's or the normalise's info.
         """
         source = self.active_set
         if source is None:
@@ -340,6 +343,13 @@ class Studio:
             width, height = info["to"]
             suffix = "art" if info["size"] == "art" else str(width) if width == height else f"{width}x{height}"
             detail = {"size": f"{width}x{height}"}
+        elif op == "normalise":
+            if normalise is None:
+                raise ValueError("normalising needs the character height to bring frames to")
+            images, info = stage.composed_set(frames, normalise=normalise)
+            height = info["median"] if normalise.get("target") in (None, "", "median") else normalise["target"]
+            suffix = f"h{height}"
+            detail = {"height": f"{height} px"}
         else:
             raise ValueError(f"op must be one of {', '.join(frameset.DERIVED)}")
         # The source's name made into a stem a set name may hold, with room left for the suffix.
@@ -352,7 +362,8 @@ class Studio:
             built["notes"].append(f"made from the {len(named)} picked frames of {source}, not all {whole}")
         self._link_set(built, [{**self.set_node(source), "role": frameset.DERIVED[op]}],
                        op=op, detail=next(iter(detail.values())))
-        return {**self._opened(built, "new", op), "resize": info}
+        return {**self._opened(built, "new", op), "resize": info if op == "resize" else None,
+                "normalise": info if op == "normalise" else None}
 
     def duplicate(self, name: str, *, source: str | None = None) -> dict:
         """An unchanged copy of a set (the open one by default), opened."""

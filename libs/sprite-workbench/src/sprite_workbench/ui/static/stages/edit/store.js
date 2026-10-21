@@ -54,6 +54,9 @@ export const SETTINGS = {
   resize: {
     preset: "source", width: 64, height: 64, fit: "pad", anchor: "centre", resample: "snap", trim: true,
   },
+  // The character's size across the set (size.py): the height frames are brought to ("median", or
+  // a typed `height`), where they stand, how far off is off, and how a rescaled frame is resampled.
+  character: { target: "median", height: 64, anchor: "feet", flag: 10, resample: "nearest", grow: false },
 };
 
 // What the host remembers is laid over SETTINGS once, on the first mount of
@@ -63,12 +66,13 @@ let recalled = false;
 export function recallSettings() {
   if (recalled) return SETTINGS;
   recalled = true;
-  const { tool, bg, resize, ...rest } = SETTINGS;
-  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null });
-  const { bg: savedBg, resize: savedResize, ...kept } = saved;
+  const { tool, bg, resize, character, ...rest } = SETTINGS;
+  const saved = remembered("edit.settings", { ...rest, bg: null, resize: null, character: null });
+  const { bg: savedBg, resize: savedResize, character: savedCharacter, ...kept } = saved;
   Object.assign(SETTINGS, kept);
   SETTINGS.bg = layOver(bg, savedBg);
   SETTINGS.resize = layOver(resize, savedResize);
+  SETTINGS.character = layOver(character, savedCharacter);
   return SETTINGS;
 }
 
@@ -81,6 +85,20 @@ export function resizeKnobs(resize) {
   const width = preset === "custom" ? Number(resize.width) : Number(preset);
   const height = preset === "custom" ? Number(resize.height) : width;
   return { width, height, fit, anchor, resample, trim };
+}
+
+// The character knobs as the size survey and a normalise take them. A typed height that is
+// half entered is not a target yet, so the set's median stands in.
+export function normaliseKnobs(character, extra = {}) {
+  const typed = character.target === "custom" ? Number(character.height) : 0;
+  return {
+    target: typed >= 1 ? typed : null,
+    anchor: character.anchor,
+    flag: Number(character.flag) || 10,
+    resample: character.resample,
+    grow: !!character.grow,
+    ...extra,
+  };
 }
 
 export function rememberSettings(settings) {

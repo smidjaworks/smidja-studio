@@ -81,6 +81,8 @@ const BUILD = (typeof window !== "undefined" && window.SPRITE_BUILD_BASE) || "";
 export const pick = {
   frames: () => getJson(BUILD + "/pick/frames.json"),
   group: (knobs) => postJson(BUILD + "/pick/group", knobs),
+  // How tall the character is in every frame of the folder (see size.py).
+  sizes: (flag) => getJson(BUILD + "/pick/sizes.json" + query({ flag })),
   save: (indices) => postJson(BUILD + "/pick/save", { indices }),
   // `v` as edit's: the set under the same folder can change, and these are cached.
   thumbUrl: (index, w, v) => `${BUILD}/pick/thumb/${index}${query({ w, v })}`,
@@ -97,6 +99,9 @@ export const edit = {
   save: (frames, size = null, revision = null) => postJson(BUILD + "/edit/save", { frames, size, revision }),
   resized: (index, frames, size, revision = null) =>
     postJson(BUILD + "/edit/resize", { index, frames, size, revision }),
+  // The character's height in every frame, and with `normalise` knobs the scale each would get.
+  size: (frames, normalise = null, revision = null) =>
+    postJson(BUILD + "/edit/size", { frames, normalise, revision }),
   sourceUrl: (index, w, v) => `${BUILD}/edit/source/${index}${query({ w, v })}`,
 };
 

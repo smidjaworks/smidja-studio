@@ -18,6 +18,7 @@ import { ImportSheet } from "./framesource.js";
 import { LikenessBar, LikenessProvider, useLikeness } from "./likeness.js";
 import { OpenIn } from "../../shared/open_in.js";
 import { MirrorSheet } from "./mirror.js";
+import { NormaliseDialog } from "./normalise.js";
 import { RemoveSheet } from "./removeset.js";
 
 // One frame of the pick grid, named by its position in the open set.
@@ -223,12 +224,16 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
       })
       .catch((e) => showBanner(e, true));
 
-  // Edit's "remove background" and "resize": a new set made from the open one, opened in
+  // Edit's "remove background", "resize" and "normalise": a new set made from the open one, opened in
   // its place; the open one stays as it was, the way back.
   const derive = (body) =>
     api.build.derive(body).then((built) => {
       fresh.current = true;
-      const sized = built.resize ? ` at ${built.resize.to[0]}×${built.resize.to[1]}` : "";
+      const sized = built.resize
+        ? ` at ${built.resize.to[0]}×${built.resize.to[1]}`
+        : built.normalise
+        ? ` at ${built.normalise.median} px tall (${built.normalise.scales.filter((s) => s != null).length} rescaled)`
+        : "";
       const notes = built.notes && built.notes.length ? ` · ${built.notes.join("; ")}` : "";
       showBanner(`made ${built.name}${sized} from ${built.source.set}; ${built.source.set} is unchanged${notes}`);
       setTick((t) => t + 1);
@@ -313,6 +318,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
         : Page
         ? html`<${Page} key=${pageKey} stage=${stages[name]}
             onDerive=${name === "edit" ? derive : undefined}
+            Normalise=${name === "edit" ? NormaliseDialog : undefined}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} />`
         : html`<div class="empty">loading…</div>`}

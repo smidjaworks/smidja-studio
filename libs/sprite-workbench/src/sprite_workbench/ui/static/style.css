@@ -683,7 +683,7 @@ canvas.pixels {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
+  padding: 7px 16px;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-body);
@@ -755,7 +755,7 @@ canvas.pixels {
 .resize-row .size-readout { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .resize-row .btn { flex: none; margin-left: auto; }
 .btn.square { width: 34px; flex: none; padding: 0; justify-content: center; }
-.panel-body { padding: 2px 16px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 11px; color: var(--text-secondary);
+.panel-body { padding: 2px 16px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 11px; color: var(--text-secondary);
   animation: panel-open .18s ease-out; }
 /* An opening section eases in rather than snapping, with motion left out for those who ask. */
 @keyframes panel-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -820,7 +820,7 @@ canvas.pixels {
 .panel-foot {
   position: sticky;
   bottom: 0;
-  padding: 12px 16px;
+  padding: 10px 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1320,3 +1320,64 @@ canvas.pixels {
 .sheet-check { font-size: 12px; padding: 8px 10px; border-radius: 6px; line-height: 1.5; }
 .sheet-check.ok { color: var(--accent-ok, #7fd18a); background: var(--accent-ok-bg, #2a3a2f); }
 .sheet-check.bad { color: var(--accent-danger, #e2534d); background: var(--accent-danger-bg, #3a2322); }
+
+/* Character size: a chip that says how tall the character is, bars for a whole set,
+   and the lines the edit canvas draws over a frame. Amber is a frame past the band. */
+.size-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.size-chip.warn { border-color: transparent; background: color-mix(in srgb, var(--accent-warn, #e0a93b) 16%, transparent); color: var(--accent-warn, #e0a93b); }
+.size-chip.ok { border-color: transparent; background: var(--accent-ok-bg); color: var(--accent-ok); }
+button.size-chip { cursor: pointer; font-family: inherit; }
+button.size-chip:hover { color: var(--text-primary); }
+.hud-chip.size-chip { height: auto; border-radius: 4px; padding: 3px 7px; font-size: 10px; background: rgba(24, 26, 31, .9); }
+.hud-chip.size-chip.warn { color: var(--accent-warn, #e0a93b); border-color: var(--accent-warn, #e0a93b); }
+
+.height-bars { display: block; overflow: visible; }
+.hb-band { fill: var(--text-secondary); opacity: .12; }
+.hb-median { stroke: var(--text-secondary); stroke-dasharray: 3 3; }
+.hb-floor { stroke: var(--border-input); }
+.hb-bar rect:first-of-type { fill: var(--text-tertiary); }
+.hb-bar.off rect:first-of-type { fill: var(--accent-warn, #e0a93b); }
+.hb-hit { fill: transparent; }
+.hb-bar.pick { cursor: pointer; }
+.hb-active { fill: none; stroke: var(--accent-info); stroke-width: 1.5; }
+
+/* The lines over the canvas: the frame wrap is the frame, so a row of the frame is a top in px. */
+.size-guides { position: absolute; inset: 0; pointer-events: none; }
+.size-guides .guide { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--text-secondary); }
+.size-guides .guide.foot { border-top: 1px solid var(--accent-info); }
+.size-guides .guide-chip { position: absolute; transform: translateY(-50%); }
+.size-guides .guide-box { position: absolute; border: 1px solid var(--text-secondary); background: transparent; }
+.size-guides .guide-box.off { border-color: var(--accent-warn, #e0a93b); background: color-mix(in srgb, var(--accent-warn, #e0a93b) 6%, transparent); }
+
+.film-height { position: absolute; top: 3px; right: 3px; height: 14px; padding: 0 4px; border-radius: 3px; font-size: 9px; line-height: 14px; font-family: var(--font-mono); background: rgba(0, 0, 0, .55); color: #c7cad1; }
+.film-tile.off .film-height { background: var(--accent-warn, #e0a93b); color: #17181c; font-weight: 700; }
+.film-tile .keyed-mark + .film-height { right: 20px; }
+
+/* The pick page's size line: a chip, and a notice when a pick is off size. */
+.size-note {
+  display: flex; align-items: center; gap: 12px;
+  margin: 10px 24px 0; padding: 10px 14px;
+  background: var(--bg-panel); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  font-size: 12.5px; color: var(--text-body);
+}
+.size-note b { color: var(--text-primary); font-weight: 600; }
+.size-note .grow { min-width: 0; }
+.size-note svg { flex: none; color: var(--accent-warn, #e0a93b); }
+.cell .size-badge { position: absolute; left: 4px; bottom: 4px; z-index: 1; }
+.size-chip.filter { cursor: pointer; font-family: inherit; height: 22px; }
+.size-chip.filter b { color: var(--accent-warn, #e0a93b); font-weight: 600; font-family: var(--font-mono); }
+.size-chip.filter.on { border-color: var(--accent-info); color: var(--text-primary); }
+.pick-drift { position: absolute; left: 2px; bottom: 2px; height: 14px; padding: 0 4px; font-size: 9px; background: var(--bg-panel); }

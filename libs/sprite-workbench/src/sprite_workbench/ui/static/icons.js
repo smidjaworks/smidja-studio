@@ -100,3 +100,12 @@ export function IconGrid({ size = 18 }) {
     <rect width="7" height="7" x="3" y="14" rx="1" />
   <//>`;
 }
+
+// A triangle with a bang: a notice that something is off (the pick page's size advisory).
+export function IconWarn({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m10.3 3.9-8.5 14.1A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+    <path d="M12 9v4" />
+    <path d="M12 17h.01" />
+  <//>`;
+}

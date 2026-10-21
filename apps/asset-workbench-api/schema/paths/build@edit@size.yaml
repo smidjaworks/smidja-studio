@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Edit
+  summary: How tall the character is in each frame
+  description: >-
+    The whole set composed as a save would (each frame's key, mask and paint), and the box of
+    what survives the background cut measured in each; a frame with no transparency at all is
+    keyed with the default cut first. The survey names the frames past `flag` percent of the
+    set's height. With `normalise` the answer also carries the scale each frame would be given
+    and the row the anchors meet on. Each frame is measured once per state of its hand work.
+    Nothing is written.
+  operationId: surveySize
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/SizeSurveyBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/SizeSurvey
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

@@ -81,6 +81,20 @@ class ResizePreviewBody(EditSaveBody):
     index: int = 0
 
 
+class SizeSurveyBody(BaseModel):
+    """The hand work, and normalise's knobs (target, anchor, flag, resample, grow, force, keep)."""
+
+    frames: dict[int, FrameEditsBody] | None = None
+    normalise: dict | None = None
+    revision: str | None = None
+
+    def edits(self) -> dict[int, dict]:
+        return {
+            index: {"key": body.key, "mask": body.mask, "paint": body.paint}
+            for index, body in (self.frames or {}).items()
+        }
+
+
 @router.get("/edit/frames.json")
 def frames(workbench: Workbench = Depends(get_workbench)) -> dict:
     return workbench.edit.payload()
@@ -116,6 +130,14 @@ def resize_preview(body: ResizePreviewBody, workbench: Workbench = Depends(get_w
     workbench.require_revision("edit", body.revision)
     png, info = workbench.edit.resized_preview(body.index, body.edits(), body.size)
     return {**info, "image": "data:image/png;base64," + base64.b64encode(png).decode("ascii")}
+
+
+@router.post("/edit/size")
+def size_survey(body: SizeSurveyBody, workbench: Workbench = Depends(get_workbench)) -> dict:
+    """How tall the character is in each frame, which are off the set's height, and the scale
+    a normalise with these knobs would give each. The hand work rides along, as resize's does."""
+    workbench.require_revision("edit", body.revision)
+    return workbench.edit.size_survey(body.edits(), body.normalise)
 
 
 @router.post("/edit/save")

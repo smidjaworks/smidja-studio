@@ -24,6 +24,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks
 import { html } from "../../html.js";
 import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
+import { remember, remembered } from "../../hooks.js";
+import { percent } from "../../sizes.js";
 import { composite, fullRect, imageDataOf, thumbOf, unionRect } from "./pixels.js";
 import { BRUSH_LIKE, TOOLS, brushFor, stamp, toolById, wand } from "./tools.js";
 import {
@@ -35,6 +37,7 @@ import {
   ensureLoaded,
   exportStore,
   jumpTo,
+  normaliseKnobs,
   recallSettings,
   recordStroke,
   recordWand,
@@ -57,7 +60,9 @@ function pct(share) {
   return `${Math.round(share * 100)}%`;
 }
 
-export function EditStage({ stage, onSaved, onContinue, onDerive }) {
+// `Normalise`, when the host passes one with `onDerive`, is the dialog behind the character
+// section's "normalise · new set"; it is handed the knobs, the hand work and what to derive with.
+export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = null }) {
   const folder = stage.input;
   const store = storeFor(folder, stage.revision);
   const [frames, setFrames] = useState([]);
@@ -65,7 +70,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
   const [checked, setChecked] = useState(() => new Set());
   const [settings, setSettingsState] = useState(() => {
     const now = recallSettings();
-    return { ...now, bg: { ...now.bg }, resize: { ...now.resize } };
+    return { ...now, bg: { ...now.bg }, resize: { ...now.resize }, character: { ...now.character } };
   });
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
@@ -74,6 +79,9 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
   // "saved" shows the frame at the size it will be saved at, when a size is set.
   const [sizeView, setSizeView] = useState("source");
   const [resizeInfo, setResizeInfo] = useState(null);
+  // How tall the character is in each frame (size.py), and whether the normalise dialog is up.
+  const [survey, setSurvey] = useState(null);
+  const [normalising, setNormalising] = useState(false);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [altHeld, setAltHeld] = useState(false);
   const [hovering, setHovering] = useState(false);
@@ -102,6 +110,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
         ...patch,
         bg: { ...was.bg, ...(patch.bg || {}) },
         resize: { ...was.resize, ...(patch.resize || {}) },
+        character: { ...was.character, ...(patch.character || {}) },
       };
       Object.assign(SETTINGS, next);
       rememberSettings(next);
@@ -109,6 +118,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
     });
   };
   const setBg = (patch) => setSettings({ bg: patch });
+  const setCharacter = (patch) => setSettings({ character: patch });
   // A new size makes what was saved out of date, so the button saves again;
   // unless the size is a new set's, when the save never carries it.
   const setResize = (patch) => {
@@ -204,6 +214,34 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
       clearTimeout(timer);
     };
   }, [resizeKey, active, frames.length, tick]);
+
+  // The character in every frame. The hand work goes up with it, since the silhouette is what
+  // the cut leaves; the server measures a frame once per state of its work, so only what was
+  // touched since the last look costs anything. After a pause, as a stroke comes in bursts.
+  const characterKey = JSON.stringify(normaliseKnobs(settings.character));
+  useEffect(() => {
+    if (!frames.length) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      api.edit
+        .size(exportStore(store), normaliseKnobs(settings.character), stage.revision)
+        .then((answer) => !cancelled && setSurvey(answer))
+        .catch((error) => !cancelled && showBanner(error, true));
+    }, 600);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [characterKey, frames.length, tick]);
+
+  // Picks saved with "normalise on save" come here once, to the dialog for them.
+  useEffect(() => {
+    if (!Normalise || !onDerive || !survey || !survey.flagged.length) return;
+    if (!remembered("size.arm", { armed: false }).armed) return;
+    remember("size.arm", { armed: false });
+    setSettings({ section: "character" });
+    setNormalising(true);
+  }, [survey]);
 
   const markDirty = (rect) => {
     dirty.current = unionRect(dirty.current, rect);
@@ -470,6 +508,28 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
 
   const resizeSet = () => derive({ op: "resize", size: resizeKnobs(live.current.settings.resize) });
 
+  // The sizes as a markdown table, for a note or an issue; the page keeps no file of it.
+  async function report() {
+    if (!survey) return;
+    const rows = survey.frames.map(
+      (f, i) =>
+        `| ${String(i + 1).padStart(3, "0")} | ${f.height} px | ${f.off ? percent(f.drift) : "within " + survey.flag + "%"} |`
+    );
+    const text = [
+      `character height, ${survey.frames.length} frames · median ${survey.median} px · ${survey.min}–${survey.max} px`,
+      "",
+      "| frame | height | against the median |",
+      "| ----- | ------ | ------------------ |",
+      ...rows,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      showBanner(`copied the size report (${rows.length} rows)`);
+    } catch (error) {
+      showBanner("could not copy the report: " + (error.message || error), true);
+    }
+  }
+
   function reset() {
     if (!frame) return;
     resetFrame(frame);
@@ -683,6 +743,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
           style=${`left:${pan.x}px;top:${pan.y}px;width:${frame.width * zoom}px;height:${frame.height * zoom}px`}
         >
           <canvas class="pixels" ref=${canvas}></canvas>
+          ${settings.section === "character" && survey && survey.frames[active] &&
+            html`<${SizeGuides} survey=${survey} index=${active} zoom=${zoom} />`}
         </div>`}
         ${brushLike &&
         html`<div class="brush-cursor" ref=${cursorEl}
@@ -695,6 +757,13 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
                        onPointerDown=${(event) => event.stopPropagation()}
                        onClick=${() => setSettings({ section: "size" })}>→ ${resizeInfo.to[0]}×${resizeInfo.to[1]}</button>`}
           ${batch && html`<span class="hud-chip batch">batch · ${batchCount} frames</span>`}
+          ${survey && survey.frames[active] && survey.frames[active].height > 0 &&
+          html`<button type="button" class=${"hud-chip size-chip" + (survey.frames[active].off ? " warn" : "")}
+                       title="how tall the character is in this frame, against the set's median"
+                       onPointerDown=${(event) => event.stopPropagation()}
+                       onClick=${() => setSettings({ section: "character" })}>
+            character ${survey.frames[active].height} px${survey.frames[active].off ? ` · ${percent(survey.frames[active].drift)} of the set` : ""}
+          </button>`}
         </div>
         <div class="hud bottom-right zoom-box">
           <button title="zoom out (-)" onClick=${() => zoomBy(1 / 1.5)}>−</button>
@@ -739,6 +808,14 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
         onSection=${(section) => setSettings({ section })}
         moreKnobs=${settings.moreKnobs}
         onToggleMore=${() => setSettings({ moreKnobs: !settings.moreKnobs })}
+        survey=${survey}
+        character=${settings.character}
+        setCharacter=${setCharacter}
+        active=${active}
+        onPickFrame=${setActive}
+        canNormalise=${!!(onDerive && Normalise)}
+        onNormalise=${() => setNormalising(true)}
+        onReport=${report}
       />
     </div>
 
@@ -748,10 +825,43 @@ export function EditStage({ stage, onSaved, onContinue, onDerive }) {
       revision=${store.revision}
       active=${active}
       checked=${checked}
+      sizes=${survey ? survey.frames : null}
       onSelect=${setActive}
       onToggleChecked=${toggleChecked}
       onCheckAll=${checkAll}
       onClearChecked=${() => setChecked(new Set())}
     />
+    ${normalising && Normalise &&
+      html`<${Normalise}
+        character=${settings.character}
+        frames=${frames}
+        revision=${stage.revision}
+        hands=${() => exportStore(store)}
+        busy=${busy}
+        onClose=${() => setNormalising(false)}
+        onNormalise=${async (knobs) => {
+          await derive({ op: "normalise", normalise: knobs });
+          setNormalising(false);
+        }}
+      />`}
+  </div>`;
+}
+
+// The lines drawn over the frame: the set's median height and the row the feet stand on, this
+// frame's character box, and its height. The wrap is the frame, so a row is a top in px.
+function SizeGuides({ survey, index, zoom }) {
+  const f = survey.frames[index];
+  if (!f.height) return null;
+  const feet = survey.line != null ? survey.line : Math.max(...survey.frames.filter((x) => x.height).map((x) => x.foot + 1));
+  const medianTop = feet - survey.median;
+  return html`<div class="size-guides">
+    <div class="guide" style=${`top:${medianTop * zoom}px`}></div>
+    <span class="size-chip guide-chip" style=${`top:${medianTop * zoom}px;right:6px`}>set median ${survey.median} px</span>
+    <div class="guide foot" style=${`top:${feet * zoom}px`}></div>
+    <span class="size-chip ok guide-chip" style=${`top:${feet * zoom + 12}px;left:6px`}>foot line · y ${feet}</span>
+    <div class=${"guide-box" + (f.off ? " off" : "")}
+         style=${`left:${f.left * zoom}px;top:${f.top * zoom}px;width:${f.width * zoom}px;height:${f.height * zoom}px`}></div>
+    <span class=${"size-chip guide-chip" + (f.off ? " warn" : "")}
+          style=${`left:${f.left * zoom}px;top:${f.top * zoom - 14}px`}>${f.height} px${f.off ? ` · ${percent(f.drift)}` : ""}</span>
   </div>`;
 }

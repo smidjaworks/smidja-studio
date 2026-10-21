@@ -10,7 +10,8 @@ import { html } from "../../html.js";
 import * as api from "../../api.js";
 
 // `held` is the store's map of loaded frames, read for thumbs and key marks.
-export function Filmstrip({ frames, held, revision, active, checked, onSelect, onToggleChecked, onCheckAll, onClearChecked }) {
+// `sizes` is the size survey's frames ([{height, off}] by index) or null while it is measured.
+export function Filmstrip({ frames, held, revision, active, checked, sizes = null, onSelect, onToggleChecked, onCheckAll, onClearChecked }) {
   const all = frames.length > 0 && frames.every((f) => checked.has(f.index));
   return html`<div class="filmstrip">
     <div class="film-batch" role="group" aria-label="batch">
@@ -27,13 +28,15 @@ export function Filmstrip({ frames, held, revision, active, checked, onSelect, o
       const dim = checked.size > 0 && !isChecked && !on;
       return html`<div
         key=${f.index}
-        class=${"film-tile" + (on ? " on" : "") + (dim ? " dim" : "")}
+        class=${"film-tile" + (on ? " on" : "") + (dim ? " dim" : "") + (sizes && sizes[f.index] && sizes[f.index].off ? " off" : "")}
         title=${f.name}
         onClick=${() => onSelect(f.index)}
       >
         <img src=${loaded && loaded.thumb ? loaded.thumb : api.edit.sourceUrl(f.index, 128, revision)}
              alt=${f.name} draggable="false" loading="lazy" />
         ${loaded && loaded.key && html`<span class="keyed-mark">✓</span>`}
+        ${sizes && sizes[f.index] && sizes[f.index].height > 0 &&
+          html`<span class="film-height" title="the character's height in this frame">${sizes[f.index].height}</span>`}
         <button
           class=${"tile-check" + (isChecked ? " on" : "")}
           title=${isChecked ? "uncheck" : "check for a batch"}

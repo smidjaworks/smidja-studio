@@ -400,6 +400,35 @@ def test_the_resize_preview_answers_the_frame_and_the_save_writes_it(site):
         assert saved.size == (16, 16)
 
 
+def test_the_edit_size_survey_answers_a_height_per_frame(site):
+    base, _, _ = site
+    status, payload = post(base, "/edit/size", {})
+    assert status == 200
+    assert len(payload["frames"]) == RUNS * PER_RUN
+    assert payload["scales"] is None and payload["flag"] == 10
+    assert all(frame["height"] > 0 for frame in payload["frames"])
+
+    status, payload = post(base, "/edit/size", {"normalise": {"target": 20, "flag": 5}})
+    assert status == 200
+    assert payload["target"] == 20 and payload["flag"] == 5
+    assert len(payload["scales"]) == RUNS * PER_RUN
+
+    status, payload = post(base, "/edit/size", {"normalise": {"anchor": "side"}})
+    assert status == 400 and "anchor must be" in payload["error"]
+
+
+def test_the_pick_sizes_cover_every_frame_of_the_folder(site):
+    base, _, _ = site
+    _, _, body = get(base, "/pick/sizes.json?flag=15")
+    payload = json.loads(body)
+    assert payload["flag"] == 15
+    assert len(payload["frames"]) == RUNS * PER_RUN
+    assert {"height", "width", "top", "foot", "left"} <= payload["frames"][0].keys()
+    with pytest.raises(Refused) as exc:
+        get(base, "/pick/sizes.json?flag=0")
+    assert exc.value.code in (400, 422)
+
+
 def test_an_edit_write_made_on_other_frames_than_the_page_opened_with_is_refused(site):
     base, workbench, out = site
     opened_with = workbench.state()["stages"]["edit"]["revision"]

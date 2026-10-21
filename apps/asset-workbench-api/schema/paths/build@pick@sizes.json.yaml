@@ -1,0 +1,29 @@
+get:
+  tags:
+  - Pick
+  summary: How tall the character is in each frame of the folder
+  description: >-
+    Every frame measured once, on a copy at most 320 px on its longest side, so a whole clip is
+    looked at without a long wait. The page compares the picks with each other; the median it
+    uses is theirs, not the folder's.
+  operationId: getPickSizes
+  parameters:
+  - name: flag
+    in: query
+    description: Percent of the target a frame may drift before the page calls it off size.
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 100
+      default: 10
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/PickSizes
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict
