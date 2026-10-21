@@ -39,7 +39,7 @@ function groupingSummary(knobs) {
 }
 
 // What the advisory says about the picks that are off size, in a sentence.
-function sizeAdvice(survey, offIndices, picked) {
+function sizeAdvice(survey, offIndices, picked, standing) {
   const spread = `${survey.min}–${survey.max} px`;
   if (offIndices.length === 1) {
     const i = offIndices[0];
@@ -49,7 +49,7 @@ function sizeAdvice(survey, offIndices, picked) {
       In the animation the character would ${f.drift < 0 ? "shrink" : "grow"} for one frame. The picks as a group span ${spread}.`;
   }
   return html`<b>${offIndices.length} picks are off size.</b>
-    In the animation the character would change size between frames. The picks as a group span ${spread}, against a median of ${survey.target} px.`;
+    In the animation the character would change size between frames. The picks as a group span ${spread}, against ${standing ? `${standing.name}'s ${survey.target} px` : `a median of ${survey.target} px`}.`;
 }
 
 function suggestedOf(frames) {
@@ -81,7 +81,9 @@ function cellClass(frame, isSelected, flagged, hidden) {
 // selection so it can change it. `CellAction` is drawn in the corner of each frame, handed
 // its `index` and `frame`, for an action of the host's own on one frame. With `onContinue`,
 // a save goes on to the next stage.
-export function PickStage({ stage, onSaved, onContinue = null, marks = null, only = null, Toolbar = null, CellAction = null }) {
+// `standing` ({name, height}) is the catalog height of the character this set belongs to: the picks are
+// compared with it instead of with their own median.
+export function PickStage({ stage, onSaved, onContinue = null, marks = null, only = null, Toolbar = null, CellAction = null, standing = null }) {
   // A selection addresses frames by position, so it belongs to these frames and not to the folder.
   const selectionKey = "pick:" + stage.input + "@" + stage.revision;
   const [frames, setFrames] = useState([]);
@@ -300,7 +302,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
   // that become the animation. With none picked it looks at the whole folder.
   const heights = sizes ? sizes.frames.map((f) => f.height) : [];
   const scope = (selected.size ? [...selected] : frames.map((_, i) => i)).sort((a, b) => a - b);
-  const sizeSurvey = sizes && scope.length ? surveyOf(scope.map((i) => heights[i]), sizes.flag) : null;
+  const sizeSurvey = sizes && scope.length ? surveyOf(scope.map((i) => heights[i]), sizes.flag, standing && standing.height) : null;
   const offIndices = sizeSurvey ? sizeSurvey.off.map((k) => scope[k]) : [];
   const driftOf = (i) => (sizeSurvey ? sizeSurvey.frames[scope.indexOf(i)] : null);
   const filterOnly = offOnly && offIndices.length ? offIndices : null;
@@ -324,8 +326,10 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
       title="pick candidates"
       count=${html`<span title=${KEYS}>${count} of ${frames.length} picked</span>${sizeSurvey &&
         html` <span class=${"size-chip" + (offIndices.length ? " warn" : "")}
-                    title=${`the character's height in ${count ? "the picks" : "every frame"}, against their median of ${sizeSurvey.target} px`}>
-          height ${sizeSurvey.min === sizeSurvey.max ? sizeSurvey.min : `${sizeSurvey.min}–${sizeSurvey.max}`} px${offIndices.length ? ` · ${offIndices.length} off size` : ""}
+                    title=${standing
+                      ? `the character's height in ${count ? "the picks" : "every frame"}, against ${standing.name}'s ${standing.height} px`
+                      : `the character's height in ${count ? "the picks" : "every frame"}, against their median of ${sizeSurvey.target} px`}>
+          height ${sizeSurvey.min === sizeSurvey.max ? sizeSurvey.min : `${sizeSurvey.min}–${sizeSurvey.max}`} px${offIndices.length ? ` · ${offIndices.length} off size` : ""}${standing ? ` · ${standing.name} ${standing.height}` : ""}
         </span>`}`}
       folder=${stage.input}
       actions=${html`${offSuggestions && html`<button class="btn text"
@@ -369,7 +373,7 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
     ${sizeSurvey && offIndices.length > 0 &&
       html`<div class="size-note" role="note">
         <${IconWarn} size=${18} />
-        <div class="grow">${sizeAdvice(sizeSurvey, offIndices, scope)}</div>
+        <div class="grow">${sizeAdvice(sizeSurvey, offIndices, scope, standing)}</div>
         <button type="button" class=${"size-chip filter" + (offOnly ? " on" : "")} aria-pressed=${offOnly}
                 title="show only the frames that are off size" onClick=${() => setOffOnly(!offOnly)}>
           off size <b>${offIndices.length}</b>

@@ -19,6 +19,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and in the tray, with an *off size* filter and a *normalise on save* switch that opens edit on
   the dialog once. `POST /build/edit/size`, `GET /build/pick/sizes.json` and `op: "normalise"`
   on `/build/frames/derive` in the API; `sprite_workbench.size` does the measuring.
+  A catalog character gains a **standing height** (migration `0008`), shown as a *sprite size*
+  card with the measured spread of its linked sets; pick, edit and normalise offer it as a target
+  for the sets that belong to the character. `GET /catalog/characters/{id}/sizes.json`,
+  `GET /catalog/standing.json`.
 - asset-workbench: the **open in** programs are data. GIMP, Krita and Paint.NET join Aseprite,
   Clip Studio Paint and Photoshop (Clip Studio Paint also from `CLIP STUDIO/CLIPStudio.exe`), and
   `editors.yaml` in the workbench home takes more programs (name, exe, directories to search,

@@ -5,9 +5,9 @@
 // live, so editing it in Setup changes every character that uses it. Template and requirement
 // changes are written at once; the other fields are written by save.
 
-import { useRef, useState } from "../../vendor/hooks.module.js";
+import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { Segmented, SelectBox, TextField } from "../../ui/components.js";
+import { NumberField, Segmented, SelectBox, TextField } from "../../ui/components.js";
 import { IconPlus, IconX } from "../../ui/icons.js";
 import { TagEditor } from "../../shared/marks.js";
 import { Avatar, Ring } from "../../shared/catalog_status.js";
@@ -21,7 +21,42 @@ const NO_TEMPLATE = "";
 
 function blank(variantOf) {
   return { id: null, name: "", description: "", role: "other", directions: 1, template_id: NO_TEMPLATE,
-    variant_of: variantOf || "", portrait: null, artist: "", license: "", notes: "", tags: [], extras: {} };
+    variant_of: variantOf || "", standing_height: "", portrait: null, artist: "", license: "", notes: "", tags: [], extras: {} };
+}
+
+// How far a linked set may stand from the height before the chip turns amber: edit's default flag.
+const DRIFT = 0.1;
+
+// "sprite size": the height the character stands at in the game's pixels, and what its linked
+// frame sets measure. The sets are read from the animations that link them, so the chip is a
+// finding, not a field; "use median" sets the height from it. A variant that leaves the field
+// blank stands as tall as its original (shown as the placeholder).
+function SpriteSize({ draft, set, character, inherited }) {
+  const [sizes, setSizes] = useState(null);
+  const id = draft.id;
+  useEffect(() => {
+    if (!id) { setSizes(null); return undefined; }
+    let current = true;
+    api.catalog.characters.sizes(id).then((s) => current && setSizes(s)).catch(() => current && setSizes(null));
+    return () => { current = false; };
+  }, [id, character && character.updated]);
+  const stands = Number(draft.standing_height) || inherited || 0;
+  const sets = sizes ? sizes.sets : [];
+  const drifts = stands > 0 && sets.some((s) => Math.abs(s.median - stands) > stands * DRIFT);
+  const spread = sets.length ? (sizes.min === sizes.max ? `${sizes.min} px` : `${sizes.min}–${sizes.max} px`) : "";
+  const title = sets.map((s) => `${s.name}: ${s.median} px (${s.frames} frames)`).join("\n");
+  return html`<div class="cat-sprite-size">
+    <${NumberField} label="standing height" unit="px tall" min="1" max="4096" value=${draft.standing_height}
+      placeholder=${inherited ? String(inherited) : ""}
+      title="how tall the character stands in the game's own pixels; pick, edit and normalise bring frames to it"
+      onInput=${(e) => set({ standing_height: e.currentTarget.value })} />
+    ${id && html`<span class=${"badge" + (drifts ? " warn" : sets.length ? " ok" : "")} title=${title || "no linked frame set has been measured yet"}>
+      ${sets.length ? `${sets.length} set${sets.length === 1 ? "" : "s"} · ${spread}` : "no linked sets measured"}</span>`}
+    ${id && html`<button type="button" class="btn tonal small" disabled=${!sets.length}
+      title="set the standing height to the median of the linked sets"
+      onClick=${() => set({ standing_height: String(sizes.median) })}>use median</button>`}
+    ${!draft.standing_height && inherited ? html`<span class="hint">stands as tall as its original: ${inherited} px</span>` : null}
+  </div>`;
 }
 
 function Requirements({ data, character, act }) {
@@ -94,6 +129,7 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
   const body = () => ({
     ...(draft.id ? { id: draft.id } : {}), name: draft.name, description: draft.description, role: draft.role,
     directions: draft.directions, variant_of: draft.variant_of || null, portrait: draft.portrait, artist: draft.artist,
+    standing_height: draft.standing_height === "" || draft.standing_height == null ? null : Number(draft.standing_height),
     license: draft.license, notes: draft.notes, tags: draft.tags,
     ...(fresh ? { template_id: draft.template_id || null } : {}),
   });
@@ -102,6 +138,8 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
   const remove = () => act(api.catalog.characters.remove(draft.id), `removed ${draft.name}`).then((ok) => ok && onSaved(null));
 
   const row = matrix.rows.find((r) => r.character_id === draft.id);
+  const original = data.characters.find((c) => c.id === draft.variant_of);
+  const inherited = original ? original.standing_height : null;
   return html`<div class="panel cat-form">
     <div class="cat-row head">
       <div class="grow"><h2>${fresh ? (draft.variant_of ? "New variant" : "New character") : draft.name || "Character"}</h2>
@@ -124,6 +162,7 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
             <${Segmented} wide label="directions" value=${draft.directions} onChange=${(n) => set({ directions: n })}
               options=${DIRECTIONS.map((n) => [n, n])} /></div>
         </div>
+        <${SpriteSize} draft=${draft} set=${set} character=${live} inherited=${inherited} />
         <label class="knob cat-field"><span class="knob-label">description</span>
           <textarea class="cat-notes" rows="2" aria-label="description" value=${draft.description}
             onInput=${(e) => set({ description: e.currentTarget.value })}></textarea></label>
@@ -164,7 +203,10 @@ export function CharactersTab({ data, matrix, act }) {
   });
   const [variantOf, setVariantOf] = useState("");
   const selected = data.characters.find((c) => c.id === chosen);
-  const start = selected ? { ...selected, template_id: selected.template_id || NO_TEMPLATE, variant_of: selected.variant_of || "" } : blank(variantOf);
+  const start = selected
+    ? { ...selected, template_id: selected.template_id || NO_TEMPLATE, variant_of: selected.variant_of || "",
+        standing_height: selected.standing_height == null ? "" : String(selected.standing_height) }
+    : blank(variantOf);
   const order = [];
   for (const c of data.characters.filter((c) => !c.variant_of)) {
     order.push(c, ...data.characters.filter((v) => v.variant_of === c.id));

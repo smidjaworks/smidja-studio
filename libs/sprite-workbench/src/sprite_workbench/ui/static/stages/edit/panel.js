@@ -234,7 +234,7 @@ function SizeSection({ resize, setResize, info, frameCount, open, onToggle, deri
 // is brought to, and the way to a new set at one height.
 function CharacterSection({
   survey, character, setCharacter, active, onPickFrame, derives, canNormalise, busy, onNormalise, onReport,
-  open, onToggle,
+  standing, open, onToggle,
 }) {
   const off = survey ? survey.flagged.length : 0;
   const summary = !survey ? "measuring…" : off ? `${off} of ${survey.frames.length} off size` : `${survey.median} px · even`;
@@ -246,7 +246,11 @@ function CharacterSection({
                             active=${active} onPick=${onPickFrame} />`
       : html`<p class="panel-hint">measuring the character in each frame…</p>`}
     <${Pills} label="target" value=${character.target}
-      options=${[["median", `median · ${survey ? survey.median : "?"} px`], ["custom", "custom"]]}
+      options=${[
+        ["median", "median"],
+        ...(standing ? [["standing", `${standing.name} ${standing.height}`]] : []),
+        ["custom", "custom"],
+      ]}
       onPick=${(target) => setCharacter({ target })} />
     ${custom &&
       html`<${NumberField} label="height" min="1" max="4096" value=${character.height}
@@ -337,6 +341,7 @@ export function EditPanel({
   moreKnobs,
   onToggleMore,
   survey,
+  standing,
   character,
   setCharacter,
   active,
@@ -367,7 +372,7 @@ export function EditPanel({
     <${SizeSection} ...${fold("size")} resize=${resize} setResize=${setResize} info=${resizeInfo} frameCount=${frameCount}
       derives=${derives} ready=${resizeReady} busy=${busy} onResize=${onResize} />
     <${CharacterSection} ...${fold("character")} survey=${survey} character=${character} setCharacter=${setCharacter}
-      active=${active} onPickFrame=${onPickFrame} derives=${derives} canNormalise=${canNormalise} busy=${busy}
+      active=${active} onPickFrame=${onPickFrame} derives=${derives} canNormalise=${canNormalise} busy=${busy} standing=${standing}
       onNormalise=${onNormalise} onReport=${onReport} />
     <${FramesSection}
       ...${fold("frames")}

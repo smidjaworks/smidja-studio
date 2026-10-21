@@ -204,6 +204,16 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
 
   // The kept renders the open set does not have; read again whenever the set changes.
   const [newer, setNewer] = useState([]);
+  // The catalog character the open set belongs to and its standing height, for the pages that
+  // compare frames with it. Read again when the set, or the catalog's heights, may have changed.
+  const [standing, setStanding] = useState(null);
+  useEffect(() => {
+    let current = true;
+    if (!state || !state.active) { setStanding(null); return undefined; }
+    api.catalog.standing().then((s) => current && setStanding(s.character ? { name: s.character.name, height: s.height } : null))
+      .catch(() => current && setStanding(null));
+    return () => { current = false; };
+  }, [state && state.active, tick]);
   // Frames added to the open set change what the page lists but not where it reads from,
   // so the page is made again.
   const [added, setAdded] = useState(0);
@@ -312,13 +322,14 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
         ? html`<div class="empty">no frames in this set</div>`
         : Page && name === "pick"
         ? html`<${LikenessProvider} value=${like}><${Page} key=${pageKey} stage=${stages[name]}
-            marks=${like.marks} only=${like.only} Toolbar=${LikenessBar} CellAction=${PickOpenIn}
+            marks=${like.marks} only=${like.only} Toolbar=${LikenessBar} CellAction=${PickOpenIn} standing=${standing}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} /><//>`
         : Page
         ? html`<${Page} key=${pageKey} stage=${stages[name]}
             onDerive=${name === "edit" ? derive : undefined}
             Normalise=${name === "edit" ? NormaliseDialog : undefined}
+            standing=${standing}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} />`
         : html`<div class="empty">loading…</div>`}

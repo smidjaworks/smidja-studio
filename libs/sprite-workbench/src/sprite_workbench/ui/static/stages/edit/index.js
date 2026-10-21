@@ -62,7 +62,8 @@ function pct(share) {
 
 // `Normalise`, when the host passes one with `onDerive`, is the dialog behind the character
 // section's "normalise · new set"; it is handed the knobs, the hand work and what to derive with.
-export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = null }) {
+// `standing` ({name, height}) is the catalog height of the character the set belongs to, offered as a target.
+export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = null, standing = null }) {
   const folder = stage.input;
   const store = storeFor(folder, stage.revision);
   const [frames, setFrames] = useState([]);
@@ -218,13 +219,13 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   // The character in every frame. The hand work goes up with it, since the silhouette is what
   // the cut leaves; the server measures a frame once per state of its work, so only what was
   // touched since the last look costs anything. After a pause, as a stroke comes in bursts.
-  const characterKey = JSON.stringify(normaliseKnobs(settings.character));
+  const characterKey = JSON.stringify(normaliseKnobs(settings.character, {}, standing));
   useEffect(() => {
     if (!frames.length) return undefined;
     let cancelled = false;
     const timer = setTimeout(() => {
       api.edit
-        .size(exportStore(store), normaliseKnobs(settings.character), stage.revision)
+        .size(exportStore(store), normaliseKnobs(settings.character, {}, standing), stage.revision)
         .then((answer) => !cancelled && setSurvey(answer))
         .catch((error) => !cancelled && showBanner(error, true));
     }, 600);
@@ -809,6 +810,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         moreKnobs=${settings.moreKnobs}
         onToggleMore=${() => setSettings({ moreKnobs: !settings.moreKnobs })}
         survey=${survey}
+        standing=${standing}
         character=${settings.character}
         setCharacter=${setCharacter}
         active=${active}
@@ -834,6 +836,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     ${normalising && Normalise &&
       html`<${Normalise}
         character=${settings.character}
+        standing=${standing}
         frames=${frames}
         revision=${stage.revision}
         hands=${() => exportStore(store)}

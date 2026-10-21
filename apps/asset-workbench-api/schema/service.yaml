@@ -410,6 +410,10 @@ paths:
     $ref: ./paths/catalog@framesets.json.yaml
   /catalog/frameset/thumb:
     $ref: ./paths/catalog@frameset@thumb.yaml
+  /catalog/standing.json:
+    $ref: ./paths/catalog@standing.json.yaml
+  /catalog/characters/{character_id}/sizes.json:
+    $ref: './paths/catalog@characters@{character_id}@sizes.json.yaml'
   /catalog/export:
     $ref: ./paths/catalog@export.yaml
   /catalog/dump:

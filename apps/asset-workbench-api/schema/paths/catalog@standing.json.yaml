@@ -1,0 +1,19 @@
+get:
+  tags:
+  - Catalog
+  summary: The catalog character the open frame set belongs to
+  description: >-
+    A set belongs to the character whose animation links it (the project's folder and the set's
+    name). The answer is that character and the height it stands at, for the pages that compare a
+    set's frames with it; `character` is null when no animation links the set or the character has
+    no height. Needs a project open (409 otherwise).
+  operationId: getStandingHeight
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/StandingHeight
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

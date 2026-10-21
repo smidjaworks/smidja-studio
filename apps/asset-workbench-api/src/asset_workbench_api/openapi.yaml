@@ -3806,6 +3806,46 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+  /catalog/standing.json:
+    get:
+      tags:
+        - Catalog
+      summary: The catalog character the open frame set belongs to
+      description: A set belongs to the character whose animation links it (the project's folder and the set's name). The answer is that character and the height it stands at, for the pages that compare a set's frames with it; `character` is null when no animation links the set or the character has no height. Needs a project open (409 otherwise).
+      operationId: getStandingHeight
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StandingHeight'
+        '409':
+          $ref: '#/components/responses/CatalogUnreadable'
+  /catalog/characters/{character_id}/sizes.json:
+    get:
+      tags:
+        - Catalog
+      summary: How tall a character stands in the frame sets it is linked to
+      description: 'The frame sets the character''s animations link to (a link to a set that has gone, or to a project the workbench no longer knows, is left out), each measured with the same character box edit uses: a median, shortest and tallest per set, and the spread of the medians across sets. `standing` is the height the character is meant to stand at, its own or its original''s.'
+      operationId: getCharacterSizes
+      parameters:
+        - name: character_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CharacterSizes'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CatalogUnreadable'
   /catalog/export:
     get:
       tags:
@@ -10584,6 +10624,18 @@ components:
             - string
             - 'null'
           description: The character this is a skin or palette swap of. A variant of a variant is refused.
+        standing_height:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 4096
+          description: How tall the character stands in the game's own pixels; null when not set.
+        effective_height:
+          type:
+            - integer
+            - 'null'
+          description: The height pick, edit and normalise use -- its own, else its original's, else null.
         portrait:
           oneOf:
             - type: 'null'
@@ -10626,6 +10678,8 @@ components:
         - directions
         - template_id
         - variant_of
+        - standing_height
+        - effective_height
         - portrait
         - references
         - artist
@@ -11242,6 +11296,93 @@ components:
               - sets
       required:
         - projects
+    StandingHeight:
+      type: object
+      properties:
+        character:
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                id:
+                  type: string
+                name:
+                  type: string
+              required:
+                - id
+                - name
+        height:
+          type:
+            - integer
+            - 'null'
+      required:
+        - character
+        - height
+    CharacterSizes:
+      type: object
+      description: A character's linked frame sets, measured.
+      properties:
+        character_id:
+          type: string
+        standing:
+          type:
+            - integer
+            - 'null'
+          description: The height it is meant to stand at, its own or its original's.
+        own:
+          type:
+            - integer
+            - 'null'
+          description: The height set on the character itself.
+        sets:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              project:
+                type: string
+              label:
+                type: string
+              frames:
+                type: integer
+                description: Frames with a character in them.
+              median:
+                type: integer
+              min:
+                type: integer
+              max:
+                type: integer
+            required:
+              - name
+              - project
+              - label
+              - frames
+              - median
+              - min
+              - max
+        median:
+          type:
+            - integer
+            - 'null'
+          description: The median of the sets' medians.
+        min:
+          type:
+            - integer
+            - 'null'
+        max:
+          type:
+            - integer
+            - 'null'
+      required:
+        - character_id
+        - standing
+        - own
+        - sets
+        - median
+        - min
+        - max
     Dump:
       type: object
       description: The whole catalog as JSON, table by table; what `POST /catalog/restore` takes back.
@@ -11390,6 +11531,13 @@ components:
           type:
             - string
             - 'null'
+        standing_height:
+          type:
+            - integer
+            - 'null'
+          minimum: 1
+          maximum: 4096
+          description: The height the character stands at in the game's pixels; null clears it.
         portrait:
           oneOf:
             - type: 'null'
