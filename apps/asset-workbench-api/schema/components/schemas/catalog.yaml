@@ -114,6 +114,14 @@ Character:
     variant_of:
       type: [string, 'null']
       description: The character this is a skin or palette swap of. A variant of a variant is refused.
+    standing_height:
+      type: [integer, 'null']
+      minimum: 1
+      maximum: 4096
+      description: How tall the character stands in the game's own pixels; null when not set.
+    effective_height:
+      type: [integer, 'null']
+      description: The height pick, edit and normalise use -- its own, else its original's, else null.
     portrait:
       oneOf:
         - type: 'null'
@@ -139,7 +147,7 @@ Character:
         enum: [add, remove]
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
-  required: [id, name, description, role, directions, template_id, variant_of, portrait, references, artist, license, notes, tags, extras, created, updated]
+  required: [id, name, description, role, directions, template_id, variant_of, standing_height, effective_height, portrait, references, artist, license, notes, tags, extras, created, updated]
 
 Animation:
   type: object
@@ -546,6 +554,49 @@ TemplateBody:
       type: array
       items: {type: string}
 
+CharacterSizes:
+  type: object
+  description: A character's linked frame sets, measured.
+  properties:
+    character_id: {type: string}
+    standing:
+      type: [integer, 'null']
+      description: The height it is meant to stand at, its own or its original's.
+    own:
+      type: [integer, 'null']
+      description: The height set on the character itself.
+    sets:
+      type: array
+      items:
+        type: object
+        properties:
+          name: {type: string}
+          project: {type: string}
+          label: {type: string}
+          frames: {type: integer, description: Frames with a character in them.}
+          median: {type: integer}
+          min: {type: integer}
+          max: {type: integer}
+        required: [name, project, label, frames, median, min, max]
+    median: {type: [integer, 'null'], description: The median of the sets' medians.}
+    min: {type: [integer, 'null']}
+    max: {type: [integer, 'null']}
+  required: [character_id, standing, own, sets, median, min, max]
+
+StandingHeight:
+  type: object
+  properties:
+    character:
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            id: {type: string}
+            name: {type: string}
+          required: [id, name]
+    height: {type: [integer, 'null']}
+  required: [character, height]
+
 CharacterBody:
   type: object
   description: >
@@ -563,6 +614,11 @@ CharacterBody:
       enum: [1, 2, 4, 8]
     template_id: {type: [string, 'null']}
     variant_of: {type: [string, 'null']}
+    standing_height:
+      type: [integer, 'null']
+      minimum: 1
+      maximum: 4096
+      description: The height the character stands at in the game's pixels; null clears it.
     portrait:
       oneOf:
         - type: 'null'

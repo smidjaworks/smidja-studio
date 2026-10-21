@@ -1,0 +1,27 @@
+get:
+  tags:
+  - Catalog
+  summary: How tall a character stands in the frame sets it is linked to
+  description: >-
+    The frame sets the character's animations link to (a link to a set that has gone, or to a
+    project the workbench no longer knows, is left out), each measured with the same character
+    box edit uses: a median, shortest and tallest per set, and the spread of the medians across
+    sets. `standing` is the height the character is meant to stand at, its own or its original's.
+  operationId: getCharacterSizes
+  parameters:
+  - name: character_id
+    in: path
+    required: true
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/CharacterSizes
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

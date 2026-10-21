@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -428,3 +429,78 @@ def test_a_character_from_images_refuses_nothing_chosen_and_a_portrait_outside_t
     for body, code, message in cases:
         status, answer = post_json(workbench.base, "/catalog/characters/from-images", body)
         assert (status, message in answer["error"]) == (code, True), (body, answer)
+
+
+# ---- a character's standing height -------------------------------------------------------
+
+
+def _walker_set(wb, tmp_path, heights, name="walk"):
+    """Import a set of cutouts, each a figure `h` tall standing on row 60 of a transparent cell."""
+    from PIL import Image
+    folder = tmp_path / f"{name}-source"
+    folder.mkdir()
+    for n, h in enumerate(heights):
+        image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        for y in range(60 - h, 60):
+            for x in range(26, 38):
+                image.putpixel((x, y), (200, 80, 40, 255))
+        image.save(folder / f"f_{n}.png")
+    status, made = post_json(wb.base, "/build/frames/import", {"source": "folder", "path": str(folder), "name": name})
+    assert status == 200, made
+
+
+def test_a_character_keeps_a_standing_height_a_variant_inherits_it_and_blank_clears_it(workbench):
+    _, knight = post_json(workbench.base, "/catalog/characters/save", {"name": "Knight", "standing_height": 64})
+    _, ember = post_json(workbench.base, "/catalog/characters/save", {"name": "Ember", "variant_of": knight["id"]})
+
+    characters = {c["name"]: c for c in get_json(workbench.base, "/catalog.json")["characters"]}
+    assert characters["Knight"]["standing_height"] == 64 and characters["Knight"]["effective_height"] == 64
+    assert characters["Ember"]["standing_height"] is None and characters["Ember"]["effective_height"] == 64
+
+    post_json(workbench.base, "/catalog/characters/save", {"id": ember["id"], "standing_height": "72"})
+    post_json(workbench.base, "/catalog/characters/save", {"id": knight["id"], "standing_height": None})
+    characters = {c["name"]: c for c in get_json(workbench.base, "/catalog.json")["characters"]}
+    assert characters["Knight"]["effective_height"] is None
+    assert characters["Ember"]["effective_height"] == 72
+
+    for bad, why in ((0, "at least 1"), ("tall", "valid integer"), (5000, "at most 4096")):
+        status, body = post_json(workbench.base, "/catalog/characters/save", {"id": knight["id"], "standing_height": bad})
+        assert status == 400 and why in body["error"]
+
+
+def test_the_sizes_of_a_character_are_read_from_the_sets_its_animations_link_to(workbench, tmp_path):
+    _walker_set(workbench, tmp_path, [40, 42, 38], name="walk")
+    _walker_set(workbench, tmp_path, [44, 44], name="run")
+    template, character, t = enemy(workbench, directions=1)
+    post_json(workbench.base, "/catalog/characters/save", {"id": character, "standing_height": 41})
+    for anim, ref in (("idle", "walk"), ("attack", "run"), ("idle", "missing")):
+        post_json(workbench.base, "/catalog/animations/save", {
+            "character_id": character, "anim_type_id": t[anim], "directions": ["left"] if ref == "missing" else None,
+            "source": {"kind": "frameset", "ref": ref, "project": str(workbench.project)},
+        })
+
+    sizes = get_json(workbench.base, f"/catalog/characters/{character}/sizes.json")
+
+    assert {s["name"]: (s["median"], s["min"], s["max"]) for s in sizes["sets"]} == {"walk": (40, 38, 42), "run": (44, 44, 44)}
+    assert (sizes["min"], sizes["max"], sizes["standing"]) == (40, 44, 41)
+    try:
+        get_json(workbench.base, "/catalog/characters/nope/sizes.json")
+    except urllib.error.HTTPError as refused:
+        assert refused.code == 404
+    else:
+        raise AssertionError("a character that is not there has no sizes")
+
+
+def test_the_open_set_belongs_to_the_character_whose_animation_links_it(workbench, tmp_path):
+    _walker_set(workbench, tmp_path, [40, 40], name="walk")
+    template, character, t = enemy(workbench, directions=1)
+    assert get_json(workbench.base, "/catalog/standing.json") == {"character": None, "height": None}
+
+    post_json(workbench.base, "/catalog/animations/save", {
+        "character_id": character, "anim_type_id": t["idle"],
+        "source": {"kind": "frameset", "ref": "walk", "project": str(workbench.project)},
+    })
+    assert get_json(workbench.base, "/catalog/standing.json")["character"] is None  # linked, but no height yet
+
+    post_json(workbench.base, "/catalog/characters/save", {"id": character, "standing_height": 48})
+    assert get_json(workbench.base, "/catalog/standing.json") == {"character": {"id": character, "name": "Moss Imp"}, "height": 48}

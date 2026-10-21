@@ -36,6 +36,7 @@ from ...catalog.models import (
     DumpBody,
 )
 from ...services.catalog_links import known_project, link_check, sets_of
+from ...services.character_sizes import character_sizes, standing_for
 from ...services.catalog_service import CatalogService
 from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
@@ -97,6 +98,21 @@ def frameset_thumb(
     # Natural order, so frame_2 comes before frame_10 as everywhere else.
     first = min(files, key=lambda f: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", f.name.lower())])
     return thumb_response(str(first), f"frameset:{held['path']}", w, cache)
+
+
+@router.get("/catalog/characters/{character_id}/sizes.json")
+def sizes_of_character(
+    character_id: str, service: CatalogService = Depends(get_catalog), registry: Registry = Depends(get_registry)
+) -> dict:
+    """How tall the character stands in each frame set its animations link to, measured."""
+    return character_sizes(service.snapshot(), character_id, registry)
+
+
+@router.get("/catalog/standing.json")
+def standing(service: CatalogService = Depends(get_catalog), studio: Studio = Depends(get_studio)) -> dict:
+    """The catalog character the open frame set belongs to and the height it stands at, for the
+    pages that compare a set's frames with it."""
+    return standing_for(service.snapshot(), str(studio.folder), studio.active_set)
 
 
 @router.get("/catalog/coverage.json")

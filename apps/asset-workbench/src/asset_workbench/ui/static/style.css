@@ -2431,3 +2431,8 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .norm-table .mono { font-family: var(--font-mono); }
 .norm-table .norm-apply { text-align: right; }
 .norm-foot { margin-right: auto; align-self: center; }
+
+/* A character's sprite size: the standing height, what its sets measure, and "use median". */
+.cat-sprite-size { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cat-sprite-size .knob { width: 220px; }
+.badge.ok { background: var(--accent-ok-bg); color: var(--accent-ok); border-color: transparent; }

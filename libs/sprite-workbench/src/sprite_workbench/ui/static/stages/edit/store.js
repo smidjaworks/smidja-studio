@@ -89,8 +89,12 @@ export function resizeKnobs(resize) {
 
 // The character knobs as the size survey and a normalise take them. A typed height that is
 // half entered is not a target yet, so the set's median stands in.
-export function normaliseKnobs(character, extra = {}) {
-  const typed = character.target === "custom" ? Number(character.height) : 0;
+export function normaliseKnobs(character, extra = {}, standing = null) {
+  const typed = character.target === "custom"
+    ? Number(character.height)
+    : character.target === "standing" && standing
+    ? standing.height
+    : 0;
   return {
     target: typed >= 1 ? typed : null,
     anchor: character.anchor,

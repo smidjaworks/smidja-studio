@@ -332,6 +332,8 @@ export const catalog = {
       status.map((name, i) => `${i || scope || priority ? "&" : "?"}status=${encodeURIComponent(name)}`).join("")),
   // Every known project's frame sets, for a link: the catalog is shared, so any project's set will do.
   framesets: () => getJson("/catalog/framesets.json"),
+  // The catalog character the open frame set belongs to and the height it stands at.
+  standing: () => getJson("/catalog/standing.json"),
   // A frame set's first frame, for a link that points at the set; `project` is its project's folder.
   framesetThumbUrl: (project, name, w) => "/catalog/frameset/thumb" + query({ project, name, w }),
   history: (kind, id) => getJson("/catalog/history.json" + query({ kind, id })),
@@ -344,6 +346,8 @@ export const catalog = {
   templates: entity("templates"),
   characters: {
     ...entity("characters"),
+    // How tall the character stands in each frame set its animations link to (measured).
+    sizes: (id) => getJson(`/catalog/characters/${encodeURIComponent(id)}/sizes.json`),
     // Renders (kept in the library on the way) or library entries made into a character.
     fromImages: (body) => postJson("/catalog/characters/from-images", body),
   },

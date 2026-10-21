@@ -37,6 +37,9 @@ class Character(SQLModel, table=True):
             VARCHAR(8), ForeignKey("characters.id", ondelete="SET NULL"), nullable=True
         ),
     )
+    # How tall the character stands in the game's own pixels; pick, edit and the normalise dialog
+    # offer it as the height frames are brought to. A variant without its own takes its original's.
+    standing_height: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     portrait_kind: str | None = Field(
         default=None, sa_column=Column(VARCHAR(16), nullable=True)
     )

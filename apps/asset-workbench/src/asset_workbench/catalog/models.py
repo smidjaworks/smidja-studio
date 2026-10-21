@@ -40,6 +40,7 @@ class CharacterBody(BaseModel):
     directions: int | None = None
     template_id: str | None = None
     variant_of: str | None = None
+    standing_height: int | None = None
     portrait: Link | None = None
     # The pictures the character is drawn from, in order; null leaves them as they are.
     references: list[Link] | None = None

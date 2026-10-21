@@ -29,7 +29,9 @@ TABLES: tuple[type[SQLModel], ...] = (
     Background, AssetType, Asset, Animation, Tag, StatusLog, TagRule,
 )
 
-CHARACTER_FIELDS = ("name", "description", "role", "directions", "template_id", "variant_of", "artist", "license", "notes")
+CHARACTER_FIELDS = (
+    "name", "description", "role", "directions", "template_id", "variant_of", "standing_height", "artist", "license", "notes",
+)
 BACKGROUND_FIELDS = ("area_id", "name", "type", "depth", "w", "h", "tileable", "variant", "status", "priority", "artist", "license", "notes")
 ASSET_FIELDS = ("name", "type_id", "status", "priority", "w", "h", "artist", "license", "notes")
 ANIMATION_FIELDS = ("status", "priority", "frames", "fps", "frame_w", "frame_h", "notes")
@@ -133,14 +135,21 @@ class CatalogRepository:
         layers: dict[str, list[dict]] = defaultdict(list)
         for layer in s.exec(select(LayerPresetLayer).order_by(col(LayerPresetLayer.position))).all():
             layers[layer.preset_id].append(row(layer))
+        characters = s.exec(select(Character).order_by(col(Character.name))).all()
+        own = {c.id: c.standing_height for c in characters}
+        # A variant without a height of its own stands as tall as its original.
+        heights = {c.id: c.standing_height or own.get(c.variant_of) for c in characters}
         return {
             "anim_types": [row(a) for a in s.exec(select(AnimType).order_by(col(AnimType.position), col(AnimType.name))).all()],
             "templates": [
                 row(t, anim_type_ids=template_ids[t.id]) for t in s.exec(select(Template).order_by(col(Template.name))).all()
             ],
             "characters": [
-                row(c, "portrait", tags=tags[("character", c.id)], extras=dict(extras[c.id]), references=references[c.id])
-                for c in s.exec(select(Character).order_by(col(Character.name))).all()
+                row(
+                    c, "portrait", tags=tags[("character", c.id)], extras=dict(extras[c.id]), references=references[c.id],
+                    effective_height=heights.get(c.id),
+                )
+                for c in characters
             ],
             "animations": [row(a, "source") for a in s.exec(select(Animation)).all()],
             "areas": [row(a) for a in s.exec(select(Area).order_by(col(Area.position), col(Area.name))).all()],
@@ -228,6 +237,12 @@ class CatalogRepository:
         if "directions" in data:
             data["directions"] = int(data["directions"])
             _one_of(data["directions"], vocab.DIRECTION_COUNTS, "directions")
+        if "standing_height" in data:
+            # Blank clears it; the game's pixels are whole numbers, and 4096 is as tall as edit goes.
+            height = _count(data, "standing_height")
+            if height is not None and height > 4096:
+                raise ValueError("standing_height must be at most 4096")
+            data["standing_height"] = height
         if data.get("template_id"):
             self._get(Template, data["template_id"], "template")
         if data.get("variant_of"):
