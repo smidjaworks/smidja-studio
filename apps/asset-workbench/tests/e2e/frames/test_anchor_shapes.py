@@ -1,0 +1,101 @@
+"""Anchors, round two: a box can be an ellipse, a capsule, a clicked polygon or a drawn loop, and
+marks come off with Del, the clear menu and ctrl+z."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+from playwright.sync_api import expect
+
+from conftest import open_section
+from e2e.conftest import import_set, open_stage
+from e2e.frames.test_anchors import at, drag
+from e2e.frames.test_character_size import walker
+
+
+def click_all(page, points):
+    for x, y in points:
+        page.mouse.click(*at(page, x, y))
+
+
+def test_shapes_clear_and_undo(workbench, page, tmp_path):
+    import_set(workbench, tmp_path, walker, count=6)
+    open_stage(page, workbench, "edit")
+    expect(page.locator(".hud-chip.size-chip")).to_have_text("character 64 px")
+    page.get_by_title("anchors (a)").click()
+    bar = page.locator(".edit-options")
+
+    # The shape row shows for the boxes only.
+    expect(bar).not_to_contain_text("freehand")
+    bar.get_by_role("button", name="hurtbox").click()
+    expect(bar).to_contain_text("freehand")
+
+    bar.get_by_role("button", name="capsule", exact=True).click()
+    drag(page, (40, 30), (58, 90))
+    expect(page.locator(".mark-chip", has_text="hurtbox")).to_have_text("hurtbox capsule 18×60")
+
+    # A polygon is clicked out and closed on its first corner.
+    bar.get_by_role("button", name="hitbox").click()
+    bar.get_by_role("button", name="polygon", exact=True).click()
+    click_all(page, [(62, 30), (82, 34), (84, 60), (64, 56)])
+    expect(page.locator(".mark-chip", has_text="close")).to_be_visible()
+    page.mouse.click(*at(page, 62, 30))
+    expect(page.locator(".mark-chip", has_text="hitbox")).to_have_text("hitbox · polygon · 4 pts")
+
+    panel = page.locator(".edit-panel")
+    open_section(panel, "anchors")
+    section = panel.locator(".anchors-section")
+    expect(section).to_contain_text("4 corners inside 22×30")
+    expect(section.locator(".fold-sum")).to_have_text("hurtbox · hitbox · 1/6")
+
+    # The ring around the first corner is the mark of an open polygon; Escape lets it go.
+    click_all(page, [(10, 10), (20, 10), (20, 20)])
+    expect(page.locator(".mark-chip", has_text="close")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator(".mark-chip", has_text="close")).to_have_count(0)
+
+    # A drawn loop becomes a convex polygon after "accept", thinned by the slider.
+    bar.get_by_role("button", name="freehand", exact=True).click()
+    page.mouse.move(*at(page, 10, 70))
+    page.mouse.down()
+    for x, y in [(20, 62), (30, 66), (34, 76), (26, 84), (14, 82), (8, 76), (10, 70)]:
+        page.mouse.move(*at(page, x, y), steps=3)
+    page.mouse.up()
+    pop = page.locator(".lasso-pop")
+    expect(pop).to_contain_text("convex")
+    pop.get_by_role("button", name="accept").click()
+    expect(pop).to_have_count(0)
+    expect(page.locator(".mark-chip", has_text="hitbox")).to_contain_text("polygon")
+
+    # Del takes the selected mark; ctrl+z brings it back.
+    page.keyboard.press("Delete")
+    expect(page.locator(".mark-chip", has_text="hitbox")).to_have_count(0)
+    page.keyboard.press("Control+z")
+    expect(page.locator(".mark-chip", has_text="hitbox")).to_have_count(1)
+
+    # The clear menu says what each line takes; "all hurtboxes" leaves the hitbox.
+    section.get_by_role("button", name="clear ▾").click()
+    menu = page.get_by_role("menu")
+    expect(menu.get_by_role("menuitem", name=re.compile(r"all hurtboxes\s*1"))).to_be_visible()
+    expect(menu.get_by_role("menuitem", name=re.compile(r"all points\s*0"))).to_have_attribute("aria-disabled", "true")
+    menu.get_by_role("menuitem", name=re.compile(r"all hurtboxes")).click()
+    expect(page.locator(".mark-chip", has_text="hurtbox")).to_have_count(0)
+    expect(page.locator(".mark-chip", has_text="hitbox")).to_have_count(1)
+    page.keyboard.press("Control+z")
+    expect(page.locator(".mark-chip", has_text="hurtbox")).to_have_count(1)
+
+    # Shift+Del clears the frame, and the set is left with nothing.
+    page.keyboard.press("Shift+Delete")
+    expect(page.locator(".mark-chip")).to_have_count(0)
+    page.keyboard.press("Control+z")
+
+    with page.expect_response("**/build/edit/save") as saved:
+        page.get_by_role("button", name=re.compile(r"^save & continue")).click()
+    answer = saved.value.json()
+    written = json.loads((Path(answer["output"]) / "anchors.json").read_text(encoding="utf-8"))
+    first = written["frames"]["frame_000"]
+    assert first["hurtbox"] == {"shape": "capsule", "box": [40, 30, 18, 60]}
+    assert first["hitbox"]["shape"] == "polygon"
+    assert 3 <= len(first["hitbox"]["points"]) <= 32

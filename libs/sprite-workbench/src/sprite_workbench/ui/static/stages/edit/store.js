@@ -59,7 +59,7 @@ export const SETTINGS = {
   character: { target: "median", height: 64, anchor: "feet", flag: 10, resample: "nearest", grow: false },
   // The anchors tool (anchors.js): what a click places, which frames it lands on, the selected point's
   // name, and whether a frame with no pivot is saved with one on its feet.
-  anchors: { place: "pivot", apply: "frame", point: "", follow: true },
+  anchors: { place: "pivot", apply: "frame", point: "", follow: true, shape: "rect", simplify: 50 },
 };
 
 // What the host remembers is laid over SETTINGS once, on the first mount of

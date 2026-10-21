@@ -188,6 +188,7 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | `.size-guides` / `.guide` / `.guide-box`    | the lines over the canvas with the section open: the set's median, the foot line and the frame's character box      |
 | `.film-height`                              | a frame's character height on its film tile; `.film-tile.off` makes it amber                                         |
 | `.anchor-layer` / `.anchor-chips`           | the anchors tool's marks over the frame: `.mark-box.hurt` solid green (can be hit), `.hit` dashed amber (hits), a white crosshair for the pivot, amber diamonds for points; chips beside them placed by zoom |
+| `.mark-handle` / `.mark-ring` / `.mark-lasso` / `.lasso-pop` | polygon corners, the ring that closes it, the dotted freehand loop, and the popover with the simplify slider |
 | `.film-marks`                               | ◆ on a film tile whose frame carries anchors (`.on` green), ◇ when it does not                                       |
 | `.mark-block` / `.mark-fields` / `.point-row` | the anchors fold: one block per mark with its numbers on one row                                                    |
 | `.data-table` / `.frame-data`               | pack's data view: a row per frame of rect, pivot, boxes and points                                                   |

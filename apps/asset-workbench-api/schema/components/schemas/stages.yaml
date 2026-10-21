@@ -146,6 +146,49 @@ Anchors:
         $ref: '#/FrameAnchors'
   required: [points, frames]
 
+AnchorBox:
+  description: >
+    A rectangle as `[x, y, w, h]`, or a shape an engine has a collider for. Every number is a
+    whole pixel inside the frame. A polygon has 3 to 32 corners, no two neighbours alike, some
+    area, and is convex (a 400 names the first mark that is not).
+  oneOf:
+    - type: array
+      description: A rectangle, x, y, width, height.
+      minItems: 4
+      maxItems: 4
+      items:
+        type: integer
+    - type: object
+      description: An ellipse (a circle when w = h) or a capsule (it stands up when taller than wide) in a box.
+      properties:
+        shape:
+          type: string
+          enum: [ellipse, capsule]
+        box:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items:
+            type: integer
+      required: [shape, box]
+    - type: object
+      description: A convex polygon, its corners in order.
+      properties:
+        shape:
+          type: string
+          enum: [polygon]
+        points:
+          type: array
+          minItems: 3
+          maxItems: 32
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items:
+              type: integer
+      required: [shape, points]
+
 FrameAnchors:
   type: object
   description: One frame's marks. Each is inside the frame; a box is at least 1x1.
@@ -158,19 +201,11 @@ FrameAnchors:
       items:
         type: integer
     hurtbox:
-      type: array
-      description: x, y, width, height -- where the sprite can be hit.
-      minItems: 4
-      maxItems: 4
-      items:
-        type: integer
+      description: Where the sprite can be hit.
+      $ref: '#/AnchorBox'
     hitbox:
-      type: array
-      description: x, y, width, height -- where the sprite hits.
-      minItems: 4
-      maxItems: 4
-      items:
-        type: integer
+      description: Where the sprite hits.
+      $ref: '#/AnchorBox'
     points:
       type: object
       description: Named points (each listed in the set's `points`), as x, y.

@@ -178,3 +178,48 @@ def test_pack_says_which_frames_stand_off_the_sets_height(frames):
 def test_frame_data_and_pixel_snap_cannot_share_a_pack(frames):
     with pytest.raises(ValueError, match="pixel snap"):
         PackStage(frames).layout({"frame_data": True, "pixel_snap": True, "pixel_size": 2})
+
+
+def test_a_box_can_be_an_ellipse_a_capsule_or_a_convex_polygon_and_a_rectangle_still_reads():
+    document = anchors.clean(
+        {
+            "frames": {
+                "walk_0": {
+                    "hurtbox": {"shape": "capsule", "box": [8, 10, 16, 34]},
+                    "hitbox": {"shape": "polygon", "points": [[10, 10], [30, 12], [28, 30], [12, 28]]},
+                },
+                "walk_1": {"hurtbox": {"shape": "ellipse", "box": [8, 10, 16, 34]}, "hitbox": [4, 4, 8, 8]},
+            }
+        },
+        SIZES,
+    )
+    assert document["frames"]["walk_0"]["hurtbox"] == {"shape": "capsule", "box": [8, 10, 16, 34]}
+    assert document["frames"]["walk_0"]["hitbox"]["points"][0] == [10, 10]
+    assert document["frames"]["walk_1"]["hitbox"] == [4, 4, 8, 8]
+
+
+@pytest.mark.parametrize(
+    "hitbox, complaint",
+    [
+        ({"shape": "polygon", "points": [[0, 0], [10, 0], [10, 10], [5, 3], [0, 10]]}, "convex"),
+        ({"shape": "polygon", "points": [[0, 0], [10, 0]]}, "3 to 32 corners"),
+        ({"shape": "polygon", "points": [[0, 0], [5, 5], [10, 10]]}, "no area"),
+        ({"shape": "polygon", "points": [[0, 0], [0, 0], [10, 10], [0, 10]]}, "same place"),
+        ({"shape": "polygon", "points": [[0, 0], [40, 0], [40, 10]]}, "outside"),
+        ({"shape": "ellipse", "box": [30, 0, 10, 10]}, "outside"),
+        ({"shape": "star", "box": [0, 0, 4, 4]}, "unknown shape"),
+        ("box", "or a shape"),
+    ],
+)
+def test_a_shape_that_cannot_be_a_collider_is_refused(hitbox, complaint):
+    with pytest.raises(ValueError, match=complaint):
+        anchors.clean({"frames": {"walk_0": {"hitbox": hitbox}}}, SIZES)
+
+
+def test_the_atlas_carries_a_shape_as_it_was_drawn(frames, tmp_path):
+    shape = {"shape": "polygon", "points": [[10, 10], [30, 12], [28, 30]]}
+    document = anchors.clean({"frames": {"walk_0": {"hitbox": shape}}}, SIZES)
+    data = anchors.frame_data(document, [("walk_0", SIZE), ("walk_1", SIZE)])
+    assert data["walk_0"]["hitbox"] == shape
+    assert data["walk_1"]["hitbox"] == shape  # the first anchored frame fills the rest
+    assert data["walk_1"]["hitbox"] is not data["walk_0"]["hitbox"]

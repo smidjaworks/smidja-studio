@@ -9,6 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: **anchor shapes and clearing**. A hurtbox or hitbox is no longer only a
+  rectangle: the anchors tool's options bar has a *shape* row (rect, ellipse, capsule, polygon,
+  freehand). A polygon is clicked out and closed on its first corner (Backspace drops one,
+  Escape lets go, a corner can be dragged); freehand draws a loop that becomes a convex hull,
+  thinned by a *simplify* slider. Polygons stay convex because physics engines refuse a concave
+  one. `anchors.json` and the atlas keep `[x, y, w, h]` for a rectangle and write
+  `{"shape": "ellipse" | "capsule", "box": [...]}` or `{"shape": "polygon", "points": [...]}` for
+  the rest. Marks come off with Del (the selected one) and Shift+Del (the frame), and a *clear ▾*
+  menu on the anchors fold that counts what each line takes; ctrl+z with the tool in hand takes
+  a placement or a clear back.
 - asset-workbench: **export game assets**. The coverage tab's export button is now a menu: *hand-off
   markdown…* as before, and *game assets…*, which packs every animation that links a frame set at
   an allowed status (approved, + review, all) into the game's folder: `<id>.png`, its `.json` atlas

@@ -22,6 +22,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
+import { OptionSlider } from "../../components.js";
 import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
 import { remember, remembered } from "../../hooks.js";
@@ -61,10 +62,24 @@ function pct(share) {
   return `${Math.round(share * 100)}%`;
 }
 
+// The freehand loop waiting to be accepted: how finely the shape follows it, and what it became.
+function LoopPopover({ count, corners, simplify, onSimplify, onAgain, onAccept }) {
+  return html`<div class="lasso-pop" role="group" aria-label="freehand shape" onPointerDown=${(e) => e.stopPropagation()}>
+    <span class="option-label">freehand</span>
+    <${OptionSlider} label="simplify" min="0" max="100" value=${simplify}
+      onInput=${(e) => onSimplify(Number(e.currentTarget.value))} />
+    <span class="lasso-count">${count} → ${corners} corners · convex</span>
+    <div class="pair">
+      <button type="button" class="btn tonal small" onClick=${onAgain}>draw again</button>
+      <button type="button" class="btn filled small" disabled=${corners < 3} onClick=${onAccept}>accept</button>
+    </div>
+  </div>`;
+}
+
 // `Normalise`, when the host passes one with `onDerive`, is the dialog behind the character
 // section's "normalise · new set"; it is handed the knobs, the hand work and what to derive with.
 // `standing` ({name, height}) is the catalog height of the character the set belongs to, offered as a target.
-export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = null, standing = null }) {
+export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = null, standing = null, MenuButton = null }) {
   const folder = stage.input;
   const store = storeFor(folder, stage.revision);
   const [frames, setFrames] = useState([]);
@@ -86,6 +101,15 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const [normalising, setNormalising] = useState(false);
   // A box being dragged out with the anchors tool: [x, y, w, h] until the pointer lifts.
   const [draft, setDraft] = useState(null);
+  // A polygon being clicked out (its corners and where the pointer is), the loop being drawn with the
+  // freehand shape and the finished loop waiting to be accepted: all in the frame's pixels.
+  const [corners, setCorners] = useState(null);
+  const [rubber, setRubber] = useState(null);
+  const [lasso, setLasso] = useState(null);
+  const [loop, setLoop] = useState(null);
+  const lassoPts = useRef([]);
+  const vertexDrag = useRef(null);
+  const lastCorner = useRef(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [altHeld, setAltHeld] = useState(false);
   const [hovering, setHovering] = useState(false);
@@ -107,7 +131,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   // Fresh values for the keyboard and pointer handlers, which are bound once.
   const live = useRef({});
   const surveyRef = useRef(null);
-  live.current = { settings, zoom, pan, active, checked, previewMask, comparing, spaceHeld, altHeld, frames };
+  live.current = { settings, zoom, pan, active, checked, previewMask, comparing, spaceHeld, altHeld, frames, corners, loop };
   surveyRef.current = survey;
 
   const setSettings = (patch) => {
@@ -296,6 +320,13 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     setZoom(z);
   }
 
+  useEffect(() => {
+    setCorners(null);
+    setRubber(null);
+    setLasso(null);
+    setLoop(null);
+  }, [settings.tool, settings.anchors.place, settings.anchors.shape, active]);
+
   // ---- pointer work
 
   const viewportPoint = (event) => {
@@ -459,9 +490,17 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       cursorEl.current.style.left = p.x + "px";
       cursorEl.current.style.top = p.y + "px";
     }
+    if (vertexDrag.current) {
+      moveCorner(pixelAt(event));
+      return;
+    }
     if (placing.current) {
       keepPlacing(pixelAt(event));
       return;
+    }
+    if (live.current.corners && live.current.settings.tool === "anchors") {
+      const p = pixelAt(event);
+      setRubber([Math.round(p.x), Math.round(p.y)]);
     }
     if (drag.current) {
       const p = viewportPoint(event);
@@ -480,6 +519,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
   const onPointerUp = () => {
     drag.current = null;
+    vertexDrag.current = null;
     endPlacing();
     endStroke();
   };
@@ -509,6 +549,20 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     bump();
   };
   const currentMarks = () => store.anchors || marks.empty();
+  // The marks before a gesture, so ctrl+z with the anchors tool in hand takes the gesture back.
+  const snapshot = () => {
+    store.anchorHistory = [...(store.anchorHistory || []).slice(-49), currentMarks()];
+    store.anchorRedo = [];
+  };
+  const stepMarks = (from, to) => {
+    const list = store[from] || [];
+    if (!list.length) return false;
+    store[to] = [...(store[to] || []), currentMarks()];
+    store[from] = list.slice(0, -1);
+    setHeld(list[list.length - 1]);
+    return true;
+  };
+  const marksUndoable = () => live.current.settings.tool === "anchors";
   const frameSize = () => {
     const f = store.frames.get(live.current.active);
     return f ? { width: f.width, height: f.height } : null;
@@ -522,6 +576,11 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     const x = Math.max(0, Math.min(size.width - 1, v[0]));
     const y = Math.max(0, Math.min(size.height - 1, v[1]));
     return [x, y, Math.max(1, Math.min(size.width - x, v[2])), Math.max(1, Math.min(size.height - y, v[3]))];
+  };
+  const clampShape = (v, size) => {
+    if (Array.isArray(v)) return clampBox(v, size);
+    if (v.points) return { ...v, points: v.points.map((q) => clampPair(q, size)) };
+    return { ...v, box: clampBox(v.box, size) };
   };
   const pointName = () => live.current.settings.anchors.point || currentMarks().points[0] || "";
 
@@ -540,10 +599,15 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     } else if (kind === "point") {
       make = clampPair(value, size);
     } else {
-      make = clampBox(value, size);
+      make = clampShape(value, size);
     }
     setHeld(marks.place(currentMarks(), anchorTargets(), kind, make, name));
   }
+
+  const BOX_KINDS = ["hurtbox", "hitbox"];
+
+  // The corner of a polygon within a few screen pixels of `p`, or -1.
+  const cornerNear = (points, p) => points.findIndex((q) => Math.hypot(q[0] - p.x, q[1] - p.y) * live.current.zoom <= 9);
 
   function startPlacing(event, p) {
     const set = live.current.settings.anchors;
@@ -555,9 +619,33 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       return;
     }
     const kind = set.place;
-    placing.current = { kind, start: at, name: kind === "point" ? pointName() : "" };
+    if (BOX_KINDS.includes(kind)) {
+      // A polygon already there gives up a corner to a drag.
+      const there = marks.entryOf(currentMarks(), live.current.active)[kind];
+      const i = there && there.points && !live.current.corners ? cornerNear(there.points, p) : -1;
+      if (i >= 0) {
+        snapshot();
+        vertexDrag.current = { kind, i };
+        viewport.current.setPointerCapture(event.pointerId);
+        return;
+      }
+      if (set.shape === "polygon") {
+        addCorner(at);
+        return;
+      }
+      if (set.shape === "freehand") {
+        lassoPts.current = [[p.x, p.y]];
+        setLoop(null);
+        setLasso([[p.x, p.y]]);
+        placing.current = { kind, freehand: true };
+        viewport.current.setPointerCapture(event.pointerId);
+        return;
+      }
+    }
+    snapshot();
+    placing.current = { kind, start: at, name: kind === "point" ? pointName() : "", shape: set.shape };
     viewport.current.setPointerCapture(event.pointerId);
-    if (kind === "hurtbox" || kind === "hitbox") setDraft(marks.boxBetween(at, at, size));
+    if (BOX_KINDS.includes(kind)) setDraft(marks.boxBetween(at, at, size));
     else put(kind, [at.x, at.y], placing.current.name);
   }
 
@@ -565,7 +653,13 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     const going = placing.current;
     const size = frameSize();
     const at = { x: Math.round(p.x), y: Math.round(p.y) };
-    if (going.kind === "hurtbox" || going.kind === "hitbox") setDraft(marks.boxBetween(going.start, at, size));
+    if (going.freehand) {
+      const last = lassoPts.current[lassoPts.current.length - 1];
+      if (Math.hypot(last[0] - p.x, last[1] - p.y) * live.current.zoom >= 3) {
+        lassoPts.current.push([p.x, p.y]);
+        setLasso([...lassoPts.current]);
+      }
+    } else if (BOX_KINDS.includes(going.kind)) setDraft(marks.boxBetween(going.start, at, size));
     else put(going.kind, [at.x, at.y], going.name);
   }
 
@@ -573,18 +667,105 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     const going = placing.current;
     if (!going) return;
     placing.current = null;
-    if (going.kind === "hurtbox" || going.kind === "hitbox") {
+    if (going.freehand) {
+      const path = lassoPts.current;
+      setLasso(null);
+      if (path.length >= 3) setLoop(path);
+      return;
+    }
+    if (BOX_KINDS.includes(going.kind)) {
       setDraft((box) => {
-        if (box) put(going.kind, box);
+        if (box) put(going.kind, marks.withShape(going.shape, box));
         return null;
       });
     }
   }
 
+  // A click with the polygon shape: another corner, or the one that closes it.
+  function addCorner(at) {
+    const list = live.current.corners || [];
+    const zoom = live.current.zoom;
+    const near = (q, d) => Math.hypot(q[0] - at.x, q[1] - at.y) * zoom <= d;
+    const now = performance.now();
+    const doubled = lastCorner.current && now - lastCorner.current < 400 && list.length >= 3 && near(list[list.length - 1], 4);
+    lastCorner.current = now;
+    if (list.length >= 3 && (near(list[0], 10) || doubled)) {
+      closePolygon(list);
+      return;
+    }
+    if (list.some((q) => q[0] === at.x && q[1] === at.y)) return;
+    setCorners([...list, [at.x, at.y]]);
+    setRubber([at.x, at.y]);
+  }
+
+  function closePolygon(list) {
+    const size = frameSize();
+    const poly = size && marks.polygonFrom(list, size);
+    if (!poly) {
+      showBanner("those corners enclose no area", true);
+      return;
+    }
+    snapshot();
+    put(live.current.settings.anchors.place, poly);
+    setCorners(null);
+    setRubber(null);
+  }
+
+  // A corner dragged: the polygon follows unless it would stop being convex.
+  function moveCorner(p) {
+    const going = vertexDrag.current;
+    const size = frameSize();
+    const here = marks.entryOf(currentMarks(), live.current.active)[going.kind];
+    if (!going || !size || !here || !here.points) return;
+    const to = clampPair([Math.round(p.x), Math.round(p.y)], size);
+    const points = here.points.map((q, i) => (i === going.i ? to : q));
+    if (marks.isConvex(points)) put(going.kind, { shape: "polygon", points });
+  }
+
+  // The loop, as the polygon the simplify slider asks for.
+  const loopShape = () => {
+    const size = frameSize();
+    const keep = Math.round(marks.MAX_CORNERS - (live.current.settings.anchors.simplify / 100) * (marks.MAX_CORNERS - 3));
+    return live.current.loop && size ? marks.polygonFrom(live.current.loop, size, keep) : null;
+  };
+  const acceptLoop = () => {
+    const shape = loopShape();
+    if (!shape) {
+      showBanner("that loop encloses no area; draw it again", true);
+      return;
+    }
+    snapshot();
+    put(live.current.settings.anchors.place, shape);
+    setLoop(null);
+  };
+
   // Typed numbers, buttons and keys on the marks.
   const anchorActs = {
     set: (kind, value, name = "") => put(kind, value, name),
-    clear: (kind, name = "") => setHeld(marks.clear(currentMarks(), anchorTargets(), kind, name)),
+    clear: (kind, name = "") => {
+      snapshot();
+      setHeld(marks.clear(currentMarks(), anchorTargets(), kind, name));
+    },
+    // From the clear menu: one kind of mark (or all) off every frame, or off this frame only.
+    clearScope: (scope, here) => {
+      const held = currentMarks();
+      const a = live.current.active;
+      const n = marks.countOf(held, scope, here ? a : null);
+      if (!n) return;
+      snapshot();
+      setHeld(marks.clearKind(held, scope, here ? [a] : undefined));
+      showBanner(`removed ${n} mark${n === 1 ? "" : "s"}${here ? ` from frame ${a + 1}` : ""}; ctrl+z brings ${n === 1 ? "it" : "them"} back`);
+    },
+    // Del takes the mark the tool is set to; Shift+Del every mark on the frame.
+    deleteMark: (whole) => {
+      const set = live.current.settings.anchors;
+      const a = live.current.active;
+      const here = marks.entryOf(currentMarks(), a);
+      if (whole) return anchorActs.clearScope("all", true);
+      const present = set.place === "point" ? (here.points || {})[set.point] : here[set.place];
+      if (!present) return;
+      anchorActs.clear(set.place, set.point);
+    },
     add: (kind) => {
       const size = frameSize();
       const s = surveyed(live.current.active);
@@ -600,11 +781,16 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     },
     copyPrevious: () => {
       const a = live.current.active;
+      if (a > 0) snapshot();
       if (a > 0) setHeld(marks.copyFrom(currentMarks(), a - 1, a));
     },
     pick: (name) => setAnchors({ point: name, place: "point" }),
-    drop: (name) => setHeld(marks.removePoint(currentMarks(), name)),
+    drop: (name) => {
+      snapshot();
+      setHeld(marks.removePoint(currentMarks(), name));
+    },
     addName: (name) => {
+      snapshot();
       setHeld(marks.addPoint(currentMarks(), name));
       setAnchors({ point: name, place: "point" });
     },
@@ -694,6 +880,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   }
 
   function undo() {
+    if (marksUndoable() && stepMarks("anchorHistory", "anchorRedo")) return;
     const f = store.frames.get(live.current.active);
     if (!canUndo(f)) return;
     jumpTo(f, f.cursor - 1);
@@ -701,6 +888,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   }
 
   function redo() {
+    if (marksUndoable() && stepMarks("anchorRedo", "anchorHistory")) return;
     const f = store.frames.get(live.current.active);
     if (!canRedo(f)) return;
     jumpTo(f, f.cursor + 1);
@@ -780,6 +968,23 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       } else if (key === "alt") {
         event.preventDefault();
         setAltHeld(true);
+      } else if (live.current.settings.tool === "anchors" && key === "escape" && (live.current.corners || live.current.loop)) {
+        setCorners(null);
+        setRubber(null);
+        setLoop(null);
+      } else if (live.current.settings.tool === "anchors" && key === "enter" && live.current.corners) {
+        event.preventDefault();
+        closePolygon(live.current.corners);
+      } else if (live.current.settings.tool === "anchors" && key === "enter" && live.current.loop) {
+        event.preventDefault();
+        acceptLoop();
+      } else if (live.current.settings.tool === "anchors" && key === "backspace" && live.current.corners) {
+        event.preventDefault();
+        const rest = live.current.corners.slice(0, -1);
+        setCorners(rest.length ? rest : null);
+      } else if (live.current.settings.tool === "anchors" && key === "delete") {
+        event.preventDefault();
+        anchorActs.deleteMark(event.shiftKey);
       } else if (ctrl && key === "d" && live.current.settings.tool === "anchors") {
         event.preventDefault();
         anchorActs.copyPrevious();
@@ -871,8 +1076,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       tool=${currentTool}
       settings=${settings}
       setSettings=${setSettings}
-      canUndo=${canUndo(frame)}
-      canRedo=${canRedo(frame)}
+      canUndo=${canUndo(frame) || (settings.tool === "anchors" && !!(store.anchorHistory || []).length)}
+      canRedo=${canRedo(frame) || (settings.tool === "anchors" && !!(store.anchorRedo || []).length)}
       onUndo=${undo}
       onRedo=${redo}
       checkedCount=${checked.size}
@@ -920,12 +1125,18 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
             html`<${SizeGuides} survey=${survey} index=${active} zoom=${zoom} />`}
           ${(current === "anchors" || settings.section === "anchors") &&
             html`<${marks.AnchorLayer} entry=${marks.entryOf(held, active)} draft=${draft} draftKind=${settings.anchors.place}
+              draftShape=${settings.anchors.shape} corners=${corners} cursor=${rubber} lasso=${lasso}
+              pending=${loop ? loopShape() : null}
               width=${frame.width} height=${frame.height} zoom=${zoom}
               selected=${settings.anchors.place === "point" ? "point:" + settings.anchors.point : settings.anchors.place} />`}
         </div>`}
         ${brushLike &&
         html`<div class="brush-cursor" ref=${cursorEl}
              style=${`width:${cursorPx}px;height:${cursorPx}px;display:${hovering ? "block" : "none"}`}></div>`}
+        ${loop &&
+        html`<${LoopPopover} count=${loop.length} corners=${(loopShape() || { points: [] }).points.length}
+          simplify=${settings.anchors.simplify} onSimplify=${(simplify) => setAnchors({ simplify })}
+          onAgain=${() => setLoop(null)} onAccept=${acceptLoop} />`}
         <div class="hud top-left">
           <span class="hud-chip">frame ${active + 1}/${frames.length}</span>
           ${frame && html`<span class="hud-chip">${frame.width}×${frame.height}</span>`}
@@ -998,6 +1209,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         anchors=${settings.anchors}
         setAnchors=${setAnchors}
         anchorActs=${anchorActs}
+        MenuButton=${MenuButton}
         size=${frame ? { width: frame.width, height: frame.height } : null}
       />
     </div>

@@ -7,7 +7,7 @@
 import { html } from "../../html.js";
 import { Check, OptionSlider } from "../../components.js";
 import { IconRedo, IconUndo } from "../../icons.js";
-import { APPLY, PLACES } from "./anchors.js";
+import { APPLY, PLACES, SHAPES } from "./anchors.js";
 import { Pills } from "./pills.js";
 import { BRUSH_LIKE, TOOLS } from "./tools.js";
 
@@ -45,6 +45,10 @@ export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUn
     html`<span class="option-label">place</span>
       <${Pills} value=${settings.anchors.place}
         options=${PLACES} onPick=${(place) => setSettings({ anchors: { place } })} />
+      ${(settings.anchors.place === "hurtbox" || settings.anchors.place === "hitbox") &&
+      html`<span class="option-label">shape</span>
+        <${Pills} value=${settings.anchors.shape}
+          options=${SHAPES} onPick=${(shape) => setSettings({ anchors: { shape } })} />`}
       <span class="option-label">apply to</span>
       <${Pills} value=${settings.anchors.apply}
         options=${APPLY.map(([key, text]) => [key, key === "checked" ? `checked · ${checkedCount}` : text])}
