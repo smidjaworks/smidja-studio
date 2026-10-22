@@ -66,7 +66,7 @@ def test_a_filter_in_force_is_a_chip_that_clears_and_all_filters_goes_back_up(wo
     expect(page.get_by_role("group", name="filter by kept, pipeline and run")).to_be_in_viewport()
 
 
-def test_the_selection_bar_stays_in_the_header_while_scrolled(workbench, page):
+def test_the_selection_bar_floats_above_the_key_hints_while_scrolled(workbench, page):
     _many(workbench)
     page.set_viewport_size({"width": 1100, "height": 560})
     open_stage(page, workbench, "gallery")
@@ -77,5 +77,5 @@ def test_the_selection_bar_stays_in_the_header_while_scrolled(workbench, page):
     page.locator(".gallery-tile").last.locator(".thumb img").click()
     bulk = page.get_by_role("group", name="selected images")
     expect(bulk).to_be_visible()
-    assert bulk.evaluate("(el) => !!el.closest('.gallery-top')")
+    assert bulk.evaluate("(el) => !!el.closest('.key-hints') && !el.closest('.gallery-top')")
     assert bulk.get_by_role("button", name="keep", exact=True).evaluate(SHOWN_AT_ITS_MIDDLE)

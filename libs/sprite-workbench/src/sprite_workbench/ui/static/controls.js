@@ -46,9 +46,11 @@ export function Segmented({ label, value, options, onChange, wide = false, class
 
 // The bar of keyboard shortcuts pinned under a grid or a view: `keys` is [[key, what]], drawn as
 // `<kbd>key</kbd> what`. `className` adds to `.key-hints` (the compare view un-pins it).
-export function KeyHints({ keys, className = "" }) {
+// `dock` (a selection bar) floats just above the bar, out of the flow, so showing it moves no tile.
+export function KeyHints({ keys, className = "", dock }) {
   return html`<div class=${"key-hints" + (className ? " " + className : "")} aria-label="keyboard shortcuts">
     ${keys.map(([key, what]) => html`<span key=${key}><kbd>${key}</kbd> ${what}</span>`)}
+    ${dock && html`<div class="bulk-dock">${dock}</div>`}
   </div>`;
 }
 

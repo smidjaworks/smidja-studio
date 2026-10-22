@@ -161,8 +161,8 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
   </div>`;
 }
 
-// Over the grid while tiles are selected. One row in groups: the count (its x clears the
-// selection), keep (un-keep once all are kept) / star, the tag box, then export, a "more" menu for the rarer
+// Floats over the grid while tiles are selected, docked above the key hints, so no tile moves.
+// One row in groups: the count (its x clears the selection), keep (un-keep once all are kept) / star, the tag box, then export, a "more" menu for the rarer
 // actions (make character, compare, delete) and the one forward step, "build sprites".
 export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onCharacter, onExport, onKeep, allKept, onCompare, onDelete, deleteLabel = "delete" }) {
   const [draft, setDraft] = useState("");
@@ -265,7 +265,7 @@ export function useMarked(list, setList, mark, showBanner, held = null) {
 // `onExport` does the same for "export" (the stage opens its export dialog), and `onCompare`
 // for "compare", offered while 2 to 4 are selected. `searchable` turns on the search box.
 // `bulk={false}` leaves the selection bar out, for a page that draws it elsewhere with
-// `MarksBulk` (the gallery keeps it in its fixed header while the tiles scroll).
+// `MarksBulk` (the gallery and library dock it above their key hints, over the grid).
 // `onDelete` adds a button that gets rid of them, worded by `deleteLabel` ("delete", "remove").
 // `totals` and `shown` are the server's counts, for a list held a page at a time (see FilterBar).
 export function Marks({ marked, items, totals, shown, onBuild, onExport, onKeep, onDelete, deleteLabel, searchable, bulk = true }) {

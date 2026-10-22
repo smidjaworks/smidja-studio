@@ -37,7 +37,8 @@ build half still works on one open set ([build](build.md)); this is the overview
   set), and under *go to*: *open in pick*, *show frames*, *remove…*.
 - **Remove** asks first (`shared/removeset.js`, the dialog the set bar uses too): the counts of
   frames, picks, cutouts, sheets and animations, the size, and the sets made from it that stay.
-  Several sets can be ticked and removed together, across projects.
+  Several sets can be ticked and removed together, across projects; their bar floats above the
+  key hints, as the gallery's, so ticking moves no card.
 - A folder of frames opened as it is (an *external* set) is listed but cannot be removed here.
 
 ## State

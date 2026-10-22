@@ -172,6 +172,16 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
   const badgeOf = (s) => (s.from
     ? html`<span class="kind-badge fs-badge" title=${`made from ${s.from}`}>↩ ${s.from}</span>`
     : s.external ? html`<span class="kind-badge fs-badge" title=${s.path}>folder</span>` : null);
+  // Floats over the grid, docked above the key hints, so selecting never moves a tile.
+  const bulkBar = chosen.length > 0 && html`<div class="bulk" role="group" aria-label="selected frame sets">
+    <div class="bulk-row">
+      <span class="bulk-count">${chosen.length} selected
+        <button type="button" class="icon-btn" aria-label="clear selection" title="clear selection (esc)"
+          onClick=${() => setSelected(new Set())}><${IconX} size=${12} /></button></span>
+      <span class="grow"></span>
+      <button type="button" class="btn danger small" onClick=${() => ask(chosen)}>remove ${chosen.length}…</button>
+    </div>
+  </div>`;
 
   return html`<div class="stage library">
     <div class="stage-head">
@@ -208,17 +218,8 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
                 options=${SORTS.map((s) => [s.id, s.label])} /></div>
             <div class="lib-pick"><span>size</span><${TileSize} value=${tiles} onChange=${setTiles} /></div>
           </div>
-          ${chosen.length > 0 && html`<div class="bulk" role="group" aria-label="selected frame sets">
-            <div class="bulk-row">
-              <span class="bulk-count">${chosen.length} selected
-                <button type="button" class="icon-btn" aria-label="clear selection" title="clear selection (esc)"
-                  onClick=${() => setSelected(new Set())}><${IconX} size=${12} /></button></span>
-              <span class="grow"></span>
-              <button type="button" class="btn danger small" onClick=${() => ask(chosen)}>remove ${chosen.length}…</button>
-            </div>
-          </div>`}
           ${shown.length === 0
-            ? html`<div class="no-match">
+            ? html`${bulkBar}<div class="no-match">
                 <div class="no-match-title">${all.length === 0 ? "no frame sets in this project" : "no set matches"}</div>
                 <div class="hint">${all.length === 0 ? "Pick all projects, or build one in this project's gallery." : "Clear the search or pick another filter."}</div>
               </div>`
@@ -235,7 +236,7 @@ ${s.project}${s.from ? ` · made from ${s.from}` : ""}`}>
                     <span class="name">${s.name}</span><span class="mono lib-date">${sizeLine(s)}</span></span>`}
                   tools=${menuOf(s)} />`)}
               </div>
-              <${KeyHints} keys=${KEYS} />`}`}
+              <${KeyHints} keys=${KEYS} dock=${bulkBar} />`}`}
     </div>
     ${focused && html`<${SetDrawer} set=${focused} onClose=${() => setFocus(null)} onOpen=${open} onShow=${show} onRemove=${ask} />`}
     </div>

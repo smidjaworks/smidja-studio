@@ -19,7 +19,7 @@ import { History } from "../shared/history.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { KeyHints, QueryInput, SelectBox as Dropdown, TextField } from "../ui/components.js";
 import { useGridCursor } from "../lib/gridcursor.js";
-import { Marks, NO_FILTER, NoMatch, useMarked } from "../shared/marks.js";
+import { Marks, MarksBulk, NO_FILTER, NoMatch, useMarked } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
@@ -352,6 +352,9 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
       else if (key === "enter" && !onButton) setOpen(at);
     },
   });
+  // The selection bar floats over the grid, docked above the key hints, so selecting never moves a tile.
+  const bulkBar = html`<${MarksBulk} marked=${marked} onExport=${setExporting}
+    onDelete=${setRemoving} deleteLabel="remove" />`;
 
   return html`<div class="stage library">
     <div class="stage-head">
@@ -407,9 +410,9 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
             <button type="button" class="btn tonal small" onClick=${() => setNaming(null)}>cancel</button>
           </div>`}`}
           <${Marks} marked=${marked} items=${all} totals=${totals} shown=${pages.total} onExport=${setExporting}
-            onDelete=${setRemoving} deleteLabel="remove" />
+            onDelete=${setRemoving} deleteLabel="remove" bulk=${false} />
           ${shown.length === 0
-            ? counts.total > 0 && pages.entries !== null && html`<${NoMatch} filter=${marked.filter} total=${counts.total}
+            ? counts.total > 0 && pages.entries !== null && html`${bulkBar}<${NoMatch} filter=${marked.filter} total=${counts.total}
                 narrowing=${narrowingAny} onClear=${clearAll} />`
             : html`<div class=${"gallery-grid " + tileClass(tiles)} ref=${gridRef}>
                 ${shown.map((entry, at) => html`<${ImageTile} key=${entry.id} item=${entry} at=${at} cursor=${at === cursor}
@@ -432,7 +435,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                 <button class="btn tonal" onClick=${pages.more}>
                   show ${Math.min(PAGE, pages.total - all.length)} more</button>
               </div>`}
-              <${KeyHints} keys=${KEYS} />`}`}
+              <${KeyHints} keys=${KEYS} dock=${bulkBar} />`}`}
     </div>
     ${focused && html`<${LineageDrawer} entry=${focused} onClose=${() => setFocus(null)}
       onOpenSet=${onOpenSet} onOpenRenders=${onOpenRenders} />`}
