@@ -43,7 +43,6 @@ def _serve(tmp_path, *args):
     env = {
         **os.environ,
         "ASSET_WORKBENCH_HOME": str(tmp_path / "home"),
-        "SPRITE_WORKBENCH_HOME": str(tmp_path / "no-sprite-home"),
     }
     return subprocess.Popen(
         [sys.executable, "-m", "asset_workbench", *[str(a) for a in args]],

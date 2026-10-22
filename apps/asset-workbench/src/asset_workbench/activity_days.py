@@ -4,36 +4,19 @@ Every event a project records is a row of the catalog (``activity_events``, see
 ``events.py``), so the landing page's calendar is a query over them: the counted events
 of the window, bucketed into local days.
 
-Earlier versions kept a capped ``events.json`` per project and counted every event into
-one ``activity-days.json`` in the home, the only place older days were kept.
-``import_home`` and ``import_project`` bring both in once, leaving the files where they
-are. One marker in the home (``activity-imported-to-catalog.json``) says what came in,
-written only after the rows are committed, so an interrupted import runs again:
-
-- the home's counts become ``activity_counts`` rows, and the events of each project they
-  had already counted come in marked ``counted=False``, so no day counts them twice;
-- any other project's events come in counted, the first time the project is seen.
+Days from before the log moved into the catalog are ``activity_counts`` rows, counted
+by the ``activity-days.json`` of earlier versions; the events of theirs that came in with
+them are marked ``counted=False``, so no day counts them twice.
 """
 
 from __future__ import annotations
 
-import json
-import threading
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
-
-from workbench_core.jsonstore import write_atomic
 
 from . import lineage
 from .catalog.repository import ActivityRepository
-from .projectdir import project_file
 from .services.catalog_database import FILENAME, CatalogDatabase, shared
-
-COUNTS = "activity-days.json"
-MARKER = "activity-imported-to-catalog.json"
-
-# One import at a time in this process: two would bring the same file in twice.
-_IMPORTING = threading.RLock()
 
 
 def default_db() -> CatalogDatabase:
@@ -47,99 +30,6 @@ def day_of(stamp: str) -> str | None:
         return datetime.fromisoformat(stamp).astimezone().date().isoformat()
     except (TypeError, ValueError):
         return None
-
-
-def _stamp() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
-
-
-def _read_counts(path: Path) -> dict:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (FileNotFoundError, NotADirectoryError, ValueError):
-        data = None
-    if not isinstance(data, dict):
-        data = {}
-    seeded = data.get("seeded")
-    days = data.get("days")
-    return {
-        "seeded": [str(f) for f in seeded] if isinstance(seeded, list) else [],
-        "days": days if isinstance(days, dict) else {},
-    }
-
-
-def _project_rows(folder: Path) -> list:
-    try:
-        return project_file(folder, "events").read()
-    except OSError:
-        return []  # a folder that cannot be read has nothing to bring in
-
-
-def _marker(home: Path) -> dict:
-    """What was brought in so far: ``{"home": stamp or None, "projects": [folder, ...]}``."""
-    try:
-        data = json.loads((home / MARKER).read_text(encoding="utf-8"))
-    except (FileNotFoundError, NotADirectoryError, ValueError):
-        data = None
-    if not isinstance(data, dict):
-        data = {}
-    projects = data.get("projects")
-    return {"home": data.get("home"), "projects": projects if isinstance(projects, list) else []}
-
-
-def import_home(db: CatalogDatabase) -> dict | None:
-    """Bring the home's ``activity-days.json`` in, once, with the events it had counted.
-
-    ``None`` when it was done before or there is nothing to bring in (no catalog is made).
-    """
-    home = db.path.parent
-    with _IMPORTING:
-        done = _marker(home)
-        if done["home"]:
-            return None
-        counts = _read_counts(home / COUNTS)
-        if not counts["days"] and not counts["seeded"]:
-            return None
-        projects = [f for f in counts["seeded"] if f not in done["projects"]]
-        with db.writing() as session:
-            repo = ActivityRepository(session)
-            days = repo.add_counts(counts["days"])
-            events = sum(
-                repo.add_all(folder, _project_rows(Path(folder)), counted=False) for folder in projects
-            )
-        done["home"] = _stamp()
-        done["projects"] += projects
-        write_atomic(home / MARKER, json.dumps(done, indent=2))
-        return {"counts": days, "events": events}
-
-
-def import_project(db: CatalogDatabase, folder: str | Path) -> int:
-    """Bring one project's ``events.json`` in, once; how many events came in.
-
-    The home's counts come first, so a project they had counted is never counted again.
-    """
-    key = str(folder)
-    home = db.path.parent
-    with _IMPORTING:
-        import_home(db)
-        done = _marker(home)
-        if key in done["projects"]:
-            return 0
-        rows = _project_rows(Path(folder))
-        added = 0
-        if rows:
-            with db.writing() as session:
-                added = ActivityRepository(session).add_all(key, rows)
-        done["projects"].append(key)
-        write_atomic(home / MARKER, json.dumps(done, indent=2))
-        return added
-
-
-def import_all(db: CatalogDatabase, folders: list[Path]) -> None:
-    """At startup: the home's counts and every known project's log."""
-    import_home(db)
-    for folder in folders:
-        import_project(db, folder)
 
 
 def window(folders: list[Path], days: int, db: CatalogDatabase | None = None) -> list[dict]:

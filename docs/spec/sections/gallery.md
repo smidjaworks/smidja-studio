@@ -69,8 +69,8 @@ it was used. `GET /lineage.json`.
   `library_entries` and `library_tags` (`services/gallery_service.py` over
   `catalog/repository/library.py`; see [catalog](../catalog.md#library-revision-0010)). The gallery
   stays in its project's folder, since it belongs to one project; the library belongs to none.
-  Whether a file still exists is checked per read, never stored. An older `library.json` is imported
-  once at start and left where it is.
+  Whether a file still exists is checked per read, never stored. The `library.json` of earlier
+  versions is no longer read.
 - Auto-tag rules (set up in the catalog) put tags on a render as it is kept; they only add.
 
 ## Routes

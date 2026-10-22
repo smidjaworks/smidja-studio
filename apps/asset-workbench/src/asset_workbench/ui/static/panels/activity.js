@@ -1,8 +1,8 @@
 "use strict";
 
 // The activity rail: a timeline of what this project has done -- prompts
-// saved, batches rendered, images kept -- read from the server's per-project
-// events.json, grouped by day. A job that is running now is pinned above the
+// saved, batches rendered, images kept -- read from the server's
+// /events.json, grouped by day. A job that is running now is pinned above the
 // history, the counters double as the filter, a render row shows thumbnails
 // and expands to its parameters, and a click jumps back to the stage that
 // produced it. It is closed until asked for: the title bar's activity button opens

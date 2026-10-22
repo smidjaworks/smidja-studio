@@ -1,11 +1,10 @@
-import json
 import sqlite3
 
 import pytest
 
 from asset_workbench import gallery
 from asset_workbench.services.catalog_database import CatalogDatabase
-from asset_workbench.services.gallery_service import MARKER, GalleryService
+from asset_workbench.services.gallery_service import GalleryService
 
 
 @pytest.fixture
@@ -105,30 +104,3 @@ def test_removing_an_entry_takes_its_tags_with_it(tmp_path, db):
 
     with sqlite3.connect(db.path) as raw:
         assert raw.execute("select count(*) from library_tags").fetchone() == (0,)
-
-
-def test_the_json_library_of_earlier_versions_is_imported_once(tmp_path, db):
-    (tmp_path / "library.json").write_text(json.dumps([
-        {"id": "a"}, "junk", {"file": "x"},
-        {"id": "ok", "file": "x.png", "prompt": "a deer", "created": "2026-01-02T03:04:05+00:00", "tags": ["deer"]},
-        {"id": "ok", "file": "twice.png"},
-        {"id": "old", "file": "y.png", "seed": 7},
-    ]), encoding="utf-8")
-    service = GalleryService(db)
-
-    assert service.import_json(tmp_path) == 2
-
-    assert [e["id"] for e in service.annotated_entries()] == ["ok", "old"]
-    assert service.entry("ok")["created"] == "2026-01-02T03:04:05+00:00"
-    assert service.entry("ok")["tags"] == ["deer"]
-    assert service.entry("old")["seed"] == 7
-    assert (tmp_path / MARKER).is_file() and (tmp_path / "library.json").is_file()
-    assert service.import_json(tmp_path) is None  # once
-    assert len(service.annotated_entries()) == 2
-
-
-def test_no_json_library_imports_nothing_and_makes_no_file(tmp_path, db):
-    service = GalleryService(db)
-
-    assert service.import_json(tmp_path) is None
-    assert not db.exists() and not (tmp_path / MARKER).exists()

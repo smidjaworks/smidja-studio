@@ -261,7 +261,7 @@ def start_app(project: Path, home: Path, run: Path, stage: str | None):
     command = [sys.executable, "-m", "asset_workbench", str(project), "--port", str(port), "--no-browser"]
     if stage:
         command += ["--stage", stage]
-    env = {**os.environ, "ASSET_WORKBENCH_HOME": str(home), "SPRITE_WORKBENCH_HOME": str(run / "no-sprite-home")}
+    env = {**os.environ, "ASSET_WORKBENCH_HOME": str(home)}
     log = (run / "app.log").open("w", encoding="utf-8")
     process = subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT)
     base = f"http://127.0.0.1:{port}"

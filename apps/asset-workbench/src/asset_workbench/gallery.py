@@ -2,9 +2,7 @@
 
 Each entry points at an image file by absolute path. Whether the file is still
 there is checked per read, never stored -- the disk, not the list, is the truth.
-The entries live in the catalog's file (``services/gallery_service.py``);
-``load`` and ``save`` are the ``library.json`` of earlier versions, which the
-sprite-workbench migration still writes and the first start imports.
+The entries live in the catalog's file (``services/gallery_service.py``).
 """
 
 from __future__ import annotations
@@ -14,15 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from comfy_batch import media_of
-from workbench_core.jsonstore import JsonFile
 
 from .marks import marks_of
-
-
-def default_path() -> Path:
-    from . import settings
-
-    return settings.home() / "library.json"
 
 
 # What a kept render is in the library, by what it is: a picture is a still.
@@ -104,16 +95,3 @@ def make_build_entry(
         "provenance": provenance,
         **marks_of({"tags": tags}),
     }
-
-
-def load(path: Path) -> list[dict]:
-    data = JsonFile(path, list).read()
-    # Skip hand-edited entries without an id or file, which no reader can use.
-    return [
-        e for e in data
-        if isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("file"), str)
-    ]
-
-
-def save(entries: list[dict], path: Path) -> None:
-    JsonFile(path, list).write(entries)

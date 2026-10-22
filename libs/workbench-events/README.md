@@ -1,7 +1,7 @@
 # workbench-events
 
 The activity log's events as typed, versioned models. asset-workbench keeps the
-log (one `events.json` per project) and sprite-workbench records its saves into
+log (in its catalog, one row per event) and sprite-workbench records its saves into
 it; both build their events from the classes here, so a kind and its fields are
 written down once. It is a library only: no command, no pages. The command-line
 tools do not depend on it.

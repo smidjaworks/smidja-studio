@@ -1,7 +1,7 @@
 """Where a project keeps the workbench's own state: ``<project>/.asset-workbench/``.
 
 Like an IDE's settings folder, it holds what only the workbench reads (the render
-index, the activity log, the waiting renders, the groups of looks, the chosen
+index, the waiting renders, the groups of looks, the chosen
 pipeline) so the project folder itself is left to the person's files: renders,
 frames and the build output. A prompt batch goes to ``forge-prompts`` by an explicit export.
 
@@ -37,7 +37,6 @@ class StateFile:
 # one line here; reading, writing, corrupt-file handling and adoption follow.
 STATE = {
     "prompts": StateFile("prompts.json", legacy="prompts.json"),
-    "events": StateFile("events.json", list, legacy="events.json"),
     "waiting": StateFile("waiting.json", list, legacy="waiting.json"),
     "queue": StateFile("render_queue.json", list),
     "looks": StateFile("looks.json", legacy="looks.json"),

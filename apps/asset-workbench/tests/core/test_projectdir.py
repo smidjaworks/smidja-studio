@@ -10,7 +10,7 @@ def _loose(folder):
     (folder / "renders").mkdir(parents=True)
     (folder / "renders" / "images.json").write_text("[]", encoding="utf-8")
     (folder / "renders" / "recipe.json").write_text("{}", encoding="utf-8")
-    for name in ("events.json", "waiting.json", "looks.json", "pipeline.json"):
+    for name in ("waiting.json", "looks.json", "pipeline.json"):
         (folder / name).write_text("[]", encoding="utf-8")
     (folder / "prompts.json").write_text("{}", encoding="utf-8")
 
@@ -20,25 +20,25 @@ def test_loose_state_files_are_moved_into_the_hidden_folder_when_a_studio_opens(
 
     Studio(tmp_path)
 
-    for name in ("prompts.json", "events.json", "looks.json", "pipeline.json", "images.json", "recipe.json"):
+    for name in ("prompts.json", "looks.json", "pipeline.json", "images.json", "recipe.json"):
         assert state_file(tmp_path, name).is_file()
     # The old waiting list is moved in too, and then taken into the render line.
     assert state_file(tmp_path, "render_queue.json").is_file()
     assert not state_file(tmp_path, "waiting.json").exists()
-    assert not (tmp_path / "events.json").exists()
+    assert not (tmp_path / "looks.json").exists()
     assert not (tmp_path / "renders" / "images.json").exists()
 
 
 def test_a_file_already_in_the_hidden_folder_is_never_overwritten(tmp_path):
     _loose(tmp_path)
-    state_file(tmp_path, "events.json").parent.mkdir()
-    state_file(tmp_path, "events.json").write_text('["new"]', encoding="utf-8")
+    state_file(tmp_path, "looks.json").parent.mkdir()
+    state_file(tmp_path, "looks.json").write_text('{"new": 1}', encoding="utf-8")
 
     moved = adopt_legacy(tmp_path)
 
-    assert "events.json" not in moved
-    assert json.loads(state_file(tmp_path, "events.json").read_text(encoding="utf-8")) == ["new"]
-    assert (tmp_path / "events.json").is_file()
+    assert "looks.json" not in moved
+    assert json.loads(state_file(tmp_path, "looks.json").read_text(encoding="utf-8")) == {"new": 1}
+    assert (tmp_path / "looks.json").is_file()
 
 
 def test_a_project_with_nothing_loose_is_left_untouched(tmp_path):
@@ -50,7 +50,7 @@ def test_a_project_that_was_not_adopted_yet_is_still_readable(tmp_path):
     _loose(tmp_path)
 
     assert readable(tmp_path, "images.json") == tmp_path / "renders" / "images.json"
-    assert readable(tmp_path, "events.json") == tmp_path / "events.json"
+    assert readable(tmp_path, "looks.json") == tmp_path / "looks.json"
     assert readable(tmp_path, "nothing.json") == state_file(tmp_path, "nothing.json")
 
 

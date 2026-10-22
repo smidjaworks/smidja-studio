@@ -16,7 +16,6 @@ from sqlmodel import Session, col, select
 from ...marks import clean_tags
 from .. import prompt_query
 from ..db import LibraryCollection, PromptStyle, PromptTag, PromptVersion, SavedPrompt, SavedSearch
-from ..db.base import new_id
 
 MAX_PROMPT_LENGTH = 4000
 MAX_NAME = 60
@@ -445,54 +444,3 @@ class PromptRepository:
         row = self.session.get(LibraryCollection, collection_id)
         if row is not None:
             self.session.delete(row)
-
-    # ---- the old JSON files --------------------------------------------------------------
-
-    def import_entries(self, prompts: list, styles: list) -> dict:
-        """Bring in what the JSON library held, oldest first, keeping ids and dates.
-
-        Tolerant as the JSON reader was: an item without a text or an id is skipped, a bad
-        tag list reads as none, and a text already imported (ignoring case and spacing) is
-        not imported twice.
-        """
-        counts = {"prompts": 0, "styles": 0}
-        taken = {i for i in self.session.exec(select(SavedPrompt.id)).all()}
-        for e in prompts:
-            if not (isinstance(e, dict) and isinstance(e.get("id"), str) and isinstance(e.get("prompt"), str)):
-                continue
-            text = " ".join(e["prompt"].split())
-            key = same(text)
-            if not text or len(text) > MAX_PROMPT_LENGTH or e["id"] in taken or e["id"] == "":
-                continue
-            if self.session.exec(select(SavedPrompt.id).where(SavedPrompt.key == key)).first():
-                continue
-            self.session.add(SavedPrompt(
-                id=e["id"][:8], prompt=text, key=key, label=str(e.get("label") or ""),
-                project=str(e.get("project") or ""), position=self._next(SavedPrompt),
-                created=str(e.get("created") or stamp()),
-            ))
-            self.session.flush()
-            try:
-                tags = clean_tags(e.get("tags"))
-            except ValueError:
-                tags = []
-            self._set_tags(e["id"][:8], tags)
-            taken.add(e["id"][:8])
-            counts["prompts"] += 1
-        for e in styles:
-            if not (isinstance(e, dict) and isinstance(e.get("id"), str)
-                    and isinstance(e.get("name"), str) and isinstance(e.get("line"), str)):
-                continue
-            name, line = _name(e["name"]), e["line"].strip()
-            if not name or not line or len(name) > MAX_NAME or len(line) > MAX_PROMPT_LENGTH:
-                continue
-            if self.session.exec(select(PromptStyle.id).where(PromptStyle.name_key == name.casefold())).first():
-                continue
-            self.session.add(PromptStyle(
-                id=e["id"][:8] if not self.session.get(PromptStyle, e["id"][:8]) else new_id(),
-                name=name, name_key=name.casefold(), line=line, project=str(e.get("project") or ""),
-                position=self._next(PromptStyle), created=str(e.get("created") or stamp()),
-            ))
-            self.session.flush()
-            counts["styles"] += 1
-        return counts
