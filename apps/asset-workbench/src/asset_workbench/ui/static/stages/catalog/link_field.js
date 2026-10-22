@@ -9,13 +9,11 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { Segmented } from "../../ui/components.js";
-import { Dialog, DialogHeader } from "../../ui/dialog.js";
+import { PickerBody, PickerDialog } from "../../shared/picker.js";
 import { IconAlert, IconCheck, IconExpand, IconImage, IconStar } from "../../ui/icons.js";
 import { Lightbox } from "../../shared/lightbox.js";
 import * as api from "../../lib/api.js";
 import { entrySize, folderLabel, linkLabel, linkThumb, markLibrary, useLibrary } from "./portrait.js";
-import { Chip } from "../../ui/chip.js";
 import { fromKey, keyOf, sourceOf } from "../../shared/sources.js";
 import { Thumb } from "../../shared/thumb.js";
 
@@ -43,93 +41,19 @@ function itemOf(entry) {
 
 function LinkDialog({ current, title, useLabel, onPick, onClose }) {
   const { entries } = useLibrary();
-  const [kind, setKind] = useState(current?.kind || "library");
-  const [projects, setProjects] = useState(null); // every known project, with its frame sets
-  const [query, setQuery] = useState("");
-  const [starredOnly, setStarredOnly] = useState(false);
   const [chosen, setChosen] = useState(current ? keyOf(current) : "");
-  const [viewing, setViewing] = useState(null); // index into what is shown, while the viewer is open
-  useEffect(() => { api.catalog.framesets().then((d) => setProjects(d.projects)).catch(() => setProjects([])); }, []);
+  const [sets, setSets] = useState([]); // every known project's frame sets, for the footer's name
+  useEffect(() => { api.catalog.framesets().then((d) => setSets(d.projects.flatMap((p) => p.sets.map((s) => ({ ...s, project: p.path, projectLabel: p.label }))))).catch(() => {}); }, []);
 
-  const needle = query.trim().toLowerCase();
   const every = (entries || []).filter((e) => e.exists !== false && e.kind !== "track");
-  const library = every.filter((e) => !needle || `${e.label || ""} ${e.prompt || ""} ${e.kind}`.toLowerCase().includes(needle))
-    .filter((e) => !starredOnly || e.starred);
-  const starred = library.filter((e) => e.starred);
-  const rest = library.filter((e) => !e.starred);
-  const sets = (projects || []).flatMap((p) => p.sets.map((s) => ({ ...s, project: p.path, projectLabel: p.label })));
-  const framesets = sets.filter((s) => !needle || `${s.name} ${s.projectLabel}`.toLowerCase().includes(needle));
-  const byProject = (projects || []).map((p) => ({ ...p, sets: framesets.filter((s) => s.project === p.path) }))
-    .filter((p) => p.sets.length > 0);
-  // What the viewer steps through is the grid as drawn: starred first, then the rest.
-  const shown = kind === "library" ? [...starred, ...rest] : [];
-  const choose = (key) => setChosen(key);
   const use = (key) => { if (key) onPick(fromKey(key)); };
   const chosenEntry = chosen.startsWith("library:") ? every.find((e) => e.id === chosen.slice(8)) : null;
   const chosenLink = chosen ? fromKey(chosen) : null;
   const chosenSet = chosenLink?.kind === "frameset"
     ? sets.find((s) => s.name === chosenLink.ref && s.project === chosenLink.project) || null : null;
 
-  const keys = (key, indexInShown) => (event) => {
-    if (event.key === " " && kind === "library") { event.preventDefault(); setViewing(indexInShown); }
-    else if (event.key === "Enter") { event.preventDefault(); use(key); }
-  };
-
-  const card = (entry) => {
-    const key = `library:${entry.id}`;
-    const at = shown.indexOf(entry);
-    return html`<div key=${key} class=${"pc" + (chosen === key ? " sel" : "")}>
-      <div class="im">
-        <button type="button" class="pc-pick" aria-label=${`${entry.label || entry.prompt || entry.id}${entry.starred ? ", starred" : ""}`}
-          aria-pressed=${chosen === key} onClick=${() => choose(key)} onDblClick=${() => use(key)} onKeyDown=${keys(key, at)}>
-          <${Thumb} className="pic" item=${{ kind: "library", id: entry.id }} w=${320} />
-        </button>
-        ${entry.starred && html`<${Star} on=${true} small=${true} />`}
-        <button type="button" class="bd big" title="view at full size" aria-label=${`view ${entry.label || entry.prompt || entry.id} at full size`}
-          onClick=${() => setViewing(at)}><${IconExpand} size=${14} /></button>
-        ${chosen === key && html`<span class="bd chk" aria-hidden="true"><${IconCheck} size=${13} /></span>`}
-      </div>
-      <div class="tx"><b>${entry.label || entry.prompt || entry.id}</b><small>${entry.kind}${entrySize(entry) ? " · " + entrySize(entry) : ""}</small></div>
-    </div>`;
-  };
-
-  return html`<${Dialog} wide className="pk" scrimClass="cat-scrim" label="choose a file to link" onClose=${onClose}>
-      <${DialogHeader} title=${title} onClose=${onClose} />
-      <div class="pk-bar">
-        <${Segmented} label="what to link" value=${kind} onChange=${setKind} options=${[
-          { value: "library", label: html`library <span class="mono hint">${every.length}</span>` },
-          { value: "frameset", label: html`frame sets <span class="mono hint">${sets.length}</span>` }]} />
-        <input type="search" class="plib-search" aria-label="search" placeholder="search by name or prompt" value=${query}
-          onInput=${(e) => setQuery(e.currentTarget.value)} />
-        ${kind === "library" && html`<${Chip} on=${starredOnly} count=${every.filter((e) => e.starred).length}
-          onClick=${() => setStarredOnly(!starredOnly)}><${IconStar} size=${12} filled=${starredOnly} /> starred only<//>`}
-      </div>
-      <div class="pk-body">
-        ${kind === "library"
-          ? entries === null ? html`<p class="hint">reading the library…</p>`
-            : library.length === 0 ? html`<p class="hint">${starredOnly ? "nothing starred matches" : "nothing in the library matches; save sheets and animations to it from the build steps"}</p>`
-            : html`${starred.length > 0 && html`<div class="pk-grp"><${IconStar} size=${13} filled=${true} /><b>Starred</b> <span class="mono hint">${starred.length}</span>
-                <span class="hint">the ones you picked out in the gallery and library</span></div>
-              <div class="pk-grid">${starred.map(card)}</div>`}
-              ${rest.length > 0 && html`${starred.length > 0 && html`<div class="pk-grp"><b>Everything else</b> <span class="mono hint">${rest.length}</span></div>`}
-              <div class="pk-grid">${rest.map(card)}</div>`}`
-          : projects === null ? html`<p class="hint">reading the frame sets…</p>`
-            : byProject.length === 0 ? html`<p class="hint">${sets.length ? "no frame set matches" : "no project has frame sets yet; build one from the gallery or import frames"}</p>`
-            : byProject.map((p) => html`<div class="pk-grp" key=${"grp:" + p.path} title=${p.path}><b>${p.label}</b> <span class="mono hint">${p.sets.length}</span></div>
-              <div class="pk-grid" key=${"grid:" + p.path}>${p.sets.map((set) => {
-                const key = keyOf({ kind: "frameset", ref: set.name, project: set.project });
-                return html`<div key=${key} class=${"pc" + (chosen === key ? " sel" : "")}>
-                  <div class="im"><button type="button" class="pc-pick" aria-label=${`frame set ${set.name} in ${set.projectLabel}`} aria-pressed=${chosen === key}
-                    onClick=${() => choose(key)} onDblClick=${() => use(key)} onKeyDown=${keys(key, -1)}>
-                    <${Thumb} className="pic" item=${{ kind: "frameset", ref: set.name, project: set.project }} w=${320} /></button>
-                    <span class="bd kind">${set.count} frame${set.count === 1 ? "" : "s"}</span>
-                    ${chosen === key && html`<span class="bd chk" aria-hidden="true"><${IconCheck} size=${13} /></span>`}</div>
-                  <div class="tx"><b>${set.name}</b><small>frame set · ${set.projectLabel}</small></div>
-                </div>`;
-              })}</div>`)}
-      </div>
-      <div class="pk-foot">
-        ${chosen
+  return html`<${PickerDialog} title=${title} label="choose a file to link" scrimClass="cat-scrim" onClose=${onClose}
+      footer=${html`${chosen
           ? html`<span class="pk-th"><${Thumb} className="pic" item=${chosenLink} w=${96} lazy=${false} /></span>
             <span class="pk-chosen"><b>${chosenEntry ? chosenEntry.label || chosenEntry.prompt || chosenEntry.id : chosenSet ? chosenSet.name : chosen}</b>
               <small class="hint">${chosenEntry ? (chosenEntry.starred ? "starred · " : "") + "library" : chosenSet ? "frame set · " + chosenSet.projectLabel : "frame set"}</small></span>`
@@ -137,12 +61,15 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
         <span class="grow"></span>
         <span class="hint pk-keys">space shows it full size · enter uses it · double-click uses it</span>
         <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
-        <button type="button" class="btn filled" disabled=${!chosen} onClick=${() => use(chosen)}>${useLabel}</button>
-      </div>
-    ${viewing !== null && shown.length > 0 && html`<${Viewer} items=${shown.map(itemOf)} index=${Math.min(viewing, shown.length - 1)} heading=${title}
-      onIndex=${setViewing} onClose=${() => setViewing(null)} useLabel=${useLabel}
-      onUse=${(item) => { setViewing(null); use(`library:${item.entryId}`); }} />`}
-  </${Dialog}>`;
+        <button type="button" class="btn filled" disabled=${!chosen} onClick=${() => use(chosen)}>${useLabel}</button>`}>
+    <${PickerBody} places=${current?.kind === "frameset" ? ["frameset", "library"] : ["library", "frameset"]}
+      given=${entries === null ? undefined : { library: every }} starredFirst=${true} chosen=${chosen ? [chosen] : []}
+      heading=${title} useLabel=${useLabel}
+      onMark=${(item, change) => markLibrary([item.entryId], change)}
+      onClick=${(img) => setChosen(img.key)} onUse=${(img) => use(img.key)}
+      empty=${{ library: "nothing in the library matches; save sheets and animations to it from the build steps",
+        frameset: "no project has frame sets yet; build one from the gallery or import frames" }} />
+  </${PickerDialog}>`;
 }
 
 // What a link looks like in the form. `portrait` draws the large tile, the rest a one-line field.

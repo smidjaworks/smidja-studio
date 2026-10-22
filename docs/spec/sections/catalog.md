@@ -41,7 +41,7 @@ Drawers (each a `ui/drawer.js` `Drawer`): `cell_drawer.js` edits one animation o
 *open in pick / edit / pack / animate*, and once every stage is reached *mark approved*.
 `item_drawer.js` does the same for a background or an asset. `link_field.js` attaches a file the
 workbench already holds, by pointer only: a library entry or a frame set of a known project; choosing
-is a grid of large pictures, starred first, and nothing is linked until *use*; a target that is gone
+is the shared picker (`pickers.md`) with library and frame sets, starred first, and nothing is linked until *use*; a target that is gone
 shows as broken, never dropped. `portrait.js` reads the library once so a star shows everywhere.
 
 ## Game export (`game_export.js`)

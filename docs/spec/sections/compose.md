@@ -13,7 +13,7 @@ save encodes. Compose borrows animate's knobs and encoder.
 - **Layer list**: each layer has a visibility check, a thumbnail and a name (up to 8 layers, at
   most 96 played positions). A layer whose set is gone stays in the document, shown as gone.
 - **Source drawer** (*+ add layer*, or *replace* in the inspector): tabs *gallery* (the host's
-  renders and library, several pictures numbered in pick order become one layer), *frame sets*
+  renders and library through the shared inline picker, `pickers.md`; several pictures numbered in pick order become one layer), *frame sets*
   (first frame shown; a strip picks the window of frames, click starts it, shift-click ends it) and
   *file*; *ride* picks the point. Picture files dropped on the preview, or the drawer, add a layer.
 - **Player**: base and layers drawn where the server says. Tools: *move* (drag the selected layer

@@ -14,6 +14,10 @@ import { sourceOf } from "./sources.js";
 export const renderRef = (id) => ({ kind: "render", id });
 export const libraryRef = (id) => ({ kind: "library", id });
 
+// The `{kind, id}` (or frame set's `{kind, ref, project}`) a picker's item is shown by; its
+// source kind is `from`, because a library entry's own `kind` is still, sheet, clip.
+export const thumbRef = (img) => (img.from === "frameset" ? { kind: "frameset", ref: img.id, project: img.project } : { kind: img.from || "render", id: img.id });
+
 // `w` is the width asked of the server, `alt` the text for a picture that says something.
 // `onError` tells the caller too, for a strip that says its renders are gone.
 export function Thumb({ item = null, src = null, w = 160, alt = "", lazy = true, className = "", fallback = null, title, onError }) {

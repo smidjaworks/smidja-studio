@@ -100,15 +100,15 @@ def test_the_picker_lists_the_starred_first_and_links_only_when_use_is_pressed(w
     page.get_by_role("button", name="choose a portrait").click()
     dialog = page.get_by_role("dialog", name="choose a file to link")
     expect(dialog).to_contain_text("Choose a portrait for Fox Girl")
-    grid = dialog.locator(".pc")
+    grid = dialog.locator(".ptile")
     expect(grid).to_have_count(len(entries))
     # The starred one leads, under its own heading, with its star.
-    expect(dialog.locator(".pk-grp").first).to_contain_text("Starred")
-    expect(grid.first.locator(".bd.star")).to_have_count(1)
+    expect(dialog.locator(".pkr-grp").first).to_contain_text("Starred")
+    expect(grid.first.locator(".ptile-star")).to_have_count(1)
     expect(dialog.get_by_role("button", name="use as portrait")).to_be_disabled()
 
-    grid.nth(1).locator(".pc-pick").click()
-    expect(grid.nth(1)).to_have_class(re.compile("sel"))
+    grid.nth(1).locator(".ptile-pick").click()
+    expect(grid.nth(1)).to_have_class(re.compile("on"))
     assert get_json(workbench.base, "/catalog.json")["characters"][0]["portrait"] is None
 
     dialog.get_by_role("button", name="use as portrait").click()
@@ -126,11 +126,11 @@ def test_starred_only_narrows_the_picker_and_the_viewer_inside_it_can_use_a_pict
     page.get_by_role("button", name="choose a portrait").click()
     dialog = page.get_by_role("dialog", name="choose a file to link")
 
-    dialog.get_by_role("button", name=re.compile("starred only")).click()
-    expect(dialog.locator(".pc")).to_have_count(2)
+    dialog.get_by_role("group", name="show").get_by_role("button", name=re.compile("starred")).click()
+    expect(dialog.locator(".ptile")).to_have_count(2)
 
-    dialog.locator(".pc").first.hover()
-    dialog.locator(".pc").first.get_by_role("button", name=re.compile("at full size")).click()
+    dialog.locator(".ptile").first.hover()
+    dialog.locator(".ptile").first.get_by_role("button", name="enlarge").click()
     viewer = page.get_by_role("dialog", name="image details")
     expect(viewer).to_contain_text("Choose a portrait for Fox Girl")
     viewer.get_by_role("button", name="use as portrait").click()
@@ -145,8 +145,8 @@ def test_escape_in_the_viewer_closes_only_the_viewer_not_the_picker(workbench, p
     open_characters(workbench, page)
     page.get_by_role("button", name="choose a portrait").click()
     dialog = page.get_by_role("dialog", name="choose a file to link")
-    dialog.locator(".pc").first.hover()
-    dialog.locator(".pc").first.get_by_role("button", name=re.compile("at full size")).click()
+    dialog.locator(".ptile").first.hover()
+    dialog.locator(".ptile").first.get_by_role("button", name="enlarge").click()
     expect(page.get_by_role("dialog", name="image details")).to_be_visible()
 
     # Key listeners are attached after the first paint; give the viewer its moment.

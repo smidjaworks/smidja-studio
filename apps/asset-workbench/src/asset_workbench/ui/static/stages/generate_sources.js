@@ -9,7 +9,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { PickCaption } from "../shared/pickdetail.js";
+import { PickerBody } from "../shared/picker.js";
 import * as api from "../lib/api.js";
 import { ChipGroup } from "../ui/chip.js";
 import { Thumb as Picture, renderRef } from "../shared/thumb.js";
@@ -111,16 +111,10 @@ export function SourceField({ source, slot, prompts, images, imageOf, disabled, 
             ${prompts[at] && html`<${SourceDetail} index=${at} prompt=${prompts[at]} image=${imageOf(many[at])}
               asWritten=${asWritten(at)} />`}
             <div class="source-hint">click an image to put it on prompt ${at + 1}</div>
-            ${images.length === 0
-              ? html`<p class="hint">the gallery is empty; render something first</p>`
-              : html`<div class="picker-grid">
-                  ${images.map((img) => html`<button key=${img.id} type="button" class="picker-tile"
-                    disabled=${disabled} title=${img.prompt} aria-label=${"use this image for prompt " + (at + 1)}
-                    onClick=${() => assign(img.id)}>
-                    <${Picture} item=${renderRef(img.id)} alt=${img.prompt} />
-                    <${PickCaption} img=${img} />
-                  </button>`)}
-                </div>`}
+            <fieldset class="source-pick" disabled=${disabled} aria-label=${"use an image for prompt " + (at + 1)}>
+              <${PickerBody} inline place="picker.inline" places=${["renders"]} given=${{ renders: images }} detail=${false}
+                onClick=${(img) => assign(img.id)} empty=${{ renders: "the gallery is empty; render something first" }} />
+            </fieldset>
             <div class="source-tools">
               <button class="btn tonal small" disabled=${disabled} onClick=${fillRest}>fill the rest with this one</button>
               <button class="btn tonal small" disabled=${disabled || !images.length} onClick=${cycle}>cycle through the gallery</button>
