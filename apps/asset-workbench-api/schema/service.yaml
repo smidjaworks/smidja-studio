@@ -320,6 +320,8 @@ paths:
     $ref: ./paths/gallery@looks@rename.yaml
   /library.json:
     $ref: ./paths/library.json.yaml
+  /library/facets:
+    $ref: ./paths/library@facets.yaml
   /library/mark:
     $ref: ./paths/library@mark.yaml
   /library/remove:

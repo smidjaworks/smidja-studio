@@ -2,7 +2,8 @@
 
 // Stars and tags on images: the star button, the tag editor the lightbox uses,
 // and the filter and bulk bars the gallery puts over a grid of renders or of the
-// library. Filtering is client-side over the list the page already holds.
+// library. Filtering is client-side over the list the page already holds; the library, whose
+// list comes a page at a time, asks the server and passes its counts in.
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -69,10 +70,12 @@ const SHOWN_TAGS = 10;
 
 // `searchable` adds a search box over the prompt, label, seed and tags. The
 // library has its own search (it also looks through project names), so it leaves this off.
-export function FilterBar({ items, filter, onChange, shown, searchable = false }) {
+// `totals` ({ all, starred, tags }) stands in for counting `items`, when the page holds only some.
+export function FilterBar({ items, totals, filter, onChange, shown, searchable = false }) {
   const [query, setQuery] = useState("");
-  const counts = tagCounts(items);
-  const starCount = items.filter((i) => i.starred).length;
+  const counts = totals ? totals.tags : tagCounts(items);
+  const starCount = totals ? totals.starred : items.filter((i) => i.starred).length;
+  const all = totals ? totals.all : items.length;
   const needle = query.trim().toLowerCase();
   // Picked tags stay in view even when the search would hide them.
   const matching = counts.filter(([tag]) => !needle || tag.includes(needle));
@@ -91,7 +94,7 @@ export function FilterBar({ items, filter, onChange, shown, searchable = false }
       onInput=${(e) => onChange({ ...filter, text: e.currentTarget.value })} />`}
     <div class="fbar-row">
       <${Segmented} label="show" value=${filter.starredOnly} onChange=${(starredOnly) => onChange({ ...filter, starredOnly })}
-        options=${[[false, html`all <span class="mono">${items.length}</span>`],
+        options=${[[false, html`all <span class="mono">${all}</span>`],
           [true, html`<${IconStar} size=${11} filled=${true} /> starred <span class="mono">${starCount}</span>`]]} />
       ${(chips.length > 0 || picked.length > 0) && html`<span class="fbar-sep"></span>`}
       ${[...picked, ...chips].map(([tag, count]) => html`<${Chip} key=${tag} on=${filter.tags.includes(tag)} count=${count}
@@ -103,7 +106,7 @@ export function FilterBar({ items, filter, onChange, shown, searchable = false }
       ${isFiltering(filter) && html`<button type="button" class="btn text small"
         onClick=${() => { setQuery(""); onChange(NO_FILTER); }}>clear</button>`}
     </div>
-    ${isFiltering(filter) && html`<div class="hint mono">showing ${shown} of ${items.length}</div>`}
+    ${isFiltering(filter) && html`<div class="hint mono">showing ${shown} of ${all}</div>`}
   </div>`;
 }
 
@@ -220,9 +223,11 @@ export function pickMarks(item) {
   return { starred: item.starred, tags: item.tags };
 }
 
-// One list of marked images: its filter, its selection and the calls that change them.
-export function useMarked(list, setList, mark, showBanner) {
-  const [filter, setFilter] = useState(NO_FILTER);
+// One list of marked images: its filter, its selection and the calls that change them. A page
+// that sends the filter to the server holds it itself and passes `[filter, setFilter]` in.
+export function useMarked(list, setList, mark, showBanner, held = null) {
+  const own = useState(NO_FILTER);
+  const [filter, setFilter] = held || own;
   const [selected, setSelected] = useState(() => new Set());
 
   const apply = (ids, change) =>
@@ -262,9 +267,10 @@ export function useMarked(list, setList, mark, showBanner) {
 // `bulk={false}` leaves the selection bar out, for a page that draws it elsewhere with
 // `MarksBulk` (the gallery keeps it in its fixed header while the tiles scroll).
 // `onDelete` adds a button that gets rid of them, worded by `deleteLabel` ("delete", "remove").
-export function Marks({ marked, items, onBuild, onExport, onKeep, onDelete, deleteLabel, searchable, bulk = true }) {
-  return html`${items.length > 0 && html`<${FilterBar} items=${items} filter=${marked.filter}
-      onChange=${marked.setFilter} shown=${marked.shown.length} searchable=${searchable} />`}
+// `totals` and `shown` are the server's counts, for a list held a page at a time (see FilterBar).
+export function Marks({ marked, items, totals, shown, onBuild, onExport, onKeep, onDelete, deleteLabel, searchable, bulk = true }) {
+  return html`${(totals ? totals.all : items.length) > 0 && html`<${FilterBar} items=${items} totals=${totals}
+      filter=${marked.filter} onChange=${marked.setFilter} shown=${shown ?? marked.shown.length} searchable=${searchable} />`}
     ${bulk && html`<${MarksBulk} marked=${marked} onBuild=${onBuild} onExport=${onExport}
       onKeep=${onKeep} onDelete=${onDelete} deleteLabel=${deleteLabel} />`}`;
 }

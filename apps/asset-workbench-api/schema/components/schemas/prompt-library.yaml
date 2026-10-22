@@ -138,13 +138,24 @@ SavedSearch:
     - search
     - replaced
 
+LibraryCollection:
+  allOf:
+    - $ref: '#/PromptSearch'
+    - type: object
+      properties:
+        count:
+          type: integer
+          description: How many library entries the query matches now.
+      required:
+        - count
+
 LibraryCollections:
   type: object
   properties:
     collections:
       type: array
       items:
-        $ref: '#/PromptSearch'
+        $ref: '#/LibraryCollection'
   required:
     - collections
 

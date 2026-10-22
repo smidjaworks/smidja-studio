@@ -3,6 +3,8 @@ the library those saves land in."""
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -61,10 +63,27 @@ def save(
 
 @router.get("/library.json")
 def library(
-    kind: str | None = Query(default=None),
+    q: str = Query("", max_length=500),
+    sort: Literal["kept", "newest", "oldest", "starred"] = "kept",
+    limit: int | None = Query(None, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    kind: str | None = Query(default=None, max_length=20),
     gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
-    return {"entries": gallery.annotated_entries(kind)}
+    """The entries in the order kept; ``q`` narrows them (``tag:fox kind:sheet missing:yes walk``),
+    ``sort`` orders them and ``limit`` pages them. ``kind`` is ``kind:`` said apart."""
+    if kind is not None:
+        q = f"{q} kind:{kind}"
+    return gallery.search(q, sort=sort, limit=limit, offset=offset)
+
+
+@router.get("/library/facets")
+def library_facets(
+    q: str = Query("", max_length=500), gallery: GalleryService = Depends(get_gallery)
+) -> dict:
+    """How many entries, kinds, projects, tags and missing files the library holds, and how many
+    of the entries fitting ``q`` are starred and carry each tag."""
+    return gallery.facets(q)
 
 
 @router.post("/library/mark")

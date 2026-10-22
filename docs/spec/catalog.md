@@ -291,8 +291,7 @@ The library, every kept still, clip, track, sheet and animation of every project
 file: `library_entries` and `library_tags` (`catalog/db/library.py`, `catalog/repository/library.py`).
 Like the prompts they are outside `TABLES`: a catalog dump leaves them out and a restore leaves them
 alone, so restoring a catalog never takes the images its links point at. `GalleryService`
-(`services/gallery_service.py`) keeps the interface it had over the JSON file, and `/library.json`
-answers as before.
+(`services/gallery_service.py`) keeps the interface it had over the JSON file.
 
 - An entry keeps the columns the library is searched and joined by (`file`, `kind`, `prompt`, `label`,
   `project`, `created`, `render_id`, `starred`, `position` for the order kept in) and the rest as it was
@@ -306,6 +305,12 @@ answers as before.
   session only after the library has written.
 - `library.json` of earlier versions was imported once (ids, dates and order kept) and is no longer
   read.
+- Search is SQL: `catalog/library_query.py` reads the library's search text (the prompt library's
+  terms plus `kind:`, `starred:yes`, `missing:yes`) and `LibraryRepository._matches` turns it into
+  conditions, as `PromptRepository._matches` does. `search` sorts (kept, newest, oldest, starred)
+  and pages; `facets` counts kinds, projects and tags over the library and stars and tags within a
+  search. `missing:yes` is the one term the disk answers: the service checks the files of what the
+  rest matched and narrows to those ids.
 
 ### Coverage and gaps
 

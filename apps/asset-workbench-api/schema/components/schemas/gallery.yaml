@@ -189,8 +189,76 @@ LibraryEntries:
       type: array
       items:
         $ref: '#/LibraryEntry'
+    total:
+      type: integer
+      description: How many entries the search matched in all, whatever `limit` kept.
   required:
     - entries
+    - total
+
+LibraryCounts:
+  type: object
+  properties:
+    total:
+      type: integer
+      description: Every entry in the library.
+    kinds:
+      type: object
+      description: How many entries of each kind; a kind with none is left out.
+      additionalProperties:
+        type: integer
+    projects:
+      type: array
+      description: "`[project label, count]` pairs, by name."
+      items:
+        type: array
+        prefixItems:
+          - type: string
+          - type: integer
+        minItems: 2
+        maxItems: 2
+    tags:
+      type: array
+      description: "`[tag, count]` pairs over the whole library, most used first; what the search box suggests."
+      items:
+        type: array
+        prefixItems:
+          - type: string
+          - type: integer
+        minItems: 2
+        maxItems: 2
+    missing:
+      type: integer
+      description: How many entries' files are no longer on disk.
+    matched:
+      type: object
+      description: The counts within what `q` matches.
+      properties:
+        count:
+          type: integer
+        starred:
+          type: integer
+        tags:
+          type: array
+          description: "`[tag, count]` pairs, most used first."
+          items:
+            type: array
+            prefixItems:
+              - type: string
+              - type: integer
+            minItems: 2
+            maxItems: 2
+      required:
+        - count
+        - starred
+        - tags
+  required:
+    - total
+    - kinds
+    - projects
+    - tags
+    - missing
+    - matched
 
 MarkedEntries:
   type: object

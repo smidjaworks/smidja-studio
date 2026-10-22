@@ -1,0 +1,24 @@
+get:
+  tags:
+  - Library
+  summary: What the library place counts
+  description: >-
+    Over the whole library: how many entries, of each kind, from each project and with each
+    tag, and how many files are gone. Over the entries `q` matches (the same search as
+    `/library.json`): how many, how many are starred and how many carry each tag.
+  operationId: libraryCounts
+  parameters:
+  - name: q
+    in: query
+    required: false
+    description: The search the `matched` counts are taken within; the whole library when left out.
+    schema:
+      type: string
+      maxLength: 500
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/LibraryCounts

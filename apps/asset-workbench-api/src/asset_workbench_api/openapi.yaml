@@ -1301,7 +1301,7 @@ paths:
       tags:
         - Prompt library
       summary: The library's saved collections
-      description: Each is a name and a query over the library's kept renders, in the order first saved. The page counts what a query matches, so a collection is always current.
+      description: Each is a name and a query over the library's kept renders, in the order first saved, with how many entries the query matches now.
       operationId: listLibraryCollections
       responses:
         '200':
@@ -2510,14 +2510,50 @@ paths:
     get:
       tags:
         - Library
-      summary: The library
-      description: Everything kept or built, across every project, each told whether its file is still on disk.
+      summary: The library, searched
+      description: |
+        Everything kept or built, across every project, each told whether its file is still on disk. `q` narrows them: words must all appear in the prompt, label, project or a tag; `tag:`, `project:` and `label:` terms match those fields, a `-` in front of `tag:` or `project:` leaves them out, `kind:` keeps any of the kinds named, `starred:yes` the starred entries and `missing:yes` those whose file is gone; double quotes keep a phrase together (`tag:fox kind:sheet project:"fox girl" walk`). With no `limit` every match is returned; `total` is always how many matched in all.
       operationId: listLibrary
       parameters:
+        - name: q
+          in: query
+          required: false
+          description: The search; every entry when left out.
+          schema:
+            type: string
+            maxLength: 500
+        - name: sort
+          in: query
+          required: false
+          description: '`kept` is the order they were kept in, oldest first; `newest` and `oldest` go by the date saved; `starred` puts the starred ones first, then newest.'
+          schema:
+            type: string
+            enum:
+              - kept
+              - newest
+              - oldest
+              - starred
+            default: kept
+        - name: limit
+          in: query
+          required: false
+          description: At most this many entries; all of them when left out.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+        - name: offset
+          in: query
+          required: false
+          description: Skip this many matches, for the next page.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
         - name: kind
           in: query
           required: false
-          description: Only entries of this kind.
+          description: Only entries of this kind; the same as a `kind:` term.
           schema:
             $ref: '#/components/schemas/LibraryKind'
       responses:
@@ -2527,6 +2563,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LibraryEntries'
+  /library/facets:
+    get:
+      tags:
+        - Library
+      summary: What the library place counts
+      description: 'Over the whole library: how many entries, of each kind, from each project and with each tag, and how many files are gone. Over the entries `q` matches (the same search as `/library.json`): how many, how many are starred and how many carry each tag.'
+      operationId: libraryCounts
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: The search the `matched` counts are taken within; the whole library when left out.
+          schema:
+            type: string
+            maxLength: 500
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryCounts'
   /library/mark:
     post:
       tags:
@@ -5889,8 +5947,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LibraryEntry'
+        total:
+          type: integer
+          description: How many entries the search matched in all, whatever `limit` kept.
       required:
         - entries
+        - total
     MarkedEntries:
       type: object
       properties:
@@ -10618,13 +10680,23 @@ components:
       required:
         - id
         - 'n'
+    LibraryCollection:
+      allOf:
+        - $ref: '#/components/schemas/PromptSearch'
+        - type: object
+          properties:
+            count:
+              type: integer
+              description: How many library entries the query matches now.
+          required:
+            - count
     LibraryCollections:
       type: object
       properties:
         collections:
           type: array
           items:
-            $ref: '#/components/schemas/PromptSearch'
+            $ref: '#/components/schemas/LibraryCollection'
       required:
         - collections
     SavedCollection:
@@ -10960,6 +11032,69 @@ components:
         - op
         - at
         - inputs
+    LibraryCounts:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: Every entry in the library.
+        kinds:
+          type: object
+          description: How many entries of each kind; a kind with none is left out.
+          additionalProperties:
+            type: integer
+        projects:
+          type: array
+          description: '`[project label, count]` pairs, by name.'
+          items:
+            type: array
+            prefixItems:
+              - type: string
+              - type: integer
+            minItems: 2
+            maxItems: 2
+        tags:
+          type: array
+          description: '`[tag, count]` pairs over the whole library, most used first; what the search box suggests.'
+          items:
+            type: array
+            prefixItems:
+              - type: string
+              - type: integer
+            minItems: 2
+            maxItems: 2
+        missing:
+          type: integer
+          description: How many entries' files are no longer on disk.
+        matched:
+          type: object
+          description: The counts within what `q` matches.
+          properties:
+            count:
+              type: integer
+            starred:
+              type: integer
+            tags:
+              type: array
+              description: '`[tag, count]` pairs, most used first.'
+              items:
+                type: array
+                prefixItems:
+                  - type: string
+                  - type: integer
+                minItems: 2
+                maxItems: 2
+          required:
+            - count
+            - starred
+            - tags
+      required:
+        - total
+        - kinds
+        - projects
+        - tags
+        - missing
+        - matched
     ItemHistoryNode:
       type: object
       description: One item of a history, and whether the app can still open it.
