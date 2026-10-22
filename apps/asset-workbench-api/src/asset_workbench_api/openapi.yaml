@@ -1689,6 +1689,32 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/NoProject'
+  /generate/palette/extract:
+    post:
+      tags:
+        - Renders
+      summary: The colours that stand for a picture
+      description: Up to `colors` colours that cover a held picture, for a palette's "from an image". The picture has to be a picture (a clip or a track is a 400); an unknown id is a 404.
+      operationId: paletteFromImage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaletteExtractBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaletteColors'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
   /renders:
     get:
       tags:
@@ -7876,6 +7902,32 @@ components:
           description: The `{id, name}` of the character a render was made for, kept in its recipe. Set from `use_character`.
           additionalProperties:
             type: string
+        use_palette:
+          description: Render with a colour palette (see `PaletteUse`). Left out, nothing about the render changes, except that a pipeline with a source picture titled "palette" is refused with a 400, since nothing can fill it.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/PaletteUse'
+        prompt_suffix:
+          type:
+            - string
+            - 'null'
+          maxLength: 2000
+          description: Words put after every prompt at render time. `use_palette` fills it with the colours; the page does not send it itself.
+        palette:
+          type:
+            - object
+            - 'null'
+          description: The `{colors}` a render was made with, kept in its recipe. Set from `use_palette`.
+          additionalProperties: true
+        snap:
+          type:
+            - array
+            - 'null'
+          maxItems: 16
+          items:
+            type: string
+            pattern: ^#[0-9a-f]{6}$
+          description: Colours every finished picture is moved to, pixel by pixel, once it is made; the picture as it was is kept beside it as `<name>.unsnapped<ext>`. Set from `use_palette.snap`.
         sweep:
           type:
             - object
@@ -7922,6 +7974,14 @@ components:
           oneOf:
             - type: 'null'
             - $ref: '#/components/schemas/Sources'
+        snap:
+          type:
+            - array
+            - 'null'
+          maxItems: 16
+          items:
+            type: string
+          description: The colours to move the pictures to, as in `QueueBody.snap`.
       required:
         - workflow
         - items
@@ -10208,6 +10268,29 @@ components:
         - fps
         - steps
         - live
+    PaletteExtractBody:
+      type: object
+      properties:
+        image_id:
+          type: string
+          description: A held picture to take the colours from.
+        colors:
+          type: integer
+          minimum: 1
+          maximum: 16
+          default: 5
+      required:
+        - image_id
+    PaletteColors:
+      type: object
+      properties:
+        colors:
+          type: array
+          items:
+            type: string
+            pattern: ^#[0-9a-f]{6}$
+      required:
+        - colors
     CharacterUse:
       type: object
       properties:
@@ -10227,6 +10310,31 @@ components:
           description: Put the character's description before every prompt, joined with a comma.
       required:
         - id
+    PaletteUse:
+      type: object
+      description: 'A colour palette put to work in a render. Each of the three is a separate delivery: the words and the picture are asked of the model, the snap is exact.'
+      properties:
+        colors:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            type: string
+            pattern: ^#[0-9a-fA-F]{6}$
+        prompt:
+          type: boolean
+          default: true
+          description: 'Write `colour palette: <name> (<hex>), ...` after every prompt.'
+        picture:
+          type: boolean
+          default: false
+          description: Give the pipeline's source picture titled "palette" a strip of the colours. A 400 when the pipeline has none.
+        snap:
+          type: boolean
+          default: false
+          description: Move every finished picture's pixels to the nearest palette colour.
+      required:
+        - colors
     ItemKind:
       type: string
       enum:

@@ -101,7 +101,7 @@ const SEARCH_AFTER = 8; // a list longer than this opens with a search field
 // box, or over it when there is more room above, as tall as that room allows, and is placed
 // again whenever anything scrolls or the window changes size. Until it is measured it is
 // drawn transparent, so it never flashes in the wrong place.
-function useAnchoredList(boxRef, listRef, open) {
+export function useAnchoredList(boxRef, listRef, open) {
   const [style, setStyle] = useState(null);
   // Before the browser paints, so the list is never seen, or found, where it was not put.
   useLayoutEffect(() => {

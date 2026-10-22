@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from ...services.catalog_service import CatalogService
 from ...services.character_use import CharacterUse, resolved_body
 from ...services.media_knobs import media_knobs
+from ...services.palette_use import PaletteUse, extract
 from ...services.backgrounds import BackgroundCheck
 from ...services.comfy_service import ComfyService
 from ...services.gallery_service import GalleryService
@@ -180,6 +181,18 @@ def sources(
     return {"sources": studio.generate.sources(comfy.resolve_workflow(workflow, studio.folder))}
 
 
+class PaletteExtractBody(BaseModel):
+    image_id: str
+    colors: int = Field(5, ge=1, le=16)
+
+
+@router.post("/generate/palette/extract")
+def palette_extract(body: PaletteExtractBody, studio: Studio = Depends(get_studio)) -> dict:
+    """The colours that stand for a held picture, for the palette's "from an image"."""
+    file = studio.generate.picture(body.image_id, "choose a picture to take colours from")["file"]
+    return {"colors": extract(Path(file), body.colors)}
+
+
 @router.get("/generate/images.json")
 def images(studio: Studio = Depends(get_studio)) -> dict:
     # `rendering` lets a page that was reloaded mid-render see it is still going.
@@ -264,6 +277,9 @@ class CharacterQueueBody(QueueBody):
     # A catalog character to render for: its description before every prompt and/or its
     # references as the pipeline's source pictures (see services/character_use.py).
     use_character: CharacterUse | None = None
+    # A colour palette to put in the prompts, a "palette" source picture and/or snap the results to
+    # (see services/palette_use.py).
+    use_palette: PaletteUse | None = None
 
 
 @router.post("/generate/queue")

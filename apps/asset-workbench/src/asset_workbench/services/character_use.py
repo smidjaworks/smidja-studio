@@ -13,6 +13,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field, ValidationError
 
+from .palette_use import SLOT, resolved_palette
 from .references import store_reference
 
 REF_PREFIX = "ref:"
@@ -64,18 +65,21 @@ def apply_character(use: CharacterUse, *, project: Path, wanted: list[dict], cho
 
 
 def resolved_body(body: dict, *, studio, comfy, catalog, gallery) -> dict:
-    """A queue body with its ``use_character`` (if any) turned into the plain values the render keeps:
-    ``prompt_prefix``, the ``sources`` and ``character``. Any other body is returned as it came."""
+    """A queue body with its ``use_character`` and ``use_palette`` (if any) turned into the plain values
+    the render keeps: ``prompt_prefix``, ``prompt_suffix``, the ``sources``, ``character`` and ``snap``.
+    Any other body is returned as it came."""
     use = body.get("use_character")
     plain = {k: v for k, v in body.items() if k != "use_character"}
-    if not use:
-        return plain
-    try:
-        use = CharacterUse.model_validate(use)
-    except ValidationError as e:
-        raise ValueError(f"use_character: {e.errors()[0].get('msg')}") from None
-    wanted = studio.generate.sources(comfy.resolve_workflow(plain["workflow"], studio.folder))
-    return {**plain, **apply_character(
-        use, project=studio.folder, wanted=wanted, chosen=plain.get("sources"),
-        snapshot=catalog.snapshot(), library_entry=gallery.entry,
-    )}
+    if use:
+        try:
+            use = CharacterUse.model_validate(use)
+        except ValidationError as e:
+            raise ValueError(f"use_character: {e.errors()[0].get('msg')}") from None
+        # The pipeline's "palette" picture is the palette's, never a character reference's.
+        wanted = [w for w in studio.generate.sources(comfy.resolve_workflow(plain["workflow"], studio.folder))
+                  if not SLOT.search(w.get("label") or "")]
+        plain = {**plain, **apply_character(
+            use, project=studio.folder, wanted=wanted, chosen=plain.get("sources"),
+            snapshot=catalog.snapshot(), library_entry=gallery.entry,
+        )}
+    return resolved_palette(plain, studio=studio, comfy=comfy)
