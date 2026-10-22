@@ -10,6 +10,7 @@ import { html } from "../lib/html.js";
 import { SelectBox, TextField } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
+import { Chip } from "../ui/chip.js";
 
 export const MAX_AXES = 2;
 export const MAX_VALUES = 8;
@@ -59,8 +60,7 @@ export function SweepPanel({ pipeline, renders, unit = "images", disabled, onSwe
   return html`<section class="sweep-bar" aria-label="sweep">
     <div class="char-line">
       <span class="knob-label">sweep</span>
-      <button type="button" class=${"fchip" + (open ? " on" : "")} aria-pressed=${open}
-        onClick=${() => setOpen(!open)}>vary a setting</button>
+      <${Chip} on=${open} onClick=${() => setOpen(!open)}>vary a setting<//>
       ${!open && html`<span class="hint">render the same seeds over a few values of CFG, steps…</span>`}
     </div>
     ${open && html`

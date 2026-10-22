@@ -13,6 +13,7 @@ import { IconChevronDown, IconPlus } from "../../ui/icons.js";
 import { ExportCatalog } from "./gaps.js";
 import { GameExport } from "./game_export.js";
 import { linkThumb, useLibrary } from "./portrait.js";
+import { Chip } from "../../ui/chip.js";
 
 const ROLES = ["all", "player", "npc", "enemy", "boss", "other"];
 
@@ -53,10 +54,8 @@ export function CoverageTab({ data, matrix, open, onGo }) {
       <span class="hint">which animations each character has, and which it lacks</span>
       <span class="grow"></span>
       <${Segmented} label="role" value=${role} onChange=${setRole} options=${ROLES.map((name) => [name, name])} />
-      <button type="button" class=${"fchip" + (mustOnly ? " on" : "")} aria-pressed=${mustOnly}
-        onClick=${() => setMustOnly(!mustOnly)}>must only</button>
-      <button type="button" class=${"fchip" + (hideDone ? " on" : "")} aria-pressed=${hideDone}
-        onClick=${() => setHideDone(!hideDone)}>hide complete</button>
+      <${Chip} on=${mustOnly} onClick=${() => setMustOnly(!mustOnly)}>must only<//>
+      <${Chip} on=${hideDone} onClick=${() => setHideDone(!hideDone)}>hide complete<//>
       <${MenuButton} className="cat-export-menu" label=${html`export <${IconChevronDown} size=${12} />`}
         title="hand the catalog on: a list for an artist, or the sheets for the game"
         items=${[

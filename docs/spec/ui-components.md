@@ -51,7 +51,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | two to four views of the same thing                 | `Segmented`                                                          | a hand-written `.fseg`, tabs, radio inputs   |
 | the parts of a dialog, each its own panel           | `Tabs` (`ui/components.js`)                                          | a `.fseg`, a row of `.btn`s                  |
 | the keyboard shortcuts of a grid or view            | `KeyHints` (`ui/components.js`), with `useGridCursor` for the cursor | a hand-written `.key-hints` div              |
-| a filter that is on or off                          | a `.fchip` button with `aria-pressed`                                | a checkbox                                   |
+| a filter that is on or off                          | `Chip` with `on` (`ui/chip.js`), a row of them `ChipGroup`           | a checkbox, a hand-written `.fchip`          |
 | an icon                                             | an export of `ui/icons.js`                                           | an inline `<svg>`, an icon font              |
 | telling the user anything                           | `useBanner()`                                                        | `alert()`, a stage-local message line        |
 | a request that takes a while                        | `useProgress()` / `useJob(stage)`                                    | a stage-local spinner and poll loop          |
@@ -64,8 +64,7 @@ the theme, the clipping fix and the tests the shared one already has.
 Patterns without a component yet are written the same way everywhere. Copy an
 existing one rather than inventing a variant:
 
-- **Filter chip**: `<button type="button" class="fchip on" aria-pressed>`, with its
-  count in a `<span class="mono">` when it filters a list (`shared/gallery_scope.js`).
+- (none at the moment; the filter chip became `Chip` / `ChipGroup`.)
 
 ## The contract a general component keeps
 
@@ -265,7 +264,6 @@ time a change touches two of them (each extraction converts every copy, as in
 
 | pattern              | copies today                                              | what the component would own                              |
 | -------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
-| a filter chip        | about eight modules (`.fchip`)                            | the button, `on` / `aria-pressed`, the count              |
 | a tab strip          | `shared/picturepicker.js`                                 | `role=tablist`, `aria-selected`, arrow keys               |
 | a drawer             | `stages/catalog/item_drawer.js` `Shell`                   | Escape and layering beside `Dialog`                       |
 | a picker tile        | `picturepicker`, `imagepicker`, `sourcespicker`, `link_field` | a pick mode on `ImageTile`                            |

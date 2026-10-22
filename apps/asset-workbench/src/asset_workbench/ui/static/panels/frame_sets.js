@@ -17,6 +17,7 @@ import { History } from "../shared/history.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { RemoveSheet } from "../shared/removeset.js";
 import * as api from "../lib/api.js";
+import { ChipGroup } from "../ui/chip.js";
 
 const FILTERS = [
   { id: "all", label: "all" },
@@ -117,10 +118,8 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
     </div>
     <div class="lib-split">
     <div class="stage-body">
-      <div class="lib-kinds" role="group" aria-label="which sets">
-        ${FILTERS.map((f) => html`<button type="button" key=${f.id} class=${"fchip" + (filter === f.id ? " on" : "")}
-          aria-pressed=${filter === f.id} onClick=${() => setFilter(f.id)}>${f.label} <span class="mono">${countOf(f)}</span></button>`)}
-      </div>
+      <${ChipGroup} className="lib-kinds" label="which sets" value=${filter} onChange=${setFilter}
+        options=${FILTERS.map((f) => ({ value: f.id, label: f.label, count: countOf(f) }))} />
       <div class="lib-tools">
         <div class="lib-search">
           <${TextField} label="search" value=${query} placeholder="name, project or the set it was made from"

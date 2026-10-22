@@ -7,8 +7,8 @@
 // disagree.
 
 import { html } from "../lib/html.js";
-import { IconX } from "../ui/icons.js";
 import { NO_SCOPE, runLabel } from "../shared/gallery_scope.js";
+import { Chip } from "../ui/chip.js";
 
 const KEPT_WORDS = { kept: "kept", not: "not kept" };
 
@@ -37,8 +37,7 @@ export function SlimFilters({ scope, setScope, filter, setFilter, shown, total, 
         onInput=${(e) => setFilter({ ...filter, text: e.currentTarget.value })} />
       ${chips.length === 0
         ? html`<span class="hint">no filters</span>`
-        : chips.map(([key, label, clear]) => html`<span class="fchip on slim-chip" key=${key}>${label}
-            <button type="button" aria-label=${"clear " + label} onClick=${clear}><${IconX} size=${9} /></button></span>`)}
+        : chips.map(([key, label, clear]) => html`<${Chip} key=${key} on=${true} className="slim-chip" label=${label} onRemove=${clear}>${label}<//>`)}
       ${shown !== total && html`<span class="hint mono">showing ${shown} of ${total}</span>`}
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick=${onAll}>all filters</button>

@@ -12,6 +12,7 @@ import { IconX } from "../../ui/icons.js";
 import { Avatar, PRIORITIES, STAGES, STATUS_OPTIONS, directionLabel, nextStage, stagesOf, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";
+import { Chip } from "../../ui/chip.js";
 
 // Compass order, clockwise from up (the server's order); the layout puts each one where it points.
 const COMPASS = {
@@ -102,10 +103,10 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
         <div class="cat-compass-row">
           <${Compass} name=${owner.name} layout=${layout} rows=${rows} picked=${picked} onToggle=${toggle} />
           <div class="cat-quick">
-            <button type="button" class="fchip" onClick=${() => setPicked(directions)}>all ${directions.length}</button>
-            <button type="button" class=${"fchip" + (notApproved.length === picked.length && notApproved.every((d) => picked.includes(d)) ? " on" : "")}
-              disabled=${notApproved.length === 0} onClick=${() => setPicked(notApproved)}>not approved</button>
-            <button type="button" class="fchip" onClick=${() => setPicked([])}>none</button>
+            <${Chip} onClick=${() => setPicked(directions)}>all ${directions.length}<//>
+            <${Chip} on=${notApproved.length === picked.length && notApproved.every((d) => picked.includes(d))}
+              disabled=${notApproved.length === 0} onClick=${() => setPicked(notApproved)}>not approved<//>
+            <${Chip} onClick=${() => setPicked([])}>none<//>
             <span class="hint"><b>${picked.length}</b> of ${directions.length} picked</span>
           </div>
         </div>

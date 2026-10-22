@@ -15,6 +15,7 @@ import { IconArrowUp, IconFolder } from "../../ui/icons.js";
 import { clock, useJob, useProgress } from "../../state/progress.js";
 import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
+import { ChipGroup } from "../../ui/chip.js";
 
 const SOURCES = [
   { id: "folder", label: "a folder of images", pick: "folder", hint: "every image in it, in natural order (frame_2 before frame_10)" },
@@ -140,10 +141,8 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
           </div>` : html`
             <div class="handoff-field">
               <span class="card-label">from</span>
-              <div class="handoff-choices">
-                ${SOURCES.map((s) => html`<button key=${s.id} class=${"fchip" + (source === s.id ? " on" : "")}
-                  aria-pressed=${source === s.id} onClick=${() => setSource(s.id)}>${s.label}</button>`)}
-              </div>
+              <${ChipGroup} className="handoff-choices" label="from" value=${source} onChange=${setSource}
+                options=${SOURCES.map((s) => [s.id, s.label])} />
               <span class="hint">${kind.hint}</span>
             </div>
             <div class="browse-bar">
@@ -174,10 +173,8 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
           </div>
           <div class="handoff-field">
             <span class="card-label">if the name is taken</span>
-            <div class="handoff-choices">
-              ${MODES.map((m) => html`<button key=${m.id} class=${"fchip" + (mode === m.id ? " on" : "")}
-                aria-pressed=${mode === m.id} onClick=${() => setMode(m.id)}>${m.label}</button>`)}
-            </div>
+            <${ChipGroup} className="handoff-choices" label="if the name is taken" value=${mode} onChange=${setMode}
+              options=${MODES.map((m) => [m.id, m.label])} />
           </div>
           ${source === "video" && html`<div class="handoff-field">
             <span class="card-label">range (optional)</span>

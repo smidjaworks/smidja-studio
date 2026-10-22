@@ -14,6 +14,7 @@ import { Avatar, Ring } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import * as api from "../../lib/api.js";
+import { Chip } from "../../ui/chip.js";
 
 const ROLES = ["player", "npc", "enemy", "boss", "other"];
 const DIRECTIONS = [1, 2, 4, 8];
@@ -67,8 +68,8 @@ function Requirements({ data, character, act }) {
   const set = (typeId, mode) => act(api.catalog.setRequirement({ character_id: character.id, anim_type_id: typeId, mode }));
   const added = Object.keys(extras).filter((id) => extras[id] === "add" && !base.has(id));
   const addable = data.anim_types.filter((a) => !(base.has(a.id) && extras[a.id] !== "remove") && extras[a.id] !== "add");
-  const chip = (typeId, text, cls, onClick, label) => html`<button type="button" key=${typeId + cls} class=${"fchip cat-req " + cls}
-    title=${label} aria-label=${label} onClick=${onClick}>${text}${cls === "" || cls === "added" ? html` <${IconX} size=${11} />` : ""}</button>`;
+  const chip = (typeId, text, cls, onClick, label) => html`<${Chip} key=${typeId + cls} className=${"cat-req " + cls}
+    title=${label} label=${label} onClick=${onClick}>${text}${cls === "" || cls === "added" ? html` <${IconX} size=${11} />` : ""}<//>`;
   return html`<div class="cat-section">
     <div class="cat-row"><h3>Requires</h3>
       <${SelectBox} label="template" value=${character.template_id || NO_TEMPLATE} placeholder="no template"

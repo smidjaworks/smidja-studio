@@ -8,6 +8,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { MenuButton, Segmented } from "../ui/components.js";
 import { IconArrowRight, IconCheck, IconChevronDown, IconStar, IconX } from "../ui/icons.js";
+import { Chip } from "../ui/chip.js";
 
 export const MAX_TAGS = 12;
 
@@ -93,9 +94,8 @@ export function FilterBar({ items, filter, onChange, shown, searchable = false }
         options=${[[false, html`all <span class="mono">${items.length}</span>`],
           [true, html`<${IconStar} size=${11} filled=${true} /> starred <span class="mono">${starCount}</span>`]]} />
       ${(chips.length > 0 || picked.length > 0) && html`<span class="fbar-sep"></span>`}
-      ${[...picked, ...chips].map(([tag, count]) => html`<button type="button" key=${tag}
-        class=${"fchip" + (filter.tags.includes(tag) ? " on" : "")} aria-pressed=${filter.tags.includes(tag)}
-        onClick=${() => toggleTag(tag)}>${tag} <span class="mono">${count}</span></button>`)}
+      ${[...picked, ...chips].map(([tag, count]) => html`<${Chip} key=${tag} on=${filter.tags.includes(tag)} count=${count}
+        onClick=${() => toggleTag(tag)}>${tag}<//>`)}
       ${hidden > 0 && html`<span class="hint">+${hidden} more, search for them</span>`}
       <span class="grow"></span>
       ${counts.length > SHOWN_TAGS && html`<input class="fbar-find" aria-label="find a tag" placeholder="find a tag"

@@ -23,6 +23,7 @@ import { saveBlob } from "../lib/download.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
 import * as api from "../lib/api.js";
+import { Chip, ChipGroup } from "../ui/chip.js";
 
 const PAGE = 120;
 const QUERY_KEYS = ["tag", "project", "kind", "starred", "missing"];
@@ -301,11 +302,9 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
               every project to use</div>
           </div>`
         : html`
-          <div class="lib-kinds" role="group" aria-label="kind">
-            ${KINDS.filter((k) => !k.ifAny || kindCount(k.id) > 0 || kind === k.id).map((k) => html`<button type="button" key=${k.id}
-              class=${"fchip" + (kind === k.id ? " on" : "")} aria-pressed=${kind === k.id}
-              onClick=${() => setKind(k.id)}>${k.label} <span class="mono">${kindCount(k.id)}</span></button>`)}
-          </div>
+          <${ChipGroup} className="lib-kinds" label="kind" value=${kind} onChange=${setKind}
+            options=${KINDS.filter((k) => !k.ifAny || kindCount(k.id) > 0 || kind === k.id)
+              .map((k) => ({ value: k.id, label: k.label, count: kindCount(k.id) }))} />
           <div class="lib-tools">
             <div class="lib-search">
               <${QueryInput} label="search prompts, tags and projects" value=${query} onChange=${setQuery}
@@ -318,20 +317,16 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
             <div class="lib-pick"><span>sort</span>
               <${Dropdown} label="sort" value=${sort} onChange=${(e) => setSort(e.currentTarget.value)}
                 options=${SORTS.map((s) => [s.id, s.label])} /></div>
-            ${missing > 0 && html`<button type="button" class=${"fchip" + (missingOnly ? " on" : "")}
-              aria-pressed=${missingOnly} onClick=${() => setMissingOnly(!missingOnly)}>
-              file missing <span class="mono">${missing}</span></button>`}
+            ${missing > 0 && html`<${Chip} on=${missingOnly} count=${missing} onClick=${() => setMissingOnly(!missingOnly)}>file missing<//>`}
           </div>
           ${(collections.length > 0 || (needle !== "" && !kept)) && html`<div class="tag-row lib-collections" role="group" aria-label="collections">
             ${collections.map((c) => html`<span class="lib-coll" key=${c.id}>
-              <button type="button" class=${"fchip" + (c.query === needle ? " on" : "")}
-                aria-pressed=${c.query === needle} title=${c.query}
-                onClick=${() => setQuery(c.query === needle ? "" : c.query)}>${c.name} <span class="mono">${countOf(c)}</span></button>
+              <${Chip} on=${c.query === needle} title=${c.query} count=${countOf(c)}
+                onClick=${() => setQuery(c.query === needle ? "" : c.query)}>${c.name}<//>
               <button type="button" class="icon-btn" aria-label=${"remove the collection " + c.name}
                 title="remove this collection" onClick=${() => dropCollection(c)}><${IconX} size=${10} /></button>
             </span>`)}
-            ${needle !== "" && !kept && naming === null && html`<button type="button" class="fchip"
-              onClick=${() => setNaming("")}>+ save as collection</button>`}
+            ${needle !== "" && !kept && naming === null && html`<${Chip} onClick=${() => setNaming("")}>+ save as collection<//>`}
           </div>
           ${naming !== null && html`<div class="plib-meta">
             <${TextField} label="name this collection" value=${naming} placeholder="name"

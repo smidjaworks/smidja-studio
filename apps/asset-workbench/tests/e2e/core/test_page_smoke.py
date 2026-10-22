@@ -574,7 +574,7 @@ def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_f
 
     open_stage(page, workbench, "generate")
     render = page.get_by_role("button", name=re.compile(r"^render \d+ images?$"))
-    page.get_by_role("button", name="one per prompt").click()
+    page.get_by_role("radio", name="one per prompt").click()
     expect(page.locator(".source-list li")).to_have_count(8)
     expect(render).to_be_disabled()
 
@@ -585,9 +585,9 @@ def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_f
     expect(render).to_be_enabled()
 
     # Back to one image for all: nothing chosen there yet, so it asks again.
-    page.get_by_role("button", name="same for every prompt").click()
+    page.get_by_role("radio", name="same for every prompt").click()
     expect(render).to_be_disabled()
-    page.get_by_role("button", name="one per prompt").click()
+    page.get_by_role("radio", name="one per prompt").click()
     expect(render).to_be_enabled()  # the eight choices were kept
 
     render.click()
@@ -610,7 +610,7 @@ def test_the_render_bar_states_the_cost_and_why_it_cannot_be_pressed(workbench, 
     page.get_by_label("images per prompt").fill("2")
     expect(bar).to_contain_text("8 prompts × 2 images = 16 renders")
 
-    page.get_by_role("button", name="one per prompt").click()
+    page.get_by_role("radio", name="one per prompt").click()
     tiles = page.locator(".filmstrip-side .picker-tile")
     for n in (0, 1, 2):
         tiles.nth(n).click()
@@ -646,7 +646,7 @@ def test_the_filmstrip_helpers_fill_the_rest_cycle_the_gallery_and_clear(workben
     post_json(workbench.base, "/generate/pipeline", {"pipeline": ref}, method="PUT")
     open_stage(page, workbench, "generate")
     bar = page.get_by_role("region", name="render", exact=True)
-    page.get_by_role("button", name="one per prompt").click()
+    page.get_by_role("radio", name="one per prompt").click()
     states = page.locator(".source-state")
 
     page.locator(".filmstrip-side .picker-tile").first.click()
@@ -976,7 +976,7 @@ def test_a_picture_is_described_and_the_ticked_lines_land_in_the_anchor_and_the_
     expect(dialog.get_by_role("button", name="use this picture")).to_be_disabled()
     dialog.locator(".picker-tile").first.click()
     dialog.get_by_role("button", name="use this picture").click()
-    dialog.get_by_role("button", name="Style only").click()
+    dialog.get_by_role("radio", name="Style only").click()
     expect(dialog.get_by_label("what should it look for?")).to_have_value(re.compile("^Look only at how this image is drawn"))
     dialog.get_by_role("button", name="describe", exact=True).click()
 
@@ -1014,7 +1014,7 @@ def test_a_file_from_disk_can_be_described_and_a_question_saved_as_a_preset(work
     dialog.get_by_label("what should it look for?").fill("only the hex colours")
     page.once("dialog", lambda d: d.accept("hex colours"))
     dialog.get_by_role("button", name="save as preset…").click()
-    expect(dialog.get_by_role("button", name="★ hex colours")).to_be_visible()
+    expect(dialog.get_by_role("radio", name="★ hex colours")).to_be_visible()
     assert any(p["name"] == "hex colours" for p in get_json(workbench.base, "/describe.json")["presets"])
 
     dialog.get_by_role("button", name="describe", exact=True).click()

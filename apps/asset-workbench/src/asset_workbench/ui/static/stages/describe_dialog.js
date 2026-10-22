@@ -15,6 +15,7 @@ import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
 import { describeOption } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
+import { Chip, ChipGroup } from "../ui/chip.js";
 
 const SHAPES = [["labelled", "labelled lines"], ["free", "free text"]];
 const DETAILS = [["short", "short"], ["normal", "normal"], ["long", "long"]];
@@ -38,9 +39,8 @@ function Result({ result, items, setItems, showRaw, setShowRaw, asked }) {
       <span class="dsc-key">${it.label}</span>
       <textarea class="dsc-val" rows="2" aria-label=${it.label} value=${it.text}
         onInput=${(e) => change(i, { text: e.currentTarget.value })}></textarea>
-      <button type="button" class=${"fchip" + (it.target === "rules" ? " on" : "")}
-        title="where this line goes" onClick=${() => change(i, { target: it.target === "rules" ? "anchor" : "rules" })}>
-        ${TARGET_NAME[it.target]}</button>
+      <${Chip} on=${it.target === "rules"} title="where this line goes"
+        onClick=${() => change(i, { target: it.target === "rules" ? "anchor" : "rules" })}>${TARGET_NAME[it.target]}<//>
     </div>`)}
     <button type="button" class="btn text small" onClick=${() => setShowRaw(!showRaw)}>${showRaw ? "hide" : "show"} raw text</button>
     ${showRaw && html`<pre class="dsc-raw">${result.raw}</pre>`}
@@ -175,10 +175,9 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
         <${ComfyOffline} what="describing" />
         <div class="dsc-ask">
           <div class="dsc-lbl">start from</div>
-          <div class="tag-row" role="group" aria-label="question presets">
-            ${presets.map((p) => html`<button type="button" key=${p.id} class=${"fchip" + (presetId === p.id ? " on" : "")}
-              aria-pressed=${presetId === p.id} onClick=${() => choose(p)}>${p.builtin ? "" : "★ "}${p.name}</button>`)}
-          </div>
+          <${ChipGroup} className="tag-row" label="question presets" value=${presetId}
+            onChange=${(id) => choose(presets.find((p) => p.id === id))}
+            options=${presets.map((p) => [p.id, (p.builtin ? "" : "★ ") + p.name])} />
           <label class="field"><span>what should it look for?</span>
             <textarea rows="6" value=${question} onInput=${(e) => setQuestion(e.currentTarget.value)}></textarea></label>
           <div class="actions">
