@@ -24,7 +24,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
-import { Check, OptionSlider } from "../../components.js";
+import { Check, Slider } from "../../components.js";
 import { SizeStrip } from "./sizestrip.js";
 import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
@@ -71,7 +71,7 @@ function pct(share) {
 function LoopPopover({ count, corners, simplify, onSimplify, convex, onConvex, onAgain, onAccept }) {
   return html`<div class="lasso-pop" role="group" aria-label="freehand shape" onPointerDown=${(e) => e.stopPropagation()}>
     <span class="option-label">freehand</span>
-    <${OptionSlider} label="simplify" min="0" max="100" value=${simplify}
+    <${Slider} layout="option" label="simplify" min="0" max="100" value=${simplify}
       onInput=${(e) => onSimplify(Number(e.currentTarget.value))} />
     <${Check} label="make convex" checked=${convex} onChange=${(e) => onConvex(e.currentTarget.checked)} />
     <span class="lasso-count">${count} points → ${corners} corners</span>

@@ -100,11 +100,11 @@ def test_the_right_button_erases_a_pixel_and_a_size_of_two_covers_a_square(workb
     page.mouse.click(*centre(page, 3, 3), button="right")
     assert painted(page) == {(3, 3): (0, 0, 0, 0)}
 
-    page.locator(".edit-options .pill", has_text=re.compile(r"^2$")).click()
+    page.locator(".edit-options .pills button", has_text=re.compile(r"^2$")).click()
     page.mouse.click(*centre(page, 8, 8))
     assert {p for p, c in painted(page).items() if c == RED} == {(8, 8), (9, 8), (8, 9), (9, 9)}
 
-    page.locator(".edit-options .pill", has_text="erase").click()
+    page.locator(".edit-options .pills button", has_text="erase").click()
     page.mouse.click(*centre(page, 8, 8))
     assert {p for p, c in painted(page).items() if c == (0, 0, 0, 0)} >= {(8, 8), (9, 8), (8, 9), (9, 9)}
 

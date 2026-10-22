@@ -3,13 +3,13 @@
 // The magic eraser: one click clears a colour region, on this frame or the checked batch.
 
 import { html } from "../../../html.js";
-import { Check, OptionSlider } from "../../../components.js";
+import { Check, Slider } from "../../../components.js";
 import { IconWand } from "../../../icons.js";
 import { recordWand } from "../store.js";
 import { wand } from "./paint.js";
 
 function WandOptions({ settings, setSettings }) {
-  return html`<${OptionSlider} label="tolerance" min="0" max="100" value=${settings.tolerance}
+  return html`<${Slider} layout="option" label="tolerance" min="0" max="100" value=${settings.tolerance}
       onInput=${(e) => setSettings({ tolerance: Number(e.currentTarget.value) })} />
     <${Check} label="contiguous" checked=${settings.contiguous}
       onChange=${(e) => setSettings({ contiguous: e.currentTarget.checked })} />`;

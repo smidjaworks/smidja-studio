@@ -9,6 +9,8 @@ from PIL import Image
 import pytest
 from playwright.sync_api import expect
 
+from conftest import choose, chosen
+
 from e2e.conftest import import_set, open_stage, painted_art
 
 
@@ -21,16 +23,15 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
     before = files_of(source)
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
-    method = panel.get_by_label("method")
-    expect(method).to_have_value("smooth")
+    expect(chosen(panel, "method")).to_have_attribute("data-value", "smooth")
     expect(panel.get_by_text("edge feather")).to_be_visible()
     expect(panel.get_by_text("pixel grid")).to_have_count(0)
 
-    method.select_option("pixel")
+    choose(panel, "method", "pixel")
     expect(panel.get_by_text("edge feather")).to_have_count(0)
     expect(panel.get_by_text("despill faded edges")).to_have_count(0)
     expect(panel.get_by_text("pixel art: the same key with hard edges")).to_be_visible()
-    panel.locator(".pill", has_text="auto").last.click()
+    panel.locator(".pills button", has_text="auto").last.click()
 
     expect(panel.get_by_role("button", name="remove background")).to_contain_text("new set from this frame")
     with page.expect_response("**/build/frames/derive") as answer:
@@ -50,11 +51,11 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
     assert files_of(source) == before
 
     # outline keys no colour and reads no tolerance: its own two knobs instead.
-    method.select_option("outline")
+    choose(panel, "method", "outline")
     expect(panel.get_by_text("colour key")).to_have_count(0)
     expect(panel.get_by_text("tolerance")).to_have_count(0)
     expect(panel.get_by_text("outline darkness")).to_be_visible()
-    method.select_option("halo")
+    choose(panel, "method", "halo")
     expect(panel.get_by_text("halo width")).to_be_visible()
     expect(panel.get_by_text("colour key")).to_be_visible()
 
@@ -94,7 +95,7 @@ def test_compare_shows_every_method_moves_them_together_and_uses_the_one_picked(
     assert sent["knobs"]["method"] == "pixel" and sent["knobs"]["grid"] == "auto"
     expect(compare).to_have_count(0)
     expect(page.locator(".edit-viewport")).to_be_visible()
-    expect(panel.get_by_label("method")).to_have_value("pixel")
+    expect(chosen(panel, "method")).to_have_attribute("data-value", "pixel")
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
 
     # Escape closes it as well.

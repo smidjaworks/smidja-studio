@@ -460,6 +460,21 @@ def problems_beyond_no_project(page) -> list[str]:
 SIZE = re.compile(r"^size")
 
 
+def choose(scope, label, option):
+    """Picks `option` from the SelectBox named `label` (a string, exact, or a pattern) in `scope`,
+    a page or a locator: the build pages' selects are the shared control, not a native <select>."""
+    name = label if isinstance(label, re.Pattern) else re.compile(rf"^{re.escape(label)}$")
+    scope.get_by_role("combobox", name=name).click()
+    page = getattr(scope, "page", scope)
+    page.get_by_role("option", name=re.compile(rf"^{re.escape(option)}( |$)")).first.click()
+
+
+def chosen(scope, label):
+    """The SelectBox named `label` in `scope`, to check its value with `to_have_attribute("data-value", ...)`."""
+    name = label if isinstance(label, re.Pattern) else re.compile(rf"^{re.escape(label)}$")
+    return scope.get_by_role("combobox", name=name)
+
+
 def open_section(panel, name):
     """Opens one of edit's folded panel sections by its head, which folds the one open."""
     # By the head's title: "size" is also a pixel-grid pill in background.

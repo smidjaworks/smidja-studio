@@ -317,7 +317,6 @@ input[type="range"] { accent-color: var(--accent-info); }
 }
 .select:hover { border-color: var(--border-input); }
 .select:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
-.select.number { width: 6em; font-family: var(--font-mono); }
 .select.text { width: 12em; }
 .select::placeholder { color: var(--text-tertiary); }
 
@@ -393,20 +392,6 @@ input[type="range"] { accent-color: var(--accent-info); }
   min-width: 34px;
   text-align: right;
 }
-.option.check { cursor: pointer; }
-.option.check input { position: absolute; opacity: 0; width: 0; height: 0; }
-.option.check .box {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  border: 1px solid var(--text-tertiary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 9px;
-}
-.option.check input:checked + .box { background: var(--accent-info); border-color: var(--accent-info); }
 .option-hint { color: var(--text-secondary); }
 .swatch {
   width: 28px;
@@ -778,28 +763,6 @@ canvas.pixels {
 /* An opening section eases in rather than snapping, with motion left out for those who ask. */
 @keyframes panel-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .panel-body { animation: none; } .fold-chev { transition: none; } }
-.pills {
-  display: flex;
-  background: var(--bg-app);
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  padding: 2px;
-}
-.pill {
-  flex: 1;
-  text-align: center;
-  font: inherit;
-  font-size: 10.5px;
-  padding: 5px 0;
-  border: none;
-  border-radius: 4px;
-  background: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: background .15s ease, color .15s ease;
-}
-.pill:hover { color: var(--text-primary); }
-.pill.on { background: var(--rail-on-bg); color: var(--rail-on-fg); }
 .size-readout { font-family: var(--font-mono); color: var(--text-body); }
 .size-note { color: var(--text-body); }
 .panel-body .pair .knob { display: flex; flex: 1; min-width: 0; gap: 6px; }
@@ -1440,11 +1403,8 @@ button.size-chip:hover { color: var(--text-primary); }
 .mark-head { display: flex; align-items: center; justify-content: space-between; }
 .mark-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .mark-fields .knob { display: flex; flex-direction: row; align-items: center; gap: 3px; font-size: 10px; color: var(--text-tertiary); }
-.mark-fields .select.number { flex: 1; width: 100%; min-width: 0; padding: 0 4px; }
 .edit-options .pills { display: inline-flex; gap: 2px; width: auto; }
-.edit-options .pill { padding: 3px 9px; }
 .point-row { display: flex; align-items: center; gap: 6px; }
-.point-row .pill { flex: none; padding: 5px 10px; border: 1px solid var(--border-strong); }
 .point-row .mark-fields { flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .point-add { display: flex; align-items: center; gap: 6px; padding-bottom: 2px; }
 .point-add .knob { flex: 1; min-width: 0; }
@@ -1512,7 +1472,6 @@ button.size-chip:hover { color: var(--text-primary); }
 .ci-sec { display: flex; align-items: baseline; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
 .ci-sec b { font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: var(--text-primary); }
 .ci-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
-.ci-fields .select.number { width: 64px; }
 .ci-hint { color: var(--text-tertiary); font-size: 11.5px; }
 .count.warn { color: var(--accent-danger); }
 

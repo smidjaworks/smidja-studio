@@ -94,7 +94,7 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 ## Code map
 - `sw-static/stages/edit/`: `index.js` (state, pointer and key work; the only file the host
   imports), `store.js`, `pixels.js`, `toolbars.js`, `panel.js`, `filmstrip.js`,
-  `sizestrip.js`, `resized.js`, `compare.js`, `anchors.js` (pure functions + the overlay), `pills.js`
+  `sizestrip.js`, `resized.js`, `compare.js`, `anchors.js` (pure functions + the overlay), `pills.js` (a captioned `Segmented`)
 - `sw-static/stages/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
   colour, `wand.js`, `pencil.js`, `picker.js`, `anchors.js`), `paint.js` (the maths), `options.js`
   (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
