@@ -2368,7 +2368,10 @@ paths:
       tags:
         - Gallery
       summary: Add the kept renders to the library
+      description: 'Copies the kept renders into the library folder (when one is set) and records an entry for each. A render already in the library is left out and counted in the first note, so saving the same kept renders again adds nothing. Watchable: one step per render.'
       operationId: saveKeeps
+      parameters:
+        - $ref: '#/components/parameters/ProgressId'
       responses:
         '200':
           description: OK.
@@ -5777,7 +5780,7 @@ components:
     SavedKeeps:
       type: object
       description: |
-        The renders marked to keep, added to the library. With a library folder set, each file is copied into it as `<project>-<run>-<file>` and the entry records the copy; one whose name is already there, or whose copy failed, is not added and is named in `notes`. Without a library folder the entries point at the project's own files. Nothing marked to keep is a 400.
+        The renders marked to keep, added to the library. With a library folder set, each file is copied into it as `<project>-<run>-<file>` and the entry records the copy. Without a library folder the entries point at the project's own files. A render already in the library (its file, or its copy's name) is not added again; how many were left out is the first of `notes` (`"3 already in the library"`), and a copy that failed is named there too. Nothing marked to keep is a 400.
       properties:
         saved:
           type: integer

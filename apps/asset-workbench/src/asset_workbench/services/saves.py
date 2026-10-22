@@ -3,12 +3,15 @@
 The kept images already sit in the project's ``renders/`` folder. Saving copies
 each into the library folder (when one is set) under a project-labelled name and
 records a library entry; with no library folder the render itself is what the
-entry points at. A name collision skips with a note rather than refusing -- the
-render is already on disk, so nothing is lost.
+entry points at. An image already in the library (its file, or its copy in the
+library folder) is skipped, and the answer says how many were: saving the same kept
+images again adds nothing. Skipping rather than refusing loses nothing, since the
+render is already on disk.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 from collections.abc import Callable
@@ -22,6 +25,8 @@ from .settings_service import SettingsService
 
 # The stage, how many were kept, and where they landed.
 OnSave = Callable[[str, int, Path | None], None]
+# How far a save has got: images done, of how many.
+Report = Callable[[int, int], None]
 
 _UNSAFE_IN_NAMES = re.compile(r'[<>:"/\\|?*]')
 
@@ -41,12 +46,12 @@ class SaveFlow:
         self._settings = settings
         self._on_save = on_save
 
-    def keep(self, studio: Studio) -> dict:
-        """Copy the kept images to the library and record them."""
+    def keep(self, studio: Studio, report: Report | None = None) -> dict:
+        """Copy the kept images to the library and record them; ``report`` hears each one done."""
         kept = studio.review.kept_images(studio.generate.snapshot())
         if not kept:
             raise ValueError("nothing is kept")
-        entries, notes = self._copy_in(studio, kept)
+        entries, notes = self._copy_in(studio, kept, report)
         return self._record(entries, notes)
 
     def library_entries(self, studio: Studio, render_ids: list[str]) -> list[dict]:
@@ -55,21 +60,27 @@ class SaveFlow:
         A character is drawn from library entries, which outlive the render and the server.
         """
         here = str(studio.folder.resolve())
+        library = self._gallery.annotated_entries()
         held = {
             (e["render_id"], e["project_path"]): e
-            for e in self._gallery.annotated_entries() if e.get("render_id") and e.get("project_path")
+            for e in library if e.get("render_id") and e.get("project_path")
         }
+        # A render's own file, when it was saved with no library folder.
+        by_file = {os.path.normcase(e["file"]): e for e in library}
         found: dict[str, dict] = {}
         missing: list[dict] = []
         for render_id in dict.fromkeys(render_ids):
             entry = held.get((render_id, here))
-            if entry is not None:
-                found[render_id] = entry
-                continue
-            try:
-                missing.append(studio.generate.image(render_id))
-            except KeyError:
-                raise KeyError(f"render {render_id} is no longer held") from None
+            if entry is None:
+                try:
+                    image = studio.generate.image(render_id)
+                except KeyError:
+                    raise KeyError(f"render {render_id} is no longer held") from None
+                entry = by_file.get(os.path.normcase(str(Path(image["file"]).resolve())))
+                if entry is None:
+                    missing.append(image)
+                    continue
+            found[render_id] = entry
         if missing:
             entries, notes = self._copy_in(studio, missing)
             if len(entries) != len(missing):
@@ -78,17 +89,29 @@ class SaveFlow:
             found.update({e["render_id"]: e for e in entries})
         return [found[render_id] for render_id in render_ids]
 
-    def _copy_in(self, studio: Studio, images: list[dict]) -> tuple[list[dict], list[str]]:
-        """Copy ``images`` into the library folder and make their entries (not yet recorded)."""
+    def _copy_in(
+        self, studio: Studio, images: list[dict], report: Report | None = None
+    ) -> tuple[list[dict], list[str]]:
+        """Copy ``images`` into the library folder and make their entries (not yet recorded).
+
+        One already in the library is left out, and counted in the first note.
+        """
         root = self._settings.library_root()
         _, label = self._registry.project_identity(studio.folder.name)
         safe_label = _UNSAFE_IN_NAMES.sub("_", label)
+        held = self._gallery.files()
 
         entries: list[dict] = []
         notes: list[str] = []
-        for image in images:
+        already = 0
+        for done, image in enumerate(images):
+            if report is not None:
+                report(done, len(images))
             source = Path(image["file"])
             recorded = source
+            if root is None and os.path.normcase(str(source.resolve())) in held:
+                already += 1
+                continue
             if root is not None:
                 # Every run reuses names like prompt-000_0.png, so the run folder
                 # is part of the name or a second run's image would read as a duplicate.
@@ -96,7 +119,7 @@ class SaveFlow:
                 stem = f"{safe_label}-{run}-" if run else f"{safe_label}-"
                 destination = root / f"{stem}{source.name}"
                 if destination.exists():
-                    notes.append(f"{destination.name} is already in the library")
+                    already += 1
                     continue
                 try:
                     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -114,6 +137,10 @@ class SaveFlow:
             if origin is not None:
                 entry["origin"] = origin
             entries.append(entry)
+        if report is not None:
+            report(len(images), len(images))
+        if already:
+            notes.insert(0, f"{already} already in the library")
         return entries, notes
 
     def _record(self, entries: list[dict], notes: list[str]) -> dict:

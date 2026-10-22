@@ -24,7 +24,7 @@ def test_concurrent_library_appends_all_land(tmp_path):
     db = CatalogDatabase(tmp_path / "catalog.sqlite3")
     service = GalleryService(db)
 
-    _in_threads(24, lambda i: service.append([{"id": f"e{i}", "file": "x"}]))
+    _in_threads(24, lambda i: service.append([{"id": f"e{i}", "file": f"x{i}.png"}]))
 
     assert sorted(e["id"] for e in service.annotated_entries()) == sorted(f"e{i}" for i in range(24))
     db.close()

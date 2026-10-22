@@ -22,6 +22,17 @@ const LOST = "Lost contact with the workbench…";
 
 // ---- shared ----------------------------------------------------------------
 
+// How far a job has got, as a thin bar: filled to `done` of `total`, or sliding while the
+// total is not known.
+export function ProgressBar({ job }) {
+  const known = job.total != null && job.total > 0;
+  const percent = known ? Math.min(100, Math.round((100 * job.done) / job.total)) : 0;
+  return html`<div class="progress-bar" role="progressbar" aria-label=${job.label}
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow=${known ? percent : null}>
+    <span class=${known ? "" : "indeterminate"} style=${known ? `width: ${percent}%` : null}></span>
+  </div>`;
+}
+
 // Under a clip prompt written from a picture, the prompt it was written from (its base).
 function WrittenFrom({ p }) {
   const base = p && p.source && p.source.prompt;

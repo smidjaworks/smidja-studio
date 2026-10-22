@@ -1122,9 +1122,10 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 }
 .rl-stop:disabled { opacity: .45; cursor: default; }
 .rl-stop:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
-.rl-bar { height: 4px; border-radius: 2px; background: var(--bg-panel-raised); overflow: hidden; }
-.rl-bar span { display: block; height: 100%; background: var(--accent-info); transition: width .2s ease; }
-.rl-bar span.indeterminate { width: 30%; animation: slide 1.1s infinite ease-in-out; }
+.progress-bar { height: 4px; border-radius: 2px; background: var(--bg-panel-raised); overflow: hidden; }
+.progress-bar span { display: block; height: 100%; background: var(--accent-info); transition: width .2s ease; }
+.progress-bar span.indeterminate { width: 30%; animation: slide 1.1s infinite ease-in-out; }
+.save-progress { margin: 0 0 8px; }
 .rl-live-item { font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* History: a day heading, then rows hung off a vertical line. */
@@ -1190,7 +1191,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .rl-open:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .activity-btn .jdot, .rl-bar span.indeterminate, .rail.overlay { animation: none; }
+  .activity-btn .jdot, .progress-bar span.indeterminate, .rail.overlay { animation: none; }
 }
 
 /* Narrow: the button keeps its icon and badge, and a docked bar would squeeze the stage, so it floats. */

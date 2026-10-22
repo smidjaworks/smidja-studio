@@ -12,10 +12,11 @@ from workbench_events import Kept
 
 from ...services.exporter import export_folder, export_zip
 from ...services.gallery_service import GalleryService
+from ...services.progress import ProgressBoard
 from ...services.saves import SaveFlow
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
-from ..deps import get_gallery, get_save_flow, get_studio, get_thumb_cache
+from ..deps import get_gallery, get_progress_board, get_save_flow, get_studio, get_thumb_cache, progress_id
 from ..imaging import image_response, thumb_response
 from ..wire import FolderExportBody, IdBody, IdsBody, MarkBody, zip_response
 
@@ -50,9 +51,20 @@ def keep_all(body: KeepAllBody, studio: Studio = Depends(get_studio)) -> dict:
 
 @router.post("/gallery/save")
 def save(
-    studio: Studio = Depends(get_studio), flow: SaveFlow = Depends(get_save_flow)
+    studio: Studio = Depends(get_studio),
+    flow: SaveFlow = Depends(get_save_flow),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
 ) -> dict:
-    result = flow.keep(studio)
+    """The kept renders into the library; watchable (``X-Progress-Id``), one image a step.
+
+    A render already in the library is left out, and counted in the first note.
+    """
+    job = board.job(watch, "saving to the library")
+    try:
+        result = flow.keep(studio, report=job.counts)
+    finally:
+        job.done()
     if result["saved"]:
         studio.events.record(Kept(count=result["saved"]))
     return result

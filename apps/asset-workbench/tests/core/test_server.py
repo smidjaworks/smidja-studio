@@ -178,6 +178,38 @@ def test_keeping_images_saves_them_to_the_library(workbench):
     assert workbench.library.is_dir()  # the library folder was created by the save
 
 
+@pytest.mark.parametrize("folder", [True, False], ids=["library folder", "no library folder"])
+def test_saving_the_same_kept_images_again_adds_nothing(workbench, folder):
+    if not folder:
+        assert post_json(workbench.base, "/settings", {"library_path": ""})[0] == 200
+    images = render(workbench, save=False)
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [image["id"] for image in images[:3]]})
+    post_json(workbench.base, "/gallery/save", {})
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [image["id"] for image in images[:4]]})
+
+    _, summary = post_json(workbench.base, "/gallery/save", {})
+
+    assert summary["saved"] == 1
+    assert summary["notes"][0] == "3 already in the library"
+    entries = get_json(workbench.base, "/library.json")["entries"]
+    assert len(entries) == len({entry["file"] for entry in entries}) == 4
+
+
+def test_a_watched_save_counts_each_image(workbench, monkeypatch):
+    from asset_workbench.services.progress import Job
+
+    images = render(workbench, save=False)
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [image["id"] for image in images[:3]]})
+    seen = []
+    counts = Job.counts
+    monkeypatch.setattr(Job, "counts", lambda job, done, total=None: (seen.append((done, total)), counts(job, done, total)))
+
+    status, _ = post_json(workbench.base, "/gallery/save", {}, headers={"X-Progress-Id": "save-1"})
+
+    assert status == 200
+    assert seen == [(0, 3), (1, 3), (2, 3), (3, 3)]
+
+
 def test_keeping_the_same_prompt_from_two_runs_saves_both_to_the_library(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 8})
     ids = []

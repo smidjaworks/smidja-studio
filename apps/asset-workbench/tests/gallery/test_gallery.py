@@ -96,6 +96,20 @@ def test_marking_an_unknown_id_changes_nothing(tmp_path, db):
     assert service.entry("a1")["starred"] is False
 
 
+def test_a_file_already_in_the_library_is_updated_in_place(tmp_path, db):
+    service = GalleryService(db)
+    service.append([{"id": "s1", "file": "sheet.png", "kind": "sheet", "count": 4, "tags": ["idle"], "starred": True}])
+    service.append([{"id": "s2", "file": "other.png"}])
+
+    # Packed again to the same file.
+    service.append([{"id": "s3", "file": "sheet.png", "kind": "sheet", "count": 6, "tags": ["fox"]}])
+
+    entries = service.annotated_entries()
+    assert [e["id"] for e in entries] == ["s1", "s2"]
+    assert (entries[0]["count"], entries[0]["starred"], entries[0]["tags"]) == (6, True, ["idle", "fox"])
+    assert service.id_of("sheet.png") == "s1" and service.id_of("nothing.png") is None
+
+
 def test_removing_an_entry_takes_its_tags_with_it(tmp_path, db):
     service = GalleryService(db)
     service.append([{"id": "a1", "file": "a.png", "tags": ["fox", "red"]}])

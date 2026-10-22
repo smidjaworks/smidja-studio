@@ -47,7 +47,9 @@ the work leaves for the build half (build sprites) or the catalog (make characte
     already there is reused), then become a catalog character with a portrait and references. See
     [catalog](catalog.md).
   - *Export* (`shared/exportdialog.js`): a zip, a folder copy, a contact sheet, or on to build.
-- Save: `POST /gallery/save` writes the kept to the library and records `kept` in the activity.
+- Save: `POST /gallery/save` writes the kept to the library and records `kept` in the activity. The
+  button is disabled while a save runs and counts it (`saving 120 of 500…`) over a progress bar; a render
+  already in the library is left out, and the banner says how many were.
 
 ## Library (a place in the rail)
 Every kept image from any project (`panels/library.js`), outside the steps, with no project needed.
@@ -113,3 +115,7 @@ it was used. `GET /lineage.json`.
   (actions on hover, info on the picture), B2 (the picture's edge colour behind it), B3 (cover),
   C2 (slider) and C3 (one view menu) were not picked.
 - Gallery item dialog tabs (22dfbfd) and the selection bar grouping (5181c7b) are the current shape.
+- 2026-10-22: saving the same kept renders again recorded each one again (500 kept, saved three
+  times, left 1500 rows for 500 files; a save took about a minute, with nothing to say it was
+  running). A save now skips what the library holds, and is followed (`X-Progress-Id`, one step per
+  image) with the button disabled; the library holds a file once (catalog revision 0011).
