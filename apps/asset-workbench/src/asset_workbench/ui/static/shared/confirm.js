@@ -6,7 +6,6 @@
 import { useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { IconX } from "../ui/icons.js";
 
 // `onConfirm` may return a promise; the dialog closes once it settles to anything but false.
 export function ConfirmDialog({ title, body, action, onConfirm, onClose }) {
@@ -23,26 +22,18 @@ export function ConfirmDialog({ title, body, action, onConfirm, onClose }) {
   latest.current = { go, onClose };
 
   useLayoutEffect(() => { if (yes.current) yes.current.focus(); }, []);
-  // Laid down with the dialog, not a frame later, so a key pressed the moment it opens is its own.
-  useLayoutEffect(() => {
-    // Caught on the way down, so the page's own keys (a grid's, the viewer's) never see
-    // them while the question is open: Esc must not close the viewer under it too.
-    const onKey = (event) => {
-      if (event.key === "Tab") return;
-      event.stopPropagation();
-      if (event.key === "Escape") { event.preventDefault(); latest.current.onClose(); }
-      else if (event.key === "Enter") {
-        event.preventDefault();
-        const focused = document.activeElement;
-        if (focused && focused.closest(".confirm-dialog") && focused.tagName === "BUTTON") focused.click();
-        else latest.current.go();
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
+  // Enter answers: the focused button, or yes. The dialog is modal, so nothing under the
+  // question (a grid, the viewer) hears a key while it is open.
+  const onKey = (event, key) => {
+    if (key !== "enter") return false;
+    event.preventDefault();
+    const focused = document.activeElement;
+    if (focused && focused.closest(".confirm-dialog") && focused.tagName === "BUTTON") focused.click();
+    else latest.current.go();
+    return true;
+  };
 
-  return html`<${Dialog} role="alertdialog" className="confirm-dialog" scrimClass="confirm" label=${title} onClose=${onClose}>
+  return html`<${Dialog} role="alertdialog" className="confirm-dialog" scrimClass="confirm" label=${title} onClose=${onClose} onKey=${onKey}>
       <${DialogHeader} title=${title} onClose=${onClose} />
       ${body && html`<div class="dialog-body"><span class="hint">${body}</span></div>`}
       <div class="dialog-footer">

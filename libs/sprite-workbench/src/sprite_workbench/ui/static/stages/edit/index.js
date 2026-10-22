@@ -52,6 +52,7 @@ import {
 } from "./store.js";
 import { OptionsBar, ToolRail } from "./toolbars.js";
 import { EditPanel } from "./panel.js";
+import { useKeys } from "../../keys.js";
 import { Filmstrip } from "./filmstrip.js";
 import { CompareView, VARIANTS } from "./compare.js";
 import { ResizedView } from "./resized.js";
@@ -979,66 +980,59 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     return !!own && own(ctxRef.current, event, key);
   };
 
-  useEffect(() => {
-    const inField = (event) => event.target.closest("input, select, textarea");
-    const down = (event) => {
-      if (inField(event)) return;
-      const key = event.key.toLowerCase();
-      const ctrl = event.ctrlKey || event.metaKey;
-      if (ctrl && key === "z") {
-        event.preventDefault();
-        event.shiftKey ? redo() : undo();
-      } else if (ctrl && key === "y") {
-        event.preventDefault();
-        redo();
-      } else if (ctrl && key === "a") {
-        event.preventDefault();
-        checkAll();
-      } else if (key === "escape" && live.current.comparing) {
-        setComparing(false);
-      } else if (key === " ") {
-        event.preventDefault();
-        setSpaceHeld(true);
-      } else if (key === "alt") {
-        event.preventDefault();
-        setAltHeld(true);
-      } else if (tookKey(event, key)) {
-        // the selected tool's own key
-      } else if (key === "[" || key === "]") {
-        const s = live.current.settings;
-        const step = key === "[" ? -Math.max(1, Math.round(s.size / 10)) : Math.max(1, Math.round(s.size / 10));
-        setSettings({ size: Math.max(1, Math.min(200, s.size + step)) });
-      } else if (key === "+" || key === "=") {
-        zoomBy(1.5);
-      } else if (key === "-") {
-        zoomBy(1 / 1.5);
-      } else if (key === "0") {
-        fit(store.frames.get(live.current.active));
-      } else if (key === "1") {
-        actualSize(store.frames.get(live.current.active));
-      } else if (key === "#") {
-        setSettings({ pixelGrid: !live.current.settings.pixelGrid });
-      } else if (key === "arrowleft") {
-        stepFrame(-1);
-      } else if (key === "arrowright") {
-        stepFrame(1);
-      } else {
-        const picked = TOOLS.find((t) => t.key === key);
-        if (picked && !ctrl) setSettings({ tool: picked.id });
-      }
-    };
-    const up = (event) => {
-      const key = event.key.toLowerCase();
+  // The page's keys are one layer (keys.js): a dialog over the page, or the viewer, takes them
+  // first; a key typed into a field is the field's.
+  useKeys((event, key) => {
+    const ctrl = event.ctrlKey || event.metaKey;
+    if (ctrl && key === "z") {
+      event.preventDefault();
+      event.shiftKey ? redo() : undo();
+    } else if (ctrl && key === "y") {
+      event.preventDefault();
+      redo();
+    } else if (ctrl && key === "a") {
+      event.preventDefault();
+      checkAll();
+    } else if (key === "escape" && live.current.comparing) {
+      setComparing(false);
+    } else if (key === " ") {
+      event.preventDefault();
+      setSpaceHeld(true);
+    } else if (key === "alt") {
+      event.preventDefault();
+      setAltHeld(true);
+    } else if (tookKey(event, key)) {
+      // the selected tool's own key
+    } else if (key === "[" || key === "]") {
+      const s = live.current.settings;
+      const step = key === "[" ? -Math.max(1, Math.round(s.size / 10)) : Math.max(1, Math.round(s.size / 10));
+      setSettings({ size: Math.max(1, Math.min(200, s.size + step)) });
+    } else if (key === "+" || key === "=") {
+      zoomBy(1.5);
+    } else if (key === "-") {
+      zoomBy(1 / 1.5);
+    } else if (key === "0") {
+      fit(store.frames.get(live.current.active));
+    } else if (key === "1") {
+      actualSize(store.frames.get(live.current.active));
+    } else if (key === "#") {
+      setSettings({ pixelGrid: !live.current.settings.pixelGrid });
+    } else if (key === "arrowleft") {
+      stepFrame(-1);
+    } else if (key === "arrowright") {
+      stepFrame(1);
+    } else {
+      const picked = TOOLS.find((t) => t.key === key);
+      if (picked && !ctrl) setSettings({ tool: picked.id });
+      else return false;
+    }
+    return true;
+  }, {
+    onUp: (event, key) => {
       if (key === " ") setSpaceHeld(false);
       if (key === "alt") setAltHeld(false);
-    };
-    document.addEventListener("keydown", down);
-    document.addEventListener("keyup", up);
-    return () => {
-      document.removeEventListener("keydown", down);
-      document.removeEventListener("keyup", up);
-    };
-  }, []);
+    },
+  });
 
   // ---- derived
 

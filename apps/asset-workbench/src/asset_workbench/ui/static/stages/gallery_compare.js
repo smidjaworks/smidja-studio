@@ -14,6 +14,7 @@ import { isPicture } from "../shared/pipeline_kind.js";
 import { Media } from "../shared/media.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
+import { isTyping, useKeys } from "../lib/keys.js";
 
 export const COMPARE_MIN = 2;
 export const COMPARE_MAX = 4;
@@ -80,13 +81,12 @@ function Overlay({ items, kept, onKeep }) {
     const timer = setInterval(() => setShowB((on) => !on), 500);
     return () => clearInterval(timer);
   }, [view, paused]);
-  useEffect(() => {
-    const onKey = (event) => {
-      if (view === "flicker" && event.key === " ") { event.preventDefault(); setPaused((p) => !p); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [view]);
+  useKeys((event, key) => {
+    if (view !== "flicker" || key !== " ") return false;
+    event.preventDefault();
+    setPaused((p) => !p);
+    return true;
+  });
 
   const drag = (event) => {
     if (!box.current || (event.type === "pointermove" && event.buttons !== 1)) return;
@@ -145,24 +145,21 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
     setFocus((at) => Math.max(0, Math.min(at, items.length - 2)));
   };
 
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key === "Escape") return onClose();
-      const target = event.target;
-      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
-      if (event.ctrlKey || event.metaKey || event.altKey || mode !== "columns") return;
-      const item = items[focus];
-      const key = event.key.toLowerCase();
-      if (event.key === "ArrowLeft") setFocus((at) => Math.max(0, at - 1));
-      else if (event.key === "ArrowRight") setFocus((at) => Math.min(items.length - 1, at + 1));
-      else if (!item) return;
-      else if (key === "k") onKeep(item, !kept.has(item.id));
-      else if (key === "s") onStar(item);
-      else if (key === "x") drop(item);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+  // A modal layer: the gallery under it hears nothing; Escape closes even from a field.
+  useKeys((event, key) => {
+    if (key === "escape") { onClose(); return true; }
+    if (isTyping(event)) return false;
+    if (event.ctrlKey || event.metaKey || event.altKey || mode !== "columns") return false;
+    const item = items[focus];
+    if (key === "arrowleft") setFocus((at) => Math.max(0, at - 1));
+    else if (key === "arrowright") setFocus((at) => Math.min(items.length - 1, at + 1));
+    else if (!item) return false;
+    else if (key === "k") onKeep(item, !kept.has(item.id));
+    else if (key === "s") onStar(item);
+    else if (key === "x") drop(item);
+    else return false;
+    return true;
+  }, { modal: true, typing: "escape" });
 
   return html`<div class="cmp-scrim" role="dialog" aria-modal="true" aria-label=${`compare ${items.length} renders`}
     onClick=${(e) => { if (e.target === e.currentTarget) onClose(); }}>

@@ -4,14 +4,14 @@
 // status, a priority, a size, a linked file, tags and notes; an asset may also carry animations,
 // which are edited as cells of their own. Nothing is written until save.
 
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { NumberField, Segmented, SelectBox, Switch, TextField } from "../../ui/components.js";
-import { IconX } from "../../ui/icons.js";
 import { TagEditor } from "../../shared/marks.js";
 import { PRIORITIES, STATUS_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";
+import { Drawer } from "../../ui/drawer.js";
 
 const BACKGROUND_TYPES = ["parallax", "scene", "tileset", "skybox", "overlay"];
 const text = (value) => (value == null ? "" : String(value));
@@ -28,20 +28,6 @@ export function typePath(types, id) {
 function Priority({ value, onChange }) {
   return html`<div class="knob cat-field"><span class="knob-label">priority</span>
     <${Segmented} label="priority" value=${value} onChange=${onChange} options=${PRIORITIES.map((p) => [p.id, p.label])} /></div>`;
-}
-
-function Shell({ title, hint, onClose, children, foot }) {
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return html`<aside class="cat-drawer" role="dialog" aria-label=${title}>
-    <div class="cat-drawer-head"><div><h2>${title}</h2><div class="hint">${hint}</div></div>
-      <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button></div>
-    <div class="cat-drawer-body">${children}</div>
-    <div class="cat-drawer-foot">${foot}</div>
-  </aside>`;
 }
 
 function Notes({ value, onChange }) {
@@ -71,7 +57,7 @@ function BackgroundDrawer({ data, drawer, act, onClose }) {
     }), `saved ${d.name}`).then((ok) => ok && onClose());
   const remove = () => act(api.catalog.backgrounds.remove(found.id), `removed ${found.name}`).then((ok) => ok && onClose());
   const area = data.areas.find((a) => a.id === d.area_id);
-  return html`<${Shell} title=${found ? `${area?.name || "?"} · ${found.name}` : "New background"} hint=${found ? "background" : "one layer or scene an area needs"} onClose=${onClose}
+  return html`<${Drawer} title=${found ? `${area?.name || "?"} · ${found.name}` : "New background"} hint=${found ? "background" : "one layer or scene an area needs"} onClose=${onClose}
     foot=${html`${found && (confirming
         ? html`<button type="button" class="btn filled danger" onClick=${remove}>delete it</button><button type="button" class="btn text" onClick=${() => setConfirming(false)}>keep</button>`
         : html`<button type="button" class="btn tonal" onClick=${() => setConfirming(true)}>delete</button>`)}
@@ -115,7 +101,7 @@ function AssetDrawer({ data, drawer, act, open, onClose }) {
       priority: d.priority, w: whole(d.w), h: whole(d.h), source: d.source, artist: d.artist, license: d.license, notes: d.notes, tags: d.tags,
     }), `saved ${d.name}`).then((saved) => { if (saved) { if (found) onClose(); else open({ kind: "asset", id: saved.id }); } });
   const remove = () => act(api.catalog.assets.remove(found.id), `removed ${found.name}`).then((ok) => ok && onClose());
-  return html`<${Shell} title=${found ? found.name : "New asset"} hint=${found ? typePath(data.asset_types, found.type_id) || "asset" : "a prop, item, pickup, effect or UI element"} onClose=${onClose}
+  return html`<${Drawer} title=${found ? found.name : "New asset"} hint=${found ? typePath(data.asset_types, found.type_id) || "asset" : "a prop, item, pickup, effect or UI element"} onClose=${onClose}
     foot=${html`${found && (confirming
         ? html`<button type="button" class="btn filled danger" onClick=${remove}>delete it</button><button type="button" class="btn text" onClick=${() => setConfirming(false)}>keep</button>`
         : html`<button type="button" class="btn tonal" onClick=${() => setConfirming(true)}>delete</button>`)}

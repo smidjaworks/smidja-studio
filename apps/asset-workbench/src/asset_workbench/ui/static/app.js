@@ -38,6 +38,7 @@ import { CatalogView } from "./stages/catalog/catalog.js";
 import { showCharacter } from "./stages/catalog/characters.js";
 import { CatalogTabs } from "./stages/catalog/row.js";
 import { TABS, useCatalog } from "./stages/catalog/state.js";
+import { useKeys } from "./lib/keys.js";
 
 // The chain has two halves, joined at one seam: make (prompts to renders) and
 // build (frames to sheet and animation, sprite-workbench's own pages).
@@ -244,12 +245,8 @@ function App() {
   }, [version, studio && studio.folder]);
 
   // Escape closes the drawer; a pinned bar is part of the page and stays.
-  useEffect(() => {
-    if (!activityOpen || pinned) return undefined;
-    const onKey = (event) => { if (event.key === "Escape") hideActivity(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [activityOpen, pinned]);
+  useKeys((event, key) => key === "escape" && (hideActivity(), true),
+    { active: activityOpen && !pinned, typing: "escape" });
 
   // How many events are newer than the last time the bar was open for this project.
   // A project never seen before starts at zero, not at its whole history.

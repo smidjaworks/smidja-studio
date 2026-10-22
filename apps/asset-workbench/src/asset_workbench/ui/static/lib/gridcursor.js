@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { tileInRow } from "./gridnav.js";
+import { useKeys } from "./keys.js";
 
 // `count`      how many tiles there are, in the order the arrows step through them
 // `active`     false while a dialog or the viewer is open, so the keys are left alone
@@ -26,42 +27,36 @@ export function useGridCursor({ count, active = true, batches, onEscape, onKey }
   };
   const gridRef = useRef(null);
 
-  useEffect(() => {
-    if (!active) return undefined;
-    const handle = (event) => {
-      const target = event.target;
-      if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key === "Escape") {
-        if (onEscape) onEscape();
-        setCursor(null);
-        return;
-      }
-      if (count === 0) return;
-      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-      if (step !== undefined) {
-        event.preventDefault();
-        setCursor((at) => (at === null ? 0 : Math.min(count - 1, Math.max(0, at + step))));
-        return;
-      }
-      // Up and down go to the tile drawn above or below, since a group starts its own row.
-      const dir = { ArrowUp: -1, ArrowDown: 1 }[event.key];
-      if (dir !== undefined) {
-        event.preventDefault();
-        const grid = gridRef.current;
-        const from = cursorAt.current === null || !grid ? null : grid.querySelector(`[data-at="${cursorAt.current}"]`);
-        if (!from) { setCursor(0); return; }
-        const to = tileInRow(grid.querySelectorAll("[data-at]"), from, dir);
-        if (to) setCursor(Number(to.dataset.at));
-        else if (dir > 0 && batches && batches.held > 0) batches.more(); // past the last row drawn: draw the next batch
-        return;
-      }
-      const at = cursorAt.current;
-      onKey(event, at === null ? null : Math.min(at, count - 1));
-    };
-    document.addEventListener("keydown", handle);
-    return () => document.removeEventListener("keydown", handle);
-  });
+  useKeys((event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return false;
+    if (event.key === "Escape") {
+      if (onEscape) onEscape();
+      setCursor(null);
+      return true;
+    }
+    if (count === 0) return false;
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (step !== undefined) {
+      event.preventDefault();
+      setCursor((at) => (at === null ? 0 : Math.min(count - 1, Math.max(0, at + step))));
+      return true;
+    }
+    // Up and down go to the tile drawn above or below, since a group starts its own row.
+    const dir = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (dir !== undefined) {
+      event.preventDefault();
+      const grid = gridRef.current;
+      const from = cursorAt.current === null || !grid ? null : grid.querySelector(`[data-at="${cursorAt.current}"]`);
+      if (!from) { setCursor(0); return true; }
+      const to = tileInRow(grid.querySelectorAll("[data-at]"), from, dir);
+      if (to) setCursor(Number(to.dataset.at));
+      else if (dir > 0 && batches && batches.held > 0) batches.more(); // past the last row drawn: draw the next batch
+      return true;
+    }
+    const at = cursorAt.current;
+    onKey(event, at === null ? null : Math.min(at, count - 1));
+    return event.defaultPrevented;
+  }, { active });
 
   // A cursor moved past the tiles drawn (right along the last row) draws the next batch.
   useEffect(() => {
