@@ -1,0 +1,25 @@
+get:
+  tags:
+  - Disk
+  summary: What a prune would delete
+  description: >-
+    One row per prune rule that found something, with its items, across every known project or
+    the one `project` names. Nothing is deleted. A rule whose `risk` is `way-back` is the only
+    copy of a step; the page leaves it unticked.
+  operationId: getPrunePlan
+  parameters:
+  - name: project
+    in: query
+    required: false
+    description: The folder of one project; every known project when left out.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/disk.yaml#/PrunePlan
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

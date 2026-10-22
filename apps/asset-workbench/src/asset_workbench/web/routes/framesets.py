@@ -23,7 +23,7 @@ from ..deps import get_catalog, get_registry
 router = APIRouter(prefix="/framesets")
 
 
-def _root(project: dict) -> Path:
+def project_root(project: dict) -> Path:
     return Path(project.get("output_root") or Path(project["path"]) / "out")
 
 
@@ -47,7 +47,7 @@ def overview(
                 continue
             sets.append({
                 **held,
-                "bytes": set_admin.disk_bytes(Path(p["path"]), _root(p), held["name"]),
+                "bytes": set_admin.disk_bytes(Path(p["path"]), project_root(p), held["name"]),
                 "used_by": used_by(snapshot, p["path"], held["name"]),
             })
         out.append({"id": p["id"], "label": p["label"], "path": p["path"], "sets": sets})
@@ -61,16 +61,21 @@ def overview(
 def footprint(project: str, name: str, registry: Registry = Depends(get_registry)) -> dict:
     """What removing the set would delete, whichever project it is in."""
     p = known_project(registry, project)
-    return set_admin.footprint(Path(p["path"]), _root(p), name)
+    return set_admin.footprint(Path(p["path"]), project_root(p), name)
+
+
+def remove_in(registry: Registry, p: dict, name: str) -> dict:
+    """Delete a set and what the stages built from it in a known project: through its studio
+    when it is open, straight to the folder when it is not."""
+    studio = registry.studio_at(p["path"])
+    if studio is not None:
+        return studio.remove_set(name)
+    gone = set_admin.remove(Path(p["path"]), project_root(p), name)
+    EventLog(Path(p["path"])).record(Removed(set=name, frames=gone["frames"]))
+    return gone
 
 
 @router.delete("")
 def remove(project: str, name: str, registry: Registry = Depends(get_registry)) -> dict:
     """Delete a set and what the stages built from it, whichever project it is in."""
-    p = known_project(registry, project)
-    studio = registry.studio_at(p["path"])
-    if studio is not None:
-        return studio.remove_set(name)
-    gone = set_admin.remove(Path(p["path"]), _root(p), name)
-    EventLog(Path(p["path"])).record(Removed(set=name, frames=gone["frames"]))
-    return gone
+    return remove_in(registry, known_project(registry, project), name)

@@ -95,6 +95,8 @@ tags:
     description: What the game needs (characters and their animations, backgrounds by area, assets) and which of it exists, with the hand-off for an artist. One catalog for the whole workbench, shared by every project; it needs none open.
   - name: Frame sets
     description: The build half's input, made from renders, a folder of images or a video.
+  - name: Disk
+    description: What each project takes on disk, and the intermediates that can be made again and pruned.
   - name: Pick
     description: sprite-workbench's pick stage, for the open frame set.
   - name: Edit
@@ -3076,6 +3078,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SetFootprint'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /disk/overview.json:
+    get:
+      tags:
+        - Disk
+      summary: What every project takes on disk
+      description: Each project the workbench knows, open or not, with its frame sets' bytes by what holds them (the set's own frames, picks, cutouts, sheets, animations), what a prune could free from each set, and the caches the stages keep for the project. `rules` lists the prune rules the server has. `project` narrows it to one project's folder, which must be a known project.
+      operationId: getDiskOverview
+      parameters:
+        - name: project
+          in: query
+          required: false
+          description: The folder of one project; every known project when left out.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiskOverview'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /disk/prune-plan:
+    get:
+      tags:
+        - Disk
+      summary: What a prune would delete
+      description: One row per prune rule that found something, with its items, across every known project or the one `project` names. Nothing is deleted. A rule whose `risk` is `way-back` is the only copy of a step; the page leaves it unticked.
+      operationId: getPrunePlan
+      parameters:
+        - name: project
+          in: query
+          required: false
+          description: The folder of one project; every known project when left out.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrunePlan'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /disk/prune:
+    post:
+      tags:
+        - Disk
+      summary: Delete what a prune plan listed
+      description: 'Deletes the items named by project, rule and key, and logs one `pruned` event in each project. Nothing but those three is taken from the request: a key its rule no longer finds is left alone, and a rule can only delete inside the project. A set that was pruned whole goes through the same remove as `DELETE /framesets`.'
+      operationId: pruneIntermediates
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PruneBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PruneResult'
         '404':
           $ref: '#/components/responses/NotFound'
   /build/frames/derive:
@@ -6071,6 +6141,7 @@ components:
         - $ref: '#/components/schemas/PackedEvent'
         - $ref: '#/components/schemas/AnimatedEvent'
         - $ref: '#/components/schemas/ComposedEvent'
+        - $ref: '#/components/schemas/PrunedEvent'
         - $ref: '#/components/schemas/UnknownEvent'
     Events:
       type: object
@@ -6559,6 +6630,7 @@ components:
               - packed
               - animated
               - composed
+              - pruned
       required:
         - kind
     Job:
@@ -10990,6 +11062,37 @@ components:
       required:
         - recorded
         - item
+    PrunedEvent:
+      additionalProperties: true
+      description: Intermediates were pruned from the project; `freed` bytes, `rules` the bytes each rule freed.
+      properties:
+        kind:
+          const: pruned
+          default: pruned
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        freed:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+        rules:
+          anyOf:
+            - additionalProperties:
+                type: integer
+              type: object
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
     StageRevision:
       type: string
       description: |
@@ -11125,6 +11228,232 @@ components:
       required:
         - projects
         - active
+    DiskKinds:
+      type: object
+      description: A set's bytes by what holds them.
+      properties:
+        frames:
+          type: integer
+        picks:
+          type: integer
+        cutouts:
+          type: integer
+        sheets:
+          type: integer
+        animations:
+          type: integer
+      required:
+        - frames
+        - picks
+        - cutouts
+        - sheets
+        - animations
+    DiskSet:
+      type: object
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+        from:
+          type:
+            - string
+            - 'null'
+          description: The set this one was made from.
+        external:
+          type: boolean
+          description: A folder of frames opened as it is, which has no bytes of its own here.
+        kinds:
+          oneOf:
+            - $ref: '#/components/schemas/DiskKinds'
+            - type: 'null'
+        bytes:
+          type:
+            - integer
+            - 'null'
+        prunable:
+          type: array
+          description: What each rule would free from this set.
+          items:
+            type: object
+            properties:
+              rule:
+                type: string
+              risk:
+                type: string
+                enum:
+                  - safe
+                  - costly
+                  - way-back
+              bytes:
+                type: integer
+            required:
+              - rule
+              - risk
+              - bytes
+      required:
+        - name
+        - count
+        - external
+        - kinds
+        - bytes
+        - prunable
+    PruneRule:
+      type: object
+      description: One kind of prunable thing, as the server registers it.
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        hint:
+          type: string
+        risk:
+          type: string
+          enum:
+            - safe
+            - costly
+            - way-back
+        default:
+          type: boolean
+          description: Whether the page ticks it for the person.
+      required:
+        - id
+        - label
+        - hint
+        - risk
+        - default
+    DiskOverview:
+      type: object
+      properties:
+        projects:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              path:
+                type: string
+              sets:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DiskSet'
+              other:
+                type: integer
+                description: Bytes of caches the stages keep for the project that belong to no set.
+              bytes:
+                type: integer
+                description: The project's sets and its caches.
+            required:
+              - id
+              - label
+              - path
+              - sets
+              - other
+              - bytes
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/PruneRule'
+      required:
+        - projects
+        - rules
+    PrunePlan:
+      type: object
+      properties:
+        rules:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/PruneRule'
+            properties:
+              count:
+                type: integer
+              bytes:
+                type: integer
+              items:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    project:
+                      type: string
+                    project_label:
+                      type: string
+                    key:
+                      type: string
+                    set:
+                      type:
+                        - string
+                        - 'null'
+                    bytes:
+                      type: integer
+                  required:
+                    - project
+                    - project_label
+                    - key
+                    - set
+                    - bytes
+            required:
+              - count
+              - bytes
+              - items
+      required:
+        - rules
+    PruneBody:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              project:
+                type: string
+              rule:
+                type: string
+              key:
+                type: string
+            required:
+              - project
+              - rule
+              - key
+      required:
+        - items
+    PruneResult:
+      type: object
+      properties:
+        freed:
+          type: integer
+        pruned:
+          type: array
+          items:
+            type: object
+            properties:
+              project:
+                type: string
+              rule:
+                type: string
+              key:
+                type: string
+              set:
+                type:
+                  - string
+                  - 'null'
+              bytes:
+                type: integer
+            required:
+              - project
+              - rule
+              - key
+              - set
+              - bytes
+      required:
+        - freed
+        - pruned
     NormaliseKnobs:
       type: object
       description: |

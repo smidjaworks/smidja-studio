@@ -1893,6 +1893,21 @@ video.lbx-img { background: #000; }
 .remove-counts td { padding: 7px 12px; border-bottom: 1px solid var(--border-strong); }
 .remove-counts tr:last-child td { border-bottom: 0; }
 .remove-counts .num { text-align: right; font-family: var(--font-mono); }
+/* The disk place: a project row, then its sets, a column per thing that holds the bytes. */
+.disk-table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.disk-table th, .disk-table td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border-subtle); font-weight: 400; }
+.disk-table thead th { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; }
+.disk-table .num { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+.disk-table .disk-project > * { background: var(--bg-panel-raised); border-bottom-color: var(--border-strong); }
+.disk-table .disk-set > th:first-child { padding-left: 28px; }
+.disk-free { color: var(--accent-warn); font-family: var(--font-mono); }
+.disk-note { margin: 12px 0 0; }
+/* The prune sheet: one row per rule, the size on the right. */
+.prune-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 420px; }
+.prune-rule { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--bg-panel-raised); }
+.prune-rule.risk-way-back { border: 1px dashed var(--border-strong); }
+.prune-rule-text { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
+.prune-rule-size { font-size: 12.5px; white-space: nowrap; }
 .btn.danger { background: var(--accent-danger); color: #fff; padding: 8px 18px; font-weight: 600; }
 .btn.danger:hover:not(:disabled) { filter: brightness(1.08); }
 .import-list { max-height: 260px; overflow-y: auto; }

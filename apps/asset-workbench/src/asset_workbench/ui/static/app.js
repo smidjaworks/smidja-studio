@@ -32,6 +32,7 @@ import { LibraryView } from "./panels/library.js";
 import { OPEN_ITEM_EVENT } from "./shared/history.js";
 import { PlacesRail } from "./panels/places.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
+import { DiskPlace } from "./panels/disk.js";
 import { FrameSetsPlace } from "./panels/frame_sets.js";
 import { BuildStage } from "./stages/build/build.js";
 import { CatalogView } from "./stages/catalog/catalog.js";
@@ -619,6 +620,7 @@ function App() {
     prompts: () => html`<${PromptsPlace} />`,
     framesets: () => html`<${FrameSetsPlace} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
       onBack=${() => setPlace("projects")} />`,
+    disk: () => html`<${DiskPlace} version=${version} onChanged=${bump} />`,
     catalog: () => html`<div class="project"><${CatalogView} catalog=${catalog} onOpenSet=${openFrameSet} /></div>`,
     projects: () => (showProject
       ? html`<div class="project" key=${prefsKey}>

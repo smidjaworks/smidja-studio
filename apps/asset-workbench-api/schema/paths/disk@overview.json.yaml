@@ -1,0 +1,26 @@
+get:
+  tags:
+  - Disk
+  summary: What every project takes on disk
+  description: >-
+    Each project the workbench knows, open or not, with its frame sets' bytes by what holds them
+    (the set's own frames, picks, cutouts, sheets, animations), what a prune could free from each
+    set, and the caches the stages keep for the project. `rules` lists the prune rules the server
+    has. `project` narrows it to one project's folder, which must be a known project.
+  operationId: getDiskOverview
+  parameters:
+  - name: project
+    in: query
+    required: false
+    description: The folder of one project; every known project when left out.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/disk.yaml#/DiskOverview
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

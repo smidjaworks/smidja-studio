@@ -1,0 +1,171 @@
+PruneRule:
+  type: object
+  description: One kind of prunable thing, as the server registers it.
+  properties:
+    id:
+      type: string
+    label:
+      type: string
+    hint:
+      type: string
+    risk:
+      type: string
+      enum: [safe, costly, way-back]
+    default:
+      type: boolean
+      description: Whether the page ticks it for the person.
+  required: [id, label, hint, risk, default]
+
+DiskKinds:
+  type: object
+  description: A set's bytes by what holds them.
+  properties:
+    frames:
+      type: integer
+    picks:
+      type: integer
+    cutouts:
+      type: integer
+    sheets:
+      type: integer
+    animations:
+      type: integer
+  required: [frames, picks, cutouts, sheets, animations]
+
+DiskSet:
+  type: object
+  properties:
+    name:
+      type: string
+    count:
+      type: integer
+    from:
+      type: [string, 'null']
+      description: The set this one was made from.
+    external:
+      type: boolean
+      description: A folder of frames opened as it is, which has no bytes of its own here.
+    kinds:
+      oneOf:
+        - $ref: '#/DiskKinds'
+        - type: 'null'
+    bytes:
+      type: [integer, 'null']
+    prunable:
+      type: array
+      description: What each rule would free from this set.
+      items:
+        type: object
+        properties:
+          rule:
+            type: string
+          risk:
+            type: string
+            enum: [safe, costly, way-back]
+          bytes:
+            type: integer
+        required: [rule, risk, bytes]
+  required: [name, count, external, kinds, bytes, prunable]
+
+DiskOverview:
+  type: object
+  properties:
+    projects:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          label:
+            type: string
+          path:
+            type: string
+          sets:
+            type: array
+            items:
+              $ref: '#/DiskSet'
+          other:
+            type: integer
+            description: Bytes of caches the stages keep for the project that belong to no set.
+          bytes:
+            type: integer
+            description: The project's sets and its caches.
+        required: [id, label, path, sets, other, bytes]
+    rules:
+      type: array
+      items:
+        $ref: '#/PruneRule'
+  required: [projects, rules]
+
+PrunePlan:
+  type: object
+  properties:
+    rules:
+      type: array
+      items:
+        allOf:
+          - $ref: '#/PruneRule'
+        properties:
+          count:
+            type: integer
+          bytes:
+            type: integer
+          items:
+            type: array
+            items:
+              type: object
+              properties:
+                project:
+                  type: string
+                project_label:
+                  type: string
+                key:
+                  type: string
+                set:
+                  type: [string, 'null']
+                bytes:
+                  type: integer
+              required: [project, project_label, key, set, bytes]
+        required: [count, bytes, items]
+  required: [rules]
+
+PruneBody:
+  type: object
+  properties:
+    items:
+      type: array
+      items:
+        type: object
+        properties:
+          project:
+            type: string
+          rule:
+            type: string
+          key:
+            type: string
+        required: [project, rule, key]
+  required: [items]
+
+PruneResult:
+  type: object
+  properties:
+    freed:
+      type: integer
+    pruned:
+      type: array
+      items:
+        type: object
+        properties:
+          project:
+            type: string
+          rule:
+            type: string
+          key:
+            type: string
+          set:
+            type: [string, 'null']
+          bytes:
+            type: integer
+        required: [project, rule, key, set, bytes]
+  required: [freed, pruned]

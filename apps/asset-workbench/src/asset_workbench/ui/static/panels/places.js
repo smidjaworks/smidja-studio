@@ -1,16 +1,17 @@
 "use strict";
 
 // The rail of places down the window's left edge, under the project tabs: projects (with
-// its steps), the frame sets of every project, the library of saved images, the prompts saved
+// its steps), the frame sets of every project, the disk they take, the library of saved images, the prompts saved
 // from any project, and the catalog of what the game needs. The tabs stay up in every place; choosing one goes back
 // to projects.
 
 import { html } from "../lib/html.js";
-import { IconBookmark, IconChecklist, IconFilm, IconFolder, IconLibrary } from "../ui/icons.js";
+import { IconBookmark, IconChecklist, IconDisk, IconFilm, IconFolder, IconLibrary } from "../ui/icons.js";
 
 const PLACES = [
   { id: "projects", label: "projects", Icon: IconFolder, title: "your projects, with their steps" },
   { id: "framesets", label: "frame sets", Icon: IconFilm, title: "the frame sets of every project: sizes, what uses them, remove" },
+  { id: "disk", label: "disk", Icon: IconDisk, title: "what each project takes on disk, and what can be made again" },
   { id: "library", label: "library", Icon: IconLibrary, title: "every image, sheet and animation saved from any project" },
   { id: "prompts", label: "prompts", Icon: IconBookmark, title: "prompts and styles saved from any project" },
   { id: "catalog", label: "catalog", Icon: IconChecklist, title: "what the game needs and which of it exists, across every project" },

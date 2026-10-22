@@ -1,0 +1,115 @@
+"use strict";
+
+// The disk place: what every project the workbench knows takes on disk, by project, by set and by
+// what holds the bytes (the set's frames, picks, cutouts, sheets and animations), and what a prune
+// could free. Which rules decide that is the server's (services/prune.py); this page draws
+// whatever rows come back.
+
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
+import { bytesText, plural } from "../lib/format.js";
+import { useBanner } from "../ui/banner.js";
+import { PruneSheet } from "../shared/prunesheet.js";
+import * as api from "../lib/api.js";
+
+const kindBytes = (set, ...kinds) => (set.kinds ? kinds.reduce((sum, k) => sum + set.kinds[k], 0) : null);
+const cell = (n) => (n === null || n === 0 ? "–" : bytesText(n));
+const sum = (list, by) => list.reduce((total, item) => total + by(item), 0);
+
+// What a prune could free in a set, split by how the rules rate it: `ready` is what the sheet
+// ticks for you, `way` what is only the way back to something.
+function freeable(set) {
+  const of = (test) => sum(set.prunable.filter(test), (p) => p.bytes);
+  return { ready: of((p) => p.risk !== "way-back"), way: of((p) => p.risk === "way-back") };
+}
+
+function FreeCell({ ready, way }) {
+  if (!ready && !way) return html`<span class="hint">none</span>`;
+  return html`<span>
+    ${ready > 0 && html`<span class="disk-free">${bytesText(ready)}</span>`}
+    ${way > 0 && html`<span class="hint">${ready > 0 ? " + " : ""}${bytesText(way)} source, not ticked</span>`}
+  </span>`;
+}
+
+export function DiskPlace({ version, onChanged }) {
+  const showBanner = useBanner();
+  const [data, setData] = useState(null);
+  const [pruning, setPruning] = useState(null); // {project?} while the sheet is open
+
+  const load = () => api.disk.overview().then(setData).catch((e) => showBanner(e, true));
+  useEffect(() => { load(); }, [version]);
+
+  const projects = data
+    ? data.projects.map((p) => ({
+        ...p,
+        sets: [...p.sets].sort((a, b) => (b.bytes || 0) - (a.bytes || 0)),
+        free: sum(p.sets, (s) => freeable(s).ready) + p.other,
+      })).sort((a, b) => b.bytes - a.bytes)
+    : [];
+  const total = sum(projects, (p) => p.bytes);
+  const free = sum(projects, (p) => p.free);
+
+  const done = (answer) => {
+    showBanner(answer.freed > 0
+      ? `freed ${bytesText(answer.freed)} from ${plural(new Set(answer.pruned.map((p) => p.project)).size, "project")}`
+      : "nothing to free");
+    setPruning(null);
+    load();
+    onChanged();
+  };
+
+  return html`<div class="stage">
+    <div class="stage-head">
+      <span class="stage-title">disk</span>
+      ${data !== null && html`<span class="count">${bytesText(total)} · ${plural(projects.length, "project")}</span>`}
+      <span class="grow"></span>
+      <span class="hint">what each project takes, and what can be made again</span>
+      <button type="button" class="btn filled small" disabled=${data === null} onClick=${() => setPruning({})}>Prune intermediates…</button>
+    </div>
+    <div class="stage-body">
+      ${data === null
+        ? html`<div class="muted">loading…</div>`
+        : projects.length === 0
+        ? html`<div class="no-match"><div class="no-match-title">no projects yet</div></div>`
+        : html`<table class="disk-table" aria-label="disk use by project and frame set">
+            <thead><tr>
+              <th scope="col">project / set</th><th scope="col" class="num">frames</th><th scope="col" class="num">picks</th>
+              <th scope="col" class="num">cutouts</th><th scope="col" class="num">sheet</th><th scope="col" class="num">total</th>
+              <th scope="col">can be made again</th>
+            </tr></thead>
+            <tbody>
+              ${projects.map((p) => html`<${ProjectRows} key=${p.id} project=${p} onPrune=${() => setPruning({ project: p.path })} />`)}
+            </tbody>
+          </table>
+          <p class="hint disk-note">${free > 0
+            ? `Up to ${bytesText(free)} can be made again. Sets other sets were made from are listed, never ticked for you.`
+            : "Nothing here can be made again."}</p>`}
+    </div>
+    ${pruning && html`<${PruneSheet} project=${pruning.project} onClose=${() => setPruning(null)} onDone=${done} />`}
+  </div>`;
+}
+
+function ProjectRows({ project, onPrune }) {
+  return html`<tr class="disk-project">
+      <th scope="row" colspan="5"><b>${project.label}</b> <span class="hint">${plural(project.sets.length, "set")}</span></th>
+      <td class="num"><b>${bytesText(project.bytes)}</b></td>
+      <td>${project.free > 0
+        ? html`<button type="button" class="btn tonal small" onClick=${onPrune}>prune ${bytesText(project.free)}…</button>`
+        : html`<span class="hint">none</span>`}</td>
+    </tr>
+    ${project.sets.map((s) => html`<tr key=${s.name} class="disk-set">
+      <th scope="row"><span title=${s.from ? `made from ${s.from}` : s.name}>${s.name}</span> <span class="hint">${plural(s.count, "frame")}</span></th>
+      <td class="num">${cell(kindBytes(s, "frames"))}</td>
+      <td class="num">${cell(kindBytes(s, "picks"))}</td>
+      <td class="num">${cell(kindBytes(s, "cutouts"))}</td>
+      <td class="num">${cell(kindBytes(s, "sheets", "animations"))}</td>
+      <td class="num">${s.external ? html`<span class="hint">a folder</span>` : bytesText(s.bytes)}</td>
+      <td><${FreeCell} ...${freeable(s)} /></td>
+    </tr>`)}
+    ${project.other > 0 && html`<tr class="disk-set">
+      <th scope="row"><span class="hint">caches the stages keep</span></th>
+      <td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td>
+      <td class="num">${bytesText(project.other)}</td>
+      <td><${FreeCell} ready=${project.other} way=${0} /></td>
+    </tr>`}`;
+}

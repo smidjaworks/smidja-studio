@@ -398,6 +398,12 @@ class Studio:
         self.events.record(Removed(set=name, frames=gone["frames"]))
         return {**gone, "active": self.active_set}
 
+    def forget_stages(self, name: str) -> None:
+        """Drop a set's built stages, so the next page that reads it measures what is on disk now
+        (after its picks or cutouts were pruned away)."""
+        with self._bench_lock:
+            self._benches.pop(name, None)
+
     def _has_manifest(self, name: str) -> bool:
         try:
             frameset.read_set(self.folder, name)

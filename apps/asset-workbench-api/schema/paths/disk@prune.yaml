@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Disk
+  summary: Delete what a prune plan listed
+  description: >-
+    Deletes the items named by project, rule and key, and logs one `pruned` event in each project.
+    Nothing but those three is taken from the request: a key its rule no longer finds is left alone,
+    and a rule can only delete inside the project. A set that was pruned whole goes through the same
+    remove as `DELETE /framesets`.
+  operationId: pruneIntermediates
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/disk.yaml#/PruneBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/disk.yaml#/PruneResult
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

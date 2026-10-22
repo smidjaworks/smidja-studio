@@ -330,6 +330,14 @@ export const framesets = {
   remove: (project, name) => sendJson("DELETE", "/framesets" + query({ project, name })),
 };
 
+// The disk place: what every project takes, and the prune plan (rules and their items).
+// `prune` takes `{project, rule, key}` items, as the plan lists them.
+export const disk = {
+  overview: () => getJson("/disk/overview.json"),
+  plan: (project) => getJson("/disk/prune-plan" + query({ project })),
+  prune: (items) => postJson("/disk/prune", { items }),
+};
+
 export const catalog = {
   read: () => getJson("/catalog.json"),
   // The matrix: a row per character, a cell per animation type.
