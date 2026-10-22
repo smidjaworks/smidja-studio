@@ -17,8 +17,8 @@ def _cursor(page):
 
 
 def _box(locator):
-    box = locator.bounding_box()
-    return box["x"] + box["width"] / 2, box["y"]
+    """The tile's column centre and its top in the page, which a scroll to keep it in view leaves alone."""
+    return tuple(locator.evaluate("el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, el.offsetTop]; }"))
 
 
 def test_down_and_up_in_the_grid_keep_the_column(workbench, page):

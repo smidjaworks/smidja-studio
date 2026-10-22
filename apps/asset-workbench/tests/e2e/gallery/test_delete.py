@@ -61,10 +61,13 @@ def test_delete_with_a_selection_takes_every_selected_render(workbench, page):
     expect(page.get_by_role("group", name="selected images")).to_have_count(0)
 
 
-def test_the_tile_and_selection_bar_buttons_delete_too(workbench, page):
+def test_the_tile_menu_and_selection_bar_delete_too(workbench, page):
     _gallery(workbench, page)
     tiles = page.locator(".gallery-tile")
-    tiles.nth(0).get_by_role("button", name="delete this render").click()
+    # Delete is offered once on a tile: at the foot of its menu, not as a button beside it.
+    expect(tiles.nth(0).get_by_role("button", name="delete this render")).to_have_count(0)
+    tiles.nth(0).locator(".open-in button").click()
+    page.get_by_role("menuitem", name="delete").click()
     page.get_by_role("alertdialog").get_by_role("button", name="delete").click()
     expect(tiles).to_have_count(7)
 

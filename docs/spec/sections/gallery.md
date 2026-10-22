@@ -14,10 +14,15 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   star and tag filters; once the full bars scroll away a slim row stands in with a chip per active
   filter (`gallery_top.js`). Sort: rendered, ... (remembered).
 - **Keys**: arrows move, `k` keep, `s` star, `x` select, Del delete, click / shift-click select,
-  Enter details, Esc clears.
-- **Tiles** (`shared/imagetile.js`): kept and star state, tags, a busy-background warning (the
-  border is not one flat colour, so removing the background will leave fringes; measured once per
-  render by `services/backgrounds.py`), and a menu with a red delete at the foot.
+  Enter details, Esc clears, `-` / `=` tile size.
+- **Tiles** (`shared/imagetile.js`): a square picture on the checker (contain), then a caption row
+  (seed, keep at its end) and an icon row (details on the left; on the right the menu: open in,
+  make character, a red delete at the foot; delete is offered only there). Kept and star state,
+  tags, a busy-background warning (the border is not one flat colour, so removing the background
+  will leave fringes; measured once per render by `services/backgrounds.py`).
+- **Tile size** (`shared/tilesize.js`): S / M / L beside sort, remembered (`gallery.tiles`); only a
+  class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
+  a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
   (make character, compare, delete), and one orange **build sprites**.
 - **Item dialog** (the lightbox): tabs *details*, *history*, *more like this*; actions in the header;
@@ -47,6 +52,10 @@ Search by prompt, tag, project and label with the same query terms as the prompt
 `project:`, `label:`, `-tag:`, quoted phrases; plus `kind`, `starred`, missing), a project filter,
 sort, a kinds toggle, and **collections**: a named query saved with live counts. The star / tag
 filter, bulk bar and viewer work as in the gallery. A drawer shows where an image came from.
+A tile's caption says what the image is (its size when known, else its seed, frames or kind) and
+the date; the project is in the tooltip and the drawer. Remove is in the tile's menu, or a trash
+icon on an entry whose file is missing (no menu then). The tile size is remembered for the whole
+workbench (`library.tiles`, global), since the library belongs to no project.
 
 ## Item history (lineage)
 Each render, library entry and frame set records what it was made from (`lineage.py`, one store in
@@ -80,4 +89,8 @@ export,export-folder,thumb,image}`), `looks.py` (`generate/likeness`, `gallery/l
 - Ideas canvas (2026-10-12): 1A, 2B, 3A, 3B and 3C were built (the refine table, background
   refine, likeness on pick and hand-off, the gallery by look); its sweep boards were not picked.
 - Item history: A (the viewer tab) built and on main (c3d0e82); B and C open.
+- Gallery tiles canvas (2026-10-22): A3 (today's card fixed: icon actions on their own row),
+  B1 (contain on the checker, in a square) and C1 (S / M / L segmented, `-` / `=`) built. A1, A2
+  (actions on hover, info on the picture), B2 (the picture's edge colour behind it), B3 (cover),
+  C2 (slider) and C3 (one view menu) were not picked.
 - Gallery item dialog tabs (22dfbfd) and the selection bar grouping (5181c7b) are the current shape.

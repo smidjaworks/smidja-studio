@@ -148,7 +148,7 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
               : "Clear the search or pick another filter."}</div>
           </div>`
         : html`<div class="gallery-grid">
-            ${shown.map((s, at) => html`<${ImageTile} key=${keyOf(s)} item=${{ prompt: s.name }} at=${at} stacked
+            ${shown.map((s, at) => html`<${ImageTile} key=${keyOf(s)} item=${{ prompt: s.name }} at=${at}
               src=${api.catalog.framesetThumbUrl(s.project_path, s.name, 320)} badge=${null}
               className=${"static" + (focus === keyOf(s) ? " focus" : "")}
               selected=${selected.has(keyOf(s))}
@@ -159,7 +159,7 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
               tools=${html`<span class="fs-where" title=${s.from ? `made from ${s.from}` : s.project}>${s.from ? `↩ ${s.from}` : s.project}</span>
                 <button type="button" class="btn text small" aria-label=${`open ${s.name} in pick`}
                   onClick=${(e) => { e.stopPropagation(); onOpenSet({ project_path: s.project_path, set: s.name }); }}>open</button>`}
-              onDelete=${s.external ? undefined : () => ask([s])} deleteLabel=${`remove ${s.name}`} deleteText="remove" />`)}
+              onDelete=${s.external ? undefined : () => ask([s])} deleteLabel=${`remove ${s.name}`} />`)}
           </div>`}
     </div>
     ${focused && html`<${SetDrawer} set=${focused} onClose=${() => setFocus(null)}

@@ -25,30 +25,25 @@ const stopping = (fn) => (event) => {
 
 // Card props:
 //   item, src            the render or library entry and its thumbnail url
-//   caption              what the first caption row says (default "seed N"); with `stacked`
-//                        the actions drop to a row of their own
+//   caption              what the caption row says (default "seed N"); the keep toggle sits at
+//                        its end, and the actions are icons on a row of their own, so neither
+//                        row can outgrow the narrowest column
 //   selected, kept, cursor, className   how the card looks; `at` is data-at for keyboard movement
 //   badge, overlay       extra nodes on the picture; `badge` replaces the media badge
 //   onClick              the whole card was clicked (select, focus)
 //   onOpen               details button, and a double click on the picture unless dblOpen is false
-//   tools                extra buttons in the caption, between details and delete (open in an editor)
+//   tools                the menu at the row's end (open in another program, delete): a page that
+//                        puts delete in it leaves onDelete out, so delete is offered once
 //   onSelect             draws the selection tick (cards that are not selected by clicking them)
-//   onStar, onDelete, onKeep, deleteLabel, deleteText
+//   onStar, onDelete, onKeep, deleteLabel
 function Card({
-  item, src, caption, stacked = false, selected = false, kept = false, cursor = false, className = "", at,
+  item, src, caption, selected = false, kept = false, cursor = false, className = "", at,
   badge, overlay, tools, onClick, onOpen, dblOpen = true, onSelect, onStar, onDelete,
-  deleteLabel = "delete this render", deleteText = "", onKeep,
+  deleteLabel = "delete this render", onKeep,
 }) {
   const classes = "gallery-tile" + (kept ? " kept" : "") + (selected ? " picked" : "") +
     (cursor ? " cursor" : "") + (className ? " " + className : "");
-  const actions = html`${onOpen && html`<button class="btn text small" aria-label="enlarge and show details"
-      onClick=${stopping(onOpen)}><${IconExpand} size=${13} /> details</button>`}
-    ${tools}
-    ${onDelete && html`<button class=${"btn text small" + (deleteText ? "" : " tile-delete")} aria-label=${deleteLabel}
-      onClick=${stopping(onDelete)}><${IconTrash} size=${13} />${deleteText && ` ${deleteText}`}</button>`}
-    ${onKeep && html`<button type="button" class="kept-mark" aria-pressed=${kept}
-      aria-label=${kept ? "kept; click to stop keeping it" : "keep this render"}
-      onClick=${stopping(onKeep)}>${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}`;
+  const hasTools = onOpen || tools || onDelete;
   return html`<div class=${classes} data-at=${at} onClick=${onClick}>
     <div class="thumb" onDblClick=${onOpen && dblOpen ? (e) => { if (!e.target.closest("button, input")) onOpen(); } : undefined}>
       <img loading="lazy" src=${src} alt=${item.prompt} />
@@ -57,9 +52,17 @@ function Card({
       ${onSelect && html`<${PickTick} on=${selected} onClick=${onSelect} />`}
       ${onStar && html`<${StarButton} on=${item.starred} onClick=${onStar} />`}
     </div>
-    ${stacked
-      ? html`<div class="cap">${caption}</div><div class="cap tools">${actions}</div>`
-      : html`<div class="cap">${caption || html`<span class="name">seed ${item.seed}</span>`}${actions}</div>`}
+    <div class="cap">${caption || html`<span class="name">seed ${item.seed}</span>`}
+      ${onKeep && html`<button type="button" class="kept-mark" aria-pressed=${kept}
+        aria-label=${kept ? "kept; click to stop keeping it" : "keep this render"}
+        onClick=${stopping(onKeep)}>${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}</div>
+    ${hasTools && html`<div class="cap tools">
+      ${onOpen && html`<button type="button" class="icon-btn" aria-label="enlarge and show details" title="details"
+        onClick=${stopping(onOpen)}><${IconExpand} size=${14} /></button>`}
+      ${tools}
+      ${onDelete && html`<button type="button" class="icon-btn tile-delete" aria-label=${deleteLabel} title=${deleteLabel}
+        onClick=${stopping(onDelete)}><${IconTrash} size=${14} /></button>`}
+    </div>`}
     <${TagChips} tags=${item.tags} />
   </div>`;
 }
