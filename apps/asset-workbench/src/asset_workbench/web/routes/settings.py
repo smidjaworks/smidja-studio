@@ -35,6 +35,7 @@ class SettingsBody(BaseModel):
     library_path: str | None = None
     describe_workflow: str | None = None
     open_browser: bool | None = None
+    show_log: bool | None = None
 
 
 class TestBody(BaseModel):

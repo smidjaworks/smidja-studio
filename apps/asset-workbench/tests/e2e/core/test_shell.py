@@ -322,7 +322,7 @@ def test_settings_are_split_into_tabs_and_arrow_keys_move_between_them(workbench
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     tabs = dialog.get_by_role("tab")
-    expect(tabs).to_have_text(["comfyui", "llm", "library", "programs", "appearance"])
+    expect(tabs).to_have_text(["comfyui", "llm", "library", "programs", "appearance", "log"])
     expect(dialog.get_by_role("tab", name="comfyui")).to_have_attribute("aria-selected", "true")
     expect(dialog.get_by_label("LLM model")).to_have_count(0)
 
@@ -353,7 +353,7 @@ def test_the_settings_card_keeps_one_size_on_every_tab(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     sizes = []
-    for name in ["comfyui", "llm", "library", "programs", "appearance"]:
+    for name in ["comfyui", "llm", "library", "programs", "appearance", "log"]:
         dialog.get_by_role("tab", name=name).click()
         expect(dialog.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
         box = dialog.bounding_box()

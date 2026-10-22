@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from workbench_audit import AuditHandler, AuditMiddleware, install, uninstall
 from workbench_core import JsonFile, install_middleware
 
 from sprite_workbench import STAGE_ROUTERS
 from sprite_workbench.web import deps as sprite_deps
 
+from ..audit import AuditLog
 from ..keystore import KeyStore
 from ..preferences import Preferences
 from ..services.backgrounds import BackgroundCheck
@@ -31,6 +34,7 @@ from . import errors
 from .deps import get_bench, get_build_flow, get_layers
 from .refine_steps import RefineSteps
 from .routes import (
+    audit,
     browse,
     build,
     build_ui,
@@ -79,6 +83,7 @@ ROUTERS = (
     looks.router,
     catalog.router,
     events.router,
+    audit.router,
     build.router,
     framesets.router,
     disk.router,
@@ -102,16 +107,33 @@ def create_app(
     home: Path,
     catalog_db: CatalogDatabase,
     editor_service: EditorService,
+    audit_log: AuditLog,
 ) -> FastAPI:
+    # The trail: what is marked @audited and every changing request land in audit.sqlite3,
+    # and so do the warnings and errors anything logs.
+    install(audit_log)
+    log_lines = AuditHandler()
+    logging.getLogger().addHandler(log_lines)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         yield
         # Windows will not delete a folder whose SQLite file is still open.
         registry.close_all()
         catalog_db.close()
+        logging.getLogger().removeHandler(log_lines)
+        uninstall(audit_log)
+        audit_log.close()
+
+    def open_project() -> str | None:
+        studio = registry.active()
+        return str(studio.folder) if studio is not None else None
 
     app = FastAPI(title="asset-workbench", redirect_slashes=False, lifespan=lifespan)
     install_middleware(app)
+    # Only requests that change something are recorded. Quitting, and the page remembering its
+    # own choices (a filter, a pane's size), are not worth a line.
+    app.add_middleware(AuditMiddleware, project=open_project, skip=("/quit", "/preferences"))
     app.state.registry = registry
     app.state.gallery = gallery_service
     app.state.lineage = LineageService(registry, gallery_service)
@@ -125,6 +147,7 @@ def create_app(
     app.state.key_store = key_store
     app.state.home = home
     app.state.catalog_db = catalog_db
+    app.state.audit = audit_log
     # The other programs an image can be opened in, looked for when the app was built.
     app.state.editors = editor_service
     # The extraction questions sit beside the prompt library they feed.

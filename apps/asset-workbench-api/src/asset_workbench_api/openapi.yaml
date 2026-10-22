@@ -2868,6 +2868,85 @@ paths:
                 $ref: '#/components/schemas/Events'
         '409':
           $ref: '#/components/responses/NoProject'
+  /audit.json:
+    get:
+      tags:
+        - Server
+      summary: The audit trail, newest first
+      description: 'What changed and what was sent out, as the log dock shows it: every POST, PUT, PATCH and DELETE, each call to ComfyUI and to the writer''s model, each render and refine step, and the server''s warnings and errors. Reads are not recorded. Kept in `audit.sqlite3` in the home for 30 days. `before_id` pages back through older entries.'
+      operationId: listAudit
+      parameters:
+        - name: before_id
+          in: query
+          required: false
+          description: Only entries older than this id.
+          schema:
+            type: integer
+        - name: level
+          in: query
+          required: false
+          description: '`info` for all, `warn` for warnings and errors, `error` for errors only.'
+          schema:
+            type: string
+            enum:
+              - info
+              - warn
+              - error
+        - name: source
+          in: query
+          required: false
+          description: Comma-separated sources to keep, from `request`, `comfy`, `llm`, `job`, `server`.
+          schema:
+            type: string
+        - name: project
+          in: query
+          required: false
+          description: Only entries made while this project folder was the one acted on.
+          schema:
+            type: string
+        - name: q
+          in: query
+          required: false
+          description: Text to look for in the action, target, status, request or job id, or detail.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          description: How many entries at most (1 to 1000).
+          schema:
+            type: integer
+            default: 200
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /audit/stream:
+    get:
+      tags:
+        - Server
+      summary: The audit trail, live
+      description: 'Server-sent events: one `entry` event per audit entry written after `after_id` (by default, from the moment of asking), its data an `AuditEntry` as JSON and its `id` the entry''s. A comment line comes every 15 seconds of quiet. The stream ends when the page goes away or the server stops.'
+      operationId: streamAudit
+      parameters:
+        - name: after_id
+          in: query
+          required: false
+          description: Send what was written after this id; by default only what is written from now on.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: An open event stream.
+          content:
+            text/event-stream:
+              schema:
+                type: string
   /build/state.json:
     get:
       tags:
@@ -6219,6 +6298,93 @@ components:
             $ref: '#/components/schemas/Event'
       required:
         - events
+    AuditEntry:
+      type: object
+      description: |
+        One line of the audit trail: where it came from, what ran and on what, how it ended and how long it took, and the request, project and job it ran within.
+      properties:
+        id:
+          type: integer
+        at:
+          type: string
+          description: When, in UTC (ISO 8601, milliseconds).
+        level:
+          type: string
+          enum:
+            - info
+            - warn
+            - error
+        source:
+          type: string
+          enum:
+            - request
+            - comfy
+            - llm
+            - job
+            - server
+        action:
+          type: string
+          description: What ran, as a route (`POST /gallery/keep`) or a call (`ComfyClient.queue`).
+          examples:
+            - POST /prompts/save
+        target:
+          type:
+            - string
+            - 'null'
+          description: What it ran on, or the error, in a few words.
+        status:
+          type:
+            - string
+            - 'null'
+          description: How it ended (an HTTP status, `ok`, `failed`, `started`, `stopped`, `8 made`).
+        duration_ms:
+          type:
+            - integer
+            - 'null'
+        project:
+          type:
+            - string
+            - 'null'
+          description: The project folder it acted on.
+        request_id:
+          type:
+            - string
+            - 'null'
+        job_id:
+          type:
+            - string
+            - 'null'
+          description: The render or refine loop it was part of.
+        detail:
+          type: object
+          description: The rest, by kind (the path and a summary of the body, an error, a traceback).
+          additionalProperties: true
+      required:
+        - id
+        - at
+        - level
+        - source
+        - action
+        - target
+        - status
+        - duration_ms
+        - project
+        - request_id
+        - job_id
+        - detail
+    AuditPage:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEntry'
+        last_id:
+          type: integer
+          description: The newest entry written so far; tail from here.
+      required:
+        - entries
+        - last_id
     PromptsEvent:
       additionalProperties: true
       description: A batch of prompts was saved; `snippet` is the first one.
@@ -8851,6 +9017,9 @@ components:
         open_browser:
           type: boolean
           description: Whether starting the server opens a browser tab.
+        show_log:
+          type: boolean
+          description: Whether the title bar shows the log dock's button. The audit trail is kept either way.
         providers:
           type: array
           items:
@@ -8870,6 +9039,7 @@ components:
         - library_path
         - describe_workflow
         - open_browser
+        - show_log
         - providers
         - keys_set
     Provider:
@@ -8943,6 +9113,10 @@ components:
             - string
             - 'null'
         open_browser:
+          type:
+            - boolean
+            - 'null'
+        show_log:
           type:
             - boolean
             - 'null'

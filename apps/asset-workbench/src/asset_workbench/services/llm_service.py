@@ -14,6 +14,8 @@ import time
 from collections.abc import Callable
 from contextlib import contextmanager
 
+from workbench_audit import audited_calls
+
 from .. import providers
 from ..keystore import KeyStore
 from .settings_service import SettingsService
@@ -128,7 +130,14 @@ class LlmService:
         if not current["llm_model"]:
             raise ValueError("no LLM model set; choose one in settings")
         current["llm_api_key"] = self._key_store.get(current["llm_provider"]) or ""
-        return self._factory(current)
+        # Every call to the writer's model is audited: which model, how much was sent, how long.
+        def said(messages, *_, **__) -> str:
+            return f"{current['llm_model']} · {sum(len(m.get('content') or '') for m in messages)} chars in"
+
+        return audited_calls(self._factory(current), "llm", {
+            "complete": {"target": said, "outcome": lambda reply: f"{len(reply or '')} chars out"},
+            "stream": {"target": said, "streams": True},
+        })
 
     @contextmanager
     def explaining(self):

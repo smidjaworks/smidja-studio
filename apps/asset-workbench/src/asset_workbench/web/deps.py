@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from fastapi import Depends, HTTPException, Request
 from sqlmodel import Session
 
+from ..audit import AuditLog
 from ..catalog.repository import CatalogRepository, PromptRepository
 from ..keystore import KeyStore
 from ..preferences import Preferences
@@ -87,6 +88,10 @@ def get_describe(request: Request) -> DescribeService:
 
 def get_editors(request: Request) -> EditorService:
     return request.app.state.editors
+
+
+def get_audit(request: Request) -> AuditLog:
+    return request.app.state.audit
 
 
 def get_settings(request: Request) -> SettingsService:

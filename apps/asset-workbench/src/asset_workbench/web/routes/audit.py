@@ -1,0 +1,67 @@
+"""The log dock: the audit trail, paged back from the file and tailed live."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import StreamingResponse
+
+from workbench_audit import LEVELS, SOURCES
+
+from ...audit import AuditLog
+from ..deps import get_audit
+
+router = APIRouter()
+
+# How often the live tail looks for new entries, and how long a quiet one goes without a ping.
+TAIL_S = 0.25
+PING_S = 15.0
+
+
+@router.get("/audit.json")
+def entries(
+    before_id: int | None = None,
+    level: str | None = Query(None, description="info (all), warn (warnings and errors) or error"),
+    source: str | None = Query(None, description="comma-separated sources to keep"),
+    project: str | None = None,
+    q: str | None = None,
+    limit: int = 200,
+    audit: AuditLog = Depends(get_audit),
+) -> dict:
+    """Entries newest first; ``before_id`` pages back through older ones."""
+    if level is not None and level not in LEVELS:
+        raise ValueError(f"level must be one of {', '.join(LEVELS)}")
+    sources = [s for s in (source or "").split(",") if s]
+    unknown = [s for s in sources if s not in SOURCES]
+    if unknown:
+        raise ValueError(f"source must be among {', '.join(SOURCES)}")
+    found = audit.query(before_id=before_id, level=None if level == "info" else level, source=sources or None,
+                        project=project or None, q=(q or "").strip() or None, limit=limit)
+    return {"entries": found, "last_id": audit.last_id}
+
+
+@router.get("/audit/stream")
+async def stream(request: Request, after_id: int | None = None, audit: AuditLog = Depends(get_audit)):
+    """Server-sent events: one ``entry`` event per entry written after ``after_id`` (by default,
+    from now on), and a comment line now and then so a quiet stream is not taken for dead."""
+    last = audit.last_id if after_id is None else after_id
+
+    async def events():
+        nonlocal last
+        pinged = time.monotonic()
+        yield f": tailing after {last}\n\n"
+        while not audit.closed and not await request.is_disconnected():
+            fresh = audit.tail(last)
+            for entry in fresh:
+                last = entry["id"]
+                yield f"id: {last}\nevent: entry\ndata: {json.dumps(entry, ensure_ascii=False)}\n\n"
+            if not fresh and time.monotonic() - pinged > PING_S:
+                pinged = time.monotonic()
+                yield ": ping\n\n"
+            await asyncio.sleep(TAIL_S)
+
+    return StreamingResponse(events(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

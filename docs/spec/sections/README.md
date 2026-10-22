@@ -20,6 +20,7 @@ the decisions already made without re-reading the whole app.
 | animate   | [animate.md](animate.md)     | timing, repeats, loop seam, gif / apng / webp                       |
 | compose   | [compose.md](compose.md)     | layers attached to points of the open set                           |
 | catalog   | [catalog.md](catalog.md)     | the catalog page, game export (data model: `../catalog.md`)         |
+| log       | [log.md](log.md)             | the audit trail: what is recorded, `@audited`, the bottom dock      |
 
 The make half runs shell, prompts, generate, gallery; the build half runs build, pick, edit,
 pack, animate, compose. Read [build.md](build.md) before any build step: it says how each one

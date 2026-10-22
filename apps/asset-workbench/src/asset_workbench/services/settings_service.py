@@ -93,8 +93,8 @@ def _validated(key: str, value) -> object:
         if value not in TARGET_MODELS:
             raise ValueError(f"target_model must be one of {', '.join(sorted(TARGET_MODELS))}")
         return value
-    if key == "open_browser":
+    if key in ("open_browser", "show_log"):
         if not isinstance(value, bool):
-            raise ValueError("open_browser must be true or false")
+            raise ValueError(f"{key} must be true or false")
         return value
     raise ValueError(f"unknown setting: {key}")

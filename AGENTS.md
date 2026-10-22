@@ -19,6 +19,8 @@ libs/
                           middleware, atomic JSON writes)
   workbench-events/       the activity log's events: one typed, versioned
                           model per kind, old rows upgraded on read
+  workbench-audit/        the audit trail's marks: @audited, the call's
+                          context, request middleware, the sink (stdlib only)
 docs/                     design/ (design system), spec/ (conventions), demos/
 samples/                  fox-girl.mp4, the clip the documented runs use
 ```
@@ -31,13 +33,18 @@ samples/                  fox-girl.mp4, the clip the documented runs use
   background-remover, sprite-packer and animation-builder as libraries, and
   records its saves as workbench-events.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
-  sprite-workbench, workbench-core and workbench-events, all through uv path
-  sources. It repeats
+  sprite-workbench, workbench-core, workbench-events and workbench-audit, all
+  through uv path sources. It repeats
   sprite-workbench's own path sources, since uv reads those from the root
   project only.
 - Only asset-workbench depends on workbench-core, and only it takes `sqlmodel`
   and `alembic` (the catalog, `src/asset_workbench/catalog/`). Changing an
   entity needs a new alembic revision; a test fails when they disagree.
+- What the audit trail records is marked in the code with `workbench_audit`'s
+  `@audited` (or `audited_calls` on a tool's client where the app hands it
+  out); never mark a tool itself. The trail is kept in `audit.sqlite3`, apart
+  from the catalog, with its own alembic history (`src/asset_workbench/audit/`).
+  Only changing requests are logged. See `docs/spec/sections/log.md`.
 - An activity event kind lives in `libs/workbench-events/.../kinds.py`. Adding
   or changing one also needs a `SHAPES` entry in the activity rail and a
   regenerated `events.yaml` in asset-workbench-api (see that lib's README);
@@ -55,7 +62,7 @@ samples/                  fox-girl.mp4, the clip the documented runs use
   `preact-structure.md` (frontend), `ui-components.md` and `component-catalog.md`
   (which shared component a control must be), `catalog.md` (the catalog).
 - `docs/spec/sections/`: one short spec per asset-workbench section (shell, prompts,
-  generate, gallery, build, framesets, disk, pick, edit, pack, animate, compose, catalog): what it is,
+  generate, gallery, build, framesets, disk, pick, edit, pack, animate, compose, catalog, log): what it is,
   its state, its code map and the decisions made. Read the section's spec before changing it.
 - `docs/design/` is the design system the pages share.
 

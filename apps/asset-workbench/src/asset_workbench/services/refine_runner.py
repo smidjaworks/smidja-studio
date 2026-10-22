@@ -24,6 +24,7 @@ import time
 import uuid
 from pathlib import Path
 
+from workbench_audit import audited
 
 from ..prompts_stage import clean_refine
 from ..projectdir import project_file
@@ -302,6 +303,11 @@ class RefineLoops:
         thread.start()
 
     # A step's board job is opened under an id the page can follow, and closed when it ends.
+    # Each step is audited as part of its loop's job; a stop (or a busy render line) is not an error.
+    @audited("job", "refine step", target=lambda self, steps, fn, s, event, what, **_: what,
+             scope=lambda self, steps, fn, s, *_, **kw: {
+                 "job_id": s["id"], "project": str(kw["studio"].folder) if kw.get("studio") else None},
+             stops=(Stopped, RenderBusy))
     def _step(self, steps, fn, s: dict, event: threading.Event, what: str, **kwargs):
         if event.is_set():
             raise Stopped()

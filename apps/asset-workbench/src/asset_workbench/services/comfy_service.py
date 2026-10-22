@@ -16,6 +16,8 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
+from workbench_audit import audited_calls
+
 from .. import settings
 from .settings_service import SettingsService
 
@@ -40,6 +42,16 @@ _KIND_SUFFIX = ".kind"
 # every open page polling, and the check before a render, cost ComfyUI one request.
 HEALTH_TIMEOUT_S = 3.0
 HEALTH_TTL_S = 5.0
+
+
+# The calls to ComfyUI that the audit trail records, and what each says about itself.
+COMFY_AUDITED = {
+    "queue": {"target": lambda graph, *_, **__: f"{len(graph)} nodes"},
+    "await_prompt": {"target": lambda prompt_id, *_, **__: prompt_id,
+                     "outcome": lambda entry: f"{sum(len(o.get('images') or []) for o in (entry.get('outputs') or {}).values())} outputs"},
+    "interrupt": {"target": lambda prompt_id, *_, **__: prompt_id, "outcome": lambda where: where},
+    "upload_image": {"target": lambda data, filename, *_, **__: f"{filename} · {len(data)} bytes"},
+}
 
 
 def _default_factory(settings: dict):
@@ -228,7 +240,9 @@ class ComfyService:
         self._health: tuple[float, dict] | None = None  # (monotonic time asked, answer)
 
     def client(self):
-        return self._factory(self._settings.get())
+        """A client for the current host. What it sends ComfyUI is audited; its reads (the
+        health check, the node list) are not."""
+        return audited_calls(self._factory(self._settings.get()), "comfy", COMFY_AUDITED)
 
     def health(self, force: bool = False) -> dict:
         """Whether ComfyUI answers, asked with a short timeout; never raises.

@@ -10,8 +10,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 
 ## What the person sees
 - **Title bar**: the open projects as tabs spanning the window under it, in every place;
-  right-hand actions in scope groups (option A): activity, ComfyUI status, then dark mode (the moon)
-  and settings.
+  right-hand actions in scope groups (option A): activity, the log (only when settings › log turns
+  it on; see [log](log.md)), ComfyUI status, then dark mode (the moon) and settings.
   Choosing a project tab returns to projects; the tabs stay up in the library, prompts and catalog.
 - **Places rail** down the left edge (`panels/places.js`): *projects* (with its steps), the *frame
   sets* of every project ([frame sets](framesets.md)), the *library* of saved images, the *prompts*
@@ -39,9 +39,10 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
 - **Settings dialog** (`panels/settings.js`), in tabs: ComfyUI host, the LLM provider with its key and
   the target model (a connection test tries the form's live values before they are saved), the
-  library folder, the programs images open in (`panels/editors.js`), and *appearance*: the everyday
-  theme, plum dusk (the default) or light. Programs and appearance apply as they are made, so those
-  two tabs have no save.
+  library folder, the programs images open in (`panels/editors.js`), *appearance*: the everyday
+  theme, plum dusk (the default) or light, and *log*: whether the title bar shows the log button.
+  Programs, appearance and log apply as they are made, so those tabs have no save.
+- **Log dock** (`panels/log.js`): the audit trail under the stage, live; see [log](log.md).
   The key is write-only; the server keeps it in the OS keyring and never sends it back.
 - **ComfyUI status** (`shared/comfy_status.js`, `/comfy/health`): warns while it does not answer;
   renders are refused at once.
@@ -59,6 +60,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   `pipeline.json`, `refine.json`, `preferences.json`. Declared once in `projectdir.STATE`; projects from
   before the folder existed are adopted. See `projectdir.py`.
 - **The home** (`ASSET_WORKBENCH_HOME` moves it): settings, `projects.json`, the lineage store,
+  `audit.sqlite3` (the audit trail, [log](log.md)),
   `catalog.sqlite3` (the catalog, the prompt library, the library and every project's activity
   log, `activity_events` keyed by project folder; see *Events* below), shared preferences.
 - **Preferences** (`GET/POST /preferences`, `lib/prefs.js`) hold what is shared across projects (the
@@ -82,7 +84,7 @@ until the API's `events.yaml` is regenerated from it.
 ## Routes
 `web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, another project's
 prompts), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py`, `editors.py`,
-`browse.py`, `quit.py`, `static.py`, `build_ui.py`.
+`browse.py`, `quit.py`, `static.py`, `build_ui.py`, `audit.py` ([log](log.md)).
 
 ## Code map
 - `static/app.js`, `static/lib/{route,prefs,api,hooks}.js`, `static/panels/*`, `static/stages/{landing,open}.js`

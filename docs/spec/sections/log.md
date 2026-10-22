@@ -1,0 +1,121 @@
+# Log (the dock)
+
+## Purpose
+The audit trail, along the bottom of the page like a terminal. It shows:
+- every change made: each POST, PUT, PATCH and DELETE
+- each call out to ComfyUI and to the writer's model
+- the renders and refine steps running in the background
+- the server's warnings and errors
+
+The [activity rail](shell.md) says what a project *made*. The log says what *happened*, call by
+call, with how long each step took and how it ended. Reads are not logged.
+
+## What the person sees
+- **Off by default.** The title bar has no log button until *settings › log* turns on
+  *show the log button in the title bar*. The switch saves as it is flipped; the dialog has no
+  save button for that tab. The trail is kept either way.
+- **The button** (`>_ log`) sits in the title bar after *activity*. It opens and closes the dock.
+  While the dock is shut, the button counts the errors written since then (a red badge, `9+`
+  past nine). Opening the dock clears the count.
+- **The dock** (`panels/log.js`) sits under the stage in every place.
+  - The bar holds:
+    - *live* (green), *held* (amber) or *…* (connecting)
+    - the level, as *all / warn / error*
+    - the sources as chips: request, comfy, llm, job, server, each with its own colour
+    - *this project / all*
+    - a search over the action, target, status, request and job ids and the detail
+    - *hold / follow*, collapse, close
+  - The rows, in mono, are: time, level, source, the job's last six characters, action, target,
+    status, and how long it took. A warning row is tinted amber and an error row red.
+- **Opening a row**, by clicking it, shows its detail in place:
+  - the project, request id, job id and path
+  - the body, with any field that looks like a secret blanked out
+  - the error, and the traceback if there is one
+  - buttons for *all of <request>*, *all of job <id>* and *copy*
+- **The live tail.** New entries stream in and the list follows the newest one. Scrolling up, or
+  *hold*, stops following. A pill (`N new ↓`) counts what came in meanwhile and, when clicked,
+  follows again. Scrolling to the top loads 200 older entries.
+- **Resizing and collapsing.** Dragging the top edge resizes the dock between 140 px and 75% of the
+  window. Collapsing it leaves one line: the newest entry, the warning and error counts, and a
+  chevron that opens it again.
+- **The empty state.** It reads "Nothing logged for this project yet" and offers *show all
+  projects*.
+
+## What is recorded, and how
+The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit/`).
+- **Requests**: `AuditMiddleware` (plain ASGI) records every POST, PUT, PATCH and DELETE except
+  `/quit` and `/preferences`, which is the page remembering its own choices. Each entry has:
+  - the route template as its action (`POST /items/{id}`) and the status
+  - a body summary (up to 400 characters, with secrets blanked)
+  - the `{"error"}` text on a 4xx or 5xx
+  - for a crash, the traceback (level error)
+
+  A 4xx is a warning; a 5xx is an error. The request id and the open project go into the context,
+  so the calls the route makes are filed under it. A read (GET) that crashes is recorded by the
+  last-resort handler in `web/errors.py` as a `server` error.
+- **Marked code** (`@audited`, around-advice):
+
+  | where                                                 | source | records                                                                          |
+  | ----------------------------------------------------- | ------ | -------------------------------------------------------------------------------- |
+  | `ComfyService.client()` (`COMFY_AUDITED`)             | comfy  | `queue`, `await_prompt`, `interrupt`, `upload_image` on the comfy-batch client   |
+  | `LlmService.completer()`                              | llm    | `complete` and `stream` on the prompt-forge client: model, chars in, chars out   |
+  | `RenderJobs.run` (`web/render_jobs.py`)               | job    | each render, started and ended (`8 made`, `stopped, 3 made`), as job `<entry id>` |
+  | `RefineLoops._step` (`services/refine_runner.py`)     | job    | each refine step (render, describe, improve), filed under the loop's id          |
+
+  The tools themselves are never marked. The app marks the clients it hands out
+  (`audited_calls`).
+- **Log lines**: a root `logging` handler (`AuditHandler`) records warnings and errors as
+  `server` entries.
+
+## State
+- **`audit.sqlite3`** in the home, a file of its own beside `catalog.sqlite3`.
+  - It has one table, `audit_entries`: id, at, level, source, action, target, status,
+    duration_ms, project, request_id, job_id, and detail as JSON.
+  - It has its own Alembic history (`audit/migrations/`, version table `audit_version`).
+  - It runs in WAL mode with `synchronous=NORMAL`.
+  - It is opened and migrated when the server starts. Entries older than 30 days are dropped then.
+- **`AuditLog`** (`audit/store.py`):
+  - It is the sink the server installs.
+  - `record` only queues. One writer thread inserts in batches (it waits up to 200 ms for company).
+  - The last 1000 written entries stay in memory for the live tail.
+  - `close()` writes what is still queued.
+- **Settings**: `show_log` (default `false`).
+- **Global preferences**: `log.open`, `log.height`, `log.collapsed`, `log.level`, `log.sources`,
+  `log.scope`.
+
+## Routes
+- `GET /audit.json?before_id=&level=&source=&project=&q=&limit=`: newest first, plus `last_id`.
+- `GET /audit/stream?after_id=`: server-sent events, one `entry` event per entry and a comment
+  line every 15 s of quiet. This is the app's first SSE route.
+- `POST /settings {show_log}`.
+
+Contract: `apps/asset-workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
+
+## Code map
+- `libs/workbench-audit/src/workbench_audit/`: `aspect.py`, `context.py`, `middleware.py`,
+  `logs.py`, `sink.py`, `model.py`
+- `audit/` (`store.py`, `schema.py`, `migrations/`), `web/routes/audit.py`, `web/app.py` (install,
+  middleware, handler, close), `server.py`
+- `static/panels/log.js` (`LogDock`, `useLogErrors`), `static/app.js` (button, dock),
+  `static/panels/settings.js` (the *log* tab), `static/lib/api.js` (`audit`), `style.css`
+  (`.log-*`)
+- Tests:
+  - `libs/workbench-audit/tests/test_audit.py`
+  - `tests/core/test_audit.py`
+  - `tests/e2e/core/test_log_dock.py`
+
+## Decisions and open
+- 2026-10-22: canvas "Log terminal", board A (the bottom dock) was picked over B (a tab in the
+  activity rail) and C (a place of its own). The button is hidden unless settings turn it on.
+- 2026-10-22: what is logged is marked where it is written, with explicit decorators. Pointcut-style
+  weaving by name pattern was considered and left for later; it would apply the same advice.
+- 2026-10-22: a separate SQLite file, so the trail's many small writes never wait on the catalog's
+  writer (SQLite locks per file) and can be cleared alone.
+- 2026-10-22: Alembic keeps the migration under way in module globals, so the catalog and the audit
+  file migrated at once on two threads ran each other's steps. Every upgrade now takes
+  `catalog.db.database.MIGRATING`.
+- GET requests are not logged, for now.
+- Open:
+  - board C's full-page table, for digging through history
+  - token counts from the LLM (prompt-forge does not return them)
+  - a "jump to the step" link from a row

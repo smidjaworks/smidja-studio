@@ -17,6 +17,7 @@ from pathlib import Path
 from workbench_core import LocalServer, serve
 
 from . import lineage, projects, settings
+from .audit import FILENAME as AUDIT_FILENAME, AuditLog
 from .keystore import KeyringStore, KeyStore
 from .catalog.repository import CatalogRepository
 from .services.catalog_database import FILENAME as CATALOG_FILENAME, shared as shared_catalog
@@ -103,6 +104,8 @@ def studio_server(
         catalog_db=catalog_db,
         # Searched for here, once, so the page knows at startup which programs it can offer.
         editor_service=editor_service or EditorService(home / "editors.json"),
+        # The audit trail, in a file of its own so its writes never wait on the catalog's.
+        audit_log=AuditLog(home / AUDIT_FILENAME),
     )
     server = LocalServer(app, port)
     app.state.server = server

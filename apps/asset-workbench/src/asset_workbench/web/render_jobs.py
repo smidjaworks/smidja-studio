@@ -19,6 +19,7 @@ from pathlib import Path
 
 from comfy_batch import seed_sequence
 from pydantic import BaseModel, Field, ValidationError
+from workbench_audit import audited
 from workbench_events import Rendered
 
 from ..generate_stage import source_ids
@@ -210,6 +211,13 @@ def track(job, keep=None):
     return on_event
 
 
+def _rendered(answer: dict) -> str:
+    made = len(answer.get("run_image_ids") or [])
+    failed = len(answer.get("failed") or [])
+    said = f"{made} made" + (f", {failed} failed" if failed else "")
+    return f"stopped, {said}" if answer.get("stopped") else said
+
+
 class RenderJobs:
     """The renders of the project ``studio``, made with the app's ComfyUI and board."""
 
@@ -241,6 +249,10 @@ class RenderJobs:
 
     # ---- running --------------------------------------------------------------------
 
+    # A render runs on the render line's thread: it is audited as a job, its ComfyUI calls under it.
+    @audited("job", "render", target=lambda self, entry_id, kind, body, keep: f"{kind} · {entry_id}",
+             scope=lambda self, entry_id, *_: {"job_id": entry_id, "project": str(self.studio.folder)},
+             outcome=_rendered, announce=True)
     def run(self, entry_id: str, kind: str, body: dict, keep) -> dict:
         prepared = self._prepare(kind, self.parse(kind, body), dry=False)
         if kind == "queue":
