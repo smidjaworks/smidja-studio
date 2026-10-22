@@ -27,6 +27,7 @@ one, and **instead of** names the hand-rolled version a reviewer sends back.
 | draw a picture, clip or track at size                       | `Media`                                           | `shared/media.js`                   |
 | open a modal                                                | `Dialog` (+ `ConfirmDialog` for a question)       | `ui/dialog.js`, `shared/confirm.js` |
 | choose one of two to four views                             | `Segmented`                                       | `ui/components.js`                  |
+| filter by a chip, or choose one or several from a chip row  | `Chip`, `ChipGroup`                               | `ui/chip.js`                        |
 | show how much happened on each day, in weeks                | `ActivityGrid` (+ `activityStats`)                | `ui/activity.js`                    |
 | show how an activity splits by kind, as a bar with a legend | `KindBar` (+ `kindTotals`)                        | `ui/activity.js`                    |
 | choose one value from a list                                | `SelectBox` / `Select`                            | `ui/components.js`                  |
@@ -63,6 +64,8 @@ Know nothing about renders, prompts or projects. Any page may use them.
 | `TextField`                     | `ui/components.js` | `label`, `value`, `placeholder`, `onInput`                                              | a short line of text                                                                                                                                                                                                                | a bare styled `<input>`                                                 |
 | `Switch`                        | `ui/components.js` | `label`, `checked`, `onChange`, `ariaLabel`                                             | a setting that is on or off                                                                                                                                                                                                         | `<input type="checkbox">`                                               |
 | `Check`                         | `ui/components.js` | `label`, `checked`, `onChange`, `ariaLabel`                                             | choosing rows in a list; a visible native box                                                                                                                                                                                       | a bare checkbox                                                         |
+| `Chip`                          | `ui/chip.js`       | `on`, `onClick`, `count`, `role`, `onRemove`, `label`, `title`, `disabled`, `expanded`, `className` | the filter chip: a toggle with `on` (`aria-pressed`), an action without; `count` in mono after the label; `onRemove` makes it a chip standing for something set, with a clear button (`label` names it) | a `<button class="fchip">` written by hand |
+| `ChipGroup`                     | `ui/chip.js`       | `label`, `options`, `value`, `onChange`, `kind` (`"radio"`/`"tab"`), `className`, `chipClass`, `disabled` | a row of chips: an array `value` toggles several (`role=group`), one value chooses one (`radiogroup`, or `tablist` with `kind="tab"`). Options are `[value, label, count?]` or `{value, label, count, title, disabled, className}` | a `.map` of `fchip` buttons |
 | `BannerProvider`, `useBanner()` | `ui/banner.js`     | `useBanner()` returns `(error, isError)`                                                | telling the user anything                                                                                                                                                                                                           | `alert()`, local message lines                                          |
 | icons                           | `ui/icons.js`      | `size`; `IconStar` and `IconPin` also `filled`                                          | any icon                                                                                                                                                                                                                            | inline `<svg>`, icon fonts                                              |
 
@@ -71,10 +74,9 @@ ArrowRight, ArrowUp, Trash, Folder, Refine, Clock, Pencil, Copy, Activity, Alert
 Text, Film, Audio, Comfy, ChevronDown, Minus, Expand, Refresh, Dice, Star, Pin, Bookmark,
 Checklist, Library. A missing icon is added to `ui/icons.js` as a Lucide path, not drawn inline.
 
-Still hand-written, no component yet: the **filter chip** (`<button class="fchip on"
-aria-pressed>`, with its count in a `<span class="mono">`). `Segmented` is for views of
-one thing, `Tabs` for different parts of a dialog; they differ in role (`aria-pressed`
-buttons in a group, against `role=tab` with `aria-selected`).
+`Segmented` is for views of one thing, `Tabs` for different parts of a dialog; they differ
+in role (`aria-pressed` buttons in a group, against `role=tab` with `aria-selected`). A row
+of filter chips is a `ChipGroup`; the only `fchip` written by hand is `SelectBox`'s chip trigger.
 
 ## 3. Images, marks and selection (`shared/`)
 
@@ -159,7 +161,7 @@ Not components, but every page uses them; do not re-implement.
 | `lib/html.js`    | `html`                                                                                                | the one template tag (htm bound to Preact's `h`)  |
 | `lib/api.js`     | `getJson`, `postJson`, and one object per area: `projects`, `prompts`, `refine`, `generate`, `gallery`, `library`, `lineage`, `promptLibrary`, `describe`, `preferences`, `settings`, `build`, `catalog` | every server call. Urls such as `generate.thumbUrl(id, w)` and `imageUrl(id)` live here |
 | `lib/prefs.js`   | `usePref(key, fallback, {valid, scope})`, `pref`, `setPref`, `loadPrefs`, `flushPrefs`                | a remembered setting                              |
-| `lib/hooks.js`   | `useDebounced`, `useOutOfView`, `useProgressive`, `useTheme`, `applyRememberedTheme`                  | shared hooks (`useProgressive` grows a long grid) |
+| `lib/hooks.js`   | `useAnswer`, `useDebounced`, `useOutOfView`, `useProgressive`, `useTheme`, `applyRememberedTheme`     | shared hooks. `useAnswer(ask, deps, {delay, onError, initial})` holds the newest answer of a request and drops stale ones; `useProgressive` grows a long grid |
 | `lib/gridnav.js` | `tileInRow(tiles, from, dir)`                                                                         | arrow-key movement across a tile grid             |
 | `lib/gridcursor.js` | `useGridCursor({count, active, batches, onEscape, onKey})`                                         | the keyboard cursor over a tile grid (gallery, library); pair it with `KeyHints` |
 | `lib/route.js`   | `parseRoute`, `formatRoute`, `useHashParam`, `setHashParams`, `dropHashParam`, `hashParams`           | everything that reads or writes the url hash      |
@@ -180,7 +182,6 @@ change touches it.
 | compare's own star `icon-btn`                            | `stages/gallery_compare.js`                        | a `StarButton` variant that sits in a row, not over a picture |
 | thumb-only spots (activity rail, refine rounds, row takes, build summary, history node) | various                | a small shared `Thumb`           |
 | tab strip with counts                                    | `shared/picturepicker.js`                          | `Tabs` (it needs a node label for the count first) |
-| the filter chip                                          | about eight modules                                | a `Chip` component               |
 | a drawer's own Escape handler                            | `stages/catalog/item_drawer.js` `Shell`            | a `Drawer` beside `Dialog`       |
 | sprite-workbench's own `Switch`, `Select`, `NumberField`, `TextField`, `Lightbox` | `libs/sprite-workbench/.../static/components.js` | copy asset-workbench's `ui/` into its own (the tools share no package) |
 

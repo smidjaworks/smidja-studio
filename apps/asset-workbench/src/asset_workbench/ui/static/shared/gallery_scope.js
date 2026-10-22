@@ -6,6 +6,7 @@
 
 import { html } from "../lib/html.js";
 import { Segmented, SelectBox } from "../ui/components.js";
+import { Chip } from "../ui/chip.js";
 
 // `busy` narrows to renders whose border is not one flat colour (they key badly in edit).
 export const NO_SCOPE = { kept: "all", pipelines: [], run: null, busy: false };
@@ -169,10 +170,8 @@ export function ScopeBar({ images, kept, scope, onChange, showKept = true, busy 
       ${showKept && html`<${Segmented} label="kept" value=${scope.kept} onChange=${(id) => onChange({ ...scope, kept: id })}
         options=${KEPT.map(([id, text]) => ({ value: id, label: html`${text} <span class="mono">${keptCount(id)}</span>` }))} />`}
       ${pipelines.length > 1 && html`${showKept && html`<span class="fbar-sep"></span>`}<span class="hint">pipeline</span>
-        ${pipelines.map(([name, count]) => html`<button type="button" key=${name}
-          class=${"fchip" + (scope.pipelines.includes(name) ? " on" : "")}
-          aria-pressed=${scope.pipelines.includes(name)} onClick=${() => togglePipeline(name)}>
-          ${name} <span class="mono">${count}</span></button>`)}`}
+        ${pipelines.map(([name, count]) => html`<${Chip} key=${name} on=${scope.pipelines.includes(name)} count=${count}
+          onClick=${() => togglePipeline(name)}>${name}<//>`)}`}
       ${runs.length > 1 && html`<span class="fbar-sep"></span><span class="hint">run</span>
         <${SelectBox} variant="chip" searchable label="run" placeholder="any run" value=${scope.run || ""}
           options=${[
@@ -184,10 +183,9 @@ export function ScopeBar({ images, kept, scope, onChange, showKept = true, busy 
           ]}
           onChange=${(e) => onChange({ ...scope, run: e.currentTarget.value || null })} />`}
       ${busy.size > 0 && html`<span class="fbar-sep"></span>
-        <button type="button" class=${"fchip busy-chip" + (scope.busy ? " on" : "")} aria-pressed=${!!scope.busy}
+        <${Chip} className="busy-chip" on=${!!scope.busy} count=${images.filter((image) => busy.has(image.id)).length}
           title="renders whose border is not one flat colour; edit's sampled key will leave some of it"
-          onClick=${() => onChange({ ...scope, busy: !scope.busy })}>
-          busy background <span class="mono">${images.filter((image) => busy.has(image.id)).length}</span></button>`}
+          onClick=${() => onChange({ ...scope, busy: !scope.busy })}>busy background<//>`}
       <span class="grow"></span>
       ${isScoped(scope) && html`<button type="button" class="btn text small" onClick=${() => onChange(NO_SCOPE)}>clear</button>`}
     </div>

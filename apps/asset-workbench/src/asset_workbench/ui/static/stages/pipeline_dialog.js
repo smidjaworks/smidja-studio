@@ -16,6 +16,7 @@ import { useBanner } from "../ui/banner.js";
 import { Segmented, SelectBox } from "../ui/components.js";
 import { IconArrowUp, IconCheck, IconFolder, IconImage, IconPlus } from "../ui/icons.js";
 import { KINDS, KindTag, PipelineIcon, becauseLine, kindOf, makesLine } from "../shared/pipeline_kind.js";
+import { ChipGroup } from "../ui/chip.js";
 
 const GROUPS = [
   { scope: "project", title: "this project", empty: "nothing imported for this project yet" },
@@ -192,11 +193,8 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
 
             <div class="handoff-field">
               <div class="card-label">import a ComfyUI workflow</div>
-              <div class="handoff-choices scope-group" role="radiogroup" aria-label="import into">
-                ${["project", "global"].map((s) => html`<button key=${s} role="radio"
-                  aria-checked=${scope === s} class=${"fchip" + (scope === s ? " on" : "")}
-                  onClick=${() => setScope(s)}>${s === "project" ? "this project" : "all projects"}</button>`)}
-              </div>
+              <${ChipGroup} className="handoff-choices scope-group" label="import into" value=${scope} onChange=${setScope}
+                options=${[["project", "this project"], ["global", "all projects"]]} />
               <button class="btn tonal" onClick=${importing ? () => setImporting(false) : startImport}>
                 <${IconPlus} size=${14} /> ${importing ? "cancel import" : "import workflow…"}
               </button>

@@ -11,6 +11,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { PickCaption } from "../shared/pickdetail.js";
 import * as api from "../lib/api.js";
+import { ChipGroup } from "../ui/chip.js";
 
 function Thumb({ image, text }) {
   return html`<div class=${"source-thumb" + (image ? " has" : "")}>
@@ -75,12 +76,8 @@ export function SourceField({ source, slot, prompts, images, imageOf, disabled, 
     <div class="source-head">
       <span class="source-label">${source.label}</span>
       ${filled > 0 && html`<span class="source-from" title="the pictures the clip prompts were written from">filled from prompts · ${filled} of ${prompts.length}</span>`}
-      <div class="handoff-choices" role="group" aria-label=${source.label + ": which images"}>
-        <button type="button" class=${"fchip" + (!each ? " on" : "")} aria-pressed=${!each}
-          disabled=${disabled} onClick=${() => onMode("all")}>same for every prompt</button>
-        <button type="button" class=${"fchip" + (each ? " on" : "")} aria-pressed=${each}
-          disabled=${disabled} onClick=${() => onMode("each")}>one per prompt</button>
-      </div>
+      <${ChipGroup} className="handoff-choices" label=${source.label + ": which images"} value=${each ? "each" : "all"}
+        onChange=${onMode} disabled=${disabled} options=${[["all", "same for every prompt"], ["each", "one per prompt"]]} />
     </div>
     ${!each
       ? html`<div class="source-row">

@@ -15,6 +15,7 @@ import { IconAlert, IconCheck, IconExpand, IconImage, IconStar } from "../../ui/
 import { Lightbox } from "../../shared/lightbox.js";
 import * as api from "../../lib/api.js";
 import { entrySize, folderLabel, linkLabel, linkThumb, markLibrary, useLibrary } from "./portrait.js";
+import { Chip } from "../../ui/chip.js";
 
 const KIND_WORD = { library: "library", frameset: "frame set" };
 
@@ -108,8 +109,8 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
           { value: "frameset", label: html`frame sets <span class="mono hint">${sets.length}</span>` }]} />
         <input type="search" class="plib-search" aria-label="search" placeholder="search by name or prompt" value=${query}
           onInput=${(e) => setQuery(e.currentTarget.value)} />
-        ${kind === "library" && html`<button type="button" class=${"fchip" + (starredOnly ? " on" : "")} aria-pressed=${starredOnly}
-          onClick=${() => setStarredOnly(!starredOnly)}><${IconStar} size=${12} filled=${starredOnly} /> starred only <span class="mono">${every.filter((e) => e.starred).length}</span></button>`}
+        ${kind === "library" && html`<${Chip} on=${starredOnly} count=${every.filter((e) => e.starred).length}
+          onClick=${() => setStarredOnly(!starredOnly)}><${IconStar} size=${12} filled=${starredOnly} /> starred only<//>`}
       </div>
       <div class="pk-body">
         ${kind === "library"

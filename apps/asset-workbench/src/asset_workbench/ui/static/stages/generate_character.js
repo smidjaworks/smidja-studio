@@ -10,6 +10,7 @@ import { html } from "../lib/html.js";
 import { SelectBox } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
+import { Chip } from "../ui/chip.js";
 
 // The characters of the catalog with what the bar needs of each; none while it is empty or unread.
 export function useCharacters() {
@@ -51,10 +52,9 @@ export function CharacterBar({ characters, value, takesPictures, onChange }) {
       <div class="char-pick"><${SelectBox} label="character" value=${character ? character.id : NONE}
         onChange=${(e) => choose(e.currentTarget.value)}
         options=${[[NONE, "none"], ...characters.map((c) => [c.id, c.name])]} /></div>
-      ${character && html`<button type="button" class=${"fchip" + (value.describe ? " on" : "")} aria-pressed=${value.describe}
-        disabled=${!(character.description || "").trim()}
+      ${character && html`<${Chip} on=${value.describe} disabled=${!(character.description || "").trim()}
         title=${(character.description || "").trim() || "this character has no description"}
-        onClick=${() => onChange({ ...value, describe: !value.describe })}>add description</button>`}
+        onClick=${() => onChange({ ...value, describe: !value.describe })}>add description<//>`}
       ${character && value.describe && html`<span class="hint char-desc" title=${character.description}>${character.description}</span>`}
     </div>
     ${character && html`<div class="char-line">

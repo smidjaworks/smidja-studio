@@ -9,6 +9,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { IconX } from "../ui/icons.js";
 import { PromptsPane, StylesPane } from "../shared/prompt_panes.js";
+import { ChipGroup } from "../ui/chip.js";
 
 // `prompt` with a style's line added after it, as one more clause.
 export function withStyle(prompt, line) {
@@ -31,12 +32,8 @@ export function PromptLibrary({
       <button type="button" class="icon-btn" aria-label="close the library" title="close" onClick=${onClose}>
         <${IconX} size=${14} /></button>
     </div>
-    <div class="plib-tabs" role="tablist">
-      <button type="button" role="tab" aria-selected=${tab === "prompts"} class=${"fchip" + (tab === "prompts" ? " on" : "")}
-        onClick=${() => setTab("prompts")}>prompts <span class="mono">${count}</span></button>
-      <button type="button" role="tab" aria-selected=${tab === "styles"} class=${"fchip" + (tab === "styles" ? " on" : "")}
-        onClick=${() => setTab("styles")}>styles <span class="mono">${styles.length}</span></button>
-    </div>
+    <${ChipGroup} className="plib-tabs" kind="tab" label="library" value=${tab} onChange=${setTab}
+      options=${[["prompts", "prompts", count], ["styles", "styles", styles.length]]} />
     ${tab === "prompts"
       ? html`<${PromptsPane} revision=${revision} prefKey="prompts_drawer.query" replaceable=${replaceable} onInsert=${onInsert}
           onReplace=${onReplace} onRemove=${onRemove} onUntag=${onUntag} />`

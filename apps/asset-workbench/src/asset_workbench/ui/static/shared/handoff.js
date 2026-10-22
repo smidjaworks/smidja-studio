@@ -16,6 +16,7 @@ import { IconCheck, IconStar } from "../ui/icons.js";
 import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "./describe_pick.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
+import { ChipGroup } from "../ui/chip.js";
 
 export const CHECK_MIN = 3;
 const CHECK_MAX = 32;
@@ -165,11 +166,8 @@ export function BuildSheet({ images, onClose, onBuilt }) {
           </label>
 
           <div class="handoff-field"><span class="cap">order</span>
-            <div class="handoff-choices" role="group" aria-label="order">
-              ${ORDERS.map((o) => html`<button type="button" key=${o.id} title=${o.hint}
-                class=${"fchip" + (order === o.id ? " on" : "")} aria-pressed=${order === o.id}
-                onClick=${() => setOrder(o.id)}>${o.label}</button>`)}
-            </div>
+            <${ChipGroup} className="handoff-choices" label="order" value=${order} onChange=${setOrder}
+              options=${ORDERS.map((o) => ({ value: o.id, label: o.label, title: o.hint }))} />
           </div>
 
           <div class="handoff-field lk-check" role="region" aria-label="do they match">
@@ -215,11 +213,8 @@ export function BuildSheet({ images, onClose, onBuilt }) {
             onClick=${() => setThen(t.id)}>
             <b>${t.title}</b><span>${t.body}</span></button>`)}
           <span class="cap">if the name is used</span>
-          <div class="handoff-choices" role="group" aria-label="if the name is used">
-            ${MODES.map((m) => html`<button type="button" key=${m.id}
-              class=${"fchip" + (mode === m.id ? " on" : "")} aria-pressed=${mode === m.id}
-              onClick=${() => setMode(m.id)}>${m.label}</button>`)}
-          </div>
+          <${ChipGroup} className="handoff-choices" label="if the name is used" value=${mode} onChange=${setMode}
+            options=${MODES.map((m) => [m.id, m.label])} />
           <span class="hint">Copies go to <span class="mono">frames/${clean || "…"}/</span> in this project. The renders stay where they are.${
             mode === "replace" && taken ? " The old set is kept until the new one is complete." : ""}</span>
         </div>

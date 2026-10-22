@@ -15,6 +15,7 @@ import { IconChevronDown } from "../../ui/icons.js";
 import { copyText, saveBlob } from "../../lib/download.js";
 import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel, nextStage, stagesOf } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
+import { Chip } from "../../ui/chip.js";
 
 // The scopes the list and the export both offer: the whole catalog, one character, one area, the assets.
 export function scopeOptions(data) {
@@ -111,9 +112,8 @@ export function GapsTab({ data, matrix, open }) {
         onChange=${(e) => setScope(e.currentTarget.value)} /></div>
       <${Segmented} label="priority" value=${priority} onChange=${setPriority}
         options=${[["", "all"], ...PRIORITIES.map((p) => [p.id, p.label])]} />
-      ${STATUSES.filter((s) => s.id !== "approved").map((s) => html`<button type="button" key=${s.id}
-        class=${"fchip" + (status.includes(s.id) ? " on" : "")} aria-pressed=${status.includes(s.id)}
-        onClick=${() => toggleStatus(s.id)}>${s.label} <span class="mono">${counts(s.id)}</span></button>`)}
+      ${STATUSES.filter((s) => s.id !== "approved").map((s) => html`<${Chip} key=${s.id} on=${status.includes(s.id)}
+        count=${counts(s.id)} onClick=${() => toggleStatus(s.id)}>${s.label}<//>`)}
       <span class="grow"></span>
       ${listing && html`<span class="hint">${listing.total} item${listing.total === 1 ? "" : "s"} · ${listing.must} must</span>`}
     </div>

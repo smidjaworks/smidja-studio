@@ -1,7 +1,7 @@
 "use strict";
 
-// Small shared hooks: a debounce, the theme toggle, whether something has scrolled away
-// under a fixed header, and a long list drawn a batch at a time.
+// Small shared hooks: a debounce, a server answer that follows its inputs, the theme toggle,
+// whether something has scrolled away under a fixed header, and a long list drawn a batch at a time.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { pref, setPref } from "./prefs.js";
@@ -17,6 +17,28 @@ export function useDebounced(callback, ms) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current(...args), ms);
   };
+}
+
+// What `ask()` answers, asked again whenever `deps` change: after `delay` ms of quiet when one is
+// given (a search being typed), and an answer to an older ask is dropped, so a slow one never
+// overwrites a newer one. `ask` may return null to ask nothing this time (the answer stays).
+// Returns [answer, setAnswer]; `initial` until the first answer; `onError` hears a failure.
+export function useAnswer(ask, deps, { delay = 0, onError = null, initial = null } = {}) {
+  const [answer, setAnswer] = useState(initial);
+  useEffect(() => {
+    let current = true;
+    const run = () => {
+      const asked = ask();
+      if (asked) asked.then((value) => current && setAnswer(value)).catch((error) => current && onError && onError(error));
+    };
+    const timer = delay ? setTimeout(run, delay) : null;
+    if (!delay) run();
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, deps);
+  return [answer, setAnswer];
 }
 
 // True once the element `ref` holds has scrolled up out of its scrolling container, under

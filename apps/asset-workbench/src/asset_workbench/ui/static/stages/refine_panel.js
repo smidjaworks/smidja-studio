@@ -16,6 +16,7 @@ import { PicturePicker } from "../shared/picturepicker.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
 import { describeOption } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
+import { Chip } from "../ui/chip.js";
 
 const COUNTS = [1, 2, 4];
 const STEPS = [["render", "1 · render"], ["describe", "2 · describe"], ["improve", "3 · improve the prompt"]];
@@ -290,8 +291,8 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
           </div>
           <div class="dsc-lbl">keep these</div>
           <div class="tag-row" aria-label="lines to keep">
-            ${keep.map((line) => html`<button type="button" key=${line} class="fchip on" title="stop keeping this"
-              disabled=${busy} onClick=${() => toggleKeep(line)}>✓ ${line.length > 40 ? line.slice(0, 40) + "…" : line}</button>`)}
+            ${keep.map((line) => html`<${Chip} key=${line} on=${true} title="stop keeping this"
+              disabled=${busy} onClick=${() => toggleKeep(line)}>✓ ${line.length > 40 ? line.slice(0, 40) + "…" : line}<//>`)}
             ${keep.length === 0 && html`<span class="hint">nothing yet</span>`}
           </div>
           <input type="text" class="select text" aria-label="add a line to keep" placeholder="type one and press Enter, or press keep on a line the model saw"

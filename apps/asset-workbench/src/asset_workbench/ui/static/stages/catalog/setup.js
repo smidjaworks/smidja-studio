@@ -11,6 +11,7 @@ import { IconArrowUp, IconPlus, IconTrash } from "../../ui/icons.js";
 import { saveBlob } from "../../lib/download.js";
 import { TagRules } from "./tag_rules.js";
 import * as api from "../../lib/api.js";
+import { Chip } from "../../ui/chip.js";
 
 const CATEGORIES = ["movement", "combat", "reaction", "interaction", "emote"];
 const LAYER_TYPES = ["parallax", "scene", "tileset", "skybox", "overlay"];
@@ -88,9 +89,8 @@ function TemplateForm({ data, item, act, onDone }) {
   return html`<div class="cat-inline">
     <${TextField} label="name" value=${d.name} placeholder="Basic Enemy" onInput=${(e) => setD({ ...d, name: e.currentTarget.value })} />
     <div class="knob cat-field"><span class="knob-label">requires</span>
-      <div class="cat-chips">${data.anim_types.map((a) => html`<button type="button" key=${a.id}
-        class=${"fchip" + (d.anim_type_ids.includes(a.id) ? " on" : "")} aria-pressed=${d.anim_type_ids.includes(a.id)}
-        onClick=${() => toggle(a.id)}>${a.name}</button>`)}</div></div>
+      <div class="cat-chips">${data.anim_types.map((a) => html`<${Chip} key=${a.id} on=${d.anim_type_ids.includes(a.id)}
+        onClick=${() => toggle(a.id)}>${a.name}<//>`)}</div></div>
     <div class="cat-row">
       <button type="button" class="btn filled" disabled=${!d.name.trim()} onClick=${save}>save</button>
       <button type="button" class="btn text" onClick=${onDone}>cancel</button>
