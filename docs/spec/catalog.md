@@ -212,9 +212,9 @@ src/asset_workbench/catalog/
   export.py            the hand-off as Markdown or CSV
   db/                  SQLModel entities, the engine, `upgrade`
   models.py            the request bodies of the catalog routes (prompt_models.py: the prompt library's)
-  repository/          CatalogRepository: reads, validated writes, dump and restore
+  repository/          CatalogRepository: reads, validated writes, dump and restore (library.py, lineage.py, ...)
   prompt_query.py      the prompt library's search string, parsed
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 services/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -315,6 +315,27 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
   and pages; `facets` counts kinds, projects and tags over the library and stars and tags within a
   search. `missing:yes` is the one term the disk answers: the service checks the files of what the
   rest matched and narrows to those ids.
+
+### Lineage (revision 0012)
+
+Item history (what each render, library entry and frame set was made from) has two tables ready in
+the same file: `lineage_items` and `lineage_links` (`catalog/db/lineage.py`,
+`catalog/repository/lineage.py`). The app still reads and writes `lineage.json` (`asset_workbench/lineage.py`);
+switching `record` and `LineageService` over, and importing the file once, is the next step.
+
+- An item is one row per `(kind, project, item_id)`, unique; `project` is the folder, `''` for a library
+  entry (as in its key `kind|project|id`). It keeps the snapshot the history shows once the item is gone:
+  label, prompt, seed, workflow, media, file, the thumbnail's name, and `at`, when it first took part.
+  A newer description wins field by field; a field it lacks keeps its old value.
+- A link is child, parent, role, op, at, count, detail; the same child, parent and role is one link, so
+  recording it again replaces it. Both ends cascade on delete; `parent_id` is indexed for the walk down.
+- Not stored: an item's `origin` (it is its newest links, read back by `origin`) and the parents'
+  snapshots inside it (the parent rows hold them). The thumbnails stay files in `lineage-thumbs/`,
+  named by content.
+- `walk(ref, way, depth)` answers `{nodes, edges}` as `Lineage.graph()` has them, one query a step,
+  so `LineageService._walk` reads either. `import_json` brings in a `lineage.json` once (nothing when
+  there are items), leaving out links to items the file lost.
+- Outside `TABLES`, like the library: a catalog restore never rewrites history.
 
 ### Coverage and gaps
 
