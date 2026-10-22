@@ -19,6 +19,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
+from workbench_events import Grouped, Likeness
 
 from ...services import looks
 from ...services.comfy_service import ComfyService
@@ -136,7 +137,7 @@ def renders_likeness(
     finally:
         job.done()
     odd = [{"id": ids[o["frame"]], "reason": o["reason"]} for o in verdict["odd"]]
-    studio.events.record("likeness", scope="renders", checked=len(ids), odd=len(odd), workflow=chosen["ref"])
+    studio.events.record(Likeness(scope="renders", checked=len(ids), odd=len(odd), workflow=chosen["ref"]))
     return {"checked": ids, "odd": odd, "agree": verdict["agree"], "workflow": chosen["ref"]}
 
 
@@ -187,7 +188,7 @@ def group_by_look(
     ]
     changed, untagged = _apply(studio, before, after)
     saved = looks.save(studio.folder, chosen["ref"], after)
-    studio.events.record("grouped", count=len(ids), groups=len(grouped), workflow=chosen["ref"])
+    studio.events.record(Grouped(count=len(ids), groups=len(grouped), workflow=chosen["ref"]))
     return _answer(saved, changed, untagged)
 
 
@@ -229,7 +230,7 @@ def _add_to_looks(body, studio, comfy, settings, describe, llm, board, watch) ->
     )
     changed, untagged = _apply(studio, groups, after)
     saved = looks.save(studio.folder, current["workflow"], after, current["made"])
-    studio.events.record("grouped", count=len(ids), groups=len(after), workflow=chosen["ref"], added=True)
+    studio.events.record(Grouped(count=len(ids), groups=len(after), workflow=chosen["ref"], added=True))
     return _answer(saved, changed, untagged)
 
 

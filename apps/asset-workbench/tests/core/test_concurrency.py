@@ -3,6 +3,7 @@ import threading
 import pytest
 
 from asset_workbench.events import EventLog
+from workbench_events import Rendered
 from asset_workbench.generate_stage import Busy, GenerateStage
 from workbench_core.jsonstore import write_atomic
 from asset_workbench.services.gallery_service import GalleryService
@@ -29,7 +30,7 @@ def test_concurrent_library_appends_all_land(tmp_path):
 def test_concurrent_event_records_all_land(tmp_path):
     log = EventLog(tmp_path)
 
-    _in_threads(24, lambda i: log.record("rendered", count=i))
+    _in_threads(24, lambda i: log.record(Rendered(count=i)))
 
     assert len(log.recent(limit=100)) == 24
 

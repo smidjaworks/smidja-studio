@@ -9,6 +9,6 @@ get:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/looks.yaml#/Events
+            $ref: ../components/schemas/events.yaml#/Events
     '409':
       $ref: ../components/responses/errors.yaml#/NoProject

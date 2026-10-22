@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import APIRouter, Depends
+from workbench_events import Removed
 
 from ...events import EventLog
 from ...services import set_admin
@@ -71,5 +72,5 @@ def remove(project: str, name: str, registry: Registry = Depends(get_registry)) 
     if studio is not None:
         return studio.remove_set(name)
     gone = set_admin.remove(Path(p["path"]), _root(p), name)
-    EventLog(Path(p["path"])).record("removed", set=name, frames=gone["frames"])
+    EventLog(Path(p["path"])).record(Removed(set=name, frames=gone["frames"]))
     return gone

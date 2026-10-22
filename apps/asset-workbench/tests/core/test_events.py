@@ -1,17 +1,30 @@
+import json
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
 import asset_workbench.events as events_mod
 from workbench_core import read_list
+from workbench_events import Prompts, Rendered, json_schema, kinds
 
 from asset_workbench.events import EventLog
 from conftest import get_json, post_json, render
 
+APP = Path(__file__).resolve().parents[2]
+RAIL = APP / "src" / "asset_workbench" / "ui" / "static" / "panels" / "activity.js"
+API_EVENTS = APP.parent / "asset-workbench-api" / "schema" / "components" / "schemas" / "events.yaml"
+
 
 def test_recording_an_event_appends_it_to_the_log(tmp_path):
     log = EventLog(tmp_path)
-    log.record("rendered", count=8, seed=5)
+    log.record(Rendered(count=8, seed=5))
 
     stored = read_list(tmp_path / ".asset-workbench" / "events.json")
     assert len(stored) == 1
     assert stored[0]["kind"] == "rendered"
+    assert stored[0]["v"] == 1
     assert stored[0]["count"] == 8
     assert stored[0]["seed"] == 5
     assert "at" in stored[0]
@@ -19,8 +32,8 @@ def test_recording_an_event_appends_it_to_the_log(tmp_path):
 
 def test_recent_returns_events_newest_first(tmp_path):
     log = EventLog(tmp_path)
-    log.record("prompts", count=8)
-    log.record("rendered", count=8)
+    log.record(Prompts(count=8))
+    log.record(Rendered(count=8))
 
     assert [event["kind"] for event in log.recent()] == ["rendered", "prompts"]
 
@@ -29,11 +42,50 @@ def test_the_log_is_capped_to_the_most_recent_events(tmp_path, monkeypatch):
     monkeypatch.setattr(events_mod, "MAX_EVENTS", 3)
     log = EventLog(tmp_path)
     for i in range(5):
-        log.record("rendered", count=i)
+        log.record(Rendered(count=i))
 
     recent = log.recent()
     assert len(recent) == 3
     assert [event["count"] for event in recent] == [4, 3, 2]
+
+
+def test_a_log_from_before_the_schema_reads_as_it_was_and_is_upgraded_on_the_next_record(tmp_path):
+    # Rows as they were written before events had versions, and one from a kind this
+    # code does not know (written by a newer workbench, say).
+    legacy = [
+        {"kind": "prompts", "at": "2026-10-20T09:00:00+00:00", "count": 8, "target": None, "snippet": "a deer"},
+        {"kind": "rendered", "at": "2026-10-20T09:05:00+00:00", "count": 8, "seed": 5, "workflow": "flux.json"},
+        {"kind": "picked", "at": "2026-10-20T09:30:00+00:00", "set": "idle", "count": 3},
+        {"kind": "teleported", "at": "2026-10-20T09:40:00+00:00", "where": "moon"},
+    ]
+    state = tmp_path / ".asset-workbench"
+    state.mkdir()
+    (state / "events.json").write_text(json.dumps(legacy), encoding="utf-8")
+    log = EventLog(tmp_path)
+
+    upgraded = [{**row, "v": 1} for row in legacy[:3]] + [legacy[3]]
+    assert log.recent() == list(reversed(upgraded))
+
+    log.record(Rendered(count=1))
+
+    stored = read_list(state / "events.json")
+    assert stored[:4] == upgraded
+    assert stored[4]["kind"] == "rendered"
+
+
+def test_every_kind_has_a_shape_on_the_activity_rail():
+    source = RAIL.read_text(encoding="utf-8")
+    start = source.index("const SHAPES = {")
+    block = source[start:source.index("\n};", start)]
+    drawn = set(re.findall(r"^  (\w+): \(e\) =>", block, re.MULTILINE))
+
+    assert set(kinds()) == drawn
+
+
+@pytest.mark.skipif(not API_EVENTS.is_file(), reason="asset-workbench-api not beside this project")
+def test_the_api_schema_of_events_is_the_one_workbench_events_generates():
+    # Regenerate with: cd libs/workbench-events; uv run python -m workbench_events.schema > <that file>
+    assert yaml.safe_load(API_EVENTS.read_text(encoding="utf-8")) == json_schema()
 
 
 def test_a_missing_or_unreadable_log_reads_as_empty(tmp_path):

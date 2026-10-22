@@ -83,6 +83,7 @@ dependencies = [
     { name = "sqlmodel" },
     { name = "uvicorn" },
     { name = "workbench-core" },
+    { name = "workbench-events" },
 ]
 
 [package.dev-dependencies]
@@ -107,6 +108,7 @@ requires-dist = [
     { name = "sqlmodel", specifier = ">=0.0.22" },
     { name = "uvicorn", specifier = ">=0.30.0" },
     { name = "workbench-core", editable = "../../libs/workbench-core" },
+    { name = "workbench-events", editable = "../../libs/workbench-events" },
 ]
 
 [package.metadata.requires-dev]
@@ -1708,6 +1710,7 @@ dependencies = [
     { name = "frame-picker" },
     { name = "pydantic" },
     { name = "sprite-packer" },
+    { name = "workbench-events" },
 ]
 
 [package.metadata]
@@ -1719,6 +1722,7 @@ requires-dist = [
     { name = "frame-picker", editable = "../../tools/frame-picker" },
     { name = "pydantic", specifier = ">=2.7.0" },
     { name = "sprite-packer", editable = "../../tools/sprite-packer" },
+    { name = "workbench-events", editable = "../../libs/workbench-events" },
 ]
 
 [package.metadata.requires-dev]
@@ -1925,6 +1929,23 @@ requires-dist = [
 dev = [
     { name = "httpx", specifier = ">=0.27.0" },
     { name = "pytest", specifier = ">=8.3.0" },
+]
+
+[[package]]
+name = "workbench-events"
+version = "0.1.0"
+source = { editable = "../../libs/workbench-events" }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "pydantic", specifier = ">=2.7.0" }]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = ">=8.3.0" },
+    { name = "pyyaml", specifier = ">=6.0" },
 ]
 
 [[package]]

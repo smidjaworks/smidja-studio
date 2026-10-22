@@ -13,19 +13,13 @@ import re
 import shutil
 from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol
 
 from sprite_packer import export_path, write_exports
+from workbench_events import Animated, BuildEvent, Composed, Cutout, EventSink, Packed, Picked
 
 from ..animate import SUFFIX
 from ..chain import Workbench
 from ..compose import ComposeStage
-
-
-class EventSink(Protocol):
-    """Anything saves can be recorded in: a host's activity log."""
-
-    def record(self, kind: str, **detail: object) -> object: ...
 
 
 # Nothing a label can contain that a filename cannot, cross-platform.
@@ -60,7 +54,7 @@ class SaveFlow:
         manifest = workbench.pick.save(indices, force=True if overwrite else None)
         # New picks mean new inputs for everything downstream.
         workbench.note_saved_picks()
-        self._log(workbench, "picked", count=manifest["frames_picked"])
+        self._log(workbench, Picked(count=manifest["frames_picked"]))
         return {
             "written": manifest["frames_picked"],
             "output": str(workbench.pick.output),
@@ -80,7 +74,7 @@ class SaveFlow:
         )
         # New cutouts mean new inputs for both endings.
         workbench.note_saved_edit()
-        self._log(workbench, "cutout", count=summary["images"])
+        self._log(workbench, Cutout(count=summary["images"]))
         return {
             "output": str(workbench.edit.output),
             "written": summary["images"],
@@ -98,7 +92,7 @@ class SaveFlow:
         manifest = workbench.pack.save(knobs, output, force=True if overwrite else None)
         extra = self._copy_to_library(workbench, "pack", output, manifest)
         self._record(workbench, "pack", manifest, output, extra)
-        self._log(workbench, "packed", name=output.name)
+        self._log(workbench, Packed(name=output.name))
         return {
             "output": str(output),
             "atlas": str(output.with_suffix(".json")),
@@ -121,7 +115,7 @@ class SaveFlow:
         )
         extra = self._copy_to_library(workbench, "animate", output)
         self._record(workbench, "animate", manifest, output, extra)
-        self._log(workbench, "animated", name=output.name)
+        self._log(workbench, Animated(name=output.name))
         return {
             "output": str(output),
             "animation": manifest["animation"],
@@ -138,7 +132,7 @@ class SaveFlow:
             / f"{stage.folder.name}-compose{SUFFIX[workbench.animate.format_of(knobs)]}"
         )
         manifest = stage.save(knobs, output, force=True if overwrite else None)
-        self._log(workbench, "composed", name=output.name)
+        self._log(workbench, Composed(name=output.name))
         return {
             "output": str(output),
             "layers_file": manifest["layers_file"],
@@ -223,7 +217,7 @@ class SaveFlow:
         where the library copy landed (`library_copy`), or why there is none.
         """
 
-    def _log(self, workbench: Workbench, kind: str, **detail: object) -> None:
+    def _log(self, workbench: Workbench, event: BuildEvent) -> None:
         """Note the save in the activity log, when the host keeps one."""
         if self._events is not None:
-            self._events(workbench).record(kind, **detail)
+            self._events(workbench).record(event)

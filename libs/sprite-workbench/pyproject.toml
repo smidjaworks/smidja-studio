@@ -17,6 +17,8 @@ dependencies = [
     "frame-picker>=0.1.0",
     "pydantic>=2.7.0",
     "sprite-packer>=0.1.0",
+    # Saves are recorded in the host's activity log as these typed events.
+    "workbench-events>=0.1.0",
 ]
 
 [dependency-groups]
@@ -44,3 +46,4 @@ background-remover = { path = "../../tools/background-remover", editable = true 
 frame-extractor = { path = "../../tools/frame-extractor", editable = true }
 frame-picker = { path = "../../tools/frame-picker", editable = true }
 sprite-packer = { path = "../../tools/sprite-packer", editable = true }
+workbench-events = { path = "../workbench-events", editable = true }

@@ -6055,44 +6055,23 @@ components:
             - string
             - 'null'
     Event:
-      type: object
-      description: |
-        One thing that happened in the project, for the activity rail. Every event has a kind and a time; the rest depends on the kind.
-      additionalProperties: true
-      properties:
-        kind:
-          type: string
-          enum:
-            - prompts
-            - rendered
-            - kept
-            - described
-            - likeness
-            - grouped
-            - built
-            - picked
-            - cutout
-            - packed
-            - animated
-        at:
-          type: string
-          format: date-time
-        count:
-          type: integer
-        set:
-          type: string
-          description: The frame set a build event belongs to.
-        workflow:
-          type: string
-        image_ids:
-          type: array
-          items:
-            type: string
-        snippet:
-          type: string
-      required:
-        - kind
-        - at
+      description: 'One thing that happened in the project, for the activity rail: a kind, a time, the version of that kind''s shape, and the kind''s own detail.'
+      oneOf:
+        - $ref: '#/components/schemas/PromptsEvent'
+        - $ref: '#/components/schemas/DescribedEvent'
+        - $ref: '#/components/schemas/RenderedEvent'
+        - $ref: '#/components/schemas/KeptEvent'
+        - $ref: '#/components/schemas/DeletedEvent'
+        - $ref: '#/components/schemas/LikenessEvent'
+        - $ref: '#/components/schemas/GroupedEvent'
+        - $ref: '#/components/schemas/BuiltEvent'
+        - $ref: '#/components/schemas/RemovedEvent'
+        - $ref: '#/components/schemas/PickedEvent'
+        - $ref: '#/components/schemas/CutoutEvent'
+        - $ref: '#/components/schemas/PackedEvent'
+        - $ref: '#/components/schemas/AnimatedEvent'
+        - $ref: '#/components/schemas/ComposedEvent'
+        - $ref: '#/components/schemas/UnknownEvent'
     Events:
       type: object
       properties:
@@ -6104,6 +6083,484 @@ components:
             $ref: '#/components/schemas/Event'
       required:
         - events
+    PromptsEvent:
+      additionalProperties: true
+      description: A batch of prompts was saved; `snippet` is the first one.
+      properties:
+        kind:
+          const: prompts
+          default: prompts
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        count:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+        target:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        snippet:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    DescribedEvent:
+      additionalProperties: true
+      description: Prompts were read off a picture by a describe workflow.
+      properties:
+        kind:
+          const: described
+          default: described
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        count:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+        workflow:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        snippet:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    RenderedEvent:
+      additionalProperties: true
+      description: A render run finished; `image_ids` are the pictures it made.
+      properties:
+        kind:
+          const: rendered
+          default: rendered
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        count:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+        seed:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+        workflow:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        image_ids:
+          anyOf:
+            - items:
+                type: string
+              type: array
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    KeptEvent:
+      additionalProperties: true
+      description: Renders were kept and saved to the library.
+      properties:
+        kind:
+          const: kept
+          default: kept
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        count:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    DeletedEvent:
+      additionalProperties: true
+      description: Renders were deleted.
+      properties:
+        kind:
+          const: deleted
+          default: deleted
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        count:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    LikenessEvent:
+      additionalProperties: true
+      description: A likeness check over a frame set's frames, or over held renders (`scope`).
+      properties:
+        kind:
+          const: likeness
+          default: likeness
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        scope:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        set:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        checked:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+        odd:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+        workflow:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    GroupedEvent:
+      additionalProperties: true
+      description: Renders were grouped into looks; `added` when new renders joined existing looks.
+      properties:
+        kind:
+          const: grouped
+          default: grouped
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        count:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+        groups:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+        workflow:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        added:
+          anyOf:
+            - type: boolean
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    BuiltEvent:
+      additionalProperties: true
+      description: A frame set was built from renders, or opened from footage or a folder (`source`).
+      properties:
+        kind:
+          const: built
+          default: built
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        set:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        count:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+        mode:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        source:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    RemovedEvent:
+      additionalProperties: true
+      description: A frame set was removed, with its `frames`.
+      properties:
+        kind:
+          const: removed
+          default: removed
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        set:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        frames:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    PickedEvent:
+      additionalProperties: true
+      description: Frames were picked.
+      properties:
+        kind:
+          const: picked
+          default: picked
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        set:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        count:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    CutoutEvent:
+      additionalProperties: true
+      description: Frames had their background removed.
+      properties:
+        kind:
+          const: cutout
+          default: cutout
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        set:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        count:
+          anyOf:
+            - type: integer
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    PackedEvent:
+      additionalProperties: true
+      description: A sprite sheet was packed; `name` is its file.
+      properties:
+        kind:
+          const: packed
+          default: packed
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        set:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        name:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    AnimatedEvent:
+      additionalProperties: true
+      description: An animation was saved; `name` is its file.
+      properties:
+        kind:
+          const: animated
+          default: animated
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        set:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        name:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    ComposedEvent:
+      additionalProperties: true
+      description: A composed animation was saved; `name` is its file.
+      properties:
+        kind:
+          const: composed
+          default: composed
+          type: string
+        at:
+          type: string
+          format: date-time
+        v:
+          default: 1
+          type: integer
+        set:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+        name:
+          anyOf:
+            - type: string
+            - type: 'null'
+          default: null
+      type: object
+      required:
+        - kind
+        - at
+        - v
+    UnknownEvent:
+      type: object
+      description: A kind this server does not know, passed on exactly as it was written.
+      additionalProperties: true
+      properties:
+        kind:
+          type: string
+          not:
+            enum:
+              - prompts
+              - described
+              - rendered
+              - kept
+              - deleted
+              - likeness
+              - grouped
+              - built
+              - removed
+              - picked
+              - cutout
+              - packed
+              - animated
+              - composed
+      required:
+        - kind
     Job:
       type: object
       description: |

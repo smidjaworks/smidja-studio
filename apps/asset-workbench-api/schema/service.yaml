@@ -603,9 +603,39 @@ components:
     LikenessBody:
       $ref: './components/schemas/looks.yaml#/LikenessBody'
     Event:
-      $ref: './components/schemas/looks.yaml#/Event'
+      $ref: './components/schemas/events.yaml#/Event'
     Events:
-      $ref: './components/schemas/looks.yaml#/Events'
+      $ref: './components/schemas/events.yaml#/Events'
+    PromptsEvent:
+      $ref: './components/schemas/events.yaml#/PromptsEvent'
+    DescribedEvent:
+      $ref: './components/schemas/events.yaml#/DescribedEvent'
+    RenderedEvent:
+      $ref: './components/schemas/events.yaml#/RenderedEvent'
+    KeptEvent:
+      $ref: './components/schemas/events.yaml#/KeptEvent'
+    DeletedEvent:
+      $ref: './components/schemas/events.yaml#/DeletedEvent'
+    LikenessEvent:
+      $ref: './components/schemas/events.yaml#/LikenessEvent'
+    GroupedEvent:
+      $ref: './components/schemas/events.yaml#/GroupedEvent'
+    BuiltEvent:
+      $ref: './components/schemas/events.yaml#/BuiltEvent'
+    RemovedEvent:
+      $ref: './components/schemas/events.yaml#/RemovedEvent'
+    PickedEvent:
+      $ref: './components/schemas/events.yaml#/PickedEvent'
+    CutoutEvent:
+      $ref: './components/schemas/events.yaml#/CutoutEvent'
+    PackedEvent:
+      $ref: './components/schemas/events.yaml#/PackedEvent'
+    AnimatedEvent:
+      $ref: './components/schemas/events.yaml#/AnimatedEvent'
+    ComposedEvent:
+      $ref: './components/schemas/events.yaml#/ComposedEvent'
+    UnknownEvent:
+      $ref: './components/schemas/events.yaml#/UnknownEvent'
     Job:
       $ref: './components/schemas/progress.yaml#/Job'
     JobItem:

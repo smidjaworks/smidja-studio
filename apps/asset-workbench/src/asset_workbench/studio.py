@@ -16,6 +16,7 @@ import shutil
 import threading
 from pathlib import Path
 
+from workbench_events import Built, Removed
 
 from . import frameset, lineage
 from .events import EventLog
@@ -194,9 +195,7 @@ class Studio:
         ], op="build")
         self._reset_set(built["name"], mode)
         self.active_set = built["name"]
-        self.events.record(
-            "built", set=built["name"], count=len(built["frames"]), mode=mode
-        )
+        self.events.record(Built(set=built["name"], count=len(built["frames"]), mode=mode))
         return built
 
     def import_folder(self, path: str, name: str, *, mode: str = "new") -> dict:
@@ -396,7 +395,7 @@ class Studio:
         if self.active_set == name:
             left = self.sets()
             self.active_set = left[0]["name"] if left else None
-        self.events.record("removed", set=name, frames=gone["frames"])
+        self.events.record(Removed(set=name, frames=gone["frames"]))
         return {**gone, "active": self.active_set}
 
     def _has_manifest(self, name: str) -> bool:
@@ -437,7 +436,7 @@ class Studio:
         self._reset_set(built["name"], mode)
         self.active_set = built["name"]
         self.events.record(
-            "built", set=built["name"], count=len(built["frames"]), mode=mode, source=source
+            Built(set=built["name"], count=len(built["frames"]), mode=mode, source=source)
         )
         return built
 

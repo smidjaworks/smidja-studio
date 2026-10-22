@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
+from workbench_events import Prompts
 
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService
@@ -303,10 +304,9 @@ def export(studio: Studio = Depends(get_studio)):
 def save(studio: Studio = Depends(get_studio)) -> dict:
     output = studio.prompts.save()
     # The first prompt rides along so the activity rail can show what was written.
-    studio.events.record(
-        "prompts",
+    studio.events.record(Prompts(
         count=studio.prompts.count,
         target=studio.prompts.request.get("target_model"),
         snippet=studio.prompts.prompts[0]["prompt"][:160],
-    )
+    ))
     return {"output": str(output), "count": studio.prompts.count}

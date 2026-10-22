@@ -5,6 +5,7 @@ from conftest import get_json
 
 from asset_workbench import activity_days
 from asset_workbench.events import EventLog
+from workbench_events import Kept, Rendered
 
 
 def _stamp(days_ago=0):
@@ -15,9 +16,9 @@ def test_an_event_counts_toward_its_day_and_kind(tmp_path):
     folder = tmp_path / "proj"
     folder.mkdir()
     log = EventLog(folder)
-    log.record("rendered", count=4)
-    log.record("rendered", count=4)
-    log.record("kept")
+    log.record(Rendered(count=4))
+    log.record(Rendered(count=4))
+    log.record(Kept())
 
     [day] = activity_days.window([folder], 7)
     assert day["total"] == 3
@@ -32,7 +33,7 @@ def test_older_events_in_the_log_are_counted_once(tmp_path):
     old = [{"kind": "prompts", "at": _stamp(3)}, {"kind": "rendered", "at": _stamp(3)}]
     (state / "events.json").write_text(json.dumps(old), encoding="utf-8")
 
-    EventLog(folder).record("kept")
+    EventLog(folder).record(Kept())
     # Asked twice and by the page too: the log's events are not counted again.
     activity_days.window([folder], 30)
     days = activity_days.window([folder], 30)
@@ -45,8 +46,8 @@ def test_only_the_asked_for_projects_and_days_are_counted(tmp_path):
     first, second = tmp_path / "a", tmp_path / "b"
     first.mkdir()
     second.mkdir()
-    EventLog(first).record("rendered")
-    EventLog(second).record("rendered")
+    EventLog(first).record(Rendered())
+    EventLog(second).record(Rendered())
 
     [day] = activity_days.window([first], 7)
     assert day["total"] == 1

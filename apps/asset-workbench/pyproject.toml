@@ -19,6 +19,8 @@ dependencies = [
     "prompt-forge>=0.1.0",
     "comfy-batch>=0.1.0",
     "workbench-core>=0.1.0",
+    # The activity log's events: one typed, versioned model per kind.
+    "workbench-events>=0.1.0",
     # The build half of the flow: its stages run inside this app, over the
     # frame sets made from renders. Pulls in the five sprite tools (and PyAV).
     "sprite-workbench>=0.1.0",
@@ -74,6 +76,7 @@ native-tls = true
 comfy-batch = { path = "../../tools/comfy-batch", editable = true }
 prompt-forge = { path = "../../tools/prompt-forge", editable = true }
 workbench-core = { path = "../../libs/workbench-core", editable = true }
+workbench-events = { path = "../../libs/workbench-events", editable = true }
 sprite-workbench = { path = "../../libs/sprite-workbench", editable = true }
 contact-sheet = { path = "../../tools/contact-sheet", editable = true }
 # sprite-workbench's own sources, repeated: uv reads path sources from the root

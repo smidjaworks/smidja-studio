@@ -16,7 +16,8 @@ asset-workbench copies that saved state in the first time it starts.
 
 It is one of the two projects in this repository that depend on the others,
 asset-workbench being the second. The chain tools stay standalone;
-sprite-workbench consumes their libraries through uv path dependencies. What
+sprite-workbench consumes their libraries through uv path dependencies, and
+records its saves as `workbench-events` (`libs/workbench-events`). What
 it adds is the looking: a folder measured once and regrouped while you watch,
 every frame's cutout redrawn as the key is tuned, a sheet recomposed for every
 layout setting, an animation played at its computed timings before anything is
@@ -144,7 +145,7 @@ app = FastAPI()
 flow = SaveFlow(
     library_root=lambda: library_folder,       # None: no library copy
     label=lambda workbench: project_name,      # the copy's name prefix
-    events=lambda workbench: activity_log,     # anything with .record(kind, **detail)
+    events=lambda workbench: activity_log,     # anything with .record(event): an EventSink
 )
 app.dependency_overrides[deps.get_workbench] = lambda: open_workbench
 app.dependency_overrides[deps.get_save_flow] = lambda: flow

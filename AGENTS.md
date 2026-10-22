@@ -17,6 +17,8 @@ libs/
   sprite-workbench/       pick, edit, pack and animate stages, pages and routes
   workbench-core/         localhost server scaffolding (server, loopback-only
                           middleware, atomic JSON writes)
+  workbench-events/       the activity log's events: one typed, versioned
+                          model per kind, old rows upgraded on read
 docs/                     design/ (design system), spec/ (conventions), demos/
 samples/                  fox-girl.mp4, the clip the documented runs use
 ```
@@ -26,14 +28,21 @@ samples/                  fox-girl.mp4, the clip the documented runs use
 - Tools stand alone and know nothing about their consumers. `images.py` is
   copied between tools on purpose; never factor it into a shared package.
 - `libs/sprite-workbench` consumes frame-extractor, frame-picker,
-  background-remover, sprite-packer and animation-builder as libraries.
+  background-remover, sprite-packer and animation-builder as libraries, and
+  records its saves as workbench-events.
 - `apps/asset-workbench` consumes prompt-forge, comfy-batch, contact-sheet,
-  sprite-workbench and workbench-core, all through uv path sources. It repeats
+  sprite-workbench, workbench-core and workbench-events, all through uv path
+  sources. It repeats
   sprite-workbench's own path sources, since uv reads those from the root
   project only.
 - Only asset-workbench depends on workbench-core, and only it takes `sqlmodel`
   and `alembic` (the catalog, `src/asset_workbench/catalog/`). Changing an
   entity needs a new alembic revision; a test fails when they disagree.
+- An activity event kind lives in `libs/workbench-events/.../kinds.py`. Adding
+  or changing one also needs a `SHAPES` entry in the activity rail and a
+  regenerated `events.yaml` in asset-workbench-api (see that lib's README);
+  a test fails until both are done. Change a kind's shape by raising its `v`
+  and registering an `upgrader`, never by editing old rows.
 - `[tool.uv] native-tls = true` stays in every `pyproject.toml`. This machine
   is behind a TLS-inspecting proxy.
 

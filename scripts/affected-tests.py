@@ -91,6 +91,9 @@ TOOL_DEPENDENTS = {
 LIB_DEPENDENTS = {
     "workbench-core": (set(), {"core"}),
     "sprite-workbench": (set(), {"frames"}),
+    # Every area that records an event, and the API schema generated from it.
+    "workbench-events": ({"libs/sprite-workbench", "apps/asset-workbench-api"},
+                         {"core", "make", "refine", "gallery", "frames"}),
 }
 
 # Never worth a test run.

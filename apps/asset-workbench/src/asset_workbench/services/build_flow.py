@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 
 from sprite_workbench import SaveFlow, Workbench
+from workbench_events import BuildEvent
 
 from .. import frameset, gallery, lineage
 from .gallery_service import GalleryService
@@ -118,9 +119,9 @@ class BuildFlow(SaveFlow):
             events=lambda _workbench: registry.active().events,
         )
 
-    def _log(self, workbench: Workbench, kind: str, **detail: object) -> None:
+    def _log(self, workbench: Workbench, event: BuildEvent) -> None:
         # Every build event says which frame set it belongs to.
-        super()._log(workbench, kind, set=workbench.folder.name, **detail)
+        super()._log(workbench, event.model_copy(update={"set": workbench.folder.name}))
 
     def _record(
         self, workbench: Workbench, stage: str, manifest: dict, output: Path, extra: dict

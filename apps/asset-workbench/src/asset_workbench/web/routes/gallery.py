@@ -6,6 +6,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
+from workbench_events import Kept
 
 from ...services.exporter import export_folder, export_zip
 from ...services.gallery_service import GalleryService
@@ -51,7 +52,7 @@ def save(
 ) -> dict:
     result = flow.keep(studio)
     if result["saved"]:
-        studio.events.record("kept", count=result["saved"])
+        studio.events.record(Kept(count=result["saved"]))
     return result
 
 
