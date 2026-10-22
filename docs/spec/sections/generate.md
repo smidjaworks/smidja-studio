@@ -21,7 +21,9 @@ can become frames to build with.
 ## Generate step
 - **How card**: size (`WxH`), seed and seed strategy (`increment`, ...), seed scope, images per
   prompt (max 64), and the workflow's optional parameters (`/generate/params`, "edit optional
-  parameters"; sent as `overrides` per node and widget; may be left unset). For a **video**
+  parameters"; sent as `overrides` per node and widget; may be left unset). Each parameter kind
+  (int, float, bool, enum, text, a plain line) is one record in `shared/param_kinds.js`: its
+  field, how what was typed is sent, and whether a sweep can vary it. For a **video**
   pipeline, the clip's own knobs read from the graph (`/generate/knobs`): size (aspect and
   megapixels), length, steps; fps is shown, not set. Sizes shaped for video are offered.
 - **Source image** (`generate_sources.js`) for a workflow that starts from a picture: one image for
@@ -63,7 +65,7 @@ per-prompt actions), `comfy.py`. Contract: `apps/asset-workbench-api/schema/`.
 ## Code map
 - `static/stages/pipeline.js`, `pipeline_dialog.js`, `generate.js`, `generate_bar.js`,
   `generate_knobs.js`, `generate_sources.js`, `generate_sweep.js`, `generate_character.js`
-- `static/shared/jobpanel.js`, `imagetile.js`, `pipeline_kind.js`, `static/state/progress.js`
+- `static/shared/jobpanel.js`, `imagetile.js`, `pipeline_kind.js`, `param_kinds.js`, `static/state/progress.js`
 - `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references}.py`,
   `web/render_jobs.py`; `tools/comfy-batch` runs the graph.
 - Tests: `tests/make/`, `tests/e2e/make/` (`test_render_controls`, `test_generate_sweep`,

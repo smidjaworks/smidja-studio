@@ -5,13 +5,13 @@
 // in: open the folder as a project, or open it straight onto the build steps, whose start page
 // imports a folder or a video. Cancel leaves the page where it was; no half-made tab is left.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useEffect } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { useBanner } from "../ui/banner.js";
 import { Dialog } from "../ui/dialog.js";
 import { IconFolder } from "../ui/icons.js";
 import { FolderBrowser, useFolder } from "../shared/folder_browser.js";
+import { useAction } from "../ui/action.js";
 
 // `intent` is "frames" when the footage door led here: the primary button then is the one that
 // skips the make steps. `closed` is the projects closed from their tab, newest first.
@@ -19,21 +19,11 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
   const footage = intent === "frames";
   const folder = useFolder("folder");
   const { path } = folder;
-  const [busy, setBusy] = useState(false);
-  const showBanner = useBanner();
+  const { busy, run } = useAction();
 
   useEffect(() => { folder.browse(); }, []);
 
-  const openFolder = (then) => {
-    setBusy(true);
-    api.projects
-      .openPath(path)
-      .then(([data, id]) => then(data, id))
-      .catch((error) => {
-        showBanner(error, true);
-        setBusy(false);
-      });
-  };
+  const openFolder = (then) => run(() => api.projects.openPath(path), { onDone: ([data, id]) => then(data, id) });
 
   return html`<${Dialog} wide label="open a project" onClose=${onClose}>
     <div class="dialog-header"><span>open a project</span></div>

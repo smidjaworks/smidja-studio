@@ -39,6 +39,8 @@ one, and **instead of** names the hand-rolled version a reviewer sends back.
 | search with `key:value` terms that stand as chips           | `QueryInput`                                      | `ui/components.js`                  |
 | tell the user something                                     | `useBanner()`                                     | `ui/banner.js`                      |
 | follow a request that takes a while                         | `useProgress()` / `useJob(stage)`                 | `state/progress.js`                 |
+| run a request from a button (busy, its error)               | `useAction({inline})`                             | `ui/action.js`                      |
+| draw or send a pipeline parameter by its kind               | `paramKind(field)`, `sweepable`                   | `shared/param_kinds.js`             |
 | remember a setting between visits                           | `usePref(key, fallback)`                          | `lib/prefs.js`                      |
 | call the server                                             | an object in `lib/api.js`                         | `lib/api.js`                        |
 | browse the disk for a folder or a file                      | `FolderBrowser` + `useFolder(pick)`               | `shared/folder_browser.js`          |
@@ -264,6 +266,16 @@ html`<${Segmented} label="layout" value=${layout} onChange=${setLayout} options=
 
 `Segmented` hands `onChange` the value itself; `Switch`, `Select` and the text controls
 hand it an event whose `currentTarget.value` or `.checked` you read.
+
+### A request from a button
+
+```js
+const { busy, problem, run } = useAction({ inline: true });   // inline: the error is `problem`, not a banner
+const save = () => run(() => api.thing.save(body), { say: "saved", onDone: (answer) => onSaved(answer) });
+```
+
+`run` ignores a second press while one runs, keeps `busy` for the button or a `Dialog`'s `locked`,
+and resolves to true or false; it never rejects. A cancelled job says nothing.
 
 ### A long-running request
 

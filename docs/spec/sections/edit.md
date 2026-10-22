@@ -98,6 +98,8 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 - `sw-static/stages/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
   colour, `wand.js`, `pencil.js`, `picker.js`, `anchors.js`), `paint.js` (the maths), `options.js`
   (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
+- `panel.js` `EditPanel`: the folding sections are one list (`SECTIONS`); `index.js` hands each its
+  props as `parts[id]` and the save row as `foot`, so a new section is one entry and one part
 - `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `resize.py`, `size.py`,
   `anchors.py`, `compose.py` reads the same anchors
 - `tools/background-remover` is the key; `tools/sprite-packer`'s pixel snap is resize's `snap`

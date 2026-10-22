@@ -41,25 +41,24 @@ import { TABS, useCatalog } from "./stages/catalog/state.js";
 import { useKeys } from "./lib/keys.js";
 
 // The chain has two halves, joined at one seam: make (prompts to renders) and
-// build (frames to sheet and animation, sprite-workbench's own pages).
-const MAKE_STEPS = [
-  { id: "pipeline", name: "pipeline" },
-  { id: "prompts", name: "prompts" },
-  { id: "generate", name: "generate" },
-  { id: "gallery", name: "gallery" },
+// build (frames to sheet and animation, sprite-workbench's own pages). A build step's
+// `event` is the activity event that says it has been saved for a frame set. What each
+// make step draws is `makeViews` in App; the build steps are one BuildStage.
+const STEPS = [
+  { id: "pipeline", name: "pipeline", half: "make" },
+  { id: "prompts", name: "prompts", half: "make" },
+  { id: "generate", name: "generate", half: "make" },
+  { id: "gallery", name: "gallery", half: "make" },
+  { id: "pick", name: "pick", half: "build", event: "picked" },
+  { id: "edit", name: "edit", half: "build", event: "cutout" },
+  { id: "pack", name: "pack", half: "build", event: "packed" },
+  { id: "animate", name: "animate", half: "build", event: "animated" },
+  { id: "compose", name: "compose", half: "build", event: "composed" },
 ];
-const BUILD_STEPS = [
-  { id: "pick", name: "pick" },
-  { id: "edit", name: "edit" },
-  { id: "pack", name: "pack" },
-  { id: "animate", name: "animate" },
-  { id: "compose", name: "compose" },
-];
-const STEPS = [...MAKE_STEPS, ...BUILD_STEPS];
+const MAKE_STEPS = STEPS.filter((s) => s.half === "make");
+const BUILD_STEPS = STEPS.filter((s) => s.half === "build");
 const STEP_NAMES = STEPS.map((s) => s.id);
 const BUILD_NAMES = BUILD_STEPS.map((s) => s.id);
-// The activity event that says a build step has been saved for a frame set.
-const BUILD_EVENTS = { pick: "picked", edit: "cutout", pack: "packed", animate: "animated", compose: "composed" };
 // A folder opened from the command line has no projects.json entry.
 const CLI_ID = "cli";
 
@@ -167,9 +166,6 @@ function App() {
   // The rail's places. Only projects has steps; the library, the prompts and the catalog
   // are shared by every project and open with one or without.
   const [place, setPlace] = useState(INITIAL_ROUTE?.place ?? "projects");
-  const libraryOpen = place === "library";
-  const promptsOpen = place === "prompts";
-  const frameSetsOpen = place === "framesets";
   const catalogOpen = place === "catalog";
   const inProjects = place === "projects";
   const setLibraryOpen = (on) => setPlace(on ? "library" : "projects");
@@ -536,9 +532,9 @@ function App() {
 
   const s = studio ? studio.stages : {};
   const activeSet = studio?.build?.active ?? null;
-  const builtDone = BUILD_NAMES.filter((name) =>
-    events.some((e) => e.kind === BUILD_EVENTS[name] && e.set === activeSet && activeSet !== null)
-  );
+  const builtDone = BUILD_STEPS.filter((step) =>
+    events.some((e) => e.kind === step.event && e.set === activeSet && activeSet !== null)
+  ).map((step) => step.id);
   const done = new Set(
     [
       activePipeline && "pipeline",
@@ -582,6 +578,59 @@ function App() {
   // tabs do); the rail and the page sit below them. No tab is lit outside projects.
   // The title bar's actions are grouped by scope, left to right, with a rule between groups: the
   // project's activity, the ComfyUI server, then the app (theme and settings).
+  // What each make step draws; every build step is one BuildStage, named by its step.
+  const makeViews = {
+    pipeline: () => html`<${PipelineStage} selected=${activePipeline} onSelect=${setPipeline}
+      comfyHost=${settings?.comfy_host} onChanged=${bump}
+      onContinue=${() => setStage(activeId, "prompts")} />`,
+    prompts: () => html`<${PromptsStage} pipeline=${activePipeline} onChanged=${bump}
+      onContinue=${() => setStage(activeId, "generate")}
+      onGallery=${() => setStage(activeId, "gallery")} />`,
+    generate: () => html`<${GenerateStage} pipeline=${activePipeline} onChanged=${bump}
+      goGallery=${() => setStage(activeId, "gallery")} />`,
+    gallery: () => html`<${GalleryStage} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
+      onCharacter=${(made) => {
+        showBanner(`made ${made.name}`);
+        bump();
+        showCharacter(made.id);
+        catalog.setTab("characters");
+        setPlace("catalog");
+      }}
+      onToPrompts=${() => setStage(activeId, "prompts")}
+      onBuilt=${(result, then) => {
+        const count = result.frames.length;
+        showBanner(`built ${result.name}: ${count} frame${count === 1 ? "" : "s"}` +
+          (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
+        bump();
+        setStage(activeId, then);
+      }} />`,
+  };
+  const buildView = () => html`<${BuildStage} name=${stage} version=${version} onSaved=${bump}
+    onContinue=${() => {
+      const next = BUILD_NAMES[BUILD_NAMES.indexOf(stage) + 1];
+      if (next) setStage(activeId, next);
+    }}
+    onManage=${() => { pendingParams.current = { project: activeId }; setPlace("framesets"); }}
+    onNewSet=${() => setStage(activeId, "gallery")}
+    onStart=${(step) => setStage(activeId, step)} />`;
+  // What each place of the rail (panels/places.js) draws.
+  const placeViews = {
+    library: () => html`<${LibraryView} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`,
+    prompts: () => html`<${PromptsPlace} />`,
+    framesets: () => html`<${FrameSetsPlace} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
+      onBack=${() => setPlace("projects")} />`,
+    catalog: () => html`<div class="project"><${CatalogView} catalog=${catalog} onOpenSet=${openFrameSet} /></div>`,
+    projects: () => (showProject
+      ? html`<div class="project" key=${prefsKey}>
+          ${stage === null || prefsFor !== prefsKey
+            ? html`<div class="empty">loading…</div>`
+            : (makeViews[stage] || buildView)()}
+        </div>`
+      : showEmpty
+      ? html`<${Landing} entries=${entries} onOpen=${openEntry} onNew=${addProject} />`
+      : html`<div class="empty">loading…</div>`),
+  };
+
   return html`
     <div class="shell">
       <header class="title-bar">
@@ -669,59 +718,7 @@ function App() {
 
       <main>
         <div class="work-main">
-        ${libraryOpen
-          ? html`<${LibraryView} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`
-          : promptsOpen
-          ? html`<${PromptsPlace} />`
-          : frameSetsOpen
-          ? html`<${FrameSetsPlace} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
-              onBack=${() => setPlace("projects")} />`
-          : catalogOpen
-          ? html`<div class="project"><${CatalogView} catalog=${catalog} onOpenSet=${openFrameSet} /></div>`
-          : showProject
-          ? html`<div class="project" key=${prefsKey}>
-              ${stage === null || prefsFor !== prefsKey
-                ? html`<div class="empty">loading…</div>`
-                : BUILD_NAMES.includes(stage)
-                ? html`<${BuildStage} name=${stage} version=${version} onSaved=${bump}
-                    onContinue=${() => {
-                      const next = BUILD_NAMES[BUILD_NAMES.indexOf(stage) + 1];
-                      if (next) setStage(activeId, next);
-                    }}
-                    onManage=${() => { pendingParams.current = { project: activeId }; setPlace("framesets"); }}
-                    onNewSet=${() => setStage(activeId, "gallery")}
-                    onStart=${(step) => setStage(activeId, step)} />`
-                : stage === "pipeline"
-                ? html`<${PipelineStage} selected=${activePipeline} onSelect=${setPipeline}
-                    comfyHost=${settings?.comfy_host} onChanged=${bump}
-                    onContinue=${() => setStage(activeId, "prompts")} />`
-                : stage === "prompts"
-                ? html`<${PromptsStage} pipeline=${activePipeline} onChanged=${bump}
-                    onContinue=${() => setStage(activeId, "generate")}
-                    onGallery=${() => setStage(activeId, "gallery")} />`
-                : stage === "generate"
-                ? html`<${GenerateStage} pipeline=${activePipeline} onChanged=${bump}
-                    goGallery=${() => setStage(activeId, "gallery")} />`
-                : html`<${GalleryStage} onChanged=${bump} onOpenLibrary=${() => setLibraryOpen(true)}
-                    onCharacter=${(made) => {
-                      showBanner(`made ${made.name}`);
-                      bump();
-                      showCharacter(made.id);
-                      catalog.setTab("characters");
-                      setPlace("catalog");
-                    }}
-                    onToPrompts=${() => setStage(activeId, "prompts")}
-                    onBuilt=${(result, then) => {
-                      const count = result.frames.length;
-                      showBanner(`built ${result.name}: ${count} frame${count === 1 ? "" : "s"}` +
-                        (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
-                      bump();
-                      setStage(activeId, then);
-                    }} />`}
-            </div>`
-          : showEmpty
-          ? html`<${Landing} entries=${entries} onOpen=${openEntry} onNew=${addProject} />`
-          : html`<div class="empty">loading…</div>`}
+        ${(placeViews[place] || placeViews.projects)()}
         </div>
         ${showProject && inProjects && pinned && html`
           <${ActivityRail} version=${version} pinned=${pinned}

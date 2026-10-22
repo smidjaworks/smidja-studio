@@ -3,7 +3,10 @@
 ## Purpose
 The frame around every step: which project is open, which step, which place, and the surfaces
 that belong to no step (activity, settings, the landing page). `app.js` owns what is open and the
-address; each stage fetches and owns its own data.
+address; each stage fetches and owns its own data. The steps are one list of records in `app.js`
+(`STEPS`: id, half, and for a build step the activity `event` that marks it done); what each place
+and each make step draws is a table there (`placeViews`, `makeViews`), the build steps all one
+`BuildStage`. A new step or place is an entry, not another branch.
 
 ## What the person sees
 - **Title bar**: the open projects as tabs spanning the window under it, in every place;

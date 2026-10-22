@@ -22,6 +22,7 @@ import { NormaliseDialog } from "./normalise.js";
 import { RemoveSheet } from "../../shared/removeset.js";
 import { ComposeGallery } from "./compose_gallery.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
+import { useAction } from "../../ui/action.js";
 
 // One frame of the pick grid, named by its position in the open set.
 const PickOpenIn = ({ index }) => html`<${OpenIn} target=${{ kind: "pick", index }} />`;
@@ -71,12 +72,9 @@ function ReplaceAsk({ message, onAnswer }) {
 // adds them in one click. Nothing changes until that click.
 function NewerRenders({ ids, set, onAdd, onChoose }) {
   const [shown, setShown] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useAction();
   if (ids.length === 0) return null;
-  const add = () => {
-    setBusy(true);
-    Promise.resolve(onAdd()).finally(() => { setBusy(false); setShown(false); });
-  };
+  const add = () => run(onAdd).then(() => setShown(false));
   return html`<span class="newer">
     <button type="button" class="newer-chip" aria-expanded=${shown} onClick=${() => setShown(!shown)}>
       +${ids.length} kept render${ids.length === 1 ? "" : "s"} not in the set ▾</button>

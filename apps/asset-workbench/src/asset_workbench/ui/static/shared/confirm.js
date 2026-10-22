@@ -3,19 +3,16 @@
 // "Are you sure": one question before something that cannot be undone. Enter
 // answers yes (the yes button has the focus), Esc or the scrim answers no.
 
-import { useLayoutEffect, useRef, useState } from "../vendor/hooks.module.js";
+import { useLayoutEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { useAction } from "../ui/action.js";
 
 // `onConfirm` may return a promise; the dialog closes once it settles to anything but false.
 export function ConfirmDialog({ title, body, action, onConfirm, onClose }) {
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useAction();
   const yes = useRef(null);
-  const go = () => {
-    if (busy) return;
-    setBusy(true);
-    Promise.resolve(onConfirm()).then((ok) => ok !== false && onClose()).finally(() => setBusy(false));
-  };
+  const go = () => run(onConfirm, { onDone: (ok) => ok !== false && onClose() });
 
   // The listener reads the newest handlers, so a caller passing fresh arrows each render is fine.
   const latest = useRef(null);

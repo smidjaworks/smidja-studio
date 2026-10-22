@@ -17,6 +17,7 @@ import { CHECK_MIN, MatchSummary, useMatchCheck } from "./handoff.js";
 import { DescribePipelineSelect } from "./describe_pick.js";
 import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
+import { useAction } from "../ui/action.js";
 
 const ROLES = ["player", "npc", "enemy", "boss", "other"].map((role) => [role, role]);
 const QUESTION = "Describe this character's appearance for an image prompt: hair, eyes, skin, clothing, " +
@@ -31,8 +32,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
   const [role, setRole] = useState("other");
   const [description, setDescription] = useState("");
   const [describing, setDescribing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
+  const { busy, problem, run } = useAction({ inline: true });
 
   const ids = chosen.map((image) => image.id);
   const match = useMatchCheck(ids);
@@ -56,14 +56,9 @@ export function MakeCharacter({ images, onClose, onMade }) {
   };
 
   const clean = name.trim();
-  const submit = () => {
-    setBusy(true);
-    setProblem("");
-    api.catalog.characters
-      .fromImages({ name: clean, role, description: description.trim(), render_ids: ids, portrait: ids.indexOf(portrait) })
-      .then((saved) => onMade({ id: saved.id, name: clean }))
-      .catch((e) => { setProblem(e.message); setBusy(false); });
-  };
+  const submit = () =>
+    run(() => api.catalog.characters.fromImages({ name: clean, role, description: description.trim(), render_ids: ids, portrait: ids.indexOf(portrait) }),
+      { onDone: (saved) => onMade({ id: saved.id, name: clean }) });
 
   return html`<${Dialog} wide label="make character" onClose=${onClose} locked=${busy}>
     <${DialogHeader} title=${`make a character from ${chosen.length} image${chosen.length === 1 ? "" : "s"}`} onClose=${onClose} />

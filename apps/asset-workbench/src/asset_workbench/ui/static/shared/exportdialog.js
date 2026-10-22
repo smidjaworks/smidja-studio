@@ -13,6 +13,7 @@ import { IconArrowUp, IconFolder } from "../ui/icons.js";
 import { NumberField, Segmented } from "../ui/components.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
+import { useAction } from "../ui/action.js";
 
 const WAYS = [
   { id: "zip", title: "Download a zip", body: "The images and a manifest.json with prompt, seed, star and tags." },
@@ -82,7 +83,7 @@ export function FolderField({
 export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onContact }) {
   const [chosenWay, setWay] = usePref("export.way", "zip", { valid: (w) => WAYS.some(({ id }) => id === w) });
   const [folder, setFolder] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useAction();
   const [contact, setContact] = usePref("export.contact", { columns: 4, tile: 256, caption: "prompt" },
     { valid: (c) => c && typeof c === "object" && "columns" in c && "tile" in c && "caption" in c });
   const ways = WAYS.filter((w) => (w.id !== "build" || onBuild) && (w.id !== "contact" || onContact));
@@ -91,15 +92,12 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
   const contactOk = Number(contact.columns) >= 1 && Number(contact.columns) <= 12
     && Number(contact.tile) >= 64 && Number(contact.tile) <= 1024;
 
-  const go = () => {
-    setBusy(true);
-    // Each way closes the dialog itself on success (or the caller does, for build);
-    // on failure it stays open with the banner, so the folder typed is not lost.
-    const done = way === "zip" ? onZip() : way === "folder" ? onFolder(folder)
+  // Each way closes the dialog itself on success (or the caller does, for build);
+  // on failure it stays open with the banner, so the folder typed is not lost.
+  const go = () =>
+    run(() => (way === "zip" ? onZip() : way === "folder" ? onFolder(folder)
       : way === "contact" ? onContact({ ...contact, columns: Number(contact.columns), tile: Number(contact.tile) })
-      : onBuild();
-    Promise.resolve(done).then((ok) => ok !== false && onClose()).finally(() => setBusy(false));
-  };
+      : onBuild()), { onDone: (ok) => ok !== false && onClose() });
 
   return html`<${Dialog} label=${`export ${count} images`} onClose=${onClose}>
       <${DialogHeader} title=${`export ${count} image${count === 1 ? "" : "s"}`} onClose=${onClose} />

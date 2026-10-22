@@ -422,84 +422,29 @@ function HistorySection({ frame, onJump, open, onToggle }) {
   <//>`;
 }
 
-export function EditPanel({
-  frame,
-  bg,
-  setBg,
-  busy,
-  target,
-  previewMask,
-  onTogglePreview,
-  comparing,
-  onToggleCompare,
-  onRemoveBackground,
-  keyedCount,
-  frameCount,
-  batchCount,
-  onSelectAll,
-  onClearChecked,
-  onJump,
-  canReset,
-  onReset,
-  saved,
-  onSaveAndContinue,
-  resize,
-  setResize,
-  resizeInfo,
-  derives,
-  resizeReady,
-  onResize,
-  section,
-  onSection,
-  moreKnobs,
-  onToggleMore,
-  active,
-  held,
-  anchors,
-  setAnchors,
-  anchorActs,
-  size,
-  MenuButton = null,
-}) {
+// The panel's sections, top to bottom. Each folds to one line; the page hands each its own
+// props as `parts[id]`, so a new section (a set operation) is one entry here and one part there.
+const SECTIONS = [
+  { id: "background", Section: BackgroundSection },
+  { id: "size", Section: SizeSection },
+  { id: "anchors", Section: AnchorsSection },
+  { id: "frames", Section: FramesSection },
+  { id: "history", Section: HistorySection },
+];
+
+// `section` is the open one ("" for none); `foot` is {canReset, onReset, busy, saved, onSaveAndContinue}.
+export function EditPanel({ section, onSection, parts, foot }) {
   // A click on the open section's head folds it, leaving every section a line.
   const fold = (name) => ({ open: section === name, onToggle: () => onSection(section === name ? "" : name) });
   return html`<div class="edit-panel">
-    <${BackgroundSection}
-      ...${fold("background")}
-      bg=${bg}
-      setBg=${setBg}
-      busy=${busy}
-      hasFrame=${!!frame}
-      target=${target}
-      previewMask=${previewMask}
-      onTogglePreview=${onTogglePreview}
-      comparing=${comparing}
-      onToggleCompare=${onToggleCompare}
-      onRemove=${onRemoveBackground}
-      more=${moreKnobs}
-      onToggleMore=${onToggleMore}
-      derives=${derives}
-    />
-    <${SizeSection} ...${fold("size")} resize=${resize} setResize=${setResize} info=${resizeInfo} frameCount=${frameCount}
-      derives=${derives} ready=${resizeReady} busy=${busy} onResize=${onResize} />
-    <${AnchorsSection} ...${fold("anchors")} held=${held} active=${active} size=${size} anchors=${anchors}
-      setAnchors=${setAnchors} act=${anchorActs} frameCount=${frameCount} MenuButton=${MenuButton} />
-    <${FramesSection}
-      ...${fold("frames")}
-      keyedCount=${keyedCount}
-      frameCount=${frameCount}
-      batchCount=${batchCount}
-      onSelectAll=${onSelectAll}
-      onClear=${onClearChecked}
-    />
-    <${HistorySection} ...${fold("history")} frame=${frame} onJump=${onJump} />
+    ${SECTIONS.map(({ id, Section }) => html`<${Section} key=${id} ...${fold(id)} ...${parts[id]} />`)}
     <span class="grow"></span>
     <div class="panel-foot">
-      <button class="btn tonal small" disabled=${!canReset} onClick=${onReset}>
+      <button class="btn tonal small" disabled=${!foot.canReset} onClick=${foot.onReset}>
         reset frame
       </button>
-      <button class="btn filled" disabled=${busy} onClick=${onSaveAndContinue}>
-        ${saved ? "continue to pack →" : "save & continue to pack →"}
+      <button class="btn filled" disabled=${foot.busy} onClick=${foot.onSaveAndContinue}>
+        ${foot.saved ? "continue to pack →" : "save & continue to pack →"}
       </button>
     </div>
   </div>`;
