@@ -318,10 +318,13 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
 
 ### Lineage (revision 0012)
 
-Item history (what each render, library entry and frame set was made from) has two tables ready in
-the same file: `lineage_items` and `lineage_links` (`catalog/db/lineage.py`,
-`catalog/repository/lineage.py`). The app still reads and writes `lineage.json` (`asset_workbench/lineage.py`);
-switching `record` and `LineageService` over, and importing the file once, is the next step.
+Item history (what each render, library entry and frame set was made from) lives in the same file:
+`lineage_items` and `lineage_links` (`catalog/db/lineage.py`, `catalog/repository/lineage.py`).
+`asset_workbench/lineage.py` keeps the interface the makers call (`lineage.default().record(...)`) and
+opens a write session per record, outside any request's catalog session; a catalog that cannot be
+written reads to them as an `OSError`, so the item stands without its link. `LineageService` walks
+from the item instead of loading every link. The server brings the `lineage.json` of earlier versions in
+at the first start (only while the tables are empty) and leaves the file where it is.
 
 - An item is one row per `(kind, project, item_id)`, unique; `project` is the folder, `''` for a library
   entry (as in its key `kind|project|id`). It keeps the snapshot the history shows once the item is gone:

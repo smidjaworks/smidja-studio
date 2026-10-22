@@ -21,7 +21,7 @@ from .services.catalog_database import FILENAME, CatalogDatabase, shared
 
 def default_db() -> CatalogDatabase:
     """The catalog beside the history, so a server pointed somewhere else keeps both there."""
-    return shared(lineage.default_path().with_name(FILENAME))
+    return shared(lineage.home() / FILENAME)
 
 
 def day_of(stamp: str) -> str | None:

@@ -1,7 +1,7 @@
 """An item's history as the page shows it: what it came from, what came of it.
 
-The links are in ``lineage.json`` (see ``asset_workbench.lineage``); this walks
-them from one item, both ways, and says of every item on the way whether it can
+The links are rows of the home's catalog (see ``asset_workbench.lineage``); this
+walks them from one item, both ways, and says of every item on the way whether it can
 still be opened. A render past its project's newest 500, or one whose project is
 not open, is "on disk" when its file is still there; anything else that went is
 "gone", and is shown from the snapshot taken when the link was made.
@@ -50,13 +50,15 @@ class LineageService:
         came from and ``children`` a little way forward, each link saying how it was used."""
         item_ref = self.ref(kind, item_id, project)
         key = lineage.key_of(item_ref)
-        data = self.store().graph()
-        if key not in data["nodes"]:
+        store = self.store()
+        up = store.walk(item_ref, "up", ANCESTOR_DEPTH)
+        if key not in up["nodes"]:
             return {"recorded": False, "item": None}
+        down = store.walk(item_ref, "down", DESCENDANT_DEPTH)
         states: dict[str, str] = {}
-        item = self._shown(data, key, states)
-        item["parents"] = self._walk(data, key, "up", ANCESTOR_DEPTH, {key}, states)
-        item["children"] = self._walk(data, key, "down", DESCENDANT_DEPTH, {key}, states)
+        item = self._shown(up, key, states)
+        item["parents"] = self._walk(up, key, "up", ANCESTOR_DEPTH, {key}, states)
+        item["children"] = self._walk(down, key, "down", DESCENDANT_DEPTH, {key}, states)
         return {"recorded": True, "item": item}
 
     def thumb(self, name: str) -> Path:
@@ -70,7 +72,7 @@ class LineageService:
 
     def file(self, kind: str, item_id: str, project: str | None = None) -> Path:
         """The file an item of the history was made of, when it is still on disk."""
-        node = self.store().graph()["nodes"].get(lineage.key_of(self.ref(kind, item_id, project)))
+        node = self.store().node(self.ref(kind, item_id, project))
         if not node or not node.get("file") or not Path(node["file"]).is_file():
             raise KeyError(item_id)
         return Path(node["file"])
@@ -85,7 +87,7 @@ class LineageService:
         for edge in sorted(edges, key=lambda e: e.get("at", "")):
             other = edge["parent"] if way == "up" else edge["child"]
             if other in seen or other not in data["nodes"]:
-                continue  # a loop, or a link to a node the file lost: show what is sound
+                continue  # a loop: show what is sound
             shown = self._shown(data, other, states)
             branch = "parents" if way == "up" else "children"
             shown[branch] = self._walk(data, other, way, depth - 1, seen | {other}, states)

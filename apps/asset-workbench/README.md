@@ -740,8 +740,8 @@ project, another one (opened by its folder), the library or the build pages. Und
 A link is recorded when the thing is made: a render whose pipeline takes a picture (each
 `LoadImage` node's title names the role, e.g. "start frame"), **more like this**, keeping to
 the library, building a set from renders, decoding a clip into a set, mirroring a set, and
-packing or animating one (the pick and edit steps between are named). Links live in
-`~/.asset-workbench/lineage.json`, child to parent across every project, and each made item
+packing or animating one (the pick and edit steps between are named). Links live in the
+catalog (`~/.asset-workbench/catalog.sqlite3`), child to parent across every project, and each made item
 carries its own as `origin` too. Every item in a link keeps a snapshot (a small thumbnail in
 `lineage-thumbs/`, its prompt, seed and workflow), so a parent that was removed from the
 library, or fell out of its project's newest 500 renders, still shows: as **gone**, or as
@@ -943,8 +943,8 @@ resume it; an older project's `waiting.json` is taken into it once). A project f
 its loose files moved in the first time it is opened; nothing is overwritten.
 Kept images are copied into the library folder and indexed, with saved prompts, styles and
 searches, in the catalog (`~/.asset-workbench/catalog.sqlite3`), as is the activity log behind the rail
-(prompts saved, batches rendered, images kept); what was made from what is in
-`~/.asset-workbench/lineage.json`, with its snapshots in `lineage-thumbs/`. Projects and settings live in
+(prompts saved, batches rendered, images kept); so is what was made from what,
+with its snapshots in `lineage-thumbs/` (an older `lineage.json` is imported once and left alone). Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
 The **activity** button in the title bar opens a rail listing those recent events

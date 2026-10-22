@@ -4,25 +4,30 @@ A link is recorded the moment something is made out of something else: a clip
 rendered with a still as its start frame, a still kept to the library, a frame
 set built from renders or decoded from a clip, a sheet packed from a set. The
 item that was made also carries the link itself (its ``origin``), so a copied
-index entry still says where it came from; this file is what answers the other
+index entry still says where it came from; the history is what answers the other
 way round, "what was made from this?", across every project.
 
-One ``lineage.json`` in the workbench home holds the items that take part in a
-link (``nodes``, by key) and the links (``edges``, child to parent). Each node
-keeps a small snapshot -- a thumbnail and the prompt, seed and workflow -- so a
-parent that is later deleted, or drops out of its project's newest renders,
-still shows in the history of what was made from it.
+The links are rows of the home's catalog (``lineage_items`` and ``lineage_links``,
+see ``catalog/repository/lineage.py``). Each item keeps a small snapshot -- a
+thumbnail and the prompt, seed and workflow -- so a parent that is later deleted,
+or drops out of its project's newest renders, still shows in the history of what
+was made from it. The thumbnails are files in ``lineage-thumbs/`` beside the catalog.
+The ``lineage.json`` of earlier versions is brought in once, at the first start.
 """
 
 from __future__ import annotations
 
 import hashlib
-import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
 
+from sqlalchemy.exc import SQLAlchemyError
 from workbench_core.jsonstore import JsonFile
+
+if TYPE_CHECKING:
+    from .services.catalog_database import CatalogDatabase
 
 # The kinds an item can be, by where it lives: a render is held by a project, a
 # library entry by the home, a frame set by a project's frames/ folder.
@@ -32,11 +37,7 @@ KINDS = ("render", "library", "frameset")
 SNAPSHOT_WIDTH = 160
 
 # The fields of a node that describe the item, as the history shows it.
-_SUMMARY = ("label", "prompt", "seed", "workflow", "media", "file", "thumb", "at")
-
-# Every read and write of the file in this process goes through one lock: renders land
-# on a worker thread while a keep or a build is recorded from a request.
-_LOCK = threading.Lock()
+SUMMARY = ("label", "prompt", "seed", "workflow", "media", "file", "thumb", "at")
 
 
 # Where a server keeps its files when it was pointed somewhere other than the home
@@ -51,15 +52,23 @@ def keep_in(home: Path | None) -> None:
     _home = Path(home) if home is not None else None
 
 
-def default_path() -> Path:
+def home() -> Path:
+    """The folder the history's catalog and thumbnails are in."""
     from . import settings
 
-    return (_home or settings.home()) / "lineage.json"
+    return _home or settings.home()
+
+
+def default_path() -> Path:
+    """The ``lineage.json`` of earlier versions."""
+    return home() / "lineage.json"
 
 
 def default() -> Lineage:
     """The history in the workbench home, as it is now (the home can change under tests)."""
-    return Lineage(default_path())
+    from .services.catalog_database import FILENAME, shared
+
+    return Lineage(shared(home() / FILENAME), home() / "lineage-thumbs")
 
 
 def now() -> str:
@@ -88,34 +97,38 @@ def node(item: dict, *, file: str | Path | None = None, **summary) -> dict:
     ``summary`` is any of label, prompt, seed, workflow and media; ``file`` is the
     picture (or clip) the snapshot thumbnail is made from.
     """
-    known = {k: v for k, v in summary.items() if k in _SUMMARY and v not in (None, "")}
+    known = {k: v for k, v in summary.items() if k in SUMMARY and v not in (None, "")}
     return {**item, **known, **({"file": str(file)} if file else {})}
 
 
 class Lineage:
-    """The links between items, read fresh and written atomically."""
+    """The links between items, in a catalog file; the snapshot thumbnails in ``thumbs``."""
 
-    def __init__(self, path: Path) -> None:
-        self.path = Path(path)
-        self.thumbs = self.path.with_name("lineage-thumbs")
+    def __init__(self, db: CatalogDatabase, thumbs: Path) -> None:
+        self.db = db
+        self.thumbs = Path(thumbs)
+
+    def _read(self, how: str, *args, empty=None):
+        from .catalog.repository import LineageRepository
+
+        with self.db.reading() as session:
+            return empty if session is None else getattr(LineageRepository(session), how)(*args)
 
     # ---- reading ---------------------------------------------------------
 
-    def _load(self) -> dict:
-        data = JsonFile(self.path).read()
-        nodes = data.get("nodes") if isinstance(data.get("nodes"), dict) else {}
-        edges = [e for e in data.get("edges") or [] if isinstance(e, dict) and e.get("child") and e.get("parent")]
-        return {"nodes": nodes, "edges": edges}
+    def node(self, item: dict) -> dict | None:
+        """The item as it was last recorded, or None for one no link names."""
+        return self._read("node", item)
 
-    def graph(self) -> dict:
-        """The whole file: ``{"nodes": {key: node}, "edges": [edge]}``."""
-        with _LOCK:
-            return self._load()
+    def walk(self, item: dict, way: str, depth: int) -> dict:
+        """``{"nodes": {key: node}, "edges": [edge]}`` within ``depth`` steps of the item,
+        ``"up"`` to what it was made from or ``"down"`` to what was made from it."""
+        return self._read("walk", item, way, depth, empty={"nodes": {}, "edges": []})
 
     # ---- writing ---------------------------------------------------------
 
     def snapshot(self, file: str | Path | None) -> str | None:
-        """A small thumbnail of ``file`` kept beside the index, named by its content.
+        """A small thumbnail of ``file`` kept beside the catalog, named by its content.
 
         None when there is no file or it cannot be read as a picture, a clip or a track:
         the history then shows the item without a picture.
@@ -141,44 +154,35 @@ class Lineage:
         ``child`` and each parent are :func:`node` dicts; a parent also has ``role``
         (how it was used: "start frame", "kept from", "frames of") and may have
         ``count`` (how many of the child's frames came from it). Thumbnails are made
-        before the lock is taken, since decoding a clip's first frame is slow.
+        before the catalog is written, since decoding a clip's first frame is slow.
+        A catalog that cannot be written raises OSError, as a file that cannot would.
         """
-        at = now()
+        from .catalog.repository import LineageRepository
+
         for item in (child, *parents):
             if "thumb" not in item:
                 item["thumb"] = self.snapshot(item.get("file"))
-        inputs = [
-            {
-                "ref": _ref_part(parent),
-                "role": parent.get("role", ""),
-                **({"count": parent["count"]} if parent.get("count") else {}),
-                "snapshot": _summary(parent),
-            }
-            for parent in parents
-        ]
-        origin = {"op": op, "at": at, **({"detail": detail} if detail else {}), "inputs": inputs}
-        child_key = key_of(child)
-        with _LOCK:
-            data = self._load()
-            for item in (child, *parents):
-                key = key_of(item)
-                # A newer description wins, but a field the new one lacks keeps its old value.
-                data["nodes"][key] = {**data["nodes"].get(key, {}), **_ref_part(item), **_summary(item)}
-                data["nodes"][key].setdefault("at", at)
-            data["nodes"][child_key]["origin"] = {**origin, "inputs": [
-                {k: v for k, v in i.items() if k != "snapshot"} for i in inputs]}
-            for parent in parents:
-                parent_key = key_of(parent)
-                # The same link made again (a set added to) replaces the old one.
-                data["edges"] = [e for e in data["edges"] if not (
-                    e["child"] == child_key and e["parent"] == parent_key and e.get("role") == parent.get("role"))]
-                data["edges"].append({
-                    "child": child_key, "parent": parent_key, "role": parent.get("role", ""), "op": op, "at": at,
-                    **({"count": parent["count"]} if parent.get("count") else {}),
-                    **({"detail": detail} if detail else {}),
-                })
-            JsonFile(self.path, indent=1).write(data)
-        return origin
+        try:
+            with self.db.writing() as session:
+                return LineageRepository(session).record(child, parents, op=op, at=now(), detail=detail)
+        except SQLAlchemyError as exc:
+            raise OSError(f"could not record the history: {exc}") from exc
+
+    def import_json(self, path: Path) -> int | None:
+        """Bring the ``lineage.json`` of earlier versions in, once, and leave it where it is.
+
+        How many links came in; None when there is nothing to bring in or the catalog
+        already holds history. Asked of the file first, so no catalog is made for nothing.
+        """
+        from .catalog.repository import LineageRepository
+
+        if not Path(path).is_file() or self._read("held", empty=False):
+            return None
+        data = JsonFile(path).read()
+        if not isinstance(data, dict) or not isinstance(data.get("nodes"), dict) or not data["nodes"]:
+            return None
+        with self.db.writing() as session:
+            return LineageRepository(session).import_json(data) or None
 
     # ---- walking ---------------------------------------------------------
 
@@ -189,14 +193,6 @@ class Lineage:
     @staticmethod
     def children(data: dict, key: str) -> list[dict]:
         return [e for e in data["edges"] if e["parent"] == key]
-
-
-def _ref_part(item: dict) -> dict:
-    return {"kind": item["kind"], "project": item.get("project"), "id": item["id"]}
-
-
-def _summary(item: dict) -> dict:
-    return {k: item[k] for k in _SUMMARY if item.get(k) not in (None, "")}
 
 
 def write_atomic_bytes(path: Path, body: bytes) -> None:

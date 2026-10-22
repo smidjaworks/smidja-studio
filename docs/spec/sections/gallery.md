@@ -72,8 +72,9 @@ icon on an entry whose file is missing (no menu then). The tile size is remember
 workbench (`library.tiles`, global), since the library belongs to no project.
 
 ## Item history (lineage)
-Each render, library entry and frame set records what it was made from (`lineage.py`, one store in
-the home). The viewer's *history* tab shows the chain back to the prompt that started it and a strip of
+Each render, library entry and frame set records what it was made from (`lineage.py`, rows of the
+home's `catalog.sqlite3`, revision 0012; the `lineage.json` of earlier versions is brought in at the first start
+and left where it is). The viewer's *history* tab shows the chain back to the prompt that started it and a strip of
 what was made from it; every step opens, and one no longer held shows from the snapshot taken when
 it was used. `GET /lineage.json`.
 
