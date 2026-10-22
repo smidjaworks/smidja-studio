@@ -1,0 +1,83 @@
+# Gallery and library
+
+## Purpose
+Cull what generate made: keep or discard each render, star and tag it, compare variants, group by
+look, and hand the keepers on. **Kept** means "save it to the library"; a **star** is "I like this",
+a separate mark. The **library** is the place of every image ever kept, across projects. From here
+the work leaves for the build half (build sprites) or the catalog (make character).
+
+## Gallery (a project step)
+- **Layouts**: grid, *by prompt* (under the prompt that made them; earlier takes from before a prompt
+  edit stay folded), *by look*, *by sweep* (only when a sweep exists; one table per sweep, rows by
+  columns, the same seeds in every cell).
+- **Filters** (`shared/gallery_scope.js`): kept / not kept (remembered), pipelines, runs, text search,
+  star and tag filters; once the full bars scroll away a slim row stands in with a chip per active
+  filter (`gallery_top.js`). Sort: rendered, ... (remembered).
+- **Keys**: arrows move, `k` keep, `s` star, `x` select, Del delete, click / shift-click select,
+  Enter details, Esc clears.
+- **Tiles** (`shared/imagetile.js`): kept and star state, tags, a busy-background warning (the
+  border is not one flat colour, so removing the background will leave fringes; measured once per
+  render by `services/backgrounds.py`), and a menu with a red delete at the foot.
+- **Selection bar**: keep / discard / star joined, a tag box with untag, export, a *more* menu
+  (make character, compare, delete), and one orange **build sprites**.
+- **Item dialog** (the lightbox): tabs *details*, *history*, *more like this*; actions in the header;
+  an *open in* menu to external programs (Aseprite, Clip Studio Paint, Photoshop, ... from
+  `editors.yaml`; the program works on a copy). The open image is in the address (`?image=<id>`).
+- **Compare** (`gallery_compare.js`): two to four renders, *side by side* (each column keeps, discards
+  and stars, shows seed and its prompt with the words the others do not share marked) or *overlaid*
+  (a slider, a flicker or the difference; B steps through the rest).
+- **By look** (`gallery_looks.js`): the describe pipeline describes each render and the writer's
+  model sorts them into groups that each show one character. Groups are stored in `looks.json`, can be
+  renamed or merged, and tag their renders (`look-a` unless renamed) so a look filters in any
+  layout and goes to the library with a kept render. Renders that arrived since wait under *not grouped yet*.
+- **Hand-offs**:
+  - *Build sprites* (`shared/handoff.js`): copies chosen renders into a frame set (name, order
+    given / prompt / seed, new / add / replace) and opens the build half on it. *Check they match*
+    asks the describe pipeline whether they show one character and lets an odd one be left out. A
+    clip is decoded into frames instead (`framesource.js`).
+  - *Make character* (`shared/character_dialog.js`): the renders are kept in the library first (one
+    already there is reused), then become a catalog character with a portrait and references. See
+    [catalog](catalog.md).
+  - *Export* (`shared/exportdialog.js`): a zip, a folder copy, a contact sheet, or on to build.
+- Save: `POST /gallery/save` writes the kept to the library and records `kept` in the activity.
+
+## Library (a place in the rail)
+Every kept image from any project (`panels/library.js`), outside the steps, with no project needed.
+Search by prompt, tag, project and label with the same query terms as the prompt library (`tag:`,
+`project:`, `label:`, `-tag:`, quoted phrases; plus `kind`, `starred`, missing), a project filter,
+sort, a kinds toggle, and **collections**: a named query saved with live counts. The star / tag
+filter, bulk bar and viewer work as in the gallery. A drawer shows where an image came from.
+
+## Item history (lineage)
+Each render, library entry and frame set records what it was made from (`lineage.py`, one store in
+the home). The viewer's *history* tab shows the chain back to the prompt that started it and a strip of
+what was made from it; every step opens, and one no longer held shows from the snapshot taken when
+it was used. `GET /lineage.json`.
+
+## State
+- Kept ids live on the project's studio (`ReviewStage.kept`), so a reload shows them; marks (star,
+  tags) are on the renders. The library is `library.json` in the home (`services/gallery_service.py`);
+  whether a file still exists is checked per read, never stored.
+- Auto-tag rules (set up in the catalog) put tags on a render as it is kept; they only add.
+
+## Routes
+`web/routes/gallery.py` (`gallery/keep`, `keep-all`, `save`; `library.json`, `library/{mark,remove,
+export,export-folder,thumb,image}`), `looks.py` (`generate/likeness`, `gallery/looks`, `merge`,
+`rename`), `generate.py` (`images.json`, `mark`, `delete`, `export*`, `backgrounds.json`, `prompts`),
+`lineage.py`.
+
+## Code map
+- `static/stages/gallery.js`, `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`,
+  `gallery_top.js`; `static/panels/library.js`
+- `static/shared/`: `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
+  `exportdialog.js`, `character_dialog.js`, `gallery_scope.js`, `describe_pick.js`
+- `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `services/{gallery_service,looks,
+  likeness_service,backgrounds,lineage_service,exporter}.py`
+- Tests: `tests/gallery/`, `tests/e2e/gallery/`.
+
+## Decisions and open
+- Pick / pack / gallery canvas: all eight boards built (v2.1 / v3.0).
+- Ideas canvas (2026-10-12): 1A, 2B, 3A, 3B and 3C were built (the refine table, background
+  refine, likeness on pick and hand-off, the gallery by look); its sweep boards were not picked.
+- Item history: A (the viewer tab) built and on main (c3d0e82); B and C open.
+- Gallery item dialog tabs (22dfbfd) and the selection bar grouping (5181c7b) are the current shape.
