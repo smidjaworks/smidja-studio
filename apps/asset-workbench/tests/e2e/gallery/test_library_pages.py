@@ -15,10 +15,12 @@ COUNT = 130  # more than one page of 120
 
 
 def _library(workbench, tmp_path):
-    picture = tmp_path / "kept.png"
-    Image.new("RGB", (8, 8), "orange").save(picture)
+    # A file is in the library once, so each entry has a picture of its own.
+    pictures = [tmp_path / f"kept-{i:03d}.png" for i in range(COUNT)]
+    for picture in pictures:
+        Image.new("RGB", (8, 8), "orange").save(picture)
     GalleryService(shared(workbench.home / "catalog.sqlite3")).append([
-        {"id": f"e{i:03d}", "file": str(picture), "prompt": f"fox number {i}", "project": "Foxes",
+        {"id": f"e{i:03d}", "file": str(pictures[i]), "prompt": f"fox number {i}", "project": "Foxes",
          "created": f"2026-10-01T00:{i // 60:02d}:{i % 60:02d}", "starred": i % 10 == 0,
          "tags": ["fox"] + (["odd"] if i % 2 else [])}
         for i in range(COUNT)
