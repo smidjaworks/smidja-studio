@@ -9,8 +9,8 @@
 // A frame record holds its original pixels, its base (the original, or the
 // keyed frame once "remove background" ran on it), a mask of what stays, a
 // paint layer, and the ops that got it there with a cursor into them. Ops
-// are recorded here and replayed here; the tools' arithmetic that produces
-// them lives in tools.js.
+// are recorded here and replayed here; the tools that produce them live in
+// tools/.
 
 import * as api from "../../api.js";
 import { layOver, remember, remembered } from "../../hooks.js";
@@ -23,7 +23,6 @@ import {
   sliceRect,
   writeRect,
 } from "./pixels.js";
-import { STROKE_LABEL } from "./tools.js";
 
 const HISTORY_CAP = 40;
 
@@ -252,13 +251,13 @@ function snapshot(frame, withPaint) {
 
 // ---- recording what the tools did --------------------------------------
 
-// A finished brush stroke on `layer` over `rect`; `before` is the whole
-// layer as it was when the stroke began.
-export function recordStroke(frame, tool, layer, rect, before) {
+// A finished brush stroke on `layer` over `rect`, named `label` in the
+// history; `before` is the whole layer as it was when the stroke began.
+export function recordStroke(frame, label, layer, rect, before) {
   const channels = layer === "paint" ? 4 : 1;
   pushOp(frame, {
     type: "stroke",
-    label: STROKE_LABEL[tool],
+    label,
     layer,
     rect,
     before: sliceRect(before, frame.width, rect, channels),

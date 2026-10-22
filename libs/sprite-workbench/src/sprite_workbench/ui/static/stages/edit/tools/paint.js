@@ -1,39 +1,11 @@
 "use strict";
 
-// The tools of the edit workspace and their arithmetic: what each one is
-// called and keyed, the round stamp the brushes lay down, what each brush
-// does to a pixel it covers, and the magic eraser's flood fill.
+// The arithmetic the tools share: the round stamp the brushes lay down, what
+// each brush does to a pixel it covers, the pencil's square and line, and the
+// magic eraser's flood fill. No state and no DOM; the tools beside this file
+// call it.
 
-import { IconAnchor, IconBrush, IconEraser, IconHand, IconPalette, IconPencil, IconPipette, IconWand } from "../../icons.js";
-import { hexToRgb, unionRect } from "./pixels.js";
-
-export const TOOLS = [
-  { id: "hand", label: "hand", Icon: IconHand, key: "h",
-    hint: "drag to pan · scroll to zoom · hold space or the middle button with any tool" },
-  { id: "restore", label: "restore brush", Icon: IconBrush, key: "b",
-    hint: "paint to bring back the original pixels · [ ] resize" },
-  { id: "eraser", label: "eraser", Icon: IconEraser, key: "e",
-    hint: "paint to erase · [ ] resize · alt restores" },
-  { id: "colour", label: "colour brush", Icon: IconPalette, key: "c",
-    hint: "paint a colour · [ ] resize" },
-  { id: "wand", label: "magic eraser", Icon: IconWand, key: "w",
-    hint: "click a colour region to erase it" },
-  { id: "pencil", label: "pencil", Icon: IconPencil, key: "p",
-    hint: "click paints one pixel · drag draws a line · right-click erases · alt picks a colour" },
-  { id: "picker", label: "picker", Icon: IconPipette, key: "i",
-    hint: "click a pixel to take its colour" },
-  { id: "anchors", label: "anchors", Icon: IconAnchor, key: "a",
-    hint: "click or drag to place · arrows nudge · ctrl+d copies the previous frame's marks" },
-];
-export const BRUSH_LIKE = new Set(["restore", "eraser", "colour"]);
-// The tools whose pointer is the one pixel under it, drawn as a square cell.
-export const PIXEL_LIKE = new Set(["pencil", "picker"]);
-export const STROKE_LABEL = { restore: "restore brush", eraser: "eraser stroke", colour: "colour brush" };
-
-// The tool record for an id; the eraser when the id is unknown.
-export function toolById(id) {
-  return TOOLS.find((t) => t.id === id) || TOOLS[2];
-}
+import { hexToRgb, unionRect } from "../pixels.js";
 
 // One round stamp of coverage 0..1 per pixel, then `apply(i, j, c)` for
 // each pixel it covers -- i the pixel, j its RGBA offset. Returns the rect
@@ -84,10 +56,11 @@ function paintAt(frame, rgb) {
   };
 }
 
-// What a brush-like tool does to each pixel a stamp covers on `frame`.
-export function brushFor(frame, tool, colour) {
-  if (tool === "eraser") return eraseAt(frame);
-  if (tool === "restore") return restoreAt(frame);
+// What a brush does to each pixel a stamp covers on `frame`: "erase",
+// "restore" or "paint" (in `colour`).
+export function brushFor(frame, action, colour) {
+  if (action === "erase") return eraseAt(frame);
+  if (action === "restore") return restoreAt(frame);
   return paintAt(frame, hexToRgb(colour));
 }
 

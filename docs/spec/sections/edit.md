@@ -93,17 +93,34 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
 
 ## Code map
 - `sw-static/stages/edit/`: `index.js` (state, pointer and key work; the only file the host
-  imports), `store.js`, `tools.js`, `pixels.js`, `toolbars.js`, `panel.js`, `filmstrip.js`,
+  imports), `store.js`, `pixels.js`, `toolbars.js`, `panel.js`, `filmstrip.js`,
   `sizestrip.js`, `resized.js`, `compare.js`, `anchors.js` (pure functions + the overlay), `pills.js`
+- `sw-static/stages/edit/tools/`: one record per tool (`hand.js`, `brush.js` for restore / eraser /
+  colour, `wand.js`, `pencil.js`, `picker.js`, `anchors.js`), `paint.js` (the maths), `options.js`
+  (swatch, hint) and `index.js` (`TOOLS` in rail order; the record's fields are documented there)
 - `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `resize.py`, `size.py`,
   `anchors.py`, `compose.py` reads the same anchors
 - `tools/background-remover` is the key; `tools/sprite-packer`'s pixel snap is resize's `snap`
 - `static/stages/build/normalise.js`
 - Tests: `libs/sprite-workbench/tests/{test_edit,test_resize,test_size,test_anchors}.py`;
   `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
-  test_anchor_shapes,test_character_size,test_edit_after_new_picks}.py`.
+  test_anchor_shapes,test_character_size,test_edit_after_new_picks,test_pixel_pencil,
+  test_edit_tools}.py`.
+
+## Adding a tool
+A tool is one record in `tools/`: its name, glyph, key and hint, its options-bar part, and what a
+press, a drag, a key and an undo do (`down` returns a gesture that follows the drag). `index.js`
+knows tools only through these records and hands them a `ctx` (frames, targets, pixel under the
+pointer, draw, record, pan). A new tool is a file there, a line in `TOOLS`, its defaults in
+`store.js` `SETTINGS`, and a test in `tests/e2e/frames/`. Its strokes go into the frame's history
+through `store.js` (`recordStroke`, `recordPixels`, `recordWand`); the server never sees a tool,
+only the mask and paint layers they leave.
 
 ## Decisions and open
+- Tools as records (`tools/`), so adding one touches one file; the anchors' placing work (box
+  drag, polygon, freehand loop) is still in `index.js`, reached through `ctx.anchors`. Open:
+  move it into its own module, and set operations (key, resize, normalise) as a server-side
+  registry.
 - Panel redesign: A (fold to a summary) built and merged; B tabs, C nodes, D contextual bars and
   E layers not picked.
 - Resize and remove background make a new linked set (since 0bbd09f), never an in-place edit.
