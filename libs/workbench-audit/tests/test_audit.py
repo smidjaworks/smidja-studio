@@ -128,6 +128,24 @@ def test_a_stream_is_recorded_when_used_up(kept):
     assert kept[0].status == "3 chunks"
 
 
+def test_after_adds_what_is_only_known_once_the_call_has_ended(kept):
+    counts = {}
+
+    @audited("llm", after=lambda: dict(counts))
+    def complete():
+        counts["tokens_out"] = 7
+        return "hi"
+
+    @audited("llm", streams=True, after=lambda: dict(counts))
+    def stream():
+        yield "a"
+        counts["tokens_out"] = 9
+
+    complete()
+    "".join(stream())
+    assert [e.detail for e in kept] == [{"tokens_out": 7}, {"tokens_out": 9}]
+
+
 def test_a_class_mark_covers_its_public_methods(kept):
     @audited_class("job", exclude={"skip"})
     class Line:

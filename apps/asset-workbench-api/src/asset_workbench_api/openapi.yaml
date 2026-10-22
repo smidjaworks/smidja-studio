@@ -2926,6 +2926,38 @@ paths:
                 $ref: '#/components/schemas/AuditPage'
         '400':
           $ref: '#/components/responses/BadRequest'
+  /audit/tokens.json:
+    get:
+      tags:
+        - Server
+      summary: Tokens the writer's model used
+      description: Counted per local day, model and project as the calls to the writer's model are recorded in the audit trail, in the same transaction as their entries, from the usage the model's server sends back (a call whose server sends none is not counted). The counts are kept when the entries they came from are dropped after 30 days.
+      operationId: auditTokens
+      parameters:
+        - name: days
+          in: query
+          required: false
+          description: How many days back, today included (1 to 366).
+          schema:
+            type: integer
+            default: 30
+            minimum: 1
+            maximum: 366
+        - name: project
+          in: query
+          required: false
+          description: Only calls made while this project folder was the one acted on.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenCounts'
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /audit/stream:
     get:
       tags:
@@ -6385,6 +6417,39 @@ components:
       required:
         - entries
         - last_id
+    TokenCounts:
+      type: object
+      properties:
+        today:
+          description: Today's totals across models (local day).
+          allOf:
+            - $ref: '#/components/schemas/TokenTotals'
+            - type: object
+              properties:
+                day:
+                  type: string
+                  format: date
+              required:
+                - day
+        days:
+          type: array
+          description: One row per day and model, newest day first.
+          items:
+            allOf:
+              - $ref: '#/components/schemas/TokenTotals'
+              - type: object
+                properties:
+                  day:
+                    type: string
+                    format: date
+                  model:
+                    type: string
+                required:
+                  - day
+                  - model
+      required:
+        - today
+        - days
     PromptsEvent:
       additionalProperties: true
       description: A batch of prompts was saved; `snippet` is the first one.
@@ -11405,6 +11470,21 @@ components:
         - kind
         - at
         - v
+    TokenTotals:
+      type: object
+      properties:
+        calls:
+          type: integer
+        tokens_in:
+          type: integer
+          description: Prompt tokens.
+        tokens_out:
+          type: integer
+          description: Completion tokens.
+      required:
+        - calls
+        - tokens_in
+        - tokens_out
     StageRevision:
       type: string
       description: |

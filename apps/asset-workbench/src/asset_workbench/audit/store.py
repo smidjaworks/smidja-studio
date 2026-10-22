@@ -6,7 +6,9 @@ A request never waits on it either: ``record`` puts the entry on a queue and one
 thread inserts what has gathered every fifth of a second. What it has written stays in a
 short ring in memory too, which the log dock's live tail reads from.
 
-Entries older than ``KEEP_DAYS`` are dropped when the file is opened.
+Entries older than ``KEEP_DAYS`` are dropped when the file is opened. An llm entry that carries
+token counts also adds them to ``token_counts`` (per day, model and project), in the same
+transaction and as one upsert, so a total is never half-counted and outlives the entries.
 """
 
 from __future__ import annotations
@@ -22,11 +24,12 @@ import sqlalchemy as sa
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, event
+from sqlalchemy.dialects.sqlite import insert
 
 from workbench_audit import AuditEntry
 
 from ..catalog.db.database import MIGRATING
-from .schema import entries
+from .schema import entries, tokens
 
 FILENAME = "audit.sqlite3"
 MIGRATIONS = Path(__file__).resolve().parent / "migrations"
@@ -64,6 +67,31 @@ def _row(entry: AuditEntry) -> dict:
     row = entry.to_dict()
     row["detail"] = json.dumps(row["detail"], ensure_ascii=False, default=str)
     return row
+
+
+def _day(at: str) -> str:
+    """The local calendar day an entry fell on (``at`` is UTC)."""
+    try:
+        return datetime.fromisoformat(at).astimezone().date().isoformat()
+    except ValueError:
+        return at[:10]
+
+
+def _counted(entry: AuditEntry) -> dict | None:
+    """The token counts an entry adds to ``token_counts``, if it carries any."""
+    detail = entry.detail or {}
+    if entry.source != "llm" or "tokens_in" not in detail:
+        return None
+    return {"day": _day(entry.at), "model": str(detail.get("model") or "")[:300], "project": entry.project or "",
+            "calls": 1, "tokens_in": int(detail.get("tokens_in") or 0), "tokens_out": int(detail.get("tokens_out") or 0)}
+
+
+def _count(connection, counts: dict) -> None:
+    add = insert(tokens).values(**counts)
+    connection.execute(add.on_conflict_do_update(
+        index_elements=[tokens.c.day, tokens.c.model, tokens.c.project],
+        set_={name: tokens.c[name] + add.excluded[name] for name in ("calls", "tokens_in", "tokens_out")},
+    ))
 
 
 def _wire(row) -> dict:
@@ -155,6 +183,9 @@ class AuditLog:
                     row = _row(entry)
                     row["id"] = connection.execute(entries.insert().values(**row)).inserted_primary_key[0]
                     written.append(row)
+                    counts = _counted(entry)
+                    if counts:
+                        _count(connection, counts)
         except Exception:  # noqa: BLE001 -- a broken trail must not take the server with it
             return
         with self._written:
@@ -217,3 +248,25 @@ class AuditLog:
                 entries.c.detail))))
         with engine.connect() as connection:
             return [_wire(row) for row in connection.execute(query)]
+
+    def tokens(self, *, days: int = 30, project: str | None = None) -> dict:
+        """What the writer's model used: today's totals and one row per day and model, newest first."""
+        engine = self._open()
+        since = (datetime.now().astimezone().date() - timedelta(days=max(0, days - 1))).isoformat()
+        query = (sa.select(tokens.c.day, tokens.c.model, sa.func.sum(tokens.c.calls).label("calls"),
+                           sa.func.sum(tokens.c.tokens_in).label("tokens_in"),
+                           sa.func.sum(tokens.c.tokens_out).label("tokens_out"))
+                 .where(tokens.c.day >= since)
+                 .group_by(tokens.c.day, tokens.c.model)
+                 .order_by(tokens.c.day.desc(), tokens.c.model))
+        if project:
+            query = query.where(tokens.c.project == project)
+        with engine.connect() as connection:
+            rows = [dict(row._mapping) for row in connection.execute(query)]
+        today = datetime.now().astimezone().date().isoformat()
+        total = {"calls": 0, "tokens_in": 0, "tokens_out": 0}
+        for row in rows:
+            if row["day"] == today:
+                for name in total:
+                    total[name] += row[name]
+        return {"today": {"day": today, **total}, "days": rows}

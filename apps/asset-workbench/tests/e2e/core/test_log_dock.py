@@ -68,3 +68,18 @@ def test_a_failed_request_shows_as_an_error_and_counts_on_the_button(workbench, 
     dock.get_by_role("button", name="error", exact=True).click()
     expect(dock.locator(".log-entry.error").first).to_be_visible()
     expect(log_button(page).locator(".activity-badge")).to_have_count(0)
+
+
+def test_the_bar_counts_the_tokens_the_writer_used_today(workbench, page):
+    post_json(workbench.base, "/settings", {"show_log": True})
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
+    open_stage(page, workbench, "prompts")
+    log_button(page).click()
+    dock = page.locator(".log-dock")
+    tokens = dock.locator(".log-tokens")
+    expect(tokens).to_contain_text("120 in · 340 out")  # counted in the file
+    expect(dock.locator(".log-live.on")).to_be_visible()
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a fox", "count": 2})
+    expect(tokens).to_contain_text("240 in · 680 out")  # added to live
+    dock.locator(".log-row", has_text="340 tokens out").first.click()
+    expect(dock.locator(".log-detail")).to_contain_text("120 in · 340 out")

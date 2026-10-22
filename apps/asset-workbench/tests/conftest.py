@@ -89,6 +89,9 @@ WORKFLOW = {
 
 
 class FakeCompleter:
+    # What prompt-forge's client reads off the reply; the audit trail counts it.
+    usage = {"prompt_tokens": 120, "completion_tokens": 340}
+
     def complete(self, messages):
         return CANNED_VARIATIONS
 

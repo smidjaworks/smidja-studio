@@ -42,6 +42,8 @@ The options are:
 - `announce`: also record the start of the call.
 - `stops`: exceptions that mean the work stopped as asked. They are recorded as info, not as errors.
 - `streams`: the call returns an iterator. Its entry is recorded when the iterator is used up.
+- `after()`: detail fields known only once the call or its stream has ended, such as the token
+  counts a client reads off the reply.
 
 An exception is recorded as an error and raised on unchanged. A describing lambda that fails
 leaves its field empty and never fails the call.

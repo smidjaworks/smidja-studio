@@ -70,6 +70,7 @@ export const events = () => getJson("/events.json");
 // events, one `entry` event per entry written after `afterId`, or from now on without one).
 export const audit = {
   list: (params = {}) => getJson("/audit.json" + query(params)),
+  tokens: (params = {}) => getJson("/audit/tokens.json" + query(params)),
   stream: (afterId) => new EventSource("/audit/stream" + query({ after_id: afterId })),
 };
 export const progress = (id) => getJson("/progress/" + encodeURIComponent(id));
