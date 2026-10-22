@@ -1729,8 +1729,42 @@ video.lbx-img { background: #000; }
 .plib-diff ins { background: color-mix(in srgb, var(--accent-brand) 22%, transparent); text-decoration: none; }
 .plib-diff del { background: var(--accent-danger-bg); color: var(--accent-danger); }
 /* The prompts place: the drawer's panes on a page of their own, in a readable column. */
-.plib.plib-page { position: static; width: auto; max-width: 760px; box-shadow: none; border-left: 0; background: none;
-  padding: 20px 24px; flex: 1; }
+/* The prompts place: a full-width page, the saved prompts as a list beside the one picked. */
+.plib-page { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 20px 24px 0; }
+.plib-narrow { max-width: 760px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+.pbrowse { flex: 1; min-height: 0; display: flex; gap: 20px; padding-bottom: 20px; }
+.pbrowse-list { width: 430px; flex: none; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.pbrowse-items { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.pitem { text-align: left; display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; font: inherit; color: var(--text-body);
+  background: none; border: 1px solid transparent; border-radius: var(--radius-md); cursor: pointer; }
+.pitem:hover { background: var(--bg-panel-hover); }
+.pitem.on { background: var(--bg-panel-raised); border-color: var(--accent-info); }
+.pitem:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.pitem-head { display: flex; justify-content: space-between; gap: 8px; }
+.pitem-head b { font-size: 13px; color: var(--text-primary); font-weight: 600; }
+.pitem-text { font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pdetail { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; background: var(--bg-panel); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md); padding: 20px 24px; display: flex; flex-direction: column; gap: 16px; }
+.pdetail-empty { align-items: center; justify-content: center; }
+.pdetail-head { display: flex; align-items: center; gap: 10px; }
+.pdetail-head h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--text-primary); }
+.pdetail-text { background: var(--bg-app); border: 1px solid var(--border-input); border-radius: var(--radius-md);
+  padding: 14px 16px; font-size: 13.5px; line-height: 1.6; color: var(--text-primary); overflow-wrap: anywhere; }
+.pdetail-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 28px; }
+.pdetail .cap { margin-bottom: 8px; }
+.pdiff { margin-bottom: 10px; padding: 10px 12px; background: var(--bg-app); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  font-size: 12.5px; line-height: 1.55; color: var(--text-body); overflow-wrap: anywhere; }
+.pdiff ins { background: color-mix(in srgb, var(--accent-brand) 22%, transparent); text-decoration: none; }
+.pdiff del { background: var(--accent-danger-bg); color: var(--accent-danger); }
+.pkids { display: flex; flex-direction: column; gap: 2px; margin-left: 4px; padding-left: 10px; border-left: 2px solid var(--border-strong); }
+.pline { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; }
+.pline-row { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; padding: 6px 4px; font: inherit;
+  color: var(--text-body); background: none; border: 0; cursor: pointer; }
+.pline-row > span:last-child { display: flex; flex-direction: column; }
+.pline-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border-input); margin-top: 5px; flex: none; }
+.pline-row.on .pline-dot { background: var(--accent-brand); }
+@media (max-width: 1000px) { .pbrowse { flex-direction: column; } .pbrowse-list { width: auto; max-height: 40%; } .pdetail-cols { grid-template-columns: 1fr; } }
 .plib-tabs { display: flex; gap: 6px; }
 .plib-name { color: var(--text-primary); }
 .plib-save { display: flex; flex-direction: column; gap: 6px; border-top: 1px dashed var(--border-strong); padding-top: 10px; }
