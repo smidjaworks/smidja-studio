@@ -1,4 +1,4 @@
-"""The audit file's one table, on a metadata of its own (not the catalog's)."""
+"""The audit file's tables, on a metadata of its own (not the catalog's)."""
 
 from __future__ import annotations
 
@@ -21,4 +21,17 @@ entries = sa.Table(
     sa.Column("request_id", sa.String(40)),
     sa.Column("job_id", sa.String(80)),
     sa.Column("detail", sa.Text, nullable=False, default="{}"),
+)
+
+# What the writer's model used, counted per local day, model and project ("" for none). Kept
+# when the entries it was counted from are dropped; added to in the transaction that writes them.
+tokens = sa.Table(
+    "token_counts",
+    metadata,
+    sa.Column("day", sa.String(10), primary_key=True),
+    sa.Column("model", sa.String(300), primary_key=True),
+    sa.Column("project", sa.String(1000), primary_key=True),
+    sa.Column("calls", sa.Integer, nullable=False, default=0),
+    sa.Column("tokens_in", sa.Integer, nullable=False, default=0),
+    sa.Column("tokens_out", sa.Integer, nullable=False, default=0),
 )

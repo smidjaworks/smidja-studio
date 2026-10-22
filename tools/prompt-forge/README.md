@@ -120,6 +120,10 @@ manifest = generate_variations(anchor="a 2D pixel art sprite of a deer", client=
 write_prompts(manifest, "prompts/deer.json")
 ```
 
+After a call, `client.usage` holds its token counts (`{"prompt_tokens", "completion_tokens"}`,
+kept per thread), or `None` when the server sent none. A stream asks for them with
+`stream_options.include_usage` and has them once it is used up.
+
 `Client` also takes `timeout` (seconds) and `max_retries`; left out, the OpenAI
 SDK's own defaults apply (a long timeout, two retries), which is right for a
 real generation and too patient for a quick reachability check.

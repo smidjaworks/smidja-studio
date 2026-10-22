@@ -1,0 +1,35 @@
+get:
+  tags:
+  - Server
+  summary: Tokens the writer's model used
+  description: >-
+    Counted per local day, model and project as the calls to the writer's model are
+    recorded in the audit trail, in the same transaction as their entries, from the usage
+    the model's server sends back (a call whose server sends none is not counted). The
+    counts are kept when the entries they came from are dropped after 30 days.
+  operationId: auditTokens
+  parameters:
+  - name: days
+    in: query
+    required: false
+    description: How many days back, today included (1 to 366).
+    schema:
+      type: integer
+      default: 30
+      minimum: 1
+      maximum: 366
+  - name: project
+    in: query
+    required: false
+    description: Only calls made while this project folder was the one acted on.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audit.yaml#/TokenCounts
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

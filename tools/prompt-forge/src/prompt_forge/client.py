@@ -9,6 +9,7 @@ the tests stay off the network.
 from __future__ import annotations
 
 import os
+import threading
 from collections.abc import Iterator
 
 # The default local guess: Ollama's OpenAI-compatible endpoint. Overridden by the
@@ -49,6 +50,20 @@ class Client:
         if max_retries is not None:
             options["max_retries"] = max_retries
         self._client = openai.OpenAI(base_url=base_url, api_key=key, **options)
+        # Per thread, so two calls running at once each read back their own counts.
+        self._last = threading.local()
+
+    @property
+    def usage(self) -> dict | None:
+        """Token counts of this thread's last call, ``{"prompt_tokens", "completion_tokens"}``,
+        or ``None`` while unknown (the server sent none, or a stream is still running)."""
+        return getattr(self._last, "usage", None)
+
+    def _took(self, usage) -> None:
+        self._last.usage = None if usage is None else {
+            "prompt_tokens": getattr(usage, "prompt_tokens", None) or 0,
+            "completion_tokens": getattr(usage, "completion_tokens", None) or 0,
+        }
 
     def _kwargs(self, messages: list[dict[str, str]]) -> dict:
         kwargs: dict = {
@@ -64,7 +79,9 @@ class Client:
 
     def complete(self, messages: list[dict[str, str]]) -> str:
         """Send the messages and return the assistant's text."""
+        self._took(None)
         response = self._client.chat.completions.create(**self._kwargs(messages))
+        self._took(response.usage)
         return response.choices[0].message.content or ""
 
     def stream(self, messages: list[dict[str, str]]) -> Iterator[str]:
@@ -73,12 +90,18 @@ class Client:
         The request is made here, not on first iteration, so a caller can tell
         "connected, waiting for the first token" from "still connecting".
         """
-        response = self._client.chat.completions.create(stream=True, **self._kwargs(messages))
+        self._took(None)
+        # Asks for the counts in a last chunk; a backend that does not know the option ignores it.
+        response = self._client.chat.completions.create(
+            stream=True, stream_options={"include_usage": True}, **self._kwargs(messages)
+        )
 
         def deltas() -> Iterator[str]:
             try:
                 for chunk in response:
-                    # Some backends send a final chunk with no choices (usage).
+                    # The usage arrives on a final chunk with no choices.
+                    if getattr(chunk, "usage", None):
+                        self._took(chunk.usage)
                     if chunk.choices and chunk.choices[0].delta.content:
                         yield chunk.choices[0].delta.content
             finally:

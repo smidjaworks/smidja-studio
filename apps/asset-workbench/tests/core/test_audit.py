@@ -51,6 +51,19 @@ def test_the_writers_call_is_filed_under_the_request_that_made_it(workbench):
     request = next(e for e in found if e["source"] == "request")
     assert llm["action"] == "FakeCompleter.complete" and llm["target"].startswith("stub-model")
     assert llm["request_id"] == request["request_id"]
+    assert llm["status"] == "340 tokens out"
+    assert llm["detail"] == {"model": "stub-model", "tokens_in": 120, "tokens_out": 340}
+
+
+def test_the_tokens_the_writer_used_are_counted_per_day_and_model(workbench):
+    for _ in range(2):
+        post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
+    until(workbench, lambda es: len(es) >= 2, source="llm")
+    counted = get_json(workbench.base, "/audit/tokens.json")
+    assert counted["today"] == {"day": counted["today"]["day"], "calls": 2, "tokens_in": 240, "tokens_out": 680}
+    assert [(d["model"], d["calls"]) for d in counted["days"]] == [("stub-model", 2)]
+    elsewhere = get_json(workbench.base, "/audit/tokens.json?project=elsewhere")
+    assert elsewhere["today"]["calls"] == 0 and elsewhere["days"] == []
 
 
 def test_a_render_is_a_job_with_its_comfy_calls_under_it(workbench):
@@ -159,6 +172,24 @@ def test_entries_older_than_a_month_are_dropped_when_the_file_opens(tmp_path):
     again = AuditLog(path)
     try:
         assert [e["action"] for e in again.query()] == ["new"]
+    finally:
+        again.close()
+
+
+def test_token_counts_add_up_and_outlive_the_entries(tmp_path):
+    path = tmp_path / "audit.sqlite3"
+    log = AuditLog(path)
+    old = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat()
+    for at, n in ((old, 5), (None, 7), (None, 11)):
+        log.record(AuditEntry(source="llm", action="Client.complete", project="p", **({"at": at} if at else {}),
+                              detail={"model": "qwen", "tokens_in": n, "tokens_out": 2 * n}))
+    log.record(AuditEntry(source="llm", action="Client.complete", detail={"model": "qwen"}))  # no counts sent
+    log.close()
+    again = AuditLog(path)
+    try:
+        counted = again.tokens(days=60)
+        assert (counted["today"]["calls"], counted["today"]["tokens_in"], counted["today"]["tokens_out"]) == (2, 18, 36)
+        assert [d["tokens_in"] for d in counted["days"]] == [18, 5]  # the old day's entry is gone, its count is not
     finally:
         again.close()
 

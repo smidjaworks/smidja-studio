@@ -43,6 +43,16 @@ def entries(
     return {"entries": found, "last_id": audit.last_id}
 
 
+@router.get("/audit/tokens.json")
+def token_counts(
+    days: int = Query(30, ge=1, le=366, description="how many days back, today included"),
+    project: str | None = None,
+    audit: AuditLog = Depends(get_audit),
+) -> dict:
+    """Tokens the writer's model used: today's totals, and per day and model."""
+    return audit.tokens(days=days, project=project or None)
+
+
 @router.get("/audit/stream")
 async def stream(request: Request, after_id: int | None = None, audit: AuditLog = Depends(get_audit)):
     """Server-sent events: one ``entry`` event per entry written after ``after_id`` (by default,

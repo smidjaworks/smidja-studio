@@ -1143,6 +1143,8 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .log-strip .log-title { font-family: var(--font-ui); }
 .log-strip .log-live { font-size: 0; }
 .log-strip-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-tokens { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.log-tokens .dim { color: var(--text-tertiary); }
 .log-count.warn { color: var(--accent-warn); }
 .log-count.error { color: var(--accent-danger); }
 .log-chevron.up { transform: rotate(180deg); display: inline-flex; color: var(--text-secondary); }

@@ -44,9 +44,9 @@ def _make_handler(reply_content: str):
                         }
                     ],
                     "usage": {
-                        "prompt_tokens": 0,
-                        "completion_tokens": 0,
-                        "total_tokens": 0,
+                        "prompt_tokens": 12,
+                        "completion_tokens": 34,
+                        "total_tokens": 46,
                     },
                 }
             ).encode("utf-8")

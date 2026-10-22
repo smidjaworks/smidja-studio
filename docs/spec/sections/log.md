@@ -24,11 +24,14 @@ call, with how long each step took and how it ended. Reads are not logged.
     - the sources as chips: request, comfy, llm, job, server, each with its own colour
     - *this project / all*
     - a search over the action, target, status, request and job ids and the detail
+    - today's tokens, `12.3k in · 4.1k out tokens today`, for this project or all as chosen, and
+      the number of calls on hover
     - *hold / follow*, collapse, close
   - The rows, in mono, are: time, level, source, the job's last six characters, action, target,
     status, and how long it took. A warning row is tinted amber and an error row red.
 - **Opening a row**, by clicking it, shows its detail in place:
   - the project, request id, job id and path
+  - for a call to the writer's model, the model and its tokens in and out
   - the body, with any field that looks like a secret blanked out
   - the error, and the traceback if there is one
   - buttons for *all of <request>*, *all of job <id>* and *copy*
@@ -58,7 +61,7 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   | where                                                 | source | records                                                                          |
   | ----------------------------------------------------- | ------ | -------------------------------------------------------------------------------- |
   | `ComfyService.client()` (`COMFY_AUDITED`)             | comfy  | `queue`, `await_prompt`, `interrupt`, `upload_image` on the comfy-batch client   |
-  | `LlmService.completer()`                              | llm    | `complete` and `stream` on the prompt-forge client: model, chars in, chars out   |
+  | `LlmService.completer()`                              | llm    | `complete` and `stream` on the prompt-forge client: model, chars in, tokens      |
   | `RenderJobs.run` (`web/render_jobs.py`)               | job    | each render, started and ended (`8 made`, `stopped, 3 made`), as job `<entry id>` |
   | `RefineLoops._step` (`services/refine_runner.py`)     | job    | each refine step (render, describe, improve), filed under the loop's id          |
 
@@ -69,8 +72,12 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
 
 ## State
 - **`audit.sqlite3`** in the home, a file of its own beside `catalog.sqlite3`.
-  - It has one table, `audit_entries`: id, at, level, source, action, target, status,
-    duration_ms, project, request_id, job_id, and detail as JSON.
+  - Table `audit_entries`: id, at, level, source, action, target, status, duration_ms, project,
+    request_id, job_id, and detail as JSON.
+  - Table `token_counts`: calls, tokens_in and tokens_out per local day, model and project (`""`
+    for none). An llm entry whose detail carries `tokens_in` adds to its row as one upsert
+    (`ON CONFLICT DO UPDATE SET n = n + excluded.n`) in the transaction that writes the entry, so
+    a count is never half-made. The counts outlive the 30 days the entries are kept.
   - It has its own Alembic history (`audit/migrations/`, version table `audit_version`).
   - It runs in WAL mode with `synchronous=NORMAL`.
   - It is opened and migrated when the server starts. Entries older than 30 days are dropped then.
@@ -85,6 +92,7 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
 
 ## Routes
 - `GET /audit.json?before_id=&level=&source=&project=&q=&limit=`: newest first, plus `last_id`.
+- `GET /audit/tokens.json?days=&project=`: today's token totals, and one row per day and model.
 - `GET /audit/stream?after_id=`: server-sent events, one `entry` event per entry and a comment
   line every 15 s of quiet. This is the app's first SSE route.
 - `POST /settings {show_log}`.
@@ -114,8 +122,14 @@ Contract: `apps/asset-workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`)
 - 2026-10-22: Alembic keeps the migration under way in module globals, so the catalog and the audit
   file migrated at once on two threads ran each other's steps. Every upgrade now takes
   `catalog.db.database.MIGRATING`.
+- 2026-10-22: token counts come from the `usage` the model's server sends. prompt-forge's client
+  keeps the last call's (`client.usage`, per thread) and asks a stream for it with
+  `stream_options.include_usage`; `@audited(after=...)` puts them in the entry's detail
+  (`model`, `tokens_in`, `tokens_out`) once the call or stream ends. A server that sends none
+  leaves the call uncounted, and its row says chars out instead of tokens out. The dock's bar
+  shows today's totals for the project (or all), read from `token_counts` and added to live.
 - GET requests are not logged, for now.
 - Open:
   - board C's full-page table, for digging through history
-  - token counts from the LLM (prompt-forge does not return them)
+  - a page of token counts per day and model (the route has them; only today is shown)
   - a "jump to the step" link from a row

@@ -57,6 +57,7 @@ def audited(
     announce: bool = False,
     stops: tuple[type[BaseException], ...] = (),
     streams: bool = False,
+    after: Fn | None = None,
 ) -> Callable[[Fn], Fn]:
     """Mark a function or method as audited.
 
@@ -68,6 +69,8 @@ def audited(
     - ``announce``: also record when it starts (a long job is seen while it runs).
     - ``stops``: exceptions that mean "stopped as asked", recorded as info, not as errors.
     - ``streams``: the call returns an iterator; the entry is recorded when it is used up.
+    - ``after()``: detail fields only known once the call (or its stream) has ended, such as
+      the token counts a client reads off the reply. Asked on the thread that ended it.
     """
 
     def wrap(fn: Fn) -> Fn:
@@ -91,9 +94,9 @@ def audited(
                            duration_ms=_ms(started), detail=_error(exc))
                     raise
                 if streams and isinstance(result, Iterator):
-                    return _followed(result, source, name, aim, started, context.current())
+                    return _followed(result, source, name, aim, started, context.current(), after)
                 record(source, name, target=aim, status=_text(_safely(outcome, result)) or "ok",
-                       duration_ms=_ms(started))
+                       duration_ms=_ms(started), detail=_extra(after))
                 return result
 
         around.__audited__ = (source, name)
@@ -102,7 +105,13 @@ def audited(
     return wrap
 
 
-def _followed(chunks: Iterator, source: str, name: str, aim: str | None, started: float, fields: dict) -> Iterator:
+def _extra(after: Fn | None) -> dict:
+    found = _safely(after)
+    return found if isinstance(found, dict) else {}
+
+
+def _followed(chunks: Iterator, source: str, name: str, aim: str | None, started: float, fields: dict,
+              after: Fn | None = None) -> Iterator:
     """Hand on a stream's chunks, and record the call when the stream ends."""
     count = 0
     try:
@@ -115,7 +124,7 @@ def _followed(chunks: Iterator, source: str, name: str, aim: str | None, started
                    detail={**_error(exc), "chunks": count})
         raise
     with context.scope(**fields):
-        record(source, name, target=aim, status=f"{count} chunks", duration_ms=_ms(started))
+        record(source, name, target=aim, status=f"{count} chunks", duration_ms=_ms(started), detail=_extra(after))
 
 
 def audited_class(source: str, *, exclude: Iterable[str] = (), **options) -> Callable[[type], type]:

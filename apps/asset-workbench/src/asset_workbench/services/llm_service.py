@@ -130,13 +130,27 @@ class LlmService:
         if not current["llm_model"]:
             raise ValueError("no LLM model set; choose one in settings")
         current["llm_api_key"] = self._key_store.get(current["llm_provider"]) or ""
-        # Every call to the writer's model is audited: which model, how much was sent, how long.
+        client = self._factory(current)
+
+        # Every call to the writer's model is audited: which model, how much was sent, how long,
+        # and the tokens it took when the server says (the trail adds them to its counters).
         def said(messages, *_, **__) -> str:
             return f"{current['llm_model']} · {sum(len(m.get('content') or '') for m in messages)} chars in"
 
-        return audited_calls(self._factory(current), "llm", {
-            "complete": {"target": said, "outcome": lambda reply: f"{len(reply or '')} chars out"},
-            "stream": {"target": said, "streams": True},
+        def tokens() -> dict:
+            usage = getattr(client, "usage", None)
+            if not isinstance(usage, dict):
+                return {"model": current["llm_model"]}
+            return {"model": current["llm_model"], "tokens_in": usage.get("prompt_tokens") or 0,
+                    "tokens_out": usage.get("completion_tokens") or 0}
+
+        def replied(reply) -> str:
+            out = tokens().get("tokens_out")
+            return f"{out} tokens out" if out is not None else f"{len(reply or '')} chars out"
+
+        return audited_calls(client, "llm", {
+            "complete": {"target": said, "outcome": replied, "after": tokens},
+            "stream": {"target": said, "streams": True, "after": tokens},
         })
 
     @contextmanager

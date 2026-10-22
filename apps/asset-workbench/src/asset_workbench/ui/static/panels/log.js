@@ -6,7 +6,8 @@
 // events) and paged back from audit.sqlite3 on scroll. Filters: level, source, this project or
 // all, and text. Scrolling up (or ❚❚) holds the tail; what arrives meanwhile is counted on a pill.
 // A row opens in place to its detail. The dock is resized from its top edge and collapses to one
-// line. Its button in the title bar is off until settings › log turns it on.
+// line. Its button in the title bar is off until settings › log turns it on. The bar also counts
+// the tokens the writer's model used today (audit.sqlite3's token_counts), added to as calls end.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -31,6 +32,7 @@ const clock = (at) => {
   const pad = (n, w = 2) => String(n).padStart(w, "0");
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
 };
+const many = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n));
 const took = (ms) => (ms == null ? "" : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
 
 // Whether a live entry passes the filters the history was asked for with.
@@ -85,6 +87,8 @@ function Detail({ entry, onFind }) {
       ${entry.job_id && html`<dt>job</dt><dd>${entry.job_id}</dd>`}
       ${d.path && html`<dt>path</dt><dd>${d.path}</dd>`}
       ${d.body && html`<dt>body</dt><dd class="dim">${d.body}</dd>`}
+      ${d.model && html`<dt>model</dt><dd>${d.model}</dd>`}
+      ${d.tokens_in != null && html`<dt>tokens</dt><dd>${d.tokens_in} in · ${d.tokens_out} out</dd>`}
       ${d.error && html`<dt>error</dt><dd>${d.error}</dd>`}
       ${d.logger && html`<dt>logger</dt><dd>${d.logger}</dd>`}
       <dt>when</dt><dd>${entry.at}</dd>
@@ -128,6 +132,7 @@ export function LogDock({ project, onClose }) {
   const [waiting, setWaiting] = useState(0);
   const [live, setLive] = useState(false);
   const [openId, setOpenId] = useState(null);
+  const [today, setToday] = useState(null);
   const listRef = useRef(null);
   const heldRef = useRef(false);
   heldRef.current = held;
@@ -168,6 +173,31 @@ export function LogDock({ project, onClose }) {
     }).catch(() => {});
     return () => { gone = true; if (source) source.close(); };
   }, [key]);
+
+  // Today's tokens for the project (or all): counted on the server, then added to as calls end.
+  // A new day starts again from what the server counts.
+  const counted = filters.project || "";
+  useEffect(() => {
+    let gone = false;
+    setToday(null);
+    api.audit.tokens({ days: 1, project: counted || null }).then((t) => { if (!gone) setToday(t.today); }).catch(() => {});
+    if (typeof EventSource === "undefined") return () => { gone = true; };
+    const source = api.audit.stream();
+    source.addEventListener("entry", (e) => {
+      let entry;
+      try {
+        entry = JSON.parse(e.data);
+      } catch (error) {
+        return;
+      }
+      const d = entry.detail || {};
+      if (entry.source !== "llm" || d.tokens_in == null || (counted && entry.project !== counted)) return;
+      setToday((t) => t && {
+        ...t, calls: t.calls + 1, tokens_in: t.tokens_in + d.tokens_in, tokens_out: t.tokens_out + d.tokens_out,
+      });
+    });
+    return () => { gone = true; source.close(); };
+  }, [counted]);
 
   // Following the tail: new rows scroll into view unless the tail is held.
   useEffect(() => {
@@ -249,6 +279,9 @@ export function LogDock({ project, onClose }) {
         <${TextField} label="" title="search the log" value=${typed} placeholder="search action, target, error, id"
           onInput=${(e) => setTyped(e.currentTarget.value)} />
       </span>
+      ${today && html`<span class="log-tokens" title=${`tokens the writer's model used today${counted ? " on this project" : ""}: ${today.calls} calls`}>
+        ${many(today.tokens_in)} in · ${many(today.tokens_out)} out <span class="dim">tokens today</span>
+      </span>`}
       <button type="button" class="btn tonal small" aria-pressed=${held}
         title=${held ? "follow the newest again" : "hold the tail where it is"}
         onClick=${() => (held ? resume() : setHeld(true))}>

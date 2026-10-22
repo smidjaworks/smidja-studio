@@ -53,3 +53,45 @@ AuditPage:
       type: integer
       description: The newest entry written so far; tail from here.
   required: [entries, last_id]
+
+TokenTotals:
+  type: object
+  properties:
+    calls:
+      type: integer
+    tokens_in:
+      type: integer
+      description: Prompt tokens.
+    tokens_out:
+      type: integer
+      description: Completion tokens.
+  required: [calls, tokens_in, tokens_out]
+
+TokenCounts:
+  type: object
+  properties:
+    today:
+      description: Today's totals across models (local day).
+      allOf:
+      - $ref: '#/TokenTotals'
+      - type: object
+        properties:
+          day:
+            type: string
+            format: date
+        required: [day]
+    days:
+      type: array
+      description: One row per day and model, newest day first.
+      items:
+        allOf:
+        - $ref: '#/TokenTotals'
+        - type: object
+          properties:
+            day:
+              type: string
+              format: date
+            model:
+              type: string
+          required: [day, model]
+  required: [today, days]
