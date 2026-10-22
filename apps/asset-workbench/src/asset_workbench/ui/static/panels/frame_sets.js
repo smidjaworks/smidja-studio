@@ -13,8 +13,9 @@ import { setHashParams, useHashParam } from "../lib/route.js";
 import { useGridCursor } from "../lib/gridcursor.js";
 import { useBanner } from "../ui/banner.js";
 import { KeyHints, MenuButton, QueryInput, SelectBox as Dropdown } from "../ui/components.js";
-import { IconArrowRight, IconMore, IconTrash, IconX } from "../ui/icons.js";
+import { IconArrowRight, IconExpand, IconMore, IconTrash, IconX } from "../ui/icons.js";
 import { History } from "../shared/history.js";
+import { FrameSetViewer } from "../shared/frameviewer.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { RemoveSheet } from "../shared/removeset.js";
 import * as api from "../lib/api.js";
@@ -50,7 +51,7 @@ const sizeLine = (s) => `${plural(s.count, "frame")}${s.bytes != null ? ` · ${b
 
 // The right-hand drawer, headed as the library's: what the set is, then its history (which says
 // what it was made from), the catalog entries using it, and the ways on.
-function SetDrawer({ set, onClose, onOpen, onRemove }) {
+function SetDrawer({ set, onClose, onOpen, onShow, onRemove }) {
   return html`<aside class="lib-drawer" aria-label="about this frame set">
     <div class="lib-drawer-head">
       <${Thumb} item=${{ kind: "frameset", ref: set.name, project: set.project_path }} lazy=${false} />
@@ -70,6 +71,7 @@ function SetDrawer({ set, onClose, onOpen, onRemove }) {
     <div class="cap">go to</div>
     <div class="lib-drawer-actions">
       <button class="btn filled small" onClick=${() => onOpen(set)}>open in pick <${IconArrowRight} size=${12} /></button>
+      <button class="btn tonal small" onClick=${() => onShow(set)}>show frames</button>
       ${!set.external && html`<button class="btn tonal small" onClick=${() => onRemove([set])}>remove…</button>`}
     </div>
   </aside>`;
@@ -88,6 +90,7 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
   const [focus, setFocus] = useState(null); // keyOf the set whose drawer is open
   const [selected, setSelected] = useState(new Set());
   const [removing, setRemoving] = useState(null); // the sets the remove sheet is for
+  const [viewing, setViewing] = useState(null); // keyOf the set whose frames the viewer shows
 
   const load = () => api.framesets.overview().then(setData).catch((e) => showBanner(e, true));
   useEffect(() => { load(); }, [version]);
@@ -104,6 +107,7 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
   const countOf = (f) => (f.test ? matched.filter(f.test).length : matched.length);
   const bytes = all.reduce((sum, s) => sum + (s.bytes || 0), 0);
   const focused = all.find((s) => keyOf(s) === focus) || null;
+  const viewed = shown.find((s) => keyOf(s) === viewing) || null;
   const chosen = all.filter((s) => selected.has(keyOf(s)));
   const toggle = (s) => setSelected((prev) => {
     const next = new Set(prev);
@@ -113,6 +117,13 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
   const removable = (list) => list.filter((s) => !s.external).map((s) => ({ name: s.name, project: s.project_path }));
   const ask = (list) => { if (removable(list).length) setRemoving(removable(list)); };
   const open = (s) => onOpenSet({ project_path: s.project_path, set: s.name });
+  const show = (s) => setViewing(keyOf(s));
+  // The viewer's [ and ] go to the set before or after it, in the order the grid shows.
+  const step = (delta) => {
+    const at = shown.findIndex((s) => keyOf(s) === viewing);
+    const next = shown[at + delta];
+    if (next) setViewing(keyOf(next));
+  };
 
   // The keyboard cursor (lib/gridcursor.js), as in the library. Delete takes the selection when
   // there is one, else the tile under the cursor, else the set whose drawer is open. Read from a
@@ -120,7 +131,7 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
   const chosenNow = useRef([]);
   chosenNow.current = chosen.length ? chosen : focused ? [focused] : [];
   const { cursor, gridRef } = useGridCursor({
-    count: shown.length, active: data !== null && removing === null,
+    count: shown.length, active: data !== null && removing === null && viewed === null,
     onEscape: () => setSelected(new Set()),
     onKey: (event, at) => {
       if (tileSizeKey(event, tiles, setTiles)) return;
@@ -142,16 +153,18 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
     setRemoving(null);
     setSelected(new Set());
     setFocus(null);
+    setViewing(null);
     load();
     onChanged();
   };
 
-  // A card's menu, where the library's open-in menu sits: open in pick, and remove at its foot
+  // A card's menu, where the library's open-in menu sits: show frames, open in pick, and remove at its foot
   // unless the set is a folder opened as it is. A click on it is not a click on the card.
   const menuOf = (s) => html`<span class="open-in" onClick=${(e) => e.stopPropagation()}>
-    <${MenuButton} icon=${html`<${IconMore} size=${14} />`} label=${`${s.name}: open in pick or remove`}
-      title="open in pick, or remove" onPick=${(id) => (id === "open" ? open(s) : ask([s]))}
+    <${MenuButton} icon=${html`<${IconMore} size=${14} />`} label=${`${s.name}: show frames, open in pick or remove`}
+      title="show frames, open in pick, or remove" onPick=${(id) => (id === "show" ? show(s) : id === "open" ? open(s) : ask([s]))}
       items=${[
+        { id: "show", label: "show frames", icon: html`<${IconExpand} size=${14} />` },
         { id: "open", label: "open in pick", icon: html`<${IconArrowRight} size=${14} />` },
         ...(s.external ? [] : ["divider", { id: "remove", label: "remove…", icon: html`<${IconTrash} size=${14} />`, danger: true }]),
       ]} />
@@ -215,16 +228,19 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
                   className=${"static" + (focus === keyOf(s) ? " focus" : "")}
                   selected=${selected.has(keyOf(s))}
                   onClick=${() => setFocus(focus === keyOf(s) ? null : keyOf(s))}
-                  onOpen=${() => setFocus(keyOf(s))} dblOpen=${false}
+                  onOpen=${() => show(s)} dblOpen=${false} openLabel="show every frame" openTitle="show frames"
                   onSelect=${s.external ? undefined : () => toggle(s)}
-                  caption=${html`<span class="name" title=${s.from ? `${s.project} · made from ${s.from}` : s.project}>${s.name}</span>
-                    <span class="mono lib-date">${sizeLine(s)}</span>`}
+                  caption=${html`<span class="fs-cap" title=${`${s.name}
+${s.project}${s.from ? ` · made from ${s.from}` : ""}`}>
+                    <span class="name">${s.name}</span><span class="mono lib-date">${sizeLine(s)}</span></span>`}
                   tools=${menuOf(s)} />`)}
               </div>
               <${KeyHints} keys=${KEYS} />`}`}
     </div>
-    ${focused && html`<${SetDrawer} set=${focused} onClose=${() => setFocus(null)} onOpen=${open} onRemove=${ask} />`}
+    ${focused && html`<${SetDrawer} set=${focused} onClose=${() => setFocus(null)} onOpen=${open} onShow=${show} onRemove=${ask} />`}
     </div>
+    ${viewed && html`<${FrameSetViewer} key=${viewing} set=${viewed} onClose=${() => setViewing(null)} onOpen=${open} onStep=${step}
+      onRemove=${viewed.external ? undefined : (s) => { setViewing(null); ask([s]); }} />`}
     ${removing && html`<${RemoveSheet} sets=${removing} onClose=${() => setRemoving(null)} onDone=${done} />`}
   </div>`;
 }

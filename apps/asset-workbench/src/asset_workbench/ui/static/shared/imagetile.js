@@ -34,7 +34,8 @@ const stopping = (fn) => (event) => {
 //   selected, kept, cursor, className   how the card looks; `at` is data-at for keyboard movement
 //   badge, overlay       extra nodes on the picture; `badge` replaces the media badge
 //   onClick              the whole card was clicked (select, focus)
-//   onOpen               details button, and a double click on the picture unless dblOpen is false
+//   onOpen               details button, and a double click on the picture unless dblOpen is false;
+//                        openLabel / openTitle name the button where it opens something else
 //   tools                the menu at the row's end (open in another program, delete): a page that
 //                        puts delete in it leaves onDelete out, so delete is offered once
 //   onSelect             draws the selection tick (cards that are not selected by clicking them)
@@ -42,7 +43,7 @@ const stopping = (fn) => (event) => {
 function Card({
   item, src, caption, selected = false, kept = false, cursor = false, className = "", at,
   badge, overlay, tools, onClick, onOpen, dblOpen = true, onSelect, onStar, onDelete,
-  deleteLabel = "delete this render", onKeep,
+  deleteLabel = "delete this render", onKeep, openLabel = "enlarge and show details", openTitle = "details",
 }) {
   const classes = "gallery-tile" + (kept ? " kept" : "") + (selected ? " picked" : "") +
     (cursor ? " cursor" : "") + (className ? " " + className : "");
@@ -60,7 +61,7 @@ function Card({
         aria-label=${kept ? "kept; click to stop keeping it" : "keep this render"}
         onClick=${stopping(onKeep)}>${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}</div>
     ${hasTools && html`<div class="cap tools">
-      ${onOpen && html`<button type="button" class="icon-btn" aria-label="enlarge and show details" title="details"
+      ${onOpen && html`<button type="button" class="icon-btn" aria-label=${openLabel} title=${openTitle}
         onClick=${stopping(onOpen)}><${IconExpand} size=${14} /></button>`}
       ${tools}
       ${onDelete && html`<button type="button" class="icon-btn tile-delete" aria-label=${deleteLabel} title=${deleteLabel}
