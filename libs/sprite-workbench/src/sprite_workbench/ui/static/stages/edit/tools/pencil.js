@@ -14,11 +14,11 @@ import { Hint, Swatch } from "./options.js";
 const PENCIL_SIZES = [[1, "1 px"], [2, "2"], [3, "3"], [4, "4"]];
 const PENCIL_MODES = [["draw", "draw"], ["erase", "erase"]];
 
-function PencilOptions({ tool, settings, setSettings }) {
+function PencilOptions({ tool, settings, setSettings, palette }) {
   return html`<span class="option-label">size</span>
     <${Pills} value=${settings.pixelSize} options=${PENCIL_SIZES}
       onPick=${(pixelSize) => setSettings({ pixelSize })} />
-    <${Swatch} settings=${settings} setSettings=${setSettings} />
+    <${Swatch} settings=${settings} setSettings=${setSettings} palette=${palette} />
     <span class="vsep"></span>
     <${Pills} value=${settings.pencilMode} options=${PENCIL_MODES}
       onPick=${(pencilMode) => setSettings({ pencilMode })} />

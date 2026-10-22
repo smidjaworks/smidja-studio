@@ -111,22 +111,58 @@ def test_the_right_button_erases_a_pixel_and_a_size_of_two_covers_a_square(workb
 
 def test_the_picker_and_alt_take_the_colour_of_the_pixel_under_the_pointer(workbench, page, tmp_path):
     open_pencil(workbench, page, tmp_path)
-    swatch = page.locator(".edit-options input.swatch")
-    expect(swatch).to_have_value("#ff3b30")
+    swatch = page.locator(".edit-options .color-box")
+    expect(swatch).to_have_attribute("title", "#ff3b30")
 
     page.keyboard.press("i")
     expect(page.locator(".edit-options .tool-name")).to_have_text("picker")
     page.mouse.click(*centre(page, 2, 2))
-    expect(swatch).to_have_value("#2060c0")
+    expect(swatch).to_have_attribute("title", "#2060c0")
     assert painted(page) == {}  # looking is not drawing
 
     page.keyboard.press("p")
-    swatch.fill("#00ff00")
+    swatch.click()
+    page.locator(".color-pop").get_by_label("hex").fill("#00ff00")
+    page.keyboard.press("Escape")
+    expect(swatch).to_have_attribute("title", "#00ff00")
     page.mouse.click(*centre(page, 4, 4))
     page.keyboard.down("Alt")
     page.mouse.click(*centre(page, 2, 2))
     page.keyboard.up("Alt")
-    expect(swatch).to_have_value("#2060c0")
+    expect(swatch).to_have_attribute("title", "#2060c0")
+
+
+def test_the_colour_picker_offers_the_frames_colours_sliders_and_the_last_ones_picked(workbench, page, tmp_path):
+    open_pencil(workbench, page, tmp_path)
+    swatch = page.locator(".edit-options .color-box")
+    swatch.click()
+    pop = page.locator(".color-pop")
+    expect(pop).to_be_visible()
+    # The frame is one flat blue, so that is all "in this frame" offers.
+    frame_colours = pop.locator(".color-side .color-chip")
+    expect(frame_colours).to_have_count(1)
+    frame_colours.first.click()
+    expect(swatch).to_have_attribute("title", "#2060c0")
+    expect(pop.get_by_label("hex")).to_have_value("#2060c0")
+
+    # Value down by ten from the keyboard; its number follows, the hue stays.
+    hue = pop.get_by_role("slider", name="hue", exact=True)
+    before = hue.get_attribute("aria-valuenow")
+    value = pop.get_by_role("slider", name="value", exact=True)
+    value.focus()
+    page.keyboard.press("Shift+ArrowDown")
+    expect(pop.get_by_label("V", exact=True)).to_have_value("65")
+    assert hue.get_attribute("aria-valuenow") == before
+
+    # R/G/B sliders show the same colour as numbers.
+    pop.get_by_role("button", name="RGB").click()
+    expect(pop.get_by_role("slider", name="red")).to_be_visible()
+
+    picked = swatch.get_attribute("title")
+    page.keyboard.press("Escape")
+    expect(pop).to_have_count(0)
+    swatch.click()
+    expect(page.locator(".color-pop > .color-chips .color-chip").first).to_have_attribute("title", picked)
 
 
 def test_the_grid_shows_from_eight_times_and_the_real_size_and_the_readout(workbench, page, tmp_path):

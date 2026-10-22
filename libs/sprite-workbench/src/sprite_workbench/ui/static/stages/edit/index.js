@@ -30,7 +30,7 @@ import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
 import { remember, remembered } from "../../hooks.js";
 import { percent } from "../../sizes.js";
-import { composite, fullRect, imageDataOf, thumbOf, unionRect } from "./pixels.js";
+import { composite, fullRect, imageDataOf, thumbOf, topColours, unionRect } from "./pixels.js";
 import * as marks from "./anchors.js";
 import { TOOLS, toolById } from "./tools/index.js";
 import {
@@ -442,6 +442,9 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     readoutSwatch.current.style.background = at.alpha ? at.hex : "transparent";
     readoutText.current.textContent = `x ${at.x} · y ${at.y} · ${at.alpha ? at.hex.slice(1) : "clear"}`;
   }
+
+  // The frame's own colours, read as a colour picker opens.
+  const framePalette = () => topColours(display.current);
 
   const capture = (event) => viewport.current.setPointerCapture(event.pointerId);
 
@@ -1090,6 +1093,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       onUndo=${undo}
       onRedo=${redo}
       checkedCount=${checked.size}
+      palette=${framePalette}
     />
 
     <div class="edit-body">
@@ -1191,6 +1195,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         parts=${{
           background: {
             bg: settings.bg, setBg, busy, hasFrame: !!frame, target, previewMask, derives: !!onDerive,
+            palette: framePalette,
             onTogglePreview: () => setPreviewMask((p) => !p),
             comparing, onToggleCompare: () => setComparing((c) => !c),
             onRemove: () => removeBackground(),

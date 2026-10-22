@@ -133,6 +133,23 @@ export function paintUrl(frame) {
   return layerUrl(frame, (d) => d.set(frame.paint));
 }
 
+// The colours most of an image is drawn in, most used first, for a colour picker to offer.
+// Near colours (the same to 4 bits a channel) count as one, shown as the first of them met;
+// see-through pixels count for nothing.
+export function topColours(image, count = 10) {
+  if (!image) return [];
+  const d = image.data;
+  const seen = new Map();
+  for (let j = 0; j < d.length; j += 4) {
+    if (d[j + 3] < 128) continue;
+    const key = ((d[j] >> 4) << 8) | ((d[j + 1] >> 4) << 4) | (d[j + 2] >> 4);
+    const at = seen.get(key);
+    if (at) at.n++;
+    else seen.set(key, { n: 1, hex: "#" + [d[j], d[j + 1], d[j + 2]].map((v) => v.toString(16).padStart(2, "0")).join("") });
+  }
+  return [...seen.values()].sort((a, b) => b.n - a.n).slice(0, count).map((c) => c.hex);
+}
+
 // A 64px tile of the frame as it is now, for the filmstrip.
 export function thumbOf(frame) {
   const full = makeCanvas(frame.width, frame.height);

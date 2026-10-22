@@ -17,6 +17,10 @@ PNG per frame, which pack and animate read next.
 - **Pixel tools**: the pencil lays down whole pixels, 1 to 4 wide (options bar: size, colour,
   draw / erase), with a straight line between the pointer's samples; the right button erases. The
   picker takes the colour of a pixel. Their pointer is a square on the pixel they act on.
+- **Colour**: every colour (pencil, picker, colour brush, the background's key colour) is a
+  `ColorBox`: a swatch that opens a square, H/S/V or R/G/B sliders with numbers, the hex, *in
+  this frame* (its ten most used colours, `pixels.js` `topColours`, read as it opens) and the
+  last ten picked anywhere (browser storage).
 - **Canvas**: the frame at its own pixels on a checkerboard; zoom 0.25x-32x (`+ - 0 1`, wheel; from
   1x up in whole steps), `1:1` in the zoom box for the real size, and a pixel grid switch (`#`,
   drawn from 8x). HUD chips for frame number, size, the saved size, batch size, the character's
@@ -135,3 +139,6 @@ only the mask and paint layers they leave.
   (`recordPixels`); erasing clears both. Open: `[ ]` for the pencil's size.
 - Background-removal method picker: dropdown (A) and compare grid (C) built; tiles (B) open.
 - Item history (lineage): A built; B, C open. See [gallery](gallery.md).
+- Colour picker: C (square + H/S/V sliders + the frame's colours) built as the shared
+  `ColorBox`, drawn by hand rather than with iro.js, whose single SVG stack has no room for a
+  number beside each slider. A (square + hue) and B (wheel, foreground/background pair) not picked.

@@ -6,8 +6,8 @@ import { html } from "../../../html.js";
 import { IconPipette } from "../../../icons.js";
 import { Hint, Swatch } from "./options.js";
 
-function PickerOptions({ tool, settings, setSettings }) {
-  return html`<${Swatch} settings=${settings} setSettings=${setSettings} />
+function PickerOptions({ tool, settings, setSettings, palette }) {
+  return html`<${Swatch} settings=${settings} setSettings=${setSettings} palette=${palette} />
     <${Hint} tool=${tool} />`;
 }
 

@@ -11,7 +11,7 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
-import { Check, NumberField, Select, Slider, TextField } from "../../components.js";
+import { Check, ColorBox, NumberField, Select, Slider, TextField } from "../../components.js";
 import { IconContrast, IconGrid } from "../../icons.js";
 import { Pills } from "./pills.js";
 import { SHAPES, boundsOf, countOf, entryOf, isConvex, marked, shapeOf, summary as markSummary, withShape } from "./anchors.js";
@@ -52,7 +52,7 @@ function bgSummary(bg) {
 
 function BackgroundSection({
   bg, setBg, busy, hasFrame, target, previewMask, onTogglePreview, comparing, onToggleCompare, onRemove,
-  open, onToggle, more, onToggleMore, derives,
+  open, onToggle, more, onToggleMore, derives, palette,
 }) {
   const method = bg.method;
   const smooth = method === "smooth";
@@ -76,11 +76,11 @@ function BackgroundSection({
         options=${[["auto", "auto"], ["colour", "colour key"]]}
         onPick=${(mode) => setBg({ mode })} />`}
     ${colourKey &&
-      html`<label class="knob-row">
+      html`<div class="knob-row">
         <span class="row-label">colour</span>
-        <input type="color" class="swatch" value=${bg.colour}
-               onInput=${(e) => setBg({ colour: e.currentTarget.value })} />
-      </label>`}
+        <${ColorBox} label="key colour" value=${bg.colour} palette=${palette}
+          onInput=${(e) => setBg({ colour: e.currentTarget.value })} />
+      </div>`}
     ${!smooth && html`<${Pills} label="pixel grid" value=${bg.grid}
         options=${[["off", "off"], ["auto", "auto"], ["size", "size"]]}
         onPick=${(grid) => setBg({ grid })} />`}
