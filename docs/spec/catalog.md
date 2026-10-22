@@ -300,8 +300,8 @@ alone, so restoring a catalog never takes the images its links point at. `Galler
 - Tags have their own table, in the order given (`ordinal`), cascade on delete; not the shared `tags`.
 - Ids are up to 40 characters: new ones are eight hex characters, entries carried over from
   sprite-workbench are longer. Recording an id already held is refused.
-- A file is in the library once (`ux_library_entries_file`, revision 0011, which folded the copies
-  earlier saves had made into each file's oldest entry: star kept, tags joined, links moved). An
+- A file is in the library once (`ux_library_entries_file`, revision 0011; the copies earlier saves
+  had made were folded into each file's oldest entry once, by an earlier form of it, which is gone). An
   entry for a file already held updates that entry in place, keeping its id, place, star and tags:
   a sheet packed again to the same name. The save flow skips a kept render already held before that.
 - The service is the app's, not a request's: each call opens its own session. Writers go one at a
