@@ -10,11 +10,13 @@ build half still works on one open set ([build](build.md)); this is the overview
   (`panels/frame_sets.js`): the same toolbar, a grid of `ImageTile` cards, the key hints and a
   `lib-drawer` for the one in focus. Loading keeps the head; with no sets at all only the empty
   message shows.
-- **Card**: the set's first frame, its name, `N frames · size` (the project, and the set it was
-  made from, in the name's tooltip), a badge top right (`↩ <set>` when made from another,
-  *folder* for an external set), and a tick for selecting. The action row is icons only, as the
-  library's: details (opens the drawer) on the left, one `⋯` menu on the right with *open in pick*
-  (through `openFrameSet`) and *remove…*, so remove is offered once.
+- **Card**: the set's first frame, its name on a line of its own and `N frames · size` under it
+  (so sets sharing a long prefix stay apart; the full name, the project and the set it was made
+  from in the tooltip), a badge top right (`↩ <set>` when made from another, *folder* for an
+  external set), and a tick for selecting. The action row is icons only, as the library's: ↗ on
+  the left opens the **viewer**, one `⋯` menu on the right with *show frames*, *open in pick*
+  (through `openFrameSet`) and *remove…*, so remove is offered once. A click on the card opens
+  the drawer.
 - **Chips** (all / made from another / unused), a **search** (`QueryInput`, plain words), a
   **project** select, **sort** (newest first, largest first, name) and **size** (S / M / L,
   remembered for the workbench). The project is kept in the address (`#/framesets?project=<id>`);
@@ -22,9 +24,17 @@ build half still works on one open set ([build](build.md)); this is the overview
   *← back to <project>* link.
 - **Keys**, as the library's: arrows move, `x` selects, `del` removes (the selection, else the
   cursor's set, else the drawer's), `enter` opens the drawer, `esc` clears the selection, `- =` size.
+  The key hints sit at the bottom of the view however few cards there are (shared with the library
+  and gallery: a body holding `.key-hints` is a column and the bar takes the space left).
+- **Viewer** (`shared/frameviewer.js`), the enlarge view's shape: every frame of the set at full
+  size, a play button and its fps (`NumberField`, 1-60, 12 by default), `frame N / count`, and a
+  filmstrip of every frame that follows the one shown. Beside it the drawer's facts, `History`, *used
+  by*, *remove…* and *open in pick*. Keys: `← →` step, `home`/`end`, `space` plays, `[ ]` the set
+  before / after in the grid's order, `esc` closes. Frames are the thumb route by `index` (640 px
+  for the picture, 96 px for the strip), fetched up front so playing does not wait.
 - **Drawer**, headed as the library's: name, `N frames · size`, `project · updated`; then the set's
   `History` (which says what it was made from), *used by* (the catalog entries linking to the
-  set), and under *go to*: *open in pick*, *remove…*.
+  set), and under *go to*: *open in pick*, *show frames*, *remove…*.
 - **Remove** asks first (`shared/removeset.js`, the dialog the set bar uses too): the counts of
   frames, picks, cutouts, sheets and animations, the size, and the sets made from it that stay.
   Several sets can be ticked and removed together, across projects.
@@ -47,7 +57,8 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 `apps/asset-workbench-api/schema/`.
 
 ## Code map
-- `static/panels/frame_sets.js`, `static/shared/removeset.js`, `static/lib/api.js` (`framesets`)
+- `static/panels/frame_sets.js`, `static/shared/frameviewer.js`, `static/shared/removeset.js`,
+  `static/lib/api.js` (`framesets`)
 - `services/set_admin.py` (footprint, size, remove for any folder), `services/catalog_links.py`
   (`used_by`), `services/registry.py` (`studio_at`)
 - Tests: `tests/frames/test_framesets_place.py`, `tests/e2e/frames/test_frame_sets_place.py`.
@@ -63,4 +74,8 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
   had drifted from the library (text actions and a separate trash on the card, a facts grid in the
   drawer, no sort, size or keys). Picked card A (one `⋯` menu) and drawer B (library head, "made
   from" said by History only, no facts grid).
-- Not built: a filmstrip of several frames in the drawer (the thumb route takes `index` for it).
+- Canvas of 2026-10-22 (open a set, https://claude.ai/artifact/XrtSif5SQFAi7dNfL7WKxF): ↗ only
+  focused the drawer, the hints floated under a short grid and the size line cut every name to
+  `fox-hig…`. Of A (the set opens in the place), B (a viewer over it) and C (the drawer widens),
+  B was built: ↗ opens the enlarge view everywhere else (gallery, library), so it does here.
+  Thumbnails are JPEG, so the viewer shows frames on white, not a checkerboard.

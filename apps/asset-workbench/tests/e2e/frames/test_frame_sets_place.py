@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -30,7 +32,7 @@ def test_manage_sets_opens_the_place_on_this_project_and_a_set_is_removed_from_t
     expect(cards).to_have_count(2)
     expect(page.get_by_role("button", name="← back to")).to_be_visible()
 
-    page.get_by_role("button", name="deer: open in pick or remove").click()
+    page.get_by_role("button", name="deer: show frames, open in pick or remove").click()
     page.get_by_role("menuitem", name="remove…").click()
     sheet = page.get_by_role("dialog", name="remove frame sets")
     expect(sheet).to_contain_text("Remove deer?")
@@ -95,3 +97,36 @@ def test_sort_by_size_puts_the_largest_first(workbench, page, tmp_path):
     page.get_by_role("combobox", name="sort", exact=True).click()
     page.get_by_role("option", name="largest first").click()
     expect(names).to_have_text(["deer", "fox"])
+
+
+def test_the_key_hints_sit_at_the_bottom_of_the_view_with_one_row_of_cards(workbench, page, tmp_path):
+    two_sets(workbench, tmp_path)
+    open_stage(page, workbench, "pick")
+    page.locator(".place-framesets").click()
+    expect(page.locator(".gallery-tile")).to_have_count(2)
+    hints = page.locator(".key-hints").bounding_box()
+    body = page.locator(".lib-split .stage-body").bounding_box()
+    assert abs((hints["y"] + hints["height"]) - (body["y"] + body["height"])) <= 2
+
+
+def test_the_open_button_shows_every_frame_and_steps_through_them(workbench, page, tmp_path):
+    root = two_sets(workbench, tmp_path)
+    open_stage(page, workbench, "pick")
+    page.locator(".place-framesets").click()
+    deer = page.locator(".gallery-tile", has=page.locator(".name", has_text="deer"))
+    deer.get_by_role("button", name="show every frame").click()
+
+    viewer = page.get_by_role("dialog", name="deer: frames")
+    expect(viewer.get_by_role("option")).to_have_count(3)
+    expect(viewer).to_contain_text("frame 1 / 3")
+    page.keyboard.press("ArrowRight")
+    expect(viewer).to_contain_text("frame 2 / 3")
+    viewer.get_by_role("option", name="frame 3").click()
+    expect(viewer.get_by_role("option", name="frame 3")).to_have_attribute("aria-selected", "true")
+    expect(viewer.locator(".fsv-img")).to_have_attribute("src", re.compile(r"name=deer.*index=2"))
+
+    page.keyboard.press("[")  # the set before it in the grid: fox, imported last, comes first
+    expect(page.get_by_role("dialog", name="fox: frames").get_by_role("option")).to_have_count(2)
+    page.keyboard.press("Escape")
+    expect(page.locator(".fsv")).to_have_count(0)
+    expect(page.locator(".gallery-tile")).to_have_count(2)
