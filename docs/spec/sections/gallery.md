@@ -24,7 +24,10 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
-  (make character, compare, delete), and one orange **build sprites**.
+  (make character, compare, delete), and one orange **build sprites**. It floats over the grid,
+  docked above the key hints (`KeyHints dock=`), and takes no room in the flow: selecting must never
+  move a tile, or the second click of a double-click lands on another image. The library and frame
+  sets dock theirs the same way.
 - **Item dialog** (the lightbox): tabs *details*, *history*, *more like this*; actions in the header;
   an *open in* menu to external programs (Aseprite, Clip Studio Paint, Photoshop, ... from
   `editors.yaml`; the program works on a copy). The open image is in the address (`?image=<id>`).

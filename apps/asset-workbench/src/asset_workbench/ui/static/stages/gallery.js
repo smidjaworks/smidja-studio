@@ -378,7 +378,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
       remove=${{ label: "delete", onPick: () => setDeleting([img]) }} />`}
     onKeep=${() => toggle(img.id)} />`;
 
-  // The selection bar: in the fixed header while the filters are scrolled away, else under them.
+  // The selection bar floats over the grid, docked above the key hints, so selecting never moves a tile.
   const bulkBar = html`<${MarksBulk} marked=${renders}
     onExport=${setExporting}
     onCompare=${(chosen) => setComparing(chosen.map((img) => img.id))}
@@ -417,7 +417,6 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
         onFocusOut=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSlimFocus(false); }}>
         <${SlimFilters} scope=${scope} setScope=${setScope} filter=${renders.filter} setFilter=${renders.setFilter}
           shown=${renders.shown.length} total=${images.length} onAll=${backToFilters} />
-        ${bulkBar}
       </div>`}
       </div>
       <div class="stage-body">
@@ -427,9 +426,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
               <${ScopeBar} images=${images} kept=${kept} scope=${scope} onChange=${setScope} busy=${busy} />
               <${Marks} marked=${renders} items=${scoped} searchable=${true} bulk=${false} />
             </div>
-            ${!folded && bulkBar}
             ${renders.shown.length === 0
-              ? html`<${NoMatch} filter=${renders.filter} total=${images.length} narrowing=${isScoped(scope)}
+              ? html`${bulkBar}<${NoMatch} filter=${renders.filter} total=${images.length} narrowing=${isScoped(scope)}
                   onClear=${() => { renders.setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`
               : html`<div ref=${grid} class=${tileClass(tiles)}>
               ${sweeps
@@ -462,7 +460,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
                 <button class="btn tonal" onClick=${batches.more}>show ${Math.min(BATCH, batches.held)} more</button>
               </div>`}
             </div>
-            <${KeyHints} keys=${KEYS} />`}`}
+            <${KeyHints} keys=${KEYS} dock=${bulkBar} />`}`}
       </div>
 
       ${onOpenLibrary && libraryCount > 0 && html`<div class="gallery-foot">
