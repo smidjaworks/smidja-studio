@@ -144,3 +144,12 @@ class Composed(BuildEvent):
 
     kind: Literal["composed"] = "composed"
     name: str | None = None
+
+
+@event_kind
+class Pruned(Event):
+    """Intermediates were pruned from the project; ``freed`` bytes, ``rules`` the bytes each rule freed."""
+
+    kind: Literal["pruned"] = "pruned"
+    freed: int | None = None
+    rules: dict[str, int] | None = None

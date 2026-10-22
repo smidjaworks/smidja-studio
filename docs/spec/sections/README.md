@@ -13,6 +13,7 @@ the decisions already made without re-reading the whole app.
 | pickers   | [pickers.md](pickers.md)     | every place a picture is chosen: one tile, one body, one pane        |
 | build     | [build.md](build.md)         | frame sets, the set bar, and how the build steps are hosted          |
 | framesets | [framesets.md](framesets.md) | the place that lists every project's sets: size, used by, remove     |
+| disk      | [disk.md](disk.md)           | what each project takes on disk; prune rules for what can be remade  |
 | pick      | [pick.md](pick.md)           | choose frames from a measured folder; likeness; size advisory        |
 | edit      | [edit.md](edit.md)           | paint, remove background, resize, normalise, anchors                 |
 | pack      | [pack.md](pack.md)           | sprite sheet, atlas, pixel snap, engine exports                      |

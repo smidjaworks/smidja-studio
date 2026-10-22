@@ -2,7 +2,7 @@
 // 404s stay as they are:
 //
 //   #/projects[/<id>]/workflow[/<step>]      #/catalog[/<tab>]
-//   #/library                                #/prompts                  #/framesets
+//   #/library                                #/prompts                  #/framesets   #/disk
 //
 // The catalog was once a view of a project (#/projects[/<id>]/catalog[/<tab>]); such a link still
 // opens it, now as the place it is.
@@ -25,7 +25,7 @@ export function hashPath(hash) {
 }
 
 // The places whose route is their name alone; the catalog adds a tab, projects a project and a step.
-const PLAIN_PLACES = ["library", "prompts", "framesets"];
+const PLAIN_PLACES = ["library", "prompts", "framesets", "disk"];
 
 export function formatRoute({ place, projectId = null, stage, tab = null }) {
   if (PLAIN_PLACES.includes(place)) return `#/${place}`;

@@ -34,7 +34,8 @@ def _files(paths: list[Path]) -> int:
     )
 
 
-def _bytes(path: Path) -> int:
+def path_bytes(path: Path) -> int:
+    """A file's size, or everything under a folder; 0 for a path that is not there."""
     if path.is_file():
         return path.stat().st_size
     return sum(f.stat().st_size for f in path.rglob("*") if f.is_file())
@@ -61,7 +62,19 @@ def footprint(folder: Path, output_root: Path, name: str) -> dict:
 def disk_bytes(folder: Path, output_root: Path, name: str) -> int:
     """What the set and everything the stages built from it take on disk."""
     held = [frameset.set_path(folder, name), *(p for paths in outputs(output_root, name).values() for p in paths)]
-    return sum(_bytes(p) for p in held if p.exists())
+    return sum(path_bytes(p) for p in held if p.exists())
+
+
+def breakdown(folder: Path, output_root: Path, name: str) -> dict[str, int]:
+    """Bytes a set takes, by what holds them: its own frames and each stage's output."""
+    found = outputs(output_root, name)
+    return {
+        "frames": path_bytes(frameset.set_path(folder, name)) if frameset.set_path(folder, name).exists() else 0,
+        "picks": sum(path_bytes(p) for p in found["picks"]),
+        "cutouts": sum(path_bytes(p) for p in found["cutouts"]),
+        "sheets": sum(path_bytes(p) for p in found["sheets"]),
+        "animations": sum(path_bytes(p) for p in found["animations"]),
+    }
 
 
 def remove(folder: Path, output_root: Path, name: str) -> dict:

@@ -1,0 +1,66 @@
+# Disk (the place)
+
+## Purpose
+See what every project takes on disk, by frame set and by what holds the bytes, and free what can
+be made again. The [frame sets place](framesets.md) says what one set is; this one says where the
+room went.
+
+## What the person sees
+- A **place** on the rail (*disk*, `panels/places.js`, route `#/disk`), a page of one table
+  (`panels/disk.js`). A project is a raised row with its total and a `prune N MB…` button; its
+  sets sit under it, largest first, one column each for *frames*, *picks*, *cutouts*, *sheet*
+  (sheets and animations), *total*, then *can be made again*. A set that holds nothing in a column
+  shows `–`; a folder opened as it is shows `a folder`. A last row, *caches the stages keep*, holds
+  what belongs to no set.
+- **Can be made again**: in the warning colour what a prune would tick for you (safe and costly
+  rules); `+ N MB source, not ticked` for what is only the way back to something.
+- **Prune intermediates…** (header; `shared/prunesheet.js`) opens a sheet of one row per rule that
+  found something: label, hint (what redoing it costs), item count, size, a tick. Rules whose risk
+  is `way-back` start unticked and dashed. The red button says what it frees and deletes only what
+  is ticked; afterwards a banner says how much went and the table re-reads. The sheet is scoped to
+  one project when opened from that project's row.
+
+## Prune rules (the part meant to grow)
+A rule is one `@rule(id, label, hint, risk)` function in `services/prune.py`. It only *scans*: it
+answers `Candidate`s (key, owning set, paths, bytes, `whole` when the candidate is a set). The page,
+the plan route and the event need no change for a new rule. `risk` is `safe` (redrawn on use),
+`costly` (redo takes a run) or `way-back` (the only copy of a step); only `way-back` starts unticked.
+
+| id              | risk     | what it finds                                                               |
+| --------------- | -------- | --------------------------------------------------------------------------- |
+| `compose-cache` | safe     | `compose/<set>-drawn/` (`-images/` is the person's and is never touched)    |
+| `built-picks`   | safe     | `picked/<set>/` of a set that has a sheet or an animation                   |
+| `built-cutouts` | costly   | `cutouts/<set>/` of a set that has a sheet or an animation                  |
+| `source-sets`   | way-back | a set others were made from that no catalog entry uses, nothing was built from and that is not open; removed through the host's own remove |
+
+Renders, the library and sets used by a catalog entry are never candidates.
+
+## State
+Nothing of its own. Bytes are read from disk on each load (`services/set_admin.breakdown`,
+`disk_bytes`); the project's sets and output root are the frame sets place's
+(`services/catalog_links.sets_of`, `web/routes/framesets.project_root`).
+
+## Routes
+`web/routes/disk.py`, prefix `/disk`: `overview.json` (`?project=<folder>` narrows it; every known
+project otherwise, open or not), `prune-plan` (same narrowing; rules that found something, with
+their items), `POST prune {items: [{project, rule, key}]}`. Nothing but those three comes from the
+request: the server scans again and deletes only candidates the rule finds under that key, and
+`prune.prune` refuses a path outside the project's folder or output root. A whole set goes through
+`framesets.remove_in` (the open project's studio, else the folder). A prune logs one `pruned` event
+per project (`freed`, `rules`) and drops the open project's cached stages for the sets it touched
+(`Studio.forget_stages`). Contract: `apps/asset-workbench-api/schema/` (`disk.yaml`).
+
+## Code map
+- `static/panels/disk.js`, `static/shared/prunesheet.js`, `static/lib/api.js` (`disk`)
+- `services/prune.py` (rules, `scan`, `prune`), `services/set_admin.py` (`breakdown`, `path_bytes`),
+  `web/routes/disk.py`
+- `libs/workbench-events/.../kinds.py` (`Pruned`), `static/panels/activity.js` (`pruned` shape)
+- Tests: `tests/frames/test_disk.py`, `tests/e2e/frames/test_disk_place.py`.
+
+## Decisions and open
+- Canvas of 2026-10-22 (https://claude.ai/artifact/8NAShhTNnpm8nUZpVFgWQP): A (a usage strip on the
+  frame sets place) and B (a place of its own) were drawn; B was built. A drawer block per set (C)
+  and a card chip were not; the table's last column says the same.
+- Rules are code, not settings: the person ticks what a prune does, not which things count.
+- Open: unkept renders, finished refine sessions and orphaned library thumbnails as rules; a
+  per-set prune button in the frame sets drawer; sorting the table by a column.

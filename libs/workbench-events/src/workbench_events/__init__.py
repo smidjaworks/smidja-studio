@@ -15,6 +15,7 @@ from .kinds import (
     Packed,
     Picked,
     Prompts,
+    Pruned,
     Removed,
     Rendered,
 )
@@ -39,6 +40,7 @@ __all__ = [
     "Packed",
     "Picked",
     "Prompts",
+    "Pruned",
     "Removed",
     "Rendered",
     "UnknownEvent",

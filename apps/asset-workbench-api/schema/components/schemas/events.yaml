@@ -17,6 +17,7 @@ Event:
   - $ref: '#/PackedEvent'
   - $ref: '#/AnimatedEvent'
   - $ref: '#/ComposedEvent'
+  - $ref: '#/PrunedEvent'
   - $ref: '#/UnknownEvent'
 Events:
   type: object
@@ -484,6 +485,38 @@ ComposedEvent:
   - kind
   - at
   - v
+PrunedEvent:
+  additionalProperties: true
+  description: Intermediates were pruned from the project; `freed` bytes, `rules`
+    the bytes each rule freed.
+  properties:
+    kind:
+      const: pruned
+      default: pruned
+      type: string
+    at:
+      type: string
+      format: date-time
+    v:
+      default: 1
+      type: integer
+    freed:
+      anyOf:
+      - type: integer
+      - type: 'null'
+      default: null
+    rules:
+      anyOf:
+      - additionalProperties:
+          type: integer
+        type: object
+      - type: 'null'
+      default: null
+  type: object
+  required:
+  - kind
+  - at
+  - v
 UnknownEvent:
   type: object
   description: A kind this server does not know, passed on exactly as it was written.
@@ -507,5 +540,6 @@ UnknownEvent:
         - packed
         - animated
         - composed
+        - pruned
   required:
   - kind

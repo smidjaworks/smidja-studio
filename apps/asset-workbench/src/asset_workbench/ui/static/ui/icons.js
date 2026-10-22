@@ -285,6 +285,13 @@ export function IconChecklist({ size = 18 }) {
   <//>`;
 }
 
+// A stack of discs: how much room a project takes.
+export function IconDisk({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+  <//>`;
+}
+
 export function IconLibrary({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <path d="m16 6 4 14" /><path d="M12 6v14" /><path d="M8 8v12" /><path d="M4 4v16" />

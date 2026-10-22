@@ -99,6 +99,8 @@ tags:
     description: What the game needs (characters and their animations, backgrounds by area, assets) and which of it exists, with the hand-off for an artist. One catalog for the whole workbench, shared by every project; it needs none open.
   - name: Frame sets
     description: The build half's input, made from renders, a folder of images or a video.
+  - name: Disk
+    description: What each project takes on disk, and the intermediates that can be made again and pruned.
   - name: Pick
     description: sprite-workbench's pick stage, for the open frame set.
   - name: Edit
@@ -362,6 +364,12 @@ paths:
     $ref: ./paths/framesets@footprint.yaml
   /framesets:
     $ref: ./paths/framesets.yaml
+  /disk/overview.json:
+    $ref: ./paths/disk@overview.json.yaml
+  /disk/prune-plan:
+    $ref: ./paths/disk@prune-plan.yaml
+  /disk/prune:
+    $ref: ./paths/disk@prune.yaml
   /build/frames/derive:
     $ref: ./paths/build@frames@derive.yaml
   /build/frames/open:

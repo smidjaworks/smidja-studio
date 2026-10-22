@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
+import { bytesText } from "../lib/format.js";
 import { BatchView } from "./batchview.js";
 import { clock, useLiveJob } from "../state/progress.js";
 import {
@@ -106,6 +107,12 @@ const SHAPES = {
     tint: "build",
     label: `removed a set of ${e.frames}`,
     chips: [e.set].filter(Boolean),
+    stage: null,
+  }),
+  pruned: (e) => ({
+    icon: IconTrash,
+    label: `pruned ${bytesText(e.freed || 0)}`,
+    chips: Object.keys(e.rules || {}),
     stage: null,
   }),
   // A frame set's frames on pick, or held renders in the build hand-off sheet.

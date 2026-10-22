@@ -68,6 +68,7 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
   (not a rich dropdown with thumbnails); the place shows the same list for one project or all.
   Drawn as a table with a detail panel; built as the library's cards and drawer so it reuses
   `ImageTile`, `lib-drawer`, `History` and `RemoveSheet`.
+- Where the room went, by kind, and pruning what can be made again: the [disk place](disk.md).
 - Rename is not built: it would have to move the folder, the stage outputs, the lineage node and
   every catalog link that names the set.
 - Canvas of 2026-10-22 (consistency, https://claude.ai/artifact/NN63tpT48bYCTWZT5JuL6h): the place
