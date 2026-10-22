@@ -97,9 +97,6 @@ The older forms without `<id>` open the active project, an unknown `<id>` is ign
 still works as a way in. A link from when the catalog was a project's view (`#/projects/<id>/catalog/<tab>`)
 opens the catalog on that tab. Opening an image pushes a history entry (Back closes it); typing in a filter does not.
 
-See [examples/README.md](examples/README.md) for what runs without a browser and
-how the full flow goes.
-
 ## The four stages
 
 1. **Pipeline** — import ComfyUI "Save (API Format)" workflows as presets and
