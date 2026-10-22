@@ -9,7 +9,8 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented, SelectBox as Dropdown } from "../ui/components.js";
-import { PromptsPane, StylesPane, matching } from "../shared/prompt_panes.js";
+import { StylesPane, matching } from "../shared/prompt_panes.js";
+import { PromptsBrowser } from "./prompts_browser.js";
 import * as api from "../lib/api.js";
 import { pref, setPref } from "../lib/prefs.js";
 
@@ -99,28 +100,27 @@ export function PromptsPlace() {
   const pickScope = (next) => { setScope(next); setPref(SCOPE_PREF, next, { scope: "global" }); };
   const pickProject = (id) => { setProjectId(id); setPref(PROJECT_PREF, id, { scope: "global" }); };
 
-  const tabButton = (id, label, count) => html`<button type="button" role="tab" aria-selected=${tab === id}
-    class=${"fchip" + (tab === id ? " on" : "")} onClick=${() => setTab(id)}>${label} <span class="mono">${count}</span></button>`;
-  return html`<section class="plib plib-page" aria-label="saved prompts">
+  return html`<section class="plib-page" aria-label="saved prompts">
     <div class="plib-head">
       <span class="plib-title">prompts</span>
+      <span class="hint mono">${scope === "global" ? `${total} saved` : ""}</span>
       <${Segmented} label="whose prompts" value=${scope} onChange=${pickScope}
         options=${[["global", "global"], ["project", "project"]]} />
+      ${scope === "global" && html`<${Segmented} label="what to show" value=${tab} onChange=${setTab}
+        options=${[["prompts", "prompts"], ["styles", `styles ${styles.length}`]]} />`}
       ${scope === "project" && project && html`<${Dropdown} label="project" value=${project.id}
         onChange=${(e) => pickProject(e.currentTarget.value)}
         options=${projects.map((p) => [p.id, p.label])} />`}
-      <span class="hint">${scope === "global" ? "saved from any project" : "what that project saved"}</span>
+      <span class="grow"></span>
+      <span class="hint">${scope === "global" ? "saved from any project, shared by all" : "what that project saved"}</span>
     </div>
     ${scope === "global"
-      ? html`<div class="plib-tabs" role="tablist">${tabButton("prompts", "prompts", total)}${tabButton("styles", "styles", styles.length)}</div>
-        ${tab === "prompts"
-          ? html`<${PromptsPane} revision=${revision} prefKey="prompts_place.query"
-              onRemove=${(entry) => api.promptLibrary.remove(entry.id).then(loadSaved).catch((e) => showBanner(e, true))}
-              onUntag=${(entry, tag) => api.promptLibrary.tag(entry.id, { remove_tags: [tag] }).then(loadSaved).catch((e) => showBanner(e, true))} />`
-          : html`<${StylesPane} styles=${styles}
-              onRemove=${(style) => api.promptLibrary.removeStyle(style.id).then(loadStyles).catch((e) => showBanner(e, true))} />`}`
+      ? tab === "prompts"
+        ? html`<${PromptsBrowser} revision=${revision} onChanged=${loadSaved} />`
+        : html`<div class="plib-narrow"><${StylesPane} styles=${styles}
+            onRemove=${(style) => api.promptLibrary.removeStyle(style.id).then(loadStyles).catch((e) => showBanner(e, true))} /></div>`
       : project
-      ? html`<${ProjectPane} project=${project} saved=${entries} onSaved=${loadSaved} />`
+      ? html`<div class="plib-narrow"><${ProjectPane} project=${project} saved=${entries} onSaved=${loadSaved} /></div>`
       : html`<div class="hint">No projects yet. Open one from the projects place.</div>`}
   </section>`;
 }

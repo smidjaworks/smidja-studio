@@ -201,13 +201,36 @@ def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(wo
     open_stage(page, workbench, "prompts")
     page.locator(".place-prompts").click()
 
-    items = page.locator(".plib-page .plib-item")
+    items = page.locator(".plib-page .pitem")
     expect(items).to_have_count(2)
     expect(page.get_by_role("button", name="insert")).to_have_count(0)
     expect(page.get_by_role("button", name="replace")).to_have_count(0)
-    items.filter(has_text="stone bridge").get_by_role("button", name=re.compile("remove from the library")).click()
+    # The list is newest first; the prompt picked shows in full on the right.
+    items.filter(has_text="stone bridge").click()
+    detail = page.locator(".pdetail")
+    expect(detail).to_contain_text("a stone bridge at dawn")
+    detail.get_by_role("button", name=re.compile("remove from the library")).click()
     expect(items).to_have_count(1)
     expect(items.first).to_contain_text("misty forest")
+    expect(detail).to_contain_text("a deer in a misty forest")
+
+
+def test_the_prompts_place_edits_a_prompt_and_compares_its_versions(workbench, page):
+    post_json(workbench.base, "/prompt-library/add", {"prompts": [{"prompt": "a deer in a misty forest", "label": "deer", "tags": []}]})
+    open_stage(page, workbench, "prompts")
+    page.locator(".place-prompts").click()
+    detail = page.locator(".pdetail")
+    expect(detail.get_by_role("heading", name="deer")).to_be_visible()
+    detail.get_by_role("button", name="edit the text").click()
+    detail.get_by_label("edit the saved prompt").fill("a deer in a snowy forest")
+    detail.get_by_role("button", name="save", exact=True).click()
+    expect(detail.locator(".pdetail-text")).to_have_text("a deer in a snowy forest")
+    expect(detail.get_by_label("what changed from this version to now")).to_contain_text("misty")
+    detail.get_by_role("button", name="restore this version").click()
+    expect(detail.locator(".pdetail-text")).to_have_text("a deer in a misty forest")
+    detail.get_by_label("add a tag").fill("animals")
+    detail.get_by_label("add a tag").press("Enter")
+    expect(detail.locator(".tag-chip")).to_have_text(re.compile("animals"))
 
 
 @pytest.mark.allow_problems
@@ -235,8 +258,8 @@ def test_the_prompts_place_lists_a_projects_prompts_and_saves_them_to_the_librar
 
     # Back to global: all eight are there, filed under the project they came from.
     page.get_by_role("group", name="whose prompts").get_by_role("button", name="global").click()
-    expect(items).to_have_count(8)
-    expect(items.first).to_contain_text("forest")
+    expect(page.locator(".plib-page .pitem")).to_have_count(8)
+    expect(page.locator(".pdetail")).to_contain_text("forest")
     assert [e["project"] for e in get_json(wb.base, "/prompt-library.json")["entries"]] == ["forest"] * 8
     assert problems_beyond_no_project(page) == []
 
