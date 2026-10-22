@@ -2,7 +2,8 @@
    Tokens and component shapes are lifted from sprite-workbench's live style.css
    so the two front-ends look identical. Theme is chosen by index.html, which
    sets document.documentElement.dataset.theme before first paint and persists it
-   to localStorage; lib/hooks.js toggles it. Dark is the base; light is an override. */
+   to localStorage; lib/hooks.js changes it. Dark is the base; plum dusk (the default
+   everyday theme) and light are overrides, and dark mode shows the base. */
 
 :root {
   --bg-app: #14161a;
@@ -78,6 +79,44 @@
   --shadow-panel: 0 1px 2px rgba(0, 0, 0, .03);
   --shadow-snackbar: 0 10px 24px rgba(0, 0, 0, .12);
   --shadow-thumb: 0 1px 2px rgba(0, 0, 0, .2);
+}
+
+/* Plum dusk, the everyday theme: the dark's greys tinted plum-brown from the brand
+   orange, a warm white, and the orange a step brighter. Dark mode shows the plain dark. */
+:root[data-theme="dusk"] {
+  --bg-app: #2a2226;
+  --bg-bar: #2f262a;
+  --bg-panel: #33292d;
+  --bg-panel-raised: #3d3135;
+  --bg-panel-hover: #46393d;
+  --bg-input: #2f262a;
+  --border-subtle: #3a2f33;
+  --border-strong: #4a3c40;
+  --border-input: #5a4a4f;
+  --text-primary: #f2e6df;
+  --text-body: #dccbc3;
+  --text-secondary: #b8a49a;
+  --text-tertiary: #8a7770;
+  --text-faint: #5e4f52;
+  --accent-brand: #f08a4b;
+  --accent-brand-text: #1f1208;
+  --accent-info: #7a9cf5;
+  --accent-info-bg: #33304a;
+  --accent-danger: #f06a5f;
+  --accent-danger-bg: #4a2a2a;
+  --accent-ok: #9ad49a;
+  --accent-ok-bg: #34402f;
+  --accent-warn: #f0bb5a;
+  --accent-warn-bg: #4a3a22;
+  --kind-image: #9ab8ff;
+  --kind-video: #d6b0ff;
+  --kind-audio: #7fd8c8;
+  --kind-text: #c0aea6;
+  --scrim: rgba(20, 10, 12, .62);
+  --rail-scrim: rgba(20, 10, 12, .28);
+  --shadow-panel: none;
+  --shadow-snackbar: 0 8px 20px rgba(0, 0, 0, .3);
+  --shadow-thumb: none;
 }
 
 * { box-sizing: border-box; }
@@ -214,6 +253,8 @@ button.activity-cell:hover { outline: 1px solid var(--border-input); outline-off
 .bar-group { display: inline-flex; align-items: center; gap: 2px; }
 .bar-icon { width: 28px; height: 28px; align-items: center; justify-content: center; padding: 0; }
 .bar-icon:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+/* Dark mode on: the moon keeps the brand colour, hovered or not. */
+.bar-icon[aria-pressed="true"], .bar-icon[aria-pressed="true"]:hover:not(:disabled) { color: var(--accent-brand); }
 
 /* Buttons: filled for the one action that matters, tonal and text for the rest. */
 .btn {

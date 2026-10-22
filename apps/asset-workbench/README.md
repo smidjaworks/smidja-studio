@@ -43,7 +43,7 @@ the settings are saved. The **ComfyUI** mark in the title bar has a green dot wh
 and turns red, reading "offline", while it does not; click it for a menu with the host and the
 reason, **check again** and **change host…** (which opens the settings). The title bar's other
 actions sit in groups by scope: the project's **activity** on the left, then ComfyUI, then the
-theme (a sun or moon) and the settings gear. Generate, refine and describe show a warning line while it is down. A
+dark mode (the moon; the everyday theme, plum dusk or light, is picked in settings › appearance) and the settings gear. Generate, refine and describe show a warning line while it is down. A
 render, refine or describe asked for then is refused at once with the reason (a 502) instead of
 being put in line to fail.
 

@@ -322,7 +322,7 @@ def test_settings_are_split_into_tabs_and_arrow_keys_move_between_them(workbench
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     tabs = dialog.get_by_role("tab")
-    expect(tabs).to_have_text(["comfyui", "llm", "library", "programs"])
+    expect(tabs).to_have_text(["comfyui", "llm", "library", "programs", "appearance"])
     expect(dialog.get_by_role("tab", name="comfyui")).to_have_attribute("aria-selected", "true")
     expect(dialog.get_by_label("LLM model")).to_have_count(0)
 
@@ -353,7 +353,7 @@ def test_the_settings_card_keeps_one_size_on_every_tab(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     sizes = []
-    for name in ["comfyui", "llm", "library", "programs"]:
+    for name in ["comfyui", "llm", "library", "programs", "appearance"]:
         dialog.get_by_role("tab", name=name).click()
         expect(dialog.get_by_role("tab", name=name)).to_have_attribute("aria-selected", "true")
         box = dialog.bounding_box()
@@ -410,29 +410,69 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
 # ---- theme -------------------------------------------------------------------
 
 
-def test_the_theme_button_turns_the_page_light_and_the_choice_survives_a_reload(workbench, page):
-    open_stage(page, workbench, "prompts")
-    assert page.evaluate("document.documentElement.dataset.theme") == "dark"
-    theme = page.locator(".title-bar").get_by_role("button", name="dark theme")
-    expect(theme).to_have_attribute("aria-pressed", "true")
+def theme(page):
+    return page.evaluate("document.documentElement.dataset.theme")
 
-    theme.click()
-    expect(theme).to_have_attribute("aria-pressed", "false")
-    assert page.evaluate("document.documentElement.dataset.theme") == "light"
+
+def test_the_page_starts_on_plum_dusk_and_the_moon_turns_dark_mode_on_and_off(workbench, page):
+    open_stage(page, workbench, "prompts")
+    assert theme(page) == "dusk"
+    moon = page.locator(".title-bar").get_by_role("button", name="dark mode")
+    expect(moon).to_have_attribute("aria-pressed", "false")
     # The page's own background follows the theme, not just the attribute.
-    light = page.evaluate("getComputedStyle(document.body).backgroundColor")
+    dusk = page.evaluate("getComputedStyle(document.body).backgroundColor")
+
+    moon.click()
+    expect(moon).to_have_attribute("aria-pressed", "true")
+    assert theme(page) == "dark"
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") != dusk
 
     page.reload()
-    expect(theme).to_have_attribute("aria-pressed", "false")
-    assert page.evaluate("document.documentElement.dataset.theme") == "light"
-    theme.click()
-    assert page.evaluate("getComputedStyle(document.body).backgroundColor") != light
+    expect(moon).to_have_attribute("aria-pressed", "true")
+    assert theme(page) == "dark"
+    moon.click()
+    assert theme(page) == "dusk"
+    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == dusk
+
+
+def test_light_is_picked_in_settings_and_the_moon_then_flips_between_light_and_dark(workbench, page):
+    open_stage(page, workbench, "prompts")
+    moon = page.locator(".title-bar").get_by_role("button", name="dark mode")
+    moon.click()
+    dialog = open_settings(page)
+    dialog.get_by_role("tab", name="appearance").click()
+    expect(dialog.get_by_role("button", name="save")).to_have_count(0)  # it takes effect as it is picked
+    themes = dialog.get_by_role("group", name="theme")
+    expect(themes.get_by_role("button", name="plum dusk")).to_have_attribute("aria-pressed", "true")
+
+    themes.get_by_role("button", name="light").click()
+    # Picking a theme shows it, so dark mode goes off.
+    assert theme(page) == "light"
+    expect(moon).to_have_attribute("aria-pressed", "false")
+    dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
+
+    page.reload()
+    assert theme(page) == "light"
+    moon.click()
+    assert theme(page) == "dark"
+    moon.click()
+    assert theme(page) == "light"
+
+
+def test_a_dark_theme_saved_before_plum_dusk_comes_back_as_dark_mode_on(workbench, page):
+    post_json(workbench.base, "/preferences", {"values": {"theme": "dark"}, "scope": "global"})
+    open_stage(page, workbench, "prompts")
+    page.wait_for_function("document.documentElement.dataset.theme === 'dark'")
+    moon = page.locator(".title-bar").get_by_role("button", name="dark mode")
+    expect(moon).to_have_attribute("aria-pressed", "true")
+    moon.click()
+    assert theme(page) == "dusk"
 
 
 def test_the_title_bar_groups_activity_then_comfyui_then_theme_and_settings(workbench, page):
     open_stage(page, workbench, "prompts")
     bar = page.locator(".title-bar")
-    names = ["activity", "ComfyUI: running", "dark theme", "settings"]
+    names = ["activity", "ComfyUI: running", "dark mode", "settings"]
     xs = [bar.get_by_role("button", name=re.compile("^" + re.escape(n))).bounding_box()["x"] for n in names]
     assert xs == sorted(xs)
     expect(bar.locator(".bar-rule")).to_have_count(2)

@@ -183,15 +183,18 @@ through a hook.
   and tells `onChange` the whole set a debounced moment later, and `setKnobs`
   takes the server's own values back. The knobs arrive with the data and re-run
   the server as they turn — previews never happen on the client.
-- **`useTheme()`** — reads the theme `index.html` already set on `<html>`,
-  toggles it, and persists to `localStorage`.
+- **`useTheme()`** — the look, shared by the title bar and settings: the everyday
+  theme (`everyday`, `setEveryday`), dark mode (`dark`, `toggleDark`) and the
+  one painted (`theme`); it starts from what `index.html` set on `<html>` and
+  persists to the server's preferences and `localStorage`.
 
 ## Theme
 
-One data attribute, two token sets. `index.html` sets
+One data attribute, three token sets. `index.html` sets
 `document.documentElement.dataset.theme` before first paint; `style.css` defines
-the tokens under `:root` and overrides them under `:root[data-theme="light"]`;
-`useTheme()` flips the attribute and saves the choice. Icons never carry a theme
+the dark tokens under `:root` and overrides them under `:root[data-theme="dusk"]`
+(plum dusk, the default) and `:root[data-theme="light"]`; `useTheme()` sets the
+attribute and saves the choice. Icons never carry a theme
 of their own — they draw in `currentColor` and inherit their container's colour.
 
 ## Storage is best-effort

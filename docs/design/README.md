@@ -41,8 +41,9 @@ Everything is a CSS custom property on `:root`, so a theme is nothing but a
 second set of values. These are the live values, copied from
 `sprite-workbench`'s `style.css` — the reference implementation both workbenches
 match. Dark is the base `:root`; light is the `:root[data-theme="light"]`
-override. The brand hue and the fonts hold across both themes; the greys, the
-info/danger/ok tints, the shadows and the scrim move.
+override, and plum dusk (below) the `:root[data-theme="dusk"]` one. The fonts
+hold across every theme; the greys, the info/danger/ok tints, the shadows and
+the scrim move, and plum dusk also brightens the brand orange a step.
 
 | token                 | dark                        | light                        | what it is                                    |
 | --------------------- | --------------------------- | ---------------------------- | --------------------------------------------- |
@@ -75,7 +76,40 @@ info/danger/ok tints, the shadows and the scrim move.
 | `--font-ui`           | `-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif` || the single UI face |
 | `--font-mono`         | `"SF Mono", "Roboto Mono", monospace` ||                       | numeric readouts and hex                      |
 
-The theme is chosen by which set of values `:root` carries, remembered in
+### Plum dusk
+
+The everyday theme by default: dark's greys tinted plum-brown from the brand
+orange. Drawn as board D1 of the "Third theme" canvas. The edit workspace's
+stage-only tokens follow it (`--checker-*` on `#33292D`/`#3D3135`, `--rail-on-*`
+an ember `#4A2F22` behind `#FFB27F`).
+
+| token                 | plum dusk            | note                           |
+| --------------------- | -------------------- | ------------------------------ |
+| `--bg-app`            | `#2A2226`            | the page, plum-brown           |
+| `--bg-bar`            | `#2F262A`            |                                |
+| `--bg-panel`          | `#33292D`            |                                |
+| `--bg-panel-raised`   | `#3D3135`            |                                |
+| `--bg-panel-hover`    | `#46393D`            |                                |
+| `--bg-input`          | `#2F262A`            |                                |
+| `--border-subtle`     | `#3A2F33`            |                                |
+| `--border-strong`     | `#4A3C40`            |                                |
+| `--border-input`      | `#5A4A4F`            |                                |
+| `--text-primary`      | `#F2E6DF`            | a warm white                   |
+| `--text-body`         | `#DCCBC3`            |                                |
+| `--text-secondary`    | `#B8A49A`            |                                |
+| `--text-tertiary`     | `#8A7770`            |                                |
+| `--text-faint`        | `#5E4F52`            |                                |
+| `--accent-brand`      | `#F08A4B`            | a step brighter than dark's    |
+| `--accent-brand-text` | `#1F1208`            |                                |
+| `--accent-info`       | `#7A9CF5`            | selection stays blue, softened |
+| `--accent-danger`     | `#F06A5F`            |                                |
+| `--accent-ok`         | `#9AD49A`            |                                |
+| `--accent-ok-bg`      | `#34402F`            |                                |
+| `--scrim`             | `rgba(20,10,12,.62)` |                                |
+
+The theme is chosen by which set of values `:root` carries: the everyday theme
+from settings (plum dusk or light), or dark while the title bar's dark mode is
+on. It is remembered in
 `localStorage` and set on `<html>` before first paint. Icons are drawn in
 `currentColor`, so they inherit whatever text colour their button or label
 already has and need no per-theme styling. The edit workspace adds a few

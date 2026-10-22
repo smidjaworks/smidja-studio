@@ -1,7 +1,7 @@
 """Whole journeys through the real page.
 
 The build half: folder of images -> frame set -> pack -> a sheet in the library -> back to
-its frame set, in both themes (dark is the default; light is a saved choice).
+its frame set, in the default theme (plum dusk; light and dark mode are saved choices).
 
 The make half: nothing open -> a new project from an idea -> a pipeline -> prompts the
 writer wrote -> renders -> kept ones in the gallery -> a frame set on pick.
@@ -29,7 +29,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
     for n, shade in enumerate((40, 120, 200)):
         Image.new("RGBA", (24, 24), (shade, 60, 90, 255)).save(pics / f"walk_{n}.png")
 
-    # The browser asks for light and the page stays dark until light is chosen; the switch is test_shell's.
+    # The browser asks for light and the page stays on plum dusk until light is chosen; the switch is test_shell's.
     context = browser.new_context(color_scheme="light", viewport={"width": 1440, "height": 860})
     page = context.new_page()
     problems: list[str] = []
@@ -37,7 +37,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
     page.on("response", lambda r: r.status >= 400 and not r.url.endswith("/favicon.ico") and problems.append(f"{r.status} {r.url}"))
     try:
         open_stage(page, workbench, "pick")
-        assert page.evaluate("document.documentElement.dataset.theme") == "dark"
+        assert page.evaluate("document.documentElement.dataset.theme") == "dusk"
 
         # Start with nothing but a folder of images.
         page.get_by_role("button", name="from a folder of images").click()

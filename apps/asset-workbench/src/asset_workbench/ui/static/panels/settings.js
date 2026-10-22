@@ -2,7 +2,7 @@
 
 // The settings dialog, in tabs: the ComfyUI host, the LLM provider and its key and the
 // target model (with a connection test that tries the form's live values before they are
-// saved), the library folder, and the programs images open in. The key is write-only here --
+// saved), the library folder, the programs images open in, and the look. The key is write-only here --
 // the server keeps it in the OS keyring and never sends it back.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
@@ -10,7 +10,8 @@ import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { SelectBox, Tabs, TARGET_MODELS } from "../ui/components.js";
+import { Segmented, SelectBox, Tabs, TARGET_MODELS } from "../ui/components.js";
+import { THEMES, useTheme } from "../lib/hooks.js";
 import { IconActivity, IconAlert, IconCheck } from "../ui/icons.js";
 import { EditorsSection } from "./editors.js";
 
@@ -30,13 +31,16 @@ const LLM_FIELDS = [
 const TARGET_FIELD = ["target_model", "target model", "select"];
 const LIBRARY_FIELDS = [["library_path", "library folder", "text"]];
 const FIELDS = [...COMFY_FIELDS, ...LLM_FIELDS, TARGET_FIELD, ...LIBRARY_FIELDS];
-const TABS = ["comfyui", "llm", "library", "programs"];
+// programs and appearance take effect as they are changed, so they have no save.
+const TABS = ["comfyui", "llm", "library", "programs", "appearance"];
+const SAVED_AS_CHANGED = ["programs", "appearance"];
 
 // The tab last looked at, so the dialog opens where it was left within a session.
 let lastTab = "comfyui";
 
 export function Settings({ settings, tab: wanted, onSaved, onClose }) {
   const showBanner = useBanner();
+  const look = useTheme();
   const [form, setForm] = useState(() => ({ ...(settings || {}) }));
   const [tab, setTabNow] = useState(() => (TABS.includes(wanted) ? wanted : lastTab));
   const setTab = (id) => { lastTab = id; setTabNow(id); };
@@ -170,10 +174,18 @@ export function Settings({ settings, tab: wanted, onSaved, onClose }) {
         ${tab === "library" && LIBRARY_FIELDS.map(field)}
 
         ${tab === "programs" && html`<${EditorsSection} />`}
+
+        ${tab === "appearance" && html`<div class="field" key="theme">
+            <span>theme</span>
+            <${Segmented} label="theme" value=${look.everyday} options=${THEMES} onChange=${look.setEveryday} />
+          </div>
+          <p class="hint">${look.dark
+            ? "Dark mode is on (the moon in the title bar); picking a theme turns it off."
+            : "The moon in the title bar turns dark mode on over this theme, and off again."}</p>`}
       </div>
       <div class="dialog-footer">
         <button class="btn text" onClick=${onClose}>close</button>
-        ${tab !== "programs" && html`<button class="btn filled" onClick=${save}>save</button>`}
+        ${!SAVED_AS_CHANGED.includes(tab) && html`<button class="btn filled" onClick=${save}>save</button>`}
       </div>
   </${Dialog}>`;
 }
