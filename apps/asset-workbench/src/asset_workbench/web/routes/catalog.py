@@ -35,6 +35,8 @@ from ...catalog.models import (
     AssetBody,
     DumpBody,
 )
+from ...catalog.repository import CatalogRepository
+from ...services.catalog_database import CatalogDatabase
 from ...services.catalog_links import known_project, link_check, sets_of
 from ...services import game_export
 from ...services.character_sizes import character_sizes, standing_for
@@ -44,7 +46,7 @@ from ...services.registry import Registry
 from ...services.saves import SaveFlow
 from ...services.thumbs_cache import ThumbCache
 from ...studio import IMAGE_SUFFIXES, Studio
-from ..deps import get_catalog, get_catalog_writer, get_gallery, get_registry, get_save_flow, get_studio, get_thumb_cache
+from ..deps import get_catalog, get_catalog_db, get_catalog_writer, get_gallery, get_registry, get_save_flow, get_studio, get_thumb_cache
 from ..imaging import thumb_response
 from ..wire import IdBody, IdsBody
 
@@ -236,7 +238,7 @@ def save_character(body: CharacterBody, service: CatalogService = Depends(get_ca
 @router.post("/catalog/characters/from-images")
 def character_from_images(
     body: CharacterFromImagesBody,
-    service: CatalogService = Depends(get_catalog_writer),
+    db: CatalogDatabase = Depends(get_catalog_db),
     gallery: GalleryService = Depends(get_gallery),
     studio: Studio = Depends(get_studio),
     flow: SaveFlow = Depends(get_save_flow),
@@ -258,7 +260,10 @@ def character_from_images(
     for key in ("role", "description", "tags"):
         if getattr(body, key) is not None:
             data[key] = getattr(body, key)
-    return service.save_character(data)
+    # The library writes through the same file, one writer at a time: its entries are kept
+    # first, and only then is the catalog's session opened for the character.
+    with db.writing() as session:
+        return CatalogService(CatalogRepository(session)).save_character(data)
 
 
 @router.post("/catalog/characters/remove")

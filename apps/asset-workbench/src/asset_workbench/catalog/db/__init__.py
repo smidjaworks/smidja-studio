@@ -4,6 +4,7 @@ from .anim import AnimType, Template, TemplateAnim  # noqa: F401
 from .asset import Asset, AssetType  # noqa: F401
 from .character import Animation, Character, CharacterRef, CharacterReq  # noqa: F401
 from .database import MIGRATIONS, CatalogUnreadable, open_engine, upgrade  # noqa: F401
+from .library import LibraryEntry, LibraryTag  # noqa: F401
 from .place import Area, Background, LayerPreset, LayerPresetLayer  # noqa: F401
 from .prompts import LibraryCollection, PromptStyle, PromptTag, PromptVersion, SavedPrompt, SavedSearch  # noqa: F401
 from .shared import StatusLog, Tag, TagRule  # noqa: F401
