@@ -7,15 +7,24 @@ build half still works on one open set ([build](build.md)); this is the overview
 
 ## What the person sees
 - A **place** on the rail (*frame sets*, `panels/places.js`), laid out as the library is
-  (`panels/frame_sets.js`): a grid of `ImageTile` cards and a `lib-drawer` for the one in focus.
-- **Card**: the set's first frame, its name, `N frames · size`, the set it was made from (`↩ <set>`,
-  else its project), *open* (to pick, through `openFrameSet`), *remove* (a trash icon at the row's
-  end, as on every `ImageTile`), and a tick for selecting.
-- **Chips** (all / made from another / unused), a **search**, and a **project** select. The project
-  is kept in the address (`#/framesets?project=<id>`); the set bar's *this set ▾ → manage sets…*
-  opens the place on the open project, with a *← back to <project>* link.
-- **Drawer**: frames, size on disk, made from, updated, *used by* (the catalog entries linking to
-  the set), the set's `History`, *open in pick*, *remove…*.
+  (`panels/frame_sets.js`): the same toolbar, a grid of `ImageTile` cards, the key hints and a
+  `lib-drawer` for the one in focus. Loading keeps the head; with no sets at all only the empty
+  message shows.
+- **Card**: the set's first frame, its name, `N frames · size` (the project, and the set it was
+  made from, in the name's tooltip), a badge top right (`↩ <set>` when made from another,
+  *folder* for an external set), and a tick for selecting. The action row is icons only, as the
+  library's: details (opens the drawer) on the left, one `⋯` menu on the right with *open in pick*
+  (through `openFrameSet`) and *remove…*, so remove is offered once.
+- **Chips** (all / made from another / unused), a **search** (`QueryInput`, plain words), a
+  **project** select, **sort** (newest first, largest first, name) and **size** (S / M / L,
+  remembered for the workbench). The project is kept in the address (`#/framesets?project=<id>`);
+  the set bar's *this set ▾ → manage sets…* opens the place on the open project, with a
+  *← back to <project>* link.
+- **Keys**, as the library's: arrows move, `x` selects, `del` removes (the selection, else the
+  cursor's set, else the drawer's), `enter` opens the drawer, `esc` clears the selection, `- =` size.
+- **Drawer**, headed as the library's: name, `N frames · size`, `project · updated`; then the set's
+  `History` (which says what it was made from), *used by* (the catalog entries linking to the
+  set), and under *go to*: *open in pick*, *remove…*.
 - **Remove** asks first (`shared/removeset.js`, the dialog the set bar uses too): the counts of
   frames, picks, cutouts, sheets and animations, the size, and the sets made from it that stay.
   Several sets can be ticked and removed together, across projects.
@@ -50,5 +59,8 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
   `ImageTile`, `lib-drawer`, `History` and `RemoveSheet`.
 - Rename is not built: it would have to move the folder, the stage outputs, the lineage node and
   every catalog link that names the set.
-- Not built: a filmstrip of several frames in the drawer (the thumb route takes `index` for it),
-  and bulk selection by keyboard.
+- Canvas of 2026-10-22 (consistency, https://claude.ai/artifact/NN63tpT48bYCTWZT5JuL6h): the place
+  had drifted from the library (text actions and a separate trash on the card, a facts grid in the
+  drawer, no sort, size or keys). Picked card A (one `⋯` menu) and drawer B (library head, "made
+  from" said by History only, no facts grid).
+- Not built: a filmstrip of several frames in the drawer (the thumb route takes `index` for it).
