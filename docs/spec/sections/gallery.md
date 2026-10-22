@@ -1,7 +1,7 @@
 # Gallery and library
 
 ## Purpose
-Cull what generate made: keep or discard each render, star and tag it, compare variants, group by
+Cull what generate made: keep the renders worth saving, star and tag it, compare variants, group by
 look, and hand the keepers on. **Kept** means "save it to the library"; a **star** is "I like this",
 a separate mark. The **library** is the place of every image ever kept, across projects. From here
 the work leaves for the build half (build sprites) or the catalog (make character).
@@ -18,12 +18,12 @@ the work leaves for the build half (build sprites) or the catalog (make characte
 - **Tiles** (`shared/imagetile.js`): kept and star state, tags, a busy-background warning (the
   border is not one flat colour, so removing the background will leave fringes; measured once per
   render by `services/backgrounds.py`), and a menu with a red delete at the foot.
-- **Selection bar**: keep / discard / star joined, a tag box with untag, export, a *more* menu
+- **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
   (make character, compare, delete), and one orange **build sprites**.
 - **Item dialog** (the lightbox): tabs *details*, *history*, *more like this*; actions in the header;
   an *open in* menu to external programs (Aseprite, Clip Studio Paint, Photoshop, ... from
   `editors.yaml`; the program works on a copy). The open image is in the address (`?image=<id>`).
-- **Compare** (`gallery_compare.js`): two to four renders, *side by side* (each column keeps, discards
+- **Compare** (`gallery_compare.js`): two to four renders, *side by side* (each column keeps
   and stars, shows seed and its prompt with the words the others do not share marked) or *overlaid*
   (a slider, a flicker or the difference; B steps through the rest).
 - **By look** (`gallery_looks.js`): the describe pipeline describes each render and the writer's

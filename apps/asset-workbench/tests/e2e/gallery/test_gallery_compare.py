@@ -42,7 +42,7 @@ def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, 
     expect(page.locator(".stage-head .count")).to_have_text("1 kept")
     columns.nth(2).get_by_role("button", name="keep").click()
     expect(page.locator(".stage-head .count")).to_have_text("2 kept")
-    columns.nth(2).get_by_role("button", name="discard").click()
+    columns.nth(2).get_by_role("button", name="kept").click()  # the same button toggles
     expect(page.locator(".stage-head .count")).to_have_text("1 kept")
     columns.nth(1).get_by_role("button", name=re.compile("^star render 2")).click()
     expect(columns.nth(1).get_by_role("button", name=re.compile("^unstar render 2"))).to_be_visible()

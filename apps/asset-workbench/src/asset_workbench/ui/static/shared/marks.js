@@ -159,9 +159,9 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
 }
 
 // Over the grid while tiles are selected. One row in groups: the count (its x clears the
-// selection), keep / discard / star, the tag box, then export, a "more" menu for the rarer
+// selection), keep (un-keep once all are kept) / star, the tag box, then export, a "more" menu for the rarer
 // actions (make character, compare, delete) and the one forward step, "build sprites".
-export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onCharacter, onExport, onKeep, onDiscard, onCompare, onDelete, deleteLabel = "delete" }) {
+export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onCharacter, onExport, onKeep, allKept, onCompare, onDelete, deleteLabel = "delete" }) {
   const [draft, setDraft] = useState("");
   const [untagging, setUntagging] = useState(false);
   const more = [
@@ -180,10 +180,9 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
         <button type="button" class="icon-btn" aria-label="clear selection" title="clear selection (esc)"
           onClick=${onClear}><${IconX} size=${12} /></button></span>
       <span class="bulk-group">
-        ${onKeep && html`<button type="button" class="btn tonal small" title="keep the selected renders" onClick=${onKeep}>
-          <${IconCheck} size=${12} /> keep</button>`}
-        ${onDiscard && html`<button type="button" class="btn tonal small" title="discard the selected renders" onClick=${onDiscard}>
-          <${IconX} size=${12} /> discard</button>`}
+        ${onKeep && html`<button type="button" class="btn tonal small" onClick=${onKeep}
+          title=${allKept ? "take the selected renders out of the kept" : "keep the selected renders"}>
+          <${IconCheck} size=${12} /> ${allKept ? "un-keep" : "keep"}</button>`}
         <button type="button" class="btn tonal small" onClick=${onStar}>
           <${IconStar} size=${12} filled=${allStarred} /> ${allStarred ? "unstar" : "star"}</button>
       </span>
@@ -263,14 +262,14 @@ export function useMarked(list, setList, mark, showBanner) {
 // `bulk={false}` leaves the selection bar out, for a page that draws it elsewhere with
 // `MarksBulk` (the gallery keeps it in its fixed header while the tiles scroll).
 // `onDelete` adds a button that gets rid of them, worded by `deleteLabel` ("delete", "remove").
-export function Marks({ marked, items, onBuild, onExport, onKeep, onDiscard, onDelete, deleteLabel, searchable, bulk = true }) {
+export function Marks({ marked, items, onBuild, onExport, onKeep, onDelete, deleteLabel, searchable, bulk = true }) {
   return html`${items.length > 0 && html`<${FilterBar} items=${items} filter=${marked.filter}
       onChange=${marked.setFilter} shown=${marked.shown.length} searchable=${searchable} />`}
     ${bulk && html`<${MarksBulk} marked=${marked} onBuild=${onBuild} onExport=${onExport}
-      onKeep=${onKeep} onDiscard=${onDiscard} onDelete=${onDelete} deleteLabel=${deleteLabel} />`}`;
+      onKeep=${onKeep} onDelete=${onDelete} deleteLabel=${deleteLabel} />`}`;
 }
 
-export function MarksBulk({ marked, onBuild, onCharacter, onExport, onKeep, onDiscard, onCompare, onDelete, deleteLabel }) {
+export function MarksBulk({ marked, onBuild, onCharacter, onExport, onKeep, allKept, onCompare, onDelete, deleteLabel }) {
   if (marked.selected.size === 0) return null;
   return html`<${BulkBar} ...${marked.bulk}
     onCompare=${onCompare ? () => onCompare(marked.bulk.items) : undefined}
@@ -278,7 +277,7 @@ export function MarksBulk({ marked, onBuild, onCharacter, onExport, onKeep, onDi
     onCharacter=${onCharacter ? () => onCharacter(marked.bulk.items) : undefined}
     onExport=${onExport ? () => onExport(marked.bulk.items) : undefined}
     onKeep=${onKeep ? () => onKeep(marked.bulk.items) : undefined}
-    onDiscard=${onDiscard ? () => onDiscard(marked.bulk.items) : undefined}
+    allKept=${allKept}
     onDelete=${onDelete ? () => onDelete(marked.bulk.items) : undefined} deleteLabel=${deleteLabel} />`;
 }
 

@@ -1,6 +1,6 @@
 "use strict";
 
-// Gallery stage: keep or discard each rendered image, then save the keepers
+// Gallery stage: keep each rendered image you want, then save the keepers
 // into the library (which has its own view, opened from the title bar). The
 // renders can be starred and tagged, filtered by those marks, and marked in
 // bulk; a star is "I like this", separate from "keep", which means "save it".
@@ -152,7 +152,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
       .catch((e) => showBanner(e, true));
   };
 
-  // Keep, or discard, a group in one call. "Keep shown" follows the filter, so
+  // Keep, or un-keep, a group in one call. "Keep shown" follows the filter, so
   // starring a few and keeping only those is one click.
   const setKeptFor = (items, keep) => {
     const ids = items.map((i) => i.id);
@@ -379,8 +379,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
   const bulkBar = html`<${MarksBulk} marked=${renders}
     onExport=${setExporting}
     onCompare=${(chosen) => setComparing(chosen.map((img) => img.id))}
-    onKeep=${(chosen) => setKeptFor(chosen, true)}
-    onDiscard=${(chosen) => setKeptFor(chosen, false)}
+    allKept=${renders.bulk.items.length > 0 && renders.bulk.items.every((img) => kept.has(img.id))}
+    onKeep=${(chosen) => setKeptFor(chosen, !chosen.every((img) => kept.has(img.id)))}
     onDelete=${setDeleting}
     onCharacter=${onCharacter ? toCharacter : undefined}
     onBuild=${onBuilt ? (chosen) => toBuild(chosen) : undefined} />`;

@@ -1,7 +1,7 @@
 "use strict";
 
 // Compare: two to four selected renders side by side, opened from the gallery's bulk bar.
-// "side by side" gives each its own column with keep, discard and star, its seed, and its
+// "side by side" gives each its own column with keep and star, its seed, and its
 // prompt with the words the others do not share marked. "overlaid" lays two pictures over
 // each other -- a slider, a flicker, or their difference -- for variants too close to tell
 // apart side by side; B steps through the rest of the selection.
@@ -53,8 +53,6 @@ function Columns({ items, focus, setFocus, kept, onKeep, onStar, onDrop }) {
           aria-pressed=${!!item.starred} onClick=${() => onStar(item)}><${IconStar} size=${14} filled=${!!item.starred} /></button>
         ${items.length > COMPARE_MIN && html`<button type="button" class="btn text small"
           onClick=${(e) => { e.stopPropagation(); onDrop(item); }}>drop</button>`}
-        <button type="button" class="btn tonal small" disabled=${!kept.has(item.id)}
-          onClick=${() => onKeep(item, false)}>discard</button>
         <${KeepButton} kept=${kept.has(item.id)} onClick=${() => onKeep(item, !kept.has(item.id))} />
       </div>
     </section>`)}
@@ -159,7 +157,6 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
       else if (event.key === "ArrowRight") setFocus((at) => Math.min(items.length - 1, at + 1));
       else if (!item) return;
       else if (key === "k") onKeep(item, !kept.has(item.id));
-      else if (key === "d") onKeep(item, false);
       else if (key === "s") onStar(item);
       else if (key === "x") drop(item);
     };
@@ -183,7 +180,7 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
         : html`<${Overlay} items=${items} kept=${kept} onKeep=${onKeep} />`}
       <${KeyHints} className="cmp-keys" keys=${[
         ...(mode === "columns"
-          ? [["← →", "focus a column"], ["k", "keep"], ["d", "discard"], ["s", "star"], ["x", "drop it from the comparison"]]
+          ? [["← →", "focus a column"], ["k", "keep"], ["s", "star"], ["x", "drop it from the comparison"]]
           : [["space", "pause the flicker"]]),
         ["esc", "back to the gallery, selection kept"],
       ]} />
