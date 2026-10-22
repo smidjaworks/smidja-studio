@@ -10,7 +10,8 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 
 ## What the person sees
 - **Title bar**: the open projects as tabs spanning the window under it, in every place;
-  right-hand actions in scope groups (option A): activity, ComfyUI status, then theme and settings.
+  right-hand actions in scope groups (option A): activity, ComfyUI status, then dark mode (the moon)
+  and settings.
   Choosing a project tab returns to projects; the tabs stay up in the library, prompts and catalog.
 - **Places rail** down the left edge (`panels/places.js`): *projects* (with its steps), the *frame
   sets* of every project ([frame sets](framesets.md)), the *library* of saved images, the *prompts*
@@ -37,11 +38,16 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   step that produced it. What is new is "since the bar was last open", kept per project folder.
 - **Settings dialog** (`panels/settings.js`), in tabs: ComfyUI host, the LLM provider with its key and
   the target model (a connection test tries the form's live values before they are saved), the
-  library folder, and the programs images open in (`panels/editors.js`, applied as they are made).
+  library folder, the programs images open in (`panels/editors.js`), and *appearance*: the everyday
+  theme, plum dusk (the default) or light. Programs and appearance apply as they are made, so those
+  two tabs have no save.
   The key is write-only; the server keeps it in the OS keyring and never sends it back.
 - **ComfyUI status** (`shared/comfy_status.js`, `/comfy/health`): warns while it does not answer;
   renders are refused at once.
-- Theme toggle (`useTheme`); a banner for messages and errors (`ui/banner.js`).
+- **The look** (`useTheme` in `lib/hooks.js`): the everyday theme from settings, and dark mode, the
+  title bar's moon, which shows the dark theme over it while on. Picking a theme in settings turns dark
+  mode off, so the pick shows. `<html data-theme>` is the one painted: `dusk`, `light` or `dark`.
+- A banner for messages and errors (`ui/banner.js`).
 
 ## State
 - **The address** is the route: `#/projects[/<id>]/workflow[/<step>]`, `#/catalog[/<tab>]`,
@@ -74,6 +80,11 @@ prompts), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py
 - Tests: `tests/core/`, `tests/e2e/core/`.
 
 ## Decisions and open
+- 2026-10-22: a third theme, plum dusk (canvas "Third theme", board D1), is the default. Settings
+  picks the everyday theme; the title bar only turns dark mode on and off. The global preferences are
+  `theme` (`dusk`/`light`) and `dark_mode`; a `theme: "dark"` saved before reads as dark mode on.
+  Selection stays blue (`#7A9CF5`), and the checker behind pictures stays plum; a neutral-grey
+  backdrop setting (board C) is open.
 - Title bar: since v6.0 project tabs span the window under the title bar, in every place (the library
   pinned-tab option A was superseded). Redesign A (scope groups) built.
 - Open step removed; B (`+ open` on the tabs, projects only) with an open dialog and closed projects built.

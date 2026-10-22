@@ -6,14 +6,14 @@
 <title>asset-workbench</title>
 <script>
 // Set the theme before the stylesheet paints, so there's no flash of the
-// wrong theme. Dark unless the person has switched to light; the OS setting is
-// deliberately not consulted.
+// wrong theme. Plum dusk unless the person has picked light or turned dark mode on;
+// the OS setting is deliberately not consulted.
 (function () {
   try {
     var saved = localStorage.getItem("asset-workbench:theme");
-    document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
+    document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : "dusk";
   } catch (error) {
-    document.documentElement.dataset.theme = "dark";
+    document.documentElement.dataset.theme = "dusk";
   }
 })();
 // Where sprite-workbench's pages (the build steps) reach their routes; set

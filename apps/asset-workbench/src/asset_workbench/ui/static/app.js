@@ -18,7 +18,7 @@ import { ComfyHealthProvider, useComfyHealth } from "./state/comfy.js";
 import { ComfyStatus } from "./shared/comfy_status.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
 import { MenuButton } from "./ui/components.js";
-import { IconCheck, IconChevronDown, IconClock, IconGear, IconMoon, IconPause, IconPlay, IconPlus, IconSun, IconX } from "./ui/icons.js";
+import { IconCheck, IconChevronDown, IconClock, IconGear, IconMoon, IconPause, IconPlay, IconPlus, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";
 import { Settings } from "./panels/settings.js";
@@ -155,7 +155,7 @@ function Stepper({ active, done, disabled, onStep, why, notes = {}, attention = 
 }
 
 function App() {
-  const [theme, toggleTheme] = useTheme();
+  const { dark, toggleDark } = useTheme();
   const showBanner = useBanner();
   const [entries, setEntries] = useState([]);
   const [studio, setStudio] = useState(null);
@@ -653,9 +653,9 @@ function App() {
         <${ComfyStatus} onSettings=${() => { setSettingsTab("comfyui"); setShowSettings(true); }} />
         <span class="bar-rule" aria-hidden="true"></span>
         <span class="bar-group">
-          <button class="icon-btn bar-icon" aria-pressed=${theme === "dark"} onClick=${toggleTheme}
-            aria-label="dark theme" title=${theme === "dark" ? "dark theme — switch to light" : "light theme — switch to dark"}>
-            ${theme === "dark" ? html`<${IconMoon} size=${15} />` : html`<${IconSun} size=${15} />`}
+          <button class="icon-btn bar-icon" aria-pressed=${dark} onClick=${toggleDark}
+            aria-label="dark mode" title=${dark ? "dark mode on — turn off for your theme (settings › appearance)" : "dark mode"}>
+            <${IconMoon} size=${15} />
           </button>
           <button class="icon-btn bar-icon" title="settings" aria-label="settings" onClick=${() => setShowSettings(true)}>
             <${IconGear} size=${15} />

@@ -22,7 +22,7 @@ every place — plus the places rail (`.places`) under them and the `.stepper`
 belong to the page shell (asset-workbench's `app.js`), not the stage.
 
 ```
-.title-bar     app mark · name · open folder · activity · settings · theme switch   (44px, fixed)
+.title-bar     app mark · name · open folder · activity · dark mode · settings      (44px, fixed)
 .tabs-bar      project tabs · + open ▾ (projects only)            (fixed, full width, every place)
 .places | ...  the rail down the left edge; beside it, in projects only:
 .stepper       pipeline — prompts — generate — gallery | pick — edit — pack — animate
@@ -39,7 +39,7 @@ caption with its control, laid out by `.knob`. Sliders and range inputs take
 
 | component            | class           | props                                                                      | notes                                                                                                                                                                                                               |
 | -------------------- | --------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Switch(props)`      | `.switch`       | `label, title, checked, onChange`                                          | on/off; track fills `--accent-info` when checked; also the theme toggle                                                                                                                                             |
+| `Switch(props)`      | `.switch`       | `label, title, checked, onChange`                                          | on/off; track fills `--accent-info` when checked                                                                                                                                                                    |
 | `Slider(props)`      | `.knob` + range | `label, title, min, max, value, onInput`                                   | trailing `.value` reads it back in mono                                                                                                                                                                             |
 | `Select(props)`      | `.dd-box`       | `label, title, value, options, onChange, disabled, searchable`             | asset-workbench: a custom list; an option is `"a"`, `["a", "Label", "description"]` or `{value, label, desc}`; sprite-workbench keeps the native `<select>`                                                         |
 | `Combo(props)`       | `.dd-box.combo` | `label, title, value, options, placeholder, onInput`                       | asset-workbench: type anything, or pick a suggestion; a typed name off the list is tagged `custom`                                                                                                                  |
@@ -110,7 +110,7 @@ both open with it.
 
 | component / class  | class         | props                                                      | what it is                                                                |
 | ------------------ | ------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------- |
-| the title bar      | `.title-bar`  | —                                                          | 44px bar: `.app-mark`, `.title`, `.subtitle` path, theme `Switch`         |
+| the title bar      | `.title-bar`  | —                                                          | 44px bar: `.app-mark`, `.title`, `.subtitle` path, dark-mode moon        |
 | the project tabs   | `.tabs-bar`   | —                                                          | the tab strip and a `.tab-add` "+", full width under the title bar        |
 | `Stepper(props)`   | `.stepper`    | `active, done, disabled, onStep, why, notes, attention`    | the steps as `.step` buttons joined by `.step-link` hairlines             |
 | `StageHead(props)` | `.stage-head` | `title, count, folder, actions, children`                  | the heading row every stage opens with                                    |

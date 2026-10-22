@@ -1,6 +1,6 @@
 "use strict";
 
-// Small shared hooks: a debounce, a server answer that follows its inputs, the theme toggle,
+// Small shared hooks: a debounce, a server answer that follows its inputs, the theme and dark mode,
 // whether something has scrolled away under a fixed header, and a long list drawn a batch at a time.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
@@ -88,10 +88,23 @@ export function useProgressive(count, step = 96) {
   return { limit, more, sentinelRef, held: Math.max(0, count - limit) };
 }
 
+// The look is two choices: the everyday theme, picked in settings (plum dusk or light), and
+// dark mode, the title bar's switch, which shows the dark theme over it while on.
+// <html data-theme> carries the one painted: "dusk", "light" or "dark".
+export const THEMES = [["dusk", "plum dusk"], ["light", "light"]];
 const THEME_KEY = "asset-workbench:theme";
-const THEME_PREF = "theme";
+const EVERYDAY_PREF = "theme";
+const DARK_PREF = "dark_mode";
 
-function paintTheme(theme) {
+const painted = ({ everyday, dark }) => (dark ? "dark" : everyday);
+
+// Until the server's choices are read, what index.html painted from this port's storage.
+const shown = typeof document !== "undefined" ? document.documentElement.dataset.theme : "dusk";
+let look = { everyday: shown === "light" ? "light" : "dusk", dark: shown === "dark" };
+const watchers = new Set();
+
+function paintTheme() {
+  const theme = painted(look);
   document.documentElement.dataset.theme = theme;
   try {
     // index.html reads this before the stylesheet paints; the server's copy is the truth.
@@ -99,26 +112,40 @@ function paintTheme(theme) {
   } catch (error) {
     /* storage can be blocked; the switch still applies for this load */
   }
+  watchers.forEach((watch) => watch(look));
 }
 
-// The theme chosen last, wherever the page was served from: index.html painted
-// what this port's storage held, which a new port does not have.
+// The look chosen last, wherever the page was served from: index.html painted what this
+// port's storage held, which a new port does not have. Before plum dusk, "theme" was
+// "dark" or "light", so a saved dark with no dark-mode choice is dark mode on.
 export function applyRememberedTheme() {
-  const theme = pref(THEME_PREF, null, (t) => t === "light" || t === "dark");
-  if (theme && theme !== document.documentElement.dataset.theme) paintTheme(theme);
+  const saved = pref(EVERYDAY_PREF, null);
+  look = {
+    everyday: saved === "light" ? "light" : "dusk",
+    dark: pref(DARK_PREF, saved === "dark", (on) => typeof on === "boolean"),
+  };
+  if (painted(look) !== document.documentElement.dataset.theme) paintTheme();
 }
 
-// index.html sets data-theme on <html> before paint, so the initial read here
-// just picks up what is already there.
+// The look and its two setters, shared by the title bar and settings. Picking an everyday
+// theme shows it, so it turns dark mode off.
 export function useTheme() {
-  const [theme, setTheme] = useState(
-    () => (document.documentElement.dataset.theme === "light" ? "light" : "dark")
-  );
-  const toggle = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    paintTheme(next);
-    setPref(THEME_PREF, next, { scope: "global" });
-    setTheme(next);
+  const [now, setNow] = useState(look);
+  useEffect(() => {
+    watchers.add(setNow);
+    setNow(look);
+    return () => watchers.delete(setNow);
+  }, []);
+  const toggleDark = () => {
+    look = { ...look, dark: !look.dark };
+    setPref(DARK_PREF, look.dark, { scope: "global" });
+    paintTheme();
   };
-  return [theme, toggle];
+  const setEveryday = (everyday) => {
+    look = { everyday, dark: false };
+    setPref(EVERYDAY_PREF, everyday, { scope: "global" });
+    setPref(DARK_PREF, false, { scope: "global" });
+    paintTheme();
+  };
+  return { ...now, theme: painted(now), toggleDark, setEveryday };
 }
