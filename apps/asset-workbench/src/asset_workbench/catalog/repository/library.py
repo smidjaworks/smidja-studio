@@ -177,13 +177,34 @@ class LibraryRepository:
     # ---- writing -----------------------------------------------------------------------
 
     def add(self, entries: list[dict]) -> None:
-        """Record entries after the ones already there. An id already held is refused."""
+        """Record entries after the ones already there. An id already held is refused.
+
+        A file is in the library once: an entry for a file already held (a sheet packed again
+        to the same name) updates that entry in place, keeping its id, place, star and tags.
+        """
         position = self._next()
         for entry in entries:
+            held = self.session.exec(select(LibraryEntry).where(LibraryEntry.file == entry["file"])).first()
+            if held is not None:
+                self._update(held, entry)
+                continue
             if self.session.get(LibraryEntry, entry["id"]) is not None:
                 raise ValueError(f"the library already holds {entry['id']}")
             self._insert(entry, position)
             position += 1
+
+    def id_of(self, file: str) -> str | None:
+        """The entry that holds ``file``, if one does."""
+        return self.session.exec(select(LibraryEntry.id).where(LibraryEntry.file == file)).first()
+
+    def _update(self, row: LibraryEntry, entry: dict) -> None:
+        for name in COLUMNS:
+            setattr(row, name, entry.get(name))
+        row.extra = {k: v for k, v in entry.items() if k not in ("id", "file", "starred", "tags", *COLUMNS)}
+        row.starred = row.starred or bool(entry.get("starred", False))
+        self.session.add(row)
+        old = self._tags_for([row.id]).get(row.id, [])
+        self._set_tags(row.id, clean_tags([*old, *(entry.get("tags") or [])], strict=False))
 
     def _insert(self, entry: dict, position: int) -> None:
         rest = {k: v for k, v in entry.items() if k not in ("id", "file", "starred", "tags", *COLUMNS)}

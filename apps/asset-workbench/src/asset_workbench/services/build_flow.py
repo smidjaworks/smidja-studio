@@ -143,6 +143,8 @@ class BuildFlow(SaveFlow):
                 "project_path": str(self._registry.active().folder),
             },
         )
+        # Packed again to the same file: the entry it updates keeps its id, and the link names it.
+        entry["id"] = self._gallery.id_of(entry["file"]) or entry["id"]
         origin = self._link(entry, provenance)
         if origin is not None:
             entry["origin"] = origin

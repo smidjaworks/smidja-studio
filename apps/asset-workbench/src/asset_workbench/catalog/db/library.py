@@ -11,10 +11,17 @@ from sqlmodel import Field, SQLModel
 
 
 class LibraryEntry(SQLModel, table=True):
-    """One kept file, found by its absolute path; whether it is still there is read from the disk."""
+    """One kept file, found by its absolute path; whether it is still there is read from the disk.
+
+    A file is in the library once (``ux_library_entries_file``, revision 0011).
+    """
 
     __tablename__ = "library_entries"
-    __table_args__ = (Index("ix_library_entries_render_id", "render_id"), Index("ix_library_entries_project", "project"))
+    __table_args__ = (
+        Index("ix_library_entries_render_id", "render_id"),
+        Index("ix_library_entries_project", "project"),
+        Index("ux_library_entries_file", "file", unique=True),
+    )
 
     # Eight hex characters as new ones are made; entries carried over from sprite-workbench are longer.
     id: str = Field(sa_column=Column(VARCHAR(40), primary_key=True))

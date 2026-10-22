@@ -143,6 +143,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- asset-workbench: saving the kept renders again no longer adds them to the library again. A save
+  skips what the library already holds and says how many it left out; the library holds a file
+  once (catalog revision 0011 folds the copies earlier saves made into the oldest entry, keeping
+  stars and tags); a sheet packed again to the same file updates its entry. The **save kept**
+  button is disabled while a save runs and counts it over a progress bar.
+
 - asset-workbench: the set bar's *+ import…* and *this set ▾* sat far apart, with a wide margin after
   the last one: a menu button carried the select's 9em minimum width.
 - asset-workbench: the anchors tool's *shape* row is always shown (it was hidden until a hurtbox or

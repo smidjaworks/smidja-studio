@@ -85,7 +85,42 @@ def test_the_migrations_run_from_an_empty_file_and_a_second_run_changes_nothing(
 
     with engine.connect() as connection:
         assert connection.execute(text("select count(*) from anim_types")).scalar() == 7
-        assert connection.execute(text("select version_num from alembic_version")).scalar() == "0010"
+        assert connection.execute(text("select version_num from alembic_version")).scalar() == "0011"
+
+
+def test_copies_of_a_library_file_fold_into_its_oldest_entry(tmp_path, engine):
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy.exc import IntegrityError
+
+    from asset_workbench.catalog.db.database import MIGRATIONS
+
+    path = tmp_path / "c.sqlite3"
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS))
+    with engine.begin() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "0010")
+    with engine.begin() as connection:
+        # x.png saved three times (the second copy starred), y.png once.
+        for entry_id, position, file, starred in [("a", 1, "x.png", 0), ("b", 2, "y.png", 0), ("c", 3, "x.png", 1), ("d", 4, "x.png", 0)]:
+            connection.execute(text(
+                "insert into library_entries (id, position, file, starred, extra) values (:i, :p, :f, :s, '{}')"
+            ), {"i": entry_id, "p": position, "f": file, "s": starred})
+        for entry_id, tags in [("a", ["fox"]), ("c", ["red", "fox"]), ("d", ["night"])]:
+            for ordinal, tag in enumerate(tags):
+                connection.execute(text("insert into library_tags values (:i, :t, :o)"), {"i": entry_id, "t": tag, "o": ordinal})
+
+    upgrade(engine, path)
+
+    with engine.connect() as connection:
+        rows = connection.execute(text("select id, file, starred from library_entries order by position")).all()
+        tags = connection.execute(text("select tag from library_tags where entry_id = 'a' order by ordinal")).scalars().all()
+        assert [tuple(r) for r in rows] == [("a", "x.png", 1), ("b", "y.png", 0)]
+        assert tags == ["fox", "red", "night"]
+        assert connection.execute(text("select count(*) from library_tags where entry_id in ('c', 'd')")).scalar() == 0
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(text("insert into library_entries (id, position, file, starred, extra) values ('e', 5, 'x.png', 0, '{}')"))
 
 
 def test_the_models_and_the_migrations_describe_the_same_schema(tmp_path, engine):

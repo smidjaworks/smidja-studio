@@ -14,6 +14,7 @@ import * as api from "../lib/api.js";
 import { bytesText } from "../lib/format.js";
 import { BatchView } from "./batchview.js";
 import { clock, useLiveJob } from "../state/progress.js";
+import { ProgressBar } from "../shared/jobpanel.js";
 import {
   IconArrowRight, IconCheck, IconChevronDown, IconClock, IconExpand, IconFilm, IconFolder,
   IconImage, IconLibrary, IconPencil, IconPin, IconTrash, IconX,
@@ -196,7 +197,6 @@ const FILTERS = [
 
 function LiveCard({ job, cancel }) {
   const known = job.total != null && job.total > 0;
-  const percent = known ? Math.min(100, Math.round((100 * job.done) / job.total)) : 0;
   const current = job.items.find((i) => i.status === "running" || i.status === "writing");
   return html`<div class="rl-live" role="status">
     <div class="rl-live-row">
@@ -211,10 +211,7 @@ function LiveCard({ job, cancel }) {
         <svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor"><rect width="10" height="10" rx="1.5" /></svg>
       </button>
     </div>
-    <div class="rl-bar" role="progressbar" aria-label=${job.label} aria-valuemin="0" aria-valuemax="100"
-        aria-valuenow=${known ? percent : null}>
-      <span class=${known ? "" : "indeterminate"} style=${known ? `width: ${percent}%` : null}></span>
-    </div>
+    <${ProgressBar} job=${job} />
     ${current && (current.label || current.prompt) &&
       html`<div class="rl-live-item mono">${current.label || current.prompt}</div>`}
   </div>`;

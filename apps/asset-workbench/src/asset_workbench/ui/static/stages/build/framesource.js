@@ -17,6 +17,7 @@ import { usePref } from "../../lib/prefs.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { FolderBrowser, useFolder } from "../../shared/folder_browser.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
+import { ProgressBar } from "../../shared/jobpanel.js";
 import { useAction } from "../../ui/action.js";
 
 const SOURCES = [
@@ -156,10 +157,7 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
       ${job && job.running && html`<div class="import-job" role="status">
         <div class="import-job-row"><span class="jdot"></span><b>${job.label}</b><span class="grow"></span>
           <span class="mono">${clock(job.elapsed_ms)}</span></div>
-        <div class="rl-bar" role="progressbar" aria-label=${job.label}>
-          <span class=${job.total ? "" : "indeterminate"}
-            style=${job.total ? `width: ${Math.min(100, Math.round((100 * job.done) / job.total))}%` : null}></span>
-        </div>
+        <${ProgressBar} job=${job} />
         <div class="import-job-row hint"><span>${job.done}${job.total ? ` of up to ${job.total}` : ""} frames kept</span></div>
       </div>`}
       <div class="dialog-footer">

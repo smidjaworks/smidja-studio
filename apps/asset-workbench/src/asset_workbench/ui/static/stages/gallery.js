@@ -23,7 +23,9 @@ import { ConfirmDialog } from "../shared/confirm.js";
 import { KEPT, NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages } from "../shared/gallery_scope.js";
 import { KeyHints, Segmented, SelectBox as Dropdown } from "../ui/components.js";
 import { saveBlob } from "../lib/download.js";
-import { useProgress } from "../state/progress.js";
+import { useJob, useProgress } from "../state/progress.js";
+import { ProgressBar } from "../shared/jobpanel.js";
+import { useAction } from "../ui/action.js";
 import { isPicture, mediaOf } from "../shared/pipeline_kind.js";
 import { LookGroups, lookGroups, useLooks } from "./gallery_looks.js";
 import { SweepGroups, hasSweeps, sweepGroups } from "./gallery_sweeps.js";
@@ -63,6 +65,9 @@ function drawnLooks(laid, isDrawn) {
 export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, onCharacter }) {
   const showBanner = useBanner();
   const track = useProgress();
+  // Saving the kept renders: one at a time (the button waits for it), followed image by image.
+  const saving = useAction();
+  const { job: saveJob } = useJob("save");
   const [images, setImages] = useState([]);
   // The renders the "build sprites" sheet is open for, or null.
   const [building, setBuilding] = useState(null);
@@ -222,19 +227,18 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
   });
 
   const save = () =>
-    api.gallery
-      .save()
-      .then((r) => {
+    saving.run(() => track("saving to the library", (id) => api.gallery.save(id), { stage: "save" }), {
+      say: (r) => {
         const notes = (r.notes || []).join("; ");
-        showBanner(
-          `saved ${r.saved} image${r.saved === 1 ? "" : "s"}` +
-            (r.library ? ` to ${r.library}` : "") +
-            (notes ? ` · ${notes}` : "")
-        );
+        return `saved ${r.saved} image${r.saved === 1 ? "" : "s"}` +
+          (r.library ? ` to ${r.library}` : "") + (notes ? ` · ${notes}` : "");
+      },
+      onDone: () => {
         onChanged && onChanged();
-        return loadLibraryCount();
-      })
-      .catch((e) => showBanner(e, true));
+        loadLibraryCount();
+      },
+    });
+  const savingNow = saving.busy && saveJob && saveJob.running ? saveJob : null;
 
   const noun = (n) => `${n} image${n === 1 ? "" : "s"}`;
 
@@ -409,9 +413,12 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
           <${Segmented} label="layout" value=${layout} onChange=${setLayout} options=${hasSweeps(images) || layout === "sweep" ? LAYOUTS : LAYOUTS.filter(([id]) => id !== "sweep")} />
           <button class="btn tonal" onClick=${() => setKeptFor(renders.shown, true)}
             disabled=${renders.shown.length === 0}>keep shown (${renders.shown.length})</button>
-          <button class="btn filled" onClick=${save} disabled=${kept.size === 0}>save kept</button>
+          <button class="btn filled" onClick=${save} disabled=${kept.size === 0 || saving.busy}>${
+            !saving.busy ? "save kept"
+              : savingNow && savingNow.total ? `saving ${savingNow.done} of ${savingNow.total}…` : "saving…"}</button>
         </div>
       </div>
+      ${savingNow && html`<div class="save-progress"><${ProgressBar} job=${savingNow} /></div>`}
       ${folded && html`<div class="gallery-top-more"
         onFocusIn=${() => setSlimFocus(true)}
         onFocusOut=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setSlimFocus(false); }}>

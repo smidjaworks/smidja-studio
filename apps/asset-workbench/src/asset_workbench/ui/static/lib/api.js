@@ -193,7 +193,7 @@ export const gallery = {
   keep: (id, keep) => postJson("/gallery/keep", { id, keep }),
   // keep=false discards them all, so "discard selected" is one call too.
   keepAll: (ids, keep = true) => postJson("/gallery/keep-all", { ids, keep }),
-  save: () => postJson("/gallery/save", {}),
+  save: (progressId) => postJson("/gallery/save", {}, watching(progressId)),
   // The "by look" groups: read the saved ones, group renders afresh, fold one into another.
   looks: () => getJson("/gallery/looks"),
   group: (body, progressId) => postJson("/gallery/looks", body, watching(progressId)),

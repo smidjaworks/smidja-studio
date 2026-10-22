@@ -103,11 +103,17 @@ class GalleryService:
         with self._db.reading() as session:
             return None if session is None else LibraryRepository(session).entry(entry_id)
 
+    def id_of(self, file: str | Path) -> str | None:
+        """The entry that holds ``file`` (as an entry records it: resolved), if one does."""
+        with self._db.reading() as session:
+            return None if session is None else LibraryRepository(session).id_of(str(file))
+
     def use_rules(self, rules) -> None:
         """Where the catalog's auto-tag rules come from (a callable); entries recorded after this carry their tags."""
         self._rules = rules
 
     def append(self, entries: list[dict]) -> None:
+        """Record entries; one for a file already held updates that entry (see ``LibraryRepository.add``)."""
         if self._rules is not None:
             try:
                 rules = self._rules()
