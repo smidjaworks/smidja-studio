@@ -65,7 +65,8 @@ def test_a_launch_serves_the_page_and_exits_cleanly_on_quit(tmp_path):
 
         with urllib.request.urlopen(base + "/") as page:
             assert page.status == 200
-        urllib.request.urlopen(urllib.request.Request(base + "/quit", method="POST", data=b""))
+        with urllib.request.urlopen(urllib.request.Request(base + "/quit", method="POST", data=b"")):
+            pass
 
         assert process.wait(timeout=15) == 0
     finally:

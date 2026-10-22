@@ -6,7 +6,7 @@ import urllib.request
 from pathlib import Path
 
 import pytest
-from conftest import get_bytes, get_json, post_json, put_json, raw_status, render
+from conftest import get_bytes, get_json, open_url, post_json, put_json, raw_status, render
 
 
 def test_settings_are_served_redacted(workbench):
@@ -108,7 +108,7 @@ def test_the_prompts_export_downloads_the_saved_batch_as_prompts_json(workbench)
 
 def test_exporting_with_no_prompts_is_refused(workbench):
     with pytest.raises(urllib.error.HTTPError) as refused:
-        urllib.request.urlopen(workbench.base + "/prompts/export")
+        open_url(workbench.base + "/prompts/export")
 
     assert refused.value.code == 400
 
@@ -235,7 +235,7 @@ def test_a_corrupt_render_is_refused_by_the_thumbnail_route_not_a_server_error(w
     Path(image["file"]).write_bytes(b"not an image")
 
     with pytest.raises(urllib.error.HTTPError) as caught:
-        urllib.request.urlopen(workbench.base + f"/generate/thumb/{image['id']}")
+        open_url(workbench.base + f"/generate/thumb/{image['id']}")
 
     assert caught.value.code == 400
     assert "not a readable image" in json.loads(caught.value.read())["error"]
@@ -244,7 +244,7 @@ def test_a_corrupt_render_is_refused_by_the_thumbnail_route_not_a_server_error(w
 @pytest.mark.parametrize("name", ["../flux.json", "..%2fflux.json", "sub/../../flux.json"])
 def test_a_workflow_name_that_climbs_out_of_the_folder_is_refused(workbench, name):
     with pytest.raises(urllib.error.HTTPError) as caught:
-        urllib.request.urlopen(workbench.base + f"/generate/params?workflow={name}")
+        open_url(workbench.base + f"/generate/params?workflow={name}")
     assert caught.value.code == 400
     assert "no such workflow" in json.loads(caught.value.read())["error"]
 

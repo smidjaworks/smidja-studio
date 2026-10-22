@@ -7,6 +7,7 @@ what a test sees is what the service did.
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 
 import pytest
 from alembic.autogenerate import compare_metadata
@@ -68,9 +69,16 @@ def test_the_first_write_makes_the_file_with_the_same_seeded_ids_the_empty_read_
     assert catalog.snapshot()["anim_types"] == before
 
 
-def test_the_migrations_run_from_an_empty_file_and_a_second_run_changes_nothing(tmp_path):
+@pytest.fixture
+def engine(tmp_path):
+    """An engine over a fresh file, disposed of even when the test fails."""
+    made = open_engine(tmp_path / "c.sqlite3")
+    yield made
+    made.dispose()
+
+
+def test_the_migrations_run_from_an_empty_file_and_a_second_run_changes_nothing(tmp_path, engine):
     path = tmp_path / "c.sqlite3"
-    engine = open_engine(path)
 
     upgrade(engine, path)
     upgrade(engine, path)
@@ -78,29 +86,24 @@ def test_the_migrations_run_from_an_empty_file_and_a_second_run_changes_nothing(
     with engine.connect() as connection:
         assert connection.execute(text("select count(*) from anim_types")).scalar() == 7
         assert connection.execute(text("select version_num from alembic_version")).scalar() == "0010"
-    engine.dispose()
 
 
-def test_the_models_and_the_migrations_describe_the_same_schema(tmp_path):
+def test_the_models_and_the_migrations_describe_the_same_schema(tmp_path, engine):
     path = tmp_path / "c.sqlite3"
-    engine = open_engine(path)
     upgrade(engine, path)
 
     with engine.connect() as connection:
         context = MigrationContext.configure(connection, opts={"compare_type": False})
         assert compare_metadata(context, SQLModel.metadata) == []
-    engine.dispose()
 
 
-def test_foreign_keys_are_enforced_on_every_connection(tmp_path):
+def test_foreign_keys_are_enforced_on_every_connection(tmp_path, engine):
     path = tmp_path / "c.sqlite3"
-    engine = open_engine(path)
     upgrade(engine, path)
 
     with engine.connect() as connection:
         assert connection.execute(text("PRAGMA foreign_keys")).scalar() == 1
         assert inspect(connection).get_foreign_keys("animations")
-    engine.dispose()
 
 
 def test_a_file_that_is_not_a_database_is_refused_and_left_as_it_is(tmp_path):
@@ -118,14 +121,14 @@ def test_a_file_from_a_newer_app_is_refused_and_left_alone(tmp_path):
     service = CatalogHandle(tmp_path / "catalog.sqlite3")
     service.save_area({"name": "Whispering Woods"})
     service.close()
-    with sqlite3.connect(service.path) as raw:
+    with closing(sqlite3.connect(service.path)) as raw, raw:
         raw.execute("update alembic_version set version_num = '9999'")
     service = CatalogHandle(tmp_path / "catalog.sqlite3")
 
     with pytest.raises(CatalogUnreadable):
         service.snapshot()
     service.close()
-    with sqlite3.connect(service.path) as raw:
+    with closing(sqlite3.connect(service.path)) as raw, raw:
         assert raw.execute("select count(*) from areas").fetchone() == (1,)
 
 
