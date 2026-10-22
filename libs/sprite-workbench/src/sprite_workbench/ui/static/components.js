@@ -6,8 +6,8 @@
 // compact "option" strip of the edit workspace (OptionSlider, Check,
 // ValueChip). The lightbox is here too.
 
-import { useEffect } from "./vendor/hooks.module.js";
 import { html } from "./html.js";
+import { useKeys } from "./keys.js";
 
 // ---- the knob row ----------------------------------------------------------
 
@@ -116,22 +116,20 @@ export function HeightBars({ frames, median, flag, active, onPick, height = 64, 
 
 // ---- overlays --------------------------------------------------------------
 
+// A modal key layer (keys.js) while it shows a frame: the page under it hears nothing.
 export function Lightbox({ src, caption, step, onToggle, onClose }) {
-  useEffect(() => {
-    const onKey = (event) => {
-      if (event.key === "ArrowLeft") step(-1);
-      else if (event.key === "ArrowRight") step(1);
-      else if (event.key === "Escape") onClose();
-      // Only the stages that own a selection pass onToggle; space picks
-      // the frame being looked at without closing the lightbox.
-      else if (onToggle && event.key === " ") {
-        event.preventDefault();
-        onToggle();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [step, onToggle, onClose]);
+  useKeys((event, key) => {
+    if (key === "arrowleft") step(-1);
+    else if (key === "arrowright") step(1);
+    else if (key === "escape") onClose();
+    // Only the stages that own a selection pass onToggle; space picks
+    // the frame being looked at without closing the lightbox.
+    else if (onToggle && key === " ") {
+      event.preventDefault();
+      onToggle();
+    } else return false;
+    return true;
+  }, { modal: true, active: src != null });
 
   if (src == null) return null;
   return html`<div

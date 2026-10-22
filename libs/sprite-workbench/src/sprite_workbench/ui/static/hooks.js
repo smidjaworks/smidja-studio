@@ -4,6 +4,7 @@
 // settings-driven stage follows, and the undo history pick and animate keep.
 
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
+import { useKeys } from "./keys.js";
 
 // A call the page wants soon but not on every keystroke: retuning a layout,
 // re-timing an animation. The latest callback is the one that fires, so a
@@ -143,22 +144,15 @@ export function useHistory(resetKey, options) {
 // in a field, whose own undo is the one wanted there. The latest callbacks are
 // the ones called, so they may close over fresh state.
 export function useUndoKeys(undo, redo) {
-  const latest = useRef(null);
-  latest.current = { undo, redo };
-  useEffect(() => {
-    const down = (event) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-      if (event.target.closest && event.target.closest("input, select, textarea, [contenteditable]")) return;
-      const key = event.key.toLowerCase();
-      if (key === "z") {
-        event.preventDefault();
-        event.shiftKey ? latest.current.redo() : latest.current.undo();
-      } else if (key === "y") {
-        event.preventDefault();
-        latest.current.redo();
-      }
-    };
-    document.addEventListener("keydown", down);
-    return () => document.removeEventListener("keydown", down);
-  }, []);
+  useKeys((event, key) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return false;
+    if (key === "z") {
+      event.preventDefault();
+      event.shiftKey ? redo() : undo();
+    } else if (key === "y") {
+      event.preventDefault();
+      redo();
+    } else return false;
+    return true;
+  });
 }

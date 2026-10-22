@@ -8,11 +8,11 @@
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { NumberField, Segmented, SelectBox } from "../../ui/components.js";
-import { IconX } from "../../ui/icons.js";
 import { Avatar, PRIORITIES, STAGES, STATUS_OPTIONS, directionLabel, nextStage, stagesOf, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
+import { Drawer } from "../../ui/drawer.js";
 
 // Compass order, clockwise from up (the server's order); the layout puts each one where it points.
 const COMPASS = {
@@ -57,12 +57,6 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
   const [history, setHistory] = useState([]);
   const set = (change) => setForm((f) => ({ ...f, ...change }));
 
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const lead = rows[picked[0]];
   useEffect(() => {
     if (!lead) { setHistory([]); return; }
@@ -89,15 +83,12 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
       "set back to missing").then((ok) => { if (ok) onClose(); });
   const notApproved = directions.filter((d) => !rows[d] || rows[d].status !== "approved");
 
-  return html`<aside class="cat-drawer" role="dialog" aria-label=${`${owner.name} ${type.name}`}>
-    <div class="cat-drawer-head">
-      <${Avatar} name=${owner.name} />
-      <div class="grow"><h2>${owner.name} · ${type.name}</h2>
-        <div class="hint">${isAsset ? "asset" : owner.role} · ${type.loops ? "loops" : "plays once"}${type.frames ? ` · suggested ${type.frames} frames` : ""}${type.fps ? ` at ${type.fps} fps` : ""}</div>
-      </div>
-      <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
-    </div>
-    <div class="cat-drawer-body">
+  const hint = `${isAsset ? "asset" : owner.role} · ${type.loops ? "loops" : "plays once"}${type.frames ? ` · suggested ${type.frames} frames` : ""}${type.fps ? ` at ${type.fps} fps` : ""}`;
+  return html`<${Drawer} label=${`${owner.name} ${type.name}`} title=${`${owner.name} · ${type.name}`} hint=${hint}
+    lead=${html`<${Avatar} name=${owner.name} />`} onClose=${onClose}
+    foot=${html`
+      <button type="button" class="btn tonal" disabled=${!picked.some((d) => rows[d])} onClick=${reset}>reset to missing</button>
+      <button type="button" class="btn filled" disabled=${picked.length === 0} onClick=${() => save()}>save${picked.length > 1 ? ` ${picked.length} directions` : ""}</button>`}>
       ${directions.length > 1 && html`<div class="knob cat-field">
         <span class="knob-label">directions <span class="hint">pick the ones this change is for</span></span>
         <div class="cat-compass-row">
@@ -139,10 +130,5 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
         <textarea class="cat-notes" rows="3" aria-label="notes" value=${form.notes}
           onInput=${(e) => set({ notes: e.currentTarget.value })}></textarea></label>
       ${history.length > 0 && html`<div class="hint">history · ${history.slice(0, 4).map((h) => `${h.at.slice(5, 10)} ${statusMeta(h.from_status).label} to ${statusMeta(h.to_status).label}`).join(" · ")}</div>`}
-    </div>
-    <div class="cat-drawer-foot">
-      <button type="button" class="btn tonal" disabled=${!picked.some((d) => rows[d])} onClick=${reset}>reset to missing</button>
-      <button type="button" class="btn filled" disabled=${picked.length === 0} onClick=${() => save()}>save${picked.length > 1 ? ` ${picked.length} directions` : ""}</button>
-    </div>
-  </aside>`;
+  </${Drawer}>`;
 }

@@ -46,6 +46,8 @@ the theme, the clipping fix and the tests the shared one already has.
 | on / off                                            | `Switch`                                                             | `<input type="checkbox">`                    |
 | tick rows in a list                                 | `Check`                                                              | a bare checkbox                              |
 | a modal                                             | `Dialog` (`ui/dialog.js`); `ConfirmDialog` for a question            | a `.dialog-scrim` and an Escape listener     |
+| a side panel beside the page                        | `Drawer` (`ui/drawer.js`)                                            | an `aside` with its own Escape listener      |
+| keys a view answers                                 | `useKeys` (`lib/keys.js`)                                            | a `window`/`document` `keydown` listener     |
 | a picture, clip or track at size                    | `Media` (`shared/media.js`)                                          | a local `<img>` / `<video>` switch           |
 | a render or library picture as a card               | `ImageTile` (`shared/imagetile.js`)                                  | `.gallery-tile` / `.rtile` markup per view   |
 | two to four views of the same thing                 | `Segmented`                                                          | a hand-written `.fseg`, tabs, radio inputs   |
@@ -265,5 +267,4 @@ time a change touches two of them (each extraction converts every copy, as in
 | pattern              | copies today                                              | what the component would own                              |
 | -------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
 | a tab strip          | `shared/picturepicker.js`                                 | `role=tablist`, `aria-selected`, arrow keys               |
-| a drawer             | `stages/catalog/item_drawer.js` `Shell`                   | Escape and layering beside `Dialog`                       |
 | a picker tile        | `picturepicker`, `imagepicker`, `sourcespicker`, `link_field` | a pick mode on `ImageTile`                            |

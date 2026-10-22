@@ -17,6 +17,7 @@ import { Media } from "./media.js";
 import { History } from "./history.js";
 import { OpenIn } from "./open_in.js";
 import * as api from "../lib/api.js";
+import { useKeys } from "../lib/keys.js";
 
 // [key in params, label shown]; a value the render did not record reads "not recorded".
 const FIELDS = [
@@ -83,36 +84,32 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
     focusMore.current = focusTag.current = false;
   }, [tab]);
 
-  useEffect(() => {
-    const onKey = (event) => {
-      // A dialog under the viewer (a picker) listens for Escape too: closing the viewer must not close it.
-      if (event.key === "Escape") { event.stopPropagation(); return onClose(); }
-      // Typing a tag must not step images or toggle the star.
-      const target = event.target;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      if (event.key === "ArrowLeft") go(-1);
-      else if (event.key === "ArrowRight") go(1);
-      // Enter on a focused button already presses it.
-      else if (onUse && item && event.key === "Enter" && !(target && /^(BUTTON|A)$/.test(target.tagName))) onUse(item);
-      else if (onKeep && item && event.key.toLowerCase() === "k") onKeep(item);
-      else if (onDelete && item && (event.key === "Delete" || event.key === "Backspace")) { event.preventDefault(); onDelete(item); }
-      else if (onMark && item && event.key.toLowerCase() === "s") onMark(item, { starred: !item.starred });
-      else if (onMore && event.key.toLowerCase() === "m") {
-        event.preventDefault();
-        focusMore.current = true;
-        setTab("more");
-        if (moreButton.current) moreButton.current.focus();
-      } else if (onMark && event.key.toLowerCase() === "t") {
-        event.preventDefault();
-        setTab("details");
-        if (tagInput.current) tagInput.current.focus();
-        else focusTag.current = true;
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [index, items.length, onClose, item, onMark, onUse, onKeep, onMore, onDelete]);
+  // A modal layer: a dialog under the viewer (a picker) hears nothing, Escape included. Typing
+  // a tag does not step images or toggle the star; Escape still closes.
+  useKeys((event, key) => {
+    if (key === "escape") { onClose(); return true; }
+    if (event.ctrlKey || event.metaKey || event.altKey) return false;
+    const target = event.target;
+    if (key === "arrowleft") go(-1);
+    else if (key === "arrowright") go(1);
+    // Enter on a focused button already presses it.
+    else if (onUse && item && key === "enter" && !(target && /^(BUTTON|A)$/.test(target.tagName))) onUse(item);
+    else if (onKeep && item && key === "k") onKeep(item);
+    else if (onDelete && item && (key === "delete" || key === "backspace")) { event.preventDefault(); onDelete(item); }
+    else if (onMark && item && key === "s") onMark(item, { starred: !item.starred });
+    else if (onMore && key === "m") {
+      event.preventDefault();
+      focusMore.current = true;
+      setTab("more");
+      if (moreButton.current) moreButton.current.focus();
+    } else if (onMark && key === "t") {
+      event.preventDefault();
+      setTab("details");
+      if (tagInput.current) tagInput.current.focus();
+      else focusTag.current = true;
+    } else return false;
+    return true;
+  }, { modal: true, typing: "escape", active: !!item });
 
   if (!item) return null;
   const copy = copyText;
@@ -217,11 +214,7 @@ export function RenderLightbox({ ids, id, onClose }) {
 }
 
 function Gone({ onClose }) {
-  useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useKeys((event, key) => key === "escape" && (onClose(), true), { modal: true, typing: "escape" });
   return html`<div class="lbx-scrim" onClick=${onClose}>
     <div class="lbx-gone">these images are no longer in memory.</div></div>`;
 }

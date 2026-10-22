@@ -20,6 +20,7 @@ import { Timeline } from "./compose_timeline.js";
 import { Inspector } from "./compose_inspector.js";
 import { SourceDrawer, filesOf } from "./compose_sources.js";
 import { duplicate, freeId, framesOf, keyed, mapLayer, newLayer, offsetOf, reach, unkeyed, windowed } from "./compose_model.js";
+import { useKeys } from "../keys.js";
 
 // `Gallery` is the host's tab of pictures for the source drawer: ({picked, onToggle}) with each
 // picture as {key, label, src}, src a URL or a File. Without it the drawer has no gallery tab.
@@ -177,20 +178,18 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
 
   // Arrows nudge the layer on the frame in view; Del lets it follow the hand again; ctrl+d copies
   // the previous frame's placement.
-  useEffect(() => {
-    const keys = (event) => {
-      if (!layer || !row || /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName)) return;
-      const by = event.shiftKey ? 5 : 1;
-      const moved = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[event.key];
-      if (moved) {
-        event.preventDefault();
-        const now = offsetOf(row);
-        place(layer.id, { dx: now.dx + moved[0], dy: now.dy + moved[1] });
-      } else if (event.key === "Delete") clearKey();
-      else if (event.key === "d" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); copyPrevious(); }
-    };
-    window.addEventListener("keydown", keys);
-    return () => window.removeEventListener("keydown", keys);
+  useKeys((event) => {
+    if (!layer || !row) return false;
+    const by = event.shiftKey ? 5 : 1;
+    const moved = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, -by], ArrowDown: [0, by] }[event.key];
+    if (moved) {
+      event.preventDefault();
+      const now = offsetOf(row);
+      place(layer.id, { dx: now.dx + moved[0], dy: now.dy + moved[1] });
+    } else if (event.key === "Delete") clearKey();
+    else if (event.key === "d" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); copyPrevious(); }
+    else return false;
+    return true;
   });
 
   const save = async () => {
