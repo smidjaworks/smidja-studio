@@ -10,30 +10,19 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Dialog } from "../ui/dialog.js";
-import { IconArrowUp, IconFolder } from "../ui/icons.js";
+import { IconFolder } from "../ui/icons.js";
+import { FolderBrowser, useFolder } from "../shared/folder_browser.js";
 
 // `intent` is "frames" when the footage door led here: the primary button then is the one that
 // skips the make steps. `closed` is the projects closed from their tab, newest first.
 export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, onReopen, onClose }) {
   const footage = intent === "frames";
-  const [path, setPath] = useState("");
-  const [parent, setParent] = useState(null);
-  const [entries, setEntries] = useState([]);
+  const folder = useFolder("folder");
+  const { path } = folder;
   const [busy, setBusy] = useState(false);
   const showBanner = useBanner();
 
-  const browse = (target) => {
-    api
-      .browse(target || undefined, "folder")
-      .then((payload) => {
-        setPath(payload.path || "");
-        setParent(payload.parent);
-        setEntries(payload.entries);
-      })
-      .catch((error) => showBanner(error, true));
-  };
-
-  useEffect(() => browse(), []);
+  useEffect(() => { folder.browse(); }, []);
 
   const openFolder = (then) => {
     setBusy(true);
@@ -49,30 +38,9 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
   return html`<${Dialog} wide label="open a project" onClose=${onClose}>
     <div class="dialog-header"><span>open a project</span></div>
     <div class="dialog-body handoff open-dialog">
-      <div class="handoff-main"
-        onKeyDown=${(event) => {
-          if (event.key === "Enter" && event.target.tagName === "INPUT") browse(event.target.value);
-        }}>
-        <div class="browse-bar">
-          <input class="select text" aria-label="path" title="type or paste a path, then press Enter"
-            value=${path} placeholder="paste a path…"
-            onInput=${(event) => setPath(event.target.value)} />
-          <button class="btn tonal" title="up one folder" disabled=${parent == null}
-                  onClick=${() => browse(parent)}>
-            <${IconArrowUp} size=${14} /> up
-          </button>
-        </div>
-        <ul class="browse-list">
-          ${entries.map(
-            (entry) => html`<li key=${entry.path}>
-              <button onClick=${() => browse(entry.path)}>
-                <${IconFolder} size=${14} /> ${entry.name}
-                ${entry.project && html`<span class="badge info" title="the workbench has worked in this folder">project</span>`}
-              </button>
-            </li>`
-          )}
-        </ul>
-        ${entries.length === 0 && html`<p class="hint">no subfolders here</p>`}
+      <div class="handoff-main">
+        <${FolderBrowser} folder=${folder}
+          badge=${(entry) => entry.project && html`<span class="badge info" title="the workbench has worked in this folder">project</span>`} />
       </div>
 
       <div class="handoff-side">

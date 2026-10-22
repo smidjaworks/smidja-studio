@@ -14,7 +14,8 @@ import { Dialog } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented, SelectBox } from "../ui/components.js";
-import { IconArrowUp, IconCheck, IconFolder, IconImage, IconPlus } from "../ui/icons.js";
+import { IconCheck, IconImage, IconPlus } from "../ui/icons.js";
+import { FolderBrowser, useFolder } from "../shared/folder_browser.js";
 import { KINDS, KindTag, PipelineIcon, becauseLine, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import { ChipGroup } from "../ui/chip.js";
 
@@ -56,9 +57,7 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
   const [picked, setPicked] = useState(current || null);
   const [importing, setImporting] = useState(false);
   const [scope, setScope] = useState("project");
-  const [path, setPath] = useState("");
-  const [parent, setParent] = useState(null);
-  const [entries, setEntries] = useState([]);
+  const folder = useFolder("workflow");
   // Which kind the cards show: "all", or one of the kinds the presets come in.
   const [only, setOnly] = useState("all");
 
@@ -72,16 +71,7 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
 
   useEffect(() => { api.generate.compat().then(setCompat).catch(() => setCompat({ live: false, missing: {} })); }, [workflows.length]);
 
-  const browse = (target) =>
-    api.browse(target || undefined, "workflow")
-      .then((payload) => {
-        setPath(payload.path || "");
-        setParent(payload.parent);
-        setEntries(payload.entries);
-      })
-      .catch((error) => showBanner(error, true));
-
-  const startImport = () => { setImporting(true); browse(); };
+  const startImport = () => { setImporting(true); folder.browse(); };
 
   const importFile = (filePath, into = scope) =>
     api.generate.importWorkflow(filePath, into)
@@ -199,24 +189,9 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
                 <${IconPlus} size=${14} /> ${importing ? "cancel import" : "import workflow…"}
               </button>
             </div>
-            ${importing && html`<div class="handoff-field"
-              onKeyDown=${(event) => {
-                if (event.key === "Enter" && event.target.tagName === "INPUT") browse(path);
-              }}>
-              <div class="browse-bar">
-                <input class="select text" aria-label="path" title="type or paste a path, then press Enter"
-                  value=${path} placeholder="paste a path…" onInput=${(event) => setPath(event.target.value)} />
-                <button class="btn tonal" title="up one folder" disabled=${parent == null}
-                  onClick=${() => browse(parent)}><${IconArrowUp} size=${14} /></button>
-              </div>
-              <ul class="browse-list">
-                ${entries.map((entry) => html`<li key=${entry.path}>
-                  <button onClick=${() => (entry.kind === "dir" ? browse(entry.path) : importFile(entry.path))}>
-                    <${entry.kind === "dir" ? IconFolder : IconImage} size=${14} /> ${entry.name}
-                  </button>
-                </li>`)}
-              </ul>
-              ${entries.length === 0 && html`<p class="hint">no subfolders or workflows here</p>`}
+            ${importing && html`<div class="handoff-field">
+              <${FolderBrowser} folder=${folder} fileIcon=${IconImage} onFile=${(file) => importFile(file)}
+                empty="no subfolders or workflows here" />
             </div>`}
           </div>
         </div>
