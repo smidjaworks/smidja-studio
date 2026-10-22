@@ -23,6 +23,8 @@ in `conftest.py`. The markers and the folders cannot drift apart, so `-m frames`
 `-n 4` (pytest-xdist) is the speed-up that matters: serial, the regular tests take about 3.5
 minutes and the e2e tests about 9; on four workers about 50 seconds and 3 minutes. Each test
 has its own server on a free port and its own home, so the workers do not share anything.
+A browser test that fails on four workers and passes alone is timing under load, not a
+regression: rerun it alone (`uv run pytest path::test`) before chasing it, and fix the wait.
 
 ### Running only what a change touches
 
