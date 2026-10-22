@@ -8,14 +8,13 @@ reads the same from either.
 
 from __future__ import annotations
 
-from sqlalchemy import delete, func
+from sqlalchemy import delete
 from sqlmodel import Session, col, select
 
 from ... import lineage
 from ..db import LineageItem, LineageLink
 
-# The fields of an item that describe it, as the history shows it (``lineage._SUMMARY``).
-SUMMARY = ("label", "prompt", "seed", "workflow", "media", "file", "thumb", "at")
+SUMMARY = lineage.SUMMARY
 
 
 def _summary(item: dict) -> dict:
@@ -116,7 +115,7 @@ class LineageRepository:
         A link to an item the file lost is left out, as the history leaves it out. The items'
         ``origin`` is not kept: it is their links, read back. Answers how many links came in.
         """
-        if self.session.exec(select(func.count()).select_from(LineageItem)).one():
+        if self.held():
             return 0
         nodes = data.get("nodes") if isinstance(data.get("nodes"), dict) else {}
         rows: dict[str, LineageItem] = {}
@@ -145,6 +144,10 @@ class LineageRepository:
         return len(links)
 
     # ---- reading -----------------------------------------------------------------------
+
+    def held(self) -> bool:
+        """Is there any history at all?"""
+        return self.session.exec(select(LineageItem.id).limit(1)).first() is not None
 
     def node(self, ref: dict) -> dict | None:
         row = self._row(ref)

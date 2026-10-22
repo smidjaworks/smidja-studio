@@ -59,9 +59,9 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 - **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`,
   `pipeline.json`, `refine.json`, `preferences.json`. Declared once in `projectdir.STATE`; projects from
   before the folder existed are adopted. See `projectdir.py`.
-- **The home** (`ASSET_WORKBENCH_HOME` moves it): settings, `projects.json`, the lineage store,
+- **The home** (`ASSET_WORKBENCH_HOME` moves it): settings, `projects.json`, the lineage thumbnails (`lineage-thumbs/`),
   `audit.sqlite3` (the audit trail, [log](log.md)),
-  `catalog.sqlite3` (the catalog, the prompt library, the library and every project's activity
+  `catalog.sqlite3` (the catalog, the prompt library, the library, item history and every project's activity
   log, `activity_events` keyed by project folder; see *Events* below), shared preferences.
 - **Preferences** (`GET/POST /preferences`, `lib/prefs.js`) hold what is shared across projects (the
   pin, the catalog tab, view modes); `localStorage` is only a fallback.

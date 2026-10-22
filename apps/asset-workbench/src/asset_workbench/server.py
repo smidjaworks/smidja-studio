@@ -83,6 +83,8 @@ def studio_server(
     # prompts worth keeping and the kept images.
     # Shared, so the studios' activity logs (activity_days.default_db) use this same file.
     catalog_db = shared_catalog(home / CATALOG_FILENAME)
+    # The history of earlier versions, brought into the catalog once.
+    lineage.default().import_json(lineage.default_path())
     gallery_service = GalleryService(catalog_db)
 
     def tag_rules() -> list[dict]:
