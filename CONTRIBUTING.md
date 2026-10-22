@@ -76,6 +76,8 @@ Copy the shape above. The details that are easy to miss:
   `result/` only where the output is a picture worth looking at. The runners
   write to `examples/out/`, which the `out/` rule already ignores. Nothing under
   `examples/` may be named after an output folder, or git will swallow it.
+  asset-workbench has none: its stages need a live LLM and ComfyUI, so there is
+  nothing to run headless.
 
 If it writes a folder of files, write a `manifest.json` beside them recording
 the source, the settings used, and one entry per file. That is what lets the
