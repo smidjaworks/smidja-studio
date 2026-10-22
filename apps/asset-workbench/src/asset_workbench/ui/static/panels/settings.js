@@ -2,7 +2,8 @@
 
 // The settings dialog, in tabs: the ComfyUI host, the LLM provider and its key and the
 // target model (with a connection test that tries the form's live values before they are
-// saved), the library folder, the programs images open in, and the look. The key is write-only here --
+// saved), the library folder, the programs images open in, the look, and whether the title bar
+// offers the log dock. The key is write-only here --
 // the server keeps it in the OS keyring and never sends it back.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
@@ -10,7 +11,7 @@ import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { Segmented, SelectBox, Tabs, TARGET_MODELS } from "../ui/components.js";
+import { Segmented, SelectBox, Switch, Tabs, TARGET_MODELS } from "../ui/components.js";
 import { THEMES, useTheme } from "../lib/hooks.js";
 import { IconActivity, IconAlert, IconCheck } from "../ui/icons.js";
 import { EditorsSection } from "./editors.js";
@@ -31,14 +32,14 @@ const LLM_FIELDS = [
 const TARGET_FIELD = ["target_model", "target model", "select"];
 const LIBRARY_FIELDS = [["library_path", "library folder", "text"]];
 const FIELDS = [...COMFY_FIELDS, ...LLM_FIELDS, TARGET_FIELD, ...LIBRARY_FIELDS];
-// programs and appearance take effect as they are changed, so they have no save.
-const TABS = ["comfyui", "llm", "library", "programs", "appearance"];
-const SAVED_AS_CHANGED = ["programs", "appearance"];
+// programs, appearance and log take effect as they are changed, so they have no save.
+const TABS = ["comfyui", "llm", "library", "programs", "appearance", "log"];
+const SAVED_AS_CHANGED = ["programs", "appearance", "log"];
 
 // The tab last looked at, so the dialog opens where it was left within a session.
 let lastTab = "comfyui";
 
-export function Settings({ settings, tab: wanted, onSaved, onClose }) {
+export function Settings({ settings, tab: wanted, onSaved, onChanged, onClose }) {
   const showBanner = useBanner();
   const look = useTheme();
   const [form, setForm] = useState(() => ({ ...(settings || {}) }));
@@ -76,6 +77,13 @@ export function Settings({ settings, tab: wanted, onSaved, onClose }) {
       return next;
     });
   };
+
+  // A switch saved the moment it is flipped; the dialog stays open.
+  const saveNow = (patch) =>
+    api.settings
+      .update(patch)
+      .then((saved) => { setForm((f) => ({ ...f, ...patch })); onChanged?.(saved); })
+      .catch((e) => showBanner(e, true));
 
   const clearKey = () =>
     api.settings
@@ -182,6 +190,14 @@ export function Settings({ settings, tab: wanted, onSaved, onClose }) {
           <p class="hint">${look.dark
             ? "Dark mode is on (the moon in the title bar); picking a theme turns it off."
             : "The moon in the title bar turns dark mode on over this theme, and off again."}</p>`}
+
+        ${tab === "log" && html`<div class="field" key="show_log">
+            <${Switch} label="show the log button in the title bar" checked=${!!form.show_log}
+              onChange=${(e) => saveNow({ show_log: e.currentTarget.checked })} />
+          </div>
+          <p class="hint">The log is a dock along the bottom of the page: every change you make, each call to
+            ComfyUI and the LLM, the renders and refine steps, and the server's warnings and errors, live.
+            Reading is not logged. It is kept for 30 days in audit.sqlite3 in the workbench's home either way.</p>`}
       </div>
       <div class="dialog-footer">
         <button class="btn text" onClick=${onClose}>close</button>

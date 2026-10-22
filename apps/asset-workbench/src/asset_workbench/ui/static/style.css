@@ -1071,6 +1071,81 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .activity-badge { min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; font-size: 10.5px;
   display: inline-flex; align-items: center; justify-content: center; background: var(--accent-brand); color: #14161a; font-weight: 700; }
 .activity-btn .jdot { background: var(--accent-info); box-shadow: 0 0 0 3px var(--accent-info-bg); animation: jpulse 1.2s infinite; }
+.activity-badge.error { background: var(--accent-danger); }
+
+/* The log dock (panels/log.js): the audit trail along the bottom of the stage, a terminal in look.
+   Resized from its top edge; collapsed, one line. Each source keeps a colour, each level a tint. */
+.log-dock { flex: none; position: relative; display: flex; flex-direction: column; min-height: 0;
+  background: var(--bg-bar); border-top: 1px solid var(--border-strong); }
+.log-dock.collapsed { height: 28px; }
+.log-grip { flex: none; height: 6px; cursor: ns-resize; display: flex; justify-content: center; align-items: center; }
+.log-grip::after { content: ""; width: 40px; height: 2px; border-radius: 1px; background: var(--border-input); }
+.log-grip:hover::after { background: var(--text-tertiary); }
+.log-bar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 2px 12px 8px 16px;
+  border-bottom: 1px solid var(--border-subtle); }
+.log-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); }
+.log-live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-tertiary); }
+.log-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); }
+.log-live.on { color: var(--accent-ok); }
+.log-live.on::before { background: var(--accent-ok); }
+.log-live.held { color: var(--accent-warn); }
+.log-live.held::before { background: var(--accent-warn); border-radius: 2px; }
+.log-sources { display: flex; gap: 4px; }
+.log-chip::before { content: ""; display: inline-block; vertical-align: middle; width: 6px; height: 6px; margin: -2px 5px 0 0; border-radius: 50%; background: var(--log-colour); }
+.log-search { flex: 1; min-width: 160px; display: flex; }
+.log-search .knob { flex: 1; }
+.log-search input { flex: 1; width: 100%; }
+.log-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 0; font-family: var(--font-mono); font-size: 12px; }
+.log-entry { border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 50%, transparent); }
+.log-entry.warn { background: color-mix(in srgb, var(--accent-warn) 6%, transparent); }
+.log-entry.error { background: color-mix(in srgb, var(--accent-danger) 11%, transparent); }
+.log-row { display: grid; grid-template-columns: 96px 44px 64px 64px minmax(0, 1.2fr) minmax(0, 1fr) 72px 64px; gap: 10px;
+  width: 100%; padding: 2px 16px; line-height: 18px; text-align: left; font: inherit; color: var(--text-body);
+  background: none; border: none; cursor: pointer; }
+.log-row:hover { background: var(--bg-panel-hover); }
+.log-row:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
+.log-row > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-at, .log-job, .log-ms { color: var(--text-tertiary); }
+.log-ms, .log-status { text-align: right; }
+.log-level { color: var(--text-tertiary); }
+.log-entry.warn .log-level { color: var(--accent-warn); }
+.log-entry.error .log-level, .log-entry.error .log-status { color: var(--accent-danger); }
+.log-action { color: var(--text-primary); }
+.log-target, .log-status { color: var(--text-secondary); }
+.log-source { color: var(--log-colour); }
+.log-src-request { --log-colour: var(--kind-image); }
+.log-src-comfy { --log-colour: var(--kind-audio); }
+.log-src-llm { --log-colour: var(--kind-video); }
+.log-src-job { --log-colour: var(--accent-brand); }
+.log-src-server { --log-colour: var(--text-secondary); }
+.log-detail { margin: 2px 16px 8px 120px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 24px;
+  background: var(--bg-panel); border: 1px solid var(--border-strong); border-left: 3px solid var(--border-input);
+  border-radius: var(--radius-sm); line-height: 18px; }
+.log-detail.warn { border-left-color: var(--accent-warn); }
+.log-detail.error { border-left-color: var(--accent-danger); }
+.log-detail dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; min-width: 260px; flex: 1; }
+.log-detail dt { color: var(--text-tertiary); }
+.log-detail dd { margin: 0; color: var(--text-body); overflow-wrap: anywhere; }
+.log-detail dd.dim { color: var(--text-secondary); }
+.log-trace { flex: 2 1 360px; margin: 0; max-height: 220px; overflow: auto; font: inherit; font-size: 11px;
+  color: var(--text-body); white-space: pre-wrap; }
+.log-links { flex-basis: 100%; display: flex; gap: 6px; font-family: var(--font-ui); }
+.log-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  font-family: var(--font-ui); font-size: 13px; color: var(--text-secondary); text-align: center; padding: 16px; }
+.log-empty b { font-weight: 500; color: var(--text-body); }
+.log-empty span { font-size: 12px; color: var(--text-tertiary); }
+.log-more { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 5px 14px; border: none;
+  border-radius: 14px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+  background: var(--accent-brand); color: var(--accent-brand-text); box-shadow: var(--shadow-snackbar); }
+.log-strip { width: 100%; height: 100%; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 16px;
+  font-family: var(--font-mono); font-size: 12px; color: var(--text-body); background: none; border: none; cursor: pointer; text-align: left; }
+.log-strip:hover { background: var(--bg-panel-hover); }
+.log-strip .log-title { font-family: var(--font-ui); }
+.log-strip .log-live { font-size: 0; }
+.log-strip-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-count.warn { color: var(--accent-warn); }
+.log-count.error { color: var(--accent-danger); }
+.log-chevron.up { transform: rotate(180deg); display: inline-flex; color: var(--text-secondary); }
 .rail .mono { font-family: var(--font-mono); }
 .rail-head {
   flex: none; display: flex; align-items: center; gap: 8px; height: 46px; box-sizing: border-box;

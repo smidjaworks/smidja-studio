@@ -1,0 +1,55 @@
+AuditEntry:
+  type: object
+  description: >
+    One line of the audit trail: where it came from, what ran and on what, how it ended
+    and how long it took, and the request, project and job it ran within.
+  properties:
+    id:
+      type: integer
+    at:
+      type: string
+      description: When, in UTC (ISO 8601, milliseconds).
+    level:
+      type: string
+      enum: [info, warn, error]
+    source:
+      type: string
+      enum: [request, comfy, llm, job, server]
+    action:
+      type: string
+      description: What ran, as a route (`POST /gallery/keep`) or a call (`ComfyClient.queue`).
+      examples:
+        - POST /prompts/save
+    target:
+      type: [string, 'null']
+      description: What it ran on, or the error, in a few words.
+    status:
+      type: [string, 'null']
+      description: How it ended (an HTTP status, `ok`, `failed`, `started`, `stopped`, `8 made`).
+    duration_ms:
+      type: [integer, 'null']
+    project:
+      type: [string, 'null']
+      description: The project folder it acted on.
+    request_id:
+      type: [string, 'null']
+    job_id:
+      type: [string, 'null']
+      description: The render or refine loop it was part of.
+    detail:
+      type: object
+      description: The rest, by kind (the path and a summary of the body, an error, a traceback).
+      additionalProperties: true
+  required: [id, at, level, source, action, target, status, duration_ms, project, request_id, job_id, detail]
+
+AuditPage:
+  type: object
+  properties:
+    entries:
+      type: array
+      items:
+        $ref: '#/AuditEntry'
+    last_id:
+      type: integer
+      description: The newest entry written so far; tail from here.
+  required: [entries, last_id]

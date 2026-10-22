@@ -33,6 +33,8 @@ DEFAULTS = {
     # The pipeline that reads a picture (a "text" preset ref); unset, the first one found.
     "describe_workflow": None,
     "open_browser": True,
+    # The log dock's button in the title bar (settings › log); the trail is kept either way.
+    "show_log": False,
 }
 
 

@@ -292,6 +292,12 @@ export function IconDisk({ size = 18 }) {
   <//>`;
 }
 
+export function IconTerminal({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m4 17 6-6-6-6" /><path d="M12 19h8" />
+  <//>`;
+}
+
 export function IconLibrary({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <path d="m16 6 4 14" /><path d="M12 6v14" /><path d="M8 8v12" /><path d="M4 4v16" />

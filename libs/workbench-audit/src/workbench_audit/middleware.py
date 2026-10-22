@@ -1,0 +1,135 @@
+"""Every request that changes something, as one entry: plain ASGI, no framework needed.
+
+Only POST, PUT, PATCH and DELETE are recorded; reads and the page's polling are not. The
+request's id and the project it acted on are put in the context, so what the route calls
+(a ComfyUI queue, the writer's model) is filed under the request. A body is summarised, with
+anything that looks like a secret blanked out. An exception that escapes the app is recorded
+with its traceback and raised on, for the app's own last-resort handler to answer.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+import traceback
+import uuid
+from collections.abc import Callable
+
+from . import context
+from .sink import record
+
+MUTATING = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+SECRET = re.compile(r"key|secret|token|password", re.IGNORECASE)
+BODY_LIMIT = 4096
+SUMMARY_LIMIT = 400
+
+
+def redact(value):
+    """``value`` with every field whose name looks like a secret blanked out."""
+    if isinstance(value, dict):
+        return {k: ("•••" if SECRET.search(str(k)) and v else redact(v)) for k, v in value.items()}
+    if isinstance(value, list):
+        return [redact(v) for v in value]
+    return value
+
+
+def summarise(raw: bytes, content_type: str, total: int) -> str | None:
+    if not total:
+        return None
+    if "json" not in content_type:
+        return f"{content_type or 'body'}, {total} bytes"
+    try:
+        text = json.dumps(redact(json.loads(raw)), ensure_ascii=False, separators=(",", ": "))
+    except ValueError:
+        return f"json, {total} bytes (cut)" if total > len(raw) else "json, unreadable"
+    return text if len(text) <= SUMMARY_LIMIT else text[: SUMMARY_LIMIT - 1] + "…"
+
+
+def template(scope) -> str:
+    """The route a request matched (``/items/{id}``), so one kind of request reads as one action."""
+    route = getattr(scope.get("route"), "path", None)
+    if route:
+        return route
+    parts = scope["path"].split("/")
+    names = {str(v): k for k, v in (scope.get("path_params") or {}).items()}
+    return "/".join(f"{{{names[p]}}}" if p in names else p for p in parts)
+
+
+def _error_text(raw: bytes) -> str | None:
+    try:
+        answer = json.loads(raw)
+    except ValueError:
+        return None
+    return str(answer.get("error"))[:2000] if isinstance(answer, dict) and answer.get("error") else None
+
+
+class AuditMiddleware:
+    """ASGI middleware: one entry per mutating request.
+
+    ``project()`` names what the request acts on (the host's open project); ``skip`` is paths
+    never recorded (a quit, a heartbeat).
+    """
+
+    def __init__(self, app, *, project: Callable[[], str | None] | None = None, skip: tuple[str, ...] = ()) -> None:
+        self.app = app
+        self.project = project
+        self.skip = frozenset(skip)
+
+    def _project(self) -> str | None:
+        if self.project is None:
+            return None
+        try:
+            return self.project()
+        except Exception:  # noqa: BLE001
+            return None
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http" or scope["method"] not in MUTATING or scope["path"] in self.skip:
+            await self.app(scope, receive, send)
+            return
+
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
+        asked = bytearray()
+        seen = {"total": 0, "status": 0}
+        answered = bytearray()
+
+        async def receiving():
+            message = await receive()
+            if message["type"] == "http.request":
+                chunk = message.get("body", b"")
+                seen["total"] += len(chunk)
+                if len(asked) < BODY_LIMIT:
+                    asked.extend(chunk[: BODY_LIMIT - len(asked)])
+            return message
+
+        async def sending(message):
+            if message["type"] == "http.response.start":
+                seen["status"] = message["status"]
+            elif message["type"] == "http.response.body" and seen["status"] >= 400 and len(answered) < BODY_LIMIT:
+                answered.extend(message.get("body", b"")[: BODY_LIMIT - len(answered)])
+            await send(message)
+
+        request_id = headers.get("x-request-id") or uuid.uuid4().hex[:8]
+        with context.scope(project=self._project(), request_id=request_id):
+            started = time.perf_counter()
+
+            def entry(**fields) -> None:
+                body = summarise(bytes(asked), headers.get("content-type", ""), seen["total"])
+                detail = {"path": scope["path"], **({"body": body} if body else {}), **fields.pop("detail", {})}
+                record("request", f"{scope['method']} {template(scope)}",
+                       duration_ms=round((time.perf_counter() - started) * 1000), detail=detail, **fields)
+
+            try:
+                await self.app(scope, receiving, sending)
+            except Exception as exc:
+                entry(level="error", status="500", target=f"{type(exc).__name__}: {exc}"[:300],
+                      detail={"traceback": traceback.format_exc()[-6000:]})
+                raise
+            status = seen["status"]
+            if status >= 400:
+                error = _error_text(bytes(answered))
+                entry(level="error" if status >= 500 else "warn", status=str(status), target=error and error[:300],
+                      detail={"error": error} if error else {})
+            else:
+                entry(status=str(status))

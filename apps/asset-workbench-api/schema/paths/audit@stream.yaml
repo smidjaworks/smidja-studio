@@ -1,0 +1,24 @@
+get:
+  tags:
+  - Server
+  summary: The audit trail, live
+  description: >-
+    Server-sent events: one `entry` event per audit entry written after `after_id` (by
+    default, from the moment of asking), its data an `AuditEntry` as JSON and its `id` the
+    entry's. A comment line comes every 15 seconds of quiet. The stream ends when the
+    page goes away or the server stops.
+  operationId: streamAudit
+  parameters:
+  - name: after_id
+    in: query
+    required: false
+    description: Send what was written after this id; by default only what is written from now on.
+    schema:
+      type: integer
+  responses:
+    '200':
+      description: An open event stream.
+      content:
+        text/event-stream:
+          schema:
+            type: string

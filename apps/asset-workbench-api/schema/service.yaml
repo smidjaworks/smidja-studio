@@ -342,6 +342,10 @@ paths:
     $ref: ./paths/lineage@file.yaml
   /events.json:
     $ref: ./paths/events.json.yaml
+  /audit.json:
+    $ref: ./paths/audit.json.yaml
+  /audit/stream:
+    $ref: ./paths/audit@stream.yaml
   /build/state.json:
     $ref: ./paths/build@state.json.yaml
   /build/frames/sets:
@@ -616,6 +620,10 @@ components:
       $ref: './components/schemas/events.yaml#/Event'
     Events:
       $ref: './components/schemas/events.yaml#/Events'
+    AuditEntry:
+      $ref: './components/schemas/audit.yaml#/AuditEntry'
+    AuditPage:
+      $ref: './components/schemas/audit.yaml#/AuditPage'
     PromptsEvent:
       $ref: './components/schemas/events.yaml#/PromptsEvent'
     DescribedEvent:

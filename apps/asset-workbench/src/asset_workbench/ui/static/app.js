@@ -18,9 +18,10 @@ import { ComfyHealthProvider, useComfyHealth } from "./state/comfy.js";
 import { ComfyStatus } from "./shared/comfy_status.js";
 import { PipelineIcon, kindOf } from "./shared/pipeline_kind.js";
 import { MenuButton } from "./ui/components.js";
-import { IconCheck, IconChevronDown, IconClock, IconGear, IconMoon, IconPause, IconPlay, IconPlus, IconX } from "./ui/icons.js";
+import { IconCheck, IconChevronDown, IconClock, IconGear, IconMoon, IconPause, IconPlay, IconPlus, IconTerminal, IconX } from "./ui/icons.js";
 import * as api from "./lib/api.js";
 import { ActivityRail } from "./panels/activity.js";
+import { LogDock, useLogErrors } from "./panels/log.js";
 import { Settings } from "./panels/settings.js";
 import { OpenDialog } from "./stages/open.js";
 import { Landing } from "./stages/landing.js";
@@ -69,6 +70,8 @@ const PIN_PREF = "activity.pinned";
 // Where the pin was kept before preferences lived on the server, read when none is there yet.
 const PIN_KEY = "asset-workbench:activity-pinned";
 const SEEN_KEY = "asset-workbench:activity-seen:";
+// Whether the log dock was left open; its button shows only when settings › log turns it on.
+const LOG_PREF = "log.open";
 
 function stored(key) {
   try {
@@ -176,6 +179,8 @@ function App() {
   const [leaving, setLeaving] = useState(false);
   const leaveTimer = useRef(null);
   const [pinned, setPinned] = useState(() => pref(PIN_PREF, stored(PIN_KEY) === "1"));
+  const [logOpen, setLogOpenNow] = useState(() => pref(LOG_PREF, false) === true);
+  const setLogOpen = (next) => { setLogOpenNow(next); setPref(LOG_PREF, next, { scope: "global" }); };
   // The open dialog, when it is up: "idea" or "frames", the door it was opened by.
   const [openAsk, setOpenAsk] = useState(null);
   // Projects closed from their tab, for the "+ open" menu and the dialog to bring back.
@@ -217,6 +222,8 @@ function App() {
   const closeActivity = () => { if (pinned) setPin(false); else hideActivity(); };
   const { job: liveJob } = useLiveJob();
   const { recheck: recheckComfy } = useComfyHealth();
+  const showLog = settings?.show_log === true;
+  const logErrors = useLogErrors(showLog, logOpen);
 
   useEffect(() => { api.settings.read().then(setSettings).catch(() => {}); }, []);
   // The open-in menus end with "editors in settings…", which has no way to reach this state.
@@ -652,6 +659,16 @@ function App() {
           ${unseen > 0 && html`<span class="activity-badge mono">${unseen > 9 ? "9+" : unseen}</span>`}
         </button>
         <span class="bar-rule" aria-hidden="true"></span>`}
+        ${showLog &&
+        html`<button class=${"activity-btn log-btn" + (logOpen ? " on" : "")} aria-pressed=${logOpen}
+          title=${logOpen ? "close the log" : "the log: what changed, and what was sent to ComfyUI and the LLM"}
+          aria-label=${"log" + (logErrors ? `, ${logErrors} new ${logErrors === 1 ? "error" : "errors"}` : "")}
+          onClick=${() => setLogOpen(!logOpen)}>
+          <${IconTerminal} size=${15} />
+          <span class="activity-label">log</span>
+          ${logErrors > 0 && html`<span class="activity-badge mono error">${logErrors > 9 ? "9+" : logErrors}</span>`}
+        </button>
+        <span class="bar-rule" aria-hidden="true"></span>`}
         <${ComfyStatus} onSettings=${() => { setSettingsTab("comfyui"); setShowSettings(true); }} />
         <span class="bar-rule" aria-hidden="true"></span>
         <span class="bar-group">
@@ -674,6 +691,7 @@ function App() {
       ${showSettings &&
       html`<${Settings} settings=${settings} tab=${settingsTab}
         onSaved=${(saved) => { setSettings(saved); setShowSettings(false); recheckComfy(); }}
+        onChanged=${setSettings}
         onClose=${() => setShowSettings(false)} />`}
 
       ${!onLanding && html`<div class="tabs-bar">
@@ -727,6 +745,7 @@ function App() {
             onPin=${() => { setPin(!pinned); setActivityOpen(false); }} onClose=${closeActivity}
             onJump=${(stageName) => jumpFromActivity(stageName)} />`}
       </main>
+      ${showLog && logOpen && html`<${LogDock} project=${studio?.folder ?? null} onClose=${() => setLogOpen(false)} />`}
       </div>
       </div>
       ${showProject && inProjects && !pinned && activityOpen && html`

@@ -7,6 +7,7 @@ missing route -- is translated here, once, rather than route by route.
 
 from __future__ import annotations
 
+import traceback
 from collections.abc import Sequence
 
 from fastapi import FastAPI, Request
@@ -15,6 +16,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from comfy_batch.client import ComfyError
+from workbench_audit import record
+from workbench_audit.middleware import MUTATING
 
 from ..catalog.db import CatalogUnreadable
 from sprite_workbench.chain import StaleStage
@@ -111,5 +114,10 @@ def install_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _bug(request: Request, exc: Exception):
-        # Anything unexpected is our bug; keep the page's {"error"} shape for it.
+        # Anything unexpected is our bug; keep the page's {"error"} shape for it. A changing
+        # request's crash is already in the audit trail (the middleware saw it); a read's is not.
+        if request.method not in MUTATING:
+            record("server", f"{request.method} {request.url.path}", level="error", status="500",
+                   target=f"{type(exc).__name__}: {exc}"[:300],
+                   detail={"traceback": "".join(traceback.format_exception(exc))[-6000:]})
         return JSONResponse({"error": f"internal error: {type(exc).__name__}: {exc}"}, status_code=500)

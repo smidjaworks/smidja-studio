@@ -8,6 +8,7 @@ first opened, so an older file is brought forward and a new one is made.
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 from alembic import command
@@ -17,6 +18,10 @@ from sqlalchemy import Engine, event, exc
 from sqlmodel import create_engine
 
 MIGRATIONS = Path(__file__).resolve().parent.parent / "migrations"
+# Alembic keeps the migration under way in module globals (`context`, `op`), so two files
+# migrated at once on two threads (this one and audit.sqlite3) would run each other's steps.
+# Every upgrade in the process takes this lock.
+MIGRATING = threading.Lock()
 
 
 class CatalogUnreadable(Exception):
@@ -45,7 +50,7 @@ def upgrade(engine: Engine, path: Path) -> None:
     config = Config()
     config.set_main_option("script_location", str(MIGRATIONS))
     try:
-        with engine.begin() as connection:
+        with MIGRATING, engine.begin() as connection:
             config.attributes["connection"] = connection
             command.upgrade(config, "head")
     except (exc.DatabaseError, CommandError) as error:

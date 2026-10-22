@@ -1,0 +1,58 @@
+get:
+  tags:
+  - Server
+  summary: The audit trail, newest first
+  description: >-
+    What changed and what was sent out, as the log dock shows it: every POST, PUT, PATCH
+    and DELETE, each call to ComfyUI and to the writer's model, each render and refine
+    step, and the server's warnings and errors. Reads are not recorded. Kept in
+    `audit.sqlite3` in the home for 30 days. `before_id` pages back through older entries.
+  operationId: listAudit
+  parameters:
+  - name: before_id
+    in: query
+    required: false
+    description: Only entries older than this id.
+    schema:
+      type: integer
+  - name: level
+    in: query
+    required: false
+    description: '`info` for all, `warn` for warnings and errors, `error` for errors only.'
+    schema:
+      type: string
+      enum: [info, warn, error]
+  - name: source
+    in: query
+    required: false
+    description: Comma-separated sources to keep, from `request`, `comfy`, `llm`, `job`, `server`.
+    schema:
+      type: string
+  - name: project
+    in: query
+    required: false
+    description: Only entries made while this project folder was the one acted on.
+    schema:
+      type: string
+  - name: q
+    in: query
+    required: false
+    description: Text to look for in the action, target, status, request or job id, or detail.
+    schema:
+      type: string
+  - name: limit
+    in: query
+    required: false
+    description: How many entries at most (1 to 1000).
+    schema:
+      type: integer
+      default: 200
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audit.yaml#/AuditPage
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

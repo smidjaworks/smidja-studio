@@ -1,0 +1,170 @@
+"""``@audited``: what is logged is marked where it is written.
+
+Around-advice as a decorator. The mark records one entry when the call ends, with how long it
+took and how it ended; an exception is recorded as an error and raised on unchanged. With no
+sink installed the mark only times the call and records nothing.
+
+    @audited("job", target=lambda self, entry_id, kind, *_: kind,
+             scope=lambda self, entry_id, *_: {"job_id": entry_id}, announce=True)
+    def run(self, entry_id, kind, body, keep): ...
+
+``audited_calls`` marks the methods of an object made elsewhere (a tool's client, which
+knows nothing of the trail) at the point the host hands it out.
+"""
+
+from __future__ import annotations
+
+import functools
+import inspect
+import time
+from collections.abc import Callable, Iterable, Iterator
+
+from . import context
+from .sink import record
+
+Fn = Callable[..., object]
+
+
+def _ms(started: float) -> int:
+    return round((time.perf_counter() - started) * 1000)
+
+
+def _safely(fn: Fn | None, *args, **kwargs):
+    """A describing lambda that fails leaves its field empty, never the call."""
+    if fn is None:
+        return None
+    try:
+        return fn(*args, **kwargs)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _text(value) -> str | None:
+    return None if value is None else str(value)[:300]
+
+
+def _error(exc: BaseException) -> dict:
+    return {"error": f"{type(exc).__name__}: {exc}"[:2000]}
+
+
+def audited(
+    source: str,
+    action: str | None = None,
+    *,
+    target: Fn | None = None,
+    scope: Fn | None = None,
+    outcome: Fn | None = None,
+    announce: bool = False,
+    stops: tuple[type[BaseException], ...] = (),
+    streams: bool = False,
+) -> Callable[[Fn], Fn]:
+    """Mark a function or method as audited.
+
+    - ``action``: what the entry calls it; the function's qualified name by default.
+    - ``target(*args, **kwargs)``: what it ran on, in a few words.
+    - ``scope(*args, **kwargs)``: context fields (``project``, ``job_id``) set while it runs,
+      so the calls it makes are filed under it. For work on a thread of its own.
+    - ``outcome(result)``: a short status for a call that returned (``"8 images"``).
+    - ``announce``: also record when it starts (a long job is seen while it runs).
+    - ``stops``: exceptions that mean "stopped as asked", recorded as info, not as errors.
+    - ``streams``: the call returns an iterator; the entry is recorded when it is used up.
+    """
+
+    def wrap(fn: Fn) -> Fn:
+        name = action or fn.__qualname__
+
+        @functools.wraps(fn)
+        def around(*args, **kwargs):
+            fields = _safely(scope, *args, **kwargs) or {}
+            with context.scope(**fields):
+                aim = _text(_safely(target, *args, **kwargs))
+                if announce:
+                    record(source, name, target=aim, status="started")
+                started = time.perf_counter()
+                try:
+                    result = fn(*args, **kwargs)
+                except stops:
+                    record(source, name, target=aim, status="stopped", duration_ms=_ms(started))
+                    raise
+                except Exception as exc:
+                    record(source, name, level="error", target=aim, status="failed",
+                           duration_ms=_ms(started), detail=_error(exc))
+                    raise
+                if streams and isinstance(result, Iterator):
+                    return _followed(result, source, name, aim, started, context.current())
+                record(source, name, target=aim, status=_text(_safely(outcome, result)) or "ok",
+                       duration_ms=_ms(started))
+                return result
+
+        around.__audited__ = (source, name)
+        return around
+
+    return wrap
+
+
+def _followed(chunks: Iterator, source: str, name: str, aim: str | None, started: float, fields: dict) -> Iterator:
+    """Hand on a stream's chunks, and record the call when the stream ends."""
+    count = 0
+    try:
+        for chunk in chunks:
+            count += 1
+            yield chunk
+    except Exception as exc:
+        with context.scope(**fields):
+            record(source, name, level="error", target=aim, status="failed", duration_ms=_ms(started),
+                   detail={**_error(exc), "chunks": count})
+        raise
+    with context.scope(**fields):
+        record(source, name, target=aim, status=f"{count} chunks", duration_ms=_ms(started))
+
+
+def audited_class(source: str, *, exclude: Iterable[str] = (), **options) -> Callable[[type], type]:
+    """Mark every public method a class defines itself (not those it inherits)."""
+    skipped = set(exclude)
+
+    def wrap(cls: type) -> type:
+        for name, member in list(vars(cls).items()):
+            if name.startswith("_") or name in skipped or not inspect.isfunction(member):
+                continue
+            setattr(cls, name, audited(source, f"{cls.__name__}.{name}", **options)(member))
+        return cls
+
+    return wrap
+
+
+class _Audited:
+    """An object's marked methods audited, everything else passed straight through."""
+
+    def __init__(self, inner: object, marked: dict[str, Fn]) -> None:
+        object.__setattr__(self, "_inner", inner)
+        object.__setattr__(self, "_marked", marked)
+
+    def __getattr__(self, name: str):
+        marked = self._marked.get(name)
+        if marked is not None:
+            return marked
+        return getattr(self._inner, name)
+
+    def __setattr__(self, name: str, value) -> None:
+        setattr(self._inner, name, value)
+
+    def __repr__(self) -> str:
+        return f"audited({self._inner!r})"
+
+
+def audited_calls(inner: object, source: str, methods: dict[str, dict | None]) -> object:
+    """``inner`` with the named methods audited; ``methods`` maps a name to its options.
+
+        audited_calls(client, "comfy", {"queue": None, "fetch_image": {"target": lambda f, *_: f}})
+
+    A method's options are ``audited``'s; the methods are bound, so the describing lambdas
+    see the call's own arguments.
+    """
+    kind = type(inner).__name__
+    marked = {}
+    for name, options in methods.items():
+        method = getattr(inner, name, None)
+        if not callable(method):
+            continue  # a stand-in (a test's fake) that lacks it: nothing to mark
+        marked[name] = audited(source, f"{kind}.{name}", **(options or {}))(method)
+    return _Audited(inner, marked)

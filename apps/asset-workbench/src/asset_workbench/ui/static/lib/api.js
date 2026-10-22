@@ -66,6 +66,12 @@ function query(params) {
 
 export const state = () => getJson("/state.json");
 export const events = () => getJson("/events.json");
+// The audit trail the log dock shows: pages of it, newest first, and the live tail (server-sent
+// events, one `entry` event per entry written after `afterId`, or from now on without one).
+export const audit = {
+  list: (params = {}) => getJson("/audit.json" + query(params)),
+  stream: (afterId) => new EventSource("/audit/stream" + query({ after_id: afterId })),
+};
 export const progress = (id) => getJson("/progress/" + encodeURIComponent(id));
 export const cancelJob = (id) => postJson("/progress/" + encodeURIComponent(id) + "/cancel", {});
 // pick is "folder" (dirs only) or "workflow" (dirs + .json presets).

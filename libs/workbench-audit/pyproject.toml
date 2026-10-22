@@ -1,0 +1,28 @@
+[project]
+name = "workbench-audit"
+version = "0.1.0"
+description = "The audit trail's marks: @audited on what is logged, the context a call runs in, and the sink it lands in"
+readme = "README.md"
+authors = [
+    { name = "ppincak", email = "peter.pincak@hotmail.com" }
+]
+requires-python = ">=3.11"
+# Standard library only: the request middleware speaks plain ASGI.
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    # The middleware is driven through a small Starlette app in the tests.
+    "starlette>=0.40.0,<1.0",
+    "httpx>=0.27.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# This machine sits behind a TLS-inspecting proxy, so uv must trust the
+# system certificate store rather than its own bundled roots.
+native-tls = true
