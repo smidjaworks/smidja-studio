@@ -34,6 +34,24 @@ can become frames to build with.
   before every prompt (`prompt_prefix`), and for a picture-starting pipeline its references become the
   source pictures (a picture chosen by hand wins). The pick is the project's and remembered; the
   character is kept in the recipe so a render can be told afterwards.
+- **Palette** (`generate_palette.js`, a button in the How card, image pipelines only): off until
+  switched on, and while off it changes nothing and its panel holds only the switch. On, it is a list
+  of up to 16 colours (a `ColorBox` each, add, remove, or "from an image": `POST /generate/palette/extract`
+  takes five from a held picture) and three separate deliveries, since they differ in how far a model
+  obeys them (`services/palette_use.py`):
+  - **in the prompt** (on by default): `colour palette: crimson (#b3262e), ...` after every prompt
+    (`prompt_suffix`; the nearest everyday name plus the hex).
+  - **as a picture**: a strip of square swatches fills the pipeline's source picture whose title
+    contains "palette" (a Qwen-Image-Edit style graph with a spare LoadImage). That slot is not one
+    the person chooses a picture for; a pipeline with such a slot is refused until the palette is on
+    and sends the picture. Greyed on a pipeline without one.
+  - **snap the results**: after the render, every pixel of each picture moves to the nearest palette
+    colour (`sprite_packer.pixelsnap.apply_palette`); the picture as it was stays beside it as
+    `<name>.unsnapped.png`. The only exact one.
+  The palette is the project's (`generate.palette`) and is sent as `use_palette`, resolved with
+  `use_character` into plain values (`prompt_suffix`, a `ref:` source, `snap`) that the recipe keeps,
+  so retry, more like this and a resumed render snap the same way. Not yet shown to a real ComfyUI:
+  how far Qwen obeys hex codes or the strip is untested (see Decisions).
 - **Sweep** (`generate_sweep.js`): the same prompts and seeds over the combinations of one or two
   numeric settings (max 8 values an axis, 48 cells). Seed is not an axis; a random seed strategy is
   turned into `increment` so cells stay comparable. Each combination is an ordinary render in the
@@ -59,21 +77,26 @@ can become frames to build with.
 ## Routes
 `web/routes/`: `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
 images.json, backgrounds.json, mark, delete, export*, queue, retry, more, prompts, coverage,
-thumb, image), `renders.py` (list, add, sweep, get, delete, pause, resume, stop, stop one,
+thumb, image, palette/extract), `renders.py` (list, add, sweep, get, delete, pause, resume, stop, stop one,
 per-prompt actions), `comfy.py`. Contract: `apps/asset-workbench-api/schema/`.
 
 ## Code map
 - `static/stages/pipeline.js`, `pipeline_dialog.js`, `generate.js`, `generate_bar.js`,
-  `generate_knobs.js`, `generate_sources.js`, `generate_sweep.js`, `generate_character.js`
+  `generate_knobs.js`, `generate_sources.js`, `generate_sweep.js`, `generate_character.js`,
+  `generate_palette.js`
 - `static/shared/jobpanel.js`, `imagetile.js`, `pipeline_kind.js`, `param_kinds.js`, `static/state/progress.js`
-- `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references}.py`,
+- `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
   `web/render_jobs.py`; `tools/comfy-batch` runs the graph.
 - Tests: `tests/make/`, `tests/e2e/make/` (`test_render_controls`, `test_generate_sweep`,
-  `test_generate_character`, `test_pipeline_kind`, `test_comfy_status`).
+  `test_generate_character`, `test_generate_palette`, `test_pipeline_kind`, `test_comfy_status`).
 
 ## Decisions and open
 - Run controls (stop, pause, resume) are built (f31adaa, 3e6a452) on the server-kept line.
 - Base prompt on the generate page: option C, built. Video "how" card (H3 knobs): A, built.
 - Sweeps built (18489e6); "more like this" sends the prompt to the prompts step instead of
   rendering at once (cbcb7a9).
+- Palette (canvas 2026-10-22, option C, off by default). Qwen-Image-2512 takes no picture, so for it
+  only the words and the snap apply; Qwen-Image-Edit-2511 takes a list of pictures, so the strip can be
+  one. Hex codes and the strip are unproven on Qwen: try both on the real ComfyUI before trusting them.
+  Saved/named palettes and a palette on a catalog character are not built.
 - Not yet shown to a real ComfyUI everywhere: describe-from-image is built but untested on one.

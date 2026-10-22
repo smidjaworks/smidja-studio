@@ -256,6 +256,8 @@ paths:
     $ref: ./paths/generate@params.yaml
   /generate/sources:
     $ref: ./paths/generate@sources.yaml
+  /generate/palette/extract:
+    $ref: ./paths/generate@palette@extract.yaml
   /renders:
     $ref: ./paths/renders.yaml
   /renders/sweep:

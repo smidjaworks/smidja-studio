@@ -15,11 +15,13 @@ from __future__ import annotations
 
 import random
 import secrets
+from pathlib import Path
 
 from comfy_batch import seed_sequence
 from pydantic import BaseModel, Field, ValidationError
 
 from ..generate_stage import source_ids
+from ..services.palette_use import snap_file
 
 # Far above any images-per-prompt, so a new tile never shares an (prompt, image) slot
 # with a failed one from the original run that a later retry is waiting to fill.
@@ -44,6 +46,11 @@ class QueueBody(BaseModel):
     prompt_prefix: str | None = Field(None, max_length=2000)
     # The catalog character the render is for, kept in the recipe so it can be told afterwards.
     character: dict[str, str] | None = None
+    # Words put after every prompt (a palette's colours), and the palette itself, kept in the recipe;
+    # ``snap`` is the colours to move every finished picture to. Set from ``use_palette`` by the route.
+    prompt_suffix: str | None = Field(None, max_length=2000)
+    palette: dict | None = None
+    snap: list[str] | None = Field(None, max_length=16)
     # Which cell of a sweep this render is ({id, axes, values, index, of}), put on every image it
     # makes so the gallery can lay a sweep out as a grid. Set by POST /renders/sweep.
     sweep: dict | None = None
@@ -62,6 +69,7 @@ class RetryBody(BaseModel):
     node_map: dict[str, str] | None = None
     overrides: dict[str, dict] | None = None
     sources: dict[str, str | list[str]] | None = None
+    snap: list[str] | None = None
 
 
 class MoreBody(BaseModel):
@@ -97,6 +105,7 @@ class ItemsBody(BaseModel):
     node_map: dict[str, str] | None = None
     overrides: dict[str, dict] | None = None
     sources: dict[str, str | list[str]] | None = None
+    snap: list[str] | None = None
     images_per_prompt: int | None = None
 
 
@@ -250,6 +259,8 @@ class RenderJobs:
                 raise ValueError("images_per_prompt must be at least 1")
             if body.prompt_prefix:
                 prompts = [f"{body.prompt_prefix}, {p}" for p in prompts]
+            if body.prompt_suffix:
+                prompts = [f"{p}, {body.prompt_suffix}" for p in prompts]
             return {"body": body, "prompts": prompts}
         if kind == "retry":
             if not body.items:
@@ -265,7 +276,7 @@ class RenderJobs:
                     text = prompts[item.prompt_index]
                 items.append({**item.model_dump(), "prompt": text})
             plan = {"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
-                    "overrides": body.overrides, "sources": body.sources}
+                    "overrides": body.overrides, "sources": body.sources, "snap": body.snap}
             # What failed is retried as the cell it was a part of.
             if studio.generate.last_sweep():
                 plan["sweep"] = studio.generate.last_sweep()
@@ -306,7 +317,7 @@ class RenderJobs:
         else:  # items
             items = [item.model_dump() for item in body.items]
             plan = {"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
-                    "overrides": body.overrides, "sources": body.sources}
+                    "overrides": body.overrides, "sources": body.sources, "snap": body.snap}
         comfy.resolve_workflow(plan["workflow"], studio.folder)
         parse_size(plan.get("size"))
         return {"items": items, "plan": plan, "kind": kind}
@@ -339,6 +350,7 @@ class RenderJobs:
             keep(plan={"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
                        "overrides": body.overrides, "sources": body.sources, "images_per_prompt": per,
                        **({"character": body.character} if body.character else {}),
+                       **({"snap": body.snap} if body.snap else {}),
                        **({"sweep": body.sweep} if body.sweep else {})},
                  items=job.items())
             result = studio.generate.queue(
@@ -357,7 +369,9 @@ class RenderJobs:
                 recipe={"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
                         "overrides": body.overrides, "sources": body.sources,
                         "images_per_prompt": per,
-                        **({"character": body.character} if body.character else {})},
+                        **({"character": body.character} if body.character else {}),
+                        **({"palette": body.palette} if body.palette else {}),
+                        **({"snap": body.snap} if body.snap else {})},
                 source_renders=source_ids(body.sources, len(prompts)),
                 sweep=body.sweep,
                 on_progress=lambda done, total: job.counts(done, total),
@@ -365,6 +379,7 @@ class RenderJobs:
                 should_stop=job.should_stop,
                 gate=job.gate,
             )
+            self._snap(body.snap, result["run_image_ids"])
             if result.get("stopped") or result.get("aborted") or result.get("not_rendered"):
                 studio.generate.note_unfinished(job.items())
                 result = {**result, **studio.generate.payload()}
@@ -378,6 +393,15 @@ class RenderJobs:
             return result
         finally:
             job.done()
+
+    def _snap(self, colors: list[str] | None, image_ids: list[str]) -> None:
+        """Move the pictures a render made to the palette, when it asked for that."""
+        if not colors:
+            return
+        for image_id in image_ids:
+            image = self.studio.generate.image(image_id)
+            if image.get("media", "image") == "image":
+                snap_file(Path(image["file"]), colors)
 
     def _run_items(self, entry_id: str, prepared: dict, keep) -> dict:
         """Render ``items`` one image at a time, each under the prompt it belongs to.
@@ -413,7 +437,8 @@ class RenderJobs:
                 overrides=plan.get("overrides"),
                 prompt_overrides=prompt_overrides,
                 recipe={"workflow": workflow, "size": plan.get("size"), "node_map": plan.get("node_map"),
-                        "overrides": plan.get("overrides"), "sources": sources},
+                        "overrides": plan.get("overrides"), "sources": sources,
+                        **({"snap": plan["snap"]} if plan.get("snap") else {})},
                 source_renders=source_ids(sources, count),
                 sweep=plan.get("sweep"),
                 on_progress=lambda done, total: job.counts(done, total),
@@ -421,6 +446,7 @@ class RenderJobs:
                 should_stop=job.should_stop,
                 gate=job.gate,
             )
+            self._snap(plan.get("snap"), result["run_image_ids"])
             # A render that failed again (or was stopped) made nothing worth a row.
             if result["run_image_ids"]:
                 studio.events.record(
@@ -436,4 +462,4 @@ class RenderJobs:
 
 
 def _plan_of(recipe: dict) -> dict:
-    return {key: recipe.get(key) for key in ("workflow", "size", "node_map", "overrides", "sources")}
+    return {key: recipe.get(key) for key in ("workflow", "size", "node_map", "overrides", "sources", "snap")}

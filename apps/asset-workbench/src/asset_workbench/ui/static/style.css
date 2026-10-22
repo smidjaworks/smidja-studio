@@ -2584,3 +2584,39 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
   .pkr-main { flex-direction: column; }
   .pkr-main .pick-detail { flex-basis: auto; width: 100%; box-sizing: border-box; position: static; }
 }
+
+/* Generate's palette: a button that opens a small panel (stages/generate_palette.js). */
+.palette { position: relative; }
+.palette-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; box-sizing: border-box; padding: 0 10px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-panel-raised);
+  color: var(--text-primary); font: inherit; font-size: 12.5px; cursor: pointer;
+}
+.palette-btn.open { border-color: var(--accent-info); }
+.palette-btn-label, .palette-off { color: var(--text-secondary); }
+.palette-dots { display: flex; gap: 3px; }
+.palette-dots i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--border-strong); }
+.palette-caret { margin-left: auto; color: var(--text-secondary); }
+.palette-pop { width: 340px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.palette-switch { display: flex; flex-direction: column; gap: 4px; }
+.palette-colours { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.palette-colour { position: relative; display: inline-flex; }
+.palette-colour .color-box { width: 34px; height: 34px; }
+.palette-x {
+  position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; padding: 0; display: none; place-items: center;
+  border: 1px solid var(--border-strong); border-radius: 50%; background: var(--bg-panel-raised); color: var(--text-primary); cursor: pointer;
+}
+.palette-colour:hover .palette-x, .palette-colour:focus-within .palette-x { display: grid; }
+.palette-add {
+  width: 34px; height: 34px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--text-primary);
+}
+.palette-add:disabled { opacity: .4; cursor: default; }
+.palette-tools { display: flex; align-items: center; gap: 10px; }
+.palette-how { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+.palette-knob { align-self: end; }
+.palette-pop .check-row, .palette-pop .switch { align-self: flex-start; justify-content: flex-start; text-align: left; }
+.palette-pop .switch-label { font-size: 13px; color: var(--text-primary); }
+.palette-pop .check-row { align-self: stretch; }
+.palette-pop .check-row input { flex: none; width: 16px; height: 16px; }
+.palette-pop .check-row span { flex: 1; min-width: 0; font-size: 13px; }

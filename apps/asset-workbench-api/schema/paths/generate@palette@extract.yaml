@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Renders
+  summary: The colours that stand for a picture
+  description: >-
+    Up to `colors` colours that cover a held picture, for a palette's "from an image". The picture
+    has to be a picture (a clip or a track is a 400); an unknown id is a 404.
+  operationId: paletteFromImage
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/renders.yaml#/PaletteExtractBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/renders.yaml#/PaletteColors
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

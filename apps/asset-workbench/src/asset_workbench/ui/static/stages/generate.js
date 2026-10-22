@@ -13,6 +13,7 @@ import { ImagePicker } from "../shared/imagepicker.js";
 import { SourceField } from "./generate_sources.js";
 import { RenderBar } from "./generate_bar.js";
 import { CharacterBar, useCharacters } from "./generate_character.js";
+import { PALETTE_OFF, PaletteButton, isPaletteSlot, paletteBlocker, paletteBody, validPalette } from "./generate_palette.js";
 import { SweepPanel } from "./generate_sweep.js";
 import { ClipKnobs, VIDEO_SIZES, clipLength, initialValues, knobKeys, knobOverrides, useKnobs } from "./generate_knobs.js";
 import { StaleNote, useRowRender } from "../shared/row_render.js";
@@ -78,6 +79,10 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   // A workflow that starts from a picture asks for one per LoadImage node; the
   // person picks each from the gallery ({node: held image id}).
   const [sources, setSources] = useState([]);
+  // A pipeline's source picture titled "palette" is where a palette's strip goes; it is not one to choose.
+  const [hasPaletteSlot, setHasPaletteSlot] = useState(false);
+  // Off until switched on; the colours and where they go are the project's, kept between visits.
+  const [palette, setPalette] = usePref("generate.palette", PALETTE_OFF, { valid: validPalette });
   const [chosen, setChosen] = useState({});
   const [picking, setPicking] = useState(null);
   const [paramsLive, setParamsLive] = useState(true);
@@ -151,12 +156,16 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   }, [remote, !!job]);
 
   useEffect(() => {
-    if (!pipeline) { setSources([]); return; }
+    if (!pipeline) { setSources([]); setHasPaletteSlot(false); return; }
     let alive = true;
     api.generate
       .sources(pipeline)
-      .then((d) => alive && setSources(d.sources))
-      .catch(() => alive && setSources([]));
+      .then((d) => {
+        if (!alive) return;
+        setSources(d.sources.filter((s) => !isPaletteSlot(s)));
+        setHasPaletteSlot(d.sources.some(isPaletteSlot));
+      })
+      .catch(() => alive && (setSources([]), setHasPaletteSlot(false)));
     return () => { alive = false; };
   }, [pipeline]);
   // What was chosen for a node: one image for every prompt, or one for each.
@@ -298,6 +307,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     addOverrides(body);
     if (sources.length) body.sources = sourceBody();
     if (character) body.use_character = characterBody();
+    const colours = paletteBody(palette, hasPaletteSlot);
+    if (colours) body.use_palette = colours;
     return body;
   };
 
@@ -363,6 +374,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const numbers = [...new Set(gapList)].sort((a, b) => a - b).map((i) => String(i + 1).padStart(2, "0"));
   const blocker = !pipeline ? "choose a pipeline in the pipeline step first"
     : prompts.length === 0 ? "write prompts in the prompts step first"
+    : paletteBlocker(palette, hasPaletteSlot) ? paletteBlocker(palette, hasPaletteSlot)
     : missing.length === 0 ? null
     : numbers.length ? `${numbers.length === 1 ? "prompt " + numbers[0] + " still needs" : "prompts " + numbers.join(", ") + " still need"} a source image`
     : "choose a source image";
@@ -430,6 +442,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
                 onChange=${(e) => setStrategy(e.currentTarget.value)} />
               <${Select} label="seed scope" value=${scope} options=${SCOPES}
                 onChange=${(e) => setScope(e.currentTarget.value)} />
+              ${kind !== "video" && html`<div class="knob palette-knob">
+                <${PaletteButton} value=${palette} onChange=${setPalette} hasSlot=${hasPaletteSlot} pictures=${pictures} /></div>`}
             </div>
 
             <div class="adv-params">
