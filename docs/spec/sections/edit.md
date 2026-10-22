@@ -17,6 +17,13 @@ PNG per frame, which pack and animate read next.
 - **Pixel tools**: the pencil lays down whole pixels, 1 to 4 wide (options bar: size, colour,
   draw / erase), with a straight line between the pointer's samples; the right button erases. The
   picker takes the colour of a pixel. Their pointer is a square on the pixel they act on.
+- **Nearby shades**: while the picker is in hand, the options bar shows the shades around the
+  pointer (`pixels.js` `nearbyShades`: every distinct colour in a `window` x `window` square, kept
+  when within `close` of the pixel's own, a CIE Lab distance, about a percent of the lightness
+  range). The ten most common are chips in the bar (the pixel's own ringed, the current colour
+  edged); `+N more` opens a tray of all of them, lightest first with the hex under each. A click on a
+  chip takes it. The shades stay where the pointer left off when it goes to the bar. Settings
+  `pickerWindow` (3-31, odd) and `pickerClose` (1-30 %).
 - **Colour**: every colour (pencil, picker, colour brush, the background's key colour) is a
   `ColorBox`: a swatch that opens a square, H/S/V or R/G/B sliders with numbers, the hex, *in
   this frame* (its ten most used colours, `pixels.js` `topColours`, read as it opens) and the
@@ -142,3 +149,7 @@ only the mask and paint layers they leave.
 - Colour picker: C (square + H/S/V sliders + the frame's colours) built as the shared
   `ColorBox`, drawn by hand rather than with iro.js, whose single SVG stack has no room for a
   number beside each slider. A (square + hue) and B (wheel, foreground/background pair) not picked.
+- Picker nearby shades (Aseprite-style): chips in the options bar (B) built with the tray of every
+  shade (B2); the loupe at the pointer (A), the hold-to-open ring (C) and the lightness ramp (B3)
+  not picked. The tray is anchored with `useAnchoredList`, as the colour box's popup is. Open:
+  merging shades into one colour, and feeding the grouping into `ColorBox`'s *in this frame* list.

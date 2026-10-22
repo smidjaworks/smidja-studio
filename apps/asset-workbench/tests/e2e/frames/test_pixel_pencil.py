@@ -165,6 +165,35 @@ def test_the_colour_picker_offers_the_frames_colours_sliders_and_the_last_ones_p
     expect(page.locator(".color-pop > .color-chips .color-chip").first).to_have_attribute("title", picked)
 
 
+def test_the_picker_offers_the_shades_around_the_pointer_in_the_bar_and_a_tray(workbench, page, tmp_path):
+    def noisy(n):
+        im = Image.new("RGBA", (SIDE, SIDE), BLUE)
+        for i in range(12):  # twelve blues a step apart along the top row, and one white far from them all
+            im.putpixel((i, 0), (32, 96, 192 + i, 255))
+        im.putpixel((15, 15), (255, 255, 255, 255))
+        return im
+
+    import_set(workbench, tmp_path, noisy, count=2, name="imp", prefix="px")
+    open_stage(page, workbench, "edit")
+    page.wait_for_function("document.querySelector('canvas.pixels') && document.querySelector('canvas.pixels').width === 16")
+    page.keyboard.press("i")
+    bar = page.locator(".edit-options")
+    expect(bar.locator(".option-hint")).to_contain_text("point at a pixel")
+
+    page.mouse.move(*centre(page, 5, 1))  # the flat blue under the top row: the twelve near it, not the white
+    expect(bar.locator(".shade-row > .shade-chip")).to_have_count(10)
+    expect(bar.locator(".shade-more")).to_have_text(re.compile(r"\+2 more"))  # twelve shades, less the ten in the bar
+
+    bar.locator(".shade-more").click()
+    tray = page.locator(".shade-tray")
+    expect(tray.locator(".shade-cell")).to_have_count(12)
+    expect(tray.locator(".shade-chip.under")).to_have_count(1)
+
+    tray.locator(".shade-cell").nth(5).locator(".shade-chip").click()
+    expect(tray).to_have_count(0)
+    expect(bar.locator(".color-box")).to_have_attribute("title", "#2060c6")  # lightest first, so the sixth is 203 - 5
+
+
 def test_the_grid_shows_from_eight_times_and_the_real_size_and_the_readout(workbench, page, tmp_path):
     open_pencil(workbench, page, tmp_path)
     grid = page.locator(".pixel-grid")

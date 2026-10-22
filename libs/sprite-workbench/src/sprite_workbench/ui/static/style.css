@@ -429,6 +429,22 @@ input[type="range"] { accent-color: var(--accent-info); }
   text-align: right;
 }
 .option-hint { color: var(--text-secondary); }
+/* The picker's nearby shades: chips in the bar, every shade in a tray under it. */
+.shade-row { display: inline-flex; align-items: center; gap: 6px; }
+.shade-chip { width: 22px; height: 22px; padding: 0; cursor: pointer; border: 1px solid var(--border-strong); border-radius: 4px; flex: none; }
+.shade-chip.on { border-color: var(--text-primary); }
+.shade-chip.under { outline: 2px solid var(--accent-brand); outline-offset: 1px; }
+.shade-chip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 1px; }
+.shade-more { padding: 3px 9px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg-app); color: var(--text-secondary); font: inherit; cursor: pointer; }
+.shade-more.open { border-color: var(--accent-brand); color: var(--text-primary); }
+.shade-tray { width: 640px; box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 12px; white-space: normal; }
+.shade-head { display: flex; justify-content: space-between; align-items: baseline; color: var(--text-secondary); }
+.shade-head b { font-size: 13px; color: var(--text-primary); }
+.shade-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; }
+.shade-cell { display: flex; flex-direction: column; gap: 3px; align-items: stretch; }
+.shade-cell .shade-chip { width: auto; height: 38px; border-radius: 5px; }
+.shade-hex { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); text-align: center; }
+.shade-foot { color: var(--text-secondary); border-top: 1px solid var(--border-subtle); padding-top: 8px; }
 .swatch {
   width: 28px;
   height: 22px;

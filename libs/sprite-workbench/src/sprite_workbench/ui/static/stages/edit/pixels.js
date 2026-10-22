@@ -150,6 +150,47 @@ export function topColours(image, count = 10) {
   return [...seen.values()].sort((a, b) => b.n - a.n).slice(0, count).map((c) => c.hex);
 }
 
+// sRGB 0-255 to CIE Lab (D65), so a distance follows what the eye tells apart.
+function lab(r, g, b) {
+  const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const [lr, lg, lb] = [lin(r), lin(g), lin(b)];
+  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const x = f((0.4124 * lr + 0.3576 * lg + 0.1805 * lb) / 0.95047);
+  const y = f(0.2126 * lr + 0.7152 * lg + 0.0722 * lb);
+  const z = f((0.0193 * lr + 0.1192 * lg + 0.9505 * lb) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+const hexOf = (r, g, b) => "#" + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+
+// The shades in the `size` x `size` window around a pixel that are within `close` (a Lab distance,
+// about a percent of the lightness range) of the pixel's own, for the picker to offer. Every distinct
+// colour is a shade, lightest first, with how many pixels of the window wear it; see-through pixels
+// count for nothing. Null where the pixel is clear or off the image.
+export function nearbyShades(image, x, y, size, close) {
+  if (!image || x < 0 || y < 0 || x >= image.width || y >= image.height) return null;
+  const { width, height, data: d } = image;
+  const at = (y * width + x) * 4;
+  if (d[at + 3] < 128) return null;
+  const here = lab(d[at], d[at + 1], d[at + 2]);
+  const reach = size >> 1;
+  const seen = new Map();
+  for (let yy = Math.max(0, y - reach); yy <= Math.min(height - 1, y + reach); yy++) {
+    for (let xx = Math.max(0, x - reach); xx <= Math.min(width - 1, x + reach); xx++) {
+      const j = (yy * width + xx) * 4;
+      if (d[j + 3] < 128) continue;
+      const key = (d[j] << 16) | (d[j + 1] << 8) | d[j + 2];
+      const shade = seen.get(key);
+      if (shade) { shade.n++; continue; }
+      const l = lab(d[j], d[j + 1], d[j + 2]);
+      const far = Math.hypot(l[0] - here[0], l[1] - here[1], l[2] - here[2]);
+      seen.set(key, { n: 1, hex: hexOf(d[j], d[j + 1], d[j + 2]), l: l[0], far });
+    }
+  }
+  const shades = [...seen.values()].filter((s) => s.far <= close).sort((a, b) => b.l - a.l);
+  return { under: hexOf(d[at], d[at + 1], d[at + 2]), shades };
+}
+
 // A 64px tile of the frame as it is now, for the filmstrip.
 export function thumbOf(frame) {
   const full = makeCanvas(frame.width, frame.height);

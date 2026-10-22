@@ -30,7 +30,7 @@ import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
 import { remember, remembered } from "../../hooks.js";
 import { percent } from "../../sizes.js";
-import { composite, fullRect, imageDataOf, thumbOf, topColours, unionRect } from "./pixels.js";
+import { composite, fullRect, imageDataOf, nearbyShades, thumbOf, topColours, unionRect } from "./pixels.js";
 import * as marks from "./anchors.js";
 import { TOOLS, toolById } from "./tools/index.js";
 import {
@@ -127,6 +127,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [altHeld, setAltHeld] = useState(false);
   const [hovering, setHovering] = useState(false);
+  const [hover, setHover] = useState(null); // the pixel the picker last read, for its nearby shades
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(store.saved);
   const [tick, setTick] = useState(0);
@@ -439,6 +440,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     const at = colourAt(pixelAt(event));
     readoutEl.current.style.visibility = at ? "visible" : "hidden";
     if (!at) return;
+    // The picker's shades follow the pointer; they stay where it left when it goes to the bar.
+    if (effectiveTool() === "picker") setHover((was) => (was && was.x === at.x && was.y === at.y ? was : { x: at.x, y: at.y }));
     readoutSwatch.current.style.background = at.alpha ? at.hex : "transparent";
     readoutText.current.textContent = `x ${at.x} · y ${at.y} · ${at.alpha ? at.hex.slice(1) : "clear"}`;
   }
@@ -1041,6 +1044,9 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
   const current = effectiveTool();
   const currentTool = toolById(current);
+  const shades = currentTool.id === "picker" && hover && display.current
+    ? nearbyShades(display.current, hover.x, hover.y, settings.pickerWindow, settings.pickerClose)
+    : null;
   const chosenTool = toolById(settings.tool);
   const keyedCount = [...store.frames.values()].filter((f) => f.key).length;
   const batch = checked.size > 1 || (checked.size === 1 && !checked.has(active));
@@ -1094,6 +1100,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       onRedo=${redo}
       checkedCount=${checked.size}
       palette=${framePalette}
+      shades=${shades}
     />
 
     <div class="edit-body">

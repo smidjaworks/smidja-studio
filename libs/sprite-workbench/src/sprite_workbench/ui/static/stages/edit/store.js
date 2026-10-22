@@ -43,6 +43,9 @@ export const SETTINGS = {
   pencilMode: "draw",
   // The grid between pixels, drawn when they are big enough to tell apart.
   pixelGrid: true,
+  // The picker's nearby shades: the window of pixels it reads (odd, a side) and how close a shade must be.
+  pickerWindow: 15,
+  pickerClose: 12,
   tolerance: 30,
   contiguous: true,
   // The panel section open ("" when all are folded), and whether background's
