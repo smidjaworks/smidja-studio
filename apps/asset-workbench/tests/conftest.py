@@ -2,6 +2,7 @@
 so the whole stack is exercised over HTTP without any network or real backend."""
 
 import base64
+import io
 import json
 import os
 import re
@@ -259,13 +260,27 @@ class TrackComfyClient(MediaComfyClient):
 # ---- HTTP helpers ----------------------------------------------------------
 
 
+def open_url(url):
+    """``urlopen``, except that an error answer lets go of its connection before it is raised.
+
+    urllib's ``HTTPError`` holds the response, and with it the socket, until it is collected;
+    the one raised here carries the body read into memory instead, so ``.read()`` still works.
+    """
+    try:
+        return urllib.request.urlopen(url)
+    except urllib.error.HTTPError as error:
+        with error:
+            body = error.read()
+        raise urllib.error.HTTPError(error.url, error.code, error.msg, error.headers, io.BytesIO(body)) from None
+
+
 def get_json(base, path):
-    with urllib.request.urlopen(base + path) as response:
+    with open_url(base + path) as response:
         return json.loads(response.read())
 
 
 def get_bytes(base, path):
-    with urllib.request.urlopen(base + path) as response:
+    with open_url(base + path) as response:
         return response.read(), response.headers.get("Content-Type")
 
 
