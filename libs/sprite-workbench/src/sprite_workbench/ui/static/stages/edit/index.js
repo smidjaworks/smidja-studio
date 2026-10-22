@@ -1186,43 +1186,28 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       </div>`}
 
       <${EditPanel}
-        frame=${frame}
-        bg=${settings.bg}
-        setBg=${setBg}
-        busy=${busy}
-        target=${target}
-        previewMask=${previewMask}
-        onTogglePreview=${() => setPreviewMask((p) => !p)}
-        comparing=${comparing}
-        onToggleCompare=${() => setComparing((c) => !c)}
-        onRemoveBackground=${() => removeBackground()}
-        keyedCount=${keyedCount}
-        frameCount=${frames.length}
-        batchCount=${batchCount}
-        onSelectAll=${checkAll}
-        onClearChecked=${() => setChecked(new Set())}
-        onJump=${jumpHistory}
-        canReset=${touched(frame)}
-        onReset=${reset}
-        saved=${saved}
-        onSaveAndContinue=${saveAndContinue}
-        resize=${settings.resize}
-        setResize=${setResize}
-        derives=${!!onDerive}
-        resizeReady=${resizeReady}
-        onResize=${resizeSet}
-        resizeInfo=${resizeReady ? resizeInfo : null}
         section=${settings.section}
         onSection=${(section) => setSettings({ section })}
-        moreKnobs=${settings.moreKnobs}
-        onToggleMore=${() => setSettings({ moreKnobs: !settings.moreKnobs })}
-        active=${active}
-        held=${held}
-        anchors=${settings.anchors}
-        setAnchors=${setAnchors}
-        anchorActs=${anchorActs}
-        MenuButton=${MenuButton}
-        size=${frame ? { width: frame.width, height: frame.height } : null}
+        parts=${{
+          background: {
+            bg: settings.bg, setBg, busy, hasFrame: !!frame, target, previewMask, derives: !!onDerive,
+            onTogglePreview: () => setPreviewMask((p) => !p),
+            comparing, onToggleCompare: () => setComparing((c) => !c),
+            onRemove: () => removeBackground(),
+            more: settings.moreKnobs, onToggleMore: () => setSettings({ moreKnobs: !settings.moreKnobs }),
+          },
+          size: {
+            resize: settings.resize, setResize, info: resizeReady ? resizeInfo : null, frameCount: frames.length,
+            derives: !!onDerive, ready: resizeReady, busy, onResize: resizeSet,
+          },
+          anchors: {
+            held, active, size: frame ? { width: frame.width, height: frame.height } : null, anchors: settings.anchors,
+            setAnchors, act: anchorActs, frameCount: frames.length, MenuButton,
+          },
+          frames: { keyedCount, frameCount: frames.length, batchCount, onSelectAll: checkAll, onClear: () => setChecked(new Set()) },
+          history: { frame, onJump: jumpHistory },
+        }}
+        foot=${{ canReset: touched(frame), onReset: reset, busy, saved, onSaveAndContinue: saveAndContinue }}
       />
     </div>
 

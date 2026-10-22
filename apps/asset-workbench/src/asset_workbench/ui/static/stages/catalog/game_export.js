@@ -14,6 +14,7 @@ import { Check, Segmented, Switch, TextField } from "../../ui/components.js";
 import { FolderField } from "../../shared/exportdialog.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
+import { useAction } from "../../ui/action.js";
 
 const ENGINES = [["godot", "Godot"], ["unity", "Unity"], ["plain", "plain"]];
 const WHICH = [["approved", "approved"], ["review", "+ review"], ["all", "all"]];
@@ -29,7 +30,7 @@ export function GameExport({ onClose }) {
   const [plan, setPlan] = useState(null);
   // The ticks the user changed from what the plan suggested, by animation id.
   const [ticks, setTicks] = useState({});
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useAction();
   const set = (patch) => setOpts({ ...opts, ...patch });
   const body = { ...opts, folder: opts.folder.trim(), pattern: opts.pattern.trim() };
 
@@ -51,18 +52,15 @@ export function GameExport({ onClose }) {
   const held = plan ? plan.rows.filter((r) => !r.on && r.exportable && !(r.animation_id in ticks)) : [];
   const summary = plan ? `${plan.rows.filter((r) => r.on).length} ready · ${plan.rows.filter((r) => !r.on).length} held back` : "";
 
-  const go = () => {
-    setBusy(true);
-    api.catalog.gameExport({ ...body, only: chosen })
-      .then((done) => {
+  const go = () =>
+    run(() => api.catalog.gameExport({ ...body, only: chosen }), {
+      say: (done) => {
         const where = done.manifest ? ` and ${done.manifest.split(/[\\/]/).pop()}` : "";
         const left = done.skipped.length ? `; skipped ${done.skipped.map((s) => `${s.id} (${s.why})`).join(", ")}` : "";
-        showBanner(`wrote ${done.written.length} sheet${done.written.length === 1 ? "" : "s"}${where} to ${body.folder}${left}`);
-        onClose();
-      })
-      .catch((e) => showBanner(e, true))
-      .finally(() => setBusy(false));
-  };
+        return `wrote ${done.written.length} sheet${done.written.length === 1 ? "" : "s"}${where} to ${body.folder}${left}`;
+      },
+      onDone: onClose,
+    });
 
   return html`<${Dialog} wide label="export game assets" onClose=${onClose} className="game-export">
     <${DialogHeader} onClose=${onClose}

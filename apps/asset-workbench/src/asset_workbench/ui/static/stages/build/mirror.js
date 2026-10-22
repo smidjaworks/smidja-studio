@@ -7,11 +7,10 @@
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
-import { useBanner } from "../../ui/banner.js";
 import { Segmented, Switch, TextField } from "../../ui/components.js";
-import { IconX } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
+import { useAction } from "../../ui/action.js";
 
 const FLIPS = [
   ["horizontal", "left ↔ right", "-left"],
@@ -20,12 +19,11 @@ const FLIPS = [
 
 // `set` is the open set's name, `taken` the names already used, `onDone(result)` the opened copy.
 export function MirrorSheet({ set, taken, onClose, onDone }) {
-  const showBanner = useBanner();
   const [flip, setFlip] = usePref("mirror.flip", "horizontal", { valid: (f) => FLIPS.some(([id]) => id === f) });
   const [name, setName] = useState(() => set + FLIPS.find(([id]) => id === flip)[2]);
   const [edited, setEdited] = useState(false);
   const [replace, setReplace] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useAction();
 
   const choose = (id, suffix) => {
     setFlip(id);
@@ -33,13 +31,7 @@ export function MirrorSheet({ set, taken, onClose, onDone }) {
     if (!edited) setName(`${set}${suffix}`);
   };
   const clash = taken.has(name.trim());
-  const make = () => {
-    setBusy(true);
-    api.build.mirror({ name: name.trim(), flip, mode: clash && replace ? "replace" : "new" })
-      .then(onDone)
-      .catch((e) => showBanner(e, true))
-      .finally(() => setBusy(false));
-  };
+  const make = () => run(() => api.build.mirror({ name: name.trim(), flip, mode: clash && replace ? "replace" : "new" }), { onDone });
 
   return html`<${Dialog} label="mirrored copy" locked=${busy} onClose=${onClose}>
       <${DialogHeader} title=${`a mirrored copy of ${set}`} onClose=${onClose} />

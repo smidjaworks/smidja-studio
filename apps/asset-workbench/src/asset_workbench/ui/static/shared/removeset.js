@@ -11,6 +11,7 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useBanner } from "../ui/banner.js";
 import { bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
+import { useAction } from "../ui/action.js";
 
 const ROWS = [
   ["frames", "frames"],
@@ -28,7 +29,7 @@ const removeOne = ({ name, project }) => (project ? api.framesets.remove(project
 export function RemoveSheet({ sets, onClose, onDone }) {
   const showBanner = useBanner();
   const [found, setFound] = useState(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useAction();
   const key = sets.map((s) => `${s.project || ""}/${s.name}`).join("\n");
 
   useEffect(() => {
@@ -39,18 +40,17 @@ export function RemoveSheet({ sets, onClose, onDone }) {
     return () => { current = false; };
   }, [key]);
 
-  const remove = async () => {
-    setBusy(true);
-    const results = [];
-    try {
-      for (const set of sets) results.push(await removeOne(set));
-    } catch (e) {
-      showBanner(e, true);
-    }
-    // Whatever went is gone even when a later one failed, so the page hears of it either way.
-    if (results.length) onDone(results);
-    else setBusy(false);
-  };
+  const remove = () =>
+    run(async () => {
+      const results = [];
+      try {
+        for (const set of sets) results.push(await removeOne(set));
+      } catch (e) {
+        showBanner(e, true);
+      }
+      // Whatever went is gone even when a later one failed, so the page hears of it either way.
+      if (results.length) onDone(results);
+    });
   const total = (field) => (found ? found.reduce((sum, f) => sum + f[field], 0) : "…");
   // Sets made from these that stay: the ones going too are not among them.
   const going = new Set(sets.map((s) => s.name));

@@ -17,11 +17,12 @@ import { SweepPanel } from "./generate_sweep.js";
 import { ClipKnobs, VIDEO_SIZES, clipLength, initialValues, knobKeys, knobOverrides, useKnobs } from "./generate_knobs.js";
 import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { useBanner } from "../ui/banner.js";
-import { Combo, NumberField, Select, Switch, TextField } from "../ui/components.js";
+import { Combo, NumberField, Select, Switch } from "../ui/components.js";
 import { IconArrowRight, IconDice } from "../ui/icons.js";
 import { KindTag, PipelineIcon, UNITS, isPicture, kindOf } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { ownPref, pref, setPref, usePref } from "../lib/prefs.js";
+import { paramKind } from "../shared/param_kinds.js";
 
 // Suggestions only: the size box accepts any WxH.
 const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
@@ -250,12 +251,10 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const buildOverrides = () => {
     const overrides = {};
     for (const f of optional) {
-      let raw = values[`${f.node}::${f.widget}`];
+      const raw = values[`${f.node}::${f.widget}`];
       if (raw === "" || raw == null) continue;
-      let v = raw;
-      if (f.kind === "int") { v = parseInt(raw, 10); if (Number.isNaN(v)) continue; }
-      else if (f.kind === "float") { v = parseFloat(raw); if (Number.isNaN(v)) continue; }
-      else if (f.kind === "bool") { v = raw === true || raw === "true"; }
+      const v = paramKind(f).parse(raw);
+      if (v === undefined) continue;
       (overrides[f.node] || (overrides[f.node] = {}))[f.widget] = v;
     }
     return overrides;
@@ -345,23 +344,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
 
   const paramField = (f) => {
     const key = `${f.node}::${f.widget}`;
-    const val = values[key] ?? "";
-    if (f.kind === "text")
-      return html`<label class="knob param-wide" key=${key}>${f.label}
-        <textarea value=${val} onInput=${(e) => setVal(key, e.currentTarget.value)}></textarea>
-      </label>`;
-    if (f.kind === "enum")
-      return html`<${Select} key=${key} label=${f.label} value=${val} options=${f.options}
-        onChange=${(e) => setVal(key, e.currentTarget.value)} />`;
-    if (f.kind === "bool")
-      return html`<${Select} key=${key} label=${f.label} value=${String(val)}
-        options=${["true", "false"]} onChange=${(e) => setVal(key, e.currentTarget.value)} />`;
-    if (f.kind === "int" || f.kind === "float")
-      return html`<${NumberField} key=${key} label=${f.label} value=${val}
-        step=${f.kind === "float" ? "0.1" : "1"}
-        onInput=${(e) => setVal(key, e.currentTarget.value)} />`;
-    return html`<${TextField} key=${key} label=${f.label} value=${val}
-      onInput=${(e) => setVal(key, e.currentTarget.value)} />`;
+    const { Field } = paramKind(f);
+    return html`<${Field} key=${key} field=${f} value=${values[key] ?? ""} onChange=${(raw) => setVal(key, raw)} />`;
   };
 
   // What one render makes, in the pipeline's word: images, clips or tracks.

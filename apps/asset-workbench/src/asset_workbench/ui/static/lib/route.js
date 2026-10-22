@@ -24,10 +24,11 @@ export function hashPath(hash) {
   return split(hash).path;
 }
 
+// The places whose route is their name alone; the catalog adds a tab, projects a project and a step.
+const PLAIN_PLACES = ["library", "prompts", "framesets"];
+
 export function formatRoute({ place, projectId = null, stage, tab = null }) {
-  if (place === "library") return "#/library";
-  if (place === "prompts") return "#/prompts";
-  if (place === "framesets") return "#/framesets";
+  if (PLAIN_PLACES.includes(place)) return `#/${place}`;
   if (place === "catalog") return tab ? `#/catalog/${tab}` : "#/catalog";
   const base = projectId ? `#/projects/${encodeURIComponent(projectId)}` : "#/projects";
   return stage ? `${base}/workflow/${stage}` : `${base}/workflow`;
@@ -41,9 +42,7 @@ export function parseRoute(hash, stepNames, tabNames = []) {
   const params = Object.fromEntries(query);
   const route = (fields) => ({ place: "projects", projectId: null, stage: null, tab: null, params, ...fields });
   const catalog = (tab) => (tab && !tabNames.includes(tab) ? null : route({ place: "catalog", tab: tab || null }));
-  if (parts[0] === "library" && parts.length === 1) return route({ place: "library" });
-  if (parts[0] === "prompts" && parts.length === 1) return route({ place: "prompts" });
-  if (parts[0] === "framesets" && parts.length === 1) return route({ place: "framesets" });
+  if (PLAIN_PLACES.includes(parts[0]) && parts.length === 1) return route({ place: parts[0] });
   if (parts[0] === "catalog" && parts.length <= 2) return catalog(parts[1]);
   if (parts[0] !== "projects") return null;
   // A project id sits before the view; the old shapes without one name the active project.

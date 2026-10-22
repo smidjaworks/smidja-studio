@@ -18,6 +18,7 @@ import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { ChipGroup } from "../ui/chip.js";
 import { Thumb, renderRef } from "./thumb.js";
+import { useAction } from "../ui/action.js";
 
 export const CHECK_MIN = 3;
 const CHECK_MAX = 32;
@@ -123,8 +124,7 @@ export function BuildSheet({ images, onClose, onBuilt }) {
   // Always a new set to begin with: adding to or replacing one is chosen each time.
   const [mode, setMode] = useState("new");
   const [then, setThen] = usePref("handoff.then", "pick", { valid: (t) => THEN.some(({ id }) => id === t) });
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
+  const { busy, problem, run } = useAction({ inline: true });
 
   useEffect(() => {
     api.build
@@ -147,14 +147,9 @@ export function BuildSheet({ images, onClose, onBuilt }) {
   const note = sizeNote(images);
   const blocked = busy || !clean || (taken && mode === "new") || frames.length === 0;
 
-  const submit = () => {
-    setBusy(true);
-    setProblem("");
-    api.build
-      .make({ render_ids: frames.map((f) => f.id), name: clean, order, mode })
-      .then((result) => onBuilt(result, then))
-      .catch((e) => { setProblem(e.message); setBusy(false); });
-  };
+  const submit = () =>
+    run(() => api.build.make({ render_ids: frames.map((f) => f.id), name: clean, order, mode }),
+      { onDone: (result) => onBuilt(result, then) });
 
   return html`<${Dialog} wide label="build sprites" onClose=${onClose}>
       <${DialogHeader} title=${`build sprites from ${frames.length} image${frames.length === 1 ? "" : "s"}`} onClose=${onClose} />

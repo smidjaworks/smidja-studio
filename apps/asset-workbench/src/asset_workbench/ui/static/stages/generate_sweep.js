@@ -11,6 +11,7 @@ import { SelectBox, TextField } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { Chip } from "../ui/chip.js";
+import { paramKind, sweepable } from "../shared/param_kinds.js";
 
 export const MAX_AXES = 2;
 export const MAX_VALUES = 8;
@@ -22,7 +23,7 @@ export function parseValues(text, kind) {
   const out = [];
   for (const part of String(text || "").split(/[,\s]+/)) {
     if (part === "" || Number.isNaN(Number(part))) continue;
-    const n = kind === "int" ? Math.round(Number(part)) : Number(part);
+    const n = (paramKind(kind).number || Number)(Number(part));
     if (!out.includes(n)) out.push(n);
   }
   return out.slice(0, MAX_VALUES);
@@ -40,7 +41,7 @@ export function SweepPanel({ pipeline, renders, unit = "images", disabled, onSwe
     if (!open || !pipeline) return;
     let alive = true;
     api.generate.params(pipeline)
-      .then((d) => alive && setFields(d.fields.filter((f) => (f.kind === "int" || f.kind === "float") && !SEEDS.has(f.widget))))
+      .then((d) => alive && setFields(d.fields.filter((f) => sweepable(f) && !SEEDS.has(f.widget))))
       .catch((e) => alive && showBanner(e, true));
     return () => { alive = false; };
   }, [open, pipeline]);

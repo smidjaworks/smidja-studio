@@ -8,36 +8,21 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { useBanner } from "../ui/banner.js";
 import { Switch } from "../ui/components.js";
 import { editorsChanged, editorsInfo, markOf, useEditors } from "../shared/open_in.js";
+import { useAction } from "../ui/action.js";
 
 function Row({ row, apply }) {
   const [typed, setTyped] = useState(row.set_path || "");
-  const [busy, setBusy] = useState(false);
+  const { busy, run: act } = useAction();
   // Whether a detect has already come up empty, so the row can say "still not" rather than stay silent.
   const [tried, setTried] = useState(false);
-  const showBanner = useBanner();
-  const run = (call, done) => {
-    setBusy(true);
-    call()
-      .then((answer) => { apply(answer); if (done) showBanner(done); })
-      .catch((error) => showBanner(error, true))
-      .finally(() => setBusy(false));
-  };
-  const detect = () => {
-    setBusy(true);
-    api.editors
-      .scanOne(row.id)
-      .then((answer) => {
-        setTried(true);
-        apply(answer);
-        const now = answer.editors.find((r) => r.id === row.id);
-        showBanner(now?.found ? `${row.name}: found` : `${row.name}: not found`);
-      })
-      .catch((error) => showBanner(error, true))
-      .finally(() => setBusy(false));
-  };
+  const run = (call, done) => act(call, { say: done, onDone: apply });
+  const detect = () =>
+    act(() => api.editors.scanOne(row.id), {
+      onDone: (answer) => { setTried(true); apply(answer); },
+      say: (answer) => (answer.editors.find((r) => r.id === row.id)?.found ? `${row.name}: found` : `${row.name}: not found`),
+    });
   const setPath = (path) => run(() => api.editors.setPath(row.id, path), path ? `${row.name}: using ${path}` : null);
   return html`<div class=${"editor-row" + (row.found ? "" : " missing")}>
     <span class="dd-mark" aria-hidden="true">${markOf(row)}</span>

@@ -17,6 +17,7 @@ import { usePref } from "../../lib/prefs.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { FolderBrowser, useFolder } from "../../shared/folder_browser.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
+import { useAction } from "../../ui/action.js";
 
 const SOURCES = [
   { id: "folder", label: "a folder of images", pick: "folder", hint: "every image in it, in natural order (frame_2 before frame_10)" },
@@ -64,7 +65,7 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
   const [end, setEnd] = useState("");
   // The frame cap is remembered; the range belongs to one video.
   const [cap, setCap] = usePref("import.max_frames", "", { valid: (c) => typeof c === "string" });
-  const [busy, setBusy] = useState(false);
+  const { busy, run: act } = useAction();
   const kind = SOURCES.find((s) => s.id === source);
   const track = useProgress();
   // The decode's progress card shows here, so the global strip steps aside.
@@ -90,22 +91,15 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
   const blocked = busy || !target || !clean || (taken && mode === "new");
 
   const run = () => {
-    setBusy(true);
     const body = {
       source, name: clean, mode, start: number(start), end: number(end), max_frames: number(cap),
       ...(render ? { render_id: render.id } : { path: target }),
     };
-    const request = source === "video"
+    act(() => (source === "video"
       ? track("decoding video", (id) => api.build.importFrames(body, id), { stage: "import" })
-      : api.build.importFrames(body);
-    request
-      .then((result) => {
-        if (result.cancelled) {
-          showBanner("stopped: nothing was added");
-          setBusy(false);
-        } else onDone(result);
-      })
-      .catch((error) => { showBanner(error, true); setBusy(false); });
+      : api.build.importFrames(body)), {
+      onDone: (result) => (result.cancelled ? showBanner("stopped: nothing was added") : onDone(result)),
+    });
   };
 
   return html`<${Dialog} wide label="import frames" locked=${busy} onClose=${onClose}>
