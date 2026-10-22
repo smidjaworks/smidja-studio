@@ -11,11 +11,11 @@ import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
-import { IconArrowUp, IconFolder } from "../../ui/icons.js";
 import { clock, useJob, useProgress } from "../../state/progress.js";
 import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
 import { ChipGroup } from "../../ui/chip.js";
+import { FolderBrowser, useFolder } from "../../shared/folder_browser.js";
 
 const SOURCES = [
   { id: "folder", label: "a folder of images", pick: "folder", hint: "every image in it, in natural order (frame_2 before frame_10)" },
@@ -55,10 +55,7 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
     api.build.sets().then((d) => setListed(new Set(d.sets.map((s) => s.name)))).catch(() => setListed(new Set()));
   }, []);
   const sets = given || listed || new Set();
-  const [path, setPath] = useState("");
   const [chosen, setChosen] = useState("");
-  const [parent, setParent] = useState(null);
-  const [entries, setEntries] = useState([]);
   const [name, setName] = useState("");
   const [named, setNamed] = useState(false);
   const [mode, setMode] = useState("new");
@@ -71,30 +68,16 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
   const track = useProgress();
   // The decode's progress card shows here, so the global strip steps aside.
   const { job, cancel } = useJob("import");
-  // Only the newest listing counts: an older one landing late would put the path
-  // back. Typing counts too, so a listing in flight never wipes what was typed.
-  const latest = useRef(0);
-
-  const browse = (target) => {
-    const mine = ++latest.current;
-    return api
-      .browse(target || undefined, kind.pick)
-      .then((payload) => {
-        if (mine !== latest.current) return;
-        setPath(payload.path || "");
-        setParent(payload.parent);
-        setEntries(payload.entries);
-      })
-      .catch((error) => showBanner(error, true));
-  };
+  const folder = useFolder(kind.pick);
+  const { path } = folder;
 
   const opened = useRef(true);
   useEffect(() => {
     setChosen("");
     const opening = opened.current;
     opened.current = false;
-    if ((opening && latest.current > 0) || render) return;
-    browse();
+    if ((opening && folder.started()) || render) return;
+    folder.browse();
   }, [source]);
 
   // A folder is chosen by being open; a video by being clicked.
@@ -145,23 +128,8 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
                 options=${SOURCES.map((s) => [s.id, s.label])} />
               <span class="hint">${kind.hint}</span>
             </div>
-            <div class="browse-bar">
-              <input class="select text" aria-label="path" value=${path} placeholder="paste a path…"
-                onInput=${(e) => { latest.current += 1; setPath(e.currentTarget.value); }}
-                onKeyDown=${(e) => e.key === "Enter" && browse(e.currentTarget.value)} />
-              <button class="btn tonal" disabled=${parent == null} onClick=${() => browse(parent)}>
-                <${IconArrowUp} size=${14} /> up
-              </button>
-            </div>
-            <ul class="browse-list import-list">
-              ${entries.map((entry) => html`<li key=${entry.path}
-                class=${entry.kind === "file" && chosen === entry.path ? "on" : ""}>
-                <button onClick=${() => (entry.kind === "dir" ? browse(entry.path) : setChosen(entry.path))}>
-                  ${entry.kind === "dir" ? html`<${IconFolder} size=${14} />` : null} ${entry.name}
-                </button>
-              </li>`)}
-            </ul>
-            ${entries.length === 0 && html`<p class="hint">${source === "video" ? "no videos or subfolders here" : "no subfolders here"}</p>`}
+            <${FolderBrowser} folder=${folder} className="import-list" chosen=${chosen} onFile=${setChosen}
+              empty=${source === "video" ? "no videos or subfolders here" : "no subfolders here"} />
           `}
         </div>
         <div class="handoff-side">

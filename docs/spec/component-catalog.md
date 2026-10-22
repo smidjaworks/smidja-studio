@@ -39,6 +39,7 @@ one, and **instead of** names the hand-rolled version a reviewer sends back.
 | follow a request that takes a while                         | `useProgress()` / `useJob(stage)`                 | `state/progress.js`                 |
 | remember a setting between visits                           | `usePref(key, fallback)`                          | `lib/prefs.js`                      |
 | call the server                                             | an object in `lib/api.js`                         | `lib/api.js`                        |
+| browse the disk for a folder or a file                      | `FolderBrowser` + `useFolder(pick)`               | `shared/folder_browser.js`          |
 | choose existing pictures                                    | `PicturePicker`, `ImagePicker`, `SourcesPicker`   | `shared/`                           |
 
 ## 2. General controls (`ui/`)
@@ -148,6 +149,8 @@ Every dialog below is a `Dialog` with its own header, body and footer.
 | `FrameSource`, `MirrorSheet`    | `stages/build/`           | see files                                              | import frames, mirror a set                   |
 | `RemoveSheet`       | `shared/removeset.js`         | `sets` (`{name, project?}`), `onClose`, `onDone`       | remove frame sets (the set bar, the frame sets place) |
 | `PromptsPane`, `StylesPane` | `shared/prompt_panes.js` | see file                                               | the saved prompts and styles lists            |
+| `PromptSearch`, `VersionList`, `PromptDiff`, `PromptText` | `shared/prompt_parts.js` | `usePromptSearch(...)`, `usePromptVersions(...)`; see file | the prompt library's search, versions and diff, in the browser and the panes |
+| `FolderBrowser`     | `shared/folder_browser.js`    | `folder` (`useFolder(pick)`), `onFile`, `chosen`, `fileIcon`, `badge`, `empty`, `className` | browsing the disk: path box, up, entries (open, pipeline import, frame import) |
 | `DescribePipelineSelect`, `useDescribePipelines` | `shared/describe_pick.js` | `pick`, `disabled`           | choosing which pipeline describes a picture   |
 | `KindTag`, `PipelineIcon`, `makesLine`, `becauseLine`, `kindOf`, `mediaOf`, `isPicture` | `shared/pipeline_kind.js` | `type`, `size`, `title` | what kind a pipeline is (image, video, audio, text) |
 | `StatusTag`, `DirectionSquares`, `Ring`, `STATUSES`, `PRIORITIES` | `shared/catalog_status.js` | | catalog status, coverage and progress marks |
