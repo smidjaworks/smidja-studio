@@ -45,12 +45,16 @@ samples/                  fox-girl.mp4, the clip the documented runs use
 - `docs/spec/`: `cli-conventions.md` (CLI contract), `preact-conventions.md` and
   `preact-structure.md` (frontend), `ui-components.md` and `component-catalog.md`
   (which shared component a control must be), `catalog.md` (the catalog).
+- `docs/spec/sections/`: one short spec per asset-workbench section (shell, prompts,
+  generate, pick, edit, pack, animate, compose, catalog): what it is, its state, its
+  code map and the decisions made. Read the section's spec before changing it.
 - `docs/design/` is the design system the pages share.
 
 ## Rules
 
 - Work inside a project's folder, never at the root: `cd tools/sprite-packer`,
   then `uv run pytest`. To run a sibling: `uv run --project ../frame-picker pick-frames ...`.
+- A change to a section's behaviour updates its `docs/spec/sections/` file in the same commit.
 - Shared CLI flags keep their spelling: `-o/--output`, `--dry-run`, `--force`,
   `-q/--quiet`, `--recursive`, `--sort`.
 - Examples must be real: run the command and paste what it printed. Change a
