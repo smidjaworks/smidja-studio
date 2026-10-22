@@ -197,7 +197,13 @@ change touches it.
 | handoff row's star                                       | `shared/handoff.js`                                | `StarButton` (read-only)         |
 | compare's own star `icon-btn`                            | `stages/gallery_compare.js`                        | a `StarButton` variant that sits in a row, not over a picture |
 | tab strip with counts                                    | `shared/picturepicker.js`                          | `Tabs` (it needs a node label for the count first) |
-| sprite-workbench's own `Switch`, `Select`, `NumberField`, `TextField`, `Lightbox` | `libs/sprite-workbench/.../static/components.js` | copy asset-workbench's `ui/` into its own (the tools share no package) |
+| sprite-workbench's own `Lightbox`                         | `libs/sprite-workbench/.../static/components.js`   | `shared/lightbox.js` (it shows a frame, not a render, so it needs a frame mode first) |
+
+sprite-workbench's general controls are a copy of `ui/components.js` (`static/controls.js`, imports
+repointed; `tests/ui/test_copies.py` keeps them the same), re-exported from its `components.js`. Its
+own pieces are one **`Slider`** (`layout` `knob`, `option` or `row`, for the three rows a range sits
+in), `ValueChip`, `HeightBars` and `Lightbox`; `stages/edit/pills.js` `Pills` is a `Segmented` with an
+optional caption row.
 
 sprite-workbench's own **`HeightBars`** (`components.js`; `frames` as the size survey's `[{height, off}]`,
 `median`, `flag`, `active`, `onPick`) draws one bar per frame against the set's median and the band a

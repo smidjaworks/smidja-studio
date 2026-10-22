@@ -5,7 +5,7 @@ from __future__ import annotations
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import SIZE, open_section
+from conftest import SIZE, choose, chosen, open_section
 from e2e.conftest import import_set, open_stage
 
 
@@ -30,7 +30,7 @@ def test_the_panel_fits_without_scrolling_and_a_folded_section_says_what_it_is_s
     sprite_set(workbench, tmp_path)
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
-    expect(panel.get_by_label("method")).to_have_value("smooth")
+    expect(chosen(panel, "method")).to_have_attribute("data-value", "smooth")
     heads = panel.locator(".fold-head")
     expect(heads).to_have_count(5)
     expect(heads.nth(0)).to_have_attribute("aria-expanded", "true")
@@ -46,7 +46,7 @@ def test_the_panel_fits_without_scrolling_and_a_folded_section_says_what_it_is_s
     expect(panel.get_by_label("method")).to_have_count(0)
     expect(heads.nth(0).locator(".fold-sum")).to_have_text("smooth · auto")
     with page.expect_response("**/build/edit/resize"):
-        panel.locator(".size-section .pill", has_text="64").click()
+        panel.locator(".size-section .pills button", has_text="64").click()
     expect(heads.nth(1).locator(".fold-sum")).to_have_text("64×64 · pad · centre")
     expect(panel.get_by_label("resample")).to_be_visible()
     assert fits(panel)
@@ -66,19 +66,19 @@ def test_the_seldom_touched_knobs_wait_behind_more_and_the_saved_size_chip_opens
     expect(panel.get_by_text("despill faded edges")).to_be_visible()
     expect(panel.get_by_text("sample depth")).to_be_visible()
     # outline reads none of them, so it has no "more" to open.
-    panel.get_by_label("method").select_option("outline")
+    choose(panel, "method", "outline")
     expect(panel.locator(".fold-more")).to_have_count(0)
-    panel.get_by_label("method").select_option("smooth")
+    choose(panel, "method", "smooth")
     panel.get_by_role("button", name="less").click()
     expect(panel.get_by_text("despill faded edges")).to_have_count(0)
 
     open_section(panel, "size")
     with page.expect_response("**/build/edit/resize"):
-        panel.locator(".size-section .pill", has_text="32").click()
+        panel.locator(".size-section .pills button", has_text="32").click()
     open_section(panel, "background")
     expect(panel.get_by_label(SIZE)).to_have_count(0)
     page.locator(".hud-chip.saved-size").click()
-    expect(panel.get_by_label(SIZE)).to_have_value("32")
+    expect(chosen(panel, SIZE)).to_have_attribute("data-value", "32")
     expect(panel.get_by_label("method")).to_have_count(0)
     # The chip sits on the canvas; clicking it must not have painted a stroke.
     open_section(panel, "history")

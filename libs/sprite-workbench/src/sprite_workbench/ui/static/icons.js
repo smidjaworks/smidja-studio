@@ -134,3 +134,31 @@ export function IconWarn({ size = 18 }) {
     <path d="M12 17h.01" />
   <//>`;
 }
+
+export function IconCheck({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M20 6 9 17l-5-5" />
+  <//>`;
+}
+
+export function IconChevronDown({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="m6 9 6 6 6-6" /><//>`;
+}
+
+export function IconMinus({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="M5 12h14" /><//>`;
+}
+
+export function IconPlus({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M5 12h14" />
+    <path d="M12 5v14" />
+  <//>`;
+}
+
+export function IconX({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  <//>`;
+}

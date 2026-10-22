@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import SIZE, open_section
+from conftest import SIZE, choose, chosen, open_section
 from e2e.conftest import import_set, open_stage, painted_art
 
 
@@ -16,8 +16,8 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
     before = {p.name: p.read_bytes() for p in source.iterdir()}
     open_stage(page, workbench, "edit")
     panel = page.locator(".edit-panel")
-    panel.get_by_label("method").select_option("pixel")
-    panel.locator(".pill", has_text="auto").last.click()  # the pixel grid, not the key mode
+    choose(panel, "method", "pixel")
+    panel.locator(".pills button", has_text="auto").last.click()  # the pixel grid, not the key mode
     open_section(panel, "frames")
     panel.get_by_role("button", name="select all").click()
     open_section(panel, "background")
@@ -31,7 +31,7 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
     size = panel.locator(".size-section")
     expect(size.get_by_text("pick a size to resize to.")).to_be_visible()
     with page.expect_response("**/build/edit/resize") as answer:
-        size.locator(".pill", has_text="32").click()
+        size.locator(".pills button", has_text="32").click()
     assert answer.value.status == 200
     # 24 art pixels of 8, the white keyed away from every frame: a 14x16 sprite, padded to 32.
     expect(size.locator(".size-readout")).to_have_text("192×192 · 8 px grid → 14×16 → 32×32")
@@ -40,10 +40,10 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
     expect(page.locator(".hud-chip.saved-size")).to_have_text("→ 32×32")
     # 24 is not one of the quick picks: the list has every size.
     with page.expect_response("**/build/edit/resize"):
-        size.get_by_label(SIZE).select_option("24")
+        choose(size, SIZE, "24")
     expect(size.locator(".size-note")).to_contain_text("14×16 to 21×24 is not a whole step")
     with page.expect_response("**/build/edit/resize"):
-        size.locator(".pill", has_text="32").click()
+        size.locator(".pills button", has_text="32").click()
 
     page.locator(".size-toggle").get_by_role("button", name="saved size").click()
     shown = page.locator(".resized-frame")
@@ -55,7 +55,7 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
 
     # art: the set at its own painted size, and the save writes every frame at one size.
     with page.expect_response("**/build/edit/resize"):
-        size.locator(".pill", has_text="art").click()
+        size.locator(".pills button", has_text="art").click()
     expect(size.locator(".size-readout")).to_have_text("192×192 · 8 px grid → 14×16")
     expect(size.get_by_label("resample")).to_have_count(0)
     with page.expect_response("**/build/frames/derive") as made:
@@ -81,7 +81,7 @@ def test_a_custom_size_waits_for_both_sides_and_a_size_is_remembered(workbench, 
     open_stage(page, workbench, "edit")
     open_section(page.locator(".edit-panel"), "size")
     size = page.locator(".edit-panel .size-section")
-    size.get_by_label(SIZE).select_option("custom")
+    choose(size, SIZE, "custom")
     width = size.get_by_label("width")
     height = size.get_by_label("height")
     width.fill("")
@@ -96,5 +96,5 @@ def test_a_custom_size_waits_for_both_sides_and_a_size_is_remembered(workbench, 
     # The size and the section left open are both remembered.
     page.reload()
     size = page.locator(".edit-panel .size-section")
-    expect(size.get_by_label(SIZE)).to_have_value("custom")
+    expect(chosen(size, SIZE)).to_have_attribute("data-value", "custom")
     expect(size.get_by_label("height")).to_have_value("20")

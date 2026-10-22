@@ -11,7 +11,7 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
-import { Check, NumberField, Select, TextField } from "../../components.js";
+import { Check, NumberField, Select, Slider, TextField } from "../../components.js";
 import { IconContrast, IconGrid } from "../../icons.js";
 import { Pills } from "./pills.js";
 import { SHAPES, boundsOf, countOf, entryOf, isConvex, marked, shapeOf, summary as markSummary, withShape } from "./anchors.js";
@@ -38,15 +38,9 @@ function Section({ title, summary, open, onToggle, className = "", children }) {
   </section>`;
 }
 
-// One labelled slider on one row: the label, the track, the value.
-function Range({ label, unit = "", title, min, max, value, onInput }) {
-  return html`<label class="knob-row" title=${title}>
-    <span class="row-label">${label}</span>
-    <input type="range" min=${min} max=${max} value=${value}
-           onInput=${(e) => onInput(Number(e.currentTarget.value))} />
-    <b class="row-value">${value}${unit}</b>
-  </label>`;
-}
+// One labelled slider on one row: the label, the track, the value; `onInput` gets the number.
+const Range = ({ onInput, ...rest }) =>
+  html`<${Slider} layout="row" ...${rest} onInput=${(e) => onInput(Number(e.currentTarget.value))} />`;
 
 // What the background knobs are set to, in the few words the folded head has room for.
 function bgSummary(bg) {

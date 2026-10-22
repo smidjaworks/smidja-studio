@@ -220,7 +220,7 @@ def test_character_size_opens_from_the_set_bar_and_turns_off_for_an_item(workben
     page.get_by_role("button", name="cancel").click()
 
     # An item has no character: off measures nothing, and the chip, heights and strip go.
-    page.locator(".size-strip label.check", has_text="measure").click()
+    page.locator(".size-strip label.check-row", has_text="measure").click()
     expect(page.locator(".size-strip.off")).to_contain_text("off for this set")
     expect(page.locator(".film-height")).to_have_count(0)
     expect(page.locator(".hud-chip.size-chip")).to_have_count(0)
@@ -229,7 +229,7 @@ def test_character_size_opens_from_the_set_bar_and_turns_off_for_an_item(workben
     page.reload()
     open_stage(page, workbench, "edit")
     expect(page.locator(".size-strip.off")).to_be_visible()
-    page.locator(".size-strip label.check", has_text="measure character size").click()
+    page.locator(".size-strip label.check-row", has_text="measure character size").click()
     expect(page.locator(".size-strip")).to_contain_text("2 of 6 off size")
 
 

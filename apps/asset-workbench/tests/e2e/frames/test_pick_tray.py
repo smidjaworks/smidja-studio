@@ -9,7 +9,7 @@ import re
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
-from conftest import post_json
+from conftest import choose, post_json
 from e2e.conftest import PICK_THUMBS, open_stage
 
 
@@ -50,7 +50,7 @@ def test_pick_opens_with_the_suggested_frames_picked_and_a_knob_change_follows_t
     expect(cells.nth(3)).to_have_class(re.compile(r"\bselected\b"))
     expect(page.get_by_role("button", name="back to suggestions")).to_have_count(0)
 
-    page.get_by_label("keep").select_option("middle")
+    choose(page, "keep", "middle")
     expect(cells.nth(1)).to_have_class(re.compile(r"\bselected\b"))
     expect(cells.nth(4)).to_have_class(re.compile(r"\bselected\b"))
     expect(picked(page)).to_have_count(2)
@@ -65,7 +65,7 @@ def test_after_a_frame_is_unpicked_by_hand_a_knob_change_keeps_the_selection_and
     back = page.get_by_role("button", name="back to suggestions")
     expect(back).to_be_visible()
 
-    page.get_by_label("keep").select_option("middle")
+    choose(page, "keep", "middle")
     page.wait_for_timeout(800)  # the regroup has landed, and changed nothing picked
     expect(picked(page)).to_have_count(1)
     expect(cells.nth(0)).to_have_class(re.compile(r"\bselected\b"))

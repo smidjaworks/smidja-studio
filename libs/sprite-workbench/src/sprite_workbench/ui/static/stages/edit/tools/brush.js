@@ -4,7 +4,7 @@
 // stamp does to a pixel and in which layer it lands on; the stroke is the same.
 
 import { html } from "../../../html.js";
-import { Check, OptionSlider } from "../../../components.js";
+import { Check, Slider } from "../../../components.js";
 import { IconBrush, IconEraser, IconPalette } from "../../../icons.js";
 import { unionRect } from "../pixels.js";
 import { recordStroke } from "../store.js";
@@ -41,11 +41,11 @@ function stampTo(ctx, stroke, p, pressure) {
 }
 
 function BrushOptions({ tool, settings, setSettings }) {
-  return html`<${OptionSlider} label="size" min="1" max="200" value=${settings.size}
+  return html`<${Slider} layout="option" label="size" min="1" max="200" value=${settings.size}
       onInput=${(e) => setSettings({ size: Number(e.currentTarget.value) })} />
-    <${OptionSlider} label="hardness" min="0" max="100" value=${settings.hardness} unit="%"
+    <${Slider} layout="option" label="hardness" min="0" max="100" value=${settings.hardness} unit="%"
       onInput=${(e) => setSettings({ hardness: Number(e.currentTarget.value) })} />
-    <${OptionSlider} label="opacity" min="1" max="100" value=${settings.opacity} unit="%"
+    <${Slider} layout="option" label="opacity" min="1" max="100" value=${settings.opacity} unit="%"
       onInput=${(e) => setSettings({ opacity: Number(e.currentTarget.value) })} />
     ${tool.action === "paint" && html`<${Swatch} settings=${settings} setSettings=${setSettings} />`}
     <span class="vsep"></span>

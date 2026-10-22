@@ -18,6 +18,7 @@ IMPORT_FROM = re.compile(r'(from\s+)"[^"]*"')
 # this app's module -> sprite-workbench's copy
 COPIES = {
     "lib/keys.js": "keys.js",
+    "ui/components.js": "controls.js",
 }
 
 

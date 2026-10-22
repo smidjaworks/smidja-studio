@@ -1,84 +1,38 @@
 "use strict";
 
-// The pieces every stage is built from, as preact components. Two
-// vocabularies, both from the mockup: the inline "knob" row that pick, pack
-// and animate use (Switch, Slider, Select, NumberField, TextField), and the
-// compact "option" strip of the edit workspace (OptionSlider, Check,
-// ValueChip). The lightbox is here too.
+// The pieces every stage is built from, as preact components: the general controls (a copy
+// of asset-workbench's, so the build pages look and behave as the rest of the app), one
+// Slider for every range, the size bars and the lightbox.
 
 import { html } from "./html.js";
 import { useKeys } from "./keys.js";
 
 // ---- the knob row ----------------------------------------------------------
 
-export function Switch({ label, title, checked, onChange }) {
-  return html`<label class="switch" title=${title}>
-    <input type="checkbox" checked=${checked} onChange=${onChange} />
-    <span class="track"><span class="thumb"></span></span>
-    <span class="switch-label">${label}</span>
-  </label>`;
-}
+// The general controls are asset-workbench's (controls.js is a copy of its ui/components.js,
+// compared by its tests/ui/test_copies.py); a stage imports them from here or from there.
+export { Check, MenuButton, NumberField, Segmented, Select, SelectBox, Switch, TextField } from "./controls.js";
 
-export function Slider({ label, title, min, max, value, onInput }) {
-  return html`<label class="knob" title=${title}>${label}
-    <input type="range" min=${min} max=${max} value=${value} onInput=${onInput} />
-    <span class="value">${value}</span>
-  </label>`;
-}
-
-export function Select({ label, title, value, options, onChange }) {
-  return html`<label class="knob" title=${title}>${label}
-    <select class="select" value=${value} onChange=${onChange}>
-      ${options.map(
-        (option) => html`<option value=${option}>${option}</option>`
-      )}
-    </select>
-  </label>`;
-}
-
-export function NumberField({
-  label,
-  title,
-  value,
-  min,
-  max,
-  step,
-  placeholder,
-  onInput,
-}) {
-  return html`<label class="knob" title=${title}>${label}
-    <input type="number" class="select number" value=${value} min=${min}
-           max=${max} step=${step} placeholder=${placeholder} onInput=${onInput} />
-  </label>`;
-}
-
-export function TextField({ label, title, value, placeholder, onInput }) {
-  return html`<label class="knob" title=${title}>${label}
-    <input type="text" class="select text" value=${value}
-           placeholder=${placeholder} onInput=${onInput} />
-  </label>`;
+// A slider with its value, in one of the three rows it sits in: `knob` (pick's knob row),
+// `option` (the edit options bar, the value in a chip) and `row` (a panel row: label, track,
+// value). `onInput` gets the input event, as a native range's does.
+export function Slider({ label, title, min, max, step, value, unit = "", onInput, layout = "knob" }) {
+  const track = html`<input type="range" min=${min} max=${max} step=${step} value=${value} aria-label=${label} onInput=${onInput} />`;
+  if (layout === "row") {
+    return html`<label class="knob-row" title=${title}>
+      <span class="row-label">${label}</span>${track}<b class="row-value">${value}${unit}</b>
+    </label>`;
+  }
+  if (layout === "option") {
+    return html`<label class="option" title=${title}>${label}${track}<${ValueChip}>${value}${unit}<//></label>`;
+  }
+  return html`<label class="knob" title=${title}>${label}${track}<span class="value">${value}${unit}</span></label>`;
 }
 
 // ---- the option strip ------------------------------------------------------
 
 export function ValueChip({ children }) {
   return html`<span class="value-chip">${children}</span>`;
-}
-
-export function OptionSlider({ label, min, max, value, unit, onInput }) {
-  return html`<label class="option">
-    ${label}
-    <input type="range" min=${min} max=${max} value=${value} onInput=${onInput} />
-    <${ValueChip}>${value}${unit || ""}<//>
-  </label>`;
-}
-
-export function Check({ label, checked, onChange, title }) {
-  return html`<label class="option check" title=${title}>
-    <input type="checkbox" checked=${checked} onChange=${onChange} />
-    <span class="box">${checked ? "✓" : ""}</span>
-    ${label}
-  </label>`;
 }
 
 // ---- sizes -----------------------------------------------------------------

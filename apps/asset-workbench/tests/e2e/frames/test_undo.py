@@ -7,6 +7,8 @@ import re
 
 from playwright.sync_api import expect
 
+from conftest import choose
+
 from e2e.conftest import open_stage
 from e2e.frames.test_animate_seam import dot_set
 from e2e.frames.test_pick_tray import open_pick, picked
@@ -104,7 +106,7 @@ def test_ctrl_z_on_pick_steps_back_through_the_picks_to_the_suggestions_and_ctrl
 def test_a_pick_step_that_followed_the_suggestions_comes_back_following_the_knobs_as_they_are(workbench, page, tmp_path):
     open_pick(workbench, page, tmp_path)
     cells = page.locator(".grid .cell")
-    page.get_by_label("keep").select_option("middle")
+    choose(page, "keep", "middle")
     expect(cells.nth(4)).to_have_class(SELECTED)
 
     cells.nth(4).click()
