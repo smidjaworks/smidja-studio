@@ -7,17 +7,36 @@
 const SLUG = /[^a-z0-9_-]+/g;
 
 // A layer for `set`, with an id no other layer has, riding the base's hand when it has one.
-export function newLayer(set, layers, points) {
-  const stem = ("l" + set.toLowerCase()).replace(SLUG, "-").slice(0, 20).replace(/^l(?=[a-z])/, "");
-  const first = /^[a-z]/.test(stem) ? stem : "layer";
-  let id = first;
-  for (let n = 2; layers.some((layer) => layer.id === id); n++) id = `${first}-${n}`;
+export function newLayer(set, layers, points, use, point) {
+  const id = freeId(set.replace(/^image:/, ""), layers);
   return {
-    id, set, to: points.includes("hand") ? "hand" : points[0] || "hand", grip: "pivot",
+    id, set, ...(use ? { use } : {}), to: point || (points.includes("hand") ? "hand" : points[0] || "hand"), grip: "pivot",
     mode: "fit", speed: 1, start: 0, at: 0, before: "first", after: "first",
     between: "linear", missing: "hold", order: "front", flip: false, visible: true,
     dx: 0, dy: 0, rot: 0, pin: {}, frames: {},
   };
+}
+
+// A layer's id from a name, free among the layers: "Iron Sword" -> "iron-sword", "iron-sword-2".
+export function freeId(name, layers) {
+  const stem = name.toLowerCase().replace(SLUG, "-").replace(/^[^a-z]+/, "").replace(/-+$/, "").slice(0, 20) || "layer";
+  let id = stem;
+  for (let n = 2; layers.some((layer) => layer.id === id); n++) id = `${stem}-${n}`;
+  return id;
+}
+
+// The same layer again, keys and all, under a new id.
+export const duplicate = (layer, layers) => ({ ...layer, id: freeId(layer.id, layers), frames: { ...layer.frames }, pin: { ...layer.pin } });
+
+// How many frames a layer draws from its set: the window, or the whole set.
+export const framesOf = (layer, set) => (layer.use ? layer.use[1] - layer.use[0] + 1 : set ? set.count : 0);
+
+// The window [first, last] of a set, with what counted its frames kept inside it. [0, n-1] is the whole set.
+export function windowed(layer, count, first, last) {
+  const whole = first === 0 && last === count - 1;
+  const size = last - first + 1;
+  const pin = Object.fromEntries(Object.entries(layer.pin).filter(([, shown]) => shown === null || shown < size));
+  return { use: whole ? undefined : [first, last], start: Math.min(layer.start, size - 1), pin };
 }
 
 export const mapLayer = (doc, id, change) => ({

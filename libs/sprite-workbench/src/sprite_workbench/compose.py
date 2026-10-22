@@ -8,11 +8,16 @@ stands on every played position, and into the frames a composed animation is enc
 The document, one per base frame set::
 
     {"version": 1, "layers": [{
-        "id": "sword", "set": "sword-swing", "to": "hand", "grip": "pivot",
+        "id": "sword", "set": "sword-swing", "use": [2, 7], "to": "hand", "grip": "pivot",
         "mode": "fit", "speed": 1, "start": 0, "at": 0, "before": "first", "after": "first",
         "pin": {"3": 2}, "between": "linear", "missing": "hold", "order": "front",
         "flip": false, "visible": true, "dx": 0, "dy": 0, "rot": 0,
         "frames": {"walk_2": {"dx": 3, "dy": -2, "rot": 32, "z": "behind"}}}]}
+
+``set`` is a frame set of the project, or ``image:<name>``: pictures imported into compose itself
+(a sword from the gallery), kept beside ``compose.json`` so the layer outlives the gallery.
+``use`` is an optional ``[first, last]`` window of the set's frames; every number below that
+counts the set's frames (``start``, ``pin``) counts the window's.
 
 Everything is in pixels of the frames themselves. A key is named by the base frame's file stem,
 so the numbers survive a re-sorted folder, as anchors do. A frame without a key follows the hand
@@ -44,6 +49,9 @@ from PIL import Image
 from . import anchors as anchor_marks
 
 FILE = "compose.json"
+IMAGE = "image:"
+MAX_IMAGE_BYTES = 32 * 1024 * 1024
+MAX_IMAGE_SIDE = 4096
 VERSION = 1
 MAX_LAYERS = 8
 MAX_LENGTH = 96
@@ -78,6 +86,51 @@ class NoLayers:
         raise KeyError(name)
 
 
+class WithImages:
+    """The host's frame sets, and the pictures imported into compose itself as ``image:<name>``."""
+
+    def __init__(self, host: Layers, folder: Path) -> None:
+        self.host = host
+        self.folder_of = folder
+
+    def _own(self) -> list[str]:
+        if not self.folder_of.is_dir():
+            return []
+        return sorted(IMAGE + d.name for d in self.folder_of.iterdir() if d.is_dir() and any(d.iterdir()))
+
+    def names(self) -> list[str]:
+        return [*self.host.names(), *self._own()]
+
+    def folder(self, name: str) -> Path:
+        if not name.startswith(IMAGE):
+            return self.host.folder(name)
+        held = self.folder_of / name[len(IMAGE):]
+        if not _ID.match(held.name) or not held.is_dir():
+            raise KeyError(name)
+        return held
+
+    def add(self, name: str, data: bytes) -> dict:
+        """Keep one picture as the next frame of ``image:<name>``; the set's name and frame count."""
+        import io
+
+        if not _ID.match(name):
+            raise ValueError("name the pictures with lowercase letters, digits, - or _, starting with a letter")
+        if len(data) > MAX_IMAGE_BYTES:
+            raise ValueError("that picture is too large")
+        try:
+            with Image.open(io.BytesIO(data)) as opened:
+                picture = opened.convert("RGBA")
+        except Exception as error:  # PIL raises many kinds for a file that is not a picture
+            raise ValueError("that is not a picture the page can use") from error
+        if max(picture.size) > MAX_IMAGE_SIDE:
+            raise ValueError(f"pictures are at most {MAX_IMAGE_SIDE} px on a side")
+        held = self.folder_of / name
+        held.mkdir(parents=True, exist_ok=True)
+        count = sum(1 for f in held.iterdir() if f.suffix == ".png")
+        picture.save(held / f"{count + 1:04d}.png")
+        return {"set": IMAGE + name, "count": count + 1}
+
+
 class Sheet:
     """A folder of frames as compose sees it: names, sizes and anchors, no pixels."""
 
@@ -93,6 +146,16 @@ class Sheet:
 
     def __len__(self) -> int:
         return len(self.paths)
+
+    def window(self, use: list[int] | None) -> "Sheet":
+        """The frames ``use`` = [first, last] keeps, as a sheet of their own; this one when None."""
+        if not use:
+            return self
+        first, last = use
+        kept = object.__new__(Sheet)
+        kept.folder, kept.anchors = self.folder, self.anchors
+        kept.paths, kept.stems, kept.sizes = self.paths[first:last + 1], self.stems[first:last + 1], self.sizes[first:last + 1]
+        return kept
 
     def point(self, index: int, name: str) -> tuple[float, float] | None:
         found = self.anchors["frames"].get(self.stems[index], {}).get("points", {}).get(name)
@@ -158,6 +221,17 @@ def _choice(value: object, what: str, options: tuple[str, ...]) -> str:
     return value
 
 
+def _window(value: object, what: str, count: int) -> list[int] | None:
+    if value is None:
+        return None
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
+        raise ValueError(f"{what} must be [first, last]")
+    first, last = (int(_number(v, what, 0, max(count - 1, 0), True)) for v in value)
+    if first > last:
+        raise ValueError(f"{what}: first is after last")
+    return None if (first, last) == (0, count - 1) else [first, last]
+
+
 def clean(raw: object, base: Sheet, sets: dict[str, int]) -> dict:
     """The page's document checked against the base frames and the sets a layer can use.
 
@@ -181,7 +255,8 @@ def clean(raw: object, base: Sheet, sets: dict[str, int]) -> dict:
         source = entry.get("set")
         if source not in sets:
             raise ValueError(f"{who}: there is no frame set {source!r} to attach")
-        count = sets[source]
+        use = _window(entry.get("use"), f"layer {name} use", sets[source])
+        count = use[1] - use[0] + 1 if use else sets[source]
         layer: dict = {
             "id": name,
             "set": source,
@@ -204,6 +279,8 @@ def clean(raw: object, base: Sheet, sets: dict[str, int]) -> dict:
             "pin": {},
             "frames": {},
         }
+        if use:
+            layer["use"] = use
         if not layer["to"] or not anchor_marks._POINT.match(layer["to"]):
             raise ValueError(f"{who}: name the point of the base it rides")
         pin = entry.get("pin") or {}
@@ -333,7 +410,7 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
     lengths = []
     plans = []
     for layer in document["layers"]:
-        child = children[layer["set"]]
+        child = children[layer["set"]].window(layer.get("use"))
         shown, length = schedule(layer, n, len(child))
         lengths.append(length)
         plans.append(shown)
@@ -345,7 +422,7 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
     result_layers: dict[str, list[dict | None]] = {}
     lo_x, lo_y, hi_x, hi_y = 0.0, 0.0, 0.0, 0.0
     for layer, shown in zip(document["layers"], plans):
-        child = children[layer["set"]]
+        child = children[layer["set"]].window(layer.get("use"))
         held = hands(base, layer)
         if not any(base.point(i, layer["to"]) for i in range(n)):
             notes.append(f"{layer['id']}: the base has no {layer['to']} point; it is held at the middle of each frame")
@@ -385,6 +462,7 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
             key = layer["frames"].get(base.stems[b], {})
             rows.append({
                 "child": shown_at,
+                "file": shown_at + (layer["use"][0] if layer.get("use") else 0),
                 "x": x, "y": y,
                 "rot": values["rot"],
                 "grip": [grip[0], grip[1]],
@@ -463,7 +541,7 @@ def render(
                 drawn[entry["z"]].append((layer, entry))
 
         def put(layer: dict, entry: dict) -> None:
-            image, grip = _layer_image(children[layer["set"]].paths[entry["child"]], entry, resample)
+            image, grip = _layer_image(children[layer["set"]].paths[entry["file"]], entry, resample)
             # The grip stands at hand + offset, wherever the turned picture puts it.
             left = round(entry["x"] + entry["grip"][0]) - grip[0] + ox
             top = round(entry["y"] + entry["grip"][1]) - grip[1] + oy
@@ -498,7 +576,8 @@ class ComposeStage:
 
     ``folder`` is the base's finished frames (what animate reads), ``store`` where its
     ``compose.json`` is kept and ``cache`` where the composed frames are drawn for the
-    animate stage to time and encode. ``layers`` names the sets a layer may be made from.
+    animate stage to time and encode. ``layers`` names the sets a layer may be made from;
+    ``images`` is where pictures imported for a layer are kept.
     """
 
     def __init__(
@@ -508,6 +587,7 @@ class ComposeStage:
         cache: str | Path,
         layers: Layers,
         *,
+        images: str | Path | None = None,
         recursive: bool = False,
         sort: str = "natural",
         force: bool = False,
@@ -515,7 +595,8 @@ class ComposeStage:
         self.folder = Path(folder)
         self.store = Path(store)
         self.cache = Path(cache)
-        self.layers = layers
+        self.images = WithImages(layers, Path(images)) if images else None
+        self.layers = self.images or layers
         self.recursive = recursive
         self.sort = sort
         self.force = force
@@ -539,6 +620,11 @@ class ComposeStage:
             except (KeyError, OSError):
                 continue
         return counts
+
+    def add_image(self, name: str, data: bytes) -> dict:
+        if not self.images:
+            raise ValueError("this host cannot keep pictures")
+        return self.images.add(name, data)
 
     def _points(self, name: str) -> list[str]:
         """The named points a set's anchors list, for a layer to be held by."""

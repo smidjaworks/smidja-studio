@@ -2486,3 +2486,9 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .game-table .mono { font-family: var(--font-mono); }
 .game-table .dim { color: var(--text-secondary); }
 .game-foot { margin-right: auto; align-self: center; }
+
+/* The gallery tab of compose's source drawer: a small picker grid, the pick order on each tile. */
+.cg { display: flex; flex-direction: column; gap: 8px; }
+.cg-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); max-height: 280px; overflow: auto; }
+.picker-tile { position: relative; }
+.cg-n { position: absolute; top: 3px; right: 3px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent-brand); color: #fff; font-size: 11px; text-align: center; }
