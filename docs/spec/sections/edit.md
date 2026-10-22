@@ -1,43 +1,109 @@
 # Edit
 
 ## Purpose
-Clean up the picked frames before they are packed or animated: paint with tools, remove the
-background, resize, level character heights, and place anchors (pivot, boxes, named points).
+Turn the picked frames into clean cutouts: paint by hand, remove the background, resize,
+level the character's height across the set, and place anchors (pivot, boxes, named points).
+Edit reads the picks (or the raw set when there are none) and writes `cutouts/<set>/`, one RGBA
+PNG per frame, which pack and animate read next.
 
 ## What the person sees
-- A tool rail (hand, restore brush, eraser, colour brush, magic eraser), an options bar that
-  follows the tool, the frame on a checkerboard at its own pixels, a properties panel, the
-  frame's history beside it, and a filmstrip of every frame underneath.
-- Background removal is an explicit action on this frame or on a checked batch. "Compare
-  methods" swaps the workspace for the frame keyed every way background-remover can, side by
-  side, with linked zoom; "use this" hands the method back to the panel.
-- Resize shows the frame at the size it will be saved (`resized.js`); the tools work on the
-  source view.
-- Size strip over the filmstrip: one bar per frame against the median and the drift band,
-  with a way to a new set at one height. A measure switch turns it off for sets that hold an
-  item or tile and no character. Its knobs live in the normalise dialog.
-- Anchors: pivot, hurtbox, hitbox and named points per frame, in the frame's own pixels. The
-  shape row is always in the options bar. Outlines are kept as drawn (concave allowed, convex
-  optional). The fold is a list of marks with one inspector.
+- **Options bar** (top) follows the tool in hand: brush size, hardness, opacity, pen pressure,
+  colour; magic eraser tolerance and contiguous; for anchors, the shape row, *apply to* (this
+  frame / checked / all frames), follow-the-feet for the pivot. Undo and redo sit here.
+- **Tool rail** (left): hand `h`, restore brush `b`, eraser `e`, colour brush `c`, magic eraser
+  `w`, anchors `a`. Space holds the hand, the middle button pans under any tool, alt turns the
+  eraser into the restore brush, `[ ]` resize the brush.
+- **Canvas**: the frame at its own pixels on a checkerboard; zoom 0.25x-32x (`+ - 0`, wheel),
+  HUD chips for frame number, size, the saved size, batch size and the character's height. The
+  *saved size / source* toggle swaps the canvas for the frame at the size a save would write
+  (`resized.js`).
+- **Panel** (right), a stack of folding sections, one open at a time, each folded head saying its
+  setting: **background**, **size**, **anchors**, **frames**, **history**; the save foot is
+  always there. The first save press writes, the second continues to the next step.
+  - *background*: method (`smooth`, `pixel`, `checker`, `outline`, `halo`), key colour or auto,
+    tolerance, soft edge, despill, defringe, border, grid / cell, and a folded set of
+    method-specific knobs (halo width / tolerance, outline darkness / gap). *Remove background*
+    is an explicit action on this frame or on the checked batch. *Preview mask* shows the alpha.
+    *Compare methods* swaps the canvas for the frame keyed every way, side by side, with linked
+    zoom and pan; "use this" sets the panel to that method and keys the frames.
+  - *size*: preset (source, art, a side, custom), fit (`pad`, `crop`, `stretch`), anchor
+    (centre or feet), resample (`snap` by default, `nearest`, `smooth`), trim. *resize · new set*.
+  - *anchors*: a list of marks with one inspector for the selected one; `+ add ▾`, `clear ▾`,
+    named points (hand, head, muzzle), *copy previous* (ctrl+d).
+  - *frames*: select all / clear, how many are cleaned. *history*: the frame's strokes, click
+    to jump.
+- **Size strip** over the filmstrip: one bar per frame against the median and the drift band,
+  how many are off, `guides` (median, foot line and the frame's character box drawn on the
+  canvas), `normalise…` and a markdown report copied to the clipboard. A **measure** switch turns
+  it off for a set that holds an item or a tile and no character; it then folds to one line and
+  nothing is measured (kept per set in `edit.measure`).
+- **Filmstrip**: a tile per frame (edited pixels once touched), a check for the batch, a mark on
+  frames that carry anchors.
+- **Normalise dialog** (host): target height (the median, a typed height, or the catalog
+  character's `standing`), anchor line (feet, centre, top), drift band, resample (`nearest`,
+  `smooth`), grow the cell, a before/after strip with feet aligned, and a tick per frame to force
+  or keep it (a crouch stays short by being unticked). Makes a new set. Reached from the size strip
+  or the set bar's *character size…*, and opened once after a pick saved with *normalise on save*.
+
+## Anchors
+Per frame, in the frame's own pixels before any trim: a **pivot**, a **hurtbox**, a **hitbox**
+and named **points** (up to 16, `[a-z][a-z0-9_-]{0,23}`).
+- Box shapes: `rect`, `ellipse`, `capsule` (a box), `polygon` (clicked corners; Enter or a click
+  on the first corner closes it; Backspace drops a corner; drag a corner to move it), `freehand`
+  (draw a loop, a *simplify* slider and *make convex* set the corners; accept). Up to 64 corners.
+  Concave is kept as drawn; crossing itself is refused. *Make convex* is optional per box.
+- Keys with the tool in hand: arrows nudge (shift = 8 px), Del removes the selected mark,
+  shift+Del every mark on the frame, ctrl+d copies the previous frame's, Esc drops a half-made
+  shape. Undo/redo of marks is separate from stroke undo and only active with the tool in hand.
+- Saved as `anchors.json` beside the cutouts. A frame without anchors takes the first frame that
+  has some; a set with none still gets a bottom-centre pivot in the atlas. Pack writes them into
+  the atlas under each frame's `data`.
+- A save with a resize **and** anchors is refused: anchors are in the frames as they are, so save
+  the resize first, then place them. (In the host a resize is a derive, so this rarely meets.)
 
 ## State
-Resize and background removal make a new, linked frame set; they never edit in place. Anchors
-are kept beside the cutouts (`anchors.py`). Tool pointer work is in `edit/index.js`; the held
-state and its arithmetic are pure functions in `anchors.js` and `store.js`.
+- Per-folder frame store (`store.js`), module state on purpose, so a stage switch remounts the
+  component without losing work. Per frame: original pixels, base (original or the keyed frame),
+  a **mask** (alpha that stays), a **paint** layer, and the op history with a cursor (cap 40).
+  Dropped when the folder's revision moves on. Tool settings survive remounts (`SETTINGS`) and
+  are remembered between visits.
+- Save sends, per touched frame, the key's knobs and the two layers as PNG data URLs; the server
+  keys again with the same library call, bakes the layers in, and writes. A frame with a key and
+  no hand work equals what `remove-background` writes; a frame never touched is an RGBA copy, so
+  the folder is whole. Refuses a non-empty output unless overwrite is on; cutouts saved from
+  fewer frames drop the old ones.
+- **Host mode** (`onDerive`, set by asset-workbench): *remove background*, *resize* and
+  *normalise* leave these frames alone and hand the hand work plus the key or size to the host,
+  which makes a new linked set and opens it (see [build](build.md)). Without it the key lands in
+  place, undoably, and the size is applied on save.
+- Server caches: sources (512 entries), keyed frames for the resize preview (32), measured
+  frames once per state of their work.
 
 ## Routes
-`libs/sprite-workbench/src/sprite_workbench/web/routes/edit.py`: `frames.json`, `source/{i}`,
-`frame/{i}`, `resize`, `size`, `save`. Normalise, likeness, mirror and remove-set flows are
-in asset-workbench: `web/routes/build.py`, `static/stages/build/`.
+`libs/sprite-workbench/.../web/routes/edit.py` (under `/build` in the host): `edit/frames.json`,
+`edit/source/{i}`, `edit/frame/{i}` (a keyed preview; the knobs ride in the query), `edit/resize`
+(preview, POST because the set's hand work rides along), `edit/size` (the survey), `edit/save`.
+Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frames get 409.
 
 ## Code map
-- `sw-static/stages/edit/` (`index.js` is the only file the rest imports; parts beside it)
-- `libs/sprite-workbench/src/sprite_workbench/{edit,anchors,resize,size}.py`
-- `static/stages/build/` (normalise, likeness, mirror, removeset, framesource)
+- `sw-static/stages/edit/`: `index.js` (state, pointer and key work; the only file the host
+  imports), `store.js`, `tools.js`, `pixels.js`, `toolbars.js`, `panel.js`, `filmstrip.js`,
+  `sizestrip.js`, `resized.js`, `compare.js`, `anchors.js` (pure functions + the overlay), `pills.js`
+- `libs/sprite-workbench/src/sprite_workbench/`: `edit.py` (EditStage), `resize.py`, `size.py`,
+  `anchors.py`, `compose.py` reads the same anchors
+- `tools/background-remover` is the key; `tools/sprite-packer`'s pixel snap is resize's `snap`
+- `static/stages/build/normalise.js`
+- Tests: `libs/sprite-workbench/tests/{test_edit,test_resize,test_size,test_anchors}.py`;
+  `tests/e2e/frames/{test_edit_panel,test_edit_methods,test_edit_resize,test_undo,test_anchors,
+  test_anchor_shapes,test_character_size,test_edit_after_new_picks}.py`.
 
 ## Decisions and open
-- Edit panel redesign: option A (fold to summary) built and merged; B tabs, C nodes, D
-  contextual bars, E layers were not picked.
-- Resize and remove-background make a new linked set (since 0bbd09f).
+- Panel redesign: A (fold to a summary) built and merged; B tabs, C nodes, D contextual bars and
+  E layers not picked.
+- Resize and remove background make a new linked set (since 0bbd09f), never an in-place edit.
+- Character size moved from the panel to the strip over the filmstrip (5b7e701), with a measure
+  switch; its knobs live in the normalise dialog.
+- Anchors: shapes and clearing (a190721); the shape row is always in the options bar (d5cd9e2);
+  outlines as drawn, convex optional, and the fold as a list of marks (6d04151).
 - Background-removal method picker: dropdown (A) and compare grid (C) built; tiles (B) open.
-- Item history (lineage per item): A built; B, C open.
+- Item history (lineage): A built; B, C open. See [gallery](gallery.md).

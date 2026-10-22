@@ -1,39 +1,79 @@
 # Prompts
 
 ## Purpose
-From an anchor prompt and a count, the LLM writes a batch of variation prompts that the person
-edits and culls before saving. Saved prompts and styles go to a library that spans projects.
+From an anchor (or an idea, a picture, or nothing but your own words) the LLM writes a batch of
+variation prompts the person edits and culls before saving; the batch is what generate renders.
+Prompts worth keeping go to a library that spans projects. The step follows the chosen pipeline's
+kind: an image pipeline is written for in words; a video pipeline that starts from a picture is
+written for from pictures; a video pipeline without one takes words written for a clip.
 
 ## What the person sees
-- Prompts step (`prompts.js`, `own_prompts.js`): the batch, per-row edit, a refine button.
-- Library drawer (`prompt_library.js`, `shared/prompt_panes.js`): prompts and styles saved
-  from any project, searched and put into the batch; applying a style adds its line as a clause.
-- Refine panel (`refine_panel.js`): say what you want, then go round (render, describe,
-  improve) until the render matches. It only proposes; "use ... prompt" changes the row and the
-  stage keeps the old one for "keep old".
-- A prompts place in the rail (`panels/prompts_place.js`) for the library on its own: a full-width page
-  with the saved prompts as a list beside the one picked (`panels/prompts_browser.js`): its text (edit
-  in place), tags, versions with the diff and restore, and its variations. Styles and one project's
-  prompts keep a narrow column.
+- **Writer**: anchor, count, target model (`qwen` for image, `h3` for video, until another is
+  picked), optional axes (comma-separated) and rules, and what generate does with a batch that
+  exists: *add to batch*, *refill culled*, *replace all* (the only one that throws work away, so it
+  alone leaves a 30-second undo). A row can be rewritten on its own, steered by a quick nudge (shorter,
+  different pose, more detail, change the element) or a nudge typed in free words.
+- **Rows**: label, prompt text (edit in place), copy, save to the library, rewrite, refine, keep /
+  cull, remove. A row shows `yours` (written by hand), `from library` (variations written from it are
+  filed under it), and `refined · N rounds`. Rows write through `prompts.json` (`label`, `prompt`,
+  `axes`, `yours`, `refine`, `source`, `from_library`); tags belong to the library, not the batch.
+- **Your own prompts** (`own_prompts.js`): a composer at the end of the list, or a pasted list split
+  by blank line, one per line, or a numbered list (the mode is detected). No model involved.
+- **From an image** (`describe_dialog.js`): pick a picture and what to look for (labelled lines or
+  free text, short / normal / long, temperature); the answer comes back as lines to tick and insert
+  into the anchor or the rules. It only reads; the stage owns the batch. Uses the describe pipeline.
+- **Clip prompts** (`clip_sources.js`): choose renders; each becomes one clip prompt written from
+  the prompt that made it, keeping the render as the row's `source` so generate starts the clip from it.
+- **Library drawer** (`prompt_library.js`, `shared/prompt_panes.js`): prompts and styles saved from any
+  project, to search and put into this batch. Applying a style adds its line after a prompt as one
+  more clause (`withStyle`). Variations are nested under the prompt they came from.
+- **Refine panel** (`refine_panel.js`): say what you want, then go round (render, describe,
+  improve) until the render matches, in auto-run up to `MAX_AUTO = 5` rounds. It only proposes; "use
+  ... prompt" changes the row and the stage keeps the old one for "keep old". A row can compare its
+  rounds in a table and match a reference picture.
+- **Export**: download `prompts.json` for forge-prompts and comfy-batch.
+- The prompts **place** in the rail (`panels/prompts_place.js`) shows the library on its own, as a
+  full-width page: the saved prompts as a list beside the one picked (`panels/prompts_browser.js`),
+  with its text (edit in place), tags, versions with the diff and restore (an edit keeps the earlier
+  text), and its variations. Searches can be saved by name. Styles and one project's prompts keep a
+  narrow column. Scope is *global* or *project*.
 
 ## State
-- The refine loop runs on the server (`services/refine_runner.py`, `web/refine_steps.py`),
-  so it carries on with the panel closed and survives reload, switch and restart.
-- The library is in the global catalog (SQLite), with versions, variations (parent link) and
-  collections. Search is a query language (`catalog/prompt_query.py`).
+- The batch: `prompts.json` in the project's `.asset-workbench/` (`prompts_stage.py`), including the
+  picture it was made from. Save records a `prompts` activity event.
+- **Refine loops run on the server** (`services/refine_runner.py`, steps in `web/refine_steps.py`):
+  they survive reload and project switch; a round a stopped server cut off reopens as `interrupted`,
+  to resume (without rendering again) or discard. State is `refine.json`. The page polls
+  `GET /refine` (`state/refine.js`) and every step's job shows in the activity strip.
+- **Library** is in the global catalog SQLite (`saved_prompts`, `prompt_tags`, `prompt_styles`,
+  `saved_searches`, `parent_id`, versions), outside the catalog dump. A prompt is unique by its text
+  with case and spacing folded. Search is `catalog/prompt_query.py`: words must all appear in the
+  prompt, label, project or a tag; `tag:`, `project:`, `label:`, `-tag:`, `-project:`, quoted phrases,
+  and `is:root`, `is:variation`, `has:variations`. A prompt inserted into a batch from the library
+  is remembered (`from_library`) so variations written from it are filed under it; deleting a parent
+  turns its variations into roots. The data model is in `docs/spec/catalog.md`.
 
 ## Routes
-`web/routes/`: `prompts.py`, `prompt_library.py`, `refine.py`, `describe.py`.
+`web/routes/`: `prompts.py` (`prompts.json`, generate, refine, from-sources, edit, export, save),
+`prompt_library.py` (library, facets, add, tag, parent, edit, versions, restore, styles, searches,
+remove, collections), `refine.py`, `describe.py`, `projects.py` (another project's prompts).
 
 ## Code map
-- `static/stages/prompts.js`, `prompt_library.js`, `panels/prompts_browser.js`, `refine_panel.js`, `static/state/refine.js`
-- `prompts_stage.py`, `services/prompt_library.py`, `services/refine_service.py`,
-  `services/describe_service.py`, `catalog/db/prompts.py`
-- Prompt-writing skills: `minimax-h3-prompt`, `qwen-image-prompt`, `sprite-prompt-variations`
+- `static/stages/prompts.js`, `own_prompts.js`, `describe_dialog.js`, `clip_sources.js`,
+  `prompt_library.js`, `refine_panel.js`; `static/shared/prompt_panes.js`; `static/state/{refine,
+  prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
+- `prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
+  refine_runner,describe_service,llm_service}.py`, `catalog/db/prompts.py`,
+  `catalog/repository/prompts.py`
+- Prompt-writing skills: `minimax-h3-prompt`, `qwen-image-prompt`, `sprite-prompt-variations`.
+- Tests: `tests/make/`, `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
+  `tests/e2e/make/test_prompts_follow_pipeline.py`.
 
 ## Decisions and open
-- Library canvas: 1C, 2A, 3B, 4C picked. Steps 1 (SQLite + query search), 2 (variations) and
-  3 (versions) are on main; step 4C (a renders link on each prompt) is still to plan.
+- Library canvas: 1C, 2A, 3B, 4C picked. Steps 1 (SQLite + query search), 2 (variations) and 3
+  (versions) are on main; **4C** (a renders link on each prompt) is still to plan.
 - Prompts place redesign (canvas 2026-10-22): B (list and detail) picked and built. Left out until
   asked for: send to project and the renders count (4C), which need new routes.
-- Describe-from-image is built but untested against a real ComfyUI.
+- Prompts follow the pipeline kind (video canvas); built with refine-on-server in 9ff330c; 1B open.
+- Describe-from-image is built but untested on a real ComfyUI.
+- Refine loop: render, describe, improve; image target `qwen`, video target `h3`.

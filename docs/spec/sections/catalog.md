@@ -1,33 +1,93 @@
 # Catalog (the page)
 
-The data model, entities and migrations are in [`../catalog.md`](../catalog.md). This is the
-page on top of it.
+The data model, rules, storage and migrations are in [`../catalog.md`](../catalog.md); read it first.
+This file is the page on top of it, and the things around it (game export, tag rules, hand-off).
 
 ## Purpose
-What the game needs, and what is done about it: assets, characters, backgrounds, coverage and
-gaps, with a drawer to edit an item or a cell. One global `catalog.sqlite3` in the home folder,
-a place in the rail (global since v6.0).
+Say what the game needs and what is done about it: characters and their animations, backgrounds
+per area, props and other assets, what is still to do, and a way to hand the work on. One global
+`catalog.sqlite3` in the home folder, a place in the rail (global since v6.0), needing no project open.
 
 ## What the person sees
-Tabs with counts in a row above the body: assets, characters, backgrounds, coverage, gaps.
-Item and cell drawers. Characters hold references (a portrait, made from the make-character
-menu and dialog). Game export builds the engine files for what the catalog holds.
+A row of tabs with counts where a project's steps would be (`row.js`; `CatalogTabs`), and a `to do`
+chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in the address
+(`#/catalog/<tab>`). Tabs, in order (`state.js`, `TABS`):
+- **Coverage** (`coverage.js`): the matrix, characters down the side and animations across the
+  top. Every row is the same height and every cell the same size with its direction squares always
+  drawn, so a one-direction boss lines up with an eight-direction player. A cell is the lowest status
+  among that animation's directions; a row ends in a ring of how much is approved; a linked cell shows
+  five stage pips (frames, picked, cutouts, sheet, animation). A click opens the cell drawer.
+- **Characters** (`characters.js`): a list and a form for the one chosen: name, description, role,
+  directions (1, 2, 4, 8), template, variant of, standing height, artist, licence, tags, portrait,
+  references. Template and requirement changes are written at once; the other fields by *save*.
+  Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`.
+- **Backgrounds** (`backgrounds.js`): areas down the side, layers across the top, each cell the
+  status of that layer in that area, in the same grid as the matrix. A layer preset applied to an
+  area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
+  are rows of their own and a cell shows the lowest.
+- **Assets** (`assets.js`): everything that is not a character or a background. Asset types are an
+  editable tree (Sprite > Prop > Furniture), each with the status a new asset of that type starts as.
+- **Gaps** (`gaps.js`): every slot, background and asset not approved, grouped by who it is for,
+  blockers first; each group has a ring, directions in compass order, slots of one animation with one
+  status folded into one line (`left, right`, `all 8`); a line with linked slots says `next: cutout`.
+  The same list is the **hand-off for an artist**: Markdown or CSV (`GET /catalog/export?format=,
+  group=, include=, scope=`).
+- **Setup** (`setup.js`): the lists the rest is built from (animation types, requirement
+  templates, layer presets), auto-tag rules (`tag_rules.js`), and a backup of the whole catalog
+  (dump / restore).
+
+Drawers: `cell_drawer.js` edits one animation of one owner for the directions picked on a compass
+(what is typed applies to the picked directions; nothing is written until save), with a stage strip,
+*open in pick / edit / pack / animate*, and once every stage is reached *mark approved*.
+`item_drawer.js` does the same for a background or an asset. `link_field.js` attaches a file the
+workbench already holds, by pointer only: a library entry or a frame set of a known project; choosing
+is a grid of large pictures, starred first, and nothing is linked until *use*; a target that is gone
+shows as broken, never dropped. `portrait.js` reads the library once so a star shows everywhere.
+
+## Game export (`game_export.js`)
+Packs the catalog's approved animations into the game's folder. Left column: engine (Godot, Unity or plain),
+game folder, an id pattern (`{character}/{animation}_{direction}`), *which sheets* (approved,
++ review, all), frame
+data (pivots, boxes, points), an `assets.json` manifest, *hold back sets whose height drifts*, and
+*replace existing files*. Right: exactly what would be written, a row per sheet with a state badge, and
+the manifest. A sheet is held back (unticked, and says why) when its frames' height drifts from
+the character's, its files are already there, or its set is gone; any row can be ticked anyway.
+Nothing outside the game folder is written (an id is `a-z 0-9 _ -` parts). Plan and write both
+run on the server (`POST /catalog/export/game/plan`, `/catalog/export/game`).
+
+## Auto-tag rules
+`prompt contains fox -> tag fox`, on prompt, label, project, kind or size. A rule runs when a render
+is kept to the library; *run on the library* runs them again over what is there. Tags are only ever
+added.
 
 ## State
-SQLite via sqlmodel; a changed entity needs a new alembic revision (a test fails otherwise).
-The page's data and tab are held by `useCatalog` (`stages/catalog/state.js`) in the app,
-because the row above shows the tabs.
+- All data is behind the catalog service; **every change goes to the server and the whole catalog
+  is read again** (`useCatalog`), so the matrix, gaps and tab counts always agree. Held above both
+  the tab row and the page.
+- Status is set by hand; building a sheet does not move it. "Missing" is derived: a required slot
+  with no row. A removed requirement keeps an existing row, shown as `extra`.
+- A change to an entity needs a new alembic revision (a test compares model and migrations).
+  Prompt-library tables share the file but are outside the catalog dump.
 
 ## Routes
-`web/routes/catalog.py`; the contract is in `apps/asset-workbench-api/schema/paths/`.
+`web/routes/catalog.py` (reads: `catalog.json`, `framesets.json`, `frameset/thumb`, `characters/{id}/
+sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`; `export`, `export/game[/plan]`,
+`dump`, `restore`; a `save` and `remove` per kind: anim-types, templates, characters (and
+`from-images`), requirements, animations, areas, layer-presets, tag-rules, backgrounds, asset-types,
+assets). Bodies are in `catalog/models.py`.
 
 ## Code map
-- `static/stages/catalog/` (`catalog.js` body; one file per tab, drawers, `tag_rules.js`,
-  `game_export.js`)
-- `catalog/` (`db/`, `repository/`, `coverage.py`, `export.py`, `vocab.py`),
-  `services/catalog_database.py`, `services/catalog_links.py`, `services/character_use.py`
+- `static/stages/catalog/*`, `static/shared/catalog_status.js` (statuses, rings, pips)
+- `catalog/` (`db/`, `repository/`, `coverage.py`, `export.py`, `vocab.py`, `seed.py`, `tag_rules.py`,
+  `models.py`, `migrations/`)
+- `services/{catalog_service,catalog_database,catalog_links,character_sizes,character_use,
+  game_export}.py`
+- Tests: `tests/catalog/`, `tests/e2e/catalog/`.
 
 ## Decisions and open
 - Catalog redesign canvas drawn, nothing picked.
-- Game-asset boards 3 (palette, style, pixel art) and 4 (tiles, scene, expressions, 9-slice)
-  are designed and unbuilt.
+- Character references and make-character (1B menu, 1A, 1C, dialog 2B) built (09e54fb).
+- Game-asset boards 1 (size) and 2 (anchors, game export) built (81b0184); **3** (palette, style,
+  pixel art) and **4** (tiles, scene, expressions, 9-slice) designed, unbuilt, not picked.
+- Readiness stages on matrix cells (c11cecb); a character's standing height as a target in pick,
+  edit and normalise (01c219c, migration 0008).

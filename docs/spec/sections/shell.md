@@ -1,34 +1,76 @@
 # Shell
 
 ## Purpose
-The frame around every stage: which project is open, which step, and the surfaces that belong
-to no step (activity, library, settings).
+The frame around every step: which project is open, which step, which place, and the surfaces
+that belong to no step (activity, settings, the landing page). `app.js` owns what is open and the
+address; each stage fetches and owns its own data.
 
 ## What the person sees
-- Title bar with project tabs spanning the window under it, in every place; activity, ComfyUI
-  status, gear and theme in scope groups (option A).
-- Rail of places down the left edge: projects (with its steps), the image library, the prompts
-  library, the catalog. Choosing a place keeps the tabs up; choosing a project tab returns to projects.
-- Open step: `+ open` menu on the tabs (projects only), an open dialog, and closed projects.
-- Activity rail: slides from under the title bar over a light scrim (no blur); a pin docks it
-  beside the stage. A running job is pinned above the history; counters double as the filter;
-  a click jumps to the stage that produced the row.
-- Settings dialog in tabs: ComfyUI host, LLM provider and key (write-only; kept in the OS
-  keyring), library folder, programs images open in.
+- **Title bar**: the open projects as tabs spanning the window under it, in every place;
+  right-hand actions in scope groups (option A): activity, ComfyUI status, then theme and settings.
+  Choosing a project tab returns to projects; the tabs stay up in the library, prompts and catalog.
+- **Places rail** down the left edge (`panels/places.js`): *projects* (with its steps), the *library*
+  of saved images, the *prompts* saved from any project, and the *catalog* of what the game needs.
+- **Stepper** joined by hairlines: **make** (pipeline, prompts, generate, gallery) then **build** (pick,
+  edit, pack, animate, compose). The current step is filled, one that has left evidence is ticked,
+  one that cannot be visited yet is disabled with a reason, one needing attention shows `!`.
+  A project opens on its first unfinished step (`resumeStage`): gallery if anything was rendered,
+  generate if a pipeline and prompts exist, prompts if a pipeline is chosen, else pipeline;
+  build-only projects open on pick.
+- **Open**: a `+ open` menu on the tabs (projects only) leads to the open dialog
+  (`stages/open.js`): a folder browser on the left, closed projects on the right; open the folder as
+  a project, or straight onto the build steps (footage door). Closing a tab keeps the project in a
+  closed list that the dialog can reopen. Cancel leaves no half-made tab.
+- **Landing page** (`stages/landing.js`), with no project open: saved projects first, newest opened
+  on top, each card previewing its latest renders and saying where it stands; a dashed card is the way
+  in for something new, by idea or by footage; an activity calendar by day, drawn as a coloured bar
+  with a legend, quiet projects dimmed.
+- **Activity rail** (`panels/activity.js`): closed until asked for; the title bar's button slides it in
+  from under the title bar over a light scrim (no blur). A pin docks it beside the stage. Timeline of
+  what the project has done (prompts saved, batches rendered, images kept, picks, cutouts, packs...),
+  grouped by day; a job running now is pinned above the history; counters double as the filter; a
+  render row shows thumbnails and expands to its parameters (`batchview.js`); a click jumps to the
+  step that produced it. What is new is "since the bar was last open", kept per project folder.
+- **Settings dialog** (`panels/settings.js`), in tabs: ComfyUI host, the LLM provider with its key and
+  the target model (a connection test tries the form's live values before they are saved), the
+  library folder, and the programs images open in (`panels/editors.js`, applied as they are made).
+  The key is write-only; the server keeps it in the OS keyring and never sends it back.
+- **ComfyUI status** (`shared/comfy_status.js`, `/comfy/health`): warns while it does not answer;
+  renders are refused at once.
+- Theme toggle (`useTheme`); a banner for messages and errors (`ui/banner.js`).
 
 ## State
-`app.js` holds what is open, the current step, the chosen pipeline and settings; each stage
-fetches its own data. Per-project events are in `events.json`. Keys never leave the server.
+- **The address** is the route: `#/projects[/<id>]/workflow[/<step>]`, `#/catalog[/<tab>]`,
+  `#/library`, `#/prompts`, then `?key=value` for what a page keeps (the library's open image or
+  filters, the gallery's `?image=`). The path is the App's, the query is the page's. `?stage=` is an
+  alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it.
+- **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `events.json` (the activity log,
+  capped at 200 events), `render_queue.json`, `images.json`, `recipe.json`, `looks.json`,
+  `pipeline.json`, `refine.json`, `preferences.json`. Declared once in `projectdir.STATE`; projects from
+  before the folder existed are adopted. See `projectdir.py`.
+- **The home** (`ASSET_WORKBENCH_HOME` moves it): settings, `projects.json`, `library.json`, the
+  lineage store, `catalog.sqlite3`, shared preferences.
+- **Preferences** (`GET/POST /preferences`, `lib/prefs.js`) hold what is shared across projects (the
+  pin, the catalog tab, view modes); `localStorage` is only a fallback.
+- Only one project is *active* on the server at a time; every route acts on it (`services/registry.py`).
+  Anything that must keep running when another project opens runs server-side per project (the render
+  line, refine loops) for that reason.
+- The server binds loopback only (`workbench-core`).
 
 ## Routes
-`web/routes/`: `projects.py`, `state.py`, `events.py`, `settings.py`, `preferences.py`,
-`editors.py`, `browse.py`, `quit.py`.
+`web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, another project's
+prompts), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py`, `editors.py`,
+`browse.py`, `quit.py`, `static.py`, `build_ui.py`.
 
 ## Code map
-- `static/app.js`, `static/panels/{places,activity,batchview,library,settings,editors}.js`
-- `static/state/`, `static/ui/` (dialog, banner, icons, components)
-- `projects.py`, `projectdir.py`, `events.py`, `keystore.py`, `settings.py`
+- `static/app.js`, `static/lib/{route,prefs,api,hooks}.js`, `static/panels/*`, `static/stages/{landing,open}.js`
+- `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components)
+- `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
+  `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors}.py`
+- Tests: `tests/core/`, `tests/e2e/core/`.
 
 ## Decisions and open
-- The library pinned-tab idea (option A) was superseded; project tabs span the window since v6.0.
-- Title bar redesign A and activity rail slide A are built and on main.
+- Title bar: since v6.0 project tabs span the window under the title bar, in every place (the library
+  pinned-tab option A was superseded). Redesign A (scope groups) built.
+- Open step removed; B (`+ open` on the tabs, projects only) with an open dialog and closed projects built.
+- Activity rail slide: A built (7026a22).

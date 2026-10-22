@@ -1,0 +1,76 @@
+# Build (frame sets and the host of the build steps)
+
+The build half is five steps (pick, edit, pack, animate, compose) whose pages belong to
+`libs/sprite-workbench` and are mounted here. This file is the host: frame sets, the bar
+above the pages, and how each step finds its frames. Each step has its own spec
+([pick](pick.md), [edit](edit.md), [pack](pack.md), [animate](animate.md), [compose](compose.md)).
+
+## Purpose
+A **frame set** is the unit the build half works on: a folder of frames plus a manifest saying
+where each came from. The host makes sets (from renders, a folder, a video), derives new ones
+(remove background, resize, normalise, mirror, duplicate), opens one at a time, removes them,
+and mounts the step pages on whichever is open.
+
+## What the person sees
+- **Set bar** above every build step (`stages/build/build.js`, `SetBar`):
+  - a select of the project's sets (`name · N frames`); `a folder of frames, not built from
+    renders` for an external folder; `↩ from <set>` to open the set this one was made from;
+  - a chip `+N kept renders not in the set` that previews them and adds them in one click
+    (`add N to <set>`) or sends the person to the gallery. Nothing changes until the click;
+  - the **replace without asking** switch, sent as an `X-Overwrite` header on every write the
+    pages make. Off, a save that would overwrite is refused and comes back as a question
+    (`ReplaceAsk`: keep the old one / replace);
+  - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
+    size…, on edit only; duplicate; mirrored copy…; remove set…).
+- With no set yet, a start page with the same three doors (folder, video, renders).
+- Sheets: `framesource.js` (import: folder or video, with a range and a frame cap, new / add /
+  replace), `mirror.js` (flip left-right or upside down, into a set of its own), `removeset.js`
+  (says what goes, from `/build/frames/footprint`, before a red delete), `normalise.js` (see
+  [edit](edit.md)), `likeness.js` (see [pick](pick.md)).
+
+## Rules that are not obvious
+- A set is a **copy**; renders are never touched. Names are 1-64 of letters, digits, space,
+  `.`, `-`, `_` (`frameset.clean_name`); reserved device names and staging suffixes are refused.
+- `mode` is `new` (refuse an existing name), `add` (append) or `replace` (swap the whole set;
+  the old one is kept until the new one is complete). Replacing a set also deletes its picks and
+  cutouts, because they address frames by position.
+- Remove background, resize, normalise, mirror and duplicate **never edit in place**. Each makes
+  a new linked set, opens it, and leaves the source as the way back (`Studio.derive`). Names
+  come from `frameset.free_name(<source>-<suffix>)`: `nobg`, `art` / `64` / `64x48`, `h<height>`.
+- A set that is only a folder of frames (an "external" set) has no manifest: it can be mirrored
+  but not duplicated or removed.
+- Deleting a set removes its `picked/`, `cutouts/`, `sheets/<name>.*` and `anims/<name>.*`;
+  sets made from it keep their own frames.
+- Every made set is recorded in the lineage store, so item history can walk back through it.
+- The build page is loaded lazily from `/build-ui/` (`web/routes/build_ui.py`) the first time a
+  build step opens; a session that only makes images never pays for it.
+- The page is made again (a React-style `key`) when the folder, the stage revision, or the
+  count of frames added changes. Stage `revision` is a stamp of the frames a stage reads; a write
+  made on stale frames is refused with 409 (`Workbench.require_revision`).
+
+## State
+- Sets: `<project>/frames/<name>/` with `frame_000.png ...` and `frameset.json`.
+- Stage outputs under the project's output root: `picked/<name>/`, `cutouts/<name>/`,
+  `sheets/<name>.png` + `.json`, `anims/<name>.<ext>`. All gitignored.
+- The open set (`Studio.active_set`) and each set's built stages (`Studio._benches`, one
+  sprite-workbench `Workbench` per set, measuring every frame on first use).
+- Measuring a new set is watched through the progress board (`measuring frames`).
+
+## Routes
+`web/routes/build.py`, prefix `/build`: `state.json`, `frames/{sets,newer,build,import,mirror,
+duplicate,footprint,open,derive}`, `DELETE frames/sets/{name}`, `likeness`. The step routes
+(`/build/pick/*`, `/build/edit/*`, `/build/pack/*`, `/build/animate/*`, `/build/compose/*`) are
+sprite-workbench's own routers mounted whole under the prefix. Contract: `apps/asset-workbench-api/schema/`.
+
+## Code map
+- `static/stages/build/` (`build.js` host, `framesource.js`, `mirror.js`, `removeset.js`,
+  `normalise.js`, `likeness.js`)
+- `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`
+- `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads)
+- Tests: `tests/frames/`, `tests/e2e/frames/` (`test_mirror_set.py`, `test_remove_set.py`).
+
+## Decisions and open
+- The standing height of the catalog character the set belongs to (`/catalog/standing.json`) is
+  passed to the pages as `standing`, so pick, edit and normalise offer it as a target.
+- sprite-workbench was a standalone app; it is now a stages library (git tag
+  `sprite-workbench-standalone`).
