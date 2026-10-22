@@ -28,10 +28,16 @@ SAMPLES = Path(__file__).resolve().parents[3] / "samples"
 
 def pytest_collection_modifyitems(items):
     """Everything under tests/e2e/ is an e2e test, so `-m "not e2e"` skips the
-    browser without naming the folder."""
+    browser without naming the folder. The folder under tests/ (or under
+    tests/e2e/) is the test's area and becomes a marker of the same name, so
+    `-m frames` runs the unit and the browser tests of one area."""
     for item in items:
-        if "e2e" in item.path.parts:
+        parts = item.path.relative_to(Path(__file__).parent).parts
+        if parts[0] == "e2e":
             item.add_marker(pytest.mark.e2e)
+            parts = parts[1:]
+        if len(parts) > 1:
+            item.add_marker(getattr(pytest.mark, parts[0]))
 
 
 @pytest.fixture(autouse=True)

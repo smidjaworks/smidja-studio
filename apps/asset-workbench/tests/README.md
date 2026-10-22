@@ -8,13 +8,29 @@ Two suites, kept apart on purpose.
 | e2e | `tests/e2e/` | the real page in Chrome or Edge, the way a person uses it | yes | tens of seconds |
 
 ```powershell
-uv run pytest                      # both
+uv run pytest -n 4                 # both, on four workers
 uv run pytest --ignore=tests/e2e   # regular only (or: -m "not e2e")
 uv run pytest tests/e2e            # e2e only (or: -m e2e)
+uv run pytest -n 4 -m frames       # one area, regular and e2e
+uv run pytest -n 4 -m "make or refine"
 ```
 
-Anything under `tests/e2e/` is marked `e2e` automatically (see `pytest_collection_modifyitems`
-in `conftest.py`), so the marker and the folder cannot drift apart.
+Anything under `tests/e2e/` is marked `e2e` automatically, and every test is marked with its
+area folder (`catalog core frames gallery llm make refine ui`), see `pytest_collection_modifyitems`
+in `conftest.py`. The markers and the folders cannot drift apart, so `-m frames` is exactly
+`tests/frames` plus `tests/e2e/frames`.
+
+`-n 4` (pytest-xdist) is the speed-up that matters: serial, the regular tests take about 3.5
+minutes and the e2e tests about 9; on four workers about 50 seconds and 3 minutes. Each test
+has its own server on a free port and its own home, so the workers do not share anything.
+
+### Running only what a change touches
+
+`python scripts/affected-tests.py` (from the repo root; standard library only) looks at what
+differs from `main` and prints the `uv run pytest` for each project the change can break, with
+the `-m` for asset-workbench. `--run` runs them; `--all` runs every project whole. The table in
+that script maps source paths to areas, from the code maps in `docs/spec/sections/`; a path it
+does not know runs the whole project. Run the whole suite once, before fast-forwarding `main`.
 
 ## Where a test file goes
 
