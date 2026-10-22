@@ -1,4 +1,3 @@
-import json
 import re
 from pathlib import Path
 
@@ -8,6 +7,7 @@ import yaml
 from workbench_events import Prompts, Rendered, json_schema, kinds
 
 from asset_workbench import settings
+from asset_workbench.catalog.repository import ActivityRepository
 from asset_workbench.events import EventLog
 from conftest import get_json, post_json, render
 
@@ -28,7 +28,7 @@ def test_recording_an_event_appends_it_to_the_log(tmp_path):
     assert "at" in stored
     # In the home's catalog, not in a file of the project's.
     assert (settings.home() / "catalog.sqlite3").is_file()
-    assert not (tmp_path / ".asset-workbench" / "events.json").exists()
+    assert not (tmp_path / ".asset-workbench").exists()
 
 
 def test_recent_returns_events_newest_first(tmp_path):
@@ -57,7 +57,7 @@ def test_each_project_has_its_own_log(tmp_path):
     assert [e["kind"] for e in second.recent()] == ["prompts"]
 
 
-def test_a_log_from_before_the_schema_is_brought_in_and_read_in_its_current_shape(tmp_path):
+def test_rows_from_before_the_schema_are_read_in_their_current_shape(tmp_path):
     # Rows as they were written before events had versions, and one from a kind this
     # code does not know (written by a newer workbench, say).
     legacy = [
@@ -66,10 +66,9 @@ def test_a_log_from_before_the_schema_is_brought_in_and_read_in_its_current_shap
         {"kind": "picked", "at": "2026-10-20T09:30:00+00:00", "set": "idle", "count": 3},
         {"kind": "teleported", "at": "2026-10-20T09:40:00+00:00", "where": "moon"},
     ]
-    state = tmp_path / ".asset-workbench"
-    state.mkdir()
-    (state / "events.json").write_text(json.dumps(legacy), encoding="utf-8")
     log = EventLog(tmp_path)
+    with log.db.writing() as session:
+        ActivityRepository(session).add_all(log.project, legacy)
 
     upgraded = [{**row, "v": 1} for row in legacy[:3]] + [legacy[3]]
     assert log.recent() == list(reversed(upgraded))
@@ -77,9 +76,6 @@ def test_a_log_from_before_the_schema_is_brought_in_and_read_in_its_current_shap
     log.record(Rendered(count=1))
 
     assert [e["kind"] for e in log.recent()] == ["rendered", "teleported", "picked", "rendered", "prompts"]
-    # The old file is left as it was; a second log of the project brings nothing in again.
-    assert json.loads((state / "events.json").read_text(encoding="utf-8")) == legacy
-    assert len(EventLog(tmp_path).recent()) == 5
 
 
 def test_every_kind_has_a_shape_on_the_activity_rail():
@@ -97,13 +93,8 @@ def test_the_api_schema_of_events_is_the_one_workbench_events_generates():
     assert yaml.safe_load(API_EVENTS.read_text(encoding="utf-8")) == json_schema()
 
 
-def test_a_missing_or_unreadable_log_reads_as_empty(tmp_path):
-    log = EventLog(tmp_path)
-    assert log.recent() == []
-
-    (tmp_path / ".asset-workbench").mkdir()
-    (tmp_path / ".asset-workbench" / "events.json").write_text("not json", encoding="utf-8")
-    assert log.recent() == []
+def test_a_project_with_no_events_reads_as_empty(tmp_path):
+    assert EventLog(tmp_path).recent() == []
 
 
 def test_the_activity_log_starts_empty(workbench):

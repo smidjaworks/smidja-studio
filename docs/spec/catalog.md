@@ -279,9 +279,7 @@ the same request session as the catalog.
   `POST /catalog/tag-rules/apply` runs them over the entries already there. Tags are only ever added, up
   to the 12 an image may have, and removing a rule leaves the tags it put on. The table is part of a dump.
 - Earlier versions kept the library in `prompt_library.json` and `prompt_styles.json` in the home.
-  `PromptLibrary.import_json` brings them in once at server start (ids and dates kept, bad
-  entries skipped, duplicates dropped), writes `prompts-imported-to-catalog.json` after the
-  rows commit, and leaves the JSON files where they are.
+  They were imported once and are no longer read.
 - The activity log shares the file too: `activity_events` (one row per event, the
   workbench-events row as `data`, keyed by project folder) and `activity_counts` (the days the
   old `activity-days.json` had counted). `catalog/db/activity.py`, `catalog/repository/activity.py`;
@@ -306,10 +304,8 @@ answers as before.
 - The service is the app's, not a request's: each call opens its own session. Writers go one at a
   time, so a route that keeps images in the library (`characters/from-images`) opens its catalog
   session only after the library has written.
-- `library.json` of earlier versions is imported once at server start (`GalleryService.import_json`:
-  ids, dates and order kept, an entry with no id or file skipped, a second copy of an id dropped),
-  writes `library-imported-to-catalog.json` after the rows commit, and leaves the JSON where it is.
-  The sprite-workbench migration still writes that JSON, and runs first.
+- `library.json` of earlier versions was imported once (ids, dates and order kept) and is no longer
+  read.
 
 ### Coverage and gaps
 

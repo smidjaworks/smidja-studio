@@ -96,11 +96,12 @@ prompts), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py
   `activity_counts`; `catalog/repository/activity.py`). Recording an event was two whole-file JSON
   rewrites with an fsync each; it is one insert, and the log is no longer capped (`/events.json` answers
   the latest 50). The landing calendar is a query over the counted events. Each project's old
-  `events.json` and the home's `activity-days.json` are brought in once (`activity_days.import_all` at
-  server start, `import_project` when an unknown project's log is first used): the counts become
-  `activity_counts`, the events they had counted come in `counted=False` so no day counts twice, and
-  `activity-imported-to-catalog.json` in the home records what came in. The JSON files are left as they
-  were. Every user of the file shares one `CatalogDatabase` per path (`catalog_database.shared`).
+  `events.json` and the home's `activity-days.json` were brought in once: the counts became
+  `activity_counts`, and the events they had counted came in `counted=False` so no day counts twice.
+  Every user of the file shares one `CatalogDatabase` per path (`catalog_database.shared`).
+- 2026-10-22: the one-time imports of the old JSON (activity, library, saved prompts) and the
+  sprite-workbench migration are gone; those files are no longer read. A home older than that must be
+  started once with an earlier version.
 - 2026-10-22: activity events got a schema of their own (`libs/workbench-events`), versioned per
   kind and upgraded on read; no migration step. The wire shape is unchanged but for `v`.
 - 2026-10-22: a third theme, plum dusk (canvas "Third theme", board D1), is the default. Settings

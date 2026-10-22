@@ -99,23 +99,3 @@ class LibraryRepository:
         if row is not None:
             self.session.delete(row)
             self.session.flush()
-
-    def import_entries(self, entries: list) -> int:
-        """Bring in what ``library.json`` held, in its order, keeping ids and dates.
-
-        Tolerant as the JSON reader was: an item without an id or a file is skipped, and so
-        is an id already held (the first of two wins).
-        """
-        taken = set(self.session.exec(select(LibraryEntry.id)).all())
-        position = self._next()
-        count = 0
-        for entry in entries:
-            if not (isinstance(entry, dict) and isinstance(entry.get("id"), str) and isinstance(entry.get("file"), str)):
-                continue
-            if not entry["id"] or len(entry["id"]) > 40 or entry["id"] in taken:
-                continue
-            self._insert(entry, position)
-            taken.add(entry["id"])
-            position += 1
-            count += 1
-        return count

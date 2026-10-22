@@ -770,11 +770,7 @@ Not yet: building from library stills, reordering frames by hand in the sheet,
 and the build pages' own "extract a video" step (the import above replaces it).
 
 sprite-workbench no longer runs on its own (its last standalone version is tagged
-`sprite-workbench-standalone`). On the first start after the build half arrived,
-its saved state (`~/.sprite-workbench`, or `SPRITE_WORKBENCH_HOME`) is copied in: its projects
-(each keeps its frame folder as its one frame set), its library entries, and its
-library folder when this app has none. The old files are not touched, and a
-marker in the home stops it happening twice.
+`sprite-workbench-standalone`).
 
 ## The catalog
 
@@ -943,12 +939,11 @@ to the project, so a reference picture does not travel with it), `images.json` (
 images and their parameters again), `recipe.json`, `pipeline.json`, `looks.json`,
 `render_queue.json` (the render line: what is running and waiting, the last few that ended,
 and for each started render how it is made and where each image stands, so a restart can
-resume it; an older project's `waiting.json` is taken into it once), and `events.json` (the activity log behind the rail — prompts
-saved, batches rendered, images kept). A project from before that folder existed has
+resume it; an older project's `waiting.json` is taken into it once). A project from before that folder existed has
 its loose files moved in the first time it is opened; nothing is overwritten.
 Kept images are copied into the library folder and indexed, with saved prompts, styles and
-searches, in the catalog (`~/.asset-workbench/catalog.sqlite3`; an older `library.json`,
-`prompt_library.json` and `prompt_styles.json` there are imported once and left alone); what was made from what is in
+searches, in the catalog (`~/.asset-workbench/catalog.sqlite3`), as is the activity log behind the rail
+(prompts saved, batches rendered, images kept); what was made from what is in
 `~/.asset-workbench/lineage.json`, with its snapshots in `lineage-thumbs/`. Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 

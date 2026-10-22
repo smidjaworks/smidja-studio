@@ -2,8 +2,7 @@
 
 The kept images of every project live in the workbench catalog (``catalog.sqlite3`` in the
 home), beside the prompt library, so a star or a tag writes one row and not the whole list.
-Whether a file still exists is checked per read, never stored. Earlier versions kept them in
-``library.json``; ``import_json`` brings that in once and leaves it alone.
+Whether a file still exists is checked per read, never stored.
 
 The service is the app's, not a request's: each call opens its own session, so it must not
 be called while the same request holds the catalog's writing session (writers go one at a time).
@@ -11,21 +10,13 @@ be called while the same request holds the catalog's writing session (writers go
 
 from __future__ import annotations
 
-import json
 import os
-from datetime import datetime, timezone
 from pathlib import Path
 
-from workbench_core.jsonstore import write_atomic
-
-from .. import gallery
 from ..catalog import tag_rules
 from ..catalog.repository import LibraryRepository
 from ..marks import apply_marks, marks_of
 from .catalog_database import CatalogDatabase
-
-MARKER = "library-imported-to-catalog.json"
-
 
 class GalleryService:
     """The kept-image library, one row per entry in the catalog's file."""
@@ -122,28 +113,3 @@ class GalleryService:
             return
         with self._db.writing() as session:
             LibraryRepository(session).remove(entry_id)
-
-    # ---- the JSON file of earlier versions ----------------------------------------------
-
-    @staticmethod
-    def has_import(home: Path) -> bool:
-        """Is there an old ``library.json`` to bring in? Asked first so that no catalog is made for nothing."""
-        return not (home / MARKER).exists() and bool(gallery.load(home / "library.json"))
-
-    def import_json(self, home: Path) -> int | None:
-        """Bring ``library.json`` into the catalog, once; how many entries came in.
-
-        Nothing to import, or already done (the marker file), answers ``None``. The JSON file
-        stays where it is; the marker is written only after the rows are committed, so an
-        interrupted import runs again.
-        """
-        if not self.has_import(home):
-            return None
-        entries = gallery.load(home / "library.json")
-        with self._db.writing() as session:
-            count = LibraryRepository(session).import_entries(entries)
-        write_atomic(
-            home / MARKER,
-            json.dumps({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "entries": count}, indent=2),
-        )
-        return count

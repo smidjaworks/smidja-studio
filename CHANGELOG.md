@@ -210,6 +210,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   hover, and a ring marks a suggestion that was unpicked. In the set bar, **new set…** replaces
   **mirrored copy…**, **import frames…** and **new set from renders…** with one chooser.
 
+### Removed
+
+- asset-workbench: the one-time imports of the JSON files the catalog replaced (each project's
+  `events.json`, `activity-days.json`, `library.json`, `prompt_library.json`, `prompt_styles.json`)
+  and the copy of sprite-workbench's state from `~/.sprite-workbench`. Those files are no longer read;
+  a home older than this must be started once with an earlier version first.
+
 ## 5.4
 
 ### Added

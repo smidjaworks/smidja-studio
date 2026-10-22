@@ -16,14 +16,13 @@ from pathlib import Path
 
 from workbench_core import LocalServer, serve
 
-from . import activity_days, gallery, lineage, migrate, projects, settings
+from . import lineage, projects, settings
 from .keystore import KeyringStore, KeyStore
-from .catalog.repository import CatalogRepository, PromptRepository
+from .catalog.repository import CatalogRepository
 from .services.catalog_database import FILENAME as CATALOG_FILENAME, shared as shared_catalog
 from .services.comfy_service import ComfyService
 from .services.editors import EditorService
 from .services.gallery_service import GalleryService
-from .services.prompt_library import PromptLibrary
 from .services.llm_service import LlmService
 from .services.progress import ProgressBoard
 from .services.registry import Registry
@@ -63,17 +62,6 @@ def studio_server(
     finds and starts fake editors.
     """
     resolved_settings_path = settings_path or settings.default_path()
-    if not (projects_path or gallery_path or settings_path):
-        # The real home only: a server pointed at other files (a test, an
-        # embedding host) must not find the user's sprite-workbench state
-        # spirited into them.
-        migrate.migrate(
-            source=migrate.sprite_home(),
-            projects_path=projects.default_path(),
-            library_path=gallery.default_path(),
-            settings_path=resolved_settings_path,
-            marker_path=settings.home() / migrate.MARKER,
-        )
     key_store = key_store or KeyringStore()
     # Carry an old plaintext key off disk and into the keyring before anything
     # reads the settings file for real.
@@ -85,22 +73,17 @@ def studio_server(
     registry = Registry(projects_path or projects.default_path())
     if studio is not None:
         registry.bootstrap(studio)
-    # Where the image library's JSON file was, so a server pointed at a test's files keeps
+    # The home beside ``gallery_path``, so a server pointed at a test's files keeps
     # its library, saved prompts and catalog there too.
     home = gallery_path.parent if gallery_path else settings.home()
     # The history of what was made from what, too: renders record it from their own thread.
     lineage.keep_in(gallery_path.parent if gallery_path else None)
     # One catalog for every project: what the game needs and which of it exists, the
-    # prompts worth keeping and the kept images. Those of earlier versions (JSON files) move in once.
+    # prompts worth keeping and the kept images.
     # Shared, so the studios' activity logs (activity_days.default_db) use this same file.
     catalog_db = shared_catalog(home / CATALOG_FILENAME)
-    if PromptLibrary.has_import(home):
-        with catalog_db.writing() as session:
-            PromptLibrary(PromptRepository(session), home).import_json()
     gallery_service = GalleryService(catalog_db)
-    gallery_service.import_json(home)
-    # The activity of earlier versions (activity-days.json, each project's events.json) too.
-    activity_days.import_all(catalog_db, [Path(e["path"]) for e in [*registry.entries(), *registry.closed()]])
+
     def tag_rules() -> list[dict]:
         with catalog_db.reading() as session:
             return [] if session is None else CatalogRepository(session).tag_rules()

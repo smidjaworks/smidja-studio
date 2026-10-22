@@ -62,26 +62,6 @@ class ActivityRepository:
             .where(col(ActivityCount.project).in_(projects), ActivityCount.day >= day)
         ).all())
 
-    def add_counts(self, days: dict) -> int:
-        """Bring in activity-days.json's ``{day: {project: {kind: n}}}``, adding to what is there."""
-        added = 0
-        for day, by_project in days.items():
-            if not isinstance(by_project, dict):
-                continue
-            for project, kinds in by_project.items():
-                if not isinstance(kinds, dict):
-                    continue
-                for kind, n in kinds.items():
-                    if not isinstance(n, int) or n <= 0:
-                        continue
-                    row = self.session.get(ActivityCount, (str(day), str(project), str(kind)))
-                    if row is None:
-                        self.session.add(ActivityCount(day=str(day), project=str(project), kind=str(kind), n=n))
-                    else:
-                        row.n += n
-                    added += 1
-        return added
-
     def count(self, project: str | None = None) -> int:
         query = select(func.count()).select_from(ActivityEvent)
         if project is not None:

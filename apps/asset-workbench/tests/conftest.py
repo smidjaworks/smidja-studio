@@ -41,15 +41,12 @@ def pytest_collection_modifyitems(items):
 
 
 @pytest.fixture(autouse=True)
-def _no_real_sprite_workbench_home(tmp_path, monkeypatch):
-    """Point the one-time sprite-workbench import at nothing, for every test.
+def _no_real_workbench_home(tmp_path, monkeypatch):
+    """Point the workbench's home at the test's own folder, for every test.
 
-    A server started on the default home would otherwise find the machine's
-    own ~/.sprite-workbench and copy it into the test's home.
+    A render or a keep records its history there, and a test that drives a stage
+    without a server must not write into the machine's.
     """
-    monkeypatch.setenv("SPRITE_WORKBENCH_HOME", str(tmp_path / "no-sprite-workbench-home"))
-    # And the workbench's own home: a render or a keep records its history there, and a
-    # test that drives a stage without a server must not write into the machine's.
     monkeypatch.setenv("ASSET_WORKBENCH_HOME", str(tmp_path / "workbench-home"))
     yield
     # A studio's activity log opens the home's catalog; Windows will not delete it while open.
@@ -564,7 +561,7 @@ WRITES = {
     "remove_background", "save_asset_type", "remove_asset_type", "save_asset", "remove_asset",
     # PromptLibrary
     "add", "tag", "remove", "set_parent", "edit", "save_style", "remove_style",
-    "save_search", "remove_search", "import_json",
+    "save_search", "remove_search",
 }
 
 
