@@ -49,9 +49,18 @@ the work leaves for the build half (build sprites) or the catalog (make characte
 ## Library (a place in the rail)
 Every kept image from any project (`panels/library.js`), outside the steps, with no project needed.
 Search by prompt, tag, project and label with the same query terms as the prompt library (`tag:`,
-`project:`, `label:`, `-tag:`, quoted phrases; plus `kind`, `starred`, missing), a project filter,
-sort, a kinds toggle, and **collections**: a named query saved with live counts. The star / tag
-filter, bulk bar and viewer work as in the gallery. A drawer shows where an image came from.
+`project:`, `label:`, `-tag:`, `-project:`, quoted phrases; plus `kind:`, `starred:yes`,
+`missing:yes`), a project filter, sort, a kinds toggle, and **collections**: a named query saved
+with live counts. The star / tag filter, bulk bar and viewer work as in the gallery. A drawer shows
+where an image came from.
+
+The server searches, sorts, pages and counts (`catalog/library_query.py`); the page parses nothing.
+Every pick (kind, project, file missing, the star and tag filter) is a term added to the search text,
+so a collection is the same query the box holds. The list comes 120 at a time, the next page as the
+end is scrolled near, or when the viewer or a deep `item=` link goes past what is loaded. The counts
+(kinds, projects, missing, suggestions; the star and tag filter's counts within the other picks) come
+from `GET /library/facets`, each collection's from `/library-collections.json`. Selection and the
+bulk bar work on what is loaded.
 A tile's caption says what the image is (its size when known, else its seed, frames or kind) and
 the date; the project is in the tooltip and the drawer. Remove is in the tile's menu, or a trash
 icon on an entry whose file is missing (no menu then). The tile size is remembered for the whole
@@ -69,13 +78,15 @@ it was used. `GET /lineage.json`.
   `library_entries` and `library_tags` (`services/gallery_service.py` over
   `catalog/repository/library.py`; see [catalog](../catalog.md#library-revision-0010)). The gallery
   stays in its project's folder, since it belongs to one project; the library belongs to none.
-  Whether a file still exists is checked per read, never stored. The `library.json` of earlier
-  versions is no longer read.
+  Whether a file still exists is checked per read, never stored: on the page answered, and on every
+  entry for the missing count and `missing:yes`. The `library.json` of earlier versions is no longer
+  read.
 - Auto-tag rules (set up in the catalog) put tags on a render as it is kept; they only add.
 
 ## Routes
-`web/routes/gallery.py` (`gallery/keep`, `keep-all`, `save`; `library.json`, `library/{mark,remove,
-export,export-folder,thumb,image}`), `looks.py` (`generate/likeness`, `gallery/looks`, `merge`,
+`web/routes/gallery.py` (`gallery/keep`, `keep-all`, `save`; `library.json?q=&sort=&limit=&offset=`,
+`library/{facets,mark,remove,export,export-folder,thumb,image}`), `prompt_library.py`
+(`library-collections*`), `looks.py` (`generate/likeness`, `gallery/looks`, `merge`,
 `rename`), `generate.py` (`images.json`, `mark`, `delete`, `export*`, `backgrounds.json`, `prompts`),
 `lineage.py`.
 
@@ -84,7 +95,8 @@ export,export-folder,thumb,image}`), `looks.py` (`generate/likeness`, `gallery/l
   `gallery_top.js`; `static/panels/library.js`
 - `static/shared/`: `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
   `exportdialog.js`, `character_dialog.js`, `gallery_scope.js`, `describe_pick.js`
-- `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `services/{gallery_service,looks,
+- `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
+  `catalog/repository/library.py`, `services/{gallery_service,looks,
   likeness_service,backgrounds,lineage_service,exporter}.py`
 - Tests: `tests/gallery/`, `tests/e2e/gallery/`.
 

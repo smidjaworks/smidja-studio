@@ -63,7 +63,7 @@ export function useOutOfView(ref, coverRef, ready = true) {
 }
 
 // The nearest ancestor that scrolls, which an IntersectionObserver watches against.
-function scroller(el) {
+export function scroller(el) {
   let root = el && el.parentElement;
   while (root && !/(auto|scroll)/.test(getComputedStyle(root).overflowY)) root = root.parentElement;
   return root || null;

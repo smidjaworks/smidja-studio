@@ -13,7 +13,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from ..catalog import tag_rules
+from ..catalog import library_query, tag_rules
 from ..catalog.repository import LibraryRepository
 from ..marks import apply_marks, marks_of
 from .catalog_database import CatalogDatabase
@@ -44,6 +44,44 @@ class GalleryService:
             resolved["exists"] = Path(entry["file"]).is_file()
             entries.append(resolved)
         return entries
+
+    def _missing(self, q: library_query.LibraryQuery) -> list[str]:
+        """The ids of the entries fitting ``q`` whose file is gone: the one question only the disk answers."""
+        with self._db.reading() as session:
+            pairs = [] if session is None else LibraryRepository(session).files_for(q)
+        return [entry_id for entry_id, file in pairs if not Path(file).is_file()]
+
+    def search(self, text: str = "", *, sort: str = "kept", limit: int | None = None, offset: int = 0) -> dict:
+        """The entries fitting ``text`` (see ``library_query``) in ``sort`` order, a page of them,
+        and how many fit in all. Each is told whether its file is still on disk."""
+        q = library_query.parse(text)
+        ids = self._missing(q) if q.missing else None
+        with self._db.reading() as session:
+            if session is None:
+                return {"entries": [], "total": 0}
+            found = LibraryRepository(session).search(q, sort=sort, limit=limit, offset=offset, ids=ids)
+        for entry in found["entries"]:
+            entry.update(marks_of(entry))
+            entry["kind"] = entry.get("kind", "still")
+            entry["exists"] = Path(entry["file"]).is_file()
+        return found
+
+    def count(self, text: str) -> int:
+        q = library_query.parse(text)
+        ids = self._missing(q) if q.missing else None
+        with self._db.reading() as session:
+            return 0 if session is None else LibraryRepository(session).count(q, ids)
+
+    def facets(self, text: str = "") -> dict:
+        """The library place's counts (``LibraryRepository.facets``), and how many files are gone."""
+        q = library_query.parse(text)
+        gone = self._missing(library_query.LibraryQuery())
+        with self._db.reading() as session:
+            if session is None:
+                return {"total": 0, "kinds": {}, "projects": [], "tags": [], "missing": 0,
+                        "matched": {"count": 0, "starred": 0, "tags": []}}
+            facets = LibraryRepository(session).facets(q, gone if q.missing else None)
+        return {**facets, "missing": len(gone)}
 
     def files(self) -> frozenset[str]:
         """The resolved files the library's entries point at, as `os.path.normcase` spells them.

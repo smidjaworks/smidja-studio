@@ -4,10 +4,12 @@
 // outside the project's steps, so it opens with no project loaded. Search, sort
 // and a project pick narrow the list first; the star and tag filter, the bulk
 // bar and the viewer then work on what is left, as they do in the gallery.
+// The server does the searching, sorting and counting (catalog/library_query.py): every
+// pick here is a term added to the search text, and the list comes a page at a time.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { useProgressive } from "../lib/hooks.js";
+import { scroller, useAnswer } from "../lib/hooks.js";
 import { dropHashParam, hashParams, setHashParams, useHashParam } from "../lib/route.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconX } from "../ui/icons.js";
@@ -17,8 +19,7 @@ import { History } from "../shared/history.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { KeyHints, QueryInput, SelectBox as Dropdown, TextField } from "../ui/components.js";
 import { useGridCursor } from "../lib/gridcursor.js";
-import { filterLibrary } from "../lib/library_query.js";
-import { Marks, NO_FILTER, NoMatch, tagCounts as tagCountsOf, tagsOf, useMarked } from "../shared/marks.js";
+import { Marks, NO_FILTER, NoMatch, useMarked } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
@@ -28,7 +29,8 @@ import { Thumb, libraryRef } from "../shared/thumb.js";
 import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
 
 const PAGE = 120;
-const QUERY_KEYS = ["tag", "project", "kind", "starred", "missing"];
+const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked
+const QUERY_KEYS = ["tag", "project", "label", "kind", "starred", "missing"];
 // A value as a search term spells it: quoted when it holds a space.
 const term = (key, value) => `${key}:${/\s/.test(value) ? `"${value}"` : value}`;
 
@@ -56,15 +58,6 @@ function tileWhat(entry) {
   if (entry.seed != null) return `seed ${entry.seed}`;
   if (entry.count) return `${entry.count} frames`;
   return kindOf(entry);
-}
-
-const byCreated = (a, b) => String(b.created || "").localeCompare(String(a.created || ""));
-
-function sorted(list, how) {
-  const copy = [...list];
-  if (how === "oldest") return copy.sort((a, b) => -byCreated(a, b));
-  if (how === "starred") return copy.sort((a, b) => Number(!!b.starred) - Number(!!a.starred) || byCreated(a, b));
-  return copy.sort(byCreated);
 }
 
 // What a library entry is, for the filter and the badge: stills, clips and tracks are
@@ -138,9 +131,64 @@ function savedOn(iso) {
     : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+// The entries fitting `q` in `sort` order, a page at a time. A new search asks for the first
+// page after a pause in typing; `reload` asks again for as many as are loaded; `more` adds a page.
+function useLibraryPages(q, sort, showBanner) {
+  const key = `${sort}\n${q}`;
+  const [page, setPage] = useState({ key: null, entries: null, total: 0 });
+  const [tick, setTick] = useState(0);
+  const asking = useRef(false);
+  useEffect(() => {
+    let current = true;
+    const same = page.key === key;
+    const run = () =>
+      api.library.search(q, { sort, limit: same ? Math.max(PAGE, (page.entries || []).length) : PAGE })
+        .then((d) => current && setPage({ key, entries: d.entries, total: d.total }))
+        .catch((e) => { if (current) { setPage({ key, entries: [], total: 0 }); showBanner(e, true); } });
+    const timer = setTimeout(run, same || page.key === null ? 0 : SEARCH_DELAY);
+    return () => { current = false; clearTimeout(timer); };
+  }, [key, tick]);
+  const more = () => {
+    if (asking.current || page.key !== key || !page.entries || page.entries.length >= page.total) return;
+    asking.current = true;
+    api.library.search(q, { sort, limit: PAGE, offset: page.entries.length })
+      .then((d) => setPage((now) => {
+        if (now.key !== key) return now;
+        const held = new Set(now.entries.map((e) => e.id));
+        return { ...now, entries: [...now.entries, ...d.entries.filter((e) => !held.has(e.id))], total: d.total };
+      }))
+      .catch((e) => showBanner(e, true))
+      .finally(() => { asking.current = false; });
+  };
+  const setEntries = (change) =>
+    setPage((now) => ({ ...now, entries: typeof change === "function" ? change(now.entries || []) : change }));
+  return {
+    entries: page.key === null ? null : page.entries,
+    total: page.total,
+    hasMore: !!page.entries && page.entries.length < page.total,
+    more,
+    setEntries,
+    reload: () => setTick((n) => n + 1),
+  };
+}
+
+// Calls `more` as the element `ref` holds scrolls near.
+function useNearEnd(ref, more, active) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!active || !el || typeof IntersectionObserver === "undefined") return undefined;
+    const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) more(); },
+      { root: scroller(el), rootMargin: "0px 0px 600px 0px" });
+    watch.observe(el);
+    return () => watch.disconnect();
+  });
+}
+
+const NO_FACETS = { total: 0, kinds: {}, projects: [], tags: [], missing: 0, matched: { count: 0, starred: 0, tags: [] } };
+
 export function LibraryView({ onOpenSet, onOpenRenders }) {
   const showBanner = useBanner();
-  const [entries, setEntries] = useState(null);
+  const fail = (e) => showBanner(e, true);
   // The filters and the open image are kept in the address (?kind=&q=&project=&sort=&missing=1&item=<id>),
   // so a reload or a pasted link brings the same view back.
   const asked = hashParams();
@@ -158,12 +206,30 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
       sort: sort === "newest" ? null : sort, missing: missingOnly ? "1" : null,
     });
   }, [kind, query, project, sort, missingOnly]);
+  // The star and tag bar's picks, held here because they go to the server with the search.
+  const filterState = useState(NO_FILTER);
+  const [filter] = filterState;
 
-  const [collections, setCollections] = useState([]);
+  // Every pick is a term of one search: the narrowing ones (the star and tag bar counts
+  // within them), then the bar's own.
+  const needle = query.trim();
+  const narrowing = [
+    needle, kind !== "all" && `kind:${kind}`, project !== "all" && term("project", project),
+    missingOnly && "missing:yes",
+  ].filter(Boolean).join(" ");
+  const searched = [
+    narrowing, filter.starredOnly && "starred:yes", ...filter.tags.map((t) => term("tag", t)),
+  ].filter(Boolean).join(" ");
+
+  const pages = useLibraryPages(searched, sort, showBanner);
+  // Up when the library changed, so the counts and the collections are asked for again.
+  const [revision, setRevision] = useState(0);
+  const changed = () => setRevision((n) => n + 1);
+  const [facets] = useAnswer(() => api.library.facets(narrowing), [narrowing, revision],
+    { delay: SEARCH_DELAY, onError: fail });
+  const [kept] = useAnswer(() => api.library.collections(), [revision], { onError: fail });
+  const collections = kept ? kept.collections : [];
   const [naming, setNaming] = useState(null); // the name being typed for the collection, or null
-  const loadCollections = () =>
-    api.library.collections().then((d) => setCollections(d.collections)).catch((e) => showBanner(e, true));
-  useEffect(() => { loadCollections(); }, []);
 
   const [open, setOpenState] = useState(null); // index into what is shown
   const itemParam = useHashParam("item");
@@ -171,73 +237,60 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     if (index === null && dropHashParam("item")) return; // the address changes, and the viewer follows it
     setOpenState(index);
     if (index === null) return;
+    // Near the end of what is loaded the next page comes, so the viewer can go on.
+    if (index >= shown.length - 2) pages.more();
     const id = shown[Math.min(index, shown.length - 1)]?.id;
     setHashParams({ item: id ?? null }, { push: open === null && id != null });
   };
   const [exporting, setExporting] = useState(null); // the entries the export dialog is open for
   const [removing, setRemoving] = useState(null); // the entries the "remove?" question is open for
 
-  const load = () =>
-    api.library.list().then((d) => setEntries(d.entries)).catch((e) => { setEntries([]); showBanner(e, true); });
-  useEffect(() => { load(); }, []);
+  const all = pages.entries || [];
+  const counts = facets || NO_FACETS;
+  const projects = counts.projects.map(([name]) => name);
+  const missing = counts.missing;
+  // What the star and tag bar counts: what the narrowing picks leave.
+  const totals = { all: counts.matched.count, starred: counts.matched.starred, tags: counts.matched.tags };
 
-  const all = entries || [];
-  const projects = [...new Set(all.map((e) => e.project).filter(Boolean))].sort();
-  const missing = all.filter((e) => e.exists === false).length;
-  const needle = query.trim();
-
-  // The tag counts and the star count follow these picks, so they say what is left.
-  const narrowed = sorted(
-    filterLibrary(
-      all.filter(
-        (e) =>
-          (kind === "all" || kindOf(e) === kind) &&
-          (project === "all" || e.project === project) &&
-          (!missingOnly || e.exists === false)
-      ),
-      needle
-    ),
-    sort
-  );
-  const marked = useMarked(narrowed, setEntries, api.library.mark, showBanner);
-  const narrowing = kind !== "all" || project !== "all" || missingOnly || needle !== "";
+  // A star or a tag changes the counts; the list itself is changed in place.
+  const mark = (ids, change) => api.library.mark(ids, change).then((r) => { changed(); return r; });
+  const marked = useMarked(all, pages.setEntries, mark, showBanner, filterState);
+  const narrowingAny = kind !== "all" || project !== "all" || missingOnly || needle !== "";
   const clearAll = () => {
     setQuery(""); setKind("all"); setProject("all"); setMissingOnly(false); marked.setFilter(NO_FILTER);
   };
-  const kept = collections.find((c) => c.query === needle);
-  const countOf = (c) => filterLibrary(all, c.query).length;
+  const keptQuery = collections.find((c) => c.query === needle);
   const saveCollection = () =>
     api.library.saveCollection(naming, needle)
       .then((r) => {
         setNaming(null);
         showBanner(r.replaced ? `replaced the collection “${r.collection.name}”` : `saved the collection “${r.collection.name}”`);
-        return loadCollections();
+        changed();
       })
-      .catch((e) => showBanner(e, true));
-  const dropCollection = (c) =>
-    api.library.removeCollection(c.id)
-      .then(() => setCollections((now) => now.filter((x) => x.id !== c.id)))
-      .catch((e) => showBanner(e, true));
+      .catch(fail);
+  const dropCollection = (c) => api.library.removeCollection(c.id).then(changed).catch(fail);
   const suggestions = [
-    ...tagCountsOf(all).map(([tag, n]) => ({ value: term("tag", tag), label: term("tag", tag), desc: String(n) })),
+    ...counts.tags.map(([tag, n]) => ({ value: term("tag", tag), label: term("tag", tag), desc: String(n) })),
     ...projects.map((name) => ({ value: term("project", name), label: term("project", name), desc: "" })),
   ];
-  const kindCount = (id) => (id === "all" ? all.length : all.filter((e) => kindOf(e) === id).length);
+  const kindCount = (id) => (id === "all" ? counts.total : counts.kinds[id] || 0);
   const focused = focus && all.find((e) => e.id === focus);
 
   // Out of the library's list only: the files are left where they are.
   const remove = (chosen) => {
     const ids = chosen.map((entry) => entry.id);
+    const again = () => { pages.reload(); changed(); };
     return Promise.all(ids.map((id) => api.library.remove(id)))
       .then(() => {
         marked.deselect(ids);
         if (ids.includes(focus)) setFocus(null);
+        pages.setEntries((now) => now.filter((e) => !ids.includes(e.id)));
         showBanner(`removed ${chosen.length} item${chosen.length === 1 ? "" : "s"} from the library`);
-        return load().then(() => true);
+        again();
+        return true;
       })
-      .catch((e) => { showBanner(e, true); load(); return false; });
+      .catch((e) => { fail(e); again(); return false; });
   };
-
 
   const noun = (n) => `${n} image${n === 1 ? "" : "s"}`;
   const exportZip = (chosen) =>
@@ -248,7 +301,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
         showBanner(`exported ${noun(chosen.length)} as library.zip`);
         return true;
       })
-      .catch((e) => { showBanner(e, true); return false; });
+      .catch((e) => { fail(e); return false; });
   const exportFolder = (chosen, folder) =>
     api.library
       .exportFolder(chosen.map((entry) => entry.id), folder)
@@ -256,12 +309,13 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
         showBanner(`copied ${noun(r.written)} to ${r.folder}` + (r.renamed ? ` · ${r.renamed} renumbered, the old ones kept` : ""));
         return true;
       })
-      .catch((e) => { showBanner(e, true); return false; });
+      .catch((e) => { fail(e); return false; });
 
   const shown = marked.shown;
-  // Drawn a batch at a time, the next coming as the end is scrolled near.
-  const batches = useProgressive(shown.length, PAGE);
-  const visible = shown.slice(0, batches.limit);
+  // The next page comes as the end is scrolled near; the cursor asks for it at the last tile.
+  const sentinelRef = useRef(null);
+  useNearEnd(sentinelRef, pages.more, pages.hasMore);
+  const batches = { limit: shown.length, held: pages.hasMore ? pages.total - all.length : 0, more: pages.more, sentinelRef };
   const orderKey = shown.map((e) => e.id).join(",");
   const openId = open === null ? null : shown[Math.min(open, shown.length - 1)]?.id ?? null;
   useEffect(() => {
@@ -269,6 +323,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     if (itemParam === null) { setOpenState(null); return; }
     const index = shown.findIndex((e) => e.id === itemParam);
     if (index >= 0) setOpenState(index);
+    else if (pages.hasMore) pages.more(); // a link to an image further down: load on until it is in
   }, [itemParam, orderKey]); // the order too: a re-sort keeps the length but moves the image
   const lightboxItems = open === null ? [] : shown.map((e) => ({ ...e, src: api.library.imageUrl(e.id) }));
 
@@ -301,16 +356,16 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   return html`<div class="stage library">
     <div class="stage-head">
       <span class="stage-title">library</span>
-      <span class="count">${all.length} image${all.length === 1 ? "" : "s"}${projects.length > 0 &&
+      <span class="count">${counts.total} image${counts.total === 1 ? "" : "s"}${projects.length > 0 &&
         ` · ${projects.length} project${projects.length === 1 ? "" : "s"}`}</span>
       <span class="grow"></span>
       <span class="hint">stills, sheets and animations saved from any project</span>
     </div>
     <div class="lib-split">
     <div class="stage-body">
-      ${entries === null
+      ${pages.entries === null || facets === null
         ? html`<div class="muted">loading…</div>`
-        : all.length === 0
+        : counts.total === 0
         ? html`<div class="no-match">
             <div class="no-match-title">nothing saved yet</div>
             <div class="hint">keep images in a project's gallery and press save kept; they land here for
@@ -335,14 +390,14 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
             <div class="lib-pick"><span>size</span><${TileSize} value=${tiles} onChange=${setTiles} /></div>
             ${missing > 0 && html`<${Chip} on=${missingOnly} count=${missing} onClick=${() => setMissingOnly(!missingOnly)}>file missing<//>`}
           </div>
-          ${(collections.length > 0 || (needle !== "" && !kept)) && html`<div class="tag-row lib-collections" role="group" aria-label="collections">
+          ${(collections.length > 0 || (needle !== "" && !keptQuery)) && html`<div class="tag-row lib-collections" role="group" aria-label="collections">
             ${collections.map((c) => html`<span class="lib-coll" key=${c.id}>
-              <${Chip} on=${c.query === needle} title=${c.query} count=${countOf(c)}
+              <${Chip} on=${c.query === needle} title=${c.query} count=${c.count}
                 onClick=${() => setQuery(c.query === needle ? "" : c.query)}>${c.name}<//>
               <button type="button" class="icon-btn" aria-label=${"remove the collection " + c.name}
                 title="remove this collection" onClick=${() => dropCollection(c)}><${IconX} size=${10} /></button>
             </span>`)}
-            ${needle !== "" && !kept && naming === null && html`<${Chip} onClick=${() => setNaming("")}>+ save as collection<//>`}
+            ${needle !== "" && !keptQuery && naming === null && html`<${Chip} onClick=${() => setNaming("")}>+ save as collection<//>`}
           </div>
           ${naming !== null && html`<div class="plib-meta">
             <${TextField} label="name this collection" value=${naming} placeholder="name"
@@ -351,13 +406,13 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
               onClick=${saveCollection}>save collection</button>
             <button type="button" class="btn tonal small" onClick=${() => setNaming(null)}>cancel</button>
           </div>`}`}
-          <${Marks} marked=${marked} items=${narrowed} onExport=${setExporting}
+          <${Marks} marked=${marked} items=${all} totals=${totals} shown=${pages.total} onExport=${setExporting}
             onDelete=${setRemoving} deleteLabel="remove" />
           ${shown.length === 0
-            ? html`<${NoMatch} filter=${marked.filter} total=${all.length} narrowing=${narrowing}
-                onClear=${clearAll} />`
+            ? counts.total > 0 && pages.entries !== null && html`<${NoMatch} filter=${marked.filter} total=${counts.total}
+                narrowing=${narrowingAny} onClear=${clearAll} />`
             : html`<div class=${"gallery-grid " + tileClass(tiles)} ref=${gridRef}>
-                ${visible.map((entry, at) => html`<${ImageTile} key=${entry.id} item=${entry} at=${at} cursor=${at === cursor}
+                ${shown.map((entry, at) => html`<${ImageTile} key=${entry.id} item=${entry} at=${at} cursor=${at === cursor}
                   src=${api.library.thumbUrl(entry.id, 320)}
                   className=${"static" + (entry.exists === false ? " missing" : "") + (focus === entry.id ? " focus" : "")}
                   selected=${marked.selected.has(entry.id)}
@@ -372,10 +427,10 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                   tools=${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} remove=${{ label: "remove", onPick: () => setRemoving([entry]) }} />`}
                   onDelete=${entry.exists === false ? () => setRemoving([entry]) : undefined} deleteLabel="remove" />`)}
               </div>
-              ${shown.length > visible.length && html`<div class="lib-more" ref=${batches.sentinelRef}>
-                <span class="hint">showing ${visible.length} of ${shown.length}</span>
-                <button class="btn tonal" onClick=${batches.more}>
-                  show ${Math.min(PAGE, shown.length - visible.length)} more</button>
+              ${pages.hasMore && html`<div class="lib-more" ref=${sentinelRef}>
+                <span class="hint">showing ${all.length} of ${pages.total}</span>
+                <button class="btn tonal" onClick=${pages.more}>
+                  show ${Math.min(PAGE, pages.total - all.length)} more</button>
               </div>`}
               <${KeyHints} keys=${KEYS} />`}`}
     </div>
@@ -394,6 +449,6 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
       editorOf=${(item) => ({ kind: "library", id: item.id })}
       historyOf=${(item) => ({ kind: "library", id: item.id,
         empty: item.origin ? undefined : "Kept before history was recorded, so where it came from is not known." })}
-      knownTags=${[...new Set(all.flatMap(tagsOf))]} />`}
+      knownTags=${counts.tags.map(([tag]) => tag)} />`}
   </div>`;
 }

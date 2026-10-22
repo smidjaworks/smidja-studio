@@ -203,13 +203,21 @@ export const gallery = {
 
 export const library = {
   list: () => getJson("/library.json"),
+  // `q` is the search text (tag:fox kind:sheet missing:yes walk), `sort` newest, oldest, starred or
+  // kept; `limit` pages the answer, `total` is all matches.
+  search: (q, { sort, limit, offset } = {}) => getJson(`/library.json${query({
+    q: q || null, sort: sort || null, limit, offset: offset || null,
+  })}`),
+  // What the place counts: the whole library's kinds, projects, tags and missing files, and the
+  // star and tag counts of what `q` matches.
+  facets: (q) => getJson(`/library/facets${query({ q: q || null })}`),
   remove: (id) => postJson("/library/remove", { id }),
   mark: (ids, change) => postJson("/library/mark", { ids, ...change }),
   exportZip: (ids) => postBlob("/library/export", { ids }),
   exportFolder: (ids, folder) => postJson("/library/export-folder", { ids, folder }),
   thumbUrl: (id, w) => `/library/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/library/image/${id}`,
-  // Saved queries over the library's renders; the page counts what each one matches.
+  // Saved queries over the library's renders, each with how many it matches.
   collections: () => getJson("/library-collections.json"),
   saveCollection: (name, q) => postJson("/library-collections/save", { name, query: q }),
   removeCollection: (id) => postJson("/library-collections/remove", { id }),

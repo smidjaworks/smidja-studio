@@ -124,7 +124,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
     : renders.shown;
 
   const loadLibraryCount = () =>
-    api.library.list().then((d) => setLibraryCount(d.entries.length)).catch(() => {});
+    api.library.search("", { limit: 1 }).then((d) => setLibraryCount(d.total)).catch(() => {});
 
   // The borders are measured once per render on the server; asked again when the renders change.
   const imageIds = images.map((img) => img.id).join(",");

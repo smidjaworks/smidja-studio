@@ -14,10 +14,11 @@ from ...catalog.prompt_models import (
     RestoreBody,
     TagBody,
 )
+from ...services.gallery_service import GalleryService
 from ...services.prompt_library import PromptLibrary
 from ...services.registry import Registry
 from ...studio import Studio
-from ..deps import get_prompt_library, get_prompt_library_writer, get_registry, get_studio
+from ..deps import get_gallery, get_prompt_library, get_prompt_library_writer, get_registry, get_studio
 from ..wire import IdBody
 
 router = APIRouter()
@@ -130,8 +131,11 @@ def remove(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_wri
 
 
 @router.get("/library-collections.json")
-def collections(library: PromptLibrary = Depends(get_prompt_library)) -> dict:
-    return {"collections": library.collections()}
+def collections(
+    library: PromptLibrary = Depends(get_prompt_library), gallery: GalleryService = Depends(get_gallery)
+) -> dict:
+    """Each collection with how many library entries its query matches now."""
+    return {"collections": [{**c, "count": gallery.count(c["query"])} for c in library.collections()]}
 
 
 @router.post("/library-collections/save")
