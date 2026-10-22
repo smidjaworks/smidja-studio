@@ -85,13 +85,13 @@ by every project and work with none open.
 
 The address follows the page, so a reload, Back or a pasted link lands where you were:
 
-| Address                                       | Page                                   |
-|-----------------------------------------------|----------------------------------------|
-| `#/projects/<id>/workflow/<step>`             | a project's make or build step         |
-| `#/catalog/<tab>`                             | the catalog, on a tab                  |
-| `#/projects/<id>/workflow/gallery?image=<id>` | the gallery with an image open         |
+| Address                                                 | Page                                      |
+| ------------------------------------------------------- | ----------------------------------------- |
+| `#/projects/<id>/workflow/<step>`                       | a project's make or build step            |
+| `#/catalog/<tab>`                                       | the catalog, on a tab                     |
+| `#/projects/<id>/workflow/gallery?image=<id>`           | the gallery with an image open            |
 | `#/library?kind=&q=&project=&sort=&missing=1&item=<id>` | the library, filtered, with an image open |
-| `#/prompts`                                   | the prompts place                      |
+| `#/prompts`                                             | the prompts place                         |
 
 The older forms without `<id>` open the active project, an unknown `<id>` is ignored, and `?stage=<step>`
 still works as a way in. A link from when the catalog was a project's view (`#/projects/<id>/catalog/<tab>`)
@@ -836,18 +836,18 @@ describe different schemas. [`spec/catalog.md`](../../docs/spec/catalog.md) is t
 
 ## Settings
 
-| Setting               | Meaning                                                                                     |
-| --------------------- | ------------------------------------------------------------------------------------------- |
-| `comfy_host`          | ComfyUI address (default `http://127.0.0.1:8188`)                                           |
-| `llm_provider`        | which preset the picker is on: `local`, `openai`, `deepseek`, `glm`, `togetherai`, `custom` |
-| `llm_base_url`        | OpenAI-compatible endpoint (filled from the provider, editable)                             |
-| `llm_model`           | the model the endpoint serves                                                               |
-| `llm_timeout`         | seconds one request to the writer may take before it counts as unreachable (default 120; edit `settings.json`) |
-| `target_model`        | default formatting rules: `qwen` or `h3`                                                    |
-| `workflow_dir`        | folder of API-format workflow templates                                                     |
-| `library_path`        | folder kept images are copied into                                                          |
-| `describe_workflow`   | the text pipeline describe and refine start on (a preset ref; unset = first)                |
-| `open_browser`        | whether a launched workbench opens a tab                                                    |
+| Setting             | Meaning                                                                                                        |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `comfy_host`        | ComfyUI address (default `http://127.0.0.1:8188`)                                                              |
+| `llm_provider`      | which preset the picker is on: `local`, `openai`, `deepseek`, `glm`, `togetherai`, `custom`                    |
+| `llm_base_url`      | OpenAI-compatible endpoint (filled from the provider, editable)                                                |
+| `llm_model`         | the model the endpoint serves                                                                                  |
+| `llm_timeout`       | seconds one request to the writer may take before it counts as unreachable (default 120; edit `settings.json`) |
+| `target_model`      | default formatting rules: `qwen` or `h3`                                                                       |
+| `workflow_dir`      | folder of API-format workflow templates                                                                        |
+| `library_path`      | folder kept images are copied into                                                                             |
+| `describe_workflow` | the text pipeline describe and refine start on (a preset ref; unset = first)                                   |
+| `open_browser`      | whether a launched workbench opens a tab                                                                       |
 
 The LLM key is **not** a setting: it lives in the operating system's credential
 store (Windows Credential Manager, macOS Keychain, the Secret Service on Linux)

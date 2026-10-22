@@ -45,36 +45,36 @@ override, and plum dusk (below) the `:root[data-theme="dusk"]` one. The fonts
 hold across every theme; the greys, the info/danger/ok tints, the shadows and
 the scrim move, and plum dusk also brightens the brand orange a step.
 
-| token                 | dark                        | light                        | what it is                                    |
-| --------------------- | --------------------------- | ---------------------------- | --------------------------------------------- |
-| `--bg-app`            | `#14161A`                   | `#F4F4F2`                    | the page behind everything                    |
-| `--bg-bar`            | `#181A1F`                   | `#FFFFFF`                    | the title bar and the edit workspace's chrome |
-| `--bg-panel`          | `#1B1E24`                   | `#FFFFFF`                    | panels, toolbars, the active tab              |
-| `--bg-panel-raised`   | `#20232A`                   | `#ECEEEC`                    | cells, tiles, notes, the snackbar             |
-| `--bg-panel-hover`    | `#26282D`                   | `#E3E5E2`                    | the hover state of a raised surface           |
-| `--bg-input`          | `#1B1E24`                   | `#FFFFFF`                    | inputs, selects                               |
-| `--border-subtle`     | `#24262C`                   | `#E0E1DE`                    | the hairline that separates panels            |
-| `--border-strong`     | `#2A2D34`                   | `#D4D5D2`                    | the border on controls and raised surfaces    |
-| `--border-input`      | `#33363E`                   | `#C4C6C2`                    | a control's border on hover                   |
-| `--text-primary`      | `#E6E6E8`                   | `#1C1D1F`                    | headings, values, active labels               |
-| `--text-body`         | `#C7CAD1`                   | `#33353A`                    | body copy, a tonal button's label             |
-| `--text-secondary`    | `#8B8F98`                   | `#6A6D70`                    | field labels, subtitles                       |
-| `--text-tertiary`     | `#5C6068`                   | `#9A9C9C`                    | hints, disabled, the folder path              |
-| `--text-faint`        | `#3F434B`                   | `#C0C2C0`                    | the faintest marks (tool-key glyphs, dots)    |
-| `--accent-brand`      | `#E2793F`                   | `#E2793F`                    | the one accent: primary action, marks, badges |
-| `--accent-brand-text` | `#1A1200`                   | `#FFFFFF`                    | text/icon drawn on the brand accent           |
-| `--accent-info`       | `#3A6FF0`                   | `#2F7DE0`                    | selected, playing, sliders — never decoration |
-| `--accent-danger`     | `#E2534D`                   | `#D0433C`                    | the error snackbar, a destructive state       |
-| `--accent-ok`         | `#7FD18A`                   | `#2F8A44`                    | a done step's tick, a kept mark               |
-| `--accent-ok-bg`      | `#2A3A2F`                   | `#E3F3E6`                    | the fill behind a done step's tick            |
-| `--scrim`             | `rgba(0,0,0,.7)`            | `rgba(0,0,0,.55)`            | the wash behind a dialog or lightbox          |
-| `--shadow-panel`      | `none`                      | `0 1px 2px rgba(0,0,0,.03)`  | a panel's shadow (dark leans on borders)      |
-| `--shadow-snackbar`   | `0 8px 20px rgba(0,0,0,.25)`| `0 10px 24px rgba(0,0,0,.12)`| the snackbar and dialog lift                  |
-| `--shadow-thumb`      | `none`                      | `0 1px 2px rgba(0,0,0,.2)`   | a switch thumb's shadow                       |
-| `--radius-sm`         | `6px`                       | `6px`                        | buttons, inputs, cells, badges                |
-| `--radius-md`         | `8px`                       | `8px`                        | panels, dialogs, the checker preview          |
-| `--font-ui`           | `-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif` || the single UI face |
-| `--font-mono`         | `"SF Mono", "Roboto Mono", monospace` ||                       | numeric readouts and hex                      |
+| token                 | dark                                                                         | light                         | what it is                                    |
+| --------------------- | ---------------------------------------------------------------------------- | ----------------------------- | --------------------------------------------- |
+| `--bg-app`            | `#14161A`                                                                    | `#F4F4F2`                     | the page behind everything                    |
+| `--bg-bar`            | `#181A1F`                                                                    | `#FFFFFF`                     | the title bar and the edit workspace's chrome |
+| `--bg-panel`          | `#1B1E24`                                                                    | `#FFFFFF`                     | panels, toolbars, the active tab              |
+| `--bg-panel-raised`   | `#20232A`                                                                    | `#ECEEEC`                     | cells, tiles, notes, the snackbar             |
+| `--bg-panel-hover`    | `#26282D`                                                                    | `#E3E5E2`                     | the hover state of a raised surface           |
+| `--bg-input`          | `#1B1E24`                                                                    | `#FFFFFF`                     | inputs, selects                               |
+| `--border-subtle`     | `#24262C`                                                                    | `#E0E1DE`                     | the hairline that separates panels            |
+| `--border-strong`     | `#2A2D34`                                                                    | `#D4D5D2`                     | the border on controls and raised surfaces    |
+| `--border-input`      | `#33363E`                                                                    | `#C4C6C2`                     | a control's border on hover                   |
+| `--text-primary`      | `#E6E6E8`                                                                    | `#1C1D1F`                     | headings, values, active labels               |
+| `--text-body`         | `#C7CAD1`                                                                    | `#33353A`                     | body copy, a tonal button's label             |
+| `--text-secondary`    | `#8B8F98`                                                                    | `#6A6D70`                     | field labels, subtitles                       |
+| `--text-tertiary`     | `#5C6068`                                                                    | `#9A9C9C`                     | hints, disabled, the folder path              |
+| `--text-faint`        | `#3F434B`                                                                    | `#C0C2C0`                     | the faintest marks (tool-key glyphs, dots)    |
+| `--accent-brand`      | `#E2793F`                                                                    | `#E2793F`                     | the one accent: primary action, marks, badges |
+| `--accent-brand-text` | `#1A1200`                                                                    | `#FFFFFF`                     | text/icon drawn on the brand accent           |
+| `--accent-info`       | `#3A6FF0`                                                                    | `#2F7DE0`                     | selected, playing, sliders — never decoration |
+| `--accent-danger`     | `#E2534D`                                                                    | `#D0433C`                     | the error snackbar, a destructive state       |
+| `--accent-ok`         | `#7FD18A`                                                                    | `#2F8A44`                     | a done step's tick, a kept mark               |
+| `--accent-ok-bg`      | `#2A3A2F`                                                                    | `#E3F3E6`                     | the fill behind a done step's tick            |
+| `--scrim`             | `rgba(0,0,0,.7)`                                                             | `rgba(0,0,0,.55)`             | the wash behind a dialog or lightbox          |
+| `--shadow-panel`      | `none`                                                                       | `0 1px 2px rgba(0,0,0,.03)`   | a panel's shadow (dark leans on borders)      |
+| `--shadow-snackbar`   | `0 8px 20px rgba(0,0,0,.25)`                                                 | `0 10px 24px rgba(0,0,0,.12)` | the snackbar and dialog lift                  |
+| `--shadow-thumb`      | `none`                                                                       | `0 1px 2px rgba(0,0,0,.2)`    | a switch thumb's shadow                       |
+| `--radius-sm`         | `6px`                                                                        | `6px`                         | buttons, inputs, cells, badges                |
+| `--radius-md`         | `8px`                                                                        | `8px`                         | panels, dialogs, the checker preview          |
+| `--font-ui`           | `-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif` |                               | the single UI face                            |
+| `--font-mono`         | `"SF Mono", "Roboto Mono", monospace`                                        |                               | numeric readouts and hex                      |
 
 ### Plum dusk
 

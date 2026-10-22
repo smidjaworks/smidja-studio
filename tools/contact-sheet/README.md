@@ -47,13 +47,13 @@ reads as the shape it is. Tiles run in rows of `--columns` (4), 16 px apart.
 
 Under each tile goes the caption `--caption` names:
 
-| caption  | under each image                                                                    |
-| -------- | ----------------------------------------------------------------------------------- |
-| `auto`   | `prompt` when the manifest gives any prompt, else `name` (the default)              |
+| caption  | under each image                                                                   |
+| -------- | ---------------------------------------------------------------------------------- |
+| `auto`   | `prompt` when the manifest gives any prompt, else `name` (the default)             |
 | `prompt` | the prompt, wrapped to the tile in up to three lines ("…" if it runs on), the seed |
-| `seed`   | the seed alone                                                                      |
-| `name`   | the file name                                                                       |
-| `none`   | nothing                                                                             |
+| `seed`   | the seed alone                                                                     |
+| `name`   | the file name                                                                      |
+| `none`   | nothing                                                                            |
 
 Prompts and seeds come from a manifest beside the images: the `manifest.json`
 asset-workbench's export writes, or a frame set's `frameset.json`. An image the

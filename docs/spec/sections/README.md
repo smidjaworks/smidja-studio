@@ -4,22 +4,22 @@ One short file per section of asset-workbench: what it is for, what the person s
 its state lives, and where its code is. They exist so a session can find the right files and
 the decisions already made without re-reading the whole app.
 
-| section   | file                         | what it is                                                           |
-| --------- | ---------------------------- | -------------------------------------------------------------------- |
-| shell     | [shell.md](shell.md)         | title bar, project tabs, places rail, stepper, activity, settings    |
-| prompts   | [prompts.md](prompts.md)     | prompts step, prompt library, refine loop                            |
-| generate  | [generate.md](generate.md)   | pipeline step, render knobs, the server-kept render line             |
-| gallery   | [gallery.md](gallery.md)     | cull renders, looks, compare, hand-offs, the library, item history   |
-| pickers   | [pickers.md](pickers.md)     | every place a picture is chosen: one tile, one body, one pane        |
-| build     | [build.md](build.md)         | frame sets, the set bar, and how the build steps are hosted          |
-| framesets | [framesets.md](framesets.md) | the place that lists every project's sets: size, used by, remove     |
-| disk      | [disk.md](disk.md)           | what each project takes on disk; prune rules for what can be remade  |
-| pick      | [pick.md](pick.md)           | choose frames from a measured folder; likeness; size advisory        |
-| edit      | [edit.md](edit.md)           | paint, remove background, resize, normalise, anchors                 |
-| pack      | [pack.md](pack.md)           | sprite sheet, atlas, pixel snap, engine exports                      |
-| animate   | [animate.md](animate.md)     | timing, repeats, loop seam, gif / apng / webp                        |
-| compose   | [compose.md](compose.md)     | layers attached to points of the open set                            |
-| catalog   | [catalog.md](catalog.md)     | the catalog page, game export (data model: `../catalog.md`)          |
+| section   | file                         | what it is                                                          |
+| --------- | ---------------------------- | ------------------------------------------------------------------- |
+| shell     | [shell.md](shell.md)         | title bar, project tabs, places rail, stepper, activity, settings   |
+| prompts   | [prompts.md](prompts.md)     | prompts step, prompt library, refine loop                           |
+| generate  | [generate.md](generate.md)   | pipeline step, render knobs, the server-kept render line            |
+| gallery   | [gallery.md](gallery.md)     | cull renders, looks, compare, hand-offs, the library, item history  |
+| pickers   | [pickers.md](pickers.md)     | every place a picture is chosen: one tile, one body, one pane       |
+| build     | [build.md](build.md)         | frame sets, the set bar, and how the build steps are hosted         |
+| framesets | [framesets.md](framesets.md) | the place that lists every project's sets: size, used by, remove    |
+| disk      | [disk.md](disk.md)           | what each project takes on disk; prune rules for what can be remade |
+| pick      | [pick.md](pick.md)           | choose frames from a measured folder; likeness; size advisory       |
+| edit      | [edit.md](edit.md)           | paint, remove background, resize, normalise, anchors                |
+| pack      | [pack.md](pack.md)           | sprite sheet, atlas, pixel snap, engine exports                     |
+| animate   | [animate.md](animate.md)     | timing, repeats, loop seam, gif / apng / webp                       |
+| compose   | [compose.md](compose.md)     | layers attached to points of the open set                           |
+| catalog   | [catalog.md](catalog.md)     | the catalog page, game export (data model: `../catalog.md`)         |
 
 The make half runs shell, prompts, generate, gallery; the build half runs build, pick, edit,
 pack, animate, compose. Read [build.md](build.md) before any build step: it says how each one

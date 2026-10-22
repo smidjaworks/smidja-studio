@@ -8,13 +8,13 @@ tools do not depend on it.
 
 ## What it holds
 
-| Module        | What it gives                                                                      |
-|---------------|------------------------------------------------------------------------------------|
-| `model.py`    | `Event` (kind, UTC `at`, version `v`), `BuildEvent` (+ `set`), `UnknownEvent`      |
-| `kinds.py`    | one class per kind the log holds today: `Prompts`, `Rendered`, `Picked`, ...       |
-| `registry.py` | `event_kind`, `upgrader`, `parse` (upgrades old rows), `dump`, `kinds`             |
-| `sink.py`     | `EventSink`, what a library sees of a host's log: `record(event)`                  |
-| `schema.py`   | `json_schema()`, and `python -m workbench_events.schema` to print it as YAML       |
+| Module        | What it gives                                                                 |
+| ------------- | ----------------------------------------------------------------------------- |
+| `model.py`    | `Event` (kind, UTC `at`, version `v`), `BuildEvent` (+ `set`), `UnknownEvent` |
+| `kinds.py`    | one class per kind the log holds today: `Prompts`, `Rendered`, `Picked`, ...  |
+| `registry.py` | `event_kind`, `upgrader`, `parse` (upgrades old rows), `dump`, `kinds`        |
+| `sink.py`     | `EventSink`, what a library sees of a host's log: `record(event)`             |
+| `schema.py`   | `json_schema()`, and `python -m workbench_events.schema` to print it as YAML  |
 
 An event is a flat object, the same in the file and on the wire:
 

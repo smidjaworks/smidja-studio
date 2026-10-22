@@ -42,15 +42,15 @@ static/
 vendor → lib → ui → state → shared → stages, panels → app.js
 ```
 
-| layer     | holds                                                                 | may import              |
-| --------- | --------------------------------------------------------------------- | ----------------------- |
-| `lib/`    | the `html` binding, generic hooks, the server client                  | `vendor/`               |
-| `ui/`     | widgets that know nothing about renders, prompts or projects         | `lib/`, `vendor/`       |
-| `state/`  | a provider + hook for something there is exactly one of               | `lib/`, `ui/`           |
-| `shared/` | domain widgets two or more stages need (lightbox, marks, job panel)   | the layers above        |
-| `stages/` | a step's page and its private parts                                   | the layers above        |
-| `panels/` | the activity rail, the library, settings                              | the layers above        |
-| `app.js`  | what is open, which step is current                                   | everything              |
+| layer     | holds                                                               | may import        |
+| --------- | ------------------------------------------------------------------- | ----------------- |
+| `lib/`    | the `html` binding, generic hooks, the server client                | `vendor/`         |
+| `ui/`     | widgets that know nothing about renders, prompts or projects        | `lib/`, `vendor/` |
+| `state/`  | a provider + hook for something there is exactly one of             | `lib/`, `ui/`     |
+| `shared/` | domain widgets two or more stages need (lightbox, marks, job panel) | the layers above  |
+| `stages/` | a step's page and its private parts                                 | the layers above  |
+| `panels/` | the activity rail, the library, settings                            | the layers above  |
+| `app.js`  | what is open, which step is current                                 | everything        |
 
 `stages/` and `panels/` never import each other. If a second stage needs something a
 first one has, it moves down to `shared/`.

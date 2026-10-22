@@ -31,18 +31,18 @@ scenes:
 
 ## Top level
 
-| key           | default                    | meaning                                                      |
-|---------------|----------------------------|--------------------------------------------------------------|
-| `title`       | required                   | what the demo is called; repeat it on the opening card       |
-| `covers`      | none                       | the git range or tag the features came from                  |
-| `slug`        | the folder name            | names the output: `out/<slug>.mp4`                           |
-| `viewport`    | `{width: 1440, height: 860}` | browser size, which is also the video size                 |
-| `theme`       | `dark`                     | written to localStorage before the page loads                |
-| `needs_comfy` | `true`                     | when true, the recording refuses to start without ComfyUI    |
-| `project`     | `empty`                    | what the app opens on                                        |
-| `stage`       | the app's own choice       | `--stage`: `open`, `pipeline`, `prompts`, `generate`, `gallery` only; a build step goes in `start` (`/?stage=pick`) |
-| `start`       | `/`                        | the first address, e.g. `/#/library` or `/?stage=gallery`    |
-| `scenes`      | required                   | the scenes, in order                                         |
+| key           | default                      | meaning                                                                                                             |
+| ------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `title`       | required                     | what the demo is called; repeat it on the opening card                                                              |
+| `covers`      | none                         | the git range or tag the features came from                                                                         |
+| `slug`        | the folder name              | names the output: `out/<slug>.mp4`                                                                                  |
+| `viewport`    | `{width: 1440, height: 860}` | browser size, which is also the video size                                                                          |
+| `theme`       | `dark`                       | written to localStorage before the page loads                                                                       |
+| `needs_comfy` | `true`                       | when true, the recording refuses to start without ComfyUI                                                           |
+| `project`     | `empty`                      | what the app opens on                                                                                               |
+| `stage`       | the app's own choice         | `--stage`: `open`, `pipeline`, `prompts`, `generate`, `gallery` only; a build step goes in `start` (`/?stage=pick`) |
+| `start`       | `/`                          | the first address, e.g. `/#/library` or `/?stage=gallery`                                                           |
+| `scenes`      | required                     | the scenes, in order                                                                                                |
 
 ### `project`
 
@@ -58,13 +58,13 @@ images" dialogs.
 
 ## Scenes
 
-| key       | default | meaning                                                                    |
-|-----------|---------|----------------------------------------------------------------------------|
-| `caption` | none    | the subtitle shown for the whole scene (one short sentence)                |
-| `card`    | none    | a full-screen title card instead of the page; `\n` splits title and lines  |
-| `actions` | `[]`    | what happens, in order                                                     |
-| `hold`    | `2.5`   | seconds to stay on the scene after the last action, so it can be read      |
-| `speed`   | `1`     | above 1 fast-forwards the scene in the final video (use for render waits)  |
+| key       | default | meaning                                                                   |
+| --------- | ------- | ------------------------------------------------------------------------- |
+| `caption` | none    | the subtitle shown for the whole scene (one short sentence)               |
+| `card`    | none    | a full-screen title card instead of the page; `\n` splits title and lines |
+| `actions` | `[]`    | what happens, in order                                                    |
+| `hold`    | `2.5`   | seconds to stay on the scene after the last action, so it can be read     |
+| `speed`   | `1`     | above 1 fast-forwards the scene in the final video (use for render waits) |
 
 Every scene has a `caption` or a `card`. The caption is set **before** the actions run, so
 the viewer reads what is about to happen while it happens. A viewer reads about 3 words per
@@ -75,20 +75,20 @@ by `speed`. Raise `hold` if it doesn't.
 
 Each action is a one-key mapping.
 
-| action     | argument                                   | what it does                                         |
-|------------|--------------------------------------------|------------------------------------------------------|
-| `goto`     | `"#/library"`, `"/?stage=pick"`, full URL  | navigate; `#…` and `/…` are joined to the app's URL   |
-| `reload`   | `true`                                     | reload the page                                      |
-| `back`     | `true`                                     | browser Back                                         |
-| `click`    | a target                                   | move the visible cursor there, then click            |
-| `dblclick` | a target                                   | the same, with a double click                        |
-| `hover`    | a target                                   | move the cursor there and hover                      |
-| `fill`     | a target + `text`                          | put the text in at once                              |
-| `type`     | a target + `text` (+ `delay` ms, 45)       | type it key by key; use it when the typing is the point |
-| `press`    | `key` (+ an optional target)               | a key, e.g. `Enter`, `Escape`, `ArrowRight`          |
-| `scroll`   | a target, or `{y: 400}`                    | scroll a target into view, or wheel by `y` pixels    |
-| `wait_for` | a target (+ `state`, default `visible`)    | wait until it's there; `state: hidden` waits for it to go |
-| `pause`    | seconds                                    | do nothing, so the viewer can look                   |
+| action     | argument                                  | what it does                                              |
+| ---------- | ----------------------------------------- | --------------------------------------------------------- |
+| `goto`     | `"#/library"`, `"/?stage=pick"`, full URL | navigate; `#…` and `/…` are joined to the app's URL       |
+| `reload`   | `true`                                    | reload the page                                           |
+| `back`     | `true`                                    | browser Back                                              |
+| `click`    | a target                                  | move the visible cursor there, then click                 |
+| `dblclick` | a target                                  | the same, with a double click                             |
+| `hover`    | a target                                  | move the cursor there and hover                           |
+| `fill`     | a target + `text`                         | put the text in at once                                   |
+| `type`     | a target + `text` (+ `delay` ms, 45)      | type it key by key; use it when the typing is the point   |
+| `press`    | `key` (+ an optional target)              | a key, e.g. `Enter`, `Escape`, `ArrowRight`               |
+| `scroll`   | a target, or `{y: 400}`                   | scroll a target into view, or wheel by `y` pixels         |
+| `wait_for` | a target (+ `state`, default `visible`)   | wait until it's there; `state: hidden` waits for it to go |
+| `pause`    | seconds                                   | do nothing, so the viewer can look                        |
 
 Any action that has a target also takes `timeout` in **seconds** (default 15). Waits for a
 real render or a real LLM answer need minutes, e.g. `timeout: 900`.
@@ -98,13 +98,13 @@ real render or a real LLM answer need minutes, e.g. `timeout: 900`.
 Each target names exactly one of these, which map to Playwright the same way the e2e tests
 use them:
 
-| key                   | Playwright                         |
-|-----------------------|------------------------------------|
-| `role` + `name`       | `get_by_role(role, name=name)`     |
-| `role` + `name_re`    | `get_by_role(role, name=re.compile(name_re))` |
-| `label`               | `get_by_label(label)`              |
-| `text`                | `get_by_text(text)`                |
-| `css`                 | `locator(css)`                     |
+| key                | Playwright                                    |
+| ------------------ | --------------------------------------------- |
+| `role` + `name`    | `get_by_role(role, name=name)`                |
+| `role` + `name_re` | `get_by_role(role, name=re.compile(name_re))` |
+| `label`            | `get_by_label(label)`                         |
+| `text`             | `get_by_text(text)`                           |
+| `css`              | `locator(css)`                                |
 
 These modifiers can be added to any of them:
 

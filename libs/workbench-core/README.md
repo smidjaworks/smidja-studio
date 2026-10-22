@@ -8,7 +8,7 @@ tools do not depend on it.
 ## What it holds
 
 | Module          | What it gives                                                             |
-|-----------------|---------------------------------------------------------------------------|
+| --------------- | ------------------------------------------------------------------------- |
 | `server.py`     | `LocalServer` (uvicorn bound to 127.0.0.1 on construction) and `serve()`  |
 | `middleware.py` | `install_middleware(app)`: the loopback-only guard and `//` collapsing    |
 | `jsonstore.py`  | `write_atomic`, `read_list`, `write_list`, with the Windows replace retry |
