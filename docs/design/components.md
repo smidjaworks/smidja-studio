@@ -98,8 +98,8 @@ that matters (save the picks, the sheet, the animation).
 | `.btn:disabled` | any disabled button                      | `opacity: .4`                                 |
 
 Related single-purpose buttons: `.icon-btn` (a bare icon), `.square-btn` (a
-26px bordered icon button), `.swatch` (a colour-well button in the edit
-options), and `.pill` inside `.pills` (a segmented choice).
+26px bordered icon button), `.color-box` (`ColorBox`'s swatch; its picker is a
+`.dd-list.color-pop`), and `.pill` inside `.pills` (a segmented choice).
 
 ## Chrome
 
