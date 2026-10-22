@@ -17,6 +17,7 @@ import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "./de
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { ChipGroup } from "../ui/chip.js";
+import { Thumb, renderRef } from "./thumb.js";
 
 export const CHECK_MIN = 3;
 const CHECK_MAX = 32;
@@ -187,7 +188,7 @@ export function BuildSheet({ images, onClose, onBuilt }) {
           <div class="handoff-field"><span class="cap">arrives as frames</span>
             <ol class="handoff-frames">
               ${frames.map((image, i) => html`<li key=${image.id}>
-                <img loading="lazy" alt="" src=${api.generate.thumbUrl(image.id, 96)} />
+                <${Thumb} item=${renderRef(image.id)} w=${96} />
                 <div class="handoff-frame-text">
                   <span class="mono">frame_${String(i).padStart(3, "0")}</span>
                   <span class="hint" title=${image.prompt}>${image.prompt}</span>

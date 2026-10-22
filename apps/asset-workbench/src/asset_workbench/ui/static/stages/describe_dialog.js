@@ -16,6 +16,8 @@ import { ComfyOffline } from "../shared/comfy_status.js";
 import { describeOption } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
+import { isSendable, sourceOf } from "../shared/sources.js";
+import { Thumb } from "../shared/thumb.js";
 
 const SHAPES = [["labelled", "labelled lines"], ["free", "free text"]];
 const DETAILS = [["short", "short"], ["normal", "normal"], ["long", "long"]];
@@ -116,8 +118,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
   const run = () => {
     const body = {
       question, shape, detail, temperature, workflow: workflow || null,
-      ...(picked.kind === "render" ? { render_id: picked.id }
-        : picked.kind === "library" ? { library_id: picked.id }
+      ...(isSendable(picked.kind) ? { [sourceOf(picked).field]: picked.id }
         : picked.kind === "reference" ? { reference: picked.id }
         : { upload: { name: picked.name, data: picked.data } }),
     };
@@ -168,7 +169,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
         <${PicturePicker} picked=${picked} onPick=${setPicked}
           onUse=${(p) => { setPicked(p); setChoosing(false); }} /></div>`}
       ${!result && !choosing && picked && html`<div class="dsc-picked">
-        <img src=${picked.preview} alt="" />
+        <${Thumb} src=${picked.preview} lazy=${false} />
         <span class="hint grow"><b>${picked.name}</b><br />${picked.detail}</span>
         <button type="button" class="btn tonal small" disabled=${running} onClick=${() => setChoosing(true)}>change picture</button></div>`}
       ${!result && !choosing && html`<div class="dialog-body dsc-form">

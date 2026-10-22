@@ -11,6 +11,7 @@ import { html } from "../lib/html.js";
 import { IconImage, IconPlus, IconX } from "../ui/icons.js";
 import { KINDS, PipelineIcon, isPicture, kindOf } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
+import { Thumb, renderRef } from "../shared/thumb.js";
 
 // The target model a kind of pipeline is written for, until the person picks another.
 export const TARGET_FOR_KIND = { image: "qwen", video: "h3" };
@@ -57,7 +58,7 @@ export function ClipPanel({ images, chosen, note, onNote, onChoose, onRemove, di
     <div class="clip-row">
       <ul class="clip-strip" aria-label="chosen pictures">
         ${pictures.map((img, i) => html`<li key=${img.id} class=${"clip-pic" + (open[img.id] ? " open" : "")}>
-          <img src=${api.generate.thumbUrl(img.id, 200)} alt=${img.prompt} />
+          <${Thumb} item=${renderRef(img.id)} w=${200} alt=${img.prompt} />
           <span class="clip-n">${i + 1}</span>
           <button type="button" class="clip-drop" title="drop this picture" aria-label=${"drop picture " + (i + 1)}
             disabled=${disabled} onClick=${() => onRemove(img.id)}><${IconX} size=${11} /></button>
@@ -98,7 +99,7 @@ export function RowSource({ source, rows, used, pipelineName, disabled, onChange
   return html`<div class=${"row-source" + (used ? "" : " unused")}>
     ${gone
       ? html`<span class="row-source-gone">picture no longer held</span>`
-      : html`<img src=${api.generate.thumbUrl(source.render_id, 128)} alt="the picture this clip starts from"
+      : html`<${Thumb} item=${renderRef(source.render_id)} w=${128} alt="the picture this clip starts from" lazy=${false}
           onError=${() => setGone(true)} />`}
     <span class="row-source-tag">${from ? `from ${from.label}'s picture` : "from a picture"}</span>
     ${!used && html`<span class="hint">not used by ${pipelineName || "this pipeline"}</span>`}

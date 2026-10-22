@@ -17,6 +17,8 @@ import { NO_SCOPE, ScopeBar, applyScope, groupByRun, isScoped, pipelineOf, pipel
 import { isPicture } from "./pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { pref, setPref } from "../lib/prefs.js";
+import { isSendable, sourceOf } from "./sources.js";
+import { Thumb } from "./thumb.js";
 
 const TABS = [["renders", "renders"], ["library", "library"], ["disk", "from disk"]];
 // A shared preference, as the library's pictures are; a render's id is only found in its own project.
@@ -28,12 +30,12 @@ const baseName = (path) => String(path || "").split(/[\\/]/).pop();
 
 function readRecent() {
   const list = pref(RECENT_PREF, []);
-  return Array.isArray(list) ? list.filter((r) => r && typeof r.id === "string" && (r.kind === "render" || r.kind === "library")) : [];
+  return Array.isArray(list) ? list.filter((r) => r && typeof r.id === "string" && isSendable(r.kind)) : [];
 }
 
 // Called by the caller once a picture has actually been used, not when it was only looked at.
 export function rememberPicture(picked) {
-  if (!picked || (picked.kind !== "render" && picked.kind !== "library")) return;
+  if (!picked || !isSendable(picked.kind)) return;
   const rest = readRecent().filter((r) => !(r.kind === picked.kind && r.id === picked.id));
   setPref(RECENT_PREF, [{ kind: picked.kind, id: picked.id }, ...rest].slice(0, RECENT_MAX), { scope: "global" });
 }
@@ -51,14 +53,13 @@ function readFile(file) {
 function pickOf(kind, img) {
   if (kind === "render") {
     const detail = ["renders", pipelineOf(img), runLabel(runOf(img)), img.seed != null ? "seed " + img.seed : null].filter(Boolean);
-    return { kind, id: img.id, name: baseName(img.file) || img.id, detail: detail.join(" · "), preview: api.generate.thumbUrl(img.id, 200) };
+    return { kind, id: img.id, name: baseName(img.file) || img.id, detail: detail.join(" · "), preview: sourceOf(kind).thumbUrl(img, 200) };
   }
   const made = img.created ? new Date(img.created).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : null;
-  return { kind, id: img.id, name: baseName(img.file) || img.id, detail: ["library", img.project, made].filter(Boolean).join(" · "), preview: api.library.thumbUrl(img.id, 200) };
+  return { kind, id: img.id, name: baseName(img.file) || img.id, detail: ["library", img.project, made].filter(Boolean).join(" · "), preview: sourceOf(kind).thumbUrl(img, 200) };
 }
 
 function Tile({ img, kind, picked, caption, onPick, onUse, onEnlarge }) {
-  const thumb = kind === "render" ? api.generate.thumbUrl : api.library.thumbUrl;
   const on = !!picked && picked.kind === kind && picked.id === img.id;
   return html`<div class="pk-tile">
     <button type="button" class=${"picker-tile" + (on ? " on" : "")} aria-pressed=${on}
@@ -67,7 +68,7 @@ function Tile({ img, kind, picked, caption, onPick, onUse, onEnlarge }) {
       onDblClick=${() => onUse(pickOf(kind, img))}
       onKeyDown=${(e) => { if (e.key === " ") { e.preventDefault(); onEnlarge(); } }}
       onKeyUp=${(e) => { if (e.key === " ") e.preventDefault(); }}>
-      <img src=${thumb(img.id, 320)} alt=${img.prompt || "image"} loading="lazy" />
+      <${Thumb} item=${{ kind, id: img.id }} w=${320} alt=${img.prompt || "image"} />
     </button>
     ${img.starred && html`<span class="pk-star" title="starred"><${IconStar} size=${12} filled=${true} /></span>`}
     <button type="button" class="pk-zoom" aria-label="enlarge" title="enlarge (space)" onClick=${onEnlarge}>
@@ -135,7 +136,7 @@ export function PicturePicker({ picked, onPick, onUse }) {
 
   const lightboxItems = open === null ? [] : ordered.map((img) => ({
     ...img,
-    src: kind === "render" ? api.generate.imageUrl(img.id) : api.library.imageUrl(img.id),
+    src: sourceOf(kind).imageUrl(img),
   }));
   const use = (item) => { onUse(pickOf(kind, item)); setOpen(null); };
 
@@ -152,7 +153,7 @@ export function PicturePicker({ picked, onPick, onUse }) {
         ${recent.map((img) => html`<button type="button" key=${img.id} aria-label=${"use again: " + (baseName(img.file) || img.id)}
           class=${"picker-tile" + (picked && picked.kind === kind && picked.id === img.id ? " on" : "")}
           title=${img.prompt || baseName(img.file)} onClick=${() => onPick(pickOf(kind, img))} onDblClick=${() => onUse(pickOf(kind, img))}>
-          <img src=${kind === "render" ? api.generate.thumbUrl(img.id, 120) : api.library.thumbUrl(img.id, 120)} alt="" loading="lazy" /></button>`)}
+          <${Thumb} item=${{ kind, id: img.id }} w=${120} /></button>`)}
       </div>`}
       <div class="pk-scroll">
         ${all.length === 0

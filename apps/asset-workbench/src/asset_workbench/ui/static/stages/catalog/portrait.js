@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
+import { sourceOf } from "../../shared/sources.js";
 
 let entries = null; // the library's entries, or null until first read
 const listeners = new Set();
@@ -38,9 +39,10 @@ export function markLibrary(ids, change) {
 // The thumbnail a link shows, or "" when its target is gone or unknown.
 export function linkThumb(link, byId, width) {
   if (!link || link.ok === false) return "";
-  if (link.kind === "frameset") return api.catalog.framesetThumbUrl(link.project, link.ref, width);
+  // A library entry may have gone from the library while the link stayed.
   const entry = byId.get(link.ref);
-  return entry && entry.exists !== false ? api.library.thumbUrl(link.ref, width) : "";
+  if (link.kind === "library" && !(entry && entry.exists !== false)) return "";
+  return sourceOf(link).thumbUrl(link, width);
 }
 
 // The last part of a folder's path, for naming the project a frame set is in.

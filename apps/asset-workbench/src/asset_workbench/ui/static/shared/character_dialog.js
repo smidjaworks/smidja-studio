@@ -16,6 +16,7 @@ import { IconX } from "../ui/icons.js";
 import { CHECK_MIN, MatchSummary, useMatchCheck } from "./handoff.js";
 import { DescribePipelineSelect } from "./describe_pick.js";
 import * as api from "../lib/api.js";
+import { Thumb, renderRef } from "./thumb.js";
 
 const ROLES = ["player", "npc", "enemy", "boss", "other"].map((role) => [role, role]);
 const QUESTION = "Describe this character's appearance for an image prompt: hair, eyes, skin, clothing, " +
@@ -70,7 +71,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
       <div class="handoff-main">
         <div class="mc-top">
           <div class="handoff-field mc-portrait"><span class="cap">portrait</span>
-            <img alt="the portrait" src=${api.generate.thumbUrl(portrait, 320)} />
+            <${Thumb} item=${renderRef(portrait)} w=${320} alt="the portrait" lazy=${false} />
           </div>
           <div class="handoff-main grow">
             <label class="handoff-field"><span class="cap">name</span>
@@ -100,7 +101,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
               return html`<li key=${image.id} class=${(image.id === portrait ? "portrait" : "") + (odd ? " odd" : "")}>
                 <button type="button" class="mc-thumb" aria-pressed=${image.id === portrait} title=${odd ? odd.reason : "make it the portrait"}
                   onClick=${() => setPortrait(image.id)}>
-                  <img alt=${image.prompt} src=${api.generate.thumbUrl(image.id, 160)} /></button>
+                  <${Thumb} item=${renderRef(image.id)} alt=${image.prompt} /></button>
                 ${chosen.length > 1 && html`<button type="button" class="icon-btn mc-leave" aria-label="leave this one out"
                   title="leave it out" onClick=${() => leave(image.id)}><${IconX} size=${11} /></button>`}
                 ${odd && html`<span class="lk-differs" title=${odd.reason}>differs</span>`}

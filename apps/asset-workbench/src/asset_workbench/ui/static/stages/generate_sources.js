@@ -12,10 +12,11 @@ import { html } from "../lib/html.js";
 import { PickCaption } from "../shared/pickdetail.js";
 import * as api from "../lib/api.js";
 import { ChipGroup } from "../ui/chip.js";
+import { Thumb as Picture, renderRef } from "../shared/thumb.js";
 
 function Thumb({ image, text }) {
   return html`<div class=${"source-thumb" + (image ? " has" : "")}>
-    ${image ? html`<img src=${api.generate.thumbUrl(image.id, 128)} alt=${image.prompt} />` : text || "none"}
+    ${image ? html`<${Picture} item=${renderRef(image.id)} w=${128} alt=${image.prompt} lazy=${false} />` : text || "none"}
   </div>`;
 }
 
@@ -27,7 +28,7 @@ function SourceDetail({ index, prompt, image, asWritten }) {
   const own = asWritten || (!image && base);
   if (!image && !base) return null;
   return html`<section class="source-detail" aria-label="the selected prompt's picture">
-    ${image && html`<img src=${api.generate.thumbUrl(image.id, 260)} alt=${image.prompt} />`}
+    ${image && html`<${Picture} item=${renderRef(image.id)} w=${260} alt=${image.prompt} lazy=${false} />`}
     <div class="source-detail-text">
       <span class="source-detail-head">prompt ${String(index + 1).padStart(2, "0")}${prompt.label ? " · " + prompt.label : ""}</span>
       <p class="source-detail-prompt">${prompt.prompt}</p>
@@ -116,7 +117,7 @@ export function SourceField({ source, slot, prompts, images, imageOf, disabled, 
                   ${images.map((img) => html`<button key=${img.id} type="button" class="picker-tile"
                     disabled=${disabled} title=${img.prompt} aria-label=${"use this image for prompt " + (at + 1)}
                     onClick=${() => assign(img.id)}>
-                    <img src=${api.generate.thumbUrl(img.id, 160)} alt=${img.prompt} loading="lazy" />
+                    <${Picture} item=${renderRef(img.id)} alt=${img.prompt} />
                     <${PickCaption} img=${img} />
                   </button>`)}
                 </div>`}

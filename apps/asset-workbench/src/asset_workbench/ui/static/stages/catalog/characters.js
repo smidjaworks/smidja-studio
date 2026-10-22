@@ -15,6 +15,7 @@ import { LinkField } from "./link_field.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
+import { Thumb } from "../../shared/thumb.js";
 
 const ROLES = ["player", "npc", "enemy", "boss", "other"];
 const DIRECTIONS = [1, 2, 4, 8];
@@ -105,7 +106,7 @@ function References({ character, act }) {
       ${refs.map((link) => html`<span key=${link.kind + link.ref + (link.project || "")}
         class=${"cat-ref" + (character.portrait && same(link, character.portrait) ? " portrait" : "") + (link.ok === false ? " broken" : "")}>
         ${linkThumb(link, byId, 160)
-          ? html`<img class="pic" src=${linkThumb(link, byId, 160)} alt="" />` : html`<span class="hint">missing</span>`}
+          ? html`<${Thumb} className="pic" src=${linkThumb(link, byId, 160)} lazy=${false} />` : html`<span class="hint">missing</span>`}
         <button type="button" class="icon-btn" aria-label="drop this reference" title="drop this reference"
           onClick=${() => write(refs.filter((other) => other !== link), "dropped a reference")}><${IconX} size=${11} /></button>
       </span>`)}

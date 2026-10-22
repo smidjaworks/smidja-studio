@@ -16,21 +16,13 @@ import { Lightbox } from "../../shared/lightbox.js";
 import * as api from "../../lib/api.js";
 import { entrySize, folderLabel, linkLabel, linkThumb, markLibrary, useLibrary } from "./portrait.js";
 import { Chip } from "../../ui/chip.js";
-
-const KIND_WORD = { library: "library", frameset: "frame set" };
+import { fromKey, keyOf, sourceOf } from "../../shared/sources.js";
+import { Thumb } from "../../shared/thumb.js";
 
 export function describeLink(link) {
-  return link ? `${KIND_WORD[link.kind]} · ${link.ref}${link.project ? " · " + link.project : ""}` : "";
-}
-
-// What is chosen in the picker, as one string: a library entry by id, a frame set by its project and name.
-const keyOf = (link) => (link.kind === "frameset" ? "frameset:" + JSON.stringify([link.project, link.ref]) : `${link.kind}:${link.ref}`);
-function linkOf(key) {
-  const at = key.indexOf(":");
-  const kind = key.slice(0, at);
-  if (kind !== "frameset") return { kind, ref: key.slice(at + 1) };
-  const [project, ref] = JSON.parse(key.slice(at + 1));
-  return { kind, ref, project };
+  if (!link) return "";
+  const source = sourceOf(link);
+  return `${source.home || source.word(link)} · ${link.ref}${link.project ? " · " + link.project : ""}`;
 }
 
 function Star({ on, small }) {
@@ -72,9 +64,9 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
   // What the viewer steps through is the grid as drawn: starred first, then the rest.
   const shown = kind === "library" ? [...starred, ...rest] : [];
   const choose = (key) => setChosen(key);
-  const use = (key) => { if (key) onPick(linkOf(key)); };
+  const use = (key) => { if (key) onPick(fromKey(key)); };
   const chosenEntry = chosen.startsWith("library:") ? every.find((e) => e.id === chosen.slice(8)) : null;
-  const chosenLink = chosen ? linkOf(chosen) : null;
+  const chosenLink = chosen ? fromKey(chosen) : null;
   const chosenSet = chosenLink?.kind === "frameset"
     ? sets.find((s) => s.name === chosenLink.ref && s.project === chosenLink.project) || null : null;
 
@@ -90,7 +82,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
       <div class="im">
         <button type="button" class="pc-pick" aria-label=${`${entry.label || entry.prompt || entry.id}${entry.starred ? ", starred" : ""}`}
           aria-pressed=${chosen === key} onClick=${() => choose(key)} onDblClick=${() => use(key)} onKeyDown=${keys(key, at)}>
-          <img class="pic" src=${api.library.thumbUrl(entry.id, 320)} alt="" loading="lazy" />
+          <${Thumb} className="pic" item=${{ kind: "library", id: entry.id }} w=${320} />
         </button>
         ${entry.starred && html`<${Star} on=${true} small=${true} />`}
         <button type="button" class="bd big" title="view at full size" aria-label=${`view ${entry.label || entry.prompt || entry.id} at full size`}
@@ -129,7 +121,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
                 return html`<div key=${key} class=${"pc" + (chosen === key ? " sel" : "")}>
                   <div class="im"><button type="button" class="pc-pick" aria-label=${`frame set ${set.name} in ${set.projectLabel}`} aria-pressed=${chosen === key}
                     onClick=${() => choose(key)} onDblClick=${() => use(key)} onKeyDown=${keys(key, -1)}>
-                    <img class="pic" src=${api.catalog.framesetThumbUrl(set.project, set.name, 320)} alt="" loading="lazy" /></button>
+                    <${Thumb} className="pic" item=${{ kind: "frameset", ref: set.name, project: set.project }} w=${320} /></button>
                     <span class="bd kind">${set.count} frame${set.count === 1 ? "" : "s"}</span>
                     ${chosen === key && html`<span class="bd chk" aria-hidden="true"><${IconCheck} size=${13} /></span>`}</div>
                   <div class="tx"><b>${set.name}</b><small>frame set · ${set.projectLabel}</small></div>
@@ -138,7 +130,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
       </div>
       <div class="pk-foot">
         ${chosen
-          ? html`<span class="pk-th"><img class="pic" src=${chosenEntry ? api.library.thumbUrl(chosenEntry.id, 96) : chosenSet ? api.catalog.framesetThumbUrl(chosenSet.project, chosenSet.name, 96) : ""} alt="" /></span>
+          ? html`<span class="pk-th"><${Thumb} className="pic" item=${chosenLink} w=${96} lazy=${false} /></span>
             <span class="pk-chosen"><b>${chosenEntry ? chosenEntry.label || chosenEntry.prompt || chosenEntry.id : chosenSet ? chosenSet.name : chosen}</b>
               <small class="hint">${chosenEntry ? (chosenEntry.starred ? "starred · " : "") + "library" : chosenSet ? "frame set · " + chosenSet.projectLabel : "frame set"}</small></span>`
           : html`<span class="hint">choose a picture</span>`}
@@ -168,7 +160,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
   const dialog = choosing && html`<${LinkDialog} current=${value} title=${title} useLabel=${useLabel} onClose=${() => setChoosing(false)}
     onPick=${(link) => { setChoosing(false); onChange(link); }} />`;
   const viewer = viewing && value && !gone && html`<${Viewer} index=${0} heading=${portrait ? `Portrait${subject ? " for " + subject : ""}` : ""}
-    items=${[value.kind === "library" && entry ? itemOf(entry) : { id: value.ref, src: api.catalog.framesetThumbUrl(value.project, value.ref, 640), prompt: value.ref, kind: "still" }]}
+    items=${[value.kind === "library" && entry ? itemOf(entry) : { id: value.ref, src: sourceOf(value).imageUrl(value), prompt: value.ref, kind: "still" }]}
     onIndex=${() => {}} onClose=${() => setViewing(false)} />`;
 
   if (!portrait) {
@@ -176,7 +168,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
       <span class="knob-label">${label}</span>
       <div class="cat-link">
         ${value
-          ? html`${thumb && html`<span class="cat-linkthumb"><img class="pic" src=${thumb} alt="" /></span>`}
+          ? html`${thumb && html`<span class="cat-linkthumb"><${Thumb} className="pic" src=${thumb} lazy=${false} /></span>`}
             <span class=${"cat-linkname" + (gone ? " broken" : "")} title=${gone ? "the file this points at is gone" : describeLink(value)}>
               ${name}${gone ? " (missing)" : ""}</span>`
           : html`<span class="hint">nothing linked</span>`}
@@ -196,7 +188,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
       ? html`<div class="pt broken"><span class="pt-glyph"><${IconAlert} size=${26} /></span><b>the file is gone</b>
           <span class="hint">It was removed. The link is kept so you can see what it was.</span></div>`
       : html`<div class="pt">
-          ${thumb ? html`<img class="pic" src=${thumb} alt=${`Portrait${subject ? " of " + subject : ""}`} />` : html`<span class="hint">reading…</span>`}
+          ${thumb ? html`<${Thumb} className="pic" src=${thumb} alt=${`Portrait${subject ? " of " + subject : ""}`} lazy=${false} />` : html`<span class="hint">reading…</span>`}
           ${value.kind === "library" ? html`<${Star} on=${!!(entry && entry.starred)} />` : html`<span class="bd kind">frame set</span>`}
           <button type="button" class="bd big" title="view at full size" aria-label="view the portrait at full size"
             onClick=${() => setViewing(true)}><${IconExpand} size=${14} /></button>

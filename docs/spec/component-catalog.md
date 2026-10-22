@@ -25,6 +25,8 @@ one, and **instead of** names the hand-rolled version a reviewer sends back.
 | show a picture large, with its prompt and parameters        | `Lightbox` (pass `onMark` for star and tags)      | `shared/lightbox.js`                |
 | list the keyboard shortcuts of a grid or view               | `KeyHints` (`keys` as `[[key, what]]`)            | `ui/components.js`                  |
 | draw a picture, clip or track at size                       | `Media`                                           | `shared/media.js`                   |
+| show a small picture with nothing on it (a strip, a tile)   | `Thumb` (`item` or `src`)                         | `shared/thumb.js`                   |
+| show, name or send a render, library file or frame set      | `sourceOf(item)`, `keyOf`, `fromKey`              | `shared/sources.js`                 |
 | open a modal                                                | `Dialog` (+ `ConfirmDialog` for a question)       | `ui/dialog.js`, `shared/confirm.js` |
 | choose one of two to four views                             | `Segmented`                                       | `ui/components.js`                  |
 | filter by a chip, or choose one or several from a chip row  | `Chip`, `ChipGroup`                               | `ui/chip.js`                        |
@@ -103,6 +105,13 @@ list's state; the pieces below draw it.
 | `PickCaption`, `PickDetail`, `usePointed` | `shared/pickdetail.js`      | `img`, `hint`; `usePointed(images)`                                                                                                                                                                                                                                                                                                                               | caption under a picker tile; the prompt of the picture pointed at                                                                                                                                                                              |                                     |
 | `History`                                 | `shared/history.js`         | `kind`, `id`, `project`, `onOpen`, `empty`                                                                                                                                                                                                                                                                                                                        | the lineage of an item                                                                                                                                                                                                                         |                                     |
 | `Avatar`                                  | `shared/catalog_status.js`  | `name`, `size`, `src`, `starred`                                                                                                                                                                                                                                                                                                                                  | a round portrait or initials, with a mini star                                                                                                                                                                                                 |                                     |
+
+`Thumb` (`shared/thumb.js`; `item` as `{kind, id}` or a catalog link, or `src`; `w`, `alt`, `lazy`,
+`className`, `fallback`, `onError`) is every picture where only the picture is wanted. A picture that
+fails to load shows the first letter of what it is (`.thumb-none`). `renderRef(id)` and `libraryRef(id)`
+make an `item`. Where a picture comes from is one record per kind in `shared/sources.js` (`SOURCES`:
+`thumbUrl`, `imageUrl`, `word`, `media`, `name`, `home`, `field`, `starred`); code holding a picture asks
+`sourceOf(it)` instead of testing `kind`, and a new kind is a record there.
 
 ### Pickers (choose existing pictures)
 
@@ -183,7 +192,6 @@ change touches it.
 | each picker's own filter bar                             | `picturepicker`, `sourcespicker`, `link_field`     | `FilterBar`                      |
 | handoff row's star                                       | `shared/handoff.js`                                | `StarButton` (read-only)         |
 | compare's own star `icon-btn`                            | `stages/gallery_compare.js`                        | a `StarButton` variant that sits in a row, not over a picture |
-| thumb-only spots (activity rail, refine rounds, row takes, build summary, history node) | various                | a small shared `Thumb`           |
 | tab strip with counts                                    | `shared/picturepicker.js`                          | `Tabs` (it needs a node label for the count first) |
 | a drawer's own Escape handler                            | `stages/catalog/item_drawer.js` `Shell`            | a `Drawer` beside `Dialog`       |
 | sprite-workbench's own `Switch`, `Select`, `NumberField`, `TextField`, `Lightbox` | `libs/sprite-workbench/.../static/components.js` | copy asset-workbench's `ui/` into its own (the tools share no package) |

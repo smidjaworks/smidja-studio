@@ -17,6 +17,7 @@ import {
   IconArrowRight, IconCheck, IconChevronDown, IconClock, IconExpand, IconFilm, IconFolder,
   IconImage, IconLibrary, IconPencil, IconPin, IconTrash, IconX,
 } from "../ui/icons.js";
+import { Thumb, renderRef } from "../shared/thumb.js";
 
 const THUMBS = 4;
 
@@ -217,8 +218,8 @@ function Thumbs({ ids }) {
   if (broken || !ids || ids.length === 0) return null;
   const more = ids.length - THUMBS;
   return html`<div class="rl-thumbs">
-    ${ids.slice(0, THUMBS).map((id) => html`<img key=${id} class="rl-thumb" loading="lazy" alt=""
-      src=${api.generate.thumbUrl(id, 96)} onError=${() => setBroken(true)} />`)}
+    ${ids.slice(0, THUMBS).map((id) => html`<${Thumb} key=${id} className="rl-thumb" item=${renderRef(id)} w=${96}
+      onError=${() => setBroken(true)} />`)}
     ${more > 0 && html`<span class="rl-thumb more mono">+${more}</span>`}
   </div>`;
 }
