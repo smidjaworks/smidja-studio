@@ -67,3 +67,15 @@ def test_save_writes_the_animation_and_the_layers_file_and_refuses_to_overwrite(
     assert Path(saved.json()["layers_file"]).name == "walk-compose.layers.json"
     again = client.post("/compose/save", json={"format": "gif"})
     assert again.status_code == 409
+
+
+def test_pictures_are_imported_one_by_one_and_served_as_a_set(site):
+    client, _ = site
+    out = BytesIO()
+    Image.new("RGBA", (10, 14), (255, 0, 0, 255)).save(out, format="PNG")
+    assert client.post("/compose/images/axe", content=out.getvalue()).json() == {"set": "image:axe", "count": 1}
+    assert {"name": "image:axe", "count": 1, "points": []} in client.get("/compose/state.json").json()["sets"]
+    got = client.get("/compose/layer/image:axe/0")
+    assert got.status_code == 200 and Image.open(BytesIO(got.content)).size == (10, 14)
+    bad = client.post("/compose/images/axe", content=b"nope")
+    assert bad.status_code == 400

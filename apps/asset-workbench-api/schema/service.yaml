@@ -406,6 +406,8 @@ paths:
     $ref: ./paths/build@compose@layers.yaml
   /build/compose/layer/{name}/{index}:
     $ref: ./paths/build@compose@layer@{name}@{index}.yaml
+  /build/compose/images/{name}:
+    $ref: ./paths/build@compose@images@{name}.yaml
   /build/compose/plan:
     $ref: ./paths/build@compose@plan.yaml
   /build/compose/save:

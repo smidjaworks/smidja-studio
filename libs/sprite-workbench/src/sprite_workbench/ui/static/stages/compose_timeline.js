@@ -38,7 +38,7 @@ export function Timeline({ layout, base, layer, position, onSeek, onOrder, v }) 
             title=${row ? `${layer.id} frame ${row.child}` : `${layer.id} is hidden here`}
             onClick=${() => onSeek(p)}>
             ${row
-              ? html`<img loading="lazy" draggable="false" alt="" src=${api.compose.layerUrl(layer.set, row.child, v)} />
+              ? html`<img loading="lazy" draggable="false" alt="" src=${api.compose.layerUrl(layer.set, row.file, v)} />
                   <span class="tl-num">s${row.child}</span>`
               : html`<span class="tl-num">hidden</span>`}
           </button>`;

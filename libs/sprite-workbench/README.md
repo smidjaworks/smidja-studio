@@ -86,7 +86,10 @@ uv run asset-workbench
   the frames between keys worked out, the layer's own frames lined up with the base's by `fit`,
   `runs`, `once` or `pin`) and `render` draws the frames, which animate's own stage then times
   and encodes. The page only draws what `resolve` says, so the maths is in one place. The sets a
-  layer may use come from the host (`Layers`: names and folders); alone, there are none.
+  layer may use come from the host (`Layers`: names and folders); alone, there are none. A layer
+  may also be made of pictures imported into compose itself (`image:<name>`, kept beside
+  `compose.json`, one frame each: `ComposeStage.add_image`), and may use only a window of its
+  set's frames (`use: [first, last]`).
 - `thumbs.py` shrinks frames into the JPEG thumbnails pick's grid and
   animate's sequence strip share.
 - `services/saves.py` is the `SaveFlow`: everything after a stage's save,
@@ -101,8 +104,9 @@ uv run asset-workbench
   [htm](https://github.com/developit/htm), vendored under `vendor/`, native
   ES modules with no build step. `stages/pick.js`, `stages/edit/index.js`,
   `stages/pack.js` and `stages/animate.js` each export one stage's page, and
-  `stages/compose.js` (with `compose_player.js`, `compose_timeline.js`, `compose_inspector.js` and
-  the pure `compose_model.js`) the compose page.
+  `stages/compose.js` (with `compose_player.js`, `compose_timeline.js`, `compose_inspector.js`,
+  `compose_sources.js`, `compose_strip.js` and the pure `compose_model.js`) the compose page. It
+  takes an optional `Gallery` component from the host for the source drawer's gallery tab.
 
 ## Output
 

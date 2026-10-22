@@ -1,0 +1,40 @@
+post:
+  tags:
+  - Compose
+  summary: Keep a picture for a layer
+  description: >-
+    Adds the picture in the request body as the next frame of the set `image:<name>`, created
+    on the first. The set is then listed by `GET /build/compose/state.json` and can be a
+    layer's `set`; it is kept beside the layers, so a layer made from a gallery picture
+    outlives the gallery.
+  operationId: addComposeImage
+  parameters:
+  - name: name
+    in: path
+    required: true
+    description: Lowercase letters, digits, - or _, starting with a letter.
+    schema:
+      type: string
+  requestBody:
+    required: true
+    content:
+      image/*:
+        schema:
+          type: string
+          format: binary
+  responses:
+    '200':
+      description: The set the picture is now in, and how many frames it has.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              set:
+                type: string
+                description: '`image:<name>`.'
+              count:
+                type: integer
+            required: [set, count]
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

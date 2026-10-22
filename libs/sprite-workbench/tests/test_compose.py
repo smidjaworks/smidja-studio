@@ -153,3 +153,38 @@ def test_a_removed_set_leaves_the_layer_in_the_document_and_out_of_the_plan(worl
     world.layers = Sets()
     state = world.state()
     assert state["gone"] == ["sword"] and state["plan"]["layers"] == {}
+
+
+def test_a_window_keeps_some_of_a_sets_frames_and_counts_from_its_first(world):
+    document = world.set_document({"layers": [layer(use=[1, 2], mode="pin", pin={"1": 1})]})["document"]
+    assert document["layers"][0]["use"] == [1, 2]
+    rows = world.state()["plan"]["layers"]["sword"]
+    assert [r["child"] for r in rows[:3]] == [0, 1, 1]
+    assert [r["file"] for r in rows[:3]] == [1, 2, 2]
+    for bad in ([2, 1], [0, 4], [0], "x"):
+        with pytest.raises(ValueError, match="use"):
+            world.set_document({"layers": [layer(use=bad)]})
+    # the whole set is no window
+    assert "use" not in world.set_document({"layers": [layer(use=[0, 3])]})["document"]["layers"][0]
+
+
+def test_pictures_imported_for_a_layer_become_a_set_of_their_own(world, tmp_path):
+    from io import BytesIO
+
+    def png(colour):
+        out = BytesIO()
+        Image.new("RGB", (8, 12), colour).save(out, format="PNG")
+        return out.getvalue()
+
+    stage = compose.ComposeStage(
+        world.folder, tmp_path / "out" / "compose.json", tmp_path / "out" / "cache", world.layers, images=tmp_path / "out" / "pics"
+    )
+    assert stage.add_image("axe", png("red")) == {"set": "image:axe", "count": 1}
+    assert stage.add_image("axe", png("blue"))["count"] == 2
+    state = stage.set_document({"layers": [layer(id="axe", set="image:axe")]})
+    assert {"name": "image:axe", "count": 2, "points": []} in state["sets"]
+    assert state["plan"]["layers"]["axe"][0]["size"] == [8, 12]
+    with pytest.raises(ValueError, match="not a picture"):
+        stage.add_image("axe", b"nope")
+    with pytest.raises(ValueError, match="lowercase"):
+        stage.add_image("../x", png("red"))

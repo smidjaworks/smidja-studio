@@ -159,6 +159,9 @@ def test_each_request_body_has_the_fields_the_app_declares(shared_operations):
         if "requestBody" not in op:
             assert "requestBody" not in ours, f"{key[0]} {key[1]} takes no body"
             continue
+        if "application/json" not in op["requestBody"]["content"]:  # a picture or a file, not fields
+            assert op["requestBody"]["content"].keys() == ours["requestBody"]["content"].keys(), f"{key[0]} {key[1]}"
+            continue
         their_names, their_required = fields(op["requestBody"]["content"]["application/json"]["schema"], app)
         our_names, our_required = fields(ours["requestBody"]["content"]["application/json"]["schema"], doc)
         if their_names:  # a knob body declares none and checks the knobs itself

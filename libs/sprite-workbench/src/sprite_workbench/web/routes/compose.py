@@ -6,7 +6,7 @@ the page draws are worked out by the server (``plan.layers``), so the page only 
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -33,6 +33,7 @@ def get_compose(workbench: Workbench = Depends(get_workbench), layers: Layers = 
         root / f"{name}.json",
         root / f"{name}-drawn",
         layers,
+        images=root / f"{name}-images",
         recursive=workbench.recursive,
         sort=workbench.sort,
         force=workbench.force,
@@ -50,12 +51,10 @@ def set_layers(body: LayersBody, stage: ComposeStage = Depends(get_compose)) -> 
 
 
 @router.get("/compose/layer/{name}/{index}")
-def layer_frame(
-    name: str, index: int, stage: ComposeStage = Depends(get_compose), layers: Layers = Depends(get_layers)
-) -> Response:
-    if name not in layers.names():
+def layer_frame(name: str, index: int, stage: ComposeStage = Depends(get_compose)) -> Response:
+    if name not in stage.layers.names():
         raise HTTPException(status_code=404, detail="no such frame set")
-    sheet = stage._sheet(layers.folder(name))
+    sheet = stage._sheet(stage.layers.folder(name))
     try:
         path = at(sheet.paths, index)
         body = path.read_bytes()
@@ -64,6 +63,18 @@ def layer_frame(
     if path.suffix.lower() not in BROWSER_TYPES:
         raise HTTPException(status_code=415, detail="the page cannot show this kind of frame")
     return Response(body, media_type=CONTENT_TYPES[path.suffix.lower()], headers={"Cache-Control": FRAME_CACHE})
+
+
+@router.post(
+    "/compose/images/{name}",
+    openapi_extra={"requestBody": {"required": True, "content": {"image/*": {"schema": {"type": "string", "format": "binary"}}}}},
+)
+async def add_image(name: str, request: Request, stage: ComposeStage = Depends(get_compose)) -> dict:
+    """One picture (the request body) as the next frame of the pictures set ``image:<name>``."""
+    try:
+        return stage.add_image(name, await request.body())
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
 
 @router.post("/compose/plan")

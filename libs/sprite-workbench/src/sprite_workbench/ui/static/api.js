@@ -127,6 +127,16 @@ export const pack = {
 export const compose = {
   state: () => getJson(BUILD + "/compose/state.json"),
   setLayers: (layers) => putJson(BUILD + "/compose/layers", { layers }),
+  // One picture (a Blob) as the next frame of the pictures set `image:<name>`.
+  addImage: async (name, blob) => {
+    const response = await fetch(`${BUILD}/compose/images/${encodeURIComponent(name)}`, {
+      method: "POST",
+      headers: { "Content-Type": blob.type || "application/octet-stream", ...extraHeaders() },
+      body: blob,
+    });
+    if (!response.ok) throw await failure(response);
+    return response.json();
+  },
   plan: (body) => postJson(BUILD + "/compose/plan", body),
   save: (body) => postJson(BUILD + "/compose/save", body),
   layerUrl: (set, index, v) => `${BUILD}/compose/layer/${encodeURIComponent(set)}/${index}${query({ v })}`,

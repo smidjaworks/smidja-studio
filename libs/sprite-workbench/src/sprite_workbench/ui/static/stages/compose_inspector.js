@@ -7,6 +7,8 @@
 import { html } from "../html.js";
 import { NumberField, Select, Switch } from "../components.js";
 import { Pills } from "./edit/pills.js";
+import { FrameStrip } from "./compose_strip.js";
+import { framesOf } from "./compose_model.js";
 
 const MODES = [["fit", "fit"], ["runs", "runs"], ["once", "once"], ["pin", "pin"]];
 const SCOPES = [["this", "this frame"], ["from", "from here"], ["all", "all frames"]];
@@ -22,6 +24,7 @@ const number = (value) => (value === "" || Number.isNaN(Number(value)) ? null : 
 
 export function Inspector({
   layer, data, row, position, scope, onScope, onPatch, onKey, onClearKey, onRemove, shown, onPin,
+  onWindow, onReplace, onDuplicate,
 }) {
   const set = data.sets.find((entry) => entry.name === layer.set);
   const sets = data.sets.map((entry) => entry.name);
@@ -35,10 +38,14 @@ export function Inspector({
   return html`<div class="ci">
     <div class="ci-head">
       <b>${layer.id}</b>
-      <button class="btn text small" onClick=${onRemove}>remove</button>
+      <span class="ci-actions">
+        <button class="btn text small" title="a copy with the same keys" onClick=${onDuplicate}>duplicate</button>
+        <button class="btn text small" title="pick other pictures; its point and keys stay" onClick=${onReplace}>replace</button>
+        <button class="btn text small" onClick=${onRemove}>remove</button>
+      </span>
     </div>
     <${Select} label="its set" value=${layer.set} options=${sets}
-      onChange=${(e) => onPatch({ set: e.currentTarget.value, start: 0, pin: {} })} />
+      onChange=${(e) => onPatch({ set: e.currentTarget.value, start: 0, pin: {}, use: undefined })} />
 
     <div class="ci-sec"><b>attach</b><span class=${"count" + (row && row.missing ? " warn" : "")}>
       ${data.base.points.includes(layer.to) ? "" : `the base has no ${layer.to} point`}</span></div>
@@ -62,7 +69,9 @@ export function Inspector({
     <${Pills} label="between keys" value=${layer.between}
       options=${[["hold", "hold"], ["linear", "linear"], ["ease", "ease"]]} onPick=${(between) => onPatch({ between })} />
 
-    <div class="ci-sec"><b>its timing</b><span class="count">${set ? `${set.count} frames` : ""}</span></div>
+    <div class="ci-sec"><b>its timing</b><span class="count">${set ? `${framesOf(layer, set)} of ${set.count} frames` : ""}</span></div>
+    ${set && set.count > 1 && html`<${FrameStrip} set=${set.name} count=${set.count}
+      range=${layer.use || [0, set.count - 1]} onRange=${onWindow} />`}
     <${Pills} label="mode" value=${layer.mode} options=${MODES} onPick=${(mode) => onPatch({ mode })} />
     <span class="ci-hint">${MODE_HINT[layer.mode]}</span>
     ${layer.mode === "runs" && html`<div class="ci-fields">
@@ -80,7 +89,7 @@ export function Inspector({
         onChange=${(e) => onPatch({ after: e.currentTarget.value })} />
     </div>`}
     ${layer.mode === "pin" && html`<${Select} label=${`position ${position} shows`} value=${shown}
-      options=${["hidden", ...Array.from({ length: set ? set.count : 0 }, (_, n) => String(n))]}
+      options=${["hidden", ...Array.from({ length: framesOf(layer, set) }, (_, n) => String(n))]}
       onChange=${(e) => onPin(e.currentTarget.value)} />`}
   </div>`;
 }

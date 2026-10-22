@@ -691,6 +691,15 @@ animation** writes `anims/<set>-compose.<gif|png|webp>` and `<set>-compose.layer
 it, the layers and their keys for an engine that puts them together itself. The layers are kept
 in `<output root>/compose/<set>.json`.
 
+**Adding a layer** opens a drawer beside the layers: **gallery** (the project's renders and the
+library, several to pick, numbered in the order picked: one layer with those pictures as its
+frames), **frame sets** (each set with its first frame; click a frame to start the layer's window
+there, shift-click to end it) and **file** (pictures from disk). **ride** chooses the point. Dropping
+picture files on the preview adds a layer from them at once. Pictures are copied into
+`<output root>/compose/<set>-images/<name>/`, so a layer from the gallery outlives the gallery.
+A layer can use only a window of its set's frames (the same strip in the inspector), be
+**replaced** by other pictures keeping its point and keys, or **duplicated** with its keys.
+
 **Play from the sheet** on pack: **play** beside the preview animates the packed sheet itself,
 each frame cut from it at the box the atlas gives and put back at its offset (as an engine
 reading the atlas would), at the fps under the exports. A small copy of the sheet marks the

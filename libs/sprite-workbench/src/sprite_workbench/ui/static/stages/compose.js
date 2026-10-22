@@ -18,11 +18,12 @@ import { DEFAULTS, payload } from "./animate.js";
 import { ComposePlayer } from "./compose_player.js";
 import { Timeline } from "./compose_timeline.js";
 import { Inspector } from "./compose_inspector.js";
-import { keyed, mapLayer, newLayer, offsetOf, reach, unkeyed } from "./compose_model.js";
+import { SourceDrawer, filesOf } from "./compose_sources.js";
+import { duplicate, freeId, framesOf, keyed, mapLayer, newLayer, offsetOf, reach, unkeyed, windowed } from "./compose_model.js";
 
-const CHOOSE = "choose a frame set…";
-
-export function ComposeStage({ stage, onSaved }) {
+// `Gallery` is the host's tab of pictures for the source drawer: ({picked, onToggle}) with each
+// picture as {key, label, src}, src a URL or a File. Without it the drawer has no gallery tab.
+export function ComposeStage({ stage, onSaved, Gallery }) {
   const showBanner = useBanner();
   const [data, setData] = useState(null);
   const [doc, setDoc] = useState({ layers: [] });
@@ -33,6 +34,8 @@ export function ComposeStage({ stage, onSaved }) {
   const [tool, setTool] = useState("move");
   const [scope, setScope] = useState("this");
   const [points, setPoints] = useState(true);
+  const [drawer, setDrawer] = useState(null);
+  const [dropping, setDropping] = useState(false);
   const live = useRef(null);
   const history = useHistory(stage.revision);
 
@@ -130,11 +133,42 @@ export function ComposeStage({ stage, onSaved }) {
     const previous = layer && layer.frames[stems[base - 1]];
     if (previous) commit(mapLayer(doc, layer.id, keyed(layer, reach(scope, base, stems), previous)));
   };
-  const attach = (name) => {
-    if (name === CHOOSE) return;
-    const added = newLayer(name, doc.layers, data.base.points);
-    commit({ ...doc, layers: [...doc.layers, added] });
-    setSelected(added.id);
+  // Pictures become a set of their own on the server (`image:<name>`), one frame each, so a layer
+  // from the gallery survives the gallery. A name already taken by another layer's pictures is not reused.
+  const keep = async (pictures) => {
+    const taken = data.sets.map((s) => s.name.replace(/^image:/, ""));
+    const name = freeId(pictures[0].label.replace(/\.[^.]+$/, ""), taken.map((id) => ({ id })));
+    for (const picture of pictures) {
+      const blob = typeof picture.src === "string" ? await (await fetch(picture.src)).blob() : picture.src;
+      await api.compose.addImage(name, blob);
+    }
+    return "image:" + name;
+  };
+  const attach = async (source) => {
+    try {
+      const name = source.kind === "images" ? await keep(source.pictures) : source.name;
+      const use = source.kind === "set" ? source.use : null;
+      if (drawer === "replace" && layer) {
+        commit(mapLayer(doc, layer.id, { set: name, start: 0, pin: {}, use: use || undefined }));
+      } else {
+        const added = newLayer(name, doc.layers, data.base.points, use, source.point);
+        commit({ ...doc, layers: [...doc.layers, added] });
+        setSelected(added.id);
+      }
+      setDrawer(null);
+    } catch (error) {
+      showBanner(error, true);
+    }
+  };
+  const dropped = (event) => {
+    event.preventDefault();
+    setDropping(false);
+    const pictures = filesOf(event.dataTransfer.files);
+    if (pictures.length) attach({ kind: "images", pictures });
+  };
+  const window_ = (first, last) => {
+    const count = (data.sets.find((s) => s.name === layer.set) || { count: 1 }).count;
+    patch(windowed(layer, count, first, last));
   };
   const remove = () => {
     commit({ ...doc, layers: doc.layers.filter((l) => l.id !== layer.id) });
@@ -171,7 +205,6 @@ export function ComposeStage({ stage, onSaved }) {
 
   if (!data) return html`<div class="stage"><div class="empty">loading…</div></div>`;
   const notes = [...(layout ? layout.notes : []), ...(plan ? plan.animate.notes : [])];
-  const free = data.sets.map((s) => s.name);
   const set = (name, value) => setKnob(name, value);
 
   return html`<div class="stage compose">
@@ -207,23 +240,30 @@ export function ComposeStage({ stage, onSaved }) {
             <${Check} label="" title="show it" checked=${l.visible}
               onChange=${(e) => commit(mapLayer(doc, l.id, { visible: e.currentTarget.checked }))} />
             <button class="cl-pick" onClick=${() => setSelected(l.id)}>
-              <span class="cl-name">${l.id}</span>
-              <span class="count">${data.gone.includes(l.id) ? "its set is gone" : `${l.set} · on ${l.to}`}</span>
+              ${!data.gone.includes(l.id) && html`<img class="cl-thumb" alt="" draggable="false" src=${api.compose.layerUrl(l.set, l.use ? l.use[0] : 0, stage.revision)} />`}
+              <span class="cl-text">
+                <span class="cl-name">${l.id}</span>
+                <span class="count">${data.gone.includes(l.id) ? "its set is gone" : `${l.set.replace(/^image:/, "")}${l.use ? ` ${l.use[0] + 1}–${l.use[1] + 1}` : ""} · on ${l.to}`}</span>
+              </span>
             </button>
           </div>`)}
         </div>
-        ${free.length
-          ? html`<${Select} label="attach" value=${CHOOSE} options=${[CHOOSE, ...free]}
-              onChange=${(e) => attach(e.currentTarget.value)} />`
-          : html`<p class="note">There is no other frame set to attach. Make or import one, and it will be here.</p>`}
-        <p class="note">A layer rides a point of the base, placed in edit's anchors tool, by its own grip.</p>
+        ${drawer
+          ? html`<${SourceDrawer} data=${data} Gallery=${Gallery} replacing=${drawer === "replace"}
+              onAdd=${attach} onClose=${() => setDrawer(null)} />`
+          : html`<button class="btn tonal" disabled=${doc.layers.length >= 8} onClick=${() => setDrawer("add")}>+ add layer</button>`}
+        <p class="note">A layer rides a point of the base, placed in edit's anchors tool, by its own grip. Drop a picture on the preview to add it.</p>
       </div>
 
       <div class="card compose-main">
         <div class="card-label">preview · ${knobs.format}${layer ? ` · ${layer.id} selected` : ""}</div>
-        <${ComposePlayer} layout=${layout} base=${data.base} layers=${doc.layers} selected=${selected}
-          position=${position} tool=${tool} onPlace=${place} onTurn=${(id, rot) => place(id, { rot })}
-          showPoints=${points} resample=${knobs.resample} v=${stage.revision} />
+        <div class=${"cp-drop" + (dropping ? " over" : "")}
+          onDragOver=${(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDropping(true); } }}
+          onDragLeave=${() => setDropping(false)} onDrop=${dropped}>
+          <${ComposePlayer} layout=${layout} base=${data.base} layers=${doc.layers} selected=${selected}
+            position=${position} tool=${tool} onPlace=${place} onTurn=${(id, rot) => place(id, { rot })}
+            showPoints=${points} resample=${knobs.resample} v=${stage.revision} />
+        </div>
         <div class="controls compose-controls">
           <button class="btn text" title="previous" disabled=${!order.length} onClick=${() => step(-1)}>◀</button>
           <span class="count">${order.length ? k + 1 : 0} / ${order.length}</span>
@@ -233,7 +273,7 @@ export function ComposeStage({ stage, onSaved }) {
         </div>
         <p class="note compose-hint">${layer
           ? "drag to move it on this frame (or turn it, with the turn tool) · arrows nudge, shift 5 px · Del follows the hand again · ctrl+d copies the previous frame"
-          : "attach a frame set to begin"}</p>
+          : "add a layer, or drop a picture here, to begin"}</p>
         ${notes.length ? html`<div class="notes">${notes.map((n) => html`<p class="note">${n}</p>`)}</div>` : null}
       </div>
 
@@ -241,10 +281,12 @@ export function ComposeStage({ stage, onSaved }) {
         ${layer
           ? html`<${Inspector} layer=${layer} data=${data} row=${row} position=${position}
               scope=${scope} onScope=${setScope} onPatch=${patch} onKey=${(change) => place(layer.id, change)}
-              onClearKey=${clearKey} onRemove=${remove} onPin=${pin}
+              onClearKey=${clearKey} onRemove=${remove} onPin=${pin} onWindow=${window_}
+              onReplace=${() => setDrawer("replace")}
+              onDuplicate=${() => { const copy = duplicate(layer, doc.layers); commit({ ...doc, layers: [...doc.layers, copy] }); setSelected(copy.id); }}
               shown=${(() => {
                 const at = layer.pin[String(position)];
-                const count = (data.sets.find((s) => s.name === layer.set) || { count: 1 }).count;
+                const count = framesOf(layer, data.sets.find((s) => s.name === layer.set) || { count: 1 });
                 return at === null ? "hidden" : String(at ?? Math.min(position, count - 1));
               })()} />`
           : html`<p class="note">Select a layer to set where it is held and how it moves.</p>`}

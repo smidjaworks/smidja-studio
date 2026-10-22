@@ -20,7 +20,7 @@ function LayerImage({ set, row, scale, origin, selected, v, order }) {
     `width: ${row.size[0] * scale}px; height: ${row.size[1] * scale}px;` +
     `transform-origin: ${gx * scale}px ${gy * scale}px; transform: rotate(${row.rot}deg); z-index: ${order};`;
   return html`<div class=${"cp-layer" + (selected ? " on" : "")} style=${style}>
-    <img class="cp-img" draggable="false" alt="" src=${api.compose.layerUrl(set, row.child, v)}
+    <img class="cp-img" draggable="false" alt="" src=${api.compose.layerUrl(set, row.file, v)}
          style=${row.flip ? "transform: scaleX(-1)" : ""} />
   </div>`;
 }

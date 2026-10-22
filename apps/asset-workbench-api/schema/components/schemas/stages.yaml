@@ -1025,7 +1025,19 @@ ComposeLayer:
       description: Lowercase letters, digits, - or _, starting with a letter.
     set:
       type: string
-      description: The frame set it is made from.
+      description: >-
+        The frame set it is made from, or `image:<name>` for pictures imported with
+        `POST /build/compose/images/{name}`.
+    use:
+      type: array
+      minItems: 2
+      maxItems: 2
+      items:
+        type: integer
+        minimum: 0
+      description: >-
+        `[first, last]` of the set's frames the layer draws from, both counted from 0; left out
+        for all of them. `start` and `pin` count the frames inside it.
     to:
       type: string
       description: The base's point it rides, as the anchors tool names it.
@@ -1133,7 +1145,10 @@ ComposePlan:
           properties:
             child:
               type: integer
-              description: Which of the layer's frames is shown.
+              description: Which of the layer's frames is shown, counted inside its `use` window.
+            file:
+              type: integer
+              description: The same frame counted in the whole set, which is what `GET /build/compose/layer/{name}/{index}` serves.
             x:
               type: number
               description: Where the layer's frame corner stands, before turning.

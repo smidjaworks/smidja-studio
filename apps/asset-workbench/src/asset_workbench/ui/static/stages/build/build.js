@@ -20,6 +20,7 @@ import { OpenIn } from "../../shared/open_in.js";
 import { MirrorSheet } from "./mirror.js";
 import { NormaliseDialog } from "./normalise.js";
 import { RemoveSheet } from "./removeset.js";
+import { ComposeGallery } from "./compose_gallery.js";
 
 // One frame of the pick grid, named by its position in the open set.
 const PickOpenIn = ({ index }) => html`<${OpenIn} target=${{ kind: "pick", index }} />`;
@@ -336,6 +337,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
             Normalise=${name === "edit" ? NormaliseDialog : undefined}
             MenuButton=${name === "edit" ? MenuButton : undefined}
             sizeAsk=${name === "edit" ? sizeAsk : undefined}
+            Gallery=${name === "compose" ? ComposeGallery : undefined}
             standing=${standing}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} />`
