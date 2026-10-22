@@ -11,6 +11,7 @@ the decisions already made without re-reading the whole app.
 | generate  | [generate.md](generate.md)   | pipeline step, render knobs, the server-kept render line             |
 | gallery   | [gallery.md](gallery.md)     | cull renders, looks, compare, hand-offs, the library, item history   |
 | build     | [build.md](build.md)         | frame sets, the set bar, and how the build steps are hosted          |
+| framesets | [framesets.md](framesets.md) | the place that lists every project's sets: size, used by, remove     |
 | pick      | [pick.md](pick.md)           | choose frames from a measured folder; likeness; size advisory        |
 | edit      | [edit.md](edit.md)           | paint, remove background, resize, normalise, anchors                 |
 | pack      | [pack.md](pack.md)           | sprite sheet, atlas, pixel snap, engine exports                      |

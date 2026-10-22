@@ -1,0 +1,75 @@
+"""What a frame set holds on disk and what removing it deletes, for any project's folder.
+
+The set bar asks this of the open project; the frame sets place asks it of every known
+project, open or not, so it works from a folder and its output root rather than a Studio.
+"""
+
+from __future__ import annotations
+
+import shutil
+from glob import escape as glob_escape
+from pathlib import Path
+
+from .. import frameset
+
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
+
+
+def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
+    """What the stages wrote for a set, by kind: they key their folders by the set's name."""
+    root = Path(output_root)
+    found = {
+        "picks": [root / "picked" / name],
+        "cutouts": [root / "cutouts" / name],
+        "sheets": [root / "sheets" / f"{name}.png", root / "sheets" / f"{name}.json"],
+        "animations": sorted((root / "anims").glob(f"{glob_escape(name)}.*")) if (root / "anims").is_dir() else [],
+    }
+    return {kind: [p for p in paths if p.exists()] for kind, paths in found.items()}
+
+
+def _files(paths: list[Path]) -> int:
+    return sum(
+        len([f for f in p.iterdir() if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES]) if p.is_dir() else 1
+        for p in paths
+    )
+
+
+def _bytes(path: Path) -> int:
+    if path.is_file():
+        return path.stat().st_size
+    return sum(f.stat().st_size for f in path.rglob("*") if f.is_file())
+
+
+def footprint(folder: Path, output_root: Path, name: str) -> dict:
+    """What removing a set would delete, for the page to say before it asks. KeyError if none."""
+    try:
+        frames = len(frameset.read_set(folder, name)["frames"])
+    except (KeyError, ValueError):
+        raise KeyError(name) from None
+    found = outputs(output_root, name)
+    return {
+        "name": name, "frames": frames,
+        "picks": _files(found["picks"]), "cutouts": _files(found["cutouts"]),
+        # Counted without the .json each writer leaves beside its file.
+        "sheets": sum(p.suffix != ".json" for p in found["sheets"]),
+        "animations": sum(p.suffix != ".json" for p in found["animations"]),
+        "made_from": [s["name"] for s in frameset.list_sets(folder) if s.get("from") == name],
+        "bytes": disk_bytes(folder, output_root, name),
+    }
+
+
+def disk_bytes(folder: Path, output_root: Path, name: str) -> int:
+    """What the set and everything the stages built from it take on disk."""
+    held = [frameset.set_path(folder, name), *(p for paths in outputs(output_root, name).values() for p in paths)]
+    return sum(_bytes(p) for p in held if p.exists())
+
+
+def remove(folder: Path, output_root: Path, name: str) -> dict:
+    """Delete a set and what the stages built from it; the answer is what went. KeyError if none."""
+    gone = footprint(folder, output_root, name)
+    found = outputs(output_root, name)
+    frameset.remove_set(folder, name)
+    for paths in found.values():
+        for path in paths:
+            shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+    return gone

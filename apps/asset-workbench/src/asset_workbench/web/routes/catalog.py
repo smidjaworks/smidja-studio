@@ -83,10 +83,12 @@ def frameset_thumb(
     project: str,
     name: str,
     w: int = Query(default=320),
+    index: int = Query(default=0, ge=0),
     registry: Registry = Depends(get_registry),
     cache: ThumbCache = Depends(get_thumb_cache),
 ) -> Response:
-    """A frame set's first frame, for a portrait that points at the set rather than at one picture."""
+    """A frame set's first frame (the ``index``-th, the last if past the end), for a portrait that
+    points at the set rather than at one picture and for the frame sets place's strips."""
     held = next((s for s in sets_of(known_project(registry, project)) if s["name"] == name), None)
     if held is None:
         raise KeyError(name)
@@ -97,8 +99,9 @@ def frameset_thumb(
     if not files:
         raise KeyError(name)
     # Natural order, so frame_2 comes before frame_10 as everywhere else.
-    first = min(files, key=lambda f: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", f.name.lower())])
-    return thumb_response(str(first), f"frameset:{held['path']}", w, cache)
+    files.sort(key=lambda f: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", f.name.lower())])
+    chosen = files[min(index, len(files) - 1)]
+    return thumb_response(str(chosen), f"frameset:{held['path']}:{index}", w, cache)
 
 
 @router.get("/catalog/characters/{character_id}/sizes.json")

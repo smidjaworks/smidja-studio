@@ -32,6 +32,7 @@ import { LibraryView } from "./panels/library.js";
 import { OPEN_ITEM_EVENT } from "./shared/history.js";
 import { PlacesRail } from "./panels/places.js";
 import { PromptsPlace } from "./panels/prompts_place.js";
+import { FrameSetsPlace } from "./panels/frame_sets.js";
 import { BuildStage } from "./stages/build/build.js";
 import { CatalogView } from "./stages/catalog/catalog.js";
 import { showCharacter } from "./stages/catalog/characters.js";
@@ -167,6 +168,7 @@ function App() {
   const [place, setPlace] = useState(INITIAL_ROUTE?.place ?? "projects");
   const libraryOpen = place === "library";
   const promptsOpen = place === "prompts";
+  const frameSetsOpen = place === "framesets";
   const catalogOpen = place === "catalog";
   const inProjects = place === "projects";
   const setLibraryOpen = (on) => setPlace(on ? "library" : "projects");
@@ -674,6 +676,9 @@ function App() {
           ? html`<${LibraryView} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`
           : promptsOpen
           ? html`<${PromptsPlace} />`
+          : frameSetsOpen
+          ? html`<${FrameSetsPlace} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
+              onBack=${() => setPlace("projects")} />`
           : catalogOpen
           ? html`<div class="project"><${CatalogView} catalog=${catalog} onOpenSet=${openFrameSet} /></div>`
           : showProject
@@ -686,6 +691,7 @@ function App() {
                       const next = BUILD_NAMES[BUILD_NAMES.indexOf(stage) + 1];
                       if (next) setStage(activeId, next);
                     }}
+                    onManage=${() => { pendingParams.current = { project: activeId }; setPlace("framesets"); }}
                     onNewSet=${() => setStage(activeId, "gallery")}
                     onStart=${(step) => setStage(activeId, step)} />`
                 : stage === "pipeline"

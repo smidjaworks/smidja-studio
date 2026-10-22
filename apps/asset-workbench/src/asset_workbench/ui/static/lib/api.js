@@ -322,6 +322,13 @@ const entity = (path) => ({
   remove: (id) => postJson(`/catalog/${path}/remove`, { id }),
 });
 
+// The frame sets place: any known project's sets, open or not. `project` is its folder.
+export const framesets = {
+  overview: () => getJson("/framesets/overview.json"),
+  footprint: (project, name) => getJson("/framesets/footprint" + query({ project, name })),
+  remove: (project, name) => sendJson("DELETE", "/framesets" + query({ project, name })),
+};
+
 export const catalog = {
   read: () => getJson("/catalog.json"),
   // The matrix: a row per character, a cell per animation type.
@@ -335,7 +342,7 @@ export const catalog = {
   // The catalog character the open frame set belongs to and the height it stands at.
   standing: () => getJson("/catalog/standing.json"),
   // A frame set's first frame, for a link that points at the set; `project` is its project's folder.
-  framesetThumbUrl: (project, name, w) => "/catalog/frameset/thumb" + query({ project, name, w }),
+  framesetThumbUrl: (project, name, w, index) => "/catalog/frameset/thumb" + query({ project, name, w, index }),
   history: (kind, id) => getJson("/catalog/history.json" + query({ kind, id })),
   // The hand-off as a file: format md|csv, group character|area|none, include gaps|all.
   exportFile: (params) => getBlob("/catalog/export" + query(params)),

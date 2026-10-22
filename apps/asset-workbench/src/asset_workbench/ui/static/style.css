@@ -1598,6 +1598,14 @@ video.lbx-img { background: #000; }
 .lineage li .hint { font-size: 11px; line-height: 1.45; }
 @media (max-width: 900px) { .lib-drawer { width: 260px; } }
 
+/* The frame sets place (panels/frame_sets.js) borrows the library's grid and drawer; these are its facts. */
+.fs-facts { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.fs-facts div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.fs-facts dt { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+.fs-facts dd { margin: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-used { margin: 0; padding-left: 16px; font-size: 12px; color: var(--accent-brand); }
+.fs-where { flex: 1; min-width: 0; font-size: 11px; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* History (shared/history.js): a rail down the chain of what an item was made from, a pill
    on it for how each step was used, then a strip of what was made from the item. */
 .k-frames { --kind: var(--accent-ok); }

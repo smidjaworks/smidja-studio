@@ -47,6 +47,12 @@ class Registry:
             return None
         return self._open.get(self.active_id)
 
+    def studio_at(self, path: str) -> Studio | None:
+        """The open studio for a project folder, or None when that project is not open."""
+        folder = Path(path).resolve()
+        with self._lock:
+            return next((s for s in self._open.values() if Path(s.folder).resolve() == folder), None)
+
     def entries(self) -> list[dict]:
         entries = projects.load(self.projects_path)
         for entry in entries:

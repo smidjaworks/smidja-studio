@@ -19,7 +19,7 @@ import { LikenessBar, LikenessProvider, useLikeness } from "./likeness.js";
 import { OpenIn } from "../../shared/open_in.js";
 import { MirrorSheet } from "./mirror.js";
 import { NormaliseDialog } from "./normalise.js";
-import { RemoveSheet } from "./removeset.js";
+import { RemoveSheet } from "../../shared/removeset.js";
 import { ComposeGallery } from "./compose_gallery.js";
 
 // One frame of the pick grid, named by its position in the open set.
@@ -108,6 +108,7 @@ const THIS_SET = (set, external, step) => [
   { id: "duplicate", label: "duplicate", desc: external ? "import the folder first" : `${set}-copy, the same frames`, disabled: external },
   { id: "mirror", label: "mirrored copy…", desc: "every frame flipped, as a set of its own" },
   "divider",
+  { id: "manage", label: "manage sets…", desc: "every set of this project: sizes, what uses them, remove" },
   { id: "remove", label: "remove set…", desc: external ? "a folder of yours; nothing here to delete" : "asks first, and says what goes with it", danger: true, disabled: external },
 ];
 
@@ -116,7 +117,7 @@ function SetBar({ step, state, replace, onReplace, onOpen, onNewSet, onAddNewer,
   return html`<div class="setbar">
     <span class="setbar-label">frame set</span>
     <${SelectBox} className="setbar-select" label="frame set" value=${state.active || ""}
-      options=${state.sets.map((s) => ({ value: s.name, label: `${s.name} · ${s.count} frames` }))}
+      options=${state.sets.map((s) => ({ value: s.name, label: `${s.name} · ${s.count} frames`, detail: s.from ? `made from ${s.from}` : undefined }))}
       onChange=${(e) => onOpen(e.currentTarget.value)} />
     ${active && active.external && html`<span class="setbar-note">a folder of frames, not built from renders</span>`}
     ${active && active.from && state.sets.some((s) => s.name === active.from) &&
@@ -134,7 +135,7 @@ function SetBar({ step, state, replace, onReplace, onOpen, onNewSet, onAddNewer,
   </div>`;
 }
 
-export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onStart }) {
+export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onStart, onManage }) {
   const showBanner = useBanner();
   const [state, setState] = useState(null);
   // The loaded page and the step it is for: a page left over from the last step must not be
@@ -276,6 +277,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   const thisSet = (action) => {
     if (action === "duplicate") duplicate();
     else if (action === "mirror") setMirroring(true);
+    else if (action === "manage") onManage();
     else if (action === "remove") setRemoving(state.active);
     else if (action === "size") setSizeAsk((n) => n + 1);
   };
@@ -344,8 +346,8 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
         : html`<div class="empty">loading…</div>`}
     </div>
     ${sheet}
-    ${removing && html`<${RemoveSheet} set=${removing} onClose=${() => setRemoving(null)}
-      onDone=${(result) => {
+    ${removing && html`<${RemoveSheet} sets=${[{ name: removing }]} onClose=${() => setRemoving(null)}
+      onDone=${([result]) => {
         setRemoving(null);
         fresh.current = true;
         showBanner(`removed ${result.name} and its picks, cutouts, sheet and animation`);

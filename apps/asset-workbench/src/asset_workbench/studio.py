@@ -25,9 +25,9 @@ from .projectdir import adopt_legacy, project_file
 from .prompts_stage import PromptsStage
 from .review_stage import ReviewStage
 from .services.refine_runner import RefineLoops
+from .services import set_admin
 from .services.render_queue import RenderQueue
 
-from glob import escape as glob_escape
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
@@ -377,37 +377,9 @@ class Studio:
         self._link_set(built, [{**self.set_node(source), "role": "copied from"}], op="copy")
         return self._opened(built, "new", "copy")
 
-    def _outputs(self, name: str) -> dict[str, list[Path]]:
-        """What the stages wrote for a set, by kind: they key their folders by the set's name."""
-        root = Path(self.output_root)
-        found = {
-            "picks": [root / "picked" / name],
-            "cutouts": [root / "cutouts" / name],
-            "sheets": [root / "sheets" / f"{name}.png", root / "sheets" / f"{name}.json"],
-            "animations": sorted((root / "anims").glob(f"{glob_escape(name)}.*")) if (root / "anims").is_dir() else [],
-        }
-        return {kind: [p for p in paths if p.exists()] for kind, paths in found.items()}
-
     def footprint(self, name: str) -> dict:
         """What removing a set would delete, for the page to say before it asks. KeyError if none."""
-        if not self._has_manifest(name):
-            raise KeyError(name)
-        frames = len(frameset.read_set(self.folder, name)["frames"])
-        outputs = self._outputs(name)
-
-        def files(paths: list[Path]) -> int:
-            return sum(len([f for f in p.iterdir() if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES])
-                       if p.is_dir() else 1 for p in paths)
-
-        made_from = [s["name"] for s in self.sets() if s.get("from") == name]
-        return {
-            "name": name, "frames": frames,
-            "picks": files(outputs["picks"]), "cutouts": files(outputs["cutouts"]),
-            # Counted without the .json each writer leaves beside its file.
-            "sheets": sum(p.suffix != ".json" for p in outputs["sheets"]),
-            "animations": sum(p.suffix != ".json" for p in outputs["animations"]),
-            "made_from": made_from,
-        }
+        return set_admin.footprint(self.folder, self.output_root, name)
 
     def remove_set(self, name: str) -> dict:
         """Delete a set and what the stages built from it; open the newest set left.
@@ -418,14 +390,9 @@ class Studio:
         """
         if not self._has_manifest(name):
             raise KeyError(name)
-        gone = self.footprint(name)
-        outputs = self._outputs(name)
         with self._bench_lock:
             self._benches.pop(name, None)
-        frameset.remove_set(self.folder, name)
-        for paths in outputs.values():
-            for path in paths:
-                shutil.rmtree(path, ignore_errors=True) if path.is_dir() else path.unlink(missing_ok=True)
+        gone = set_admin.remove(self.folder, self.output_root, name)
         if self.active_set == name:
             left = self.sets()
             self.active_set = left[0]["name"] if left else None

@@ -1,0 +1,25 @@
+get:
+  tags:
+  - Frame sets
+  summary: Every project's frame sets, sized
+  description: >-
+    The frame sets of every project the workbench knows, open or not, each with what it takes on
+    disk (the set and what the stages built from it) and the catalog entries that link to it.
+    `project` narrows it to one project's folder, which must be a known project.
+  operationId: getFrameSetsOverview
+  parameters:
+  - name: project
+    in: query
+    required: false
+    description: The folder of one project; every known project when left out.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/FrameSetsOverview
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
