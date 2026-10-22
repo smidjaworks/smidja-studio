@@ -331,6 +331,7 @@ input[type="range"] { accent-color: var(--accent-info); }
   --checker-base: #111216;
   --edit-bg: #111216;
   --ok-mark: #3aa76d;
+  --grid-line: rgba(255, 255, 255, .16);
 }
 :root[data-theme="light"] {
   --rail-on-bg: #fbe6d8;
@@ -338,6 +339,7 @@ input[type="range"] { accent-color: var(--accent-info); }
   --checker-dark: #e6e7e4;
   --checker-base: #f4f4f2;
   --edit-bg: #f4f4f2;
+  --grid-line: rgba(0, 0, 0, .22);
 }
 .edit-page {
   flex: 1;
@@ -541,6 +543,18 @@ canvas.pixels {
   box-shadow: 0 0 0 1px rgba(0, 0, 0, .6);
   pointer-events: none;
 }
+/* The pencil's and picker's pointer is the pixel it will act on, not a circle. */
+.brush-cursor.pixel { transform: none; border-radius: 0; box-sizing: border-box; }
+/* The lines between pixels, one screen pixel thick at any zoom; the wrap is the frame, so cells line up. */
+.pixel-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  box-shadow: inset -1px -1px 0 var(--grid-line);
+}
 .hud { position: absolute; display: flex; align-items: center; gap: 6px; pointer-events: none; }
 .hud.top-left { left: 12px; top: 10px; }
 .hud.bottom-left { left: 12px; bottom: 10px; }
@@ -556,6 +570,8 @@ canvas.pixels {
   font-family: var(--font-mono);
 }
 .hud-chip.batch { background: var(--rail-on-bg); border-color: var(--accent-brand); color: var(--rail-on-fg); font-family: var(--font-ui); }
+.hud-chip.readout { display: inline-flex; align-items: center; gap: 6px; }
+.readout-swatch { width: 8px; height: 8px; border: 1px solid var(--text-tertiary); display: inline-block; }
 .hud-hint { font-size: 10px; color: var(--text-tertiary); }
 .zoom-box {
   gap: 2px;
@@ -574,6 +590,8 @@ canvas.pixels {
   font-size: 13px;
 }
 .zoom-box button.fit { width: auto; padding: 0 6px; font-size: 10px; color: var(--text-secondary); }
+.zoom-box button.gridtoggle { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); border-radius: 3px; }
+.zoom-box button.gridtoggle.on { background: var(--rail-on-bg); color: var(--rail-on-fg); }
 .zoom-box .vsep { height: 14px; }
 .zoom-label {
   font-size: 10px;

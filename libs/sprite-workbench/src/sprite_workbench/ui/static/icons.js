@@ -69,6 +69,23 @@ export function IconWand({ size = 18 }) {
   <//>`;
 }
 
+// A pencil: the one-pixel tool.
+export function IconPencil({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+    <path d="m15 5 4 4" />
+  <//>`;
+}
+
+// A pipette: takes the colour of a pixel.
+export function IconPipette({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m2 22 1-1h3l9-9" />
+    <path d="M3 21v-3l9-9" />
+    <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z" />
+  <//>`;
+}
+
 export function IconUndo({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <path d="M3 7v6h6" />

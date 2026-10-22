@@ -30,7 +30,7 @@ import { remember, remembered } from "../../hooks.js";
 import { percent } from "../../sizes.js";
 import { composite, fullRect, imageDataOf, thumbOf, unionRect } from "./pixels.js";
 import * as marks from "./anchors.js";
-import { BRUSH_LIKE, TOOLS, brushFor, stamp, toolById, wand } from "./tools.js";
+import { BRUSH_LIKE, PIXEL_LIKE, TOOLS, brushFor, dab, line, pencilFor, stamp, toolById, wand } from "./tools.js";
 import {
   SETTINGS,
   applyKey,
@@ -42,6 +42,7 @@ import {
   jumpTo,
   normaliseKnobs,
   recallSettings,
+  recordPixels,
   recordStroke,
   recordWand,
   rememberSettings,
@@ -58,6 +59,8 @@ import { ResizedView } from "./resized.js";
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 32;
+// From this zoom a pixel is big enough for the grid between pixels to be worth drawing.
+const GRID_ZOOM = 8;
 
 function pct(share) {
   return `${Math.round(share * 100)}%`;
@@ -133,6 +136,10 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const viewport = useRef(null);
   const canvas = useRef(null);
   const cursorEl = useRef(null);
+  // The readout chip and its swatch, written as the pointer moves rather than rendered.
+  const readoutEl = useRef(null);
+  const readoutSwatch = useRef(null);
+  const readoutText = useRef(null);
   const display = useRef(null);
   const dirty = useRef(null);
   const raf = useRef(0);
@@ -183,6 +190,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     const { settings: s, spaceHeld: space, altHeld: alt } = live.current;
     if (space) return "hand";
     if (alt && s.tool === "eraser") return "restore";
+    if (alt && s.tool === "pencil") return "picker";
     return s.tool;
   };
   const bump = () => setTick((t) => t + 1);
@@ -333,9 +341,20 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     const v = viewport.current;
     if (!v) return; // compare or the saved size is showing, with no canvas to zoom
     const c = centre || { x: v.clientWidth / 2, y: v.clientHeight / 2 };
-    const z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z0 * factor));
+    let z = z0 * factor;
+    // From 1x up, whole zooms only, so every pixel is the same size on screen; always a step.
+    if (z >= 1) z = factor > 1 ? Math.max(Math.round(z), Math.floor(z0) + 1) : Math.min(Math.round(z), Math.ceil(z0) - 1);
+    z = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
     setPan({ x: c.x - ((c.x - p0.x) * z) / z0, y: c.y - ((c.y - p0.y) * z) / z0 });
     setZoom(z);
+  }
+
+  // The frame at one screen pixel to a pixel, in the middle: its real size.
+  function actualSize(f) {
+    const v = viewport.current;
+    if (!v || !f) return;
+    setZoom(1);
+    setPan({ x: Math.round((v.clientWidth - f.width) / 2), y: Math.round((v.clientHeight - f.height) / 2) });
   }
 
   useEffect(() => {
@@ -440,10 +459,67 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     const changed = [];
     for (const target of s.targets) {
       if (!target.rect) continue;
-      recordStroke(target.frame, s.tool, s.layer, target.rect, target.before);
+      if (s.layer === "pixels") recordPixels(target.frame, s.erase ? "pencil erase" : "pencil", target.rect, target.before);
+      else recordStroke(target.frame, s.tool, s.layer, target.rect, target.before);
       changed.push(target.frame);
     }
     finishOps(changed);
+  }
+
+  // A pencil stroke: whole pixels, joined by a straight line between the pointer's samples.
+  function startPencil(event, erase) {
+    const colour = live.current.settings.colour;
+    stroke.current = {
+      tool: "pencil",
+      layer: "pixels",
+      erase,
+      size: live.current.settings.pixelSize,
+      last: null,
+      targets: targetFrames().map((f) => ({
+        frame: f,
+        before: { mask: f.mask.slice(), paint: f.paint.slice() },
+        rect: null,
+        apply: pencilFor(f, colour, erase),
+      })),
+    };
+    viewport.current.setPointerCapture(event.pointerId);
+    drawPencil(pixelAt(event));
+  }
+
+  function drawPencil(p) {
+    const s = stroke.current;
+    const here = { x: Math.floor(p.x), y: Math.floor(p.y) };
+    line(s.last || here, here, (x, y) => {
+      for (const target of s.targets) {
+        const rect = dab(target.frame, x, y, s.size, target.apply);
+        if (!rect) continue;
+        target.rect = unionRect(target.rect, rect);
+        if (target.frame.index === live.current.active) markDirty(rect);
+      }
+    });
+    s.last = here;
+  }
+
+  // The colour of the pixel under the pointer as the frame shows it; null off the frame or where
+  // nothing is drawn.
+  function colourAt(p) {
+    const f = store.frames.get(live.current.active);
+    const x = Math.floor(p.x);
+    const y = Math.floor(p.y);
+    if (!f || !display.current || x < 0 || y < 0 || x >= f.width || y >= f.height) return null;
+    const j = (y * f.width + x) * 4;
+    const d = display.current.data;
+    return { x, y, alpha: d[j + 3], hex: "#" + [d[j], d[j + 1], d[j + 2]].map((v) => Math.round(v).toString(16).padStart(2, "0")).join("") };
+  }
+
+  // The chip in the corner: which pixel the pointer is on and what colour it is.
+  function readPixel(event) {
+    if (!readoutEl.current || !canvas.current) return;
+    const at = colourAt(pixelAt(event));
+    readoutEl.current.style.visibility = at ? "visible" : "hidden";
+    if (!at) return;
+    readoutSwatch.current.style.background = at.alpha ? at.hex : "transparent";
+    readoutText.current.textContent = `x ${at.x} · y ${at.y} · ${at.alpha ? at.hex.slice(1) : "clear"}`;
   }
 
   const startPan = (event) => {
@@ -458,14 +534,28 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       startPan(event);
       return;
     }
-    if (event.button !== 0) return;
     const which = effectiveTool();
+    // The right button erases, with the pencil.
+    if (event.button === 2 && which === "pencil" && store.frames.get(live.current.active)) {
+      startPencil(event, true);
+      return;
+    }
+    if (event.button !== 0) return;
     if (which === "hand") {
       startPan(event);
       return;
     }
     if (!store.frames.get(live.current.active)) return;
     const p = pixelAt(event);
+    if (which === "pencil") {
+      startPencil(event, live.current.settings.pencilMode === "erase");
+      return;
+    }
+    if (which === "picker") {
+      const at = colourAt(p);
+      if (at && at.alpha) setSettings({ colour: at.hex });
+      return;
+    }
     if (which === "anchors") {
       startPlacing(event, p);
       return;
@@ -503,10 +593,23 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   };
 
   const onPointerMove = (event) => {
+    readPixel(event);
     if (cursorEl.current) {
       const p = viewportPoint(event);
-      cursorEl.current.style.left = p.x + "px";
-      cursorEl.current.style.top = p.y + "px";
+      const now = live.current;
+      if (PIXEL_LIKE.has(effectiveTool())) {
+        // The square follows the pixel the pointer is on, not the pointer.
+        if (canvas.current && store.frames.get(now.active)) {
+          const size = effectiveTool() === "pencil" ? now.settings.pixelSize : 1;
+          const at = pixelAt(event);
+          const reach = (size - 1) >> 1;
+          cursorEl.current.style.left = now.pan.x + (Math.floor(at.x) - reach) * now.zoom + "px";
+          cursorEl.current.style.top = now.pan.y + (Math.floor(at.y) - reach) * now.zoom + "px";
+        }
+      } else {
+        cursorEl.current.style.left = p.x + "px";
+        cursorEl.current.style.top = p.y + "px";
+      }
     }
     if (vertexDrag.current) {
       moveCorner(pixelAt(event));
@@ -531,7 +634,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     if (!stroke.current) return;
     const samples = event.getCoalescedEvents ? event.getCoalescedEvents() : [event];
     for (const sample of samples.length ? samples : [event]) {
-      stampAll(pixelAt(sample), pressureOf(sample));
+      if (stroke.current.layer === "pixels") drawPencil(pixelAt(sample));
+      else stampAll(pixelAt(sample), pressureOf(sample));
     }
   };
 
@@ -1033,6 +1137,10 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         zoomBy(1 / 1.5);
       } else if (key === "0") {
         fit(store.frames.get(live.current.active));
+      } else if (key === "1") {
+        actualSize(store.frames.get(live.current.active));
+      } else if (key === "#") {
+        setSettings({ pixelGrid: !live.current.settings.pixelGrid });
       } else if (key === "arrowleft") {
         stepFrame(-1);
       } else if (key === "arrowright") {
@@ -1064,7 +1172,9 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const batch = checked.size > 1 || (checked.size === 1 && !checked.has(active));
   const batchCount = targetIndices().length;
   const target = batchCount > 1 ? `${batchCount} frames` : "this frame";
-  const cursorPx = Math.max(4, settings.size * zoom);
+  const pixelLike = PIXEL_LIKE.has(current);
+  // A brush's circle is its size at the zoom; the pencil's and picker's square is the pixels it covers.
+  const cursorSide = pixelLike ? (current === "pencil" ? settings.pixelSize : 1) * zoom : Math.max(4, settings.size * zoom);
 
   // Compare keys the frame under the panel's knobs, each method and grid in turn.
   const knobsFor = (variant) => bgKnobs({ ...settings.bg, method: variant.method, grid: variant.grid });
@@ -1140,6 +1250,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         onPointerLeave=${() => setHovering(false)}
         onPointerEnter=${() => setHovering(true)}
         onWheel=${onWheel}
+        onContextMenu=${(event) => event.preventDefault()}
       >
         ${frame &&
         html`<div
@@ -1147,6 +1258,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           style=${`left:${pan.x}px;top:${pan.y}px;width:${frame.width * zoom}px;height:${frame.height * zoom}px`}
         >
           <canvas class="pixels" ref=${canvas}></canvas>
+          ${settings.pixelGrid && zoom >= GRID_ZOOM &&
+            html`<div class="pixel-grid" style=${`background-size:${zoom}px ${zoom}px`}></div>`}
           ${settings.guides && survey && survey.frames[active] &&
             html`<${SizeGuides} survey=${survey} index=${active} zoom=${zoom} />`}
           ${(current === "anchors" || settings.section === "anchors") &&
@@ -1156,9 +1269,9 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
               width=${frame.width} height=${frame.height} zoom=${zoom}
               selected=${settings.anchors.place === "point" ? "point:" + settings.anchors.point : settings.anchors.place} />`}
         </div>`}
-        ${brushLike &&
-        html`<div class="brush-cursor" ref=${cursorEl}
-             style=${`width:${cursorPx}px;height:${cursorPx}px;display:${hovering ? "block" : "none"}`}></div>`}
+        ${(brushLike || pixelLike) &&
+        html`<div class=${"brush-cursor" + (pixelLike ? " pixel" : "")} ref=${cursorEl}
+             style=${`width:${cursorSide}px;height:${cursorSide}px;display:${hovering ? "block" : "none"}`}></div>`}
         ${loop &&
         html`<${LoopPopover} count=${loop.length} corners=${(loopShape() || { points: [] }).points.length}
           simplify=${settings.anchors.simplify} onSimplify=${(simplify) => setAnchors({ simplify })}
@@ -1179,13 +1292,20 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
                        onClick=${() => setSettings({ guides: !settings.guides })}>
             character ${survey.frames[active].height} px${survey.frames[active].off ? ` · ${percent(survey.frames[active].drift)} of the set` : ""}
           </button>`}
+          <span class="hud-chip readout" ref=${readoutEl} style="visibility:hidden">
+            <i class="readout-swatch" ref=${readoutSwatch}></i><span ref=${readoutText}></span>
+          </span>
         </div>
-        <div class="hud bottom-right zoom-box">
+        <div class="hud bottom-right zoom-box" onPointerDown=${(event) => event.stopPropagation()}>
           <button title="zoom out (-)" onClick=${() => zoomBy(1 / 1.5)}>−</button>
           <span class="zoom-label">${Math.round(zoom * 100)}%</span>
           <button title="zoom in (+)" onClick=${() => zoomBy(1.5)}>+</button>
           <span class="vsep"></span>
+          <button class="fit" title="real size (1)" onClick=${() => actualSize(frame)}>1:1</button>
           <button class="fit" title="fit (0)" onClick=${() => fit(frame)}>fit</button>
+          <span class="vsep"></span>
+          <button class=${"gridtoggle" + (settings.pixelGrid ? " on" : "")} title="pixel grid, from 8× (#)" aria-pressed=${settings.pixelGrid}
+                  onClick=${() => setSettings({ pixelGrid: !settings.pixelGrid })}>#</button>
         </div>
         <div class="hud bottom-left hud-hint">${currentTool.hint}</div>
         ${!frame && html`<div class="hud centre hud-hint">loading frame…</div>`}

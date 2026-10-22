@@ -176,7 +176,10 @@ of a `.tool-rail`, the `.edit-viewport`, an `.edit-panel`, and a `.filmstrip`.
 | `.frame-wrap` / `canvas.pixels`             | the frame, drawn pixel-perfect (`image-rendering: pixelated`)                                                        |
 | `.brush-cursor`                             | a ring showing the brush at its real size                                                                            |
 | `.hud` / `.hud-chip`                        | corner overlays: frame name, size, `batch · N` (`.hud-chip.batch`); `.saved-size` is a button opening panel's size   |
-| `.zoom-box`                                 | the zoom stepper with a `.fit` button and `.zoom-label`                                                              |
+| `.brush-cursor.pixel`                       | the pencil's and picker's pointer: a square on the pixel it acts on                                                  |
+| `.pixel-grid` / `--grid-line`               | the lines between pixels over the frame, drawn from 8× zoom; the token is stage-only, one value a theme              |
+| `.hud-chip.readout` / `.readout-swatch`     | the pixel under the pointer: x, y and its colour                                                                     |
+| `.zoom-box`                                 | the zoom stepper with `.fit` and `1:1` buttons, a `.gridtoggle` (`.on` when the grid shows) and `.zoom-label`        |
 | `.edit-panel`                               | the right properties panel: `.panel-section`, `.panel-head` (+ `.panel-meta`), `.panel-body`, a sticky `.panel-foot` |
 | `.fold` / `.fold-head` / `.fold-sum`        | a panel section that folds: the head is a button, its summary says what the section is set to; one open at a time    |
 | `.fold-more`                                | the disclosure for a section's seldom-touched knobs, naming them                                                     |
