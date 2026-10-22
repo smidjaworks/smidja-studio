@@ -10,6 +10,7 @@ from comfy_batch import describe_workflow_ok, load_workflow, media_of
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
+from workbench_events import Described
 
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService
@@ -194,12 +195,11 @@ def describe_picture(
         job.done()
     # Kept only now that the model answered, so a failed run leaves nothing behind.
     reference = store_reference(studio.folder, data, Path(filename).suffix)
-    studio.events.record(
-        "described",
+    studio.events.record(Described(
         workflow=chosen["ref"],
         count=len(result["items"]),
         snippet=(result["items"][0]["text"] if result["items"] else "")[:160],
-    )
+    ))
     return {**result, "workflow": chosen["ref"], "reference": reference}
 
 

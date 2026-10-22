@@ -36,6 +36,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   grouped by day; a job running now is pinned above the history; counters double as the filter; a
   render row shows thumbnails and expands to its parameters (`batchview.js`); a click jumps to the
   step that produced it. What is new is "since the bar was last open", kept per project folder.
+  Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
 - **Settings dialog** (`panels/settings.js`), in tabs: ComfyUI host, the LLM provider with its key and
   the target model (a connection test tries the form's live values before they are saved), the
   library folder, the programs images open in (`panels/editors.js`), and *appearance*: the everyday
@@ -55,7 +56,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   filters, the gallery's `?image=`). The path is the App's, the query is the page's. `?stage=` is an
   alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it.
 - **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `events.json` (the activity log,
-  capped at 200 events), `render_queue.json`, `images.json`, `recipe.json`, `looks.json`,
+  capped at 200 events; see *Events* below), `render_queue.json`, `images.json`, `recipe.json`, `looks.json`,
   `pipeline.json`, `refine.json`, `preferences.json`. Declared once in `projectdir.STATE`; projects from
   before the folder existed are adopted. See `projectdir.py`.
 - **The home** (`ASSET_WORKBENCH_HOME` moves it): settings, `projects.json`, `library.json`, the
@@ -66,6 +67,17 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   Anything that must keep running when another project opens runs server-side per project (the render
   line, refine loops) for that reason.
 - The server binds loopback only (`workbench-core`).
+
+## Events
+The activity log's events are the typed models of `libs/workbench-events`: one class per kind
+(`Prompts`, `Rendered`, `Picked`, ...), each a flat row of `kind`, UTC `at`, `v` (the version of
+that kind's shape) and its own detail. Routes record them with `studio.events.record(Rendered(...))`;
+sprite-workbench's saves record theirs through `EventSink`, and `BuildFlow` stamps the frame set on
+them. `EventLog` reads rows with `parse`, which upgrades older ones (a row without `v`, from before
+the schema, is version 1) and keeps a row it cannot read untouched, and writes them back with
+`dump`, so a project's file reaches the current shape the next time it records. A new kind is a
+class there plus a `SHAPES` entry here; `tests/core/test_events.py` fails until both exist and
+until the API's `events.yaml` is regenerated from it.
 
 ## Routes
 `web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, another project's
@@ -80,6 +92,8 @@ prompts), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py
 - Tests: `tests/core/`, `tests/e2e/core/`.
 
 ## Decisions and open
+- 2026-10-22: activity events got a schema of their own (`libs/workbench-events`), versioned per
+  kind and upgraded on read; no migration step. The wire shape is unchanged but for `v`.
 - 2026-10-22: a third theme, plum dusk (canvas "Third theme", board D1), is the default. Settings
   picks the everyday theme; the title bar only turns dark mode on and off. The global preferences are
   `theme` (`dusk`/`light`) and `dark_mode`; a `theme: "dark"` saved before reads as dark mode on.

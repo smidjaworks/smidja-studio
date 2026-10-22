@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from sprite_workbench import SaveFlow, Workbench
+from workbench_events import Event
 
 
 
@@ -14,10 +15,10 @@ class Sink:
     """What a host's log looks like to the flow: something that records."""
 
     def __init__(self) -> None:
-        self.events: list[tuple[str, dict]] = []
+        self.events: list[Event] = []
 
-    def record(self, kind: str, **detail: object) -> None:
-        self.events.append((kind, detail))
+    def record(self, event: Event) -> None:
+        self.events.append(event)
 
 
 @pytest.fixture()
@@ -68,9 +69,9 @@ def test_every_save_is_recorded_in_the_log_it_is_given(workbench, tmp_path):
     flow.pack(workbench, {})
     flow.animate(workbench, {})
 
-    assert [kind for kind, _ in sink.events] == ["picked", "cutout", "packed", "animated"]
-    assert sink.events[0][1] == {"count": 3}
-    assert sink.events[2][1]["name"].endswith(".png")
+    assert [event.kind for event in sink.events] == ["picked", "cutout", "packed", "animated"]
+    assert sink.events[0].count == 3
+    assert sink.events[2].name.endswith(".png")
 
 
 def test_without_a_log_saves_still_work(workbench, tmp_path):

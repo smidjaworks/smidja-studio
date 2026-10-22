@@ -19,6 +19,7 @@ from pathlib import Path
 
 from comfy_batch import seed_sequence
 from pydantic import BaseModel, Field, ValidationError
+from workbench_events import Rendered
 
 from ..generate_stage import source_ids
 from ..services.palette_use import snap_file
@@ -383,13 +384,12 @@ class RenderJobs:
             if result.get("stopped") or result.get("aborted") or result.get("not_rendered"):
                 studio.generate.note_unfinished(job.items())
                 result = {**result, **studio.generate.payload()}
-            studio.events.record(
-                "rendered",
+            studio.events.record(Rendered(
                 count=len(result["run_image_ids"]),  # the image total is capped, a run is not
                 seed=body.seed,
                 workflow=body.workflow,
                 image_ids=result["run_image_ids"],
-            )
+            ))
             return result
         finally:
             job.done()
@@ -449,13 +449,12 @@ class RenderJobs:
             self._snap(plan.get("snap"), result["run_image_ids"])
             # A render that failed again (or was stopped) made nothing worth a row.
             if result["run_image_ids"]:
-                studio.events.record(
-                    "rendered",
+                studio.events.record(Rendered(
                     count=len(result["run_image_ids"]),
                     seed=items[0]["seed"],
                     workflow=workflow,
                     image_ids=result["run_image_ids"],
-                )
+                ))
             return result
         finally:
             job.done()

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator, model_validator
+from workbench_events import Likeness
 
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService
@@ -269,5 +270,5 @@ def likeness(
         job.done()
     odd = [{"index": indices[o["frame"]], "name": listed[indices[o["frame"]]]["name"], "reason": o["reason"]}
            for o in verdict["odd"]]
-    studio.events.record("likeness", set=studio.active_set, checked=len(indices), odd=len(odd), workflow=chosen["ref"])
+    studio.events.record(Likeness(set=studio.active_set, checked=len(indices), odd=len(odd), workflow=chosen["ref"]))
     return {"checked": indices, "odd": odd, "agree": verdict["agree"], "workflow": chosen["ref"]}

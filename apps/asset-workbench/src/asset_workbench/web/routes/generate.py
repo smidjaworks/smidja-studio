@@ -10,6 +10,7 @@ from comfy_batch.client import ComfyError
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
+from workbench_events import Deleted
 
 from ...services.catalog_service import CatalogService
 from ...services.character_use import CharacterUse, resolved_body
@@ -237,7 +238,7 @@ def delete(
     left = studio.generate.delete(body.ids, keep_files=protected)
     studio.review.keep_all(body.ids, False)
     deleted = len(set(body.ids))
-    studio.events.record("deleted", count=deleted)
+    studio.events.record(Deleted(count=deleted))
     return {"deleted": deleted, "kept": studio.review.count, "left": left, "in_library": len(kept_files)}
 
 
