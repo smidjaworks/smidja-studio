@@ -2,7 +2,7 @@
 // 404s stay as they are:
 //
 //   #/projects[/<id>]/workflow[/<step>]      #/catalog[/<tab>]
-//   #/library                                #/prompts
+//   #/library                                #/prompts                  #/framesets
 //
 // The catalog was once a view of a project (#/projects[/<id>]/catalog[/<tab>]); such a link still
 // opens it, now as the place it is.
@@ -27,6 +27,7 @@ export function hashPath(hash) {
 export function formatRoute({ place, projectId = null, stage, tab = null }) {
   if (place === "library") return "#/library";
   if (place === "prompts") return "#/prompts";
+  if (place === "framesets") return "#/framesets";
   if (place === "catalog") return tab ? `#/catalog/${tab}` : "#/catalog";
   const base = projectId ? `#/projects/${encodeURIComponent(projectId)}` : "#/projects";
   return stage ? `${base}/workflow/${stage}` : `${base}/workflow`;
@@ -42,6 +43,7 @@ export function parseRoute(hash, stepNames, tabNames = []) {
   const catalog = (tab) => (tab && !tabNames.includes(tab) ? null : route({ place: "catalog", tab: tab || null }));
   if (parts[0] === "library" && parts.length === 1) return route({ place: "library" });
   if (parts[0] === "prompts" && parts.length === 1) return route({ place: "prompts" });
+  if (parts[0] === "framesets" && parts.length === 1) return route({ place: "framesets" });
   if (parts[0] === "catalog" && parts.length <= 2) return catalog(parts[1]);
   if (parts[0] !== "projects") return null;
   // A project id sits before the view; the old shapes without one name the active project.

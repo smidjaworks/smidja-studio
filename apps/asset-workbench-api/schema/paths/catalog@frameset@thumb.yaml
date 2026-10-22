@@ -20,6 +20,14 @@ get:
     description: The frame set's name.
     schema:
       type: string
+  - name: index
+    in: query
+    required: false
+    description: Which frame, in natural order (frame_2 before frame_10); the last one when past the end.
+    schema:
+      type: integer
+      minimum: 0
+      default: 0
   - $ref: ../components/parameters/parameters.yaml#/ThumbWidth
   responses:
     '200':

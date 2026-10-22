@@ -1,0 +1,25 @@
+delete:
+  tags:
+  - Frame sets
+  summary: Remove a frame set in any project
+  description: >
+    Deletes the set and the picks, cutouts, sheet and animation built from it, in a project that
+    need not be open. Sets made from it keep their frames. An open project also drops the set
+    from its stages and, when it was the open set, opens the newest one left.
+  operationId: removeFrameSetIn
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameSetProject
+  - name: name
+    in: query
+    required: true
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/build.yaml#/SetFootprint
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

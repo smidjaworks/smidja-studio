@@ -143,7 +143,8 @@ Every dialog below is a `Dialog` with its own header, body and footer.
 | `PipelineDialog`    | `stages/pipeline_dialog.js`   | `current`, `onUse`, `onClose`, `onCleared`, `onChanged`| choosing a pipeline                           |
 | `RefinePanel`       | `stages/refine_panel.js`      | `row`, `slot`, `rules`, `onUse`, `onSave`, `onClose`   | the refine loop on one row                    |
 | `Settings`          | `panels/settings.js`          | `settings`, `onSaved`, `onClose`                       | the settings dialog                           |
-| `FrameSource`, `MirrorSheet`, `RemoveSheet` | `stages/build/` | see files                                     | import frames, mirror a set, remove a set     |
+| `FrameSource`, `MirrorSheet`    | `stages/build/`           | see files                                              | import frames, mirror a set                   |
+| `RemoveSheet`       | `shared/removeset.js`         | `sets` (`{name, project?}`), `onClose`, `onDone`       | remove frame sets (the set bar, the frame sets place) |
 | `PromptsPane`, `StylesPane` | `shared/prompt_panes.js` | see file                                               | the saved prompts and styles lists            |
 | `DescribePipelineSelect`, `useDescribePipelines` | `shared/describe_pick.js` | `pick`, `disabled`           | choosing which pipeline describes a picture   |
 | `KindTag`, `PipelineIcon`, `makesLine`, `becauseLine`, `kindOf`, `mediaOf`, `isPicture` | `shared/pipeline_kind.js` | `type`, `size`, `title` | what kind a pipeline is (image, video, audio, text) |

@@ -9,8 +9,9 @@ address; each stage fetches and owns its own data.
 - **Title bar**: the open projects as tabs spanning the window under it, in every place;
   right-hand actions in scope groups (option A): activity, ComfyUI status, then theme and settings.
   Choosing a project tab returns to projects; the tabs stay up in the library, prompts and catalog.
-- **Places rail** down the left edge (`panels/places.js`): *projects* (with its steps), the *library*
-  of saved images, the *prompts* saved from any project, and the *catalog* of what the game needs.
+- **Places rail** down the left edge (`panels/places.js`): *projects* (with its steps), the *frame
+  sets* of every project ([frame sets](framesets.md)), the *library* of saved images, the *prompts*
+  saved from any project, and the *catalog* of what the game needs.
 - **Stepper** joined by hairlines: **make** (pipeline, prompts, generate, gallery) then **build** (pick,
   edit, pack, animate, compose). The current step is filled, one that has left evidence is ticked,
   one that cannot be visited yet is disabled with a reason, one needing attention shows `!`.
@@ -41,7 +42,7 @@ address; each stage fetches and owns its own data.
 
 ## State
 - **The address** is the route: `#/projects[/<id>]/workflow[/<step>]`, `#/catalog[/<tab>]`,
-  `#/library`, `#/prompts`, then `?key=value` for what a page keeps (the library's open image or
+  `#/library`, `#/prompts`, `#/framesets[?project=<id>]`, then `?key=value` for what a page keeps (the library's open image or
   filters, the gallery's `?image=`). The path is the App's, the query is the page's. `?stage=` is an
   alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it.
 - **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `events.json` (the activity log,

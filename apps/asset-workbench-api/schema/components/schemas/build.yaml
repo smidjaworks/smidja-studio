@@ -121,7 +121,7 @@ FrameSet:
       properties:
         kind:
           type: string
-          enum: [folder, video, mirror, remove-background, resize]
+          enum: [folder, video, mirror, copy, remove-background, resize, normalise]
         path:
           type: string
         set:
@@ -259,7 +259,61 @@ SetFootprint:
       items:
         type: string
       description: Sets made from this one; they keep their frames.
-  required: [name, frames, picks, cutouts, sheets, animations, made_from]
+    bytes:
+      type: integer
+      description: What the set and the stages' output for it take on disk.
+  required: [name, frames, picks, cutouts, sheets, animations, made_from, bytes]
+
+SizedFrameSet:
+  type: object
+  description: A frame set as the frame sets place lists it.
+  allOf:
+    - $ref: '#/FrameSetSummary'
+  properties:
+    external:
+      type: boolean
+      description: A folder of frames opened as it is; it cannot be removed here.
+    bytes:
+      type: [integer, 'null']
+      description: What the set and the stages' output for it take on disk; null for an external one.
+    used_by:
+      type: array
+      items:
+        type: string
+      description: The catalog entries linking to the set, as "character Fox (portrait)".
+  required: [bytes, used_by]
+
+FrameSetsOverview:
+  type: object
+  properties:
+    projects:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          label:
+            type: string
+          path:
+            type: string
+          sets:
+            type: array
+            items:
+              $ref: '#/SizedFrameSet'
+        required: [id, label, path, sets]
+    active:
+      type: [object, 'null']
+      description: The open project's id and folder, and its open set.
+      properties:
+        id:
+          type: [string, 'null']
+        project:
+          type: string
+        set:
+          type: [string, 'null']
+      required: [id, project, set]
+  required: [projects, active]
 
 RemovedSet:
   type: object

@@ -2983,6 +2983,75 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/NoProject'
+  /framesets/overview.json:
+    get:
+      tags:
+        - Frame sets
+      summary: Every project's frame sets, sized
+      description: The frame sets of every project the workbench knows, open or not, each with what it takes on disk (the set and what the stages built from it) and the catalog entries that link to it. `project` narrows it to one project's folder, which must be a known project.
+      operationId: getFrameSetsOverview
+      parameters:
+        - name: project
+          in: query
+          required: false
+          description: The folder of one project; every known project when left out.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrameSetsOverview'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /framesets/footprint:
+    get:
+      tags:
+        - Frame sets
+      summary: What removing a frame set in any project would delete
+      operationId: getFrameSetFootprint
+      parameters:
+        - $ref: '#/components/parameters/FrameSetProject'
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetFootprint'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /framesets:
+    delete:
+      tags:
+        - Frame sets
+      summary: Remove a frame set in any project
+      description: |
+        Deletes the set and the picks, cutouts, sheet and animation built from it, in a project that need not be open. Sets made from it keep their frames. An open project also drops the set from its stages and, when it was the open set, opens the newest one left.
+      operationId: removeFrameSetIn
+      parameters:
+        - $ref: '#/components/parameters/FrameSetProject'
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetFootprint'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /build/frames/derive:
     post:
       tags:
@@ -3983,6 +4052,14 @@ paths:
           description: The frame set's name.
           schema:
             type: string
+        - name: index
+          in: query
+          required: false
+          description: Which frame, in natural order (frame_2 before frame_10); the last one when past the end.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
         - $ref: '#/components/parameters/ThumbWidth'
       responses:
         '200':
@@ -4967,8 +5044,10 @@ components:
                 - folder
                 - video
                 - mirror
+                - copy
                 - remove-background
                 - resize
+                - normalise
             path:
               type: string
             set:
@@ -10384,6 +10463,9 @@ components:
           items:
             type: string
           description: Sets made from this one; they keep their frames.
+        bytes:
+          type: integer
+          description: What the set and the stages' output for it take on disk.
       required:
         - name
         - frames
@@ -10392,6 +10474,7 @@ components:
         - sheets
         - animations
         - made_from
+        - bytes
     RemovedSet:
       type: object
       description: What was deleted, the sets left, and the open one.
@@ -10409,6 +10492,74 @@ components:
       required:
         - active
         - sets
+    SizedFrameSet:
+      type: object
+      description: A frame set as the frame sets place lists it.
+      allOf:
+        - $ref: '#/components/schemas/FrameSetSummary'
+      properties:
+        external:
+          type: boolean
+          description: A folder of frames opened as it is; it cannot be removed here.
+        bytes:
+          type:
+            - integer
+            - 'null'
+          description: What the set and the stages' output for it take on disk; null for an external one.
+        used_by:
+          type: array
+          items:
+            type: string
+          description: The catalog entries linking to the set, as "character Fox (portrait)".
+      required:
+        - bytes
+        - used_by
+    FrameSetsOverview:
+      type: object
+      properties:
+        projects:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              path:
+                type: string
+              sets:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SizedFrameSet'
+            required:
+              - id
+              - label
+              - path
+              - sets
+        active:
+          type:
+            - object
+            - 'null'
+          description: The open project's id and folder, and its open set.
+          properties:
+            id:
+              type:
+                - string
+                - 'null'
+            project:
+              type: string
+            set:
+              type:
+                - string
+                - 'null'
+          required:
+            - id
+            - project
+            - set
+      required:
+        - projects
+        - active
     NormaliseKnobs:
       type: object
       description: |
@@ -12864,6 +13015,13 @@ components:
           - hold
           - release
           - stop
+    FrameSetProject:
+      name: project
+      in: query
+      required: true
+      description: The folder of the project the set is in; it must be a project the workbench knows.
+      schema:
+        type: string
   responses:
     BadRequest:
       description: |

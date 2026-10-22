@@ -12,6 +12,12 @@ export function plural(n, word) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
+// "340 KB", "18 MB": a size on disk.
+export function bytesText(bytes) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(bytes < 1e7 ? 1 : 0)} MB`;
+}
+
 export function clamp(value, lo, hi) {
   return Math.max(lo, Math.min(hi, value));
 }

@@ -21,11 +21,14 @@ and mounts the step pages on whichever is open.
     pages make. Off, a save that would overwrite is refused and comes back as a question
     (`ReplaceAsk`: keep the old one / replace);
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
-    size…, on edit only; duplicate; mirrored copy…; remove set…).
+    size…, on edit only; duplicate; mirrored copy…; manage sets…, which opens the
+    [frame sets place](framesets.md) on this project; remove set…). A set made from another
+    shows `made from <set>` under its name in the select.
 - With no set yet, a start page with the same three doors (folder, video, renders).
 - Sheets: `framesource.js` (import: folder or video, with a range and a frame cap, new / add /
-  replace), `mirror.js` (flip left-right or upside down, into a set of its own), `removeset.js`
-  (says what goes, from `/build/frames/footprint`, before a red delete), `normalise.js` (see
+  replace), `mirror.js` (flip left-right or upside down, into a set of its own),
+  `shared/removeset.js` (says what goes, from the footprint routes, before a red delete; the
+  frame sets place uses it too), `normalise.js` (see
   [edit](edit.md)), `likeness.js` (see [pick](pick.md)).
 
 ## Rules that are not obvious
@@ -63,8 +66,8 @@ duplicate,footprint,open,derive}`, `DELETE frames/sets/{name}`, `likeness`. The 
 sprite-workbench's own routers mounted whole under the prefix. Contract: `apps/asset-workbench-api/schema/`.
 
 ## Code map
-- `static/stages/build/` (`build.js` host, `framesource.js`, `mirror.js`, `removeset.js`,
-  `normalise.js`, `likeness.js`)
+- `static/stages/build/` (`build.js` host, `framesource.js`, `mirror.js`, `normalise.js`,
+  `likeness.js`), `static/shared/removeset.js`, `services/set_admin.py` (footprint and removal)
 - `studio.py` (sets, derive, bench), `frameset.py` (the on-disk format), `lineage.py`
 - `libs/sprite-workbench/src/sprite_workbench/chain.py` (`Workbench`: what each stage reads)
 - Tests: `tests/frames/`, `tests/e2e/frames/` (`test_mirror_set.py`, `test_remove_set.py`).

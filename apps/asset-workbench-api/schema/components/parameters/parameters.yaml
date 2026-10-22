@@ -38,6 +38,14 @@ SmallThumbWidth:
     type: integer
     default: 160
 
+FrameSetProject:
+  name: project
+  in: query
+  required: true
+  description: The folder of the project the set is in; it must be a project the workbench knows.
+  schema:
+    type: string
+
 FrameWidth:
   name: w
   in: query
