@@ -8,10 +8,12 @@
 // and a filmstrip of every frame underneath.
 //
 // This module is the workspace's state and its pointer and keyboard work:
-// zoom and pan, strokes as they happen, the batch. The frames themselves
-// and their history live in store.js, the arithmetic in pixels.js and
-// tools.js, and the bars, panel and filmstrip are props-only components
-// beside this file. Save sends, per touched frame, the key's knobs and the
+// zoom and pan, the batch, and handing the pointer to the tool in hand. Each
+// tool is a record in tools/ (what it does on a press, a drag, a key; its
+// options); this file reaches tools only through those records and gives
+// them a `ctx`. The frames themselves and their history live in store.js,
+// the arithmetic in pixels.js and tools/paint.js, and the bars, panel and
+// filmstrip are props-only components beside this file. Save sends, per touched frame, the key's knobs and the
 // two layers as PNGs; the server keys the frame again with the same
 // library call and bakes the layers in.
 //
@@ -30,7 +32,7 @@ import { remember, remembered } from "../../hooks.js";
 import { percent } from "../../sizes.js";
 import { composite, fullRect, imageDataOf, thumbOf, unionRect } from "./pixels.js";
 import * as marks from "./anchors.js";
-import { BRUSH_LIKE, PIXEL_LIKE, TOOLS, brushFor, dab, line, pencilFor, stamp, toolById, wand } from "./tools.js";
+import { TOOLS, toolById } from "./tools/index.js";
 import {
   SETTINGS,
   applyKey,
@@ -42,9 +44,6 @@ import {
   jumpTo,
   normaliseKnobs,
   recallSettings,
-  recordPixels,
-  recordStroke,
-  recordWand,
   rememberSettings,
   resetFrame,
   resizeKnobs,
@@ -123,7 +122,6 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const [lasso, setLasso] = useState(null);
   const [loop, setLoop] = useState(null);
   const lassoPts = useRef([]);
-  const vertexDrag = useRef(null);
   const lastCorner = useRef(null);
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [altHeld, setAltHeld] = useState(false);
@@ -143,12 +141,13 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const display = useRef(null);
   const dirty = useRef(null);
   const raf = useRef(0);
-  const stroke = useRef(null);
-  const placing = useRef(null);
-  const drag = useRef(null);
+  // What the press in progress is doing -- a stroke, a pan, a box being dragged -- as the tool
+  // that started it returned it: { move(sample), end(), coalesced }.
+  const gesture = useRef(null);
   const fitted = useRef(null);
   // Fresh values for the keyboard and pointer handlers, which are bound once.
   const live = useRef({});
+  const ctxRef = useRef(null);
   const surveyRef = useRef(null);
   live.current = { settings, zoom, pan, active, checked, previewMask, comparing, spaceHeld, altHeld, frames, corners, loop };
   surveyRef.current = survey;
@@ -186,12 +185,12 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   // A custom size half typed in is not a size yet.
   const resizeReady = !!resizeNow && (!!resizeNow.art || (resizeNow.width >= 1 && resizeNow.height >= 1));
   const showSaved = resizeReady && sizeView === "saved";
+  // The tool in effect: the hand while space is held, the tool's `alt` while alt is.
   const effectiveTool = () => {
     const { settings: s, spaceHeld: space, altHeld: alt } = live.current;
     if (space) return "hand";
-    if (alt && s.tool === "eraser") return "restore";
-    if (alt && s.tool === "pencil") return "picker";
-    return s.tool;
+    const chosen = toolById(s.tool);
+    return alt && chosen.alt ? chosen.alt : chosen.id;
   };
   const bump = () => setTick((t) => t + 1);
 
@@ -380,11 +379,6 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     };
   };
 
-  const pressureOf = (event) =>
-    live.current.settings.pressure && event.pointerType === "pen" && event.pressure > 0
-      ? event.pressure
-      : 1;
-
   // The frames a stroke or a key lands on: the active one and every
   // checked one that is loaded and the same size.
   const targetFrames = () => {
@@ -426,80 +420,6 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     bump();
   };
 
-  function stampAll(p, pressure) {
-    const s = stroke.current;
-    const set = live.current.settings;
-    const radius = Math.max(0.5, set.size / 2);
-    const hardness = set.hardness / 100;
-    const strength = (set.opacity / 100) * pressure;
-    const cx = Math.floor(p.x) + 0.5;
-    const cy = Math.floor(p.y) + 0.5;
-    const from = s.last || { x: cx, y: cy };
-    const dist = Math.hypot(cx - from.x, cy - from.y);
-    const steps = s.last ? Math.max(1, Math.ceil(dist / Math.max(0.5, radius / 2))) : 0;
-    for (let k = 0; k <= steps; k++) {
-      const t = steps ? k / steps : 1;
-      const x = from.x + (cx - from.x) * t;
-      const y = from.y + (cy - from.y) * t;
-      for (const target of s.targets) {
-        const rect = stamp(target.frame, x, y, radius, hardness, strength, target.apply);
-        if (rect) {
-          target.rect = unionRect(target.rect, rect);
-          if (target.frame.index === live.current.active) markDirty(rect);
-        }
-      }
-    }
-    s.last = { x: cx, y: cy };
-  }
-
-  function endStroke() {
-    const s = stroke.current;
-    if (!s) return;
-    stroke.current = null;
-    const changed = [];
-    for (const target of s.targets) {
-      if (!target.rect) continue;
-      if (s.layer === "pixels") recordPixels(target.frame, s.erase ? "pencil erase" : "pencil", target.rect, target.before);
-      else recordStroke(target.frame, s.tool, s.layer, target.rect, target.before);
-      changed.push(target.frame);
-    }
-    finishOps(changed);
-  }
-
-  // A pencil stroke: whole pixels, joined by a straight line between the pointer's samples.
-  function startPencil(event, erase) {
-    const colour = live.current.settings.colour;
-    stroke.current = {
-      tool: "pencil",
-      layer: "pixels",
-      erase,
-      size: live.current.settings.pixelSize,
-      last: null,
-      targets: targetFrames().map((f) => ({
-        frame: f,
-        before: { mask: f.mask.slice(), paint: f.paint.slice() },
-        rect: null,
-        apply: pencilFor(f, colour, erase),
-      })),
-    };
-    viewport.current.setPointerCapture(event.pointerId);
-    drawPencil(pixelAt(event));
-  }
-
-  function drawPencil(p) {
-    const s = stroke.current;
-    const here = { x: Math.floor(p.x), y: Math.floor(p.y) };
-    line(s.last || here, here, (x, y) => {
-      for (const target of s.targets) {
-        const rect = dab(target.frame, x, y, s.size, target.apply);
-        if (!rect) continue;
-        target.rect = unionRect(target.rect, rect);
-        if (target.frame.index === live.current.active) markDirty(rect);
-      }
-    });
-    s.last = here;
-  }
-
   // The colour of the pixel under the pointer as the frame shows it; null off the frame or where
   // nothing is drawn.
   function colourAt(p) {
@@ -522,87 +442,52 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     readoutText.current.textContent = `x ${at.x} · y ${at.y} · ${at.alpha ? at.hex.slice(1) : "clear"}`;
   }
 
+  const capture = (event) => viewport.current.setPointerCapture(event.pointerId);
+
+  // A pan: the gesture the hand returns, and the middle button's under any tool.
   const startPan = (event) => {
-    drag.current = { pointerId: event.pointerId, from: viewportPoint(event), pan: live.current.pan };
-    viewport.current.setPointerCapture(event.pointerId);
+    const from = viewportPoint(event);
+    const pan0 = live.current.pan;
+    capture(event);
+    return {
+      move(sample) {
+        const p = viewportPoint(sample);
+        setPan({ x: pan0.x + (p.x - from.x), y: pan0.y + (p.y - from.y) });
+      },
+      end() {},
+    };
   };
 
   const onPointerDown = (event) => {
     // The middle button pans under any tool, as in Figma.
     if (event.button === 1) {
       event.preventDefault();
-      startPan(event);
+      gesture.current = startPan(event);
       return;
     }
-    const which = effectiveTool();
-    // The right button erases, with the pencil.
-    if (event.button === 2 && which === "pencil" && store.frames.get(live.current.active)) {
-      startPencil(event, true);
+    const tool = toolById(effectiveTool());
+    const loaded = !!store.frames.get(live.current.active);
+    const p = loaded && canvas.current ? pixelAt(event) : null;
+    if (event.button === 2) {
+      if (tool.rightDown && p) gesture.current = tool.rightDown(ctx, event, p) || null;
       return;
     }
-    if (event.button !== 0) return;
-    if (which === "hand") {
-      startPan(event);
-      return;
-    }
-    if (!store.frames.get(live.current.active)) return;
-    const p = pixelAt(event);
-    if (which === "pencil") {
-      startPencil(event, live.current.settings.pencilMode === "erase");
-      return;
-    }
-    if (which === "picker") {
-      const at = colourAt(p);
-      if (at && at.alpha) setSettings({ colour: at.hex });
-      return;
-    }
-    if (which === "anchors") {
-      startPlacing(event, p);
-      return;
-    }
-    if (which === "wand") {
-      const f0 = store.frames.get(live.current.active);
-      const px = Math.floor(p.x);
-      const py = Math.floor(p.y);
-      if (px < 0 || py < 0 || px >= f0.width || py >= f0.height) return;
-      const changed = [];
-      for (const f of targetFrames()) {
-        const before = f.mask.slice();
-        const rect = wand(f, px, py, live.current.settings.tolerance, live.current.settings.contiguous);
-        if (!rect) continue;
-        recordWand(f, rect, before);
-        changed.push(f);
-      }
-      finishOps(changed);
-      return;
-    }
-    const layer = which === "colour" ? "paint" : "mask";
-    stroke.current = {
-      tool: which,
-      layer,
-      last: null,
-      targets: targetFrames().map((f) => ({
-        frame: f,
-        before: f[layer].slice(),
-        rect: null,
-        apply: brushFor(f, which, live.current.settings.colour),
-      })),
-    };
-    viewport.current.setPointerCapture(event.pointerId);
-    stampAll(p, pressureOf(event));
+    if (event.button !== 0 || (!p && !tool.withoutFrame)) return;
+    gesture.current = tool.down(ctx, event, p) || null;
   };
 
   const onPointerMove = (event) => {
     readPixel(event);
+    const tool = toolById(effectiveTool());
+    const loaded = canvas.current && store.frames.get(live.current.active);
     if (cursorEl.current) {
       const p = viewportPoint(event);
       const now = live.current;
-      if (PIXEL_LIKE.has(effectiveTool())) {
+      if (tool.cursor === "pixel") {
         // The square follows the pixel the pointer is on, not the pointer.
-        if (canvas.current && store.frames.get(now.active)) {
-          const size = effectiveTool() === "pencil" ? now.settings.pixelSize : 1;
+        if (loaded) {
           const at = pixelAt(event);
-          const reach = (size - 1) >> 1;
+          const reach = (tool.cursorSide(now.settings) - 1) >> 1;
           cursorEl.current.style.left = now.pan.x + (Math.floor(at.x) - reach) * now.zoom + "px";
           cursorEl.current.style.top = now.pan.y + (Math.floor(at.y) - reach) * now.zoom + "px";
         }
@@ -611,39 +496,20 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
         cursorEl.current.style.top = p.y + "px";
       }
     }
-    if (vertexDrag.current) {
-      moveCorner(pixelAt(event));
+    const going = gesture.current;
+    if (going) {
+      const samples = going.coalesced && event.getCoalescedEvents ? event.getCoalescedEvents() : [];
+      for (const sample of samples.length ? samples : [event]) going.move(sample);
       return;
     }
-    if (placing.current) {
-      keepPlacing(pixelAt(event));
-      return;
-    }
-    if (live.current.corners && live.current.settings.tool === "anchors") {
-      const p = pixelAt(event);
-      setRubber([Math.round(p.x), Math.round(p.y)]);
-    }
-    if (drag.current) {
-      const p = viewportPoint(event);
-      setPan({
-        x: drag.current.pan.x + (p.x - drag.current.from.x),
-        y: drag.current.pan.y + (p.y - drag.current.from.y),
-      });
-      return;
-    }
-    if (!stroke.current) return;
-    const samples = event.getCoalescedEvents ? event.getCoalescedEvents() : [event];
-    for (const sample of samples.length ? samples : [event]) {
-      if (stroke.current.layer === "pixels") drawPencil(pixelAt(sample));
-      else stampAll(pixelAt(sample), pressureOf(sample));
-    }
+    if (tool.hover && loaded) tool.hover(ctx, pixelAt(event));
   };
 
+  // Up, cancelled or capture lost (which follows an up): the gesture ends once.
   const onPointerUp = () => {
-    drag.current = null;
-    vertexDrag.current = null;
-    endPlacing();
-    endStroke();
+    const going = gesture.current;
+    gesture.current = null;
+    if (going) going.end();
   };
 
   const onWheel = (event) => {
@@ -684,7 +550,6 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     setHeld(list[list.length - 1]);
     return true;
   };
-  const marksUndoable = () => live.current.settings.tool === "anchors";
   const frameSize = () => {
     const f = store.frames.get(live.current.active);
     return f ? { width: f.width, height: f.height } : null;
@@ -731,6 +596,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   // The corner of a polygon within a few screen pixels of `p`, or -1.
   const cornerNear = (points, p) => points.findIndex((q) => Math.hypot(q[0] - p.x, q[1] - p.y) * live.current.zoom <= 9);
 
+  // A press with the anchors tool; the gesture that follows its drag, or nothing for a click.
   function startPlacing(event, p) {
     const set = live.current.settings.anchors;
     const size = frameSize();
@@ -738,7 +604,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     if (set.place === "point" && !pointName()) {
       setSettings({ section: "anchors" });
       showBanner("name a point in the anchors section first (hand, head, muzzle ...)", true);
-      return;
+      return null;
     }
     const kind = set.place;
     if (BOX_KINDS.includes(kind)) {
@@ -747,32 +613,34 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       const i = there && there.points && !live.current.corners ? cornerNear(there.points, p) : -1;
       if (i >= 0) {
         snapshot();
-        vertexDrag.current = { kind, i };
-        viewport.current.setPointerCapture(event.pointerId);
-        return;
+        capture(event);
+        const corner = { kind, i };
+        return { move: (sample) => moveCorner(corner, pixelAt(sample)), end() {} };
       }
       if (set.shape === "polygon") {
         addCorner(at);
-        return;
+        return null;
       }
       if (set.shape === "freehand") {
         lassoPts.current = [[p.x, p.y]];
         setLoop(null);
         setLasso([[p.x, p.y]]);
-        placing.current = { kind, freehand: true };
-        viewport.current.setPointerCapture(event.pointerId);
-        return;
+        return placingGesture(event, { kind, freehand: true });
       }
     }
     snapshot();
-    placing.current = { kind, start: at, name: kind === "point" ? pointName() : "", shape: set.shape };
-    viewport.current.setPointerCapture(event.pointerId);
+    const going = { kind, start: at, name: kind === "point" ? pointName() : "", shape: set.shape };
     if (BOX_KINDS.includes(kind)) setDraft(marks.boxBetween(at, at, size));
-    else put(kind, [at.x, at.y], placing.current.name);
+    else put(kind, [at.x, at.y], going.name);
+    return placingGesture(event, going);
   }
 
-  function keepPlacing(p) {
-    const going = placing.current;
+  function placingGesture(event, going) {
+    capture(event);
+    return { move: (sample) => keepPlacing(going, pixelAt(sample)), end: () => endPlacing(going) };
+  }
+
+  function keepPlacing(going, p) {
     const size = frameSize();
     const at = { x: Math.round(p.x), y: Math.round(p.y) };
     if (going.freehand) {
@@ -785,10 +653,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     else put(going.kind, [at.x, at.y], going.name);
   }
 
-  function endPlacing() {
-    const going = placing.current;
-    if (!going) return;
-    placing.current = null;
+  function endPlacing(going) {
     if (going.freehand) {
       const path = lassoPts.current;
       setLasso(null);
@@ -834,11 +699,10 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   }
 
   // A corner dragged: the outline follows unless it would cross itself.
-  function moveCorner(p) {
-    const going = vertexDrag.current;
+  function moveCorner(going, p) {
     const size = frameSize();
     const here = marks.entryOf(currentMarks(), live.current.active)[going.kind];
-    if (!going || !size || !here || !here.points) return;
+    if (!size || !here || !here.points) return;
     const to = clampPair([Math.round(p.x), Math.round(p.y)], size);
     const points = here.points.map((q, i) => (i === going.i ? to : q));
     if (!marks.selfIntersects(points)) put(going.kind, { shape: "polygon", points });
@@ -938,6 +802,45 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     return true;
   }
 
+  // ---- what a tool gets (tools/index.js)
+
+  const ctx = {
+    store,
+    live,
+    frame: () => store.frames.get(live.current.active),
+    targetFrames,
+    pixelAt,
+    colourAt,
+    // A tool changed `rect` of `f`: draw it, if `f` is the frame on the canvas.
+    drew: (f, rect) => {
+      if (f.index === live.current.active) markDirty(rect);
+    },
+    finishOps,
+    capture,
+    startPan,
+    setSettings,
+    showBanner,
+    anchors: {
+      start: startPlacing,
+      rubber: (p) => setRubber([Math.round(p.x), Math.round(p.y)]),
+      dropDraft: () => {
+        setCorners(null);
+        setRubber(null);
+        setLoop(null);
+      },
+      dropCorner: () => {
+        const rest = live.current.corners.slice(0, -1);
+        setCorners(rest.length ? rest : null);
+      },
+      closePolygon,
+      acceptLoop,
+      nudge,
+      stepMarks,
+      acts: anchorActs,
+    },
+  };
+  ctxRef.current = ctx;
+
   // ---- actions
 
   // ``patch`` is a change to the panel's knobs that a caller has just set and
@@ -1009,21 +912,17 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
     finishOps([frame]);
   }
 
-  function undo() {
-    if (marksUndoable() && stepMarks("anchorHistory", "anchorRedo")) return;
+  // The selected tool's own history goes first (the anchors' marks), then the frame's.
+  function step(dir) {
+    const own = toolById(live.current.settings.tool).history;
+    if (own && own.step(ctxRef.current, dir)) return;
     const f = store.frames.get(live.current.active);
-    if (!canUndo(f)) return;
-    jumpTo(f, f.cursor - 1);
+    if (!(dir < 0 ? canUndo(f) : canRedo(f))) return;
+    jumpTo(f, f.cursor + dir);
     finishOps([f]);
   }
-
-  function redo() {
-    if (marksUndoable() && stepMarks("anchorRedo", "anchorHistory")) return;
-    const f = store.frames.get(live.current.active);
-    if (!canRedo(f)) return;
-    jumpTo(f, f.cursor + 1);
-    finishOps([f]);
-  }
+  const undo = () => step(-1);
+  const redo = () => step(1);
 
   function jumpHistory(cursor) {
     if (!frame) return;
@@ -1075,6 +974,11 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
   // ---- keys
 
+  const tookKey = (event, key) => {
+    const own = toolById(live.current.settings.tool).onKey;
+    return !!own && own(ctxRef.current, event, key);
+  };
+
   useEffect(() => {
     const inField = (event) => event.target.closest("input, select, textarea");
     const down = (event) => {
@@ -1098,35 +1002,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       } else if (key === "alt") {
         event.preventDefault();
         setAltHeld(true);
-      } else if (live.current.settings.tool === "anchors" && key === "escape" && (live.current.corners || live.current.loop)) {
-        setCorners(null);
-        setRubber(null);
-        setLoop(null);
-      } else if (live.current.settings.tool === "anchors" && key === "enter" && live.current.corners) {
-        event.preventDefault();
-        closePolygon(live.current.corners);
-      } else if (live.current.settings.tool === "anchors" && key === "enter" && live.current.loop) {
-        event.preventDefault();
-        acceptLoop();
-      } else if (live.current.settings.tool === "anchors" && key === "backspace" && live.current.corners) {
-        event.preventDefault();
-        const rest = live.current.corners.slice(0, -1);
-        setCorners(rest.length ? rest : null);
-      } else if (live.current.settings.tool === "anchors" && key === "delete") {
-        event.preventDefault();
-        anchorActs.deleteMark(event.shiftKey);
-      } else if (ctrl && key === "d" && live.current.settings.tool === "anchors") {
-        event.preventDefault();
-        anchorActs.copyPrevious();
-      } else if (
-        live.current.settings.tool === "anchors" &&
-        ["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(key) &&
-        nudge(
-          ({ arrowleft: -1, arrowright: 1 }[key] || 0) * (event.shiftKey ? 8 : 1),
-          ({ arrowup: -1, arrowdown: 1 }[key] || 0) * (event.shiftKey ? 8 : 1)
-        )
-      ) {
-        event.preventDefault();
+      } else if (tookKey(event, key)) {
+        // the selected tool's own key
       } else if (key === "[" || key === "]") {
         const s = live.current.settings;
         const step = key === "[" ? -Math.max(1, Math.round(s.size / 10)) : Math.max(1, Math.round(s.size / 10));
@@ -1167,14 +1044,16 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
 
   const current = effectiveTool();
   const currentTool = toolById(current);
-  const brushLike = BRUSH_LIKE.has(current);
+  const chosenTool = toolById(settings.tool);
   const keyedCount = [...store.frames.values()].filter((f) => f.key).length;
   const batch = checked.size > 1 || (checked.size === 1 && !checked.has(active));
   const batchCount = targetIndices().length;
   const target = batchCount > 1 ? `${batchCount} frames` : "this frame";
-  const pixelLike = PIXEL_LIKE.has(current);
   // A brush's circle is its size at the zoom; the pencil's and picker's square is the pixels it covers.
-  const cursorSide = pixelLike ? (current === "pencil" ? settings.pixelSize : 1) * zoom : Math.max(4, settings.size * zoom);
+  const pixelLike = currentTool.cursor === "pixel";
+  const cursorSide = currentTool.cursor
+    ? pixelLike ? currentTool.cursorSide(settings) * zoom : Math.max(4, currentTool.cursorSide(settings) * zoom)
+    : 0;
 
   // Compare keys the frame under the panel's knobs, each method and grid in turn.
   const knobsFor = (variant) => bgKnobs({ ...settings.bg, method: variant.method, grid: variant.grid });
@@ -1212,8 +1091,8 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       tool=${currentTool}
       settings=${settings}
       setSettings=${setSettings}
-      canUndo=${canUndo(frame) || (settings.tool === "anchors" && !!(store.anchorHistory || []).length)}
-      canRedo=${canRedo(frame) || (settings.tool === "anchors" && !!(store.anchorRedo || []).length)}
+      canUndo=${canUndo(frame) || (!!chosenTool.history && chosenTool.history.can(ctx, -1))}
+      canRedo=${canRedo(frame) || (!!chosenTool.history && chosenTool.history.can(ctx, 1))}
       onUndo=${undo}
       onRedo=${redo}
       checkedCount=${checked.size}
@@ -1239,7 +1118,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
             ${sizeToggle}
           <//>`
         : html`<div
-        class=${"edit-viewport" + (current === "hand" ? " hand" : "") + (current === "anchors" ? " anchoring" : "")}
+        class=${"edit-viewport" + (currentTool.viewClass ? " " + currentTool.viewClass : "")}
         ref=${viewport}
         onPointerDown=${onPointerDown}
         onMouseDown=${(event) => event.button === 1 && event.preventDefault()}
@@ -1269,7 +1148,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
               width=${frame.width} height=${frame.height} zoom=${zoom}
               selected=${settings.anchors.place === "point" ? "point:" + settings.anchors.point : settings.anchors.place} />`}
         </div>`}
-        ${(brushLike || pixelLike) &&
+        ${currentTool.cursor &&
         html`<div class=${"brush-cursor" + (pixelLike ? " pixel" : "")} ref=${cursorEl}
              style=${`width:${cursorSide}px;height:${cursorSide}px;display:${hovering ? "block" : "none"}`}></div>`}
         ${loop &&
