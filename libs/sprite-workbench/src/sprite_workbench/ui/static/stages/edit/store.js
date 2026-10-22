@@ -39,6 +39,11 @@ export const SETTINGS = {
   opacity: 100,
   pressure: true,
   colour: "#ff3b30",
+  // The pencil: how many pixels a click covers, and whether it paints or takes them away.
+  pixelSize: 1,
+  pencilMode: "draw",
+  // The grid between pixels, drawn when they are big enough to tell apart.
+  pixelGrid: true,
   tolerance: 30,
   contiguous: true,
   // The panel section open ("" when all are folded), and whether background's
@@ -203,6 +208,9 @@ function applyOp(frame, op, side) {
   const state = op[side];
   if (op.type === "stroke") {
     writeRect(frame[op.layer], frame.width, op.rect, state, op.layer === "paint" ? 4 : 1);
+  } else if (op.type === "pixels") {
+    writeRect(frame.mask, frame.width, op.rect, state.mask, 1);
+    writeRect(frame.paint, frame.width, op.rect, state.paint, 4);
   } else if (op.type === "wand") {
     writeRect(frame.mask, frame.width, op.rect, state, 1);
   } else if (op.type === "key" || op.type === "reset") {
@@ -256,6 +264,16 @@ export function recordStroke(frame, tool, layer, rect, before) {
     before: sliceRect(before, frame.width, rect, channels),
     after: sliceRect(frame[layer], frame.width, rect, channels),
   });
+}
+
+// A finished pencil stroke over `rect`, which can change both layers; `before` is the whole of
+// each as they were when it began.
+export function recordPixels(frame, label, rect, before) {
+  const slice = (layers) => ({
+    mask: sliceRect(layers.mask, frame.width, rect, 1),
+    paint: sliceRect(layers.paint, frame.width, rect, 4),
+  });
+  pushOp(frame, { type: "pixels", label, rect, before: slice(before), after: slice(frame) });
 }
 
 // A magic-eraser click over `rect`; `before` is the whole mask as it was.

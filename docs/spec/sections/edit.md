@@ -11,10 +11,16 @@ PNG per frame, which pack and animate read next.
   colour; magic eraser tolerance and contiguous; for anchors, the shape row, *apply to* (this
   frame / checked / all frames), follow-the-feet for the pivot. Undo and redo sit here.
 - **Tool rail** (left): hand `h`, restore brush `b`, eraser `e`, colour brush `c`, magic eraser
-  `w`, anchors `a`. Space holds the hand, the middle button pans under any tool, alt turns the
-  eraser into the restore brush, `[ ]` resize the brush.
-- **Canvas**: the frame at its own pixels on a checkerboard; zoom 0.25x-32x (`+ - 0`, wheel),
-  HUD chips for frame number, size, the saved size, batch size and the character's height. The
+  `w`, pencil `p`, picker `i`, anchors `a`. Space holds the hand, the middle button pans under any
+  tool, alt turns the eraser into the restore brush and the pencil into the picker, `[ ]` resize
+  the brush.
+- **Pixel tools**: the pencil lays down whole pixels, 1 to 4 wide (options bar: size, colour,
+  draw / erase), with a straight line between the pointer's samples; the right button erases. The
+  picker takes the colour of a pixel. Their pointer is a square on the pixel they act on.
+- **Canvas**: the frame at its own pixels on a checkerboard; zoom 0.25x-32x (`+ - 0 1`, wheel; from
+  1x up in whole steps), `1:1` in the zoom box for the real size, and a pixel grid switch (`#`,
+  drawn from 8x). HUD chips for frame number, size, the saved size, batch size, the character's
+  height and a readout of the pixel under the pointer (x, y, colour). The
   *saved size / source* toggle swaps the canvas for the frame at the size a save would write
   (`resized.js`).
 - **Panel** (right), a stack of folding sections, one open at a time, each folded head saying its
@@ -105,5 +111,8 @@ Host: `/build/frames/derive`. All writes carry the stage `revision`; stale frame
   switch; its knobs live in the normalise dialog.
 - Anchors: shapes and clearing (a190721); the shape row is always in the options bar (d5cd9e2);
   outlines as drawn, convex optional, and the fold as a list of marks (6d04151).
+- Pixel pencil: A (a tool in the rail, the grid in the zoom box) built; the "pixel mode" switch (B)
+  was not picked. A pencil stroke is one history step that can change mask and paint together
+  (`recordPixels`); erasing clears both. Open: `[ ]` for the pencil's size.
 - Background-removal method picker: dropdown (A) and compare grid (C) built; tiles (B) open.
 - Item history (lineage): A built; B, C open. See [gallery](gallery.md).

@@ -4,7 +4,7 @@
 // called and keyed, the round stamp the brushes lay down, what each brush
 // does to a pixel it covers, and the magic eraser's flood fill.
 
-import { IconAnchor, IconBrush, IconEraser, IconHand, IconPalette, IconWand } from "../../icons.js";
+import { IconAnchor, IconBrush, IconEraser, IconHand, IconPalette, IconPencil, IconPipette, IconWand } from "../../icons.js";
 import { hexToRgb, unionRect } from "./pixels.js";
 
 export const TOOLS = [
@@ -18,10 +18,16 @@ export const TOOLS = [
     hint: "paint a colour · [ ] resize" },
   { id: "wand", label: "magic eraser", Icon: IconWand, key: "w",
     hint: "click a colour region to erase it" },
+  { id: "pencil", label: "pencil", Icon: IconPencil, key: "p",
+    hint: "click paints one pixel · drag draws a line · right-click erases · alt picks a colour" },
+  { id: "picker", label: "picker", Icon: IconPipette, key: "i",
+    hint: "click a pixel to take its colour" },
   { id: "anchors", label: "anchors", Icon: IconAnchor, key: "a",
     hint: "click or drag to place · arrows nudge · ctrl+d copies the previous frame's marks" },
 ];
 export const BRUSH_LIKE = new Set(["restore", "eraser", "colour"]);
+// The tools whose pointer is the one pixel under it, drawn as a square cell.
+export const PIXEL_LIKE = new Set(["pencil", "picker"]);
 export const STROKE_LABEL = { restore: "restore brush", eraser: "eraser stroke", colour: "colour brush" };
 
 // The tool record for an id; the eraser when the id is unknown.
@@ -83,6 +89,62 @@ export function brushFor(frame, tool, colour) {
   if (tool === "eraser") return eraseAt(frame);
   if (tool === "restore") return restoreAt(frame);
   return paintAt(frame, hexToRgb(colour));
+}
+
+// The pencil: a pixel is the colour, whole, or it is gone (mask and paint both), never a blend.
+export function pencilFor(frame, colour, erase) {
+  const rgb = hexToRgb(colour);
+  return (i, j) => {
+    if (erase) {
+      frame.mask[i] = 0;
+      frame.paint[j + 3] = 0;
+      return;
+    }
+    frame.paint[j] = rgb[0];
+    frame.paint[j + 1] = rgb[1];
+    frame.paint[j + 2] = rgb[2];
+    frame.paint[j + 3] = 255;
+  };
+}
+
+// A square of `size` pixels with (x, y) at its middle (its upper left when `size` is even), cut
+// to the frame; `apply(i, j)` for each pixel. Returns the rect it touched, or null.
+export function dab(frame, x, y, size, apply) {
+  const x0 = Math.max(0, x - ((size - 1) >> 1));
+  const y0 = Math.max(0, y - ((size - 1) >> 1));
+  const x1 = Math.min(frame.width - 1, x - ((size - 1) >> 1) + size - 1);
+  const y1 = Math.min(frame.height - 1, y - ((size - 1) >> 1) + size - 1);
+  if (x1 < x0 || y1 < y0) return null;
+  for (let py = y0; py <= y1; py++) {
+    for (let px = x0; px <= x1; px++) {
+      const i = py * frame.width + px;
+      apply(i, i * 4);
+    }
+  }
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+// Every pixel on the straight line from `a` to `b`, ends included, so a fast drag leaves no gap.
+export function line(a, b, visit) {
+  let { x, y } = a;
+  const dx = Math.abs(b.x - x);
+  const dy = -Math.abs(b.y - y);
+  const sx = x < b.x ? 1 : -1;
+  const sy = y < b.y ? 1 : -1;
+  let err = dx + dy;
+  for (;;) {
+    visit(x, y);
+    if (x === b.x && y === b.y) return;
+    const e2 = 2 * err;
+    if (e2 >= dy) {
+      err += dy;
+      x += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      y += sy;
+    }
+  }
 }
 
 // The magic eraser: every pixel of the base within tolerance of the one

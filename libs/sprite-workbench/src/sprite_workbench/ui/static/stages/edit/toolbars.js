@@ -11,6 +11,9 @@ import { APPLY, PLACES, SHAPES } from "./anchors.js";
 import { Pills } from "./pills.js";
 import { BRUSH_LIKE, TOOLS } from "./tools.js";
 
+const PENCIL_SIZES = [[1, "1 px"], [2, "2"], [3, "3"], [4, "4"]];
+const PENCIL_MODES = [["draw", "draw"], ["erase", "erase"]];
+
 // `tool` is the record of the tool in effect -- the hand while space is
 // held, the restore brush while alt is -- not just the one selected.
 export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUndo, onRedo, checkedCount = 0 }) {
@@ -36,6 +39,24 @@ export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUn
       <span class="vsep"></span>
       <${Check} label="pen pressure" checked=${settings.pressure}
         onChange=${(e) => setSettings({ pressure: e.currentTarget.checked })} />`}
+    ${tool.id === "pencil" &&
+    html`<span class="option-label">size</span>
+      <${Pills} value=${settings.pixelSize} options=${PENCIL_SIZES}
+        onPick=${(pixelSize) => setSettings({ pixelSize })} />
+      <label class="option">colour
+        <input type="color" class="swatch" value=${settings.colour}
+               onInput=${(e) => setSettings({ colour: e.currentTarget.value })} />
+      </label>
+      <span class="vsep"></span>
+      <${Pills} value=${settings.pencilMode} options=${PENCIL_MODES}
+        onPick=${(pencilMode) => setSettings({ pencilMode })} />
+      <span class="option-hint">${tool.hint}</span>`}
+    ${tool.id === "picker" &&
+    html`<label class="option">colour
+        <input type="color" class="swatch" value=${settings.colour}
+               onInput=${(e) => setSettings({ colour: e.currentTarget.value })} />
+      </label>
+      <span class="option-hint">${tool.hint}</span>`}
     ${tool.id === "wand" &&
     html`<${OptionSlider} label="tolerance" min="0" max="100" value=${settings.tolerance}
         onInput=${(e) => setSettings({ tolerance: Number(e.currentTarget.value) })} />
@@ -72,7 +93,7 @@ export function OptionsBar({ tool, settings, setSettings, canUndo, canRedo, onUn
 export function ToolRail({ current, onPick }) {
   return html`<div class="tool-rail">
     ${TOOLS.map(
-      (t, i) => html`${(i === 1 || t.id === "anchors") && html`<span class="rail-sep"></span>`}
+      (t, i) => html`${(i === 1 || t.id === "pencil" || t.id === "anchors") && html`<span class="rail-sep"></span>`}
         <button
           key=${t.id}
           class=${"tool" + (t.id === current ? " on" : "")}
