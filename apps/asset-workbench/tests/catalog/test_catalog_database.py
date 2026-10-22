@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from asset_workbench.catalog.repository import CatalogRepository, PromptRepository
@@ -26,6 +28,21 @@ def test_a_writing_session_that_raises_undoes_everything_it_did(db):
 
     with db.reading() as session:
         assert [a["name"] for a in CatalogRepository(session).load()["areas"]] == []
+
+
+def test_a_writing_session_may_end_on_another_thread_than_the_one_it_began_on(tmp_path):
+    # FastAPI runs a generator dependency's start and its end as two jobs on the worker
+    # pool, and nothing makes them the same thread. The writers' lock must not mind.
+    # Not the `db` fixture: if the lock were left held, its close() would wait for ever.
+    database = CatalogDatabase(tmp_path / "catalog.sqlite3")
+    session = database.writing()
+    with ThreadPoolExecutor(max_workers=1) as began, ThreadPoolExecutor(max_workers=1) as ended:
+        began.submit(session.__enter__).result()
+        ended.submit(session.__exit__, None, None, None).result()
+
+    with database.writing():  # would wait for ever if the lock were still held
+        pass
+    database.close()
 
 
 def test_one_request_writing_a_prompt_and_a_catalog_row_commits_both(db):

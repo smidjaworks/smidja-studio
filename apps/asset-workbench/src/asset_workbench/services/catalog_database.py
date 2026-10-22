@@ -30,7 +30,11 @@ class CatalogDatabase:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self._engine: Engine | None = None
-        self._lock = threading.RLock()  # opening and migrating happens once, and writes go one at a time
+        self._lock = threading.RLock()  # opening and migrating happens once
+        # Writes go one at a time. Not an RLock: a request's session begins and ends as two
+        # jobs on the server's worker pool, which need not be the same thread, and an RLock
+        # can only be released by the thread that took it.
+        self._write_lock = threading.Lock()
 
     def exists(self) -> bool:
         return self.path.is_file()
@@ -52,7 +56,7 @@ class CatalogDatabase:
 
     def close(self) -> None:
         """Let go of the file (the server stopping, or a test finished)."""
-        with self._lock:
+        with self._write_lock, self._lock:  # a write under way finishes first
             if self._engine is not None:
                 self._engine.dispose()
                 self._engine = None
@@ -75,7 +79,7 @@ class CatalogDatabase:
         request waits for the first to commit instead of failing on SQLite's lock.
         """
         engine = self._open(create=True)
-        with self._lock, Session(engine) as session:
+        with self._write_lock, Session(engine) as session:
             try:
                 yield session
                 session.commit()
