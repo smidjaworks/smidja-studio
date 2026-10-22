@@ -19,10 +19,10 @@ written for from pictures; a video pipeline without one takes words written for 
   `axes`, `yours`, `refine`, `source`, `from_library`); tags belong to the library, not the batch.
 - **Your own prompts** (`own_prompts.js`): a composer at the end of the list, or a pasted list split
   by blank line, one per line, or a numbered list (the mode is detected). No model involved.
-- **From an image** (`describe_dialog.js`): pick a picture and what to look for (labelled lines or
+- **From an image** (`describe_dialog.js`): pick a picture (the shared picker, `pickers.md`) and what to look for (labelled lines or
   free text, short / normal / long, temperature); the answer comes back as lines to tick and insert
   into the anchor or the rules. It only reads; the stage owns the batch. Uses the describe pipeline.
-- **Clip prompts** (`clip_sources.js`): choose renders; each becomes one clip prompt written from
+- **Clip prompts** (`clip_sources.js`): choose renders (`SourcesPicker`, `pickers.md`); each becomes one clip prompt written from
   the prompt that made it, keeping the render as the row's `source` so generate starts the clip from it.
 - **Library drawer** (`prompt_library.js`, `shared/prompt_panes.js`): prompts and styles saved from any
   project, to search and put into this batch. Applying a style adds its line after a prompt as one

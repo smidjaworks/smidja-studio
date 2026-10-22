@@ -1,0 +1,57 @@
+# Pickers (choose existing pictures)
+
+## Purpose
+Every place a person picks a picture the workbench already holds (a render, a library file, a frame
+set, or a file from disk) is one component, `PickerBody` (`shared/picker.js`). Before it there were six
+hand-built pickers with four tile markups, three thumbnail sizes and three kinds of search.
+
+## Where a picture is chosen
+| place | file | what it does | picks | from |
+| ----- | ---- | ------------ | ----- | ---- |
+| describe an image, refine's "picture to match" | `shared/picturepicker.js` (`PicturePicker`) | choose, then use; keeps the six used last | one | renders, library, disk |
+| generate: source image, prompt's start picture | `shared/imagepicker.js` (`ImagePicker`) | a click picks and closes | one | renders |
+| prompts: clip sources | `shared/sourcespicker.js` (`SourcesPicker`) | clicks numbered in order, shift-click a range; clips refused | several | renders |
+| generate: "one per prompt" filmstrip | `stages/generate_sources.js` (`SourceField`) | a click puts the picture on the selected prompt row; inline | one per row | renders |
+| compose: gallery tab of the source drawer | `stages/build/compose_gallery.js` (`ComposeGallery`) | numbered in pick order; inline | several | renders, library |
+| catalog: portrait, references, item sources | `stages/catalog/link_field.js` (`LinkDialog`) | choose, then "use"; returns a pointer, not an image | one | library, frame sets |
+
+The gallery page's own selection is not a picker (it selects to act on, with `ImageTile` cards).
+
+## What the person sees
+Chosen design: **B** (a dialog with a detail pane) for dialogs, **C** (the same grid, inline) for the
+filmstrip and compose.
+- **Tabs** for where the pictures are (`Segmented`, with counts): renders, library, frame sets, from disk,
+  only the ones the picker offers. It opens on the first with something in it unless the person chose.
+- **Filters**: the shared `FilterBar` (search, all / starred, tags) on every tab, and `ScopeBar` (pipeline,
+  run) on renders. Renders sit under their run, newest first; the library can lead with its starred
+  (`starredFirst`); frame sets sit under their project.
+- **Tile**: `ImageTile pick` (`.ptile`): a square picture, a caption (seed, label, or the frame set's
+  name), a star, a number when several are chosen in order, a full-size button. A refused picture is
+  greyed and says "not a picture". Click chooses, double click or Enter uses (pickers that choose first),
+  space enlarges (`Lightbox`).
+- **Size**: S / M / L (`TileSize`), remembered per place (`picker` for dialogs, `picker.inline`). At S a
+  tile is its picture alone.
+- **Pane** (dialogs): `PickDetail` beside the grid, reading the picture, prompt and seed of the one pointed
+  at (else the last clicked). The pane is why a tile's caption is short. Inline pickers have no pane.
+- **Footer** (dialogs): what is chosen, the keys, cancel and the action. A disk file is used once and is
+  not remembered.
+
+## Code map
+- `shared/picker.js`: `PickerBody` (tabs, filters, groups, tiles, pane, enlarge), `PickerDialog` (the modal
+  around it), `usePictures` (loads renders, library, frame sets, or takes a list the caller already holds
+  as `given`), `nameOf`.
+- `shared/imagetile.js`: the `pick` shape. `shared/pickdetail.js`: `PickDetail`, `usePointed`.
+- An item is its record plus `from` (render, library, frameset) and `key` (`sources.js` `keyOf`): a render's
+  id and a library entry's id can be the same string. `thumbRef(item)` makes the `Thumb` item.
+- A picker only says what it wants (`places`, `multi`, `chosen`, `refuse`, `keep`, `onClick`, `onUse`);
+  the caller holds the choice.
+
+## Decisions
+- One body for dialogs and inline: the filmstrip and compose gained search, the tabs and enlarge.
+- The pane's height is fixed in a dialog (`.pkr-main`), or the dialog re-centres under the pointer as the
+  pane changes.
+- Tabs are `Segmented` buttons (`aria-pressed`), not a `tablist`.
+
+## Open
+- Not eyeballed on real data beyond the test fixtures.
+- Keyboard grid movement (`lib/gridcursor.js`) is not wired in; Tab moves between tiles.

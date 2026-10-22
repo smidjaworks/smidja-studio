@@ -266,5 +266,4 @@ time a change touches two of them (each extraction converts every copy, as in
 
 | pattern              | copies today                                              | what the component would own                              |
 | -------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
-| a tab strip          | `shared/picturepicker.js`                                 | `role=tablist`, `aria-selected`, arrow keys               |
-| a picker tile        | `picturepicker`, `imagepicker`, `sourcespicker`, `link_field` | a pick mode on `ImageTile`                            |
+| a tab strip          | `shared/picker.js` (a `Segmented`)                        | `role=tablist`, `aria-selected`, arrow keys               |

@@ -10,6 +10,7 @@ the decisions already made without re-reading the whole app.
 | prompts   | [prompts.md](prompts.md)     | prompts step, prompt library, refine loop                            |
 | generate  | [generate.md](generate.md)   | pipeline step, render knobs, the server-kept render line             |
 | gallery   | [gallery.md](gallery.md)     | cull renders, looks, compare, hand-offs, the library, item history   |
+| pickers   | [pickers.md](pickers.md)     | every place a picture is chosen: one tile, one body, one pane        |
 | build     | [build.md](build.md)         | frame sets, the set bar, and how the build steps are hosted          |
 | framesets | [framesets.md](framesets.md) | the place that lists every project's sets: size, used by, remove     |
 | pick      | [pick.md](pick.md)           | choose frames from a measured folder; likeness; size advisory        |

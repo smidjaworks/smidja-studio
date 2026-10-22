@@ -45,7 +45,7 @@ one, and **instead of** names the hand-rolled version a reviewer sends back.
 | remember a setting between visits                           | `usePref(key, fallback)`                          | `lib/prefs.js`                      |
 | call the server                                             | an object in `lib/api.js`                         | `lib/api.js`                        |
 | browse the disk for a folder or a file                      | `FolderBrowser` + `useFolder(pick)`               | `shared/folder_browser.js`          |
-| choose existing pictures                                    | `PicturePicker`, `ImagePicker`, `SourcesPicker`   | `shared/`                           |
+| choose existing pictures                                    | `PickerBody` in a `PickerDialog`, or inline       | `shared/picker.js`                  |
 
 ## 2. General controls (`ui/`)
 
@@ -121,12 +121,19 @@ make an `item`. Where a picture comes from is one record per kind in `shared/sou
 
 ### Pickers (choose existing pictures)
 
+Every picker is `PickerBody` (`shared/picker.js`) with the pick shape of `ImageTile`; spec in
+`sections/pickers.md`. A new place that chooses a picture uses it, never its own grid.
+
 | component        | file                           | props                                              | use for                                              |
 | ---------------- | ------------------------------ | -------------------------------------------------- | ---------------------------------------------------- |
-| `PicturePicker`  | `shared/picturepicker.js`      | `picked`, `onPick`, `onUse`                        | any picture of the project or library, filterable    |
-| `ImagePicker`    | `shared/imagepicker.js`        | `images`, `title`, `current`, `onPick`, `onClose`  | one image from a given list, as a dialog             |
+| `PickerBody`     | `shared/picker.js`             | `places`, `given`, `keep`, `refuse`, `chosen`, `multi`, `onClick`, `onUse`, `detail`, `starredFirst`, `recent`, `onTake`, `onMark`, `place`, `inline` | tabs, filters, tiles, size and the prompt pane; inline in a step or a drawer |
+| `PickerDialog`   | `shared/picker.js`             | `title`, `hint`, `footer`, `onClose`, `className`  | the modal around a body                              |
+| `PicturePicker`  | `shared/picturepicker.js`      | `picked`, `onPick`, `onUse`                        | renders, library or a disk file; remembers the last six |
+| `ImagePicker`    | `shared/imagepicker.js`        | `images`, `title`, `current`, `onPick`, `onClose`  | one image from a given list; a click picks           |
 | `SourcesPicker`  | `shared/sourcespicker.js`      | `images`, `initial`, `onUse`, `onClose`            | several images, in order                             |
-| `LinkField`      | `stages/catalog/link_field.js` | `label`, `value`, `onChange`, `portrait`, `subject`| a catalog entry's linked picture                     |
+| `SourceField`    | `stages/generate_sources.js`   | `source`, `slot`, `prompts`, `images`, ...         | the generate step's source image; its filmstrip is an inline body |
+| `ComposeGallery` | `stages/build/compose_gallery.js` | `picked`, `onToggle`                            | compose's gallery tab, an inline body                |
+| `LinkField`      | `stages/catalog/link_field.js` | `label`, `value`, `onChange`, `portrait`, `subject`| a catalog entry's linked picture (library, frame sets) |
 
 ## 4. Scope, jobs and progress
 
@@ -194,12 +201,9 @@ change touches it.
 
 | copy                                                     | where                                              | becomes                          |
 | -------------------------------------------------------- | -------------------------------------------------- | -------------------------------- |
-| picker tiles with a display-only star                    | `shared/picturepicker.js`, `shared/imagepicker.js`, `shared/sourcespicker.js`, `stages/generate_sources.js` | `ImageTile` (they are buttons with `PickCaption`, so the card needs a `pick` mode first) |
-| catalog link card, own "starred only" chip               | `stages/catalog/link_field.js`                     | `ImageTile`, `FilterBar`         |
-| each picker's own filter bar                             | `picturepicker`, `sourcespicker`, `link_field`     | `FilterBar`                      |
 | handoff row's star                                       | `shared/handoff.js`                                | `StarButton` (read-only)         |
 | compare's own star `icon-btn`                            | `stages/gallery_compare.js`                        | a `StarButton` variant that sits in a row, not over a picture |
-| tab strip with counts                                    | `shared/picturepicker.js`                          | `Tabs` (it needs a node label for the count first) |
+| the picker's tab strip (a `Segmented`)                   | `shared/picker.js`                                 | `Tabs` (it needs a node label for the count first) |
 | sprite-workbench's own `Lightbox`                         | `libs/sprite-workbench/.../static/components.js`   | `shared/lightbox.js` (it shows a frame, not a render, so it needs a frame mode first) |
 
 sprite-workbench's general controls are a copy of `ui/components.js` (`static/controls.js`, imports

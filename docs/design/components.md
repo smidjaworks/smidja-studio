@@ -330,7 +330,9 @@ and adds only what a coverage view needs.
 | `.pt` (`.none` `.broken`), `.pt-col`, `.pt-cap`, `.cat-portrait-row` | the 240px portrait tile and its caption, beside the form |
 | `.bd` (`.star` `.star.off` `.big` `.kind` `.chk`) | badges over a picture: the star (brand orange), full size, kind, the check |
 | `.avw`, `.av.ph`, `.mini` | the round mark showing a portrait, with a small star |
-| `.pk`, `.pk-bar`, `.pk-body`, `.pk-grp`, `.pk-grid`, `.pc` (`.sel`), `.pc-pick`, `.pk-foot` | the picker: large pictures, starred first, choice shown in the footer |
+| `.pkr` (`.inline`, `.tiles-s` `.tiles-l`), `.pkr-top`, `.pkr-main`, `.pkr-scroll`, `.pkr-grp`, `.pkr-grid`, `.pkr-recent`, `.pkr-drop` | the picker body: tabs and size, filters, grouped grid beside the prompt pane |
+| `.ptile` (`.on` `.refused`), `.ptile-pick`, `.ptile-star`, `.ptile-n`, `.ptile-zoom`, `.ptile-cap`, `.ptile-mini` | the pick tile (`ImageTile pick`): picture, caption, star, chosen number, full-size button |
+| `.dialog.picker`, `.picker-body`, `.picker-foot`, `.pk-th`, `.pk-chosen`, `.pk-keys` | the picker's modal and its footer (chosen picture, keys) |
 | `.cat-split`, `.cat-list`, `.cat-main`, `.cat-item`, `.cat-form` | a list beside a form or a table (characters, assets) |
 | `.cat-section`, `.cat-inline`, `.cat-rows`, `.cat-line`, `.cat-chips`, `.cat-confirm` | Setup's lists and inline forms, requirement chips, and the confirm bar before a destructive restore |
 | `.cat-tree`, `.cat-node`, `.cat-nodebtn` | the asset-type tree |

@@ -28,7 +28,7 @@ can become frames to build with.
   megapixels), length, steps; fps is shown, not set. Sizes shaped for video are offered.
 - **Source image** (`generate_sources.js`) for a workflow that starts from a picture: one image for
   every prompt, or one per prompt as a filmstrip (a row per prompt, the gallery beside it, a click
-  lands on the selected row). The choices of the other mode are kept. A clip prompt written from a
+  lands on the selected row; the gallery is the shared inline picker, `pickers.md`). The choices of the other mode are kept. A clip prompt written from a
   picture shows the prompt it was written from.
 - **Generate with a character** (`generate_character.js`): a catalog character's description goes
   before every prompt (`prompt_prefix`), and for a picture-starting pipeline its references become the

@@ -6,14 +6,17 @@
 // passes its handler, so a page asks for exactly what it supports and the markup
 // (and its classes, which the tests and style.css find it by) stays the same everywhere.
 //
-// Two shapes, one prop (`compact`):
+// Three shapes:
 //   the card (default): `.gallery-tile`, a bordered card with its caption inside it.
 //   the compact tile: `.rtile`, the square in a render list. It also draws the states
 //   a render passes through (queued, held, running, failed, interrupted), so it is one
 //   tile from the queue to the picture.
+//   the pick tile (`pick`): `.ptile`, the one tile every picker draws (shared/picker.js): a
+//   square picture and a caption under it, a star, a full-size button and, when several are
+//   chosen in order, the number it was chosen as.
 
 import { html } from "../lib/html.js";
-import { IconCheck, IconExpand, IconPause, IconStop, IconTrash } from "../ui/icons.js";
+import { IconCheck, IconExpand, IconPause, IconStar, IconStop, IconTrash } from "../ui/icons.js";
 import { PickTick, StarButton, TagChips } from "./marks.js";
 import { MediaBadge } from "./pipeline_kind.js";
 
@@ -107,6 +110,34 @@ function Compact({ status = "done", item = {}, src, alt, caption, skipping = fal
   </div>`;
 }
 
-export function ImageTile({ compact = false, ...props }) {
+// Pick props:
+//   thumb                the picture, drawn by the picker (a Thumb)
+//   caption, sub         the caption line, and a second small line (the kind, the project)
+//   on, order            chosen; `order` is its number when several are chosen in order
+//   refused              why it cannot be chosen ("not a picture"); the tile is greyed and disabled
+//   starred              draws the star badge
+//   title, label         the tooltip and the accessible name
+//   onClick, onDblClick  choose it, use it at once
+//   onEnlarge            the full-size button, and the space key on the tile
+//   pointer              the hover/focus handlers a detail pane follows (usePointed)
+function Pick({ thumb, caption, sub, on = false, order = null, refused = null, starred = false, title, label, badge, onClick, onDblClick, onEnlarge, pointer = {} }) {
+  return html`<div class=${"ptile" + (on ? " on" : "") + (refused ? " refused" : "")}>
+    <button type="button" class="ptile-pick" aria-pressed=${on} disabled=${!!refused} title=${refused || title}
+      aria-label=${label} onClick=${onClick} onDblClick=${onDblClick}
+      onKeyDown=${(e) => { if (e.key === " " && onEnlarge) { e.preventDefault(); onEnlarge(); } }}
+      onKeyUp=${(e) => { if (e.key === " ") e.preventDefault(); }} ...${pointer}>
+      ${thumb}
+    </button>
+    ${badge}
+    ${starred && html`<span class="ptile-star" title="starred"><${IconStar} size=${12} filled=${true} /></span>`}
+    ${order !== null && html`<span class="ptile-n">${order}</span>`}
+    ${onEnlarge && !refused && html`<button type="button" class="ptile-zoom" aria-label="enlarge" title="enlarge (space)"
+      onClick=${onEnlarge}><${IconExpand} size=${13} /></button>`}
+    <div class="ptile-cap"><span>${refused ? "not a picture" : caption}</span>${sub && html`<small>${sub}</small>`}</div>
+  </div>`;
+}
+
+export function ImageTile({ compact = false, pick = false, ...props }) {
+  if (pick) return html`<${Pick} ...${props} />`;
   return compact ? html`<${Compact} ...${props} />` : html`<${Card} ...${props} />`;
 }

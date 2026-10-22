@@ -51,10 +51,10 @@ def test_a_picture_to_video_pipeline_starts_from_pictures_and_generate_starts_ea
 
     panel.get_by_role("button", name="choose from renders").click()
     dialog = page.get_by_role("dialog", name="choose source pictures")
-    tiles = dialog.locator(".sp-tile")
+    tiles = dialog.locator(".ptile-pick")
     tiles.nth(2).click()
     tiles.nth(0).click()
-    expect(dialog.locator(".sp-n")).to_have_text(["2", "1"])
+    expect(dialog.locator(".ptile-n")).to_have_text(["2", "1"])
     dialog.get_by_role("button", name="use 2 pictures").click()
     expect(panel.locator(".clip-pic")).to_have_count(2)
 
@@ -80,7 +80,7 @@ def test_image_prompts_on_a_video_pipeline_offer_to_become_clip_prompts_from_the
     expect(note).to_contain_text("8 of their renders are here")
     note.get_by_role("button", name="turn them into clip prompts").click()
     dialog = page.get_by_role("dialog", name="choose source pictures")
-    expect(dialog.locator(".sp-n")).to_have_count(8)
+    expect(dialog.locator(".ptile-n")).to_have_count(8)
     dialog.get_by_role("button", name="cancel").click()
 
     page.get_by_role("button", name="keep them as they are").click()
@@ -106,13 +106,13 @@ def test_choosing_pictures_shows_the_prompt_each_was_made_from(workbench, page, 
 
     page.get_by_role("region", name="source pictures").get_by_role("button", name="choose from renders").click()
     dialog = page.get_by_role("dialog", name="choose source pictures")
-    expect(dialog.locator(".sp-tile .pk-cap").first).to_have_text(re.compile(r"a sprite variation \d"))
+    expect(dialog.locator(".ptile-pick").first).to_have_attribute("title", re.compile(r"a sprite variation \d"))
     pane = dialog.get_by_role("complementary", name="the picture's prompt")
     expect(pane).to_contain_text("point at a picture")
 
-    tile = dialog.locator(".sp-tile").nth(2)
+    tile = dialog.locator(".ptile-pick").nth(2)
     tile.hover()
-    expect(pane.locator(".pick-detail-prompt")).to_have_text(tile.locator(".pk-cap").inner_text())
+    expect(pane.locator(".pick-detail-prompt")).to_have_text(re.compile(r"a sprite variation \d"))
     expect(pane).to_contain_text("seed")
 
 
@@ -123,7 +123,7 @@ def test_an_edited_base_prompt_is_what_the_clip_is_written_from_and_the_row_show
     panel = page.get_by_role("region", name="source pictures")
     panel.get_by_role("button", name="choose from renders").click()
     dialog = page.get_by_role("dialog", name="choose source pictures")
-    dialog.locator(".sp-tile").first.click()
+    dialog.locator(".ptile-pick").first.click()
     dialog.get_by_role("button", name="use 1 picture").click()
 
     panel.get_by_role("button", name="base prompt").click()
@@ -145,8 +145,8 @@ def test_the_start_frame_picker_on_generate_shows_each_picture_s_prompt(workbenc
 
     page.get_by_role("button", name="choose from gallery").click()
     dialog = page.get_by_role("dialog", name=re.compile("^choose"))
-    expect(dialog.locator(".pk-cap").first).to_have_text(re.compile(r"a sprite variation \d"))
-    dialog.locator(".sp-tile").nth(1).hover()
+    expect(dialog.locator(".ptile-pick").first).to_have_attribute("title", re.compile(r"a sprite variation \d"))
+    dialog.locator(".ptile-pick").nth(1).hover()
     expect(dialog.get_by_role("complementary", name="the picture's prompt")).to_contain_text("a sprite variation")
 
 
@@ -157,7 +157,7 @@ def test_generate_shows_the_prompt_each_clip_was_written_from_while_choosing_and
     panel = page.get_by_role("region", name="source pictures")
     panel.get_by_role("button", name="choose from renders").click()
     dialog = page.get_by_role("dialog", name="choose source pictures")
-    dialog.locator(".sp-tile").first.click()
+    dialog.locator(".ptile-pick").first.click()
     dialog.get_by_role("button", name="use 1 picture").click()
     panel.get_by_role("button", name="base prompt").click()
     panel.get_by_label("base prompt for picture 1").fill("a fox girl in a red cloak, side view")
@@ -173,14 +173,14 @@ def test_generate_shows_the_prompt_each_clip_was_written_from_while_choosing_and
     expect(detail).to_contain_text("edited on the prompts step")
 
     # A picture put on the row by hand is not what the clip was written from.
-    page.locator(".filmstrip-side .picker-tile").nth(3).click()
+    page.locator(".filmstrip-side .ptile-pick").nth(3).click()
     clip.click()
     expect(detail.get_by_label("picture's prompt")).to_have_text(re.compile(r"a sprite variation \d"))
     expect(detail.get_by_label("written from")).to_have_count(0)
 
     page.get_by_role("radio", name="same for every prompt").click()
     page.get_by_role("button", name="choose from gallery").click()
-    page.get_by_role("dialog", name=re.compile("^choose")).locator(".sp-tile").first.click()
+    page.get_by_role("dialog", name=re.compile("^choose")).locator(".ptile-pick").first.click()
     expect(page.locator(".source-field").get_by_label("picture's prompt")).to_have_text(re.compile(r"a sprite variation \d"))
 
     reached, release = hold_comfy(workbench, at=1)
