@@ -16,10 +16,10 @@ from pathlib import Path
 
 from workbench_core import LocalServer, serve
 
-from . import gallery, lineage, migrate, projects, settings
+from . import activity_days, gallery, lineage, migrate, projects, settings
 from .keystore import KeyringStore, KeyStore
 from .catalog.repository import CatalogRepository, PromptRepository
-from .services.catalog_database import FILENAME as CATALOG_FILENAME, CatalogDatabase
+from .services.catalog_database import FILENAME as CATALOG_FILENAME, shared as shared_catalog
 from .services.comfy_service import ComfyService
 from .services.editors import EditorService
 from .services.gallery_service import GalleryService
@@ -93,10 +93,13 @@ def studio_server(
     lineage.keep_in(gallery_path.parent if gallery_path else None)
     # One catalog for every project: what the game needs and which of it exists, and the
     # prompts worth keeping. The prompts of earlier versions (JSON files) move in once.
-    catalog_db = CatalogDatabase(home / CATALOG_FILENAME)
+    # Shared, so the studios' activity logs (activity_days.default_db) use this same file.
+    catalog_db = shared_catalog(home / CATALOG_FILENAME)
     if PromptLibrary.has_import(home):
         with catalog_db.writing() as session:
             PromptLibrary(PromptRepository(session), home).import_json()
+    # The activity of earlier versions (activity-days.json, each project's events.json) too.
+    activity_days.import_all(catalog_db, [Path(e["path"]) for e in [*registry.entries(), *registry.closed()]])
     def tag_rules() -> list[dict]:
         with catalog_db.reading() as session:
             return [] if session is None else CatalogRepository(session).tag_rules()

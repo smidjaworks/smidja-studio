@@ -282,6 +282,10 @@ the same request session as the catalog.
   `PromptLibrary.import_json` brings them in once at server start (ids and dates kept, bad
   entries skipped, duplicates dropped), writes `prompts-imported-to-catalog.json` after the
   rows commit, and leaves the JSON files where they are.
+- The activity log shares the file too: `activity_events` (one row per event, the
+  workbench-events row as `data`, keyed by project folder) and `activity_counts` (the days the
+  old `activity-days.json` had counted). `catalog/db/activity.py`, `catalog/repository/activity.py`;
+  outside `TABLES`, so a restore leaves history alone. See `docs/spec/sections/shell.md`.
 
 ### Coverage and gaps
 

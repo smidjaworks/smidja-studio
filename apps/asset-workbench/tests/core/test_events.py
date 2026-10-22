@@ -5,10 +5,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-import asset_workbench.events as events_mod
-from workbench_core import read_list
 from workbench_events import Prompts, Rendered, json_schema, kinds
 
+from asset_workbench import settings
 from asset_workbench.events import EventLog
 from conftest import get_json, post_json, render
 
@@ -21,13 +20,15 @@ def test_recording_an_event_appends_it_to_the_log(tmp_path):
     log = EventLog(tmp_path)
     log.record(Rendered(count=8, seed=5))
 
-    stored = read_list(tmp_path / ".asset-workbench" / "events.json")
-    assert len(stored) == 1
-    assert stored[0]["kind"] == "rendered"
-    assert stored[0]["v"] == 1
-    assert stored[0]["count"] == 8
-    assert stored[0]["seed"] == 5
-    assert "at" in stored[0]
+    [stored] = log.recent()
+    assert stored["kind"] == "rendered"
+    assert stored["v"] == 1
+    assert stored["count"] == 8
+    assert stored["seed"] == 5
+    assert "at" in stored
+    # In the home's catalog, not in a file of the project's.
+    assert (settings.home() / "catalog.sqlite3").is_file()
+    assert not (tmp_path / ".asset-workbench" / "events.json").exists()
 
 
 def test_recent_returns_events_newest_first(tmp_path):
@@ -38,18 +39,25 @@ def test_recent_returns_events_newest_first(tmp_path):
     assert [event["kind"] for event in log.recent()] == ["rendered", "prompts"]
 
 
-def test_the_log_is_capped_to_the_most_recent_events(tmp_path, monkeypatch):
-    monkeypatch.setattr(events_mod, "MAX_EVENTS", 3)
+def test_the_log_keeps_every_event_and_answers_the_recent_end(tmp_path):
     log = EventLog(tmp_path)
     for i in range(5):
         log.record(Rendered(count=i))
 
-    recent = log.recent()
-    assert len(recent) == 3
-    assert [event["count"] for event in recent] == [4, 3, 2]
+    assert [event["count"] for event in log.recent(limit=3)] == [4, 3, 2]
+    assert len(log.recent(limit=10)) == 5
 
 
-def test_a_log_from_before_the_schema_reads_as_it_was_and_is_upgraded_on_the_next_record(tmp_path):
+def test_each_project_has_its_own_log(tmp_path):
+    first, second = EventLog(tmp_path / "a"), EventLog(tmp_path / "b")
+    first.record(Rendered(count=1))
+    second.record(Prompts(count=2))
+
+    assert [e["kind"] for e in first.recent()] == ["rendered"]
+    assert [e["kind"] for e in second.recent()] == ["prompts"]
+
+
+def test_a_log_from_before_the_schema_is_brought_in_and_read_in_its_current_shape(tmp_path):
     # Rows as they were written before events had versions, and one from a kind this
     # code does not know (written by a newer workbench, say).
     legacy = [
@@ -68,9 +76,10 @@ def test_a_log_from_before_the_schema_reads_as_it_was_and_is_upgraded_on_the_nex
 
     log.record(Rendered(count=1))
 
-    stored = read_list(state / "events.json")
-    assert stored[:4] == upgraded
-    assert stored[4]["kind"] == "rendered"
+    assert [e["kind"] for e in log.recent()] == ["rendered", "teleported", "picked", "rendered", "prompts"]
+    # The old file is left as it was; a second log of the project brings nothing in again.
+    assert json.loads((state / "events.json").read_text(encoding="utf-8")) == legacy
+    assert len(EventLog(tmp_path).recent()) == 5
 
 
 def test_every_kind_has_a_shape_on_the_activity_rail():
