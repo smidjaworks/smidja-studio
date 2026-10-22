@@ -279,7 +279,10 @@ def test_a_linked_frame_set_shows_its_stages_in_the_cell_and_the_drawer_and_name
     folder = workbench.project / "frames" / "goblin-idle"
     folder.mkdir(parents=True)
     Image.new("RGBA", (8, 8), (200, 80, 40, 255)).save(folder / "frame_001.png")
-    (folder / "frameset.json").write_text(json.dumps({"frames": ["frame_001.png"]}), encoding="utf-8")
+    # Entries are the manifest's own shape: "open in edit" ends on a page that asks
+    # /build/frames/newer, which reads each entry's render_id.
+    entry = {"file": "frame_001.png", "render_id": None}
+    (folder / "frameset.json").write_text(json.dumps({"frames": [entry]}), encoding="utf-8")
     picked = workbench.project / "out" / "picked" / "goblin-idle"
     picked.mkdir(parents=True)
     Image.new("RGBA", (8, 8), (200, 80, 40, 255)).save(picked / "frame_001.png")

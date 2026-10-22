@@ -1,0 +1,242 @@
+#!/usr/bin/env python3
+"""Say which tests a change needs, and run them.
+
+Reads what differs from main (commits, uncommitted and untracked files), maps each
+path to the projects and asset-workbench test areas it can break, and prints one
+`uv run pytest` per project. `--run` runs them. Standard library only: there is no
+root environment, so run it with any Python 3.11+.
+
+    python scripts/affected-tests.py            # print the plan
+    python scripts/affected-tests.py --run      # run it
+    python scripts/affected-tests.py --all      # every project, whole (before main)
+
+A path nothing maps runs its whole project; one outside every project is ignored
+when it is documentation or tooling, and reported otherwise. The tables below come
+from the "Tests:" and code-map lines of docs/spec/sections/ and the dependency
+graph in CLAUDE.md; keep them in step with both.
+"""
+import argparse
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+WB = "apps/asset-workbench"
+SRC = f"{WB}/src/asset_workbench/"
+
+# asset-workbench's test areas are the folders of tests/ and tests/e2e/ (and the
+# pytest markers of the same name, see tests/conftest.py).
+AREAS = ("catalog", "core", "frames", "gallery", "llm", "make", "refine", "ui")
+
+# Workers for asset-workbench: each browser test holds a Chrome page, so cap the
+# count rather than take every core.
+WORKERS = "4"
+
+# Paths under asset-workbench/src/asset_workbench/ -> the areas they can break.
+# First match wins, so a narrow rule goes above the folder it sits in.
+SOURCE_AREAS = [
+    (r"catalog/(prompt_query|db/prompts|repository/prompts)", {"catalog", "make", "refine"}),
+    (r"catalog/|web/routes/catalog\.py|ui/static/stages/catalog/", {"catalog"}),
+    (r"services/catalog_links\.py", {"catalog", "frames"}),
+    (r"llm|providers\.py|services/llm_service\.py", {"llm", "make", "refine"}),
+    (
+        r"review_stage\.py|gallery\.py|marks\.py|lineage\.py"
+        r"|services/(gallery_service|looks|likeness_service|backgrounds|lineage_service|exporter)\.py"
+        r"|web/routes/(gallery|looks|lineage)\.py"
+        r"|ui/static/stages/gallery|ui/static/panels/library\.js"
+        r"|ui/static/shared/(marks|lightbox|history|imagetile|thumb|gallery_scope|exportdialog)\.js",
+        {"gallery"},
+    ),
+    (
+        r"generate_stage\.py|prompts_stage\.py"
+        r"|services/(render_queue|sweep|comfy_service|media_knobs|references|prompt_library"
+        r"|refine_\w+|describe_service)\.py"
+        r"|web/render_jobs\.py|web/refine_steps\.py"
+        r"|web/routes/(generate|renders|comfy|prompts|prompt_library|refine|describe)\.py"
+        r"|ui/static/stages/(generate|prompt|own_prompts|pipeline|describe_dialog|refine_panel|clip_sources)"
+        r"|ui/static/panels/(prompts|batchview)"
+        r"|ui/static/shared/(prompt_|pipeline_kind|sources|param_kinds|describe_pick|comfy_status)",
+        {"make", "refine"},
+    ),
+    (
+        r"studio\.py|frameset\.py|thumbs\.py|services/set_admin\.py"
+        r"|web/routes/(build|build_ui|framesets)\.py"
+        r"|ui/static/stages/build/|ui/static/panels/frame_sets\.js|ui/static/shared/removeset\.js",
+        {"frames"},
+    ),
+    (
+        r"(server|cli|projects|projectdir|events|settings|preferences|keystore|activity_days|migrate|summary)\.py"
+        r"|services/(registry|settings_service|progress|fsbrowse|editors)\.py"
+        r"|web/routes/(projects|state|events|progress|settings|preferences|editors|browse|quit|static)\.py"
+        r"|ui/static/(app\.js|index\.html|style\.css|lib/|state/|vendor/|ui/)"
+        r"|ui/static/panels/(activity|settings|editors|places)\.js",
+        {"core"},
+    ),
+]
+
+# A tool is always run whole; what else it can break (libs and asset-workbench areas).
+# A tool absent from here stands alone.
+TOOL_DEPENDENTS = {
+    "frame-extractor": ({"libs/sprite-workbench"}, {"frames"}),
+    "frame-picker": ({"libs/sprite-workbench"}, {"frames"}),
+    "background-remover": ({"libs/sprite-workbench"}, {"frames"}),
+    "sprite-packer": ({"libs/sprite-workbench"}, {"frames"}),
+    "animation-builder": ({"libs/sprite-workbench"}, {"frames"}),
+    "prompt-forge": (set(), {"make", "refine", "llm"}),
+    "comfy-batch": (set(), {"make", "refine"}),
+    "contact-sheet": (set(), {"gallery"}),
+}
+LIB_DEPENDENTS = {
+    "workbench-core": (set(), {"core"}),
+    "sprite-workbench": (set(), {"frames"}),
+}
+
+# Never worth a test run.
+IGNORED = re.compile(
+    r"^(docs/|samples/|scripts/|\.claude/|\.gitignore|\.gitattributes|"
+    r"[^/]+\.(md|png|jpg|txt)$)|\.(md|png|jpg)$|/(README|CHANGELOG)|/examples/"
+)
+
+PROJECT = re.compile(r"^((?:apps|tools|libs)/[^/]+)/(.*)$")
+
+
+def git(*args):
+    out = subprocess.run(
+        ["git", *args], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout
+    return [line for line in out.splitlines() if line]
+
+
+def changed_files(base):
+    """Committed since `base`, uncommitted, and untracked, as repo-relative paths."""
+    paths = set(git("diff", "--name-only", f"{base}...HEAD"))
+    paths |= set(git("diff", "--name-only", "HEAD"))
+    paths |= set(git("ls-files", "--others", "--exclude-standard"))
+    return sorted(paths)
+
+
+def plan(paths):
+    """Returns ({project: set of areas, or None for the whole project}, [notes])."""
+    runs = {}
+    notes = []
+
+    def whole(project):
+        runs[project] = None
+
+    def areas(project, wanted):
+        if project in runs and runs[project] is None:
+            return
+        runs.setdefault(project, set()).update(wanted)
+
+    def dependents(table, name):
+        projects, wanted = table[name]
+        for other in projects:
+            whole(other)
+        if wanted:
+            areas(WB, wanted)
+
+    for path in paths:
+        if IGNORED.search(path):
+            continue
+        found = PROJECT.match(path)
+        if not found:
+            notes.append(f"ignored (outside every project): {path}")
+            continue
+        project, rest = found.groups()
+        name = project.split("/", 1)[1]
+
+        if project.startswith("tools/"):
+            whole(project)
+            if name in TOOL_DEPENDENTS:
+                dependents(TOOL_DEPENDENTS, name)
+        elif project.startswith("libs/"):
+            if rest.startswith("tests/") or rest.endswith(".py") or rest == "pyproject.toml":
+                whole(project)
+            # Its pages carry no unit tests of their own; the host's browser tests are the check.
+            dependents(LIB_DEPENDENTS, name)
+            if "/ui/static/" in rest:
+                areas(WB, {"ui"})  # the host's static checks read the library's pages too
+        elif project == "apps/asset-workbench-api":
+            whole(project)
+        elif project == WB:
+            if rest in ("pyproject.toml", "uv.lock") or rest in ("tests/conftest.py",):
+                whole(project)
+            elif rest.startswith("tests/"):
+                parts = rest.split("/")[1:]
+                if parts[0] == "e2e":
+                    parts = parts[1:]
+                if len(parts) > 1 and parts[0] in AREAS:
+                    areas(project, {parts[0]})
+                else:
+                    whole(project)  # tests/e2e/conftest.py and loose files
+            elif rest.startswith("src/asset_workbench/"):
+                inner = rest[len("src/asset_workbench/"):]
+                for pattern, wanted in SOURCE_AREAS:
+                    if re.match(pattern, inner):
+                        areas(project, wanted)
+                        break
+                else:
+                    whole(project)
+                if inner.startswith("ui/static/"):
+                    areas(project, {"ui"})
+                # A route, a body or an answer changed: the schema test checks the contract.
+                if inner.startswith("web/routes/") or inner == "catalog/models.py":
+                    whole("apps/asset-workbench-api")
+            else:
+                whole(project)
+        else:
+            whole(project)
+    return runs, notes
+
+
+def command(project, wanted):
+    cmd = ["uv", "run", "pytest", "-q"]
+    if project == WB:
+        cmd += ["-n", WORKERS]
+        if wanted:
+            cmd += ["-m", " or ".join(sorted(wanted))]
+    return cmd
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--run", action="store_true", help="run the plan, not just print it")
+    parser.add_argument("--all", action="store_true", help="every project, whole")
+    parser.add_argument("--base", default="main", help="what to diff against (default main)")
+    args = parser.parse_args()
+
+    if args.all:
+        runs = {p.parent.as_posix(): None for p in
+                (q.relative_to(ROOT) for q in ROOT.glob("*/*/pyproject.toml"))
+                if p.parts[0] in ("apps", "tools", "libs")}
+        notes = []
+    else:
+        runs, notes = plan(changed_files(args.base))
+
+    for note in notes:
+        print(note)
+    if not runs:
+        print("nothing to test")
+        return 0
+
+    failed = []
+    for project in sorted(runs):
+        cmd = command(project, runs[project])
+        print(f"\n[{project}] {' '.join(repr(c) if ' ' in c else c for c in cmd)}")
+        if not args.run:
+            continue
+        start = time.time()
+        code = subprocess.run(cmd, cwd=ROOT / project).returncode
+        print(f"[{project}] {'ok' if code == 0 else 'FAILED'} in {time.time() - start:.0f}s")
+        if code != 0:
+            failed.append(project)
+    if failed:
+        print("\nfailed: " + ", ".join(failed))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

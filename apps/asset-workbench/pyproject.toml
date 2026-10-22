@@ -39,13 +39,24 @@ asset-workbench = "asset_workbench.cli:main"
 dev = [
     "pytest>=8.3.0",
     "pytest-playwright>=0.9.0",
+    "pytest-xdist>=3.6.0",
 ]
 
 [tool.pytest.ini_options]
 # tests/ holds the fast suite (the server over HTTP, fakes for ComfyUI and the LLM);
 # tests/e2e/ drives the real page in Chrome and carries the `e2e` marker.
+# The folder of a test is also its marker (see tests/conftest.py), so
+# `-m frames` runs the unit and the browser tests of one area.
 markers = [
     "e2e: drives the real page in a browser (tests/e2e/)",
+    "catalog: the catalog (tests/catalog/, tests/e2e/catalog/)",
+    "core: the shell, server, settings and CLI (tests/core/, tests/e2e/core/)",
+    "frames: build, pick, edit, pack, animate, compose (tests/frames/, tests/e2e/frames/)",
+    "gallery: the gallery and its exports (tests/gallery/, tests/e2e/gallery/)",
+    "llm: the LLM client (tests/llm/)",
+    "make: prompts and generate (tests/make/, tests/e2e/make/)",
+    "refine: the refine loop, likeness, more-like-this (tests/refine/, tests/e2e/refine/)",
+    "ui: static checks of the page's files (tests/ui/)",
     "allow_problems: the page fixture does not require page.problems to be empty at the end (the test provokes errors on purpose)",
 ]
 
