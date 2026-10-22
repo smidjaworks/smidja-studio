@@ -214,7 +214,7 @@ src/asset_workbench/catalog/
   models.py            the request bodies of the catalog routes (prompt_models.py: the prompt library's)
   repository/          CatalogRepository: reads, validated writes, dump and restore
   prompt_query.py      the prompt library's search string, parsed
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 services/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -286,6 +286,30 @@ the same request session as the catalog.
   workbench-events row as `data`, keyed by project folder) and `activity_counts` (the days the
   old `activity-days.json` had counted). `catalog/db/activity.py`, `catalog/repository/activity.py`;
   outside `TABLES`, so a restore leaves history alone. See `docs/spec/sections/shell.md`.
+
+### Library (revision 0010)
+
+The library, every kept still, clip, track, sheet and animation of every project, lives in the same
+file: `library_entries` and `library_tags` (`catalog/db/library.py`, `catalog/repository/library.py`).
+Like the prompts they are outside `TABLES`: a catalog dump leaves them out and a restore leaves them
+alone, so restoring a catalog never takes the images its links point at. `GalleryService`
+(`services/gallery_service.py`) keeps the interface it had over the JSON file, and `/library.json`
+answers as before.
+
+- An entry keeps the columns the library is searched and joined by (`file`, `kind`, `prompt`, `label`,
+  `project`, `created`, `render_id`, `starred`, `position` for the order kept in) and the rest as it was
+  recorded in `extra` (JSON: seed, params, provenance, sizes, the project's folder), so it reads back
+  as the dict that was written. A `kind` left out reads as a still.
+- Tags have their own table, in the order given (`ordinal`), cascade on delete; not the shared `tags`.
+- Ids are up to 40 characters: new ones are eight hex characters, entries carried over from
+  sprite-workbench are longer. Recording an id already held is refused.
+- The service is the app's, not a request's: each call opens its own session. Writers go one at a
+  time, so a route that keeps images in the library (`characters/from-images`) opens its catalog
+  session only after the library has written.
+- `library.json` of earlier versions is imported once at server start (`GalleryService.import_json`:
+  ids, dates and order kept, an entry with no id or file skipped, a second copy of an id dropped),
+  writes `library-imported-to-catalog.json` after the rows commit, and leaves the JSON where it is.
+  The sprite-workbench migration still writes that JSON, and runs first.
 
 ### Coverage and gaps
 

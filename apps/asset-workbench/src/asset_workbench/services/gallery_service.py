@@ -1,27 +1,42 @@
-"""The library index behind the routes: reads, removals, recording.
+"""The library behind the routes: reads, removals, recording.
 
-One ``library.json`` in the workbench home, a flat list of kept-image entries.
-Whether a file still exists is checked per read, never stored.
+The kept images of every project live in the workbench catalog (``catalog.sqlite3`` in the
+home), beside the prompt library, so a star or a tag writes one row and not the whole list.
+Whether a file still exists is checked per read, never stored. Earlier versions kept them in
+``library.json``; ``import_json`` brings that in once and leaves it alone.
+
+The service is the app's, not a request's: each call opens its own session, so it must not
+be called while the same request holds the catalog's writing session (writers go one at a time).
 """
 
 from __future__ import annotations
 
+import json
 import os
-import threading
+from datetime import datetime, timezone
 from pathlib import Path
+
+from workbench_core.jsonstore import write_atomic
 
 from .. import gallery
 from ..catalog import tag_rules
+from ..catalog.repository import LibraryRepository
 from ..marks import apply_marks, marks_of
+from .catalog_database import CatalogDatabase
+
+MARKER = "library-imported-to-catalog.json"
 
 
 class GalleryService:
-    """The kept-image library, read fresh and written atomically."""
+    """The kept-image library, one row per entry in the catalog's file."""
 
-    def __init__(self, index_path: Path) -> None:
+    def __init__(self, db: CatalogDatabase) -> None:
         self._rules = None
-        self._index_path = index_path
-        self._lock = threading.Lock()  # appends and removals read, edit, then write
+        self._db = db
+
+    def _entries(self) -> list[dict]:
+        with self._db.reading() as session:
+            return [] if session is None else LibraryRepository(session).entries()
 
     def annotated_entries(self, kind: str | None = None) -> list[dict]:
         """The entries, each told whether its file is still on disk.
@@ -30,7 +45,7 @@ class GalleryService:
         stills. `kind` keeps only entries of that kind.
         """
         entries = []
-        for entry in gallery.load(self._index_path):
+        for entry in self._entries():
             resolved = {**entry, **marks_of(entry)}
             resolved["kind"] = entry.get("kind", "still")
             if kind is not None and resolved["kind"] != kind:
@@ -45,19 +60,19 @@ class GalleryService:
         With no library folder an entry is the render's own file, so deleting the render
         must leave it be.
         """
+        with self._db.reading() as session:
+            files = [] if session is None else LibraryRepository(session).files()
         found = set()
-        for entry in gallery.load(self._index_path):
+        for file in files:
             try:
-                found.add(os.path.normcase(str(Path(entry["file"]).resolve())))
-            except (KeyError, OSError, TypeError):
+                found.add(os.path.normcase(str(Path(file).resolve())))
+            except (OSError, TypeError):
                 continue
         return frozenset(found)
 
     def entry(self, entry_id: str) -> dict | None:
-        for entry in gallery.load(self._index_path):
-            if entry["id"] == entry_id:
-                return entry
-        return None
+        with self._db.reading() as session:
+            return None if session is None else LibraryRepository(session).entry(entry_id)
 
     def use_rules(self, rules) -> None:
         """Where the catalog's auto-tag rules come from (a callable); entries recorded after this carry their tags."""
@@ -71,35 +86,64 @@ class GalleryService:
                 rules = []
             for entry in entries:
                 tag_rules.apply_to(entry, rules)
-        with self._lock:
-            current = gallery.load(self._index_path)
-            current.extend(entries)
-            gallery.save(current, self._index_path)
+        with self._db.writing() as session:
+            LibraryRepository(session).add(entries)
 
     def mark(self, entry_ids: list[str], **change) -> list[dict]:
         """Star and tag entries (see ``marks.apply_marks``); a bad id changes nothing."""
-        with self._lock:
-            entries = gallery.load(self._index_path)
-            held = {e["id"]: e for e in entries}
-            missing = [i for i in entry_ids if i not in held]
+        with self._db.writing() as session:
+            repo = LibraryRepository(session)
+            held = {i: repo.entry(i) for i in entry_ids}
+            missing = [i for i, entry in held.items() if entry is None]
             if missing:
                 raise KeyError(missing[0])
             new = {i: apply_marks(held[i], **change) for i in entry_ids}
             for entry_id, marks in new.items():
+                repo.set_marks(entry_id, marks)
                 held[entry_id].update(marks)
-            gallery.save(entries, self._index_path)
             return [dict(held[i]) for i in entry_ids]
 
     def apply_rules(self, rules: list[dict]) -> dict:
         """Put the auto-tag rules' tags on every entry they match; how many entries gained a tag."""
-        with self._lock:
-            entries = gallery.load(self._index_path)
-            changed = sum(1 for entry in entries if tag_rules.apply_to(entry, rules))
-            if changed:
-                gallery.save(entries, self._index_path)
+        if not self._db.exists():
+            return {"tagged": 0, "entries": 0}
+        with self._db.writing() as session:
+            repo = LibraryRepository(session)
+            entries = repo.entries()
+            changed = 0
+            for entry in entries:
+                if tag_rules.apply_to(entry, rules):
+                    repo.set_marks(entry["id"], marks_of(entry))
+                    changed += 1
             return {"tagged": changed, "entries": len(entries)}
 
     def remove(self, entry_id: str) -> None:
-        with self._lock:
-            remaining = [e for e in gallery.load(self._index_path) if e["id"] != entry_id]
-            gallery.save(remaining, self._index_path)
+        if not self._db.exists():
+            return
+        with self._db.writing() as session:
+            LibraryRepository(session).remove(entry_id)
+
+    # ---- the JSON file of earlier versions ----------------------------------------------
+
+    @staticmethod
+    def has_import(home: Path) -> bool:
+        """Is there an old ``library.json`` to bring in? Asked first so that no catalog is made for nothing."""
+        return not (home / MARKER).exists() and bool(gallery.load(home / "library.json"))
+
+    def import_json(self, home: Path) -> int | None:
+        """Bring ``library.json`` into the catalog, once; how many entries came in.
+
+        Nothing to import, or already done (the marker file), answers ``None``. The JSON file
+        stays where it is; the marker is written only after the rows are committed, so an
+        interrupted import runs again.
+        """
+        if not self.has_import(home):
+            return None
+        entries = gallery.load(home / "library.json")
+        with self._db.writing() as session:
+            count = LibraryRepository(session).import_entries(entries)
+        write_atomic(
+            home / MARKER,
+            json.dumps({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "entries": count}, indent=2),
+        )
+        return count

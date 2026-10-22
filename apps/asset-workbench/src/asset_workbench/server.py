@@ -85,19 +85,20 @@ def studio_server(
     registry = Registry(projects_path or projects.default_path())
     if studio is not None:
         registry.bootstrap(studio)
-    gallery_service = GalleryService(gallery_path or gallery.default_path())
-    # Beside the image library, so a server pointed at a test's files keeps its
-    # saved prompts and its catalog there too.
+    # Where the image library's JSON file was, so a server pointed at a test's files keeps
+    # its library, saved prompts and catalog there too.
     home = gallery_path.parent if gallery_path else settings.home()
     # The history of what was made from what, too: renders record it from their own thread.
     lineage.keep_in(gallery_path.parent if gallery_path else None)
-    # One catalog for every project: what the game needs and which of it exists, and the
-    # prompts worth keeping. The prompts of earlier versions (JSON files) move in once.
+    # One catalog for every project: what the game needs and which of it exists, the
+    # prompts worth keeping and the kept images. Those of earlier versions (JSON files) move in once.
     # Shared, so the studios' activity logs (activity_days.default_db) use this same file.
     catalog_db = shared_catalog(home / CATALOG_FILENAME)
     if PromptLibrary.has_import(home):
         with catalog_db.writing() as session:
             PromptLibrary(PromptRepository(session), home).import_json()
+    gallery_service = GalleryService(catalog_db)
+    gallery_service.import_json(home)
     # The activity of earlier versions (activity-days.json, each project's events.json) too.
     activity_days.import_all(catalog_db, [Path(e["path"]) for e in [*registry.entries(), *registry.closed()]])
     def tag_rules() -> list[dict]:

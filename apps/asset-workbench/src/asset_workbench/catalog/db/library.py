@@ -1,0 +1,46 @@
+"""The library: every kept image of every project, a still, a clip, a track, a sheet or an animation.
+
+Not part of the catalog document (``dump``/``restore``): the catalog links to library entries,
+and restoring a catalog must not take the images away. They share the file, and its migrations.
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import JSON, Boolean, Column, ForeignKey, Index, Integer, Text, VARCHAR
+from sqlmodel import Field, SQLModel
+
+
+class LibraryEntry(SQLModel, table=True):
+    """One kept file, found by its absolute path; whether it is still there is read from the disk."""
+
+    __tablename__ = "library_entries"
+    __table_args__ = (Index("ix_library_entries_render_id", "render_id"), Index("ix_library_entries_project", "project"))
+
+    # Eight hex characters as new ones are made; entries carried over from sprite-workbench are longer.
+    id: str = Field(sa_column=Column(VARCHAR(40), primary_key=True))
+    # The order kept in, oldest first, as the JSON list was.
+    position: int = Field(sa_column=Column(Integer, nullable=False, unique=True))
+    file: str = Field(sa_column=Column(Text, nullable=False))
+    # None for an entry saved before the build half, which reads as a still.
+    kind: str | None = Field(default=None, sa_column=Column(VARCHAR(20), nullable=True))
+    prompt: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    label: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    project: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    created: str | None = Field(default=None, sa_column=Column(VARCHAR(40), nullable=True))
+    # The render it was kept from, so a render kept twice is found and reused.
+    render_id: str | None = Field(default=None, sa_column=Column(VARCHAR(40), nullable=True))
+    starred: bool = Field(default=False, sa_column=Column(Boolean, nullable=False))
+    # The rest of the entry as it was recorded: seed, params, provenance, sizes, the project's folder.
+    extra: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+
+
+class LibraryTag(SQLModel, table=True):
+    __tablename__ = "library_tags"
+    __table_args__ = (Index("ix_library_tags_tag", "tag"),)
+
+    entry_id: str = Field(
+        sa_column=Column(VARCHAR(40), ForeignKey("library_entries.id", ondelete="CASCADE"), primary_key=True)
+    )
+    tag: str = Field(sa_column=Column(VARCHAR(24), primary_key=True))
+    # Tags keep the order they were given in, as the JSON list did.
+    ordinal: int = Field(sa_column=Column(Integer, nullable=False))

@@ -1,8 +1,10 @@
-"""The library index: kept images the user has saved out of a session.
+"""The library's entries: kept images the user has saved out of a session.
 
-One ``library.json`` in the workbench home, a flat list of entries each
-pointing at an image file by absolute path. Whether the file is still there
-is checked per read, never stored -- the disk, not the list, is the truth.
+Each entry points at an image file by absolute path. Whether the file is still
+there is checked per read, never stored -- the disk, not the list, is the truth.
+The entries live in the catalog's file (``services/gallery_service.py``);
+``load`` and ``save`` are the ``library.json`` of earlier versions, which the
+sprite-workbench migration still writes and the first start imports.
 """
 
 from __future__ import annotations

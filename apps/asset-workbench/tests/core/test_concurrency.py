@@ -6,6 +6,7 @@ from asset_workbench.events import EventLog
 from workbench_events import Rendered
 from asset_workbench.generate_stage import Busy, GenerateStage
 from workbench_core.jsonstore import write_atomic
+from asset_workbench.services.catalog_database import CatalogDatabase
 from asset_workbench.services.gallery_service import GalleryService
 from asset_workbench.services.registry import Registry
 from asset_workbench.services.settings_service import SettingsService
@@ -20,11 +21,13 @@ def _in_threads(count, work):
 
 
 def test_concurrent_library_appends_all_land(tmp_path):
-    service = GalleryService(tmp_path / "library.json")
+    db = CatalogDatabase(tmp_path / "catalog.sqlite3")
+    service = GalleryService(db)
 
     _in_threads(24, lambda i: service.append([{"id": f"e{i}", "file": "x"}]))
 
     assert sorted(e["id"] for e in service.annotated_entries()) == sorted(f"e{i}" for i in range(24))
+    db.close()
 
 
 def test_concurrent_event_records_all_land(tmp_path):
