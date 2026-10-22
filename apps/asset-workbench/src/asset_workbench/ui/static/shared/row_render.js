@@ -10,6 +10,7 @@ import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
 import { SelectBox } from "../ui/components.js";
 import * as api from "../lib/api.js";
+import { Thumb, renderRef } from "./thumb.js";
 
 export const COUNTS = [1, 2, 4, 8];
 
@@ -123,7 +124,7 @@ export function RowTakes({ rr, at, onOpen }) {
   const s = rr.states[at];
   if (!s || (s.takes.length === 0 && s.earlier === 0)) return null;
   return html`<div class="row-takes">
-    ${s.takes.map((id) => html`<img key=${id} src=${api.generate.thumbUrl(id, 80)} alt="a render of this prompt" loading="lazy" />`)}
+    ${s.takes.map((id) => html`<${Thumb} key=${id} item=${renderRef(id)} w=${80} alt="a render of this prompt" />`)}
     <button type="button" class="btn text small" onClick=${onOpen}>
       ${s.takes.length ? `${s.takes.length} take${s.takes.length === 1 ? "" : "s"}` : "earlier takes only"}${s.earlier && s.takes.length ? ` · ${s.earlier} before the edit` : ""} · open in the gallery</button>
   </div>`;

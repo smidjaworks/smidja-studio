@@ -8,6 +8,8 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
+import { sourceOf } from "./sources.js";
+import { Thumb as Picture } from "./thumb.js";
 
 export const OPEN_ITEM_EVENT = "open-history-item";
 
@@ -20,29 +22,12 @@ export function openHistoryItem(node) {
 const FOLD_AFTER = 4;
 const MADE_SHOWN = 12;
 
-const MEDIA_WORDS = { image: "still", video: "clip", audio: "track" };
-
 // What a node is, in a word or two: a still, a clip, a frame set, a sheet in the library.
 export function kindWord(node) {
-  if (node.kind === "frameset") return "frame set";
-  if (node.kind === "library") return node.media || "still";
-  return MEDIA_WORDS[node.media] || "render";
+  return sourceOf(node).word(node);
 }
 
-// The media a node's thumbnail ring is coloured by.
-function mediaClass(node) {
-  if (node.kind === "frameset") return "k-frames";
-  const media = node.kind === "library"
-    ? { still: "image", clip: "video", track: "audio" }[node.media] || "build"
-    : node.media || "image";
-  return "k-" + media;
-}
-
-function nameOf(node) {
-  if (node.kind === "frameset") return node.id;
-  if (node.label) return node.label;
-  return node.id;
-}
+const nameOf = (node) => sourceOf(node).name(node);
 
 // How a step was used, as the rail says it: "start frame", "8 frames of", "packed from · picked, cut out".
 function roleWords(link) {
@@ -65,7 +50,8 @@ function meta(node) {
   const bits = [];
   if (node.workflow) bits.push(String(node.workflow).replace(/\.json$/, ""));
   if (node.seed != null) bits.push(`seed ${node.seed}`);
-  if (node.kind === "library") bits.push("library");
+  const home = sourceOf(node).home;
+  if (home) bits.push(home);
   else if (!node.here && node.project_name) bits.push(`in ${node.project_name}`);
   return bits.join(" · ");
 }
@@ -73,11 +59,8 @@ function meta(node) {
 const STATE_WORDS = { gone: "gone · from its snapshot", "on disk": "no longer held · file on disk" };
 
 function Thumb({ node, size }) {
-  const [broken, setBroken] = useState(false);
-  return html`<span class=${"hist-thumb " + mediaClass(node)} style=${`--hist-thumb:${size}px`}>
-    ${node.thumb && !broken
-      ? html`<img src=${node.thumb} alt="" loading="lazy" onError=${() => setBroken(true)} />`
-      : html`<span class="hist-thumb-none" aria-hidden="true">${kindWord(node).slice(0, 1)}</span>`}
+  return html`<span class=${"hist-thumb k-" + sourceOf(node).media(node)} style=${`--hist-thumb:${size}px`}>
+    <${Picture} item=${node} src=${node.thumb || ""} />
   </span>`;
 }
 
@@ -116,7 +99,7 @@ function chainOf(item) {
 function groupsOf(links) {
   const groups = new Map();
   for (const link of links) {
-    const key = `${link.role}|${kindWord(link.node)}|${link.node.kind === "library"}`;
+    const key = `${link.role}|${kindWord(link.node)}|${link.node.kind}`;
     if (!groups.has(key)) groups.set(key, { key, role: link.role, links: [] });
     groups.get(key).links.push(link);
   }
@@ -146,7 +129,8 @@ const PLURALS = { "frame set": "frame sets", still: "stills", clip: "clips", tra
 function plural(node, n) {
   const word = kindWord(node);
   const noun = n === 1 ? word : PLURALS[word] || word + "s";
-  return node.kind === "library" ? `${noun} in the library` : noun;
+  const home = sourceOf(node).home;
+  return home ? `${noun} in the ${home}` : noun;
 }
 
 function countMade(item) {

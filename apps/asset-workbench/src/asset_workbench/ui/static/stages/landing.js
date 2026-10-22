@@ -11,6 +11,7 @@ import { folderName } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { ActivityGrid, KindBar, activityStats, dayLabel, kindTotals } from "../ui/activity.js";
 import { IconFilm, IconText } from "../ui/icons.js";
+import { Thumb } from "../shared/thumb.js";
 
 const PREVIEW_SLOTS = 4;
 
@@ -32,8 +33,7 @@ function Previews({ entry, summary }) {
   return html`<span class="proj-tiles">
     ${Array.from({ length: PREVIEW_SLOTS }, (_, i) =>
       html`<span class="proj-tile" key=${i}>
-        ${i < have && html`<img alt="" loading="lazy"
-          src=${api.projects.previewUrl(entry.id, i, 160, summary.renders)} />`}
+        ${i < have && html`<${Thumb} src=${api.projects.previewUrl(entry.id, i, 160, summary.renders)} fallback="" />`}
       </span>`
     )}
   </span>`;

@@ -17,6 +17,7 @@ import { clock, useJob, useProgress } from "../../state/progress.js";
 import { Segmented, Select } from "../../ui/components.js";
 import { describeOption } from "../../shared/pipeline_kind.js";
 import * as api from "../../lib/api.js";
+import { Thumb } from "../../shared/thumb.js";
 
 const MIN = 3;
 const MAX = 32;
@@ -104,7 +105,7 @@ export function LikenessBar({ frames, selected, setSelected }) {
     </div>
     ${!running && filter === "odd" && odd.length > 0 && html`<div class="likeness-cards">
       ${odd.map((o) => html`<div class="likeness-card" key=${o.index} role="group" aria-label=${`frame ${o.index + 1}`}>
-        <img src=${`/build/pick/thumb/${o.index}?w=96`} alt=${o.name} />
+        <${Thumb} src=${`/build/pick/thumb/${o.index}?w=96`} alt=${o.name} lazy=${false} />
         <div class="likeness-text">
           <b>#${o.index + 1} looks different from the rest</b>
           <span>${o.reason || "the model did not say why"}</span>

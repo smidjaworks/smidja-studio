@@ -11,6 +11,7 @@ import { SelectBox } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { Chip } from "../ui/chip.js";
+import { Thumb, libraryRef } from "../shared/thumb.js";
 
 // The characters of the catalog with what the bar needs of each; none while it is empty or unread.
 export function useCharacters() {
@@ -63,7 +64,7 @@ export function CharacterBar({ characters, value, takesPictures, onChange }) {
         ? html`<span class="hint">this character has no pictures in the library; add some in the catalog</span>`
         : refs.map((r, i) => html`<button type="button" key=${r.ref} class=${"char-ref" + (picked.has(r.ref) ? " on" : "")}
             aria-pressed=${picked.has(r.ref)} aria-label=${`reference ${i + 1}`} onClick=${() => toggle(r.ref)}>
-            <img src=${api.library.thumbUrl(r.ref, 96)} alt="" loading="lazy" /></button>`)}
+            <${Thumb} item=${libraryRef(r.ref)} w=${96} /></button>`)}
       ${refs.length > 0 && !takesPictures && html`<span class="hint">this pipeline starts from no picture, so only the description is used</span>`}
     </div>`}
   </section>`;

@@ -21,6 +21,7 @@ import { MirrorSheet } from "./mirror.js";
 import { NormaliseDialog } from "./normalise.js";
 import { RemoveSheet } from "../../shared/removeset.js";
 import { ComposeGallery } from "./compose_gallery.js";
+import { Thumb, renderRef } from "../../shared/thumb.js";
 
 // One frame of the pick grid, named by its position in the open set.
 const PickOpenIn = ({ index }) => html`<${OpenIn} target=${{ kind: "pick", index }} />`;
@@ -82,7 +83,7 @@ function NewerRenders({ ids, set, onAdd, onChoose }) {
     ${shown && html`<div class="newer-pop" role="dialog" aria-label="kept renders not in the frame set">
       <span class="newer-label">kept, and not in ${set}</span>
       <div class="newer-thumbs">
-        ${ids.slice(0, 8).map((id) => html`<img key=${id} src=${api.generate.thumbUrl(id, 96)} alt="a kept render" />`)}
+        ${ids.slice(0, 8).map((id) => html`<${Thumb} key=${id} item=${renderRef(id)} w=${96} alt="a kept render" lazy=${false} />`)}
         ${ids.length > 8 && html`<span class="hint">+${ids.length - 8} more</span>`}
       </div>
       <div class="newer-actions">

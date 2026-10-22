@@ -9,6 +9,7 @@ import { html } from "../lib/html.js";
 import { copyText } from "../lib/download.js";
 import { IconCopy } from "../ui/icons.js";
 import * as api from "../lib/api.js";
+import { Thumb, renderRef } from "./thumb.js";
 
 export function PickCaption({ img }) {
   return html`<span class="pk-cap">${img.prompt || "no prompt"}</span>`;
@@ -22,7 +23,7 @@ export function PickDetail({ img, hint = "point at a picture to read the prompt 
     if (await copyText(img.prompt || "")) setCopied(img.id);
   };
   return html`<aside class="pick-detail" aria-label="the picture's prompt">
-    <img src=${api.generate.thumbUrl(img.id, 320)} alt="" />
+    <${Thumb} item=${renderRef(img.id)} w=${320} lazy=${false} />
     <div class="pick-detail-head">
       ${img.prompt_index != null && html`<span class="mono">prompt ${String(img.prompt_index + 1).padStart(2, "0")}</span>`}
       ${img.seed != null && html`<span class="mono">seed ${img.seed}</span>`}

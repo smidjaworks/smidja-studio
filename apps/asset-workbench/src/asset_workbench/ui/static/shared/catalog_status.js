@@ -7,6 +7,7 @@
 
 import { html } from "../lib/html.js";
 import { IconStar } from "../ui/icons.js";
+import { Thumb } from "./thumb.js";
 
 // Lowest first, as the server orders them: a cell shows the lowest among its directions.
 export const STATUSES = [
@@ -97,7 +98,7 @@ export function initials(name) {
 // that says the picture is starred in the library.
 export function Avatar({ name, size = "m", src = "", starred = false }) {
   if (!src) return html`<span class=${`av av-${identity(name)} ${size}`} aria-hidden="true">${initials(name)}</span>`;
-  return html`<span class="avw" aria-hidden="true"><span class=${`av ph ${size}`}><img src=${src} alt="" loading="lazy" /></span>
+  return html`<span class="avw" aria-hidden="true"><span class=${`av ph ${size}`}><${Thumb} src=${src} fallback=${initials(name)} /></span>
     ${starred && html`<span class="mini"><${IconStar} size=${9} filled=${true} /></span>`}</span>`;
 }
 

@@ -18,6 +18,7 @@ import { ImageTile } from "../shared/imagetile.js";
 import { RemoveSheet } from "../shared/removeset.js";
 import * as api from "../lib/api.js";
 import { ChipGroup } from "../ui/chip.js";
+import { Thumb } from "../shared/thumb.js";
 
 const FILTERS = [
   { id: "all", label: "all" },
@@ -38,7 +39,7 @@ function SetDrawer({ set, onClose, onOpen, onRemove }) {
   ];
   return html`<aside class="lib-drawer" aria-label="about this frame set">
     <div class="lib-drawer-head">
-      <img alt="" src=${api.catalog.framesetThumbUrl(set.project_path, set.name, 160)} />
+      <${Thumb} item=${{ kind: "frameset", ref: set.name, project: set.project_path }} lazy=${false} />
       <div class="lib-drawer-title">
         <b title=${set.path}>${set.name}</b>
         <span class="hint">${set.project}</span>

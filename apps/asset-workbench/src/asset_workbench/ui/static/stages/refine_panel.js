@@ -17,6 +17,7 @@ import { ComfyOffline } from "../shared/comfy_status.js";
 import { describeOption } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { Chip } from "../ui/chip.js";
+import { Thumb, renderRef } from "../shared/thumb.js";
 
 const COUNTS = [1, 2, 4];
 const STEPS = [["render", "1 · render"], ["describe", "2 · describe"], ["improve", "3 · improve the prompt"]];
@@ -285,7 +286,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
               onInput=${(e) => setTarget(e.currentTarget.value)}></textarea></label>
           <div class="rf-pic">
             ${picture
-              ? html`<img src=${picture.preview} alt="" /><span class="hint grow"><b>${picture.name}</b><br />the picture to match</span>
+              ? html`<${Thumb} src=${picture.preview} lazy=${false} /><span class="hint grow"><b>${picture.name}</b><br />the picture to match</span>
                   <button type="button" class="btn text small" disabled=${busy} onClick=${() => setPicture(null)}>remove</button>`
               : html`<button type="button" class="btn tonal small" disabled=${busy} onClick=${() => setChoosing({ picked: null })}>or choose a picture to match</button>`}
           </div>
@@ -334,7 +335,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
             <div class="rf-pair">
               <div class="rf-thumbs">${shown && gone[shown.n]
                 ? html`<span class="hint">these renders are no longer held</span>`
-                : shown.ids.map((id) => html`<img key=${id} src=${api.generate.thumbUrl(id, 160)} alt="a render from round ${shown.n}"
+                : shown.ids.map((id) => html`<${Thumb} key=${id} item=${renderRef(id)} alt=${`a render from round ${shown.n}`} lazy=${false}
                     onError=${() => setGone((g) => ({ ...g, [shown.n]: true }))} />`)}</div>
               <div class="rf-seenwrap">
                 <${Seen} round=${shown} keep=${keep} onKeep=${toggleKeep} /></div>

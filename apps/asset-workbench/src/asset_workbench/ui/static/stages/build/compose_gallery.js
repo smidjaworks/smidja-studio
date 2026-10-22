@@ -10,6 +10,7 @@ import { html } from "../../lib/html.js";
 import { Segmented } from "../../ui/components.js";
 import { isPicture } from "../../shared/pipeline_kind.js";
 import * as api from "../../lib/api.js";
+import { Thumb, libraryRef, renderRef } from "../../shared/thumb.js";
 
 const labelOf = (item) => (item.prompt || item.name || item.id || "picture").slice(0, 24);
 
@@ -26,7 +27,6 @@ export function ComposeGallery({ picked, onToggle }) {
   }, []);
 
   const items = (from === "renders" ? renders : library) || [];
-  const thumb = from === "renders" ? api.generate.thumbUrl : api.library.thumbUrl;
   const full = from === "renders" ? api.generate.imageUrl : api.library.imageUrl;
   const order = [...picked];
 
@@ -42,7 +42,7 @@ export function ComposeGallery({ picked, onToggle }) {
           return html`<button key=${key} type="button" class=${"picker-tile" + (at >= 0 ? " on" : "")}
             aria-pressed=${at >= 0} title=${item.prompt || item.name || ""}
             onClick=${() => onToggle({ key, label: labelOf(item), src: full(item.id) })}>
-            <img src=${thumb(item.id, 120)} alt=${item.prompt || ""} loading="lazy" />
+            <${Thumb} item=${from === "renders" ? renderRef(item.id) : libraryRef(item.id)} w=${120} alt=${item.prompt || ""} />
             ${at >= 0 && html`<span class="cg-n">${at + 1}</span>`}
           </button>`;
         })}

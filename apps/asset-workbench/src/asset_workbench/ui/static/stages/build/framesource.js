@@ -16,6 +16,7 @@ import * as api from "../../lib/api.js";
 import { usePref } from "../../lib/prefs.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { FolderBrowser, useFolder } from "../../shared/folder_browser.js";
+import { Thumb, renderRef } from "../../shared/thumb.js";
 
 const SOURCES = [
   { id: "folder", label: "a folder of images", pick: "folder", hint: "every image in it, in natural order (frame_2 before frame_10)" },
@@ -114,7 +115,7 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
           ${render ? html`<div class="handoff-field">
             <span class="card-label">from the clip</span>
             <div class="import-clip">
-              <img alt="" src=${api.generate.thumbUrl(render.id, 160)} />
+              <${Thumb} item=${renderRef(render.id)} lazy=${false} />
               <div class="handoff-frame-text">
                 <span class="hint" title=${render.prompt}>${render.prompt || "no prompt recorded"}</span>
                 ${render.seed != null && html`<span class="mono hint">seed ${render.seed}</span>`}

@@ -25,6 +25,7 @@ import { isPicture } from "../shared/pipeline_kind.js";
 import { copyText, saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
+import { Thumb } from "../shared/thumb.js";
 
 // What generate does once a batch exists. "replace" is the only one that throws
 // work away, so it alone leaves an undo behind.
@@ -557,7 +558,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
           ${(fromPrompt || reference) && html`<span class="made-from">
             ${fromPrompt
               ? html`<span class="hint">made from <b>${fromPrompt}</b></span>`
-              : html`${!referenceGone && html`<img src=${api.prompts.referenceUrl(reference.file, 64)} alt=""
+              : html`${!referenceGone && html`<${Thumb} src=${api.prompts.referenceUrl(reference.file, 64)} lazy=${false}
                   onError=${() => setReferenceGone(true)} />`}
                 <span class="hint">made from <b>${reference.name}</b>${reference.origin ? ` · ${reference.origin}` : ""}</span>
                 ${referenceGone

@@ -14,6 +14,7 @@ import { FilterBar, NO_FILTER, NoMatch, applyFilter } from "./marks.js";
 import { MediaBadge, isPicture } from "./pipeline_kind.js";
 import { PickCaption, PickDetail, usePointed } from "./pickdetail.js";
 import * as api from "../lib/api.js";
+import { Thumb, renderRef } from "./thumb.js";
 
 export function SourcesPicker({ images, initial = [], onUse, onClose }) {
   const [chosen, setChosen] = useState(initial.filter((id) => images.some((i) => i.id === id)));
@@ -67,7 +68,7 @@ export function SourcesPicker({ images, initial = [], onUse, onClose }) {
                     title=${picture ? img.prompt : "a clip cannot start a clip; pictures only"}
                     aria-label=${picture ? `${img.label || img.prompt}${at >= 0 ? `, chosen ${at + 1}` : ""}` : "not a picture"}
                     onClick=${(e) => click(img, e)} ...${pointed.handlers(img.id)}>
-                    <img src=${api.generate.thumbUrl(img.id, 200)} alt="" loading="lazy" />
+                    <${Thumb} item=${renderRef(img.id)} w=${200} />
                     <${PickCaption} img=${img} />
                     <${MediaBadge} item=${img} />
                     ${at >= 0 && html`<span class="sp-n">${at + 1}</span>`}

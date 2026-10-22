@@ -267,4 +267,3 @@ time a change touches two of them (each extraction converts every copy, as in
 | a tab strip          | `shared/picturepicker.js`                                 | `role=tablist`, `aria-selected`, arrow keys               |
 | a drawer             | `stages/catalog/item_drawer.js` `Shell`                   | Escape and layering beside `Dialog`                       |
 | a picker tile        | `picturepicker`, `imagepicker`, `sourcespicker`, `link_field` | a pick mode on `ImageTile`                            |
-| a bare thumbnail     | activity rail, refine rounds, row takes, build summary    | a small `Thumb`                                           |

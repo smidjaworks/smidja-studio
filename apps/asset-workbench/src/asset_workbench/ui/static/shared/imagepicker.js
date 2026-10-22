@@ -8,6 +8,7 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { IconX } from "../ui/icons.js";
 import { PickCaption, PickDetail, usePointed } from "./pickdetail.js";
 import * as api from "../lib/api.js";
+import { Thumb, renderRef } from "./thumb.js";
 
 // Each picture shows the prompt it was made from, and the pane beside the grid the whole of it.
 export function ImagePicker({ images, title, current, onPick, onClose }) {
@@ -23,7 +24,7 @@ export function ImagePicker({ images, title, current, onPick, onClose }) {
               ${images.map((img) => html`<button key=${img.id} type="button"
                 class=${"picker-tile sp-tile" + (img.id === current ? " on" : "")} aria-pressed=${img.id === current}
                 title=${img.prompt} onClick=${() => onPick(img.id)} ...${pointed.handlers(img.id)}>
-                <img src=${api.generate.thumbUrl(img.id, 200)} alt=${img.prompt} loading="lazy" />
+                <${Thumb} item=${renderRef(img.id)} w=${200} alt=${img.prompt} />
                 <${PickCaption} img=${img} />
               </button>`)}
             </div>

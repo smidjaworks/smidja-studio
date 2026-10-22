@@ -24,6 +24,7 @@ import { ExportDialog } from "../shared/exportdialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
 import * as api from "../lib/api.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
+import { Thumb, libraryRef } from "../shared/thumb.js";
 
 const PAGE = 120;
 const QUERY_KEYS = ["tag", "project", "kind", "starred", "missing"];
@@ -90,7 +91,7 @@ function LineageDrawer({ entry, onClose, onOpenSet, onOpenRenders }) {
   const canOpen = lineage && lineage.project_path && lineage.set;
   return html`<aside class="lib-drawer" aria-label="where this came from">
     <div class="lib-drawer-head">
-      <img alt="" src=${api.library.thumbUrl(entry.id, 160)} />
+      <${Thumb} item=${libraryRef(entry.id)} lazy=${false} />
       <div class="lib-drawer-title">
         <b title=${entry.file}>${entry.label || kindOf(entry) || "image"}</b>
         <span class="mono hint">${kindOf(entry)}${entry.count ? ` · ${entry.count} frames` : ""}${
