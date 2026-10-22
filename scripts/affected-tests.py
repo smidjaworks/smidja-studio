@@ -94,6 +94,8 @@ LIB_DEPENDENTS = {
     # Every area that records an event, and the API schema generated from it.
     "workbench-events": ({"libs/sprite-workbench", "apps/asset-workbench-api"},
                          {"core", "make", "refine", "gallery", "frames"}),
+    # The marks sit on the renders, the LLM and ComfyUI clients and every changing request.
+    "workbench-audit": (set(), {"core", "make", "refine", "llm"}),
 }
 
 # Never worth a test run.
