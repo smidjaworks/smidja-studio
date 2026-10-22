@@ -9,7 +9,8 @@ build half still works on one open set ([build](build.md)); this is the overview
 - A **place** on the rail (*frame sets*, `panels/places.js`), laid out as the library is
   (`panels/frame_sets.js`): a grid of `ImageTile` cards and a `lib-drawer` for the one in focus.
 - **Card**: the set's first frame, its name, `N frames · size`, the set it was made from (`↩ <set>`,
-  else its project), *open* (to pick, through `openFrameSet`), *remove*, and a tick for selecting.
+  else its project), *open* (to pick, through `openFrameSet`), *remove* (a trash icon at the row's
+  end, as on every `ImageTile`), and a tick for selecting.
 - **Chips** (all / made from another / unused), a **search**, and a **project** select. The project
   is kept in the address (`#/framesets?project=<id>`); the set bar's *this set ▾ → manage sets…*
   opens the place on the open project, with a *← back to <project>* link.

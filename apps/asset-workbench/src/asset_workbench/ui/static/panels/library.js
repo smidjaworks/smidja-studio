@@ -25,6 +25,7 @@ import { ConfirmDialog } from "../shared/confirm.js";
 import * as api from "../lib/api.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
 import { Thumb, libraryRef } from "../shared/thumb.js";
+import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
 
 const PAGE = 120;
 const QUERY_KEYS = ["tag", "project", "kind", "starred", "missing"];
@@ -45,7 +46,17 @@ const KEYS = [
   ["del", "remove"],
   ["enter", "details"],
   ["esc", "clear selection"],
+  TILE_SIZE_KEYS,
 ];
+
+// What a tile's caption says of an entry: its size when known, else its seed, else its frames
+// or kind. The project, the same on most tiles, is in the caption's tooltip and the drawer.
+function tileWhat(entry) {
+  if (entry.width) return `${entry.width}×${entry.height}`;
+  if (entry.seed != null) return `seed ${entry.seed}`;
+  if (entry.count) return `${entry.count} frames`;
+  return kindOf(entry);
+}
 
 const byCreated = (a, b) => String(b.created || "").localeCompare(String(a.created || ""));
 
@@ -138,6 +149,8 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   const [query, setQuery] = useState(asked.q || "");
   const [project, setProject] = useState(asked.project || "all");
   const [sort, setSort] = useState(asked.sort || "newest");
+  // The library belongs to no project, so its tile size is remembered for the whole workbench.
+  const [tiles, setTiles] = useTileSize("library", "global");
   const [missingOnly, setMissingOnly] = useState(asked.missing === "1");
   useEffect(() => {
     setHashParams({
@@ -268,6 +281,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     count: shown.length, active: open === null && exporting === null && removing === null, batches,
     onEscape: marked.bulk.onClear,
     onKey: (event, at) => {
+      if (tileSizeKey(event, tiles, setTiles)) return;
       const entry = at === null ? null : shown[at];
       if (event.key === "Delete" || event.key === "Backspace") {
         const chosen = marked.bulk.items.length ? marked.bulk.items : entry ? [entry] : chosenNow.current;
@@ -318,6 +332,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
             <div class="lib-pick"><span>sort</span>
               <${Dropdown} label="sort" value=${sort} onChange=${(e) => setSort(e.currentTarget.value)}
                 options=${SORTS.map((s) => [s.id, s.label])} /></div>
+            <div class="lib-pick"><span>size</span><${TileSize} value=${tiles} onChange=${setTiles} /></div>
             ${missing > 0 && html`<${Chip} on=${missingOnly} count=${missing} onClick=${() => setMissingOnly(!missingOnly)}>file missing<//>`}
           </div>
           ${(collections.length > 0 || (needle !== "" && !kept)) && html`<div class="tag-row lib-collections" role="group" aria-label="collections">
@@ -341,21 +356,21 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
           ${shown.length === 0
             ? html`<${NoMatch} filter=${marked.filter} total=${all.length} narrowing=${narrowing}
                 onClear=${clearAll} />`
-            : html`<div class="gallery-grid" ref=${gridRef}>
+            : html`<div class=${"gallery-grid " + tileClass(tiles)} ref=${gridRef}>
                 ${visible.map((entry, at) => html`<${ImageTile} key=${entry.id} item=${entry} at=${at} cursor=${at === cursor}
-                  src=${api.library.thumbUrl(entry.id, 320)} stacked
+                  src=${api.library.thumbUrl(entry.id, 320)}
                   className=${"static" + (entry.exists === false ? " missing" : "") + (focus === entry.id ? " focus" : "")}
                   selected=${marked.selected.has(entry.id)}
                   onClick=${() => setFocus(focus === entry.id ? null : entry.id)}
                   badge=${kindOf(entry) !== "still" && html`<span class=${"kind-badge kind-" + kindOf(entry)}>${kindOf(entry)}</span>`}
                   overlay=${entry.exists === false && html`<span class="missing-tag">file missing</span>`}
-                  caption=${html`<span class="name" title=${entry.project || ""}>${entry.project || ""}</span>
+                  caption=${html`<span class="name mono" title=${entry.project || ""}>${tileWhat(entry)}</span>
                     <span class="mono lib-date">${savedOn(entry.created)}</span>`}
                   onSelect=${() => marked.toggleSelected(entry.id)}
                   onStar=${() => marked.apply([entry.id], { starred: !entry.starred })}
                   onOpen=${() => setOpen(shown.indexOf(entry))} dblOpen=${false}
                   tools=${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} remove=${{ label: "remove", onPick: () => setRemoving([entry]) }} />`}
-                  onDelete=${() => setRemoving([entry])} deleteLabel="remove" deleteText="remove" />`)}
+                  onDelete=${entry.exists === false ? () => setRemoving([entry]) : undefined} deleteLabel="remove" />`)}
               </div>
               ${shown.length > visible.length && html`<div class="lib-more" ref=${batches.sentinelRef}>
                 <span class="hint">showing ${visible.length} of ${shown.length}</span>

@@ -76,8 +76,6 @@ def test_with_no_editor_found_the_icon_still_offers_make_character_and_no_progra
     workbench.editors.found.clear()
     post_json(workbench.base, "/editors/scan", {})
     _gallery(workbench, page)
-    expect(page.locator(".gallery-tile").first.get_by_role("button", name="delete this render")).to_be_visible()
-
     _open_in(page.locator(".gallery-tile").first).click()
 
     expect(page.get_by_role("menuitem")).to_have_text(["make character…", "delete"])

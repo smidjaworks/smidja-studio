@@ -33,6 +33,7 @@ import { SlimFilters } from "./gallery_top.js";
 import { CompareView } from "./gallery_compare.js";
 import * as api from "../lib/api.js";
 import { pref, setPref, usePref } from "../lib/prefs.js";
+import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
 
 const KEYS = [
   ["← ↑ ↓ →", "move"],
@@ -44,6 +45,7 @@ const KEYS = [
   ["shift-click", "select a range"],
   ["enter", "details"],
   ["esc", "clear selection"],
+  TILE_SIZE_KEYS,
 ];
 
 const BATCH = 96;
@@ -98,6 +100,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
   const [backgrounds, setBackgrounds] = useState({});
   const busy = new Set(Object.keys(backgrounds).filter((id) => backgrounds[id].busy));
   const [sort, setSort] = usePref("gallery.sort", "rendered", { valid: (s) => SORTS.some(([id]) => id === s) });
+  const [tiles, setTiles] = useTileSize("gallery");
   const scoped = sortImages(applyScope(images, scope, kept, busy), sort, kept);
   const renders = useMarked(scoped, setImages, api.generate.mark, showBanner);
   // "By prompt" lays the same renders out under the prompt that made them. Earlier takes
@@ -199,6 +202,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
   const { cursor, setCursor, gridRef: grid } = useGridCursor({
     count: ordered.length, active: !dialogOpen, batches, onEscape: renders.bulk.onClear,
     onKey: (event, at) => {
+      if (tileSizeKey(event, tiles, setTiles)) return;
       // Delete takes the selection when there is one, else the tile under the cursor.
       if (event.key === "Delete" || event.key === "Backspace") {
         const chosen = selectedNow.current.length ? selectedNow.current : at === null ? [] : [ordered[at]];
@@ -370,7 +374,6 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
       title=${`busy background: ${Math.round(backgrounds[img.id].off * 100)}% of the border is off its main colour, so edit's sampled key will leave some of it`}>busy bg</span>`}
     onStar=${() => renders.apply([img.id], { starred: !img.starred })}
     onOpen=${() => setOpen(ordered.indexOf(img))}
-    onDelete=${() => setDeleting([img])}
     tools=${html`<${OpenIn} target=${{ kind: "render", id: img.id }} also=${alsoFor([img])}
       remove=${{ label: "delete", onPick: () => setDeleting([img]) }} />`}
     onKeep=${() => toggle(img.id)} />`;
@@ -402,6 +405,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
         <div class="actions">
           <div class="gallery-sort"><span class="hint">sort</span>
             <${Dropdown} label="sort" value=${sort} onChange=${(e) => setSort(e.currentTarget.value)} options=${SORTS} /></div>
+          <${TileSize} value=${tiles} onChange=${setTiles} />
           <${Segmented} label="layout" value=${layout} onChange=${setLayout} options=${hasSweeps(images) || layout === "sweep" ? LAYOUTS : LAYOUTS.filter(([id]) => id !== "sweep")} />
           <button class="btn tonal" onClick=${() => setKeptFor(renders.shown, true)}
             disabled=${renders.shown.length === 0}>keep shown (${renders.shown.length})</button>
@@ -427,7 +431,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
             ${renders.shown.length === 0
               ? html`<${NoMatch} filter=${renders.filter} total=${images.length} narrowing=${isScoped(scope)}
                   onClear=${() => { renders.setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`
-              : html`<div ref=${grid}>
+              : html`<div ref=${grid} class=${tileClass(tiles)}>
               ${sweeps
                 ? html`<${SweepGroups} laid=${sweeps} isDrawn=${isDrawn} tile=${tile} ordered=${ordered} />`
                 : laid
