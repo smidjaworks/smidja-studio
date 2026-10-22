@@ -45,12 +45,12 @@ about it before a long run:
 uv run --project apps/asset-workbench --with pyyaml python .claude/skills/demo-record/scripts/record_demo.py docs/demos/<slug>/scenario.yaml
 ```
 
-| flag           | meaning                                                         |
-|----------------|-----------------------------------------------------------------|
-| `-o/--output`  | output folder (default `out/` beside the scenario)              |
-| `--force`      | record over an existing `<slug>.mp4`                            |
-| `--headed`     | show the browser while it records (the video is the same)       |
-| `--keep-webm`  | keep Playwright's raw recording beside the mp4                  |
+| flag          | meaning                                                   |
+| ------------- | --------------------------------------------------------- |
+| `-o/--output` | output folder (default `out/` beside the scenario)        |
+| `--force`     | record over an existing `<slug>.mp4`                      |
+| `--headed`    | show the browser while it records (the video is the same) |
+| `--keep-webm` | keep Playwright's raw recording beside the mp4            |
 
 A run that renders through real ComfyUI can take many minutes. Start it with
 `run_in_background` and wait for the notification instead of polling it.

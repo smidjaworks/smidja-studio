@@ -264,6 +264,6 @@ The extracted ones (`Dialog`, `Segmented`, `Check`, `ImageTile`, `Media`) are in
 time a change touches two of them (each extraction converts every copy, as in
 [Adding a general component](#adding-a-general-component)):
 
-| pattern              | copies today                                              | what the component would own                              |
-| -------------------- | --------------------------------------------------------- | --------------------------------------------------------- |
-| a tab strip          | `shared/picker.js` (a `Segmented`)                        | `role=tablist`, `aria-selected`, arrow keys               |
+| pattern     | copies today                       | what the component would own                |
+| ----------- | ---------------------------------- | ------------------------------------------- |
+| a tab strip | `shared/picker.js` (a `Segmented`) | `role=tablist`, `aria-selected`, arrow keys |

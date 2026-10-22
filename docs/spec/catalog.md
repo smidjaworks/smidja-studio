@@ -19,14 +19,14 @@ ids), frame sets (the source of an animation) and library entries of
 
 ## Decisions
 
-| Question           | Decision                                                                                   |
-|--------------------|--------------------------------------------------------------------------------------------|
+| Question           | Decision                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
 | Where in the app   | A place in the rail of its own, beside Projects, Library and Prompts. It needs no project open. |
-| How it is reached  | The rail's **catalog**; its tabs sit in a row where a project's steps would be.            |
-| Storage            | One SQLite file for the workbench: `~/.asset-workbench/catalog.sqlite3`.                   |
-| How it is built    | SQLModel entities, a repository over a session, Alembic migrations (as `novel-codex-service`). |
-| Link to real files | Manual. The user attaches a library entry or frame set. Status is set by hand.             |
-| Status automation  | None. Building a sheet does not move a status; the drawer only offers "mark approved".      |
+| How it is reached  | The rail's **catalog**; its tabs sit in a row where a project's steps would be.                 |
+| Storage            | One SQLite file for the workbench: `~/.asset-workbench/catalog.sqlite3`.                        |
+| How it is built    | SQLModel entities, a repository over a session, Alembic migrations (as `novel-codex-service`).  |
+| Link to real files | Manual. The user attaches a library entry or frame set. Status is set by hand.                  |
+| Status automation  | None. Building a sheet does not move a status; the drawer only offers "mark approved".          |
 
 It was first a per-project view, chosen from eight placements drawn on a Claude Design
 canvas. It became global in 5.0, because a game is made across several projects; why it
@@ -38,13 +38,13 @@ moved is in [`design/decisions.md`](../design/decisions.md).
 
 Status is a fixed, ordered enum shared by everything that can be finished:
 
-| Value          | Shown as    | Meaning                                              | Done |
-|----------------|-------------|------------------------------------------------------|------|
-| `missing`      | missing     | Required, and nothing exists. The default when no row exists. | no |
-| `planned`      | planned     | Agreed, not started.                                 | no   |
-| `in_progress`  | in progress | Someone is working on it.                            | no   |
-| `needs_review` | review      | Delivered, awaiting a decision.                      | no   |
-| `approved`     | approved    | Done.                                                | yes  |
+| Value          | Shown as    | Meaning                                                       | Done |
+| -------------- | ----------- | ------------------------------------------------------------- | ---- |
+| `missing`      | missing     | Required, and nothing exists. The default when no row exists. | no   |
+| `planned`      | planned     | Agreed, not started.                                          | no   |
+| `in_progress`  | in progress | Someone is working on it.                                     | no   |
+| `needs_review` | review      | Delivered, awaiting a decision.                               | no   |
+| `approved`     | approved    | Done.                                                         | yes  |
 
 Priority is `must` or `nice` (default `must`). It only orders the gap list; it never
 changes a percentage.
@@ -72,7 +72,7 @@ then links the library entries as the references and one of them as the portrait
 Direction names are fixed per count, so a cell means the same thing everywhere:
 
 | Directions | Names                                                                |
-|------------|----------------------------------------------------------------------|
+| ---------- | -------------------------------------------------------------------- |
 | 1          | none, stored as the empty string                                     |
 | 2          | `left`, `right`                                                      |
 | 4          | `up`, `down`, `left`, `right`                                        |
@@ -141,10 +141,10 @@ ones under it and leaves its assets untyped.
 
 A link is a pointer, never a copy.
 
-| Kind       | Ref                | Project                    | Resolved by                                   |
-|------------|--------------------|----------------------------|-----------------------------------------------|
-| `library`  | library entry id   | none (the library is global) | `GalleryService` (a file still on disk)     |
-| `frameset` | frame set name     | the project's folder       | `studio.project_sets` over `Registry.known()` |
+| Kind       | Ref              | Project                      | Resolved by                                   |
+| ---------- | ---------------- | ---------------------------- | --------------------------------------------- |
+| `library`  | library entry id | none (the library is global) | `GalleryService` (a file still on disk)       |
+| `frameset` | frame set name   | the project's folder         | `studio.project_sets` over `Registry.known()` |
 
 A frame-set link without a project is refused. A project that has left the projects list
 counts as gone, so its sets' links read `ok: false`.
@@ -177,13 +177,13 @@ test points the server at). It is the one state file that is not JSON, because t
 relational and edited a cell at a time. It follows `novel-codex-service`'s way of using a
 database, with the differences a local file needs:
 
-| `novel-codex-service`                     | here                                                              |
-|-------------------------------------------|-------------------------------------------------------------------|
-| PostgreSQL, one `DATABASE_URL`            | SQLite, one engine, kept by the one `CatalogDatabase` on `app.state` |
-| `get_engine()` cached globally            | `CatalogDatabase` owns the engine; `close()` lets go of the file   |
-| `Depends(get_session)` per request        | `Depends(get_read_session)` / `get_write_session` (`web/deps.py`); a write session is one transaction per request, so the catalog and the prompt library commit together |
-| `alembic upgrade head` from a script      | the same migrations, run in code when a file is first opened      |
-| `uuid.uuid7` ids                          | `uuid4().hex[:8]` (this app targets Python 3.11)                  |
+| `novel-codex-service`                | here                                                                                                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| PostgreSQL, one `DATABASE_URL`       | SQLite, one engine, kept by the one `CatalogDatabase` on `app.state`                                                                                                     |
+| `get_engine()` cached globally       | `CatalogDatabase` owns the engine; `close()` lets go of the file                                                                                                         |
+| `Depends(get_session)` per request   | `Depends(get_read_session)` / `get_write_session` (`web/deps.py`); a write session is one transaction per request, so the catalog and the prompt library commit together |
+| `alembic upgrade head` from a script | the same migrations, run in code when a file is first opened                                                                                                             |
+| `uuid.uuid7` ids                     | `uuid4().hex[:8]` (this app targets Python 3.11)                                                                                                                         |
 
 Rules:
 
@@ -307,22 +307,22 @@ Verb-noun, bodies are pydantic models, failures are `KeyError` (404), `ValueErro
 `FileExistsError` (409), `CatalogUnreadable` (409), answered as `{"error": "..."}`. A save
 with an `id` updates and keeps every field the body leaves out; without one it creates.
 
-| Method | Path                                  | Does                                                    |
-|--------|---------------------------------------|---------------------------------------------------------|
-| GET    | `/catalog.json`                       | everything, links told whether they resolve, and a summary |
-| GET    | `/catalog/coverage.json`              | the matrix                                              |
-| GET    | `/catalog/gaps.json`                  | the ordered gap list; `scope`, `priority`, `status` (repeatable) |
-| GET    | `/catalog/history.json`               | one slot's, background's or asset's status changes      |
-| GET    | `/catalog/framesets.json`             | every known project with its frame sets, for the link picker |
-| GET    | `/catalog/frameset/thumb`             | a frame set's first frame as a thumbnail; `project`, `name`, `w` |
-| GET    | `/catalog/export`                     | `format` md\|csv, `group` character\|area\|none, `include` gaps\|all, `scope` |
-| GET    | `/catalog/dump`                       | the whole catalog as JSON                               |
-| POST   | `/catalog/restore`                    | replace it from a dump; refused over content without `X-Overwrite: 1` |
-| POST   | `/catalog/{anim-types,templates,characters,areas,layer-presets,backgrounds,asset-types,assets,animations}/save` and `/remove` | create or update, and delete |
-| POST   | `/catalog/anim-types/reorder`         | set the order                                           |
-| POST   | `/catalog/apply-template`             | set a character's template, optionally clearing overrides |
-| POST   | `/catalog/requirements/set`           | add, remove or default one requirement                  |
-| POST   | `/catalog/layer-presets/apply`        | make an area's backgrounds from a preset                |
+| Method | Path                                                                                                                          | Does                                                                          |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| GET    | `/catalog.json`                                                                                                               | everything, links told whether they resolve, and a summary                    |
+| GET    | `/catalog/coverage.json`                                                                                                      | the matrix                                                                    |
+| GET    | `/catalog/gaps.json`                                                                                                          | the ordered gap list; `scope`, `priority`, `status` (repeatable)              |
+| GET    | `/catalog/history.json`                                                                                                       | one slot's, background's or asset's status changes                            |
+| GET    | `/catalog/framesets.json`                                                                                                     | every known project with its frame sets, for the link picker                  |
+| GET    | `/catalog/frameset/thumb`                                                                                                     | a frame set's first frame as a thumbnail; `project`, `name`, `w`              |
+| GET    | `/catalog/export`                                                                                                             | `format` md\|csv, `group` character\|area\|none, `include` gaps\|all, `scope` |
+| GET    | `/catalog/dump`                                                                                                               | the whole catalog as JSON                                                     |
+| POST   | `/catalog/restore`                                                                                                            | replace it from a dump; refused over content without `X-Overwrite: 1`         |
+| POST   | `/catalog/{anim-types,templates,characters,areas,layer-presets,backgrounds,asset-types,assets,animations}/save` and `/remove` | create or update, and delete                                                  |
+| POST   | `/catalog/anim-types/reorder`                                                                                                 | set the order                                                                 |
+| POST   | `/catalog/apply-template`                                                                                                     | set a character's template, optionally clearing overrides                     |
+| POST   | `/catalog/requirements/set`                                                                                                   | add, remove or default one requirement                                        |
+| POST   | `/catalog/layer-presets/apply`                                                                                                | make an area's backgrounds from a preset                                      |
 
 `/catalog/animations/save` takes `directions` to set a whole cell at once. The API schema
 (`asset-workbench-api`) describes all of them (the `Catalog` tag), and its tests run the real
@@ -368,21 +368,21 @@ control is 36px with its label above; directions read in compass order (clockwis
 
 `stages/catalog/` (the modules do not import `panels/`; the layer test enforces it):
 
-| Module            | Holds                                                                |
-|-------------------|----------------------------------------------------------------------|
-| `state.js`        | `useCatalog`: the data and the tab, held in the app because the row shows the tabs; every change reads it all again |
-| `row.js`          | `CatalogTabs`, what the catalog's row holds                          |
-| `catalog.js`      | the page under the row: the tab on show and the drawer being edited |
-| `coverage.js`     | the matrix, with role, must-only and hide-complete filters           |
-| `cell_drawer.js`  | one cell: pick directions, set status, priority, frames, source, notes |
-| `characters.js`   | the list and the form, requirements as chips, make a variant         |
-| `backgrounds.js`  | areas by layers, apply a preset, every background in a table         |
-| `assets.js`       | the type tree and the asset table                                    |
-| `item_drawer.js`  | a background's or an asset's editor                                  |
-| `gaps.js`         | the gap list, and the export dialog with its preview                 |
-| `setup.js`        | animation types, templates, layer presets, backup and restore        |
-| `link_field.js`   | the linked-file field (a portrait tile or one line) and the picker, frame sets grouped by project |
-| `portrait.js`     | the library read once and shared, so a star shows everywhere at once  |
+| Module           | Holds                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `state.js`       | `useCatalog`: the data and the tab, held in the app because the row shows the tabs; every change reads it all again |
+| `row.js`         | `CatalogTabs`, what the catalog's row holds                                                                         |
+| `catalog.js`     | the page under the row: the tab on show and the drawer being edited                                                 |
+| `coverage.js`    | the matrix, with role, must-only and hide-complete filters                                                          |
+| `cell_drawer.js` | one cell: pick directions, set status, priority, frames, source, notes                                              |
+| `characters.js`  | the list and the form, requirements as chips, make a variant                                                        |
+| `backgrounds.js` | areas by layers, apply a preset, every background in a table                                                        |
+| `assets.js`      | the type tree and the asset table                                                                                   |
+| `item_drawer.js` | a background's or an asset's editor                                                                                 |
+| `gaps.js`        | the gap list, and the export dialog with its preview                                                                |
+| `setup.js`       | animation types, templates, layer presets, backup and restore                                                       |
+| `link_field.js`  | the linked-file field (a portrait tile or one line) and the picker, frame sets grouped by project                   |
+| `portrait.js`    | the library read once and shared, so a star shows everywhere at once                                                |
 
 `shared/catalog_status.js` holds the statuses, `StatusTag` and `DirectionDots`. Controls are
 the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`, `.fseg`,

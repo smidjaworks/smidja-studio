@@ -43,19 +43,19 @@ The shared modules and their jobs, as asset-workbench and sprite-workbench's
 stage pages have them (asset-workbench keeps them in folders; see
 [`preact-structure.md`](preact-structure.md)):
 
-| module          | owns                                                                  |
-| --------------- | --------------------------------------------------------------------- |
-| `app.js`        | what is open and which step is current; mounts everything else (the host's) |
-| `html.js`       | `htm.bind(h)`, exported as `html` — bound once, shared everywhere     |
-| `api.js`        | the wire: every route the server answers, named by surface            |
-| `hooks.js`      | shared hooks (`useDebounced`, `useKnobs`; the host's `useTheme`)      |
-| `banner.js`     | the one snackbar, via a context provider and `useBanner()`            |
-| `progress.js`   | the one progress bar, via a context provider and `useProgress()` (the host's) |
+| module          | owns                                                                                                |
+| --------------- | --------------------------------------------------------------------------------------------------- |
+| `app.js`        | what is open and which step is current; mounts everything else (the host's)                         |
+| `html.js`       | `htm.bind(h)`, exported as `html` — bound once, shared everywhere                                   |
+| `api.js`        | the wire: every route the server answers, named by surface                                          |
+| `hooks.js`      | shared hooks (`useDebounced`, `useKnobs`; the host's `useTheme`)                                    |
+| `banner.js`     | the one snackbar, via a context provider and `useBanner()`                                          |
+| `progress.js`   | the one progress bar, via a context provider and `useProgress()` (the host's)                       |
 | `chrome.js`     | `StageHead`, the heading row every stage opens with; the title bar, tabs and stepper are the host's |
-| `components.js` | the shared widgets (the knob row, the option strip, the lightbox)     |
-| `format.js`     | small pure formatters (path tail; the host's byte count and date)     |
-| `icons.js`      | inline Lucide SVGs, each drawn in `currentColor`                      |
-| `stages/*.js`   | one module per step; a step that grows past one file becomes a folder |
+| `components.js` | the shared widgets (the knob row, the option strip, the lightbox)                                   |
+| `format.js`     | small pure formatters (path tail; the host's byte count and date)                                   |
+| `icons.js`      | inline Lucide SVGs, each drawn in `currentColor`                                                    |
+| `stages/*.js`   | one module per step; a step that grows past one file becomes a folder                               |
 
 Once a front-end has more than a dozen modules it stops being flat: see
 [`preact-structure.md`](preact-structure.md) for the folders (`lib/`, `ui/`, `state/`,

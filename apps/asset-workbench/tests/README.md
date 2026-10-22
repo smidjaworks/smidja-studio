@@ -2,10 +2,10 @@
 
 Two suites, kept apart on purpose.
 
-| | where | what it drives | needs a browser | speed |
-|---|---|---|---|---|
-| regular | `tests/` | the library and the server over HTTP, with a fake LLM and a fake ComfyUI | no | seconds |
-| e2e | `tests/e2e/` | the real page in Chrome or Edge, the way a person uses it | yes | tens of seconds |
+|         | where        | what it drives                                                           | needs a browser | speed           |
+| ------- | ------------ | ------------------------------------------------------------------------ | --------------- | --------------- |
+| regular | `tests/`     | the library and the server over HTTP, with a fake LLM and a fake ComfyUI | no              | seconds         |
+| e2e     | `tests/e2e/` | the real page in Chrome or Edge, the way a person uses it                | yes             | tens of seconds |
 
 ```powershell
 uv run pytest -n 4                 # both, on four workers
@@ -38,16 +38,16 @@ does not know runs the whole project. Run the whole suite once, before fast-forw
 
 Both suites are grouped by feature area, and `tests/e2e/` repeats the same area folders:
 
-| folder | what lives there |
-|---|---|
-| `core/` | the server and its routes, projects and their folders, the CLI, events, preferences, the shell and routing on the page |
-| `make/` | prompts, generate, review, progress and ComfyUI, pipeline kinds (image, video, audio), the prompt library |
-| `refine/` | the refine loop, describe-from-image, likeness and looks, more like this |
-| `gallery/` | the gallery, marks, thumbnails, lineage and history, exports and the contact sheet |
-| `frames/` | frame sets and the build stages: pick, edit, pack and animate |
-| `catalog/` | the catalog (what a game needs) and its page |
-| `llm/` | providers, API keys and settings |
-| `ui/` | the page's own code: scoped CSS, the import map and the layer rules (regular only) |
+| folder     | what lives there                                                                                                       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `core/`    | the server and its routes, projects and their folders, the CLI, events, preferences, the shell and routing on the page |
+| `make/`    | prompts, generate, review, progress and ComfyUI, pipeline kinds (image, video, audio), the prompt library              |
+| `refine/`  | the refine loop, describe-from-image, likeness and looks, more like this                                               |
+| `gallery/` | the gallery, marks, thumbnails, lineage and history, exports and the contact sheet                                     |
+| `frames/`  | frame sets and the build stages: pick, edit, pack and animate                                                          |
+| `catalog/` | the catalog (what a game needs) and its page                                                                           |
+| `llm/`     | providers, API keys and settings                                                                                       |
+| `ui/`      | the page's own code: scoped CSS, the import map and the layer rules (regular only)                                     |
 
 Each folder is a package (it has an `__init__.py`), so two areas can both have a `test_x.py`. Import
 another test file by its package path (`from make.test_source_images import _img2img`), never by
