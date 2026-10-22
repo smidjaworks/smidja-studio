@@ -1,4 +1,5 @@
 from . import base  # noqa: F401  (names the constraints before any entity exists)
+from .activity import ActivityCount, ActivityEvent  # noqa: F401
 from .anim import AnimType, Template, TemplateAnim  # noqa: F401
 from .asset import Asset, AssetType  # noqa: F401
 from .character import Animation, Character, CharacterRef, CharacterReq  # noqa: F401

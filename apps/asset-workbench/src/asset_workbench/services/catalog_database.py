@@ -13,6 +13,7 @@ covers everything the request wrote.
 
 from __future__ import annotations
 
+import os
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -86,3 +87,32 @@ class CatalogDatabase:
             except BaseException:
                 session.rollback()
                 raise
+
+
+_SHARED: dict[Path, CatalogDatabase] = {}
+_SHARED_LOCK = threading.Lock()
+
+
+def shared(path: str | Path) -> CatalogDatabase:
+    """The one ``CatalogDatabase`` for this file in this process.
+
+    The server and the studios it opens (and a studio a test or the command line builds
+    without a server) all ask here, so a file never has two engines and two write locks.
+    """
+    # abspath, not resolve: on Windows resolve can answer a not-yet-made file in its long form
+    # (a \?\ prefix), which SQLite cannot always open.
+    key = Path(os.path.abspath(path))
+    with _SHARED_LOCK:
+        db = _SHARED.get(key)
+        if db is None:
+            db = _SHARED[key] = CatalogDatabase(key)
+        return db
+
+
+def close_shared() -> None:
+    """Let go of every shared file (a test finished; its home is about to be removed)."""
+    with _SHARED_LOCK:
+        dbs = list(_SHARED.values())
+        _SHARED.clear()
+    for db in dbs:
+        db.close()

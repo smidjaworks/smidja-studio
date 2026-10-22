@@ -55,12 +55,12 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   `#/library`, `#/prompts`, `#/framesets[?project=<id>]`, then `?key=value` for what a page keeps (the library's open image or
   filters, the gallery's `?image=`). The path is the App's, the query is the page's. `?stage=` is an
   alias for a step. Back and forward work (`hashchange`). Older `#/projects/.../catalog` links still open it.
-- **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `events.json` (the activity log,
-  capped at 200 events; see *Events* below), `render_queue.json`, `images.json`, `recipe.json`, `looks.json`,
+- **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`,
   `pipeline.json`, `refine.json`, `preferences.json`. Declared once in `projectdir.STATE`; projects from
   before the folder existed are adopted. See `projectdir.py`.
 - **The home** (`ASSET_WORKBENCH_HOME` moves it): settings, `projects.json`, `library.json`, the
-  lineage store, `catalog.sqlite3`, shared preferences.
+  lineage store, `catalog.sqlite3` (the catalog, the prompt library and every project's activity
+  log, `activity_events` keyed by project folder; see *Events* below), shared preferences.
 - **Preferences** (`GET/POST /preferences`, `lib/prefs.js`) hold what is shared across projects (the
   pin, the catalog tab, view modes); `localStorage` is only a fallback.
 - Only one project is *active* on the server at a time; every route acts on it (`services/registry.py`).
@@ -92,6 +92,15 @@ prompts), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py
 - Tests: `tests/core/`, `tests/e2e/core/`.
 
 ## Decisions and open
+- 2026-10-22: the activity log moved into `catalog.sqlite3` (revision 0009: `activity_events`,
+  `activity_counts`; `catalog/repository/activity.py`). Recording an event was two whole-file JSON
+  rewrites with an fsync each; it is one insert, and the log is no longer capped (`/events.json` answers
+  the latest 50). The landing calendar is a query over the counted events. Each project's old
+  `events.json` and the home's `activity-days.json` are brought in once (`activity_days.import_all` at
+  server start, `import_project` when an unknown project's log is first used): the counts become
+  `activity_counts`, the events they had counted come in `counted=False` so no day counts twice, and
+  `activity-imported-to-catalog.json` in the home records what came in. The JSON files are left as they
+  were. Every user of the file shares one `CatalogDatabase` per path (`catalog_database.shared`).
 - 2026-10-22: activity events got a schema of their own (`libs/workbench-events`), versioned per
   kind and upgraded on read; no migration step. The wire shape is unchanged but for `v`.
 - 2026-10-22: a third theme, plum dusk (canvas "Third theme", board D1), is the default. Settings

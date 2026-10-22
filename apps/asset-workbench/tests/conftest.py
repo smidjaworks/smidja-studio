@@ -51,6 +51,11 @@ def _no_real_sprite_workbench_home(tmp_path, monkeypatch):
     # And the workbench's own home: a render or a keep records its history there, and a
     # test that drives a stage without a server must not write into the machine's.
     monkeypatch.setenv("ASSET_WORKBENCH_HOME", str(tmp_path / "workbench-home"))
+    yield
+    # A studio's activity log opens the home's catalog; Windows will not delete it while open.
+    from asset_workbench.services.catalog_database import close_shared
+
+    close_shared()
 
 
 PNG_1x1 = base64.b64decode(
