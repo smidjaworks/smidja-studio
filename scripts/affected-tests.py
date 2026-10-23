@@ -92,7 +92,7 @@ LIB_DEPENDENTS = {
     "workbench-core": (set(), {"core"}),
     "sprite-workbench": (set(), {"frames"}),
     # Every area that records an event, and the API schema generated from it.
-    "workbench-events": ({"libs/sprite-workbench", "apps/asset-workbench-api"},
+    "workbench-events": ({"libs/sprite-workbench", "schemas/workbench-api"},
                          {"core", "make", "refine", "gallery", "frames"}),
     # The marks sit on the renders, the LLM and ComfyUI clients and every changing request.
     "workbench-audit": (set(), {"core", "make", "refine", "llm"}),
@@ -104,7 +104,7 @@ IGNORED = re.compile(
     r"[^/]+\.(md|png|jpg|txt)$)|\.(md|png|jpg)$|/(README|CHANGELOG)|/examples/"
 )
 
-PROJECT = re.compile(r"^((?:apps|tools|libs)/[^/]+)/(.*)$")
+PROJECT = re.compile(r"^((?:apps|tools|libs|schemas)/[^/]+)/(.*)$")
 
 
 def git(*args):
@@ -163,7 +163,7 @@ def plan(paths):
             dependents(LIB_DEPENDENTS, name)
             if "/ui/static/" in rest:
                 areas(WB, {"ui"})  # the host's static checks read the library's pages too
-        elif project == "apps/asset-workbench-api":
+        elif project == "schemas/workbench-api":
             whole(project)
         elif project == WB:
             if rest in ("pyproject.toml", "uv.lock") or rest in ("tests/conftest.py",):
@@ -188,7 +188,7 @@ def plan(paths):
                     areas(project, {"ui"})
                 # A route, a body or an answer changed: the schema test checks the contract.
                 if inner.startswith("web/routes/") or inner == "catalog/models.py":
-                    whole("apps/asset-workbench-api")
+                    whole("schemas/workbench-api")
             else:
                 whole(project)
         else:

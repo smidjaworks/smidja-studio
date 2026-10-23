@@ -91,7 +91,7 @@ can become frames to build with.
 `web/routes/`: `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
 images.json, backgrounds.json, mark, delete, export*, queue, retry, more, prompts, coverage,
 thumb, image, palette/extract, sources/keep, sources/to-gallery), `renders.py` (list, add, sweep, get, delete, pause, resume, stop, stop one,
-per-prompt actions), `comfy.py`. Contract: `apps/asset-workbench-api/schema/`.
+per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 
 ## Code map
 - `static/stages/pipeline.js`, `pipeline_dialog.js`, `generate.js`, `generate_bar.js`,

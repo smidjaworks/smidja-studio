@@ -417,7 +417,7 @@ with an `id` updates and keeps every field the body leaves out; without one it c
 | POST   | `/catalog/layer-presets/apply`                                                                                                       | make an area's backgrounds from a preset                                 |
 
 `/catalog/animations/save` takes `directions` to set a whole cell at once. The API schema
-(`asset-workbench-api`) describes all of them (the `Catalog` tag), and its tests run the real
+(`schemas/workbench-api`) describes all of them (the `Catalog` tag), and its tests run the real
 app through them.
 
 ### Export
@@ -493,7 +493,7 @@ the shared ones (`SelectBox`, `NumberField`, `TextField`, `Switch`, `TagEditor`,
   direction by itself, a removed requirement kept as extra, the gap list, the hand-off
   download, presets and the backgrounds grid, an asset with an animation, Setup, a missing
   link, persistence across a reload in the home file.
-- `apps/asset-workbench-api/tests/test_schema.py`: the schema has the routes, parameters and bodies
+- `schemas/workbench-api/tests/test_schema.py`: the schema has the routes, parameters and bodies
   the app has, and real answers fit it.
 
 ## Not built

@@ -57,7 +57,7 @@ Any known project works, open or not; an unknown folder is a 404. Removing in th
 through its `Studio.remove_set` (stage caches, activity log, the open set moves on); in another
 project it goes straight to the folder (`services/set_admin.py`, which both share) and logs a
 `removed` event there. `GET /catalog/frameset/thumb` takes `index` for the n-th frame. Contract:
-`apps/asset-workbench-api/schema/`.
+`schemas/workbench-api/schema/`.
 
 ## Code map
 - `static/panels/frame_sets.js`, `static/shared/frameviewer.js`, `static/shared/removeset.js`,

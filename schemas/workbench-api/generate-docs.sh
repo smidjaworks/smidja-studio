@@ -5,7 +5,7 @@
 set -e
 
 REDOCLY_VERSION="2.54.3"
-INPUT_FILE="src/asset_workbench_api/openapi.yaml"
+INPUT_FILE="src/workbench_api/openapi.yaml"
 OUTPUT_FILE="docs/api.html"
 
 redocly() {

@@ -1,7 +1,7 @@
 """Run inside asset-workbench's environment: what the real app says about itself.
 
-    uv run --project ../asset-workbench python tests/probe_app.py openapi
-    uv run --project ../asset-workbench python tests/probe_app.py answers
+    uv run --project ../../apps/asset-workbench python tests/probe_app.py openapi
+    uv run --project ../../apps/asset-workbench python tests/probe_app.py answers
 
 `openapi` prints the document FastAPI derives from the routes (paths, parameters,
 request bodies; it knows nothing of the answers). `answers` starts a real server on

@@ -97,7 +97,7 @@ The marks live in `libs/workbench-audit`. The store is asset-workbench's (`audit
   line every 15 s of quiet. This is the app's first SSE route.
 - `POST /settings {show_log}`.
 
-Contract: `apps/asset-workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
+Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
 
 ## Code map
 - `libs/workbench-audit/src/workbench_audit/`: `aspect.py`, `context.py`, `middleware.py`,
