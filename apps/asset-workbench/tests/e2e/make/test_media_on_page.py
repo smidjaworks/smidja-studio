@@ -31,7 +31,7 @@ def test_a_clip_is_badged_in_the_gallery_and_plays_in_the_viewer(workbench, page
 
     tile.get_by_role("button", name="enlarge and show details").click()
     viewer = page.get_by_role("dialog", name="image details")
-    expect(viewer.locator("video.lbx-img")).to_have_attribute("src", re.compile(r"/generate/image/"))
+    expect(viewer.locator("video.clip-video")).to_have_attribute("src", re.compile(r"/generate/image/"))
     expect(viewer.locator(".lbx-title")).to_contain_text("clip 1 of")
 
 

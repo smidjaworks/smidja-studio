@@ -60,6 +60,46 @@ def thumbnail_of_file(path: Path, width: int) -> bytes:
         return jpeg_thumbnail(flatten_over_white(opened), width)
 
 
+def clip_info(path: Path) -> dict:
+    """``{"frames", "fps", "seconds", "width", "height"}`` of a clip, for the page's player to step
+    it frame by frame and to say which frame it is on."""
+    import av
+
+    try:
+        with av.open(str(path)) as container:
+            stream = container.streams.video[0]
+            fps = float(stream.average_rate or stream.guessed_rate or 0)
+            width, height = stream.codec_context.width, stream.codec_context.height
+            frames = stream.frames or sum(1 for _ in container.decode(video=0))
+    except (av.error.FFmpegError, IndexError, OSError) as exc:
+        raise UnidentifiedImageError(f"cannot read the video {Path(path).name}") from exc
+    seconds = frames / fps if fps else 0.0
+    return {"frames": frames, "fps": round(fps, 3), "seconds": round(seconds, 3), "width": width, "height": height}
+
+
+def clip_frame(path: Path, index: int) -> Image.Image:
+    """Frame ``index`` of a clip (counted from 0), as an RGB picture; past the end, the last one."""
+    import av
+
+    last = None
+    try:
+        with av.open(str(path)) as container:
+            stream = container.streams.video[0]
+            fps = float(stream.average_rate or stream.guessed_rate or 0)
+            if fps and stream.time_base and index > 0:
+                # From the keyframe before it, then forward to the frame wanted.
+                container.seek(int(index / fps / stream.time_base), stream=stream, backward=True, any_frame=False)
+            for frame in container.decode(stream):
+                last = frame
+                if frame.time is None or not fps or round(frame.time * fps) >= index:
+                    break
+    except (av.error.FFmpegError, IndexError, OSError) as exc:
+        raise UnidentifiedImageError(f"cannot read the video {Path(path).name}") from exc
+    if last is None:
+        raise UnidentifiedImageError(f"the video {Path(path).name} has no frames")
+    return last.to_image().convert("RGB")
+
+
 def video_poster(path: Path) -> Image.Image:
     """A clip's first frame, as an RGB picture."""
     import av

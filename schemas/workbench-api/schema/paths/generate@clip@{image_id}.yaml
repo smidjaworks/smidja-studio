@@ -1,0 +1,38 @@
+get:
+  tags:
+  - Renders
+  summary: A clip's frames and frame rate
+  description: >
+    A clip's frame count, frame rate, length and size, so the page's player can step it frame by
+    frame and say which frame it is on. Cached like the thumbnails.
+  operationId: getRenderClip
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ImageId
+  responses:
+    '200':
+      description: The clip's facts.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              frames:
+                type: integer
+                minimum: 0
+              fps:
+                type: number
+                minimum: 0
+              seconds:
+                type: number
+                minimum: 0
+              width:
+                type: integer
+              height:
+                type: integer
+            required: [frames, fps, seconds, width, height]
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

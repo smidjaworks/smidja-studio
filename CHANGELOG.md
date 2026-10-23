@@ -9,6 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- asset-workbench: **players**. Track tiles and the viewer draw the waveform in the accent
+  (peaks from `GET /generate/peaks/{id}`), mark a track *sung* or *instrumental*, play from the
+  tile (`p`), and show a sung track's lyrics on the stage. Clips play in a frame-stepping player:
+  a strip of the clip's frames as the seek bar (`GET /generate/clip/{id}`,
+  `GET /generate/frame/{id}`), `,` `.` a frame, `[` `]` a range that loops and fills in *build
+  sprites*, speed ¼–2×, zoom fit / 1:1 / 2×, and *save this frame to the gallery*.
 - **Music pipeline (MiniMax Music 3)**. comfy-batch maps the Music 3 graph (its prompt widget is
   `caption`) and sings each prompt's `lyrics` (`--lyrics`, or a `lyrics` field in a prompts file);
   prompt-forge has a `music` target that writes a caption and lyrics per song. In asset-workbench

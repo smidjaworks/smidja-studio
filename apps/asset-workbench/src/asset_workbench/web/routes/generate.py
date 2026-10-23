@@ -28,7 +28,7 @@ from ...services.references import resolve_reference, store_reference
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
 from ..deps import get_backgrounds, get_catalog, get_comfy, get_gallery, get_studio, get_thumb_cache, progress_id
-from ..imaging import image_response, peaks_response, thumb_response
+from ..imaging import clip_response, frame_response, image_response, peaks_response, thumb_response
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
 from ..wire import FolderExportBody, IdsBody, MarkBody, zip_response
 from .describe import MAX_UPLOAD_BYTES, Upload
@@ -438,6 +438,30 @@ def track_peaks(
     """A track's length and its loudness in ``bars`` steps, for the page to draw its waveform."""
     image = studio.generate.image(image_id)
     return peaks_response(image["file"], image_id, bars, cache)
+
+
+@router.get("/generate/clip/{image_id}")
+def clip_facts(
+    image_id: str,
+    studio: Studio = Depends(get_studio),
+    cache: ThumbCache = Depends(get_thumb_cache),
+) -> Response:
+    """A clip's frame count, frame rate, length and size, for the player to step it by frame."""
+    image = studio.generate.image(image_id)
+    return clip_response(image["file"], image_id, cache)
+
+
+@router.get("/generate/frame/{image_id}")
+def clip_frame_picture(
+    image_id: str,
+    at: int = Query(default=0, ge=0),
+    w: int = Query(default=160),
+    studio: Studio = Depends(get_studio),
+    cache: ThumbCache = Depends(get_thumb_cache),
+) -> Response:
+    """Frame ``at`` of a clip (from 0) as a JPEG, for the player's frame strip."""
+    image = studio.generate.image(image_id)
+    return frame_response(image["file"], image_id, at, w, cache)
 
 
 @router.get("/generate/image/{image_id}")

@@ -16,6 +16,7 @@ import { usePref } from "../lib/prefs.js";
 import { copyText } from "../lib/download.js";
 import { IconCopy, IconMute, IconPause, IconPlay, IconRepeat, IconVolume } from "../ui/icons.js";
 import { blocksOf, isSung, sectionsOf, sungLines } from "./song.js";
+import { usePlayerKeys } from "./player_keys.js";
 
 let playing = null;
 // Each tile's play toggle by render id, so the gallery's `p` plays the track under its cursor.
@@ -197,6 +198,11 @@ export function TrackStage({ item, src, song = true }) {
       p.nudge(e.key === "ArrowLeft" ? -5 : 5);
     }
   };
+  usePlayerKeys((event, key) => {
+    if (key === " ") { event.preventDefault(); p.toggle(); return true; }
+    if (key === "l") { p.setLoop(!p.loop); return true; }
+    return false;
+  });
   const sung = isSung(item.lyrics);
   const copy = (text) => copyText(text);
   return html`<div class="track-stage" onClick=${(e) => e.stopPropagation()}>

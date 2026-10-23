@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import shutil
 
-from conftest import SAMPLES, Answers, TrackComfyClient, capture_comfy, get_json, post_json
+from conftest import SAMPLES, Answers, MediaComfyClient, TrackComfyClient, capture_comfy, get_json, open_url, post_json
 
 MUSIC = SAMPLES / "workflows" / "audio_minimax_music_3.json"
 BALLAD = "[verse]\nMoss on the stairs where the lanterns slept\n[chorus]\nCarry me home"
@@ -132,3 +132,17 @@ def test_a_track_s_peaks_are_its_length_and_its_loudness_in_steps(workbench, tmp
     # The stand-in track swells from silence, so it is louder at its end than at its start.
     assert found["peaks"][-1] > found["peaks"][0]
     assert found["seconds"] == 0.5
+
+
+def test_a_clip_s_facts_and_any_of_its_frames(workbench, monkeypatch):
+    monkeypatch.setattr(MediaComfyClient, "_bytes", {"video": (SAMPLES / "fox-girl.mp4").read_bytes()})
+    capture_comfy(workbench, MediaComfyClient)
+    post_json(workbench.base, "/prompts/edit", {"prompts": [{"label": "V1", "prompt": "a fox", "axes": []}]})
+    _, data = post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
+    clip = data["images"][-1]["id"]
+
+    assert get_json(workbench.base, f"/generate/clip/{clip}") == {
+        "frames": 124, "fps": 24.0, "seconds": 5.167, "width": 640, "height": 640}
+    with open_url(f"{workbench.base}/generate/frame/{clip}?at=31&w=120") as answer:
+        assert answer.headers["Content-Type"] == "image/jpeg"
+        assert answer.read()[:2] == b"\xff\xd8"
