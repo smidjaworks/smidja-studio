@@ -203,3 +203,30 @@ written to examples\out\repeated.png and examples\out\repeated.json
 
 Eight stored frames and no note, so a sequence that needs its duplicates on disk
 as duplicates is an APNG.
+
+## 8. One of a packed sheet's animations
+
+`packed/fox.png` is the seven frames packed by `sprite-packer` with three named animations in its
+atlas (`packed/fox.json`): `idle` plays frames 0-2 at 125ms, `run` plays 3, 4, 5, 4 at 80, 80, 120 and
+80ms, and `hurt` holds frame 6 once.
+
+```powershell
+uv run build-animation examples/packed/fox.png --animation run --format webp -o examples/out/fox.run.webp
+```
+
+```
+4 frames, 360ms, webp 128x128, loops forever
+written to examples\outox.run.webp and examples\outox.run.json
+
+note: the whole animation lasts 360ms, which reads as a flicker.
+      Slow 'run' down where it is timed, in the sheet's atlas.
+
+note: the loop jumps from frame_000040_t1.667s back to frame_000030_t1.250s (0.14 against
+      0.06 for a typical step). Leave the last frame out of the animation if it is
+      a step too many, or play it there and back so it closes:
+        build-animation <sheet> --animation run --boomerang
+```
+
+The four frames and their timing come from the atlas, so `--fps` and friends are refused beside
+`--animation`. The notes point at the atlas too: that is where `run` is timed.
+

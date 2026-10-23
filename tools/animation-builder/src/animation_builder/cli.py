@@ -19,6 +19,7 @@ from .animate import (
 )
 from .frames import RESAMPLES
 from .images import SORTS
+from .sheet import is_sheet
 from .timing import DEFAULT_FPS, parse_durations, parse_hold, parse_repeat
 
 PROGRESS_INTERVAL_S = 0.25
@@ -52,8 +53,16 @@ formats
         suits sprites and is enormous for anything photographic; --lossy is
         a fraction of the size of the same animation as a gif.
 
+sheets
+  The input may be a sheet pack-sprites wrote, with its atlas (<sheet>.json)
+  beside it. Its frames are cut out and put back where they were drawn, so a
+  trimmed sheet plays without jumping. --animation NAME plays one of the
+  animations the atlas names, as it is timed there; the timing flags are
+  refused beside it, --reverse and --boomerang are not.
+
 examples
   build-animation frames/run
+  build-animation sheets/fox.png --animation run --format webp
   build-animation frames/run --fps 8 --hold last=400
   build-animation picked/run --durations 60x4,300,60x2 --format webp
   build-animation cutouts --boomerang --scale 2 -o out/run.png
@@ -81,7 +90,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _add_input_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("input", type=Path, help="folder of frames to animate")
+    parser.add_argument(
+        "input", type=Path, help="folder of frames, or a packed sheet with its atlas beside it"
+    )
+    parser.add_argument(
+        "--animation",
+        help="play this one of the sheet's named animations: its frames, timing and loop",
+    )
 
 
 def _add_output_arguments(parser: argparse.ArgumentParser) -> None:
@@ -309,6 +324,7 @@ def main(argv: list[str] | None = None) -> int:
             sort=args.sort,
             dry_run=args.dry_run,
             on_progress=_make_progress(args.quiet),
+            animation=args.animation,
         )
     except ValueError as exc:
         print(f"\rerror: {exc}", file=sys.stderr)
@@ -323,7 +339,14 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _validate(args: argparse.Namespace) -> None:
-    _require_directory(args.input, "folder")
+    if is_sheet(args.input):
+        timed = args.fps is not None or args.duration is not None or args.durations or args.holds or args.repeats
+        if args.animation is not None and timed:
+            raise UsageError("--animation is timed by the sheet; drop --fps, --duration, --durations, --hold and --repeat")
+    else:
+        if args.animation is not None:
+            raise UsageError("--animation names one of a sheet's animations; give the sheet, not a folder")
+        _require_directory(args.input, "folder or sheet")
     if args.loop < 0:
         raise UsageError("--loop must be >= 0")
     if not 2 <= args.colors <= 256:
@@ -346,6 +369,9 @@ def _resolve_output(args: argparse.Namespace) -> Path:
     if args.output is not None:
         return args.output
     suffix = DEFAULT_SUFFIX[args.fmt or "gif"]
+    if is_sheet(args.input):
+        stem = args.input.stem + (f".{args.animation}" if args.animation else "")
+        return Path("anims") / f"{stem}{suffix}"
     return Path("anims") / f"{args.input.resolve().name}{suffix}"
 
 
@@ -397,25 +423,33 @@ def _advise(manifest: dict) -> None:
             file=sys.stderr,
         )
 
+    # A sheet's named animation is timed in its atlas, where the flags cannot reach.
+    named = (manifest.get("sheet") or {}).get("animation")
     if animation["duration_ms"] < BRIEF_MS and animation["frames"] < BRIEF_FRAMES:
+        how = (
+            f"      Slow {named!r} down where it is timed, in the sheet's atlas."
+            if named
+            else "      Slow it down, or hold the last frame:\n"
+            "        build-animation <folder> --fps 4 --hold last=500"
+        )
         print(
             f"\nnote: the whole animation lasts {animation['duration_ms']}ms, "
-            f"which reads as a flicker.\n"
-            f"      Slow it down, or hold the last frame:\n"
-            f"        build-animation <folder> --fps 4 --hold last=500",
+            f"which reads as a flicker.\n{how}",
             file=sys.stderr,
         )
 
     seam = manifest.get("loop_seam")
     if seam and seam["jumps"]:
         names = {f["source_index"]: f["name"] for f in frames}
+        where = "animation" if named else "folder"
+        command = f"<sheet> --animation {named}" if named else "<folder>"
         print(
             f"\nnote: the loop jumps from {names.get(seam['from'])} back to "
             f"{names.get(seam['to'])} ({seam['difference']:.2f} against\n"
             f"      {seam['typical']:.2f} for a typical step). Leave the last frame "
-            f"out of the folder if it is\n"
+            f"out of the {where} if it is\n"
             f"      a step too many, or play it there and back so it closes:\n"
-            f"        build-animation <folder> --boomerang",
+            f"        build-animation {command} --boomerang",
             file=sys.stderr,
         )
 

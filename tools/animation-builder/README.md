@@ -1,8 +1,9 @@
 # animation-builder
 
-Build an animation from a folder of frames. Point it at a directory, get back
-one GIF, APNG or animated WebP plus a `.json` manifest recording how long every
-frame lasts and which file it came from.
+Build an animation from a folder of frames, or from a sheet `sprite-packer`
+packed. Point it at a directory or a sheet, get back one GIF, APNG or animated
+WebP plus a `.json` manifest recording how long every frame lasts and which
+file it came from.
 
 The other end of the chain that starts at `frame-extractor`. `sprite-packer`
 makes the sheet an engine slices; this makes the file you can actually look at:
@@ -169,11 +170,31 @@ note: the loop jumps from f_7 back to f_0 (0.03 against
         build-animation <folder> --boomerang
 ```
 
+## From a packed sheet
+
+The input may be a sheet with its atlas beside it (`fox.png` and `fox.json`, as
+`sprite-packer` writes them). Each frame is cut at its box and put back at its
+offset on a canvas of its original size, so a trimmed sheet plays without
+jumping. Without more, every frame plays in atlas order, timed by the flags as
+for a folder.
+
+An atlas may name animations: which of its frames play (repeats allowed), for
+how many milliseconds each, and how many times it loops. `--animation NAME`
+plays one of them as it is timed there. The timing flags are refused beside it
+(the atlas is where its timing lives); `--reverse`, `--boomerang` and the size
+and encoding flags still apply. The default output is `anims/<sheet>.<name>.gif`,
+and the manifest says which sheet and animation it came from under `sheet`.
+
+```powershell
+uv run build-animation sheets/fox.png --animation run --format webp
+```
+
 ## Options
 
 | flag             | default              |                                                      |
 | ---------------- | -------------------- | ---------------------------------------------------- |
-| `input`          | —                    | folder of frames                                     |
+| `input`          | —                    | folder of frames, or a packed sheet                  |
+| `--animation`    | —                    | play one of the sheet's named animations             |
 | `-o, --output`   | `anims/<folder>.gif` | output animation                                     |
 | `--format`       | from the suffix      | `gif`, `apng` or `webp`                              |
 | `--fps`          | `12`                 | frames per second                                    |
@@ -258,6 +279,10 @@ write_animation("cutouts", "out/run.webp", fps=8, holds=[parse_hold("last=400")]
 frames = [load(p, i) for i, p in enumerate(find_images("cutouts"))]
 durations = frame_durations(len(frames), fps=8, holds=[parse_hold("last=400")])
 ```
+
+`write_animation("sheets/fox.png", "out/run.webp", animation="run")` plays one
+of a sheet's animations; `cut_frames(sheet)` returns its frames, put back at
+their source size, and `read_atlas` and `find_animation` read what it names.
 
 `loop_seam(images, sources)` measures any list of frames in played order the
 same way, without writing anything.
