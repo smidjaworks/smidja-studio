@@ -14,6 +14,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from .animations import check_animations, whole_sheet
 from .engines import DEFAULT_FPS, ENGINES, export_path, write_exports
 from .images import Source, find_images, load, trim_transparent
 from .layout import DEFAULT_MAX_WIDTH, Layout, Sprite, expand, grid_layout, shelf_layout
@@ -204,6 +205,7 @@ def write_sheet(
     animation: str | None = None,
     fps: float = DEFAULT_FPS,
     loop: bool = True,
+    animations: list[dict] | None = None,
     pixel_size: int | str | None = None,
     colors: int | None = None,
     keep_size: bool = False,
@@ -216,10 +218,14 @@ def write_sheet(
     composited and nothing is written -- enough to report the sheet size and
     how much of it would be used.
 
+    ``animations`` are the sheet's named animations (see
+    :mod:`sprite_packer.animations`), kept in the atlas under ``animations``.
+
     ``exports`` names engines (see :mod:`sprite_packer.engines`) whose own
-    description of the sheet is written beside it, as one animation called
-    ``animation`` (default: the sheet's stem) playing at ``fps``. The atlas
-    lists them under ``exports``; a dry run lists what it would have written.
+    description of the sheet is written beside it, carrying those animations;
+    with none given, one called ``animation`` (default: the sheet's stem)
+    playing every frame at ``fps``. The atlas lists the files under
+    ``exports``; a dry run lists what it would have written.
 
     ``pixel_size`` (a block size, or ``"auto"``) and ``colors`` put the frames
     back on their own pixel grid and share a palette between them first (see
@@ -279,12 +285,17 @@ def write_sheet(
     if snapped is not None:
         manifest["pixel_snap"] = snapped
 
+    if animations is not None:
+        manifest["animations"] = check_animations(animations, len(manifest["frames"]))
+    elif exports:
+        manifest["animations"] = [
+            whole_sheet(len(manifest["frames"]), animation or output.stem, fps=fps, loop=loop)
+        ]
     if exports:
         manifest["exports"] = [
             {"engine": engine, "file": export_path(output, engine).name}
             for engine in dict.fromkeys(exports)
         ]
-        manifest["animation"] = {"name": animation or output.stem, "fps": fps, "loop": loop}
 
     if dry_run:
         return manifest
@@ -292,7 +303,7 @@ def write_sheet(
     output.parent.mkdir(parents=True, exist_ok=True)
     compose(sources, layout, background=background).save(output)
     if exports:
-        write_exports(manifest, output, exports, animation=animation, fps=fps, loop=loop)
+        write_exports(manifest, output, exports)
 
     if write_atlas:
         atlas_path = Path(atlas) if atlas else output.with_suffix(".json")

@@ -153,7 +153,7 @@ def test_write_sheet_writes_each_export_and_lists_it_in_the_atlas(frames, tmp_pa
         {"engine": "aseprite", "file": "deer.aseprite.json"},
         {"engine": "unity", "file": "deer.png.meta"},
     ]
-    assert atlas["animation"] == {"name": "walk", "fps": 6, "loop": True}
+    assert atlas["animations"] == [{"name": "walk", "frames": [0, 1, 2, 3, 4, 5], "durations": [167] * 6, "loop": 0}]
     assert (tmp_path / "deer.tres").is_file()
     assert json.loads((tmp_path / "deer.aseprite.json").read_text(encoding="utf-8"))["meta"]["image"] == "deer.png"
     assert (tmp_path / "deer.png.meta").read_text(encoding="utf-8").startswith("fileFormatVersion: 2")

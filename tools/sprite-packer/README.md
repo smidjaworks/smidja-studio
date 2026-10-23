@@ -124,17 +124,26 @@ found, the sizes before and after, and the palette.
 ## Engine exports
 
 The atlas is this tool's own format. `--export` also writes what an engine
-loads directly, beside the sheet, describing the frames as one animation:
+loads directly, beside the sheet, describing the sheet's animations:
 
 | `--export` | file                    | what it is                                                      |
 | ---------- | ----------------------- | --------------------------------------------------------------- |
 | `godot`    | `<sheet>.tres`          | a Godot 4 `SpriteFrames`: `AtlasTexture` regions of the sheet   |
-| `aseprite` | `<sheet>.aseprite.json` | Aseprite's JSON export (array form) with one frame tag          |
+| `aseprite` | `<sheet>.aseprite.json` | Aseprite's JSON export (array form), a frame tag per animation  |
 | `unity`    | `<sheet>.png.meta`      | Unity's importer settings: a multiple-sprite sheet, rects named |
 
-Repeat the flag for several. `--animation` names the animation (default: the
-sheet's name), `--fps` sets its rate (default 12) and `--no-loop` plays it
-once. A trimmed frame stays registered in each: Godot pads it back out with
+Repeat the flag for several. Without `--animations`, the files describe one
+animation over every frame: `--animation` names it (default: the sheet's name),
+`--fps` sets its rate (default 12) and `--no-loop` plays it once.
+
+`--animations FILE` gives the sheet any number of named animations instead, a
+JSON list of `{name, frames, durations, loop}`: frames are indices into the
+sheet in packing order (repeats allowed), durations are milliseconds per played
+frame, and loop counts plays (`0` is forever). Godot gets an entry per
+animation, playing at the speed of its most common frame; Aseprite a frame tag
+per animation over its own played frames.
+
+A trimmed frame stays registered in each export: Godot pads it back out with
 the atlas texture's margin, Aseprite records `spriteSourceSize`, and Unity's
 pivot sits where the untrimmed frame's centre was. The Godot file names the
 sheet by a path relative to itself, so keep the two together. The Unity
@@ -170,6 +179,7 @@ GUID is derived from the sheet's name, so writing it again keeps references.
 | `--animation`   | the sheet's name      | the exported animation's name                        |
 | `--fps`         | `12`                  | the exported animation's frame rate                  |
 | `--no-loop`     | off                   | the exported animation plays once                    |
+| `--animations`  | none                  | a JSON file of the sheet's named animations          |
 | `--dry-run`     | off                   | report the sheet, write nothing                      |
 | `--force`       | off                   | overwrite an existing sheet                          |
 | `-q, --quiet`   | off                   | no progress or summary output                        |
@@ -208,12 +218,12 @@ its full size, and where the kept pixels sat inside it. Without `--trim` those
 are always the whole image; with it, they are what an engine needs to place the
 sprite as if it had never been cropped.
 
-With `--export`, the atlas also lists what was written beside it, and the
-animation the files describe:
+With `--export`, the atlas also lists what was written beside it, and with
+`--export` or `--animations` the animations the sheet carries:
 
 ```json
 "exports": [{ "engine": "godot", "file": "run.tres" }],
-"animation": { "name": "run", "fps": 12.0, "loop": true }
+"animations": [{ "name": "run", "frames": [0, 1, 2, 1], "durations": [83, 83, 83, 83], "loop": 0 }]
 ```
 
 ## As a library
@@ -233,7 +243,10 @@ for box in layout.boxes:
 `snap_frames(images)` does it to a list of images and says what it found, and
 `detect_grid(image)` only looks.
 
-`write_sheet(..., exports=["godot"], fps=10)` writes the exports with the
+`write_sheet(..., animations=[...])` keeps named animations in the atlas;
+`set_animations("sheet.json", [...])` replaces them on a sheet already written
+and writes the exports it lists again, and `check_animations` says what is
+wrong with a list. `write_sheet(..., exports=["godot"], fps=10)` writes the exports with the
 sheet; `write_exports(atlas, "sheet.png", ["aseprite"])` writes them later from
 an atlas already on disk, and `godot_sprite_frames`, `aseprite_json` and
 `unity_meta` return the text without writing anything.
