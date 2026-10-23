@@ -16,6 +16,8 @@ generated `/docs`.
 ```powershell
 cd schemas/workbench-api
 uv sync
+sh bundle-schema.sh     # src/workbench_api/openapi.yaml, which is generated and not tracked
+sh generate-docs.sh     # docs/api.html, the same
 ```
 
 Python 3.11 and [uv](https://docs.astral.sh/uv/). The package has no runtime
@@ -24,7 +26,7 @@ dependencies. Bundling and the HTML docs need Node (`npx`) or Docker, which run
 
 ## Usage
 
-Read `docs/api.html` in a browser, or use the bundled schema:
+Read `docs/api.html` in a browser (after `generate-docs.sh`), or use the bundled schema:
 
 ```python
 from workbench_api import get_schema_content, get_schema_path
@@ -72,8 +74,8 @@ schema/
 redocly.yaml                   the lint rules
 src/workbench_api/
   __init__.py                  get_schema_path, get_schema_content
-  openapi.yaml                 the bundle (generated; do not edit)
-docs/api.html                  the Redoc page (generated; do not edit)
+  openapi.yaml                 the bundle (generated, not tracked)
+docs/api.html                  the Redoc page (generated, not tracked)
 ```
 
 ## What the schema says about the API as a whole
@@ -98,7 +100,7 @@ Edit the files under `schema/`, never `openapi.yaml` or `docs/api.html`. Then:
 ```bash
 sh bundle-schema.sh     # lint, bundle, copy into the package
 sh generate-docs.sh     # docs/api.html from the bundle
-uv run pytest
+uv run pytest           # bundles again first when schema/ is newer
 ```
 
 ## Tests

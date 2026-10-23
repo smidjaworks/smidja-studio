@@ -207,6 +207,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- workbench-api: the bundled `openapi.yaml` and `docs/api.html` are no longer tracked (15k lines
+  of generated YAML and a 3.3 MB page). `bundle-schema.sh` and `generate-docs.sh` build them, and
+  the tests bundle first when the bundle is missing or older than `schema/`.
 - `apps/asset-workbench-api` is now `schemas/workbench-api` (project `workbench-api`, package
   `workbench_api`): it is a contract, not an app. A new `schemas/` folder at the root holds it;
   `workbench-events` stays in `libs/`, since it is code that writes its `events.yaml`.

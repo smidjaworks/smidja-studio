@@ -11,4 +11,8 @@ wheels/
 
 # Redocly's bundle before it is copied into the package
 openapi-bundled.yaml
+
+# Generated from schema/ (bundle-schema.sh, generate-docs.sh), never tracked
+src/workbench_api/openapi.yaml
+docs/api.html
 .pytest_cache/

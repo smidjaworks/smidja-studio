@@ -79,7 +79,7 @@ cd libs/workbench-events
 uv run python -m workbench_events.schema > ../../schemas/workbench-api/schema/components/schemas/events.yaml
 ```
 
-Then bundle the API (`bundle-schema.sh`, `generate-docs.sh` there).
+Then bundle the API locally (`bundle-schema.sh`, `generate-docs.sh` there); the bundle is not tracked.
 
 ## Use as a library
 
