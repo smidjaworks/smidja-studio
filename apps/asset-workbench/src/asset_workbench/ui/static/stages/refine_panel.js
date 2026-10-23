@@ -19,33 +19,13 @@ import * as api from "../lib/api.js";
 import { Chip } from "../ui/chip.js";
 import { Thumb, renderRef } from "../shared/thumb.js";
 import { plural } from "../lib/format.js";
+import { diffWords } from "../lib/diff.js";
 
 const COUNTS = [1, 2, 4];
 const STEPS = [["render", "1 · render"], ["describe", "2 · describe"], ["improve", "3 · improve the prompt"]];
 // What the server says while a round's render waits for another render to finish.
 const QUEUED = "waiting for the render queue";
 const STEP_TEXT = { render: "rendering", describe: "describing the renders", improve: "improving the prompt" };
-
-// Which words of `proposal` are new and which of `before` were dropped, so the change reads at a glance.
-export function wordDiff(before, proposal) {
-  const a = before.trim().split(/\s+/).filter(Boolean);
-  const b = proposal.trim().split(/\s+/).filter(Boolean);
-  const table = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
-  for (let i = a.length - 1; i >= 0; i -= 1) {
-    for (let j = b.length - 1; j >= 0; j -= 1) {
-      table[i][j] = a[i] === b[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
-    }
-  }
-  const out = [];
-  let i = 0;
-  let j = 0;
-  while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) { out.push({ kind: "same", text: a[i] }); i += 1; j += 1; }
-    else if (j < b.length && (i === a.length || table[i][j + 1] >= table[i + 1][j])) { out.push({ kind: "add", text: b[j] }); j += 1; }
-    else { out.push({ kind: "del", text: a[i] }); i += 1; }
-  }
-  return out;
-}
 
 // Which image of how many, the sampler's step and the time so far, so a render of minutes does not look stuck.
 const progressOf = (job) => {
@@ -166,7 +146,7 @@ export function RefineOnRow({ s, job, onOpen, onStop, onUse, onDismiss, onResume
     <span class="rf-chip ok"><span class="rf-dot"></span>${ready ? "proposal ready" : "nothing to change"} · ${plural(n, "round")}</span>
     ${ready && html`<div class="rf-onrow-bar">
       <span class="hint">proposed</span>
-      <span class="grow rf-onrow-text">${wordDiff(last.prompt, last.proposal).map((d, i) => html`<span key=${i} class=${"rf-w " + d.kind}>${d.text} </span>`)}</span>
+      <span class="grow rf-onrow-text">${diffWords(last.prompt, last.proposal).map((d, i) => html`<span key=${i} class=${"rf-w " + d.kind}>${d.text} </span>`)}</span>
       <button type="button" class="btn text small" onClick=${onDismiss}>dismiss</button>
       <button type="button" class="btn tonal small" onClick=${onOpen}>review</button>
       <button type="button" class="btn filled small" onClick=${() => onUse(last.proposal)}>use it</button>
@@ -261,7 +241,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
     setTypedKeep("");
   };
   const starting = rounds.length === 0;
-  const diff = shown ? wordDiff(shown.prompt, proposalText) : [];
+  const diff = shown ? diffWords(shown.prompt, proposalText) : [];
 
   return html`<${Dialog} wide className="rf" label="refine a prompt" onClose=${close}>
       <${DialogHeader} title=${`Refine “${row.label}”`} onClose=${close}

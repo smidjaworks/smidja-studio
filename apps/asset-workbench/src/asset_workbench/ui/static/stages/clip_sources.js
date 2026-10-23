@@ -16,6 +16,7 @@ import { KINDS, PipelineIcon, isPicture, kindOf } from "../shared/pipeline_kind.
 import * as api from "../lib/api.js";
 import { imageFilesOf } from "../shared/picker.js";
 import { SourcePicture, isKeptId, keptPicture, keptWord, useFileDrop } from "../shared/kept_sources.js";
+import { useAnswer } from "../lib/hooks.js";
 
 // The target model a kind of pipeline is written for, until the person picks another.
 export const TARGET_FOR_KIND = { image: "qwen", video: "h3" };
@@ -23,15 +24,9 @@ export const TARGET_FOR_KIND = { image: "qwen", video: "h3" };
 // The chosen pipeline's preset (kind, and the source pictures it `needs`), looked up again when
 // the choice changes. `fromPictures` is a video pipeline that starts from a picture.
 export function usePipelineShape(pipeline) {
-  const [preset, setPreset] = useState(null);
-  useEffect(() => {
-    if (!pipeline) { setPreset(null); return undefined; }
-    let alive = true;
-    api.generate.workflows()
-      .then((d) => alive && setPreset(d.workflows.find((w) => w.ref === pipeline || w.name === pipeline) || null))
-      .catch(() => alive && setPreset(null));
-    return () => { alive = false; };
-  }, [pipeline]);
+  const [preset] = useAnswer(() => (pipeline
+    ? api.generate.workflows().then((d) => d.workflows.find((w) => w.ref === pipeline || w.name === pipeline) || null)
+    : null), [pipeline], { empty: null });
   const kind = preset ? kindOf(preset.type) : null;
   const needsPicture = !!(preset && preset.needs && preset.needs.length);
   return { preset, kind, fromPictures: kind === "video" && needsPicture, needsPicture };

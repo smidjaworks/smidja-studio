@@ -10,7 +10,7 @@
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { PickerBody, PickerDialog } from "../../shared/picker.js";
-import { IconAlert, IconCheck, IconExpand, IconImage, IconStar } from "../../ui/icons.js";
+import { IconAlert, IconExpand, IconImage, IconStar } from "../../ui/icons.js";
 import { Lightbox } from "../../shared/lightbox.js";
 import * as api from "../../lib/api.js";
 import { entrySize, linkLabel, linkThumb, markLibrary, useLibrary } from "./portrait.js";

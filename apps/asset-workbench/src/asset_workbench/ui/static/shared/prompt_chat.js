@@ -10,8 +10,8 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useProgress } from "../state/progress.js";
 import { useBanner } from "../ui/banner.js";
-import { diffWords } from "../lib/diff.js";
 import { TextField } from "../ui/components.js";
+import { PromptDiff } from "./prompt_diff.js";
 
 // `prompt` is the text the thread starts from; `onUse(text)` takes the latest answer.
 // `quick` are nudges to ask with one click; `children` go in the foot, before "use this".
@@ -44,11 +44,7 @@ export function PromptChat({ prompt, target, rules = "", quick = [], useLabel = 
         <div class="pchat-turn"><span class="pchat-who">writer</span>
           ${t === latest
             ? html`<div class="pchat-answer">
-                <div class="pdiff" aria-label="the prompt with the changes asked for">
-                  ${diffWords(prompt, t.prompt).map((part, k) => part.kind === "same"
-                    ? html`<span key=${k}>${part.text} </span>`
-                    : part.kind === "add" ? html`<ins key=${k}>${part.text} </ins>` : html`<del key=${k}>${part.text} </del>`)}
-                </div>
+                <${PromptDiff} className="pdiff" label="the prompt with the changes asked for" before=${prompt} after=${t.prompt} />
                 ${(t.note || t.unchanged) && html`<span class="hint">${t.unchanged ? "nothing changed" + (t.note ? ": " : "") : ""}${t.note}</span>`}
               </div>`
             : html`<span class="hint">${t.note || "changed the prompt"} · superseded</span>`}</div>
@@ -57,7 +53,7 @@ export function PromptChat({ prompt, target, rules = "", quick = [], useLabel = 
     <label class="field"><span>${turns.length ? "what else should change?" : "what should change?"}</span>
       <${TextField} bare value=${ask} disabled=${asking}
         placeholder=${turns.length ? "and only three tails" : "the crown becomes small antlers"}
-        onInput=${(e) => setAsk(e.currentTarget.value)} onEnter=${send} /></label>
+        onInput=${(e) => setAsk(e.currentTarget.value)} onEnter=${() => send()} /></label>
     <div class="regen-foot">
       ${quick.length > 0 && html`<span class="hint">quick:</span>`}
       ${quick.map((q) => html`<button type="button" key=${q} class="chip pick" disabled=${asking} onClick=${() => send(q)}>${q}</button>`)}

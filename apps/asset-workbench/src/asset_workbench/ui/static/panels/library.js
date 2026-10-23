@@ -28,7 +28,7 @@ import * as api from "../lib/api.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
 import { Thumb, libraryRef } from "../shared/thumb.js";
 import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
-import { plural } from "../lib/format.js";
+import { dayText, plural, sizeText } from "../lib/format.js";
 
 const PAGE = 120;
 const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked
@@ -56,7 +56,7 @@ const KEYS = [
 // What a tile's caption says of an entry: its size when known, else its seed, else its frames
 // or kind. The project, the same on most tiles, is in the caption's tooltip and the drawer.
 function tileWhat(entry) {
-  if (entry.width) return `${entry.width}×${entry.height}`;
+  if (entry.width) return sizeText(entry.width, entry.height);
   if (entry.seed != null) return `seed ${entry.seed}`;
   if (entry.count) return `${entry.count} frames`;
   return kindOf(entry);
@@ -101,8 +101,8 @@ function LineageDrawer({ entry, onClose, onOpenSet, onOpenRenders }) {
       <div class="lib-drawer-title">
         <b title=${entry.file}>${entry.label || kindOf(entry) || "image"}</b>
         <span class="mono hint">${kindOf(entry)}${entry.count ? ` · ${entry.count} frames` : ""}${
-          entry.width ? ` · ${entry.width}×${entry.height}` : ""}</span>
-        <span class="hint">${entry.project || ""} · ${savedOn(entry.created)}</span>
+          entry.width ? ` · ${sizeText(entry.width, entry.height)}` : ""}</span>
+        <span class="hint">${entry.project || ""} · ${dayText(entry.created)}</span>
       </div>
       <button class="icon-btn" aria-label="close" title="close" onClick=${onClose}><${IconX} size=${14} /></button>
     </div>
@@ -126,12 +126,6 @@ function LineageDrawer({ entry, onClose, onOpenSet, onOpenRenders }) {
   </aside>`;
 }
 
-function savedOn(iso) {
-  const when = new Date(iso);
-  return Number.isNaN(when.getTime())
-    ? ""
-    : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
 
 // The entries fitting `q` in `sort` order, a page at a time. A new search asks for the first
 // page after a pause in typing; `reload` asks again for as many as are loaded; `more` adds a page.
@@ -426,7 +420,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                   badge=${kindOf(entry) !== "still" && html`<span class=${"kind-badge kind-" + kindOf(entry)}>${kindOf(entry)}</span>`}
                   overlay=${entry.exists === false && html`<span class="missing-tag">file missing</span>`}
                   caption=${html`<span class="name mono" title=${entry.project || ""}>${tileWhat(entry)}</span>
-                    <span class="mono lib-date">${savedOn(entry.created)}</span>`}
+                    <span class="mono lib-date">${dayText(entry.created)}</span>`}
                   onSelect=${() => marked.toggleSelected(entry.id)}
                   onStar=${() => marked.apply([entry.id], { starred: !entry.starred })}
                   onOpen=${() => setOpen(shown.indexOf(entry))} dblOpen=${false}

@@ -7,7 +7,7 @@
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { sourceOf } from "../../shared/sources.js";
-import { folderName } from "../../lib/format.js";
+import { folderName, sizeText } from "../../lib/format.js";
 
 let entries = null; // the library's entries, or null until first read
 const listeners = new Set();
@@ -56,5 +56,5 @@ export function linkLabel(link, byId) {
 
 export function entrySize(entry) {
   const p = (entry && entry.params) || {};
-  return p.width && p.height ? `${p.width} x ${p.height}` : "";
+  return sizeText(p.width, p.height);
 }

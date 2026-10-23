@@ -27,3 +27,48 @@ export function clamp(value, lo, hi) {
 export function pad(n, width = 2) {
   return String(n).padStart(width, "0");
 }
+
+// "320×240", a picture's size; "" when either side is unknown.
+export function sizeText(width, height) {
+  return width && height ? `${width}×${height}` : "";
+}
+
+// "1.2 s" or "340 ms", how long something took; "" for nothing measured.
+export function msText(ms) {
+  if (ms == null) return "";
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`;
+}
+
+const moment = (at) => {
+  if (at == null || at === "") return null;
+  const when = new Date(at);
+  return Number.isNaN(when.getTime()) ? null : when;
+};
+
+// "Oct 23" (with `year`, "Oct 23, 2026"): the day of a moment; "" for none.
+export function dayText(at, { year = false } = {}) {
+  const when = moment(at);
+  return when ? when.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(year ? { year: "numeric" } : {}) }) : "";
+}
+
+// The time of day of a moment, as the person's locale writes it ("14:05"); with `ms` always
+// 24-hour, to the millisecond ("14:05:09.123"), for a log. "" for none.
+export function timeText(at, { ms = false } = {}) {
+  const when = moment(at);
+  if (!when) return "";
+  if (!ms) return when.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  return `${pad(when.getHours())}:${pad(when.getMinutes())}:${pad(when.getSeconds())}.${pad(when.getMilliseconds(), 3)}`;
+}
+
+// How long ago a moment was: "just now", "5 minutes ago", "3 hours ago", "2 days ago"; `short`
+// for a tight column: "now", "5m", "3h", "2d". "" for none.
+export function agoText(at, { short = false } = {}) {
+  const when = moment(at);
+  if (!when) return "";
+  const secs = Math.max(0, Math.round((Date.now() - when.getTime()) / 1000));
+  if (secs < 45) return short ? "now" : "just now";
+  const mins = Math.max(1, Math.round(secs / 60));
+  const hours = Math.round(mins / 60);
+  const [n, unit] = mins < 60 ? [mins, "minute"] : hours < 24 ? [hours, "hour"] : [Math.round(hours / 24), "day"];
+  return short ? `${n}${unit[0]}` : `${plural(n, unit)} ago`;
+}

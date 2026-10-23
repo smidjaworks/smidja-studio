@@ -5,7 +5,7 @@
 // live, so editing it in Setup changes every character that uses it. Template and requirement
 // changes are written at once; the other fields are written by save.
 
-import { useEffect, useRef, useState } from "../../vendor/hooks.module.js";
+import { useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { NumberField, Segmented, SelectBox, TextField } from "../../ui/components.js";
 import { IconPlus, IconX } from "../../ui/icons.js";
@@ -20,6 +20,7 @@ import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
 import { plural } from "../../lib/format.js";
+import { useAnswer } from "../../lib/hooks.js";
 
 const ROLES = ["player", "npc", "enemy", "boss", "other"];
 const DIRECTIONS = [1, 2, 4, 8];
@@ -38,14 +39,8 @@ const DRIFT = 0.1;
 // finding, not a field; "use median" sets the height from it. A variant that leaves the field
 // blank stands as tall as its original (shown as the placeholder).
 function SpriteSize({ draft, set, character, inherited }) {
-  const [sizes, setSizes] = useState(null);
   const id = draft.id;
-  useEffect(() => {
-    if (!id) { setSizes(null); return undefined; }
-    let current = true;
-    api.catalog.characters.sizes(id).then((s) => current && setSizes(s)).catch(() => current && setSizes(null));
-    return () => { current = false; };
-  }, [id, character && character.updated]);
+  const [sizes] = useAnswer(() => (id ? api.catalog.characters.sizes(id) : null), [id, character && character.updated], { empty: null });
   const stands = Number(draft.standing_height) || inherited || 0;
   const sets = sizes ? sizes.sets : [];
   const drifts = stands > 0 && sets.some((s) => Math.abs(s.median - stands) > stands * DRIFT);

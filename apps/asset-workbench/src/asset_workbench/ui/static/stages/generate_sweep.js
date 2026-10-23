@@ -5,13 +5,14 @@
 // Each combination is an ordinary render in the line; the page only builds the axes. Seed is not an
 // axis: every cell draws the same seeds, which is what makes the cells comparable.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { SelectBox, TextField } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { Chip } from "../ui/chip.js";
 import { paramKind, sweepable } from "../shared/param_kinds.js";
+import { useAnswer } from "../lib/hooks.js";
 
 export const MAX_AXES = 2;
 export const MAX_VALUES = 8;
@@ -35,16 +36,10 @@ const keyOf = (f) => `${f.node}::${f.widget}`;
 export function SweepPanel({ pipeline, renders, unit = "images", disabled, onSweep }) {
   const showBanner = useBanner();
   const [open, setOpen] = useState(false);
-  const [fields, setFields] = useState([]);
+  const [fields] = useAnswer(() => (open && pipeline
+    ? api.generate.params(pipeline).then((d) => d.fields.filter((f) => sweepable(f) && !SEEDS.has(f.widget)))
+    : null), [open, pipeline], { initial: [], onError: (e) => showBanner(e, true) });
   const [axes, setAxes] = useState([{ key: "", text: "" }]);
-  useEffect(() => {
-    if (!open || !pipeline) return;
-    let alive = true;
-    api.generate.params(pipeline)
-      .then((d) => alive && setFields(d.fields.filter((f) => sweepable(f) && !SEEDS.has(f.widget))))
-      .catch((e) => alive && showBanner(e, true));
-    return () => { alive = false; };
-  }, [open, pipeline]);
 
   const byKey = Object.fromEntries(fields.map((f) => [keyOf(f), f]));
   const built = axes.map((a) => {

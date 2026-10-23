@@ -5,7 +5,7 @@
 // (shared/prompt_panes.js); this one has no batch to put a prompt into, so it is for reading,
 // keeping tidy and writing variations from.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { copyText } from "../lib/download.js";
@@ -24,6 +24,7 @@ import {
   usePromptSearch,
   usePromptVersions,
 } from "../shared/prompt_parts.js";
+import { useAnswer } from "../lib/hooks.js";
 
 const nameOf = (entry) => entry.label || entry.prompt.slice(0, 40);
 const history = (entry) =>
@@ -62,16 +63,11 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
   const showBanner = useBanner();
   const fail = (e) => showBanner(e, true);
   const [draft, setDraft] = useState(null); // the text being edited, or null
-  const [kids, setKids] = useState([]);
   const [gone, setGone] = useState(false); // removed: its versions are no longer asked for
   const v = usePromptVersions(entry, { deps: [entry.prompt, revision], skip: gone, onRestored: onChanged });
 
-  useEffect(() => {
-    if (gone) return undefined;
-    let current = true;
-    api.promptLibrary.search("", { parent: entry.id }).then((d) => current && setKids(d.entries)).catch(fail);
-    return () => { current = false; };
-  }, [entry.id, entry.prompt, revision, gone]);
+  const [kids] = useAnswer(() => (gone ? null : api.promptLibrary.search("", { parent: entry.id }).then((d) => d.entries)),
+    [entry.id, entry.prompt, revision, gone], { initial: [], onError: fail });
 
   const versions = v.versions || [];
   const tags = entry.tags || [];

@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { sourceOf } from "./sources.js";
 import { Thumb as Picture } from "./thumb.js";
-import { plural } from "../lib/format.js";
+import { agoText, dayText, plural } from "../lib/format.js";
 
 export const OPEN_ITEM_EVENT = "open-history-item";
 
@@ -37,14 +37,10 @@ function roleWords(link) {
   return link.detail ? `${counted} · ${link.detail}` : counted;
 }
 
+// Within a day, how long ago; older, the day.
 function when(iso) {
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return "";
-  const minutes = Math.round((Date.now() - at.getTime()) / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  if (minutes < 60 * 24) return `${Math.round(minutes / 60)} h ago`;
-  return at.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const at = Date.parse(iso);
+  return Number.isNaN(at) || Date.now() - at < 86400000 ? agoText(iso) : dayText(iso);
 }
 
 function meta(node) {

@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { folderName } from "../lib/format.js";
+import { agoText, folderName } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { ActivityGrid, KindBar, activityStats, dayLabel, kindTotals } from "../ui/activity.js";
 import { IconFilm, IconText } from "../ui/icons.js";
@@ -17,15 +17,8 @@ const PREVIEW_SLOTS = 4;
 
 // "opened 3 days ago"; a project never opened since it was added says so.
 function ago(stamp) {
-  const then = Date.parse(stamp);
-  if (!Number.isFinite(then)) return "not opened yet";
-  const seconds = Math.max(0, (Date.now() - then) / 1000);
-  const units = [["day", 86400], ["hour", 3600], ["minute", 60]];
-  for (const [name, size] of units) {
-    const n = Math.floor(seconds / size);
-    if (n >= 1) return `opened ${n} ${name}${n === 1 ? "" : "s"} ago`;
-  }
-  return "opened just now";
+  const text = agoText(stamp);
+  return text ? `opened ${text}` : "not opened yet";
 }
 
 function Previews({ entry, summary }) {

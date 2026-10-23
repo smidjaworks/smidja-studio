@@ -13,7 +13,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Segmented, Tabs } from "../ui/components.js";
+import { Tabs } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { Lightbox } from "./lightbox.js";
