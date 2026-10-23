@@ -171,6 +171,11 @@ export const generate = {
   setKind: (ref, kind) => sendJson("PUT", "/generate/workflows/kind", { ref, kind }),
   params: (workflow) => getJson(`/generate/params${query({ workflow })}`),
   sources: (workflow) => getJson(`/generate/sources${query({ workflow })}`),
+  // A source picture that is not a render, kept in the project: {upload: {name, data}} or {library_id}.
+  // Answers {id: "ref:<name>", file, label, from}.
+  keepSource: (body) => postJson("/generate/sources/keep", body),
+  // A kept source held in the gallery too; answers {image}.
+  sourceToGallery: (id, label) => postJson("/generate/sources/to-gallery", { id, label }),
   paletteFrom: (imageId, colors) => postJson("/generate/palette/extract", { image_id: imageId, colors }),
   // A video pipeline's own knobs (size, length, frame rate, steps), where its graph holds them.
   knobs: (workflow) => getJson(`/generate/knobs${query({ workflow })}`),

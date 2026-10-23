@@ -260,6 +260,10 @@ paths:
     $ref: ./paths/generate@params.yaml
   /generate/sources:
     $ref: ./paths/generate@sources.yaml
+  /generate/sources/keep:
+    $ref: ./paths/generate@sources@keep.yaml
+  /generate/sources/to-gallery:
+    $ref: ./paths/generate@sources@to-gallery.yaml
   /generate/palette/extract:
     $ref: ./paths/generate@palette@extract.yaml
   /renders:

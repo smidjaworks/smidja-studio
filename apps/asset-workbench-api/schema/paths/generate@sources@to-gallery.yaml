@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Renders
+  summary: Hold a kept source picture in the gallery
+  description: >-
+    Copies a kept source picture under `renders/imported/` and holds it as an image of the gallery
+    (`imported`, no seed or prompt). The same picture is held once. An id that is not `ref:` is a
+    400; a picture no longer stored is a 404.
+  operationId: sourceToGallery
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/renders.yaml#/ToGalleryBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/renders.yaml#/AddedToGallery
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
+import io
 import os
 from pathlib import Path
 
-from comfy_batch import load_workflow
+from comfy_batch import load_workflow, media_of
 from comfy_batch.client import ComfyError
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
+from PIL import Image
 from pydantic import BaseModel, Field
 from workbench_events import Deleted
 
@@ -20,12 +24,14 @@ from ...services.backgrounds import BackgroundCheck
 from ...services.comfy_service import ComfyService
 from ...services.gallery_service import GalleryService
 from ...services.exporter import contact_sheet, export_folder, export_zip
+from ...services.references import resolve_reference, store_reference
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
 from ..deps import get_backgrounds, get_catalog, get_comfy, get_gallery, get_studio, get_thumb_cache, progress_id
 from ..imaging import image_response, thumb_response
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
 from ..wire import FolderExportBody, IdsBody, MarkBody, zip_response
+from .describe import MAX_UPLOAD_BYTES, Upload
 
 router = APIRouter()
 
@@ -180,6 +186,67 @@ def sources(
 ) -> dict:
     """The source images a workflow asks for, so the page can ask for them."""
     return {"sources": studio.generate.sources(comfy.resolve_workflow(workflow, studio.folder))}
+
+
+class KeepSourceBody(BaseModel):
+    # Exactly one: a file from disk, or a picture kept in the library.
+    upload: Upload | None = None
+    library_id: str | None = None
+
+
+@router.post("/generate/sources/keep")
+def keep_source(
+    body: KeepSourceBody,
+    studio: Studio = Depends(get_studio),
+    gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """Copy a source picture that is not a render into the project's ``references/``, so a
+    render, its retry and a resume after a restart can all load it. Answers the source id
+    (``ref:<name>``) to choose it by, and the name to show."""
+    if (body.upload is None) == (body.library_id is None):
+        raise ValueError("choose one picture: a file from disk or one from the library")
+    if body.upload is not None:
+        try:
+            data = base64.b64decode(body.upload.data, validate=True)
+        except (binascii.Error, ValueError):
+            raise ValueError("the dropped file could not be read") from None
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise ValueError(f"{body.upload.name} is too large; a source image is at most 12 MB")
+        label, suffix = Path(body.upload.name).name, Path(body.upload.name).suffix
+    else:
+        entry = gallery.entry(body.library_id)
+        if entry is None:
+            raise HTTPException(status_code=404, detail="no such image in the library")
+        file = Path(entry["file"])
+        if entry.get("kind") == "animation" or media_of(file.name) != "image":
+            raise ValueError("a source image has to be a picture, and that is not one")
+        if not file.is_file():
+            raise ValueError("that image's file is gone")
+        data, label, suffix = file.read_bytes(), entry.get("label") or file.name, file.suffix
+    try:  # the header only: enough to tell a picture from a text file renamed .png
+        Image.open(io.BytesIO(data))
+    except Exception:  # noqa: BLE001 -- whatever PIL raises, it is not a picture we can send
+        raise ValueError(f"{label} is not a picture") from None
+    stored = store_reference(studio.folder, data, suffix)
+    return {"id": "ref:" + stored.split("/", 1)[1], "file": stored, "label": label,
+            "from": "disk" if body.upload is not None else "library"}
+
+
+class ToGalleryBody(BaseModel):
+    id: str  # a kept source, ref:<name>
+    label: str = ""
+
+
+@router.post("/generate/sources/to-gallery")
+def source_to_gallery(body: ToGalleryBody, studio: Studio = Depends(get_studio)) -> dict:
+    """Hold a kept source picture in the gallery too, as an image of its own (``imported``)."""
+    if not body.id.startswith("ref:"):
+        raise ValueError("only a picture from disk or the library can be added to the gallery")
+    try:
+        file = resolve_reference(studio.folder, body.id[4:])
+    except KeyError:
+        raise HTTPException(status_code=404, detail="that picture is no longer stored in the project") from None
+    return {"image": studio.generate.add_picture(file, body.label or file.name)}
 
 
 class PaletteExtractBody(BaseModel):

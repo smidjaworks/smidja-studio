@@ -60,7 +60,21 @@ export function usePictures(places, given = {}) {
 
 // ---- a file from disk -----------------------------------------------------------------------------
 
-export const imageFileOf = (event) => [...((event.clipboardData || event.dataTransfer)?.files || [])].find((f) => f.type.startsWith("image/"));
+// Every image file a drop or a paste carries, in the order given; `imageFileOf` is the first.
+export const imageFilesOf = (event) => [...((event.clipboardData || event.dataTransfer)?.files || [])].filter((f) => f.type.startsWith("image/"));
+export const imageFileOf = (event) => imageFilesOf(event)[0];
+// Whether a drag carries files at all (their types are hidden until the drop).
+export const dragsFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
+
+// A DataURL's base64 part, with a preview for a strip. Rejects with a sentence.
+export function readImageFile(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name || "pasted.png", data: String(reader.result).split(",")[1], preview: reader.result });
+    reader.onerror = () => reject(new Error("the file could not be read"));
+    reader.readAsDataURL(file);
+  });
+}
 
 function Disk({ onTake }) {
   const fileInput = useRef(null);
@@ -97,7 +111,8 @@ function groupsOf(tab, shown, starredFirst) {
     { id: "rest", title: "Everything else", hint: String(shown.length - starred.length), items: shown.filter((i) => !i.starred) }].filter((g) => g.items.length > 0);
 }
 
-const captionOf = (img) => (img.from === "render" ? "seed " + img.seed : img.label || img.project || baseName(img.file) || img.id);
+// A render is told by its seed; a picture added to the gallery from disk has none and goes by its name.
+const captionOf = (img) => (img.from === "render" && img.seed != null ? "seed " + img.seed : img.label || img.project || baseName(img.file) || img.id);
 const subOf = (img) => (img.from === "frameset" ? `${img.count} frame${img.count === 1 ? "" : "s"}`
   : img.from === "library" && img.kind && img.kind !== "still" ? img.kind : "");
 export const nameOf = (img) => img.label || img.prompt || baseName(img.file) || img.id;

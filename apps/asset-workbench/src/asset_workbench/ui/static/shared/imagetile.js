@@ -56,7 +56,7 @@ function Card({
       ${onSelect && html`<${PickTick} on=${selected} onClick=${onSelect} />`}
       ${onStar && html`<${StarButton} on=${item.starred} onClick=${onStar} />`}
     </div>
-    <div class="cap">${caption || html`<span class="name">seed ${item.seed}</span>`}
+    <div class="cap">${caption || html`<span class="name">${item.seed != null ? "seed " + item.seed : item.label || "from disk"}</span>`}
       ${onKeep && html`<button type="button" class="kept-mark" aria-pressed=${kept}
         aria-label=${kept ? "kept; click to stop keeping it" : "keep this render"}
         onClick=${stopping(onKeep)}>${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}</div>

@@ -1717,6 +1717,58 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/NoProject'
+  /generate/sources/keep:
+    post:
+      tags:
+        - Renders
+      summary: Keep a source picture that is not a render
+      description: Copies a file from disk (base64, at most 12 MiB) or a library picture into the project's `references/`, named by its content, so a render, its retry and a resume after a restart can load it. Answers the `ref:` id to put in `sources`. Neither or both, a file that is not a picture, or a library animation is a 400; an unknown library id is a 404.
+      operationId: keepSource
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeepSourceBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeptSource'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
+  /generate/sources/to-gallery:
+    post:
+      tags:
+        - Renders
+      summary: Hold a kept source picture in the gallery
+      description: Copies a kept source picture under `renders/imported/` and holds it as an image of the gallery (`imported`, no seed or prompt). The same picture is held once. An id that is not `ref:` is a 400; a picture no longer stored is a 404.
+      operationId: sourceToGallery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToGalleryBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddedToGallery'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/NoProject'
   /generate/palette/extract:
     post:
       tags:
@@ -8530,6 +8582,12 @@ components:
             type: string
         origin:
           $ref: '#/components/schemas/Origin'
+        label:
+          type: string
+          description: The file name of a picture added to the gallery from disk (`imported`), which has no seed.
+        imported:
+          type: boolean
+          description: Added to the gallery from a kept source picture, not rendered here.
       required:
         - id
         - prompt_index
@@ -8769,7 +8827,7 @@ components:
     Sources:
       type: object
       description: |
-        What an img2img preset starts from: for each `LoadImage` node id, a held render's id, or one id per prompt.
+        What an img2img preset starts from: for each `LoadImage` node id, a held render's id or a kept picture's `ref:<name>` (see `POST /generate/sources/keep`), or one id per prompt.
       additionalProperties:
         oneOf:
           - type: string
@@ -11284,73 +11342,55 @@ components:
         - fps
         - steps
         - live
-    PaletteExtractBody:
+    KeepSourceBody:
       type: object
+      description: Exactly one of the two.
       properties:
-        image_id:
-          type: string
-          description: A held picture to take the colours from.
-        colors:
-          type: integer
-          minimum: 1
-          maximum: 16
-          default: 5
-      required:
-        - image_id
-    PaletteColors:
-      type: object
-      properties:
-        colors:
-          type: array
-          items:
-            type: string
-            pattern: ^#[0-9a-f]{6}$
-      required:
-        - colors
-    CharacterUse:
+        upload:
+          $ref: '#/components/schemas/Upload'
+        library_id:
+          type:
+            - string
+            - 'null'
+          description: A picture kept in the library (not an animation).
+    KeptSource:
       type: object
       properties:
         id:
           type: string
-          description: The character's id in the catalog.
-        references:
-          type: array
-          maxItems: 16
-          items:
-            type: string
-            description: The id of one of the character's library references.
-          default: []
-        describe:
-          type: boolean
-          default: false
-          description: Put the character's description before every prompt, joined with a comma.
+          description: The source id to choose it by in `sources`.
+          examples:
+            - ref:3f9a1c0be27d.png
+        file:
+          type: string
+          description: Its copy in the project, relative to it.
+          examples:
+            - references/3f9a1c0be27d.png
+        label:
+          type: string
+          description: The name to show it by, the file's own or the library entry's.
+        from:
+          type: string
+          enum:
+            - disk
+            - library
       required:
         - id
-    PaletteUse:
+        - file
+        - label
+        - from
+    ToGalleryBody:
       type: object
-      description: 'A colour palette put to work in a render. Each of the three is a separate delivery: the words and the picture are asked of the model, the snap is exact.'
       properties:
-        colors:
-          type: array
-          minItems: 1
-          maxItems: 16
-          items:
-            type: string
-            pattern: ^#[0-9a-fA-F]{6}$
-        prompt:
-          type: boolean
-          default: true
-          description: 'Write `colour palette: <name> (<hex>), ...` after every prompt.'
-        picture:
-          type: boolean
-          default: false
-          description: Give the pipeline's source picture titled "palette" a strip of the colours. A 400 when the pipeline has none.
-        snap:
-          type: boolean
-          default: false
-          description: Move every finished picture's pixels to the nearest palette colour.
+        id:
+          type: string
+          description: A kept source, `ref:<name>`.
+        label:
+          type: string
+          default: ''
+          description: The name to caption it by; its stored name when empty.
       required:
-        - colors
+        - id
     ItemKind:
       type: string
       enum:
@@ -11447,6 +11487,80 @@ components:
         - op
         - at
         - inputs
+    AddedToGallery:
+      type: object
+      properties:
+        image:
+          $ref: '#/components/schemas/Render'
+      required:
+        - image
+    PaletteExtractBody:
+      type: object
+      properties:
+        image_id:
+          type: string
+          description: A held picture to take the colours from.
+        colors:
+          type: integer
+          minimum: 1
+          maximum: 16
+          default: 5
+      required:
+        - image_id
+    PaletteColors:
+      type: object
+      properties:
+        colors:
+          type: array
+          items:
+            type: string
+            pattern: ^#[0-9a-f]{6}$
+      required:
+        - colors
+    CharacterUse:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The character's id in the catalog.
+        references:
+          type: array
+          maxItems: 16
+          items:
+            type: string
+            description: The id of one of the character's library references.
+          default: []
+        describe:
+          type: boolean
+          default: false
+          description: Put the character's description before every prompt, joined with a comma.
+      required:
+        - id
+    PaletteUse:
+      type: object
+      description: 'A colour palette put to work in a render. Each of the three is a separate delivery: the words and the picture are asked of the model, the snap is exact.'
+      properties:
+        colors:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            type: string
+            pattern: ^#[0-9a-fA-F]{6}$
+        prompt:
+          type: boolean
+          default: true
+          description: 'Write `colour palette: <name> (<hex>), ...` after every prompt.'
+        picture:
+          type: boolean
+          default: false
+          description: Give the pipeline's source picture titled "palette" a strip of the colours. A 400 when the pipeline has none.
+        snap:
+          type: boolean
+          default: false
+          description: Move every finished picture's pixels to the nearest palette colour.
+      required:
+        - colors
     LibraryCounts:
       type: object
       properties:
