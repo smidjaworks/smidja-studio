@@ -31,6 +31,9 @@ the workflow
 the prompts
   Pass a prompts file (a prompt-forge prompts.json, or a JSON list of strings), or
   repeat --prompt. Each prompt is rendered --images-per-prompt times.
+  A music workflow (its prompt node also takes lyrics, as MiniMax Music 3's does)
+  reads each item's "lyrics" from the file; --lyrics gives the words for a prompt
+  that has none of its own.
 
 seeds
   --seed-strategy is fixed, increment (default), or random; --seed-scope is image
@@ -51,6 +54,7 @@ examples
   batch-comfy --workflow flux.json --prompt "a red potion" --prompt "a blue potion"
   batch-comfy prompts/deer.json --workflow sdxl.json --steps 30 --cfg 6.5 --sampler euler
   batch-comfy prompts/deer.json --workflow flux.json --dry-run
+  batch-comfy --workflow music3.json --prompt "a calm harp theme" --lyrics "[intro]"
 """
 
 
@@ -126,6 +130,9 @@ def _add_batch_arguments(parser: argparse.ArgumentParser) -> None:
     # left alone when not given; one that the workflow has no widget for is
     # reported as skipped, not silently dropped.
     parser.add_argument("--negative", help="override the negative prompt text")
+    parser.add_argument(
+        "--lyrics", help="the words to sing, for a prompt without lyrics of its own"
+    )
     parser.add_argument("--steps", type=int, help="override sampler steps")
     parser.add_argument("--cfg", type=float, help="override the cfg scale")
     parser.add_argument("--sampler", help="override the sampler (sampler_name)")
@@ -181,20 +188,29 @@ def parse_node_map(value: str) -> dict[str, str]:
 
 def load_prompts(path: Path) -> list[str]:
     """Read prompts from a prompt-forge manifest or a plain JSON list."""
+    return load_prompt_items(path)[0]
+
+
+def load_prompt_items(path: Path) -> tuple[list[str], list[str | None]]:
+    """Read the prompts and, for each, its lyrics (``None`` when it has none)."""
     data = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(data, dict):
         data = data.get("prompts", [])
     if not isinstance(data, list):
         raise ValueError("prompts file must be a list or a prompts.json manifest")
     prompts: list[str] = []
+    lyrics: list[str | None] = []
     for item in data:
         if isinstance(item, str):
             prompts.append(item)
+            lyrics.append(None)
         elif isinstance(item, dict) and isinstance(item.get("prompt"), str):
             prompts.append(item["prompt"])
+            words = item.get("lyrics")
+            lyrics.append(words if isinstance(words, str) else None)
     if not prompts:
         raise ValueError("no prompts found in the file")
-    return prompts
+    return prompts, lyrics
 
 
 def _make_progress(quiet: bool):
@@ -217,7 +233,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     try:
-        graph, node_map, node_overrides, size, prompts, values, unmapped = _prepare(args)
+        graph, node_map, node_overrides, size, prompts, lyrics, values, unmapped = _prepare(args)
         manifest_path = args.output / "manifest.json"
         _refuse_existing(manifest_path, dry_run=args.dry_run, force=args.force)
     except ValueError as exc:  # UsageError is one
@@ -230,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         manifest = run_batch(
             graph=graph,
             prompts=prompts,
+            lyrics=lyrics,
             node_map=node_map,
             node_map_overrides=node_overrides,
             overrides=values,
@@ -273,7 +290,8 @@ def _value_overrides(
     """Turn the render-knob flags into a ``{node: {widget: value}}`` override map.
 
     Returns the map plus the names of flags with no node to target (only
-    ``negative``, when the workflow has no negative prompt node), so the caller
+    ``negative``, when the workflow has no negative prompt node, and ``lyrics``, when
+    its prompt node takes none), so the caller
     can report them. Whether a sampler widget actually exists is checked later.
     """
     overrides: dict[str, dict] = {}
@@ -283,6 +301,8 @@ def _value_overrides(
         if value is not None:
             # A custom sampler keeps its steps on the scheduler, its sampler on KSamplerSelect.
             overrides.setdefault(knob_node(graph, node_map, widget), {})[widget] = value
+    if args.lyrics is not None and node_map.lyrics_widget is None:
+        unmapped.append("lyrics")
     if args.negative is not None:
         if node_map.negative is None:
             unmapped.append("negative")
@@ -293,7 +313,10 @@ def _value_overrides(
 
 def _prepare(
     args: argparse.Namespace,
-) -> tuple[dict, NodeMap, dict[str, str] | None, tuple[int, int] | None, list[str], dict, list[str]]:
+) -> tuple[
+    dict, NodeMap, dict[str, str] | None, tuple[int, int] | None,
+    list[str], list[str | None] | None, dict, list[str],
+]:
     """Load the workflow and the prompts, and refuse what cannot run."""
     if not args.workflow.is_file():
         raise UsageError(f"no such workflow file: {args.workflow}")
@@ -308,12 +331,17 @@ def _prepare(
     if args.prompts_file is not None:
         if not args.prompts_file.is_file():
             raise ValueError(f"no such prompts file: {args.prompts_file}")
-        prompts = load_prompts(args.prompts_file)
+        prompts, lyrics = load_prompt_items(args.prompts_file)
     elif args.inline_prompts:
         prompts = list(args.inline_prompts)
+        lyrics = [None] * len(prompts)
     else:
         raise ValueError("give a prompts file or one or more --prompt")
-    return graph, node_map, node_overrides, size, prompts, values, unmapped
+    if node_map.lyrics_widget is None:
+        lyrics = None  # a workflow without a lyrics widget has nowhere to put them
+    elif args.lyrics is not None:
+        lyrics = [own if own is not None else args.lyrics for own in lyrics]
+    return graph, node_map, node_overrides, size, prompts, lyrics, values, unmapped
 
 
 def _refuse_existing(output: Path, *, dry_run: bool, force: bool) -> None:

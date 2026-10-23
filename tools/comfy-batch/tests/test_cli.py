@@ -132,3 +132,28 @@ def test_cli_sets_a_custom_sampler_s_steps_on_its_scheduler_and_maps_its_prompt(
     assert result.returncode == 0, result.stderr
     assert "mapped positive=104" in result.stderr and "seed=121.seed" in result.stderr
     assert "9.steps" in result.stderr
+
+
+def test_cli_sends_each_prompt_s_lyrics_and_fills_the_rest_from_the_flag(tmp_path):
+    from test_workflow import music_graph
+
+    workflow, prompts = write_inputs(
+        tmp_path, music_graph(),
+        {"prompts": [{"prompt": "a ballad", "lyrics": "[verse]\nmoss on the stairs"}, {"prompt": "a fanfare"}]},
+        workflow_name="music3.json",
+    )
+    out = tmp_path / "renders"
+
+    result = run_cli(prompts, "--workflow", workflow, "--dry-run", "--lyrics", "[intro]", "-o", out)
+
+    assert result.returncode == 0, result.stderr
+    assert "mapped positive=13" in result.stderr
+
+
+def test_cli_notes_lyrics_a_picture_workflow_cannot_take(tmp_path):
+    workflow, prompts = write_inputs(tmp_path, txt2img(), TWO_FOXES)
+
+    result = run_cli(prompts, "--workflow", workflow, "--dry-run", "--lyrics", "[intro]")
+
+    assert result.returncode == 0, result.stderr
+    assert "lyrics" in result.stderr

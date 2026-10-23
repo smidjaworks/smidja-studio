@@ -38,6 +38,7 @@ def run_batch(
     *,
     graph: dict,
     prompts: list[str],
+    lyrics: list[str | None] | None = None,
     node_map: NodeMap | None = None,
     node_map_overrides: dict[str, str] | None = None,
     overrides: dict | None = None,
@@ -59,6 +60,10 @@ def run_batch(
     gate: GateFn | None = None,
 ) -> dict:
     """Queue every prompt through ComfyUI and return the manifest.
+
+    ``lyrics`` is the words to sing for each prompt (or ``None`` for a prompt without),
+    for a workflow whose prompt node takes them (a music model's); each entry that
+    carries lyrics records them too.
 
     ``overrides`` is an optional ``{node_id: {widget: value}}`` map of render
     knobs (steps, cfg, a negative prompt, ...) to patch over the workflow's saved
@@ -86,6 +91,9 @@ def run_batch(
     emit = on_event or (lambda event: None)
     if not prompts:
         raise ValueError("no prompts to run")
+    if lyrics is not None and len(lyrics) != len(prompts):
+        raise ValueError(f"lyrics has {len(lyrics)} entries for {len(prompts)} prompts")
+    lyrics = lyrics or [None] * len(prompts)
     node_map = node_map or auto_map(graph, node_map_overrides)
     extra, overrides_skipped = resolve_overrides(graph, overrides or {})
     if prompt_overrides is not None and len(prompt_overrides) != len(prompts):
@@ -145,9 +153,10 @@ def run_batch(
         else:
             p_index, i = todo.pop(0)
         prompt = prompts[p_index]
+        words = {"lyrics": lyrics[p_index]} if lyrics[p_index] is not None else {}
         seed = seeds[p_index][i]
         patched = inject(
-            graph, node_map, prompt=prompt, seed=seed,
+            graph, node_map, prompt=prompt, seed=seed, lyrics=lyrics[p_index],
             width=width, height=height, extra=per_prompt[p_index],
         )
 
@@ -157,6 +166,7 @@ def run_batch(
                     "index": len(images),
                     "prompt_index": p_index,
                     "prompt": prompt,
+                    **words,
                     "seed": seed,
                     "width": width,
                     "height": height,
@@ -206,6 +216,7 @@ def run_batch(
                         "index": len(images) + len(made),
                         "prompt_index": p_index,
                         "prompt": prompt,
+                        **words,
                         "seed": seed,
                         "width": width,
                         "height": height,

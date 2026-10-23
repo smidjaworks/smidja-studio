@@ -60,7 +60,11 @@ input is a literal or a link `[source_id, index]`. comfy-batch:
   are `CLIPTextEncode`. A custom sampler (`SamplerCustomAdvanced`) has no `positive`
   input, so its guider is followed instead (`BasicGuider.conditioning`,
   `CFGGuider.positive`). The prompt may sit in a `prompt` widget rather than `text`, as on
-  MiniMax H3's `MiniMaxH3ImageToVideo`; the manifest's `auto_map.positive_widget` says which.
+  MiniMax H3's `MiniMaxH3ImageToVideo`, or in `caption`, as on MiniMax Music 3's
+  `MiniMaxMusic3TextEncode`; the manifest's `auto_map.positive_widget` says which.
+- **finds the lyrics** of a music model: when the prompt node also has a `lyrics` widget
+  (Music 3's encoder does), each prompt's lyrics go there (`auto_map.lyrics_widget`).
+  A negative made by zeroing the positive (`ConditioningZeroOut`) is no negative to set.
 - **finds the seed** on the sampler (`seed`, or `noise_seed`), following a link out
   to an external seed node if there is one. A custom sampler's seed is on its noise node
   (`RandomNoise`), and when that is wired from a seed node (`SeedNode`), it is set there.
@@ -95,6 +99,10 @@ whole batch without editing the JSON:
   widgets on the mapped sampler node.
 - `--negative` patches the negative prompt node's text.
 
+A music workflow also takes the words to sing. A prompts file item carries them as
+`{"prompt": "...", "lyrics": "[verse]\n..."}`; `--lyrics` gives them to every prompt
+that has none of its own. Each entry in the manifest records the lyrics it was sung with.
+
 Each is left alone when not given. A knob the mapped sampler has no widget for —
 `--denoise` on a `KSamplerAdvanced`, say, or `--negative` on a graph with no
 negative node — is reported in a `note:` and left unchanged, never silently
@@ -121,6 +129,7 @@ wrong node is being mapped, pin it with `--node-map` and the override follows.
 | `--scheduler`         | override the scheduler                                           |
 | `--denoise`           | override the denoise strength                                    |
 | `--negative`          | override the negative prompt text                                |
+| `--lyrics`            | the words to sing, for a prompt without lyrics of its own        |
 | `-o`, `--output`      | folder for the images and manifest (default: `renders/`)         |
 | `--dry-run`           | report what it would queue without contacting ComfyUI or writing |
 | `--force`             | overwrite an existing render folder                              |
