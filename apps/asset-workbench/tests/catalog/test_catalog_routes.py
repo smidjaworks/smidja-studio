@@ -689,3 +689,45 @@ def test_scenes_go_out_with_a_dump_and_come_back_with_a_restore(workbench):
     urllib.request.urlopen(request).close()
     back = get_json(workbench.base, "/catalog.json")["scenes"]
     assert [(s["name"], len(s["layers"]), len(s["cues"])) for s in back] == [("sword swing", 2, 2)]
+
+
+def _built_slot(wb, **slot):
+    """Three renders built into the frame set deer-walk, and Moss Imp's idle linked to it."""
+    ids = [image["id"] for image in render(wb)][:3]
+    assert post_json(wb.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})[0] == 200
+    _, character, t = enemy(wb, directions=1)
+    _, saved = post_json(wb.base, "/catalog/animations/save", {
+        "character_id": character, "anim_type_id": t["idle"], "status": "in_progress",
+        "source": {"kind": "frameset", "ref": "deer-walk", "project": str(wb.project)}, **slot,
+    })
+    return saved["animations"][0]["id"]
+
+
+def _slot(wb, slot_id):
+    return next(a for a in get_json(wb.base, "/catalog.json")["animations"] if a["id"] == slot_id)
+
+
+def test_a_pack_and_an_animate_save_point_the_slot_built_from_the_set_at_what_they_made(workbench):
+    slot_id = _built_slot(workbench)
+
+    post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
+    post_json(workbench.base, "/build/animate/save", {"format": "gif", "fps": 8})
+
+    slot = _slot(workbench, slot_id)
+    entries = {e["kind"]: e["id"] for e in get_json(workbench.base, "/library.json")["entries"]}
+    assert slot["sheet_ref"] == entries["sheet"] and slot["anim_ref"] == entries["animation"]
+    assert slot["sheet_ok"] and slot["anim_ok"] and slot["status"] == "in_progress"
+    assert slot["source"]["stages"]["sheet"] and slot["source"]["stages"]["animation"]
+
+
+def test_a_save_leaves_a_link_set_by_hand_and_a_link_to_a_lost_entry_is_not_done(workbench):
+    slot_id = _built_slot(workbench, sheet_ref="by-hand")
+
+    post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
+
+    slot = _slot(workbench, slot_id)
+    # The library has the new sheet, and the provenance guess would call the stage done; the
+    # slot's own link wins, and it points at nothing.
+    assert slot["sheet_ref"] == "by-hand" and slot["sheet_ok"] is False
+    assert slot["source"]["stages"]["sheet"] is False
+

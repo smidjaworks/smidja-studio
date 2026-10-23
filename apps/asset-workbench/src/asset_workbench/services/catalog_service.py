@@ -35,6 +35,15 @@ def _with_health(data: dict, check: LinkCheck | None) -> dict:
             item[field] = mark(item.get(field))
     for character in data["characters"]:
         character["references"] = [mark(link) for link in character.get("references", [])]
+    for slot in data["animations"]:
+        # A slot's own files say whether its sheet and animation stages are done, before any guess
+        # from the library's provenance; one whose entry is gone is not done, and shows broken.
+        stages = (slot.get("source") or {}).get("stages")
+        for field, ok_key, stage in (("sheet_ref", "sheet_ok", "sheet"), ("anim_ref", "anim_ok", "animation")):
+            if slot.get(field):
+                slot[ok_key] = bool(check({"kind": "library", "ref": slot[field]}))
+                if stages is not None:
+                    stages[stage] = slot[ok_key]
     return data
 
 

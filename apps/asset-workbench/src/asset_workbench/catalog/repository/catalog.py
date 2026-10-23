@@ -395,6 +395,25 @@ class CatalogRepository:
         """The same change for several directions at once (a whole cell)."""
         return [self.save_animation({**data, "direction": direction}) for direction in directions]
 
+    def fill_files(self, same_project, set_name: str, field: str, entry_id: str) -> list[str]:
+        """A pack or animate save of a frame set: every slot whose source is that set, and whose
+        ``field`` (``sheet_ref`` or ``anim_ref``) is still empty, now points at the new entry.
+        A link someone set stays; the status is not touched. ``same_project(path)`` says whether
+        a slot's project folder is the one saved in. Answers the slots it filled."""
+        _one_of(field, ("sheet_ref", "anim_ref"), "field")
+        filled = []
+        slots = self._s.exec(
+            select(Animation).where(Animation.source_kind == "frameset", Animation.source_ref == set_name)
+        ).all()
+        for slot in slots:
+            if getattr(slot, field) or not slot.source_project or not same_project(slot.source_project):
+                continue
+            setattr(slot, field, entry_id)
+            slot.updated = now()
+            filled.append(slot.id)
+        self._s.flush()
+        return filled
+
     def remove_animation(self, animation_id: str) -> None:
         item = self._get(Animation, animation_id, "animation")
         self._log("animation", item.id, self._owner_label(item), item.status, "missing")

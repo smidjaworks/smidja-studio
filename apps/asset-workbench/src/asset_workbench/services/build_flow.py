@@ -17,6 +17,10 @@ from sprite_workbench import SaveFlow, Workbench
 from workbench_events import BuildEvent
 
 from .. import frameset, gallery, lineage
+from ..catalog.db import CatalogUnreadable
+from ..catalog.repository import CatalogRepository
+from .catalog_database import CatalogDatabase
+from .catalog_links import same_path
 from .gallery_service import GalleryService
 from .registry import Registry
 from .settings_service import SettingsService
@@ -110,9 +114,11 @@ class BuildFlow(SaveFlow):
         registry: Registry,
         gallery_service: GalleryService,
         settings: SettingsService,
+        catalog: CatalogDatabase | None = None,
     ) -> None:
         self._registry = registry
         self._gallery = gallery_service
+        self._catalog = catalog
         super().__init__(
             library_root=settings.library_root,
             label=lambda workbench: registry.project_identity(workbench.folder.name)[1],
@@ -149,6 +155,20 @@ class BuildFlow(SaveFlow):
         if origin is not None:
             entry["origin"] = origin
         self._gallery.append([entry])
+        self._fill_catalog(entry, provenance["set"])
+
+    def _fill_catalog(self, entry: dict, set_name: str) -> None:
+        """Point the catalog slots built from this set at the new sheet or animation, where they
+        point at none yet. A home with no catalog file yet has no slots to point."""
+        if self._catalog is None or not self._catalog.exists():
+            return
+        field = "sheet_ref" if entry["kind"] == "sheet" else "anim_ref"
+        folder = str(self._registry.active().folder)
+        try:
+            with self._catalog.writing() as session:
+                CatalogRepository(session).fill_files(lambda path: same_path(path, folder), set_name, field, entry["id"])
+        except (OSError, CatalogUnreadable):
+            pass  # the save stands; only the catalog's pointer is left for the person to set
 
     def _link(self, entry: dict, provenance: dict) -> dict | None:
         """Link a sheet or animation to the frame set it was made from, saying which

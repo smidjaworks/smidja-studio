@@ -92,6 +92,7 @@ asset-types, assets). Bodies are in `catalog/models.py`.
 - Sheets per animation, assigning a real file to an anim type, and scenes (sprites + sound cues):
   canvas https://claude.ai/artifact/MwULbBz7jkq8S54dJSv9po, all boards taken, built step by step.
   Step 1, the data (migration 0013): a slot's `sheet_ref`/`anim_ref`, and `scenes` with their layers
-  and cues, saved through `scenes/save`. The page does not show them yet.
+  and cues, saved through `scenes/save`. Step 2: a pack or animate save fills a slot's empty
+  sheet or animation link, and the stage pips read the links first. The page does not show them yet.
 - Readiness stages on matrix cells (c11cecb); a character's standing height as a target in pick,
   edit and normalise (01c219c, migration 0008).
