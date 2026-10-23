@@ -1,10 +1,9 @@
 "use strict";
 
 // Moving a keyboard cursor up and down a grid of tiles by where the tiles are drawn, not
-// by a column count: when pick's "odd ones out" filter hides frames, the frames drawn in a
-// row are no longer a column count apart, so stepping a fixed number of places lands on the
-// wrong one. The row above or below is read off the page instead. (asset-workbench keeps
-// its own copy for the gallery; the tools share no code.)
+// by a column count: a layout that starts a new row for each group (the gallery by prompt
+// or by look) has short last rows, so stepping a fixed number of places lands on the wrong
+// tile. The row above or below is read off the page instead.
 
 const middle = (rect) => rect.left + rect.width / 2;
 

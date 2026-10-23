@@ -571,10 +571,6 @@ export function useJobs() {
   return { jobs, cancel };
 }
 
-export function useIsLive() {
-  return useContext(JobContext).isLive;
-}
-
 export function useViewer(fn) {
   const { setViewer } = useContext(JobContext);
   useEffect(() => { setViewer(fn); });

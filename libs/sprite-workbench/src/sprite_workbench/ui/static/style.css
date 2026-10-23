@@ -186,7 +186,6 @@ body {
   box-shadow: var(--shadow-panel);
 }
 .card.wide { flex: 2; min-width: 320px; }
-.card.solo { flex: none; width: min(100%, 520px); }
 .card-label {
   font-size: 12px;
   color: var(--text-secondary);
@@ -1151,16 +1150,6 @@ canvas.pixels {
   text-align: center;
   color: var(--text-secondary);
   font-size: 13.5px;
-}
-.empty-state {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  color: var(--text-tertiary);
-  font-size: 14px;
 }
 
 /* The pack and animate stages: a stats line over a workspace. */

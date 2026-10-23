@@ -296,7 +296,6 @@ export const preferences = {
 // server looks for them at startup. An image is named by what the page knows it by.
 export const editors = {
   read: () => getJson("/editors.json"),
-  scan: () => postJson("/editors/scan", {}),
   scanOne: (id) => postJson(`/editors/${id}/scan`, {}),
   setPath: (id, path) => postJson(`/editors/${id}/path`, { path }),
   setShown: (id, shown) => postJson(`/editors/${id}/shown`, { shown }),

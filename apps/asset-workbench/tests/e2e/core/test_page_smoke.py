@@ -283,7 +283,13 @@ def test_new_activity_shows_a_count_on_the_button_until_the_bar_has_been_open(wo
     button = page.get_by_role("button", name=re.compile(r"^activity"))
     # A project opened for the first time starts at zero, not at its whole history. Wait for
     # the page to have recorded that, or the visit below would be a first visit as well.
-    page.wait_for_function("Object.keys(localStorage).some(k => k.startsWith('asset-workbench:activity-seen:'))")
+    # (kept as a shared preference by the server, which a reload or another port reads back)
+    for _ in range(100):
+        if str(workbench.project) in (get_json(workbench.base, "/preferences.json")["global"].get("activity.seen") or {}):
+            break
+        page.wait_for_timeout(50)
+    else:
+        raise AssertionError("the page never kept what it had seen")
     expect(button.locator(".activity-badge")).to_have_count(0)
 
     seed_prompts(workbench, 3, "a fox")

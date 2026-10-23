@@ -25,16 +25,6 @@ const POLL_MS = 700;
 
 export const differing = (lines) => lines.filter((l) => l.verdict === "differs").length;
 
-// Whether auto-run should go round again (the server decides it the same way; kept for the panel).
-export function worthAnotherRound(round, rounds) {
-  if (!round.proposal || round.unchanged) return false;
-  if (round.lines.length > 0 && differing(round.lines) === 0) return false;
-  const norm = (s) => s.toLowerCase().replace(/\s+/g, " ").trim();
-  return !rounds.some((r) => norm(r.prompt) === norm(round.proposal));
-}
-
-export const pictureKey = (picture, workflow) => `${picture.kind}:${picture.id}|${workflow || ""}`;
-
 export const isBusy = (s) => s.step === "render" || s.step === "describe" || s.step === "improve";
 
 // What the row keeps (see prompts_stage.clean_refine): the panel's settings, the picture's

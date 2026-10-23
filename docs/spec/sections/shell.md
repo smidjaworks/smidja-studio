@@ -17,7 +17,7 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   sets* of every project ([frame sets](framesets.md)), the *library* of saved images, the *prompts*
   saved from any project, and the *catalog* of what the game needs.
 - **Stepper** joined by hairlines: **make** (pipeline, prompts, generate, gallery) then **build** (pick,
-  edit, pack, animate, compose). The current step is filled, one that has left evidence is ticked,
+  edit, sheet, compose; the sheet step is pack and names the sheet's animations, see [animate](animate.md)). The current step is filled, one that has left evidence is ticked,
   one that cannot be visited yet is disabled with a reason, one needing attention shows `!`.
   A project opens on its first unfinished step (`resumeStage`): gallery if anything was rendered,
   generate if a pipeline and prompts exist, prompts if a pipeline is chosen, else pipeline;
@@ -72,7 +72,9 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   `catalog.sqlite3` (the catalog, the prompt library, the library, item history and every project's activity
   log, `activity_events` keyed by project folder; see *Events* below), shared preferences.
 - **Preferences** (`GET/POST /preferences`, `lib/prefs.js`) hold what is shared across projects (the
-  pin, the catalog tab, view modes); `localStorage` is only a fallback.
+  pin, the catalog tab, view modes, what the activity bar has shown per project: `activity.seen`);
+  `localStorage` is only read where a choice was kept before it moved to the server. The colour
+  picker's recent colours are still browser-only (the picker is copied into sprite-workbench).
 - Only one project is *active* on the server at a time; every route acts on it (`services/registry.py`).
   Anything that must keep running when another project opens runs server-side per project (the render
   line, refine loops) for that reason.

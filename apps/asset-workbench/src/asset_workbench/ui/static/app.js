@@ -71,6 +71,9 @@ const CLI_ID = "cli";
 const PIN_PREF = "activity.pinned";
 // Where the pin was kept before preferences lived on the server, read when none is there yet.
 const PIN_KEY = "asset-workbench:activity-pinned";
+// What was seen, per project folder ("<second>:<n>"); a shared preference, since the browser
+// keeps storage per port. SEEN_KEY is where it was kept before, read when none is there yet.
+const SEEN_PREF = "activity.seen";
 const SEEN_KEY = "asset-workbench:activity-seen:";
 // Whether the log dock was left open; its button shows only when settings › log turns it on.
 const LOG_PREF = "log.open";
@@ -83,12 +86,13 @@ function stored(key) {
   }
 }
 
-function store(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch (error) {
-    /* as above */
-  }
+function seenOf(folder) {
+  const all = pref(SEEN_PREF, {});
+  return (all && all[folder]) ?? stored(SEEN_KEY + folder);
+}
+
+function keepSeen(folder, value) {
+  setPref(SEEN_PREF, { ...pref(SEEN_PREF, {}), [folder]: value }, { scope: "global" });
 }
 
 // Events are stamped to the second, so "what is new" is the events after the last second
@@ -250,12 +254,13 @@ function App() {
 
   // How many events are newer than the last time the bar was open for this project.
   // A project never seen before starts at zero, not at its whole history.
-  const seenKey = studio ? SEEN_KEY + studio.folder : null;
+  const seenKey = studio ? studio.folder : null;
   const [seen, setSeen] = useState({ key: null, at: null });
   useEffect(() => {
     if (!seenKey) return;
-    const [at, n] = String(stored(seenKey) || "").split(":").map(Number);
-    setSeen(Number.isFinite(at) && Number.isFinite(n) && stored(seenKey) !== null
+    const was = seenOf(seenKey);
+    const [at, n] = String(was || "").split(":").map(Number);
+    setSeen(Number.isFinite(at) && Number.isFinite(n) && was != null
       ? { key: seenKey, at, n }
       : { key: seenKey, at: null, n: 0 });
   }, [seenKey]);
@@ -264,7 +269,7 @@ function App() {
     if (!shown && seen.at !== null) return;
     const now = seenNow(events);
     if (now.at !== seen.at || now.n !== seen.n) {
-      store(seenKey, `${now.at}:${now.n}`);
+      keepSeen(seenKey, `${now.at}:${now.n}`);
       setSeen({ key: seenKey, ...now });
     }
   }, [events, shown, seenKey, seen.key, seen.at, seen.n]);
