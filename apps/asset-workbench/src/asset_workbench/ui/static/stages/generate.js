@@ -17,6 +17,7 @@ import { CharacterBar, useCharacters } from "./generate_character.js";
 import { PALETTE_OFF, PaletteButton, isPaletteSlot, paletteBlocker, paletteBody, validPalette } from "./generate_palette.js";
 import { SweepPanel } from "./generate_sweep.js";
 import { ClipKnobs, VIDEO_SIZES, clipLength, initialValues, knobKeys, knobOverrides, useKnobs } from "./generate_knobs.js";
+import { TrackKnobs, trackEach } from "./generate_track.js";
 import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { useBanner } from "../ui/banner.js";
 import { Combo, NumberField, Select, Switch } from "../ui/components.js";
@@ -242,8 +243,10 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
 
   const setVal = (key, v) => setValues((prev) => ({ ...prev, [key]: v }));
 
-  // A video pipeline's own knobs (size, length, steps), read from where its graph holds them.
+  // A video pipeline's own knobs (size, length, steps), or a music one's (length cap, tiled
+  // decode), read from where its graph holds them. A track has no size, palette or seed scope.
   const kind = kindOf(preset?.type);
+  const audio = kind === "audio";
   useEffect(() => {
     if (!recipeRead || !preset) return;
     const key = sizeKey(kind);
@@ -290,7 +293,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     setBusy((n) => n + 1);
     const body = {
       workflow: pipeline,
-      size: aspectSized ? null : size.trim() || null,
+      size: aspectSized || audio ? null : size.trim() || null,
       items: picked.map((f) => ({ prompt_index: f.prompt_index, image_index: f.image_index, seed: f.seed })),
     };
     if (sources.length) body.sources = sourceBody();
@@ -304,16 +307,16 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const queueBody = () => {
     const body = {
       workflow: pipeline,
-      size: aspectSized ? null : size.trim() || null,
+      size: aspectSized || audio ? null : size.trim() || null,
       seed: Number(seed),
       seed_strategy: strategy,
-      seed_scope: scope,
+      seed_scope: audio ? "image" : scope,
       images_per_prompt: Number(perPrompt),
     };
     addOverrides(body);
     if (sources.length) body.sources = sourceBody();
     if (character) body.use_character = characterBody();
-    const colours = paletteBody(palette, hasPaletteSlot);
+    const colours = audio ? null : paletteBody(palette, hasPaletteSlot);
     if (colours) body.use_palette = colours;
     return body;
   };
@@ -380,7 +383,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const numbers = [...new Set(gapList)].sort((a, b) => a - b).map((i) => pad(i + 1));
   const blocker = !pipeline ? "choose a pipeline in the pipeline step first"
     : prompts.length === 0 ? "write prompts in the prompts step first"
-    : paletteBlocker(palette, hasPaletteSlot) ? paletteBlocker(palette, hasPaletteSlot)
+    : !audio && paletteBlocker(palette, hasPaletteSlot) ? paletteBlocker(palette, hasPaletteSlot)
     : missing.length === 0 ? null
     : numbers.length ? `${numbers.length === 1 ? "prompt " + numbers[0] + " still needs" : "prompts " + numbers.join(", ") + " still need"} a source image`
     : "choose a source image";
@@ -431,9 +434,11 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
               </section>
               <section class="recipe-card" aria-label="how to render">
                 <div class="recipe-label">how</div>
-            ${knobs && html`<${ClipKnobs} knobs=${knobs} values=${knobValues} onChange=${setKnobValues} />`}
+            ${knobs && !audio && html`<${ClipKnobs} knobs=${knobs} values=${knobValues} onChange=${setKnobValues} />`}
+            ${knobs && audio && html`<${TrackKnobs} track=${knobs.track} values=${knobValues.track || {}}
+              onChange=${(track) => setKnobValues((prev) => ({ ...prev, track }))} />`}
             <div class="fields">
-              ${aspectSized
+              ${audio ? null : aspectSized
                 ? html`<div class="knob"><span class="knob-label">size</span>
                     <span class="hint">set by the aspect ratio and megapixels above (${knobs.size.source})</span></div>`
                 : html`<${Combo} label="size (optional, WxH)" value=${size}
@@ -448,9 +453,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
                 onInput=${(e) => setSeed(e.currentTarget.value)} />
               <${Select} label="seed strategy" value=${strategy} options=${STRATEGIES}
                 onChange=${(e) => setStrategy(e.currentTarget.value)} />
-              <${Select} label="seed scope" value=${scope} options=${SCOPES}
-                onChange=${(e) => setScope(e.currentTarget.value)} />
-              ${kind !== "video" && html`<div class="knob palette-knob">
+              ${!audio && html`<${Select} label="seed scope" value=${scope} options=${SCOPES}
+                onChange=${(e) => setScope(e.currentTarget.value)} />`}
+              ${kind !== "video" && !audio && html`<div class="knob palette-knob">
                 <${PaletteButton} value=${palette} onChange=${setPalette} hasSlot=${hasPaletteSlot} pictures=${pictures} /></div>`}
             </div>
 
@@ -517,7 +522,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         </div>
       </div>`}
       <${RenderBar} prompts=${prompts.length} per=${per} seconds=${seconds} blocker=${blocker} unit=${unit}
-        each=${length && length.seconds ? `≈ ${Number(length.seconds.toFixed(1))} s each` : ""}
+        each=${knobs && audio ? trackEach(knobs.track, knobValues.track || {})
+          : length && length.seconds ? `≈ ${Number(length.seconds.toFixed(1))} s each` : ""}
         rendering=${rendering} waiting=${queued.length} onRender=${queue} />
       ${picking != null && html`<${ImagePicker} images=${pictures}
         title=${"choose " + (sources.find((s) => s.node === picking.node)?.label || "a source image") +

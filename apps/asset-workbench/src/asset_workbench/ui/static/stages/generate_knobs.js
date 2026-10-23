@@ -4,19 +4,30 @@
 // ratio and megapixels, when the graph sets its size with a resolution selector), its length
 // (seconds, or frames), its steps, and its frame rate, shown but not set. Each comes from
 // where the pipeline's graph holds it (GET /generate/knobs) and goes back as an override on
-// that node, so the render patches it in like any other.
+// that node, so the render patches it in like any other. A music pipeline has only the
+// track's knobs (generate_track.js), under `track`.
 
 import { html } from "../lib/html.js";
 import { NumberField, Select } from "../ui/components.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
+import { trackOverrides, trackValues } from "./generate_track.js";
 
 // Sizes shaped for video, for a graph that types its size into its latent node.
 export const VIDEO_SIZES = ["832x480", "480x832", "1280x720", "720x1280", "512x512"];
 
-// The pipeline's knobs, or null for a picture pipeline or one whose graph has none.
+// The pipeline's knobs, or null for a picture pipeline or one whose graph has none. A music
+// pipeline's are its track's alone: its steps and cfg stay in the optional parameters.
 export function useKnobs(pipeline, kind) {
-  const [knobs] = useAnswer(() => (pipeline && kind === "video" ? api.generate.knobs(pipeline) : null), [pipeline, kind], { empty: null });
+  const [knobs] = useAnswer(() => {
+    if (!pipeline) return null;
+    if (kind === "video") return api.generate.knobs(pipeline);
+    if (kind === "audio") {
+      return api.generate.knobs(pipeline)
+        .then((k) => (k.track && (k.track.length || k.track.tiled) ? { track: k.track } : null));
+    }
+    return null;
+  }, [pipeline, kind], { empty: null });
   return knobs;
 }
 
@@ -31,6 +42,7 @@ export function initialValues(knobs, overrides) {
     duration: knobs.duration ? pick(knobs.duration, "value", knobs.duration.value) : "",
     frames: knobs.frames ? pick(knobs.frames, knobs.frames.widget, knobs.frames.value) : "",
     steps: knobs.steps ? pick(knobs.steps, "steps", knobs.steps.value) : "",
+    track: knobs.track ? trackValues(knobs.track, overrides) : {},
   };
 }
 
@@ -86,12 +98,15 @@ export function knobOverrides(knobs, values) {
   if (knobs.duration && num(values.duration) > 0) put(knobs.duration.node, "value", num(values.duration));
   if (knobs.frames && num(values.frames) > 0) put(knobs.frames.node, knobs.frames.widget, Math.round(num(values.frames)));
   if (knobs.steps && num(values.steps) > 0) put(knobs.steps.node, "steps", Math.round(num(values.steps)));
+  for (const [node, widgets] of Object.entries(trackOverrides(knobs.track, values.track || {}))) {
+    out[node] = { ...(out[node] || {}), ...widgets };
+  }
   return out;
 }
 
 // The `node::widget` keys the card shows, so the optional parameters do not show them twice.
 export function knobKeys(knobs) {
-  return new Set(Object.entries(knobOverrides(knobs, { aspect: "x", megapixels: 1, duration: 1, frames: 1, steps: 1 }))
+  return new Set(Object.entries(knobOverrides(knobs, { aspect: "x", megapixels: 1, duration: 1, frames: 1, steps: 1, track: { length: 1, tiled: true } }))
     .flatMap(([node, widgets]) => Object.keys(widgets).map((w) => `${node}::${w}`)));
 }
 
