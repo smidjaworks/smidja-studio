@@ -133,3 +133,5 @@ Contract: `apps/asset-workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`)
   - board C's full-page table, for digging through history
   - a page of token counts per day and model (the route has them; only today is shown)
   - a "jump to the step" link from a row
+- 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the empty state is an `EmptyState` (centred, with the
+  terminal icon) and an entry's detail a `Facts` list, each term above its value (4B).

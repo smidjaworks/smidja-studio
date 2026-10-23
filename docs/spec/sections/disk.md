@@ -64,3 +64,5 @@ per project (`freed`, `rules`) and drops the open project's cached stages for th
 - Rules are code, not settings: the person ticks what a prune does, not which things count.
 - Open: unkept renders, finished refine sessions and orphaned library thumbnails as rules; a
   per-set prune button in the frame sets drawer; sorting the table by a column.
+- 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the head is a `PageHead` (two lines, prune in its tool row),
+  loading a `Loading` and no projects an `EmptyState`.

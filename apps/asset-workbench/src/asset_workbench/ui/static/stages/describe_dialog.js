@@ -185,8 +185,8 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
             ${preset && ((!preset.builtin) || preset.edited) && html`<button type="button" class="btn text small" onClick=${removePreset}>
               ${preset.builtin ? "reset preset" : "delete preset"}</button>`}
           </div>
-          <p class="hint">Your words go to the model as written. With “labelled lines” it is also asked to answer as
-            <code>label: text</code> lines, which become the ticks on the next screen.</p>
+          <p class="hint">Your words go to the model as written. With “labelled lines” it is also asked to
+            answer as <code>label: text</code> lines, which become the ticks on the next screen.</p>
           <div class="dsc-opts">
             <${Field} label="answer shape" value=${shape} options=${SHAPES} onChange=${setShape} />
             <${Field} label="detail" value=${detail} options=${DETAILS} onChange=${setDetail} />

@@ -13,6 +13,7 @@ import { useBanner } from "../ui/banner.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { tagsOf, useMarked } from "../shared/marks.js";
+import { EmptyState, Loading } from "../ui/empty.js";
 
 export function BatchView({ event, onClose }) {
   const [images, setImages] = useState(null);
@@ -33,10 +34,10 @@ export function BatchView({ event, onClose }) {
       <${DialogHeader} title=${`rendered ${total} · ${event.workflow || ""}`} onClose=${onClose} />
       <div class="dialog-body">
         ${images === null
-          ? html`<div class="muted">loading…</div>`
+          ? html`<${Loading} inline />`
           : images.length === 0
-          ? html`<div class="muted">these renders are no longer in memory — the images are held
-              only while the workbench is running. Anything you kept is in the library.</div>`
+          ? html`<${EmptyState} inline title="these renders are no longer in memory">The images are held only while the
+              workbench is running. Anything you kept is in the library.<//>`
           : html`<div class="gallery-grid">
               ${images.map(
                 (img) => html`<${ImageTile} key=${img.id} item=${img} src=${api.generate.thumbUrl(img.id, 320)}

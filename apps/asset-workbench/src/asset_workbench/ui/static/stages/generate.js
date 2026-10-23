@@ -28,6 +28,7 @@ import { paramKind } from "../shared/param_kinds.js";
 import { pad, plural } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
 import { usePipelineShape } from "./clip_sources.js";
+import { Loading } from "../ui/empty.js";
 
 // Suggestions only: the size box accepts any WxH.
 const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
@@ -463,7 +464,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
               </p>
               ${advanced &&
               (loadingParams
-                ? html`<p class="hint">reading the workflow…</p>`
+                ? html`<${Loading} inline>reading the workflow…<//>`
                 : fields.length === 0
                 ? html`<p class="hint">this workflow exposes no overridable parameters</p>`
                 : html`

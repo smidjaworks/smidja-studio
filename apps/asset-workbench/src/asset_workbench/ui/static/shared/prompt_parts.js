@@ -14,6 +14,7 @@ import { QueryInput } from "../ui/components.js";
 import { PromptChat } from "./prompt_chat.js";
 import { dayText } from "../lib/format.js";
 import { SavedQueries, suggestionsOf } from "./saved_queries.js";
+import { EmptyState } from "../ui/empty.js";
 
 const PAGE = 100; // how many saved prompts show before "show more"
 export const SEARCH_DELAY = 150; // ms of quiet after typing before the library is asked
@@ -75,9 +76,9 @@ export function SearchEmpty({ search }) {
   const { found, asked, query } = search;
   if (!found || found.total > 0) return null;
   return asked
-    ? html`<div class="hint">No saved prompt matches “${query.trim()}”.</div>`
-    : html`<div class="hint">Nothing saved yet. Use the bookmark on a prompt, or
-        <b>save kept to library</b>, and it shows up here for every project.</div>`;
+    ? html`<${EmptyState} inline>No saved prompt matches “${query.trim()}”.<//>`
+    : html`<${EmptyState} inline>Nothing saved yet. Use the bookmark on a prompt, or <b>save kept to library</b>,
+        and it shows up here for every project.<//>`;
 }
 
 export function ShowMore({ search }) {

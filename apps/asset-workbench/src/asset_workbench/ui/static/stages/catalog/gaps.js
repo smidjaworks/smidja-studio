@@ -11,7 +11,7 @@ import { html } from "../../lib/html.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { Segmented, SelectBox } from "../../ui/components.js";
-import { IconChevronDown } from "../../ui/icons.js";
+import { IconCheck, IconChecklist, IconChevronDown } from "../../ui/icons.js";
 import { copyText, saveBlob } from "../../lib/download.js";
 import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel, nextStage, stagesOf } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
@@ -19,6 +19,8 @@ import { Chip } from "../../ui/chip.js";
 import { plural } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { Field } from "./fields.js";
+import { EmptyState, Loading } from "../../ui/empty.js";
+import { PageHead } from "../../ui/page_head.js";
 
 // The scopes the list and the export both offer: the whole catalog, one character, one area, the assets.
 export function scopeOptions(data) {
@@ -103,14 +105,8 @@ export function GapsTab({ data, matrix, open }) {
   const nothing = data.characters.length + data.backgrounds.length + data.assets.length === 0;
 
   return html`<div class="cat-page">
-    <div class="cat-toolbar">
-      <h2>Gaps</h2><span class="hint">everything not approved, what blocks you first</span>
-      <span class="grow"></span>
-      <button type="button" class="btn tonal" disabled=${groups.length === 0}
-        onClick=${() => setFolded(allFolded ? new Set() : new Set(groups.map((g) => g.key)))}>${allFolded ? "expand all" : "collapse all"}</button>
-      <button type="button" class="btn filled" onClick=${() => setExporting(true)}>export hand-off</button>
-    </div>
-    <div class="cat-toolbar">
+    <${PageHead} title="Gaps" hint="everything not approved, what blocks you first"
+      count=${listing && `${plural(listing.total, "item")} · ${listing.must} must`}>
       <div class="cat-scope"><${SelectBox} label="scope" value=${scope} options=${scopeOptions(data)}
         onChange=${(e) => setScope(e.currentTarget.value)} /></div>
       <${Segmented} label="priority" value=${priority} onChange=${setPriority}
@@ -118,13 +114,15 @@ export function GapsTab({ data, matrix, open }) {
       ${STATUSES.filter((s) => s.id !== "approved").map((s) => html`<${Chip} key=${s.id} on=${status.includes(s.id)}
         count=${counts(s.id)} onClick=${() => toggleStatus(s.id)}>${s.label}<//>`)}
       <span class="grow"></span>
-      ${listing && html`<span class="hint">${plural(listing.total, "item")} · ${listing.must} must</span>`}
-    </div>
-    ${listing === null ? html`<p class="hint">reading…</p>`
+      <button type="button" class="btn tonal" disabled=${groups.length === 0}
+        onClick=${() => setFolded(allFolded ? new Set() : new Set(groups.map((g) => g.key)))}>${allFolded ? "expand all" : "collapse all"}</button>
+      <button type="button" class="btn filled" onClick=${() => setExporting(true)}>export hand-off</button>
+    <//>
+    ${listing === null ? html`<${Loading}>reading…<//>`
       : groups.length === 0
-      ? html`<div class="cat-empty"><div class="cat-glyph">ok</div><h2>${nothing ? "Nothing to track yet" : "Nothing is missing"}</h2>
-          <p class="hint">${nothing ? "Add characters, backgrounds or assets and what they need shows up here."
-            : "Everything in this scope is approved."}</p></div>`
+      ? html`<${EmptyState} icon=${nothing ? IconChecklist : IconCheck} title=${nothing ? "Nothing to track yet" : "Nothing is missing"}>${nothing
+          ? "Add characters, backgrounds or assets and what they need shows up here."
+          : "Everything in this scope is approved."}<//>`
       : html`<div class="cat-list-box">
           <div class="cat-gi head"><span>what</span><span>directions</span><span>status</span><span>priority</span><span>notes</span></div>
           ${groups.map((g) => {

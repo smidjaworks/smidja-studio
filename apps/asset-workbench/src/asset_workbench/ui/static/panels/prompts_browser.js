@@ -11,7 +11,7 @@ import * as api from "../lib/api.js";
 import { copyText } from "../lib/download.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip } from "../ui/chip.js";
-import { IconCopy, IconPencil, IconTrash } from "../ui/icons.js";
+import { IconBookmark, IconCopy, IconPencil, IconTrash } from "../ui/icons.js";
 import { TagEditor } from "../shared/marks.js";
 import {
   PromptDiff,
@@ -25,6 +25,9 @@ import {
   usePromptVersions,
 } from "../shared/prompt_parts.js";
 import { useAnswer } from "../lib/hooks.js";
+import { EmptyState } from "../ui/empty.js";
+import { PageHead } from "../ui/page_head.js";
+import { PromptRow } from "../shared/prompt_row.js";
 
 const nameOf = (entry) => entry.label || entry.prompt.slice(0, 40);
 const history = (entry) =>
@@ -43,19 +46,17 @@ export function PromptsBrowser({ revision, onChanged }) {
       <${PromptSearch} search=${search} />
       <div class="pbrowse-items" role="listbox" aria-label="saved prompts">
         <${SearchEmpty} search=${search} />
-        ${entries.map((entry) => html`<button type="button" role="option" key=${entry.id}
-          class=${"pitem" + (picked && picked.id === entry.id ? " on" : "")} aria-selected=${!!picked && picked.id === entry.id}
-          onClick=${() => setPickedId(entry.id)}>
-          <span class="pitem-head"><b>${nameOf(entry)}</b><span class="hint mono">${history(entry)}</span></span>
-          <span class="pitem-text">${entry.prompt}</span>
-        </button>`)}
+        ${entries.map((entry) => html`<${PromptRow} key=${entry.id} className="pitem" render=${entry.render}
+          title=${nameOf(entry)} text=${entry.prompt} meta=${history(entry)}
+          selected=${!!picked && picked.id === entry.id} onPick=${() => setPickedId(entry.id)} />`)}
         <${ShowMore} search=${search} />
       </div>
     </div>
     ${picked
       ? html`<${PromptDetail} key=${picked.id} entry=${picked} facets=${search.facets} revision=${revision + search.tick}
           onChanged=${changed} onPick=${setPickedId} />`
-      : html`<div class="pdetail pdetail-empty hint">Pick a saved prompt to see its text, versions and variations.</div>`}
+      : html`<div class="pdetail pdetail-empty"><${EmptyState} icon=${IconBookmark} title="no prompt picked">Pick a saved
+          prompt to see its text, versions and variations.<//></div>`}
   </div>`;
 }
 
@@ -76,17 +77,15 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
   const makeRoot = () => api.promptLibrary.setParent(entry.id, null).then(onChanged).catch(fail);
 
   return html`<section class="pdetail" aria-label=${"saved prompt " + nameOf(entry)}>
-    <div class="pdetail-head">
-      <h2>${nameOf(entry)}</h2>
-      <span class="hint">${entry.project || ""}${entry.project ? " · " : ""}saved ${savedOn(entry.created)}</span>
-      <span class="grow"></span>
+    <${PageHead} className="pdetail-head" title=${nameOf(entry)}
+      hint=${`${entry.project || ""}${entry.project ? " · " : ""}saved ${savedOn(entry.created)}`}>
       <button type="button" class="icon-btn" aria-label="copy the prompt" title="copy"
         onClick=${() => copyText(entry.prompt).then((ok) => ok && showBanner("prompt copied"))}><${IconCopy} size=${14} /></button>
       <button type="button" class="icon-btn" aria-label="edit the text" title="edit; the old text is kept as a version"
         onClick=${() => setDraft(entry.prompt)}><${IconPencil} size=${14} /></button>
       <button type="button" class="icon-btn" aria-label=${"remove from the library: " + nameOf(entry)}
         title="remove from the library" onClick=${remove}><${IconTrash} size=${14} /></button>
-    </div>
+    <//>
     ${entry.parent_id && html`<div class="hint">a variation of another saved prompt ·
       <${Chip} onClick=${makeRoot}>make it a prompt of its own<//></div>`}
 
@@ -108,8 +107,8 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
         ${kids.length === 0 && html`<div class="hint">None filed under this prompt. Write variations of it on the
           prompts step, or file another saved prompt here.</div>`}
         <div class="pkids">
-          ${kids.map((kid) => html`<button type="button" class="pitem" key=${kid.id} onClick=${() => onPick(kid.id)}>
-            <span class="pitem-head"><b>${nameOf(kid)}</b></span><span class="pitem-text">${kid.prompt}</span></button>`)}
+          ${kids.map((kid) => html`<${PromptRow} key=${kid.id} className="pitem" role=${null} render=${kid.render}
+            title=${nameOf(kid)} text=${kid.prompt} onPick=${() => onPick(kid.id)} />`)}
         </div>
       </div>
     </div>

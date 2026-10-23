@@ -16,6 +16,7 @@ import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
 import { folderName, plural } from "../../lib/format.js";
+import { Loading } from "../../ui/empty.js";
 
 const ENGINES = [["godot", "Godot"], ["unity", "Unity"], ["plain", "plain"]];
 const WHICH = [["approved", "approved"], ["review", "+ review"], ["all", "all"]];
@@ -90,7 +91,7 @@ export function GameExport({ onClose }) {
       <div class="game-main">
         <div class="game-head"><span class="cap">what will be written</span><span class="hint">${summary}</span></div>
         ${plan === null
-          ? html`<p class="hint">reading the catalog…</p>`
+          ? html`<${Loading} inline>reading the catalog…<//>`
           : plan.rows.length === 0
           ? html`<p class="hint">No animation links a frame set at this status yet. Link one in the coverage matrix, or choose
               “+ review” or “all”.</p>`

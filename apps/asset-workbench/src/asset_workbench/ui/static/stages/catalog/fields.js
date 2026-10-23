@@ -9,6 +9,7 @@ import { Segmented, SelectBox } from "../../ui/components.js";
 import { TagEditor } from "../../shared/marks.js";
 import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
 import { IconPlus } from "../../ui/icons.js";
+import { plural } from "../../lib/format.js";
 
 // A control under its caption, `hint` beside the caption. `as="label"` when it holds one input.
 export function Field({ label, hint = "", as = "div", children }) {
@@ -44,14 +45,25 @@ export function TagsField({ tags, onChange, clean = (tag) => tag }) {
       onAdd=${(tag) => onChange([...new Set([...tags, clean(tag)])])} onRemove=${(tag) => onChange(tags.filter((t) => t !== tag))} /><//>`;
 }
 
-// Delete in two presses: `label`, then `confirm` in red. `keep` offers a way back where nothing
-// beside it cancels.
-export function ConfirmButton({ label = "delete", confirm = "delete it", onConfirm, keep = true }) {
+// A catalog delete. One that nothing uses goes at once; one with `used` (what uses it, said
+// beside the question) takes two presses: `label`, then `confirm` in red. `keep` offers a way
+// back where nothing beside it cancels.
+export function ConfirmButton({ label = "delete", confirm = "delete it", used, onConfirm, keep = true }) {
   const [asking, setAsking] = useState(false);
+  if (!used) return html`<button type="button" class="btn tonal" onClick=${onConfirm}>${label}</button>`;
   return asking
-    ? html`<button type="button" class="btn filled danger" onClick=${onConfirm}>${confirm}</button>${keep
+    ? html`<span class="hint">${used}</span><button type="button" class="btn filled danger" onClick=${onConfirm}>${confirm}</button>${keep
       && html`<button type="button" class="btn text" onClick=${() => setAsking(false)}>keep</button>`}`
     : html`<button type="button" class="btn tonal" onClick=${() => setAsking(true)}>${label}</button>`;
+}
+
+// What uses a catalog item, as the confirm says it ("3 animations use it"), or "" when nothing
+// does: `counts` is [[n, noun], ...].
+export function usedBy(counts) {
+  const some = counts.filter(([n]) => n > 0);
+  if (some.length === 0) return "";
+  const one = some.length === 1 && some[0][0] === 1;
+  return `${some.map(([n, noun]) => plural(n, noun)).join(" and ")} ${one ? "uses" : "use"} it`;
 }
 
 // Save and cancel under an inline form; `children` (its delete) after them.

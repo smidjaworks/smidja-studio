@@ -41,6 +41,7 @@ import { showCharacter } from "./stages/catalog/characters.js";
 import { CatalogTabs } from "./stages/catalog/row.js";
 import { TABS, useCatalog } from "./stages/catalog/state.js";
 import { useKeys } from "./lib/keys.js";
+import { Loading } from "./ui/empty.js";
 
 // The chain has two halves, joined at one seam: make (prompts to renders) and
 // build (frames to a sheet and its animations, sprite-workbench's own pages). A build step's
@@ -639,12 +640,12 @@ function App() {
     projects: () => (showProject
       ? html`<div class="project" key=${prefsKey}>
           ${stage === null || prefsFor !== prefsKey
-            ? html`<div class="empty">loading…</div>`
+            ? html`<${Loading} />`
             : (makeViews[stage] || buildView)()}
         </div>`
       : showEmpty
       ? html`<${Landing} entries=${entries} onOpen=${openEntry} onNew=${addProject} />`
-      : html`<div class="empty">loading…</div>`),
+      : html`<${Loading} />`),
   };
 
   return html`

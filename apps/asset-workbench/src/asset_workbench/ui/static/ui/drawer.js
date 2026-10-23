@@ -1,24 +1,32 @@
 "use strict";
 
-// A side drawer: a panel over the right edge of its page (the catalog's item and cell
-// editors), with a head (an optional `lead` such as an avatar, the title, a hint and close),
-// a scrolling body and a foot of actions. Unlike a Dialog it leaves the page usable beside
-// it; Escape closes it, also from a field inside it.
+// A side drawer: a panel over the right edge of its page (the catalog's item and cell editors,
+// the library's and the frame sets' item drawers, the prompt library on the prompts step), with
+// a head (an optional `lead` such as an avatar or a thumbnail, the title, a hint or `meta` lines,
+// and close), a scrolling body and a foot of actions. Unlike a Dialog it leaves the page usable
+// beside it; Escape closes it, also from a field inside it.
+//
+// `scrim` dims the page under it lightly, as the activity rail does. The dimming takes no clicks:
+// a tile under it can still be picked, and the drawer follows.
 
 import { html } from "../lib/html.js";
 import { useKeys } from "../lib/keys.js";
 import { IconX } from "./icons.js";
 
 // label   the accessible name (defaults to the title, when that is text)
-export function Drawer({ title, hint, lead = null, label, onClose, foot, children }) {
+// meta    lines under the title, each a hint (or a node)
+// titleTip  a tooltip on the title (the full name or path)
+export function Drawer({ title, titleTip, hint, meta = [], lead = null, label, onClose, foot, scrim = false, className = "", children }) {
   useKeys((event, key) => key === "escape" && (onClose(), true), { typing: "escape" });
-  return html`<aside class="cat-drawer" role="dialog" aria-label=${label || title}>
+  const panel = html`<aside class=${"cat-drawer" + (className ? " " + className : "")} role="dialog" aria-label=${label || title}>
     <div class="cat-drawer-head">
       ${lead}
-      <div class="grow"><h2>${title}</h2>${hint && html`<div class="hint">${hint}</div>`}</div>
+      <div class="grow drawer-title"><h2 title=${titleTip}>${title}</h2>${hint && html`<div class="hint">${hint}</div>`}
+        ${meta.filter(Boolean).map((line, i) => html`<div class="hint" key=${i}>${line}</div>`)}</div>
       <button type="button" class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button>
     </div>
     <div class="cat-drawer-body">${children}</div>
     ${foot && html`<div class="cat-drawer-foot">${foot}</div>`}
   </aside>`;
+  return scrim ? html`<div class="drawer-scrim" aria-hidden="true"></div>${panel}` : panel;
 }

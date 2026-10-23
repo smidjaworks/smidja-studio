@@ -492,3 +492,23 @@ def test_removing_an_edited_prompt_removes_its_versions_too(edited):
     assert library.entries() == []
     [again] = library.add([{"prompt": "a deer"}], project="forest")["added"]
     assert again["versions"] == 0
+
+
+def test_a_search_names_the_newest_image_kept_with_each_prompt_for_its_thumbnail(tmp_path):
+    from asset_workbench.catalog.repository.library import LibraryRepository
+
+    lib, catalog = open_library(tmp_path)
+    try:
+        lib.add([{"prompt": "a deer, pixel art"}, {"prompt": "a fox"}], project="forest")
+        with catalog.writing() as session:
+            LibraryRepository(session).add([
+                {"id": "old", "file": "a.png", "kind": "still", "prompt": "a deer, pixel art", "created": "2026-10-01T10:00:00"},
+                {"id": "new", "file": "b.png", "kind": "still", "prompt": "A Deer, pixel art", "created": "2026-10-02T10:00:00"},
+                {"id": "other", "file": "c.png", "kind": "still", "prompt": "a wolf", "created": "2026-10-03T10:00:00"},
+            ])
+
+        found = {e["prompt"]: e["render"] for e in lib.search()["entries"]}
+
+        assert found == {"a deer, pixel art": "new", "a fox": None}
+    finally:
+        catalog.close()

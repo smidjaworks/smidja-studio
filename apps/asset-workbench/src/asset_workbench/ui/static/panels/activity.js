@@ -21,6 +21,8 @@ import {
 } from "../ui/icons.js";
 import { Thumb, renderRef } from "../shared/thumb.js";
 import { Segmented } from "../ui/components.js";
+import { EmptyState } from "../ui/empty.js";
+import { Facts } from "../ui/facts.js";
 
 const THUMBS = 4;
 
@@ -233,12 +235,12 @@ function Row({ event, last, expanded, onToggle, onActivate }) {
       </div>
       ${event.kind === "rendered" && html`<${Thumbs} ids=${event.image_ids} />`}
       ${shape.quote && html`<div class="rl-quote mono">${shape.quote}</div>`}
-      ${expanded && html`<div class="rl-kv">
-        <span>workflow</span><span>${event.workflow || "—"}</span>
-        <span>seed</span><span>${event.seed != null ? event.seed : "—"}</span>
-        <span>images</span><span>${event.count}</span>
-        <span>finished</span><span>${clockTime(event.at)}</span>
-      </div>`}
+      ${expanded && html`<${Facts} className="rl-kv" items=${[
+        ["workflow", event.workflow || null, { mono: true, wide: true }],
+        ["seed", event.seed, { mono: true }],
+        ["images", event.count, { mono: true }],
+        ["finished", clockTime(event.at), { mono: true }],
+      ]} />`}
       ${(shape.chips.length > 0 || shape.open) && html`<div class="rl-foot">
         ${shape.chips.map((chip) => html`<span class="rl-chip mono" key=${chip}>${chip}</span>`)}
         <span class="grow"></span>
@@ -309,13 +311,11 @@ export function ActivityRail({ version, pinned, onPin, onClose, onJump }) {
             <span>${f.label}</span>` }))} />`}
         ${live && html`<${LiveCard} job=${live} cancel=${cancel} />`}
         ${events.length === 0
-          ? html`<div class="rail-empty">
-              <div class="rail-empty-title">nothing yet</div>
-              <div>write prompts, render a batch or keep an image and each step lands here, newest first</div>
-              <button class="rl-open" onClick=${() => onJump("prompts")}>start with prompts <${IconArrowRight} size=${11} /></button>
-            </div>`
+          ? html`<${EmptyState} inline className="rail-empty" title="nothing yet"
+              action=${html`<button class="rl-open" onClick=${() => onJump("prompts")}>start with prompts <${IconArrowRight} size=${11} /></button>`}>Write
+              prompts, render a batch or keep an image and each step lands here, newest first.<//>`
           : html`<div class="rail-list">
-              ${shown.length === 0 && html`<div class="rail-empty">no ${FILTERS.find((f) => f.id === filter).label} yet</div>`}
+              ${shown.length === 0 && html`<${EmptyState} inline className="rail-empty">no ${FILTERS.find((f) => f.id === filter).label} yet<//>`}
               ${groups.map((group) => html`<section key=${group.day}>
                 <div class="rl-day"><span>${group.day}</span><span class="rl-rule"></span></div>
                 ${group.events.map((event, i) => {

@@ -13,7 +13,7 @@ import { setHashParams, useHashParam } from "../lib/route.js";
 import { useGridCursor } from "../lib/gridcursor.js";
 import { useBanner } from "../ui/banner.js";
 import { KeyHints, MenuButton, QueryInput, SelectBox as Dropdown } from "../ui/components.js";
-import { IconArrowRight, IconExpand, IconMore, IconTrash, IconX } from "../ui/icons.js";
+import { IconArrowRight, IconExpand, IconFilm, IconMore, IconTrash } from "../ui/icons.js";
 import { History } from "../shared/history.js";
 import { FrameSetViewer } from "../shared/frameviewer.js";
 import { ImageTile } from "../shared/imagetile.js";
@@ -24,6 +24,9 @@ import { Thumb } from "../shared/thumb.js";
 import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
 import { useAnswer } from "../lib/hooks.js";
 import { SelectionBar } from "../shared/marks.js";
+import { EmptyState, Loading } from "../ui/empty.js";
+import { PageHead } from "../ui/page_head.js";
+import { Drawer } from "../ui/drawer.js";
 
 const FILTERS = [
   { id: "all", label: "all" },
@@ -54,29 +57,25 @@ const sizeLine = (s) => `${plural(s.count, "frame")}${s.bytes != null ? ` · ${b
 // The right-hand drawer, headed as the library's: what the set is, then its history (which says
 // what it was made from), the catalog entries using it, and the ways on.
 function SetDrawer({ set, onClose, onOpen, onShow, onRemove }) {
-  return html`<aside class="lib-drawer" aria-label="about this frame set">
-    <div class="lib-drawer-head">
-      <${Thumb} item=${{ kind: "frameset", ref: set.name, project: set.project_path }} lazy=${false} />
-      <div class="lib-drawer-title">
-        <b title=${set.path}>${set.name}</b>
-        <span class="mono hint">${sizeLine(set)}</span>
-        <span class="hint">${set.project}${set.updated ? ` · ${when(set.updated)}` : ""}${set.external ? " · a folder opened as it is" : ""}</span>
-      </div>
-      <button class="icon-btn" aria-label="close" title="close" onClick=${onClose}><${IconX} size=${14} /></button>
-    </div>
+  return html`<${Drawer} className="lib-drawer" label="about this frame set" scrim onClose=${onClose}
+    lead=${html`<${Thumb} item=${{ kind: "frameset", ref: set.name, project: set.project_path }} lazy=${false} />`}
+    title=${set.name} titleTip=${set.path}
+    meta=${[
+      html`<span class="mono">${sizeLine(set)}</span>`,
+      `${set.project}${set.updated ? ` · ${when(set.updated)}` : ""}${set.external ? " · a folder opened as it is" : ""}`,
+    ]}
+    foot=${html`<div class="lib-drawer-actions">
+      <button class="btn filled small" onClick=${() => onOpen(set)}>open in pick <${IconArrowRight} size=${12} /></button>
+      <button class="btn tonal small" onClick=${() => onShow(set)}>show frames</button>
+      ${!set.external && html`<button class="btn tonal small" onClick=${() => onRemove([set])}>remove…</button>`}
+    </div>`}>
     ${!set.external && html`<${History} key=${keyOf(set)} kind="frameset" id=${set.name} project=${set.project_path}
       empty="Not made from another set, and nothing has been made from it yet." />`}
     <div class="cap">used by</div>
     ${set.used_by.length === 0
       ? html`<div class="hint">No catalog entry links to this set.</div>`
       : html`<ul class="fs-used">${set.used_by.map((u) => html`<li key=${u}>${u}</li>`)}</ul>`}
-    <div class="cap">go to</div>
-    <div class="lib-drawer-actions">
-      <button class="btn filled small" onClick=${() => onOpen(set)}>open in pick <${IconArrowRight} size=${12} /></button>
-      <button class="btn tonal small" onClick=${() => onShow(set)}>show frames</button>
-      ${!set.external && html`<button class="btn tonal small" onClick=${() => onRemove([set])}>remove…</button>`}
-    </div>
-  </aside>`;
+  <//>`;
 }
 
 export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
@@ -179,23 +178,18 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
     <//>`;
 
   return html`<div class="stage library">
-    <div class="stage-head">
-      <span class="stage-title">frame sets</span>
-      ${data !== null && html`<span class="count">${plural(all.length, "set")}${bytes > 0 && ` · ${bytesText(bytes)}`}${!narrowed && projects.length > 1 &&
-        ` · ${plural(projects.length, "project")}`}</span>`}
-      <span class="grow"></span>
+    <${PageHead} title="frame sets" hint="the sets of every project, open or not"
+      count=${data !== null && `${plural(all.length, "set")}${bytes > 0 ? ` · ${bytesText(bytes)}` : ""}${!narrowed && projects.length > 1
+        ? ` · ${plural(projects.length, "project")}` : ""}`}>
       ${narrowed && data.active && narrowed.id === data.active.id && html`<button type="button" class="btn text small" onClick=${onBack}>← back to ${narrowed.label}</button>`}
-      <span class="hint">the sets of every project, open or not</span>
-    </div>
+    <//>
     <div class="lib-split">
     <div class="stage-body">
       ${data === null
-        ? html`<div class="muted">loading…</div>`
+        ? html`<${Loading} />`
         : all.length === 0 && !narrowed
-        ? html`<div class="no-match">
-            <div class="no-match-title">no frame sets yet</div>
-            <div class="hint">Build one from kept renders in a project's gallery, or import a folder or a video.</div>
-          </div>`
+        ? html`<${EmptyState} icon=${IconFilm} title="no frame sets yet">Build one from kept renders in a project's
+            gallery, or import a folder or a video.<//>`
         : html`
           <${ChipGroup} className="lib-kinds" label="which sets" value=${filter} onChange=${setFilter}
             options=${FILTERS.map((f) => ({ value: f.id, label: f.label, count: countOf(f) }))} />
@@ -214,10 +208,9 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
             <div class="lib-pick"><span>size</span><${TileSize} value=${tiles} onChange=${setTiles} /></div>
           </div>
           ${shown.length === 0
-            ? html`${bulkBar}<div class="no-match">
-                <div class="no-match-title">${all.length === 0 ? "no frame sets in this project" : "no set matches"}</div>
-                <div class="hint">${all.length === 0 ? "Pick all projects, or build one in this project's gallery." : "Clear the search or pick another filter."}</div>
-              </div>`
+            ? html`${bulkBar}<${EmptyState} icon=${IconFilm}
+                title=${all.length === 0 ? "no frame sets in this project" : "no set matches"}>${all.length === 0
+                  ? "Pick all projects, or build one in this project's gallery." : "Clear the search or pick another filter."}<//>`
             : html`<div class=${"gallery-grid " + tileClass(tiles)} ref=${gridRef}>
                 ${shown.map((s, at) => html`<${ImageTile} key=${keyOf(s)} item=${{ prompt: s.name }} at=${at} cursor=${at === cursor}
                   src=${api.catalog.framesetThumbUrl(s.project_path, s.name, 320)} badge=${badgeOf(s)}

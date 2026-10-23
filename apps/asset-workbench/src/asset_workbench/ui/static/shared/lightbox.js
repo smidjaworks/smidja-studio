@@ -20,6 +20,7 @@ import * as api from "../lib/api.js";
 import { useKeys } from "../lib/keys.js";
 import { sizeText } from "../lib/format.js";
 import { closeOnSelf, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
+import { Facts } from "../ui/facts.js";
 
 // [key in params, label shown]; a value the render did not record reads "not recorded".
 const FIELDS = [
@@ -145,13 +146,10 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
           <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />
           <section class="lbx-block">
             <div class="lbx-label">parameters</div>
-            <dl class="lbx-params">
-              ${FIELDS.map(([key, label]) => {
-                const value = shown(item, key);
-                return html`<div key=${key} class=${"lbx-param" + (key === "workflow" ? " wide" : "")}><dt>${label}</dt>
-                  <dd class=${value == null ? "none" : ""}>${value == null ? "not recorded" : String(value)}</dd></div>`;
-              })}
-            </dl>
+            <${Facts} className="lbx-params" none="not recorded" items=${FIELDS.map(([key, label]) => {
+              const value = shown(item, key);
+              return [label, value == null ? null : String(value), { mono: true, wide: key === "workflow" }];
+            })} />
             ${!p && html`<p class="hint">this image has no recorded parameters; only the prompt and seed were kept.</p>`}
           </section>`}
         ${shownTab === "history" && html`<${History} key=${item.id} ...${historyOf(item)} />`}

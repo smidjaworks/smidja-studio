@@ -32,9 +32,11 @@ build half still works on one open set ([build](build.md)); this is the overview
   by*, *remove…* and *open in pick*. Keys: `← →` step, `home`/`end`, `space` plays, `[ ]` the set
   before / after in the grid's order, `esc` closes. Frames are the thumb route by `index` (640 px
   for the picture, 96 px for the strip), fetched up front so playing does not wait.
-- **Drawer**, headed as the library's: name, `N frames · size`, `project · updated`; then the set's
-  `History` (which says what it was made from), *used by* (the catalog entries linking to the
-  set), and under *go to*: *open in pick*, *show frames*, *remove…*.
+- **Drawer** (`ui/drawer.js`, as the library's): it floats over the grid's right edge on a light
+  scrim that still takes clicks (a click on another card shows that one), Escape closes it. Head:
+  name, `N frames · size`, `project · updated`; then the set's `History` (which says what it was
+  made from), *used by* (the catalog entries linking to the set), and a foot: *open in pick*,
+  *show frames*, *remove…*.
 - **Remove** asks first (`shared/removeset.js`, the dialog the set bar uses too): the counts of
   frames, picks, cutouts, sheets and animations, the size, and the sets made from it that stay.
   Several sets can be ticked and removed together, across projects; their bar floats above the
@@ -81,3 +83,6 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
   `fox-hig…`. Of A (the set opens in the place), B (a viewer over it) and C (the drawer widens),
   B was built: ↗ opens the enlarge view everywhere else (gallery, library), so it does here.
   Thumbnails are JPEG, so the viewer shows frames on white, not a checkerboard.
+- 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the head is a `PageHead` (two lines), the empty states
+  `EmptyState`, the drawer the shared `Drawer` floating on a light scrim (3B; docked A and actions in
+  the head C not picked), the viewer's facts a `Facts` list.

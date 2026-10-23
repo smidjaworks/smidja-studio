@@ -29,6 +29,11 @@ LibraryPrompt:
       type: integer
       minimum: 0
       description: How many earlier texts of this prompt are kept (see `/prompt-library/versions`).
+    render:
+      type: [string, 'null']
+      description: >-
+        The library entry of the newest image kept with this prompt's text (case aside), for a
+        thumbnail; null when none is. Only a search answers it.
   required:
     - id
     - prompt

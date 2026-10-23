@@ -16,6 +16,7 @@ import { DIRECTIONS, MIRROR, useAssign } from "../../shared/assign_dialog.js";
 import { StatusTag, directionLabel } from "../../shared/catalog_status.js";
 import { SlotPlayer, playsOf, slotOf } from "./slot_player.js";
 import * as api from "../../lib/api.js";
+import { PageHead } from "../../ui/page_head.js";
 
 const FACING = [["right", "right"], ["left", "left"], ["down", "down"], ["up", "up"]];
 const FLOOR = 30; // px under the floor line, for the feet's shadow of room
@@ -85,8 +86,7 @@ export function LineupTab({ data, act, open, onOpenSet }) {
   };
 
   return html`<div class="cat-page cat-lineup">
-    <div class="cat-row head"><h2>Line-up</h2>
-      <span class="hint grow">one animation, every character, side by side on one floor</span></div>
+    <${PageHead} title="Line-up" hint="one animation, every character, side by side on one floor" />
     ${playable.length === 0
       ? html`<p class="hint">No character has an animation file yet. Save one from animate, or assign one from the library or a character's reel.</p>`
       : html`

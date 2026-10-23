@@ -72,7 +72,7 @@ def test_the_keys_select_open_and_remove_as_in_the_library(workbench, page, tmp_
 
     page.keyboard.press("ArrowRight")
     page.keyboard.press("Enter")
-    expect(page.get_by_role("complementary", name="about this frame set")).to_be_visible()
+    expect(page.get_by_role("dialog", name="about this frame set")).to_be_visible()
     page.keyboard.press("x")
     expect(page.get_by_role("group", name="selected frame sets")).to_contain_text("1 selected")
     page.keyboard.press("Escape")

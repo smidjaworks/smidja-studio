@@ -12,6 +12,8 @@ import { usePref } from "../lib/prefs.js";
 import { Segmented, Switch } from "../ui/components.js";
 import { BEHIND, Sprite, Transport, behindClass, drawFrame, sequence, standsOf, useAnim } from "./anim_play.js";
 import { FrameStrip, useViewerKeys, ViewerShell } from "./viewer_shell.js";
+import { Loading } from "../ui/empty.js";
+import { Facts } from "../ui/facts.js";
 
 const ZOOMS = ["fit", 4, 8, 16];
 const TRY = [["file", "file"], [6, "6"], [8, "8"], [10, "10"], [12, "12"], [15, "15"]];
@@ -86,7 +88,7 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
   ] : facts;
   const main = html`<div class="fsv-main">
       <div class=${"lbx-stage anim-stage " + behindClass(behind)} ref=${stage}>
-        ${anim === undefined ? html`<span class="hint">reading the file…</span>`
+        ${anim === undefined ? html`<${Loading} inline>reading the file…<//>`
           : anim === null ? html`<${Sprite} url=${url} alt=${title} className="anim-fallback" />`
           : html`<canvas ref=${canvas} class="anim-sprite" role="img" aria-label=${`${title}, frame ${index + 1} of ${count}`}></canvas>`}
         ${anim && html`<span class="anim-stage-say mono">frame ${index + 1} / ${count} · ${Math.round(ms(index))} ms · ${scale >= 1 ? scale : scale.toFixed(2)}×</span>`}
@@ -111,7 +113,7 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
     title=${title} titleTip=${title} foot=${actions} footClass="anim-actions" onClose=${onClose}>
         ${status}
         ${head}
-        <dl class="anim-facts">${told.map(([label, value]) => html`<dt key=${"t" + label}>${label}</dt><dd key=${"d" + label}>${value}</dd>`)}</dl>
+        <${Facts} className="anim-facts" items=${told} />
         <section class="lbx-block"><div class="lbx-label">try a speed</div>
           <${Segmented} label="try a speed" value=${fps} onChange=${setFps} options=${TRY} />
           <div class="hint">fps, for every frame alike; only here: the file keeps its own until it is saved again in animate</div>
