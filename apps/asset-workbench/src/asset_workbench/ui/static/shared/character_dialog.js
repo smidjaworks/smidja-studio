@@ -9,7 +9,7 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
-import { Segmented } from "../ui/components.js";
+import { Segmented, TextField } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
 import { IconX } from "../ui/icons.js";
@@ -71,7 +71,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
           </div>
           <div class="handoff-main grow">
             <label class="handoff-field"><span class="cap">name</span>
-              <input class="select text" aria-label="character name" value=${name} maxlength="64" placeholder="Fox Girl"
+              <${TextField} bare label="character name" value=${name} maxLength="64" placeholder="Fox Girl"
                 onInput=${(e) => setName(e.currentTarget.value)} /></label>
             <div class="handoff-field"><span class="cap">role</span>
               <${Segmented} wide label="role" value=${role} onChange=${setRole} options=${ROLES} /></div>

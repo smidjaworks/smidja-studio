@@ -20,7 +20,7 @@ import { Thumb, renderRef } from "../../shared/thumb.js";
 import { ProgressBar } from "../../shared/jobpanel.js";
 import { useAction } from "../../ui/action.js";
 import { folderName } from "../../lib/format.js";
-import { NumberField } from "../../ui/components.js";
+import { NumberField, TextField } from "../../ui/components.js";
 
 const SOURCES = [
   { id: "folder", label: "a folder of images", pick: "folder", hint: "every image in it, in natural order (frame_2 before frame_10)" },
@@ -133,7 +133,7 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
           <div class="handoff-field">
             <span class="card-label">frame set name
               <span class=${"handoff-free" + (taken ? " taken" : "")}>${clean ? (taken ? "taken" : "free") : ""}</span></span>
-            <input class="select text" aria-label="frame set name" value=${shownName}
+            <${TextField} bare label="frame set name" value=${shownName}
               onInput=${(e) => { setName(e.currentTarget.value); setNamed(true); }} />
           </div>
           <div class="handoff-field">

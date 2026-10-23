@@ -11,7 +11,7 @@ import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
-import { Segmented, SelectBox, Switch, Tabs, TARGET_MODELS } from "../ui/components.js";
+import { Segmented, SelectBox, Switch, Tabs, TARGET_MODELS, TextField } from "../ui/components.js";
 import { THEMES, useTheme } from "../lib/hooks.js";
 import { IconActivity, IconAlert, IconCheck } from "../ui/icons.js";
 import { EditorsSection } from "./editors.js";
@@ -54,7 +54,7 @@ export function Settings({ settings, tab: wanted, onSaved, onChanged, onClose })
 
   const field = ([key, label, type]) => html`<label class="field" key=${key}>
     <span>${label}${key === "llm_api_key" && settings?.keys_set?.[provider] ? " (set)" : ""}</span>
-    <input type=${type} value=${form[key] ?? ""}
+    <${TextField} bare className="" type=${type} value=${form[key] ?? ""}
       onInput=${(e) => set(key, e.target.value)} />
   </label>`;
 

@@ -8,7 +8,7 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { Switch } from "../ui/components.js";
+import { Switch, TextField } from "../ui/components.js";
 import { editorsChanged, editorsInfo, markOf, useEditors } from "../shared/open_in.js";
 import { useAction } from "../ui/action.js";
 
@@ -44,7 +44,7 @@ function Row({ row, apply }) {
       ? html`<button type="button" class="btn text small" disabled=${busy} onClick=${() => setPath(null)}>use the one found</button>`
       : null}
   </div>${!row.found && html`<form class="editor-set" onSubmit=${(e) => { e.preventDefault(); setPath(typed); }}>
-    <input type="text" aria-label=${`${row.name} program path`} placeholder=${`path to ${row.name}'s program`}
+    <${TextField} bare className="" label=${`${row.name} program path`} placeholder=${`path to ${row.name}'s program`}
       value=${typed} onInput=${(e) => setTyped(e.currentTarget.value)} />
     <button type="submit" class="btn tonal small" disabled=${busy || !typed.trim()}>use</button>
   </form>`}`;

@@ -735,7 +735,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                         <//>
                         <span class="hint">Keeps your wording and changes only what you ask. Keep asking until it is right, then use it.</span>`
                       : html`<label class="field"><span>what should change? (optional)</span>
-                      <input type="text" class="select text" value=${row.nudge || ""}
+                      <${TextField} bare value=${row.nudge || ""}
                         placeholder="no wings, a calmer pose"
                         onInput=${(e) => editRow(i, row.prompt, { nudge: e.target.value })} /></label>
                     <div class="regen-foot">

@@ -10,6 +10,7 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowUp, IconFolder } from "../ui/icons.js";
+import { TextField } from "../ui/components.js";
 
 // The folder being shown and how to move. Only the newest listing counts: an older one landing
 // late would put the path back, and typing counts as newer, so a listing in flight never wipes
@@ -45,10 +46,9 @@ export function useFolder(pick) {
 export function FolderBrowser({ folder, onFile, chosen = null, fileIcon: FileIcon = null, badge = null, empty = "no subfolders here", className = "" }) {
   const { path, setPath, parent, entries, browse } = folder;
   return html`<div class="browse-bar">
-      <input class="select text" aria-label="path" title="type or paste a path, then press Enter"
+      <${TextField} bare label="path" title="type or paste a path, then press Enter"
         value=${path} placeholder="paste a path…"
-        onInput=${(e) => setPath(e.currentTarget.value)}
-        onKeyDown=${(e) => e.key === "Enter" && browse(e.currentTarget.value)} />
+        onInput=${(e) => setPath(e.currentTarget.value)} onEnter=${(e) => browse(e.currentTarget.value)} />
       <button class="btn tonal" title="up one folder" disabled=${parent == null} onClick=${() => browse(parent)}>
         <${IconArrowUp} size=${14} /> up
       </button>

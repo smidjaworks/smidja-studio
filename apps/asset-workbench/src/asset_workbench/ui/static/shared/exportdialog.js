@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowUp, IconFolder } from "../ui/icons.js";
-import { NumberField, Segmented } from "../ui/components.js";
+import { NumberField, Segmented, TextField } from "../ui/components.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
@@ -63,7 +63,7 @@ export function FolderField({
   return html`<div class="exp-folder">
     <label class="field"><span>${label}</span>
       <div class="browse-bar">
-        <input class="select text" value=${value} placeholder="paste a path, or browse"
+        <${TextField} bare value=${value} placeholder="paste a path, or browse"
           onInput=${(e) => onChange(e.currentTarget.value)} />
         <button type="button" class="btn tonal" aria-expanded=${open}
           onClick=${() => { if (!open) browse(value || undefined); setOpen(!open); }}>browse…</button>
