@@ -9,6 +9,7 @@ the first write; it needs no project open.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
@@ -173,21 +174,38 @@ class GameExportBody(BaseModel):
     only: list[str] | None = None
 
 
+def _atlas_of(gallery: GalleryService):
+    """A library sheet's atlas by its entry id, for the slots that name one of its animations."""
+
+    def read(entry_id: str) -> dict | None:
+        entry = gallery.entry(entry_id)
+        if entry is None or entry.get("kind") != "sheet":
+            return None
+        try:
+            return json.loads(Path(entry.get("manifest_file") or "").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
+    return read
+
+
 @router.post("/catalog/export/game/plan")
 def game_export_plan(
-    body: GameExportBody, service: CatalogService = Depends(get_catalog), registry: Registry = Depends(get_registry)
+    body: GameExportBody, service: CatalogService = Depends(get_catalog), registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """The sheets an export would write, one row each, and the assets.json it would keep. Writes nothing."""
-    return game_export.plan(service.snapshot(), registry, body.model_dump(exclude={"only"}), body.only)
+    return game_export.plan(service.snapshot(), registry, body.model_dump(exclude={"only"}), body.only, atlas_of=_atlas_of(gallery))
 
 
 @router.post("/catalog/export/game")
 def game_export_write(
-    body: GameExportBody, service: CatalogService = Depends(get_catalog), registry: Registry = Depends(get_registry)
+    body: GameExportBody, service: CatalogService = Depends(get_catalog), registry: Registry = Depends(get_registry),
+    gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
     """Pack the ticked sheets into the game's folder, each with its atlas (and the engine's file), and
     keep an assets.json of them."""
-    return game_export.export(service.snapshot(), registry, body.model_dump(exclude={"only"}), body.only)
+    return game_export.export(service.snapshot(), registry, body.model_dump(exclude={"only"}), body.only, atlas_of=_atlas_of(gallery))
 
 
 @router.get("/catalog/dump")
@@ -301,12 +319,22 @@ def remove_animation(body: IdBody, service: CatalogService = Depends(get_catalog
     return {"removed": body.id}
 
 
+@router.get("/catalog/sheet-animations")
+def sheet_animations(entry_id: str, gallery: GalleryService = Depends(get_gallery)) -> dict:
+    """A library sheet's named animations, which the assign dialog offers once the sheet is picked."""
+    entry = gallery.entry(entry_id)
+    if entry is None:
+        raise KeyError("no such entry in the library")
+    return {"animations": catalog_assign.sheet_animations(entry)}
+
+
 @router.post("/catalog/animations/assign")
 def assign_animation(
     body: AssignBody, service: CatalogService = Depends(get_catalog_writer), gallery: GalleryService = Depends(get_gallery),
 ) -> dict:
-    """A library sheet or animation as an anim type's, for the directions named: the slots made if
-    missing, the anim type required if it was not. 409 when a slot points at another file."""
+    """A library sheet and one of its animations (or an animation file) as an anim type's, for the
+    directions named: the slots made if missing, the anim type required if it was not. 409 when a
+    slot points at another file or another animation of the sheet."""
     return {"animations": catalog_assign.assign(service, gallery, body.model_dump())}
 
 

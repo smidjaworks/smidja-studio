@@ -8,6 +8,10 @@ written and writes them, under one id the game loads by (``knight/walk_down``), 
 from the character's (a set never normalised), when its files are already there, or when its set
 is gone; a held-back sheet can still be ticked.
 
+A slot that names one of its sheet's animations (``walk`` on ``fox.png``) exports that animation:
+its frames, in its order, at its own milliseconds and loop, read from the sheet's atlas in the
+library. A slot from before sheets named animations plays every frame at the slot's fps.
+
 Nothing outside the game folder is written: an id is made of ``a-z 0-9 _ -`` parts, so a pattern
 cannot climb out of it.
 """
@@ -118,13 +122,32 @@ def _owner(snapshot: dict, animation: dict) -> tuple[str, dict | None]:
     return (found["name"] if found else ""), found
 
 
-def plan(snapshot: dict, registry: Registry, body: dict, only: list[str] | None = None) -> dict:
+def _sheet_animation(animation: dict, atlas_of) -> dict | None:
+    """The slot's named animation on its sheet, with the frames it plays as file stems; None for
+    a slot that names none, or whose sheet no longer carries it."""
+    if atlas_of is None or not animation.get("anim_name") or not animation.get("sheet_ref"):
+        return None
+    atlas = atlas_of(animation["sheet_ref"]) or {}
+    found = next((a for a in atlas.get("animations") or [] if a.get("name") == animation["anim_name"]), None)
+    frames = atlas.get("frames") or []
+    if found is None or not found.get("frames"):
+        return None
+    try:
+        stems = [Path(frames[i].get("file") or frames[i]["name"]).stem for i in found["frames"]]
+    except (IndexError, KeyError, TypeError):
+        return None
+    return {"name": found["name"], "stems": stems, "durations": [int(ms) for ms in found.get("durations") or []],
+            "loop": int(found.get("loop", 0))}
+
+
+def plan(snapshot: dict, registry: Registry, body: dict, only: list[str] | None = None, *, atlas_of=None) -> dict:
     """What an export with these options would write: a row per sheet, and the ``assets.json`` text.
 
     A row: ``animation_id``, ``id``, ``files``, ``size`` ("6 × 96 px"), ``state`` with its ``tone``
     ("ok" or "warn"), ``on`` (ticked by default) and ``exportable`` (false when there is nothing to
     pack: the set is gone, or has no frames). ``only`` names the animations ticked, which the manifest
-    previews; left out, the rows the plan ticks itself."""
+    previews; left out, the rows the plan ticks itself. ``atlas_of(entry_id)`` reads a library
+    sheet's atlas, for the slots that name one of its animations."""
     opts = _options(body)
     make_id(opts["pattern"], "a", "b", "c")  # a bad pattern fails once, before any row
     anim_types = {a["id"]: a for a in snapshot["anim_types"]}
@@ -156,6 +179,13 @@ def plan(snapshot: dict, registry: Registry, body: dict, only: list[str] | None 
             "fps": animation.get("fps") or kind.get("fps") or 12,
             "loop": kind.get("loops", True),
         }
+        named = _sheet_animation(animation, atlas_of)
+        if named:
+            row["sheet_animation"] = named
+            row["frames_played"] = len(named["stems"])
+            if named["durations"] and sum(named["durations"]):
+                row["fps"] = max(1, round(len(named["durations"]) * 1000 / sum(named["durations"])))
+            row["loop"] = named["loop"] == 0
         held = None
         try:
             held = next((s for s in sets_of(known_project(registry, source.get("project") or "")) if s["name"] == source["ref"]), None)
@@ -209,11 +239,13 @@ def _manifest(existing: dict, rows: list[dict], opts: dict) -> dict:
             continue
         entry = {
             "sheet": f"{row['id']}.png",
-            "frames": row["frames"],
+            "frames": row.get("frames_played") or row["frames"],
             "fps": row["fps"],
             "loop": bool(row["loop"]),
             "cell": row.get("cell"),
         }
+        if row.get("sheet_animation"):
+            entry["animation"] = row["sheet_animation"]["name"]
         if opts["frame_data"]:
             marks = _first_marks(row["folder"])
             for key in ("pivot", "hurtbox", "hitbox"):
@@ -234,7 +266,18 @@ def manifest_text(document: dict) -> str:
     return re.sub(r"\[\s+(-?\d+(?:,\s+-?\d+)*)\s+\]", lambda m: "[" + ", ".join(re.split(r",\s+", m.group(1))) + "]", text)
 
 
-def export(snapshot: dict, registry: Registry, body: dict, only: list[str] | None = None) -> dict:
+def _animations(row: dict, paths: list[Path]) -> list[dict]:
+    """The one animation an exported sheet carries, named after the slot's id: the slot's sheet
+    animation where its frames are all in the set, else every frame at the slot's fps."""
+    name = row["id"].rsplit("/", 1)[-1]
+    named = row.get("sheet_animation")
+    index = {p.stem: i for i, p in enumerate(paths)}
+    if named and all(stem in index for stem in named["stems"]) and len(named["durations"]) == len(named["stems"]):
+        return [{"name": name, "frames": [index[s] for s in named["stems"]], "durations": named["durations"], "loop": named["loop"]}]
+    return [whole_sheet(len(paths), name, fps=row["fps"], loop=bool(row["loop"]))]
+
+
+def export(snapshot: dict, registry: Registry, body: dict, only: list[str] | None = None, *, atlas_of=None) -> dict:
     """Write the sheets. ``only`` names the animations ticked (the plan's own ticks when None).
 
     Returns ``written`` (id, files), ``skipped`` (id, why) and the manifest's path. ValueError for
@@ -246,7 +289,7 @@ def export(snapshot: dict, registry: Registry, body: dict, only: list[str] | Non
     if not root.is_dir():
         raise ValueError(f"{root} is not a folder")
     root = root.resolve()
-    rows = plan(snapshot, registry, {**body, "replace": True})["rows"]
+    rows = plan(snapshot, registry, {**body, "replace": True}, atlas_of=atlas_of)["rows"]
     chosen = {r["animation_id"] for r in rows if r["on"]} if only is None else set(only)
     written, skipped, done = [], [], []
     for row in rows:
@@ -269,9 +312,7 @@ def export(snapshot: dict, registry: Registry, body: dict, only: list[str] | Non
             "exports": [] if opts["engine"] == "plain" else [opts["engine"]],
         }
         stage = PackStage(row["folder"])
-        # One animation, the whole sheet, named after the slot's anim type.
-        animations = [whole_sheet(len(stage.paths), row["id"].rsplit("/", 1)[-1], fps=row["fps"], loop=bool(row["loop"]))]
-        stage.save(knobs, output, force=True, animations=animations)
+        stage.save(knobs, output, force=True, animations=_animations(row, stage.paths))
         files = [str(output.relative_to(root)).replace("\\", "/")]
         files += [str(p.relative_to(root)).replace("\\", "/") for p in sorted(output.parent.glob(output.stem + ".*")) if p != output]
         written.append({"id": row["id"], "files": files})

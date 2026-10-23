@@ -91,8 +91,10 @@ class AnimationBody(BaseModel):
     fps: int | None = None
     frame_w: int | None = None
     frame_h: int | None = None
-    # The slot's files, library entry ids; blank takes the link away.
+    # The slot's files, library entry ids; blank takes the link away. `anim_name` is which of
+    # the sheet's animations the slot is.
     sheet_ref: str | None = None
+    anim_name: str | None = None
     anim_ref: str | None = None
     notes: str | None = None
 
@@ -107,6 +109,8 @@ class AssignBody(BaseModel):
     directions: list[str] | None = None
     # As the slot's sheet or its animation; left out, what the entry is.
     use: str | None = None
+    # With a sheet: which of its animations the slot is.
+    animation: str | None = None
     # A slot already pointing at another file is refused unless this is on.
     replace: bool = False
 

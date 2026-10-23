@@ -397,8 +397,11 @@ export const catalog = {
   setRequirement: (body) => postJson("/catalog/requirements/set", body),
   animations: {
     ...entity("animations"),
-    // A library sheet or animation as an anim type's, for the directions named (409 when a slot has another).
+    // A library sheet and one of its animations (or an animation file) as an anim type's, for the
+    // directions named (409 when a slot has another).
     assign: (body) => postJson("/catalog/animations/assign", body),
+    // A library sheet's named animations: name, count, ms of one pass, loop.
+    ofSheet: (entryId) => getJson(`/catalog/sheet-animations?entry_id=${encodeURIComponent(entryId)}`),
   },
   scenes: entity("scenes"),
   areas: entity("areas"),

@@ -34,7 +34,7 @@ CHARACTER_FIELDS = (
 )
 BACKGROUND_FIELDS = ("area_id", "name", "type", "depth", "w", "h", "tileable", "variant", "status", "priority", "artist", "license", "notes")
 ASSET_FIELDS = ("name", "type_id", "status", "priority", "w", "h", "artist", "license", "notes")
-ANIMATION_FIELDS = ("status", "priority", "frames", "fps", "frame_w", "frame_h", "sheet_ref", "anim_ref", "notes")
+ANIMATION_FIELDS = ("status", "priority", "frames", "fps", "frame_w", "frame_h", "sheet_ref", "anim_name", "anim_ref", "notes")
 SCENE_FIELDS = ("name", "status", "priority", "length_ms", "notes")
 
 
@@ -65,6 +65,14 @@ def _entry_ref(value, what: str) -> str | None:
     if len(ref) > 40:
         raise ValueError(f"{what} is a library entry id")
     return ref or None
+
+
+def _anim_name(value) -> str | None:
+    """An animation's name on a sheet, or None when blank."""
+    name = str(value or "").strip()
+    if len(name) > 64:
+        raise ValueError("an animation's name is at most 64 characters")
+    return name or None
 
 
 def _count(data: dict, key: str) -> int | None:
@@ -354,6 +362,8 @@ class CatalogRepository:
         for key in ("sheet_ref", "anim_ref"):
             if key in data:
                 data[key] = _entry_ref(data[key], key)
+        if "anim_name" in data:
+            data["anim_name"] = _anim_name(data["anim_name"])
         item = None
         if data.get("id"):
             item = self._get(Animation, data["id"], "animation")
@@ -395,18 +405,24 @@ class CatalogRepository:
         """The same change for several directions at once (a whole cell)."""
         return [self.save_animation({**data, "direction": direction}) for direction in directions]
 
-    def fill_files(self, same_project, set_name: str, field: str, entry_id: str) -> list[str]:
-        """A pack or animate save of a frame set: every slot whose source is that set, and whose
-        ``field`` (``sheet_ref`` or ``anim_ref``) is still empty, now points at the new entry.
-        A link someone set stays; the status is not touched. ``same_project(path)`` says whether
-        a slot's project folder is the one saved in. Answers the slots it filled."""
-        _one_of(field, ("sheet_ref", "anim_ref"), "field")
-        filled = []
+    def _built_from(self, same_project, set_name: str) -> list[Animation]:
+        """The slots whose source is the frame set ``set_name`` of the project ``same_project`` names."""
         slots = self._s.exec(
             select(Animation).where(Animation.source_kind == "frameset", Animation.source_ref == set_name)
         ).all()
-        for slot in slots:
-            if getattr(slot, field) or not slot.source_project or not same_project(slot.source_project):
+        return [slot for slot in slots if slot.source_project and same_project(slot.source_project)]
+
+    def fill_files(self, same_project, set_name: str, field: str, entry_id: str, anim_name: str | None = None) -> list[str]:
+        """A pack save or an animation's preview of a frame set: every slot whose source is that
+        set, and whose ``field`` (``sheet_ref`` or ``anim_ref``) is still empty, now points at the
+        new entry. A preview of the sheet animation ``anim_name`` only fills the slots that are
+        that animation. A link someone set stays; the status is not touched.
+        ``same_project(path)`` says whether a slot's project folder is the one saved in. Answers
+        the slots it filled."""
+        _one_of(field, ("sheet_ref", "anim_ref"), "field")
+        filled = []
+        for slot in self._built_from(same_project, set_name):
+            if getattr(slot, field) or (anim_name is not None and slot.anim_name != anim_name):
                 continue
             setattr(slot, field, entry_id)
             slot.updated = now()
@@ -414,18 +430,48 @@ class CatalogRepository:
         self._s.flush()
         return filled
 
+    def name_animation(self, same_project, set_name: str, sheet_id: str | None, name: str,
+                       previous: str | None = None) -> list[str]:
+        """An animation stored on a frame set's sheet as ``name`` (renamed from ``previous``).
+
+        The set's slots that name ``previous`` follow the rename. Its slots that name no animation
+        yet, of the anim type called the same (``idle`` for an idle slot), become it, with the
+        sheet when they have none; a set that feeds one anim type only (its directions) names those
+        slots whatever the animation is called. A link someone set to another sheet stays. Answers the slots it named."""
+        named = []
+        kinds = {a.id: a.name.strip().lower() for a in self._s.exec(select(AnimType)).all()}
+        built = self._built_from(same_project, set_name)
+        one_type = len({slot.anim_type_id for slot in built}) == 1
+        for slot in built:
+            if sheet_id and slot.sheet_ref not in (None, sheet_id):
+                continue
+            if previous and previous != name and slot.anim_name == previous:
+                slot.anim_name = name
+            elif not slot.anim_name and (one_type or kinds.get(slot.anim_type_id) == name.strip().lower()):
+                slot.anim_name = name
+                slot.sheet_ref = slot.sheet_ref or sheet_id
+            else:
+                continue
+            slot.updated = now()
+            named.append(slot.id)
+        self._s.flush()
+        return named
+
     def assign(self, owner: dict, anim_type_id: str, directions: list[str], field: str, entry_id: str,
-               found: dict, *, replace: bool = False) -> list[dict]:
-        """A real file as an anim type's sheet or animation, for each direction named.
+               found: dict, *, replace: bool = False, anim_name: str | None = None) -> list[dict]:
+        """A real file as an anim type's sheet or animation, for each direction named. A sheet
+        comes with ``anim_name``, which of its animations the slot is: the two are its one link.
 
         ``owner`` is ``{"character_id"}`` or ``{"asset_id"}``. A character that does not require
         the anim type is made to (an ``add`` against its template); a slot that is missing is
         made. ``found`` is what the file says about itself (``frames``, ``fps``, ``frame_w``,
         ``frame_h``, ``source``): it fills what a slot leaves blank and never replaces what it
-        has. A slot that already points at another file is refused (a 409) unless ``replace``.
-        The status is not moved.
+        has. A slot that already points at another file, or at another animation of the same
+        sheet, is refused (a 409) unless ``replace``; a new link drops the old one's preview
+        file. The status is not moved.
         """
         _one_of(field, ("sheet_ref", "anim_ref"), "field")
+        anim_name = _anim_name(anim_name) if field == "sheet_ref" else None
         self._get(AnimType, anim_type_id, "animation type")
         directions = list(dict.fromkeys(directions or [""]))
         character_id = owner.get("character_id")
@@ -438,7 +484,12 @@ class CatalogRepository:
         existing = {
             a.direction: a for a in self._s.exec(select(Animation).where(where, Animation.anim_type_id == anim_type_id)).all()
         }
-        taken = [d or "the slot" for d in directions if getattr(existing.get(d), field, None) not in (None, entry_id)]
+        def elsewhere(slot) -> bool:
+            if getattr(slot, field, None) not in (None, entry_id):
+                return True
+            return bool(anim_name and getattr(slot, field, None) == entry_id and slot.anim_name not in (None, anim_name))
+
+        taken = [d or "the slot" for d in directions if elsewhere(existing.get(d))]
         if taken and not replace:
             what = "sheet" if field == "sheet_ref" else "animation"
             raise FileExistsError(f"{', '.join(taken)} already {'points' if len(taken) == 1 else 'point'} at another {what}")
@@ -446,6 +497,10 @@ class CatalogRepository:
         for direction in directions:
             slot = existing.get(direction)
             data = {**owner, "anim_type_id": anim_type_id, "direction": direction, field: entry_id}
+            if anim_name:
+                data["anim_name"] = anim_name
+                if slot is not None and (slot.sheet_ref, slot.anim_name) != (entry_id, anim_name):
+                    data["anim_ref"] = None
             for key in ("frames", "fps", "frame_w", "frame_h"):
                 if found.get(key) and getattr(slot, key, None) is None:
                     data[key] = found[key]

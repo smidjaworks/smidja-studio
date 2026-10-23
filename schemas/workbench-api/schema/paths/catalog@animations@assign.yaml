@@ -1,11 +1,12 @@
 post:
   tags:
   - Catalog
-  summary: Assign a library sheet or animation to an anim type
+  summary: Assign a library sheet and one of its animations to an anim type
   description: >-
-    The file becomes the slot's sheet or animation for each direction named; missing slots are
-    made and the anim type required if it was not. A slot already pointing at another file is a
-    409 unless `replace` is on.
+    The sheet and the animation named become the slot's link for each direction named (an
+    animation file can still be assigned on its own); missing slots are made and the anim type
+    required if it was not. A slot already pointing at another file, or at another animation of
+    the same sheet, is a 409 unless `replace` is on.
   operationId: assignCatalogAnimation
   requestBody:
     required: true
@@ -25,7 +26,7 @@ post:
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':
-      description: A slot points at another file and `replace` is off, or the catalog's file cannot be read.
+      description: A slot points at another file or animation and `replace` is off, or the catalog's file cannot be read.
       content:
         application/json:
           schema:

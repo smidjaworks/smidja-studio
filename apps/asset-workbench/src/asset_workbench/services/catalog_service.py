@@ -44,6 +44,13 @@ def _with_health(data: dict, check: LinkCheck | None) -> dict:
                 slot[ok_key] = bool(check({"kind": "library", "ref": slot[field]}))
                 if stages is not None:
                     stages[stage] = slot[ok_key]
+        # A slot naming one of its sheet's animations is done when the sheet still carries it.
+        animations = getattr(check, "animations", None)
+        if slot.get("anim_name") and slot.get("sheet_ref") and animations is not None:
+            names = animations(slot["sheet_ref"]) if slot.get("sheet_ok") else None
+            slot["anim_name_ok"] = bool(names) and slot["anim_name"] in names
+            if stages is not None:
+                stages["animation"] = slot["anim_name_ok"]
     return data
 
 
@@ -157,8 +164,8 @@ class CatalogService:
         return self._writer.save_animations(data, directions)
 
     def assign(self, owner: dict, anim_type_id: str, directions: list[str], field: str, entry_id: str,
-               found: dict, *, replace: bool = False) -> list[dict]:
-        return self._writer.assign(owner, anim_type_id, directions, field, entry_id, found, replace=replace)
+               found: dict, *, replace: bool = False, anim_name: str | None = None) -> list[dict]:
+        return self._writer.assign(owner, anim_type_id, directions, field, entry_id, found, replace=replace, anim_name=anim_name)
 
     def remove_animation(self, animation_id: str) -> None:
         self._writer.remove_animation(animation_id)

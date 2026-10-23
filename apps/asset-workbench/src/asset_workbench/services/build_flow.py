@@ -165,18 +165,32 @@ class BuildFlow(SaveFlow):
         if origin is not None:
             entry["origin"] = origin
         self._gallery.append([entry])
-        self._fill_catalog(entry, provenance["set"])
+        self._fill_catalog(entry, provenance["set"], (manifest.get("sheet") or {}).get("animation"))
 
-    def _fill_catalog(self, entry: dict, set_name: str) -> None:
-        """Point the catalog slots built from this set at the new sheet or animation, where they
-        point at none yet. A home with no catalog file yet has no slots to point."""
-        if self._catalog is None or not self._catalog.exists():
-            return
+    def _fill_catalog(self, entry: dict, set_name: str, anim_name: str | None = None) -> None:
+        """Point the catalog slots built from this set at the new sheet, or at the preview of
+        the sheet animation ``anim_name`` for the slots that are it, where they point at none
+        yet. A home with no catalog file yet has no slots to point."""
         field = "sheet_ref" if entry["kind"] == "sheet" else "anim_ref"
         folder = str(self._registry.active().folder)
+        self._in_catalog(lambda repo: repo.fill_files(lambda path: same_path(path, folder), set_name, field, entry["id"], anim_name))
+
+    def _record_animation(self, workbench: Workbench, name: str, previous: str | None) -> None:
+        """An animation stored on the sheet: the set's slots of the anim type it is named after
+        (or that named it before a rename) now name it, beside the sheet's library entry."""
+        sheet = self._library_sheet(workbench)
+        sheet_id = self._gallery.id_of(sheet.resolve()) if sheet is not None and sheet.is_file() else None
+        folder = str(self._registry.active().folder)
+        set_name = self._provenance(workbench, "animate")["set"]
+        self._in_catalog(lambda repo: repo.name_animation(lambda path: same_path(path, folder), set_name, sheet_id, name, previous))
+
+    def _in_catalog(self, change) -> None:
+        """``change(repository)`` in a catalog write, when there is a catalog to write."""
+        if self._catalog is None or not self._catalog.exists():
+            return
         try:
             with self._catalog.writing() as session:
-                CatalogRepository(session).fill_files(lambda path: same_path(path, folder), set_name, field, entry["id"])
+                change(CatalogRepository(session))
         except (OSError, CatalogUnreadable):
             pass  # the save stands; only the catalog's pointer is left for the person to set
 

@@ -2767,6 +2767,11 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .cat-sheet-pic img { width: 100%; height: 100%; object-fit: contain; }
 .cat-sheet-facts { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
 .cat-sheet-files { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A sheet animation's line: the sheet's name gives way, the animation's stays whole. */
+.cat-sheet-files:has(.cat-sheet-anim) { display: flex; white-space: pre; }
+.cat-sheet-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cat-sheet-anim { color: var(--accent-brand); flex: none; }
+.assign-anims .cat-chips { margin-top: 4px; }
 .cat-sheet-more { padding: 10px; border: 1px dashed var(--border-input); border-radius: 8px; background: none; color: var(--text-secondary); cursor: pointer; }
 .cat-sheet-more:hover { color: var(--text-primary); border-color: var(--text-tertiary); }
 .px { image-rendering: pixelated; }

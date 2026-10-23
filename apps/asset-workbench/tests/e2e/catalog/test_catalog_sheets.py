@@ -1,6 +1,7 @@
-"""A character's sheets and scenes in the real page: the files each slot points at, assigning a
-library sheet or animation to an anim type (from the sheets view and from a library tile), the
-slot drawer's sheet and animation links, and a scene made and given a layer."""
+"""A character's sheets and scenes in the real page: the sheet animation each slot points at,
+assigning a library sheet and one of its animations to an anim type (from the sheets view) or an
+animation file (from a library tile), the slot drawer's sheet and animation links, and a scene
+made and given a layer."""
 
 from __future__ import annotations
 
@@ -49,7 +50,8 @@ def test_the_sheets_view_shows_the_files_a_save_linked_and_offers_to_assign_the_
     expect(cards).to_have_count(2)
     idle = cards.filter(has_text="idle")
     expect(idle.locator("img")).to_have_count(1)
-    expect(idle).to_contain_text("deer-walk-deer-walk.png · deer-walk-deer-walk.anim.gif")
+    # The save named the slot after the sheet's animation, the set's only anim type.
+    expect(idle.locator(".cat-sheet-files")).to_have_text("deer-walk-deer-walk.png › anim")
     attack = cards.filter(has_text="attack")
     expect(attack).to_contain_text("nothing linked")
     expect(page.locator(".cat-views")).to_contain_text("sheets 1/2")
@@ -60,21 +62,28 @@ def test_the_sheets_view_shows_the_files_a_save_linked_and_offers_to_assign_the_
     expect(idle.locator("img")).not_to_have_attribute("src", animation)
 
 
-def test_an_empty_card_assigns_a_library_animation_and_the_card_shows_it(workbench, page):
+def test_an_empty_card_assigns_a_sheet_and_one_of_its_animations_and_the_card_shows_it(workbench, page):
     goblin, kinds = built(workbench)
     open_view(workbench, page, "sheets")
 
     page.locator(".cat-sheet-card").filter(has_text="attack").get_by_role("button", name="assign animation…").click()
     dialog = page.get_by_role("dialog", name="assign to the catalog")
     expect(dialog.get_by_role("radio", name=re.compile(r"^attack"))).to_have_attribute("aria-checked", "true")
-    dialog.locator(".ptile").filter(has_text="animation").locator(".ptile-pick").click()
-    dialog.get_by_role("button", name="assign", exact=True).click()
+    # Only sheets are offered; once one is picked, its animations are.
+    expect(dialog.locator(".ptile")).to_have_count(1)
+    dialog.locator(".ptile").first.locator(".ptile-pick").click()
+    anims = dialog.get_by_role("radiogroup", name="animation")
+    expect(anims.get_by_role("radio")).to_have_count(1)
+    expect(anims.get_by_role("radio", name="anim · 3 · 8 fps")).to_have_attribute("aria-checked", "true")
+    expect(dialog).to_contain_text("anim is used by Moss Imp › idle")
+    dialog.get_by_role("button", name="assign anim", exact=True).click()
 
     expect(dialog).to_have_count(0)
-    expect(page.locator(".cat-sheet-card").filter(has_text="attack").locator("img")).to_have_count(1)
+    attack_card = page.locator(".cat-sheet-card").filter(has_text="attack")
+    expect(attack_card.locator(".cat-sheet-files")).to_have_text("deer-walk-deer-walk.png › anim")
     attack = slots(workbench, goblin, kinds["attack"])
-    assert len(attack) == 1 and attack[0]["anim_ref"] == entries(workbench)["animation"]["id"]
-    assert attack[0]["status"] == "planned"
+    assert len(attack) == 1 and attack[0]["sheet_ref"] == entries(workbench)["sheet"]["id"]
+    assert attack[0]["anim_name"] == "anim" and attack[0]["status"] == "planned"
 
 
 def test_a_library_tile_assigns_its_animation_and_asks_before_replacing_one(workbench, page):
@@ -112,8 +121,9 @@ def test_the_drawer_shows_the_slot_s_files_and_clearing_one_saves_it_empty(workb
 
     page.get_by_role("button", name=re.compile("Moss Imp idle")).click()
     drawer = page.get_by_role("dialog", name="Moss Imp idle")
-    field = lambda name: drawer.locator(".cat-field").filter(has=page.locator(".knob-label", has_text=re.compile(rf"^{name}$")))
+    field = lambda name: drawer.locator(".cat-field").filter(has=page.locator(".knob-label", has_text=re.compile(rf"^{name}( |$)")))
     expect(field("sheet").locator(".cat-linkname")).to_be_visible()
+    expect(field("sheet")).to_contain_text("plays its animation anim")
     expect(field("animation").locator(".cat-linkname")).to_be_visible()
 
     field("sheet").get_by_role("button", name="clear").click()
@@ -122,7 +132,9 @@ def test_the_drawer_shows_the_slot_s_files_and_clearing_one_saves_it_empty(workb
 
     expect(drawer).to_have_count(0)
     slot = slots(workbench, goblin, kinds["idle"])[0]
-    assert slot["sheet_ref"] is None and slot["anim_ref"] == entries(workbench)["animation"]["id"]
+    # Another sheet (or none) is another link: the animation's name goes with it.
+    assert slot["sheet_ref"] is None and slot["anim_name"] is None
+    assert slot["anim_ref"] == entries(workbench)["animation"]["id"]
 
 
 def test_a_scene_is_added_by_name_given_a_layer_and_saved(workbench, page):
