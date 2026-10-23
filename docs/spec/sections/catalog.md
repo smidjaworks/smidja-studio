@@ -117,7 +117,7 @@ asset-types, assets). Bodies are in `catalog/models.py`.
 ## Code map
 - `static/stages/catalog/*`, `static/shared/catalog_status.js` (statuses, rings, pips, roles, layer types)
 - `static/stages/catalog/fields.js`: what every form is made of (captioned field, status, priority,
-  notes, tags, the two-press delete, save / cancel, the setup lists); `shared/assign_dialog.js`
+  notes, tags, the delete (`ConfirmButton`, `usedBy`), save / cancel, the setup lists); `shared/assign_dialog.js`
   `useAssign` opens the assign dialog from the reel, line-up, sheets and the slot player
 - `catalog/` (`db/`, `repository/`, `coverage.py`, `export.py`, `vocab.py`, `seed.py`, `tag_rules.py`,
   `models.py`, `migrations/`)
@@ -144,3 +144,10 @@ asset-types, assets). Bodies are in `catalog/models.py`.
   the sprites (drawn as *Forest ▾*) not built.
 - Readiness stages on matrix cells (c11cecb); a character's standing height as a target in pick,
   edit and normalise (01c219c, migration 0008).
+- 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): every page's head is a `PageHead` on two lines (title and
+  what it is, then its filters and tools; gaps' two rows became one tool row), an empty page an
+  `EmptyState` (centred, icon, one action). A delete asks first only when something uses the item,
+  and says what: an animation type its animations and templates, a template its characters, a
+  character its animations and variants, an area its backgrounds, an asset type its assets, a
+  background or asset its linked file, a scene its layers and sounds. Layer presets and tag rules
+  are used by nothing once applied, so they go at once (6B; A "always ask" and C "undo" not picked).

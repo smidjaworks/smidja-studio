@@ -25,6 +25,8 @@ import { Thumb, renderRef } from "../../shared/thumb.js";
 import { useAction } from "../../ui/action.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
 import { folderName, plural } from "../../lib/format.js";
+import { EmptyState, Loading } from "../../ui/empty.js";
+import { IconFilm } from "../../ui/icons.js";
 
 // One frame of the pick grid, named by its position in the open set.
 const PickOpenIn = ({ index }) => html`<${OpenIn} target=${{ kind: "pick", index }} />`;
@@ -305,7 +307,7 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
       .then(() => { fresh.current = true; setTick((t) => t + 1); if (onSaved) onSaved(); })
       .catch((e) => showBanner(e, true));
 
-  if (state === null) return html`<div class="empty">loading…</div>`;
+  if (state === null) return html`<${Loading} />`;
   const taken = new Set(state.sets.map((s) => s.name));
   const sheet = importing && html`<${ImportSheet} source=${importing} sets=${taken}
     onClose=${() => setImporting(null)}
@@ -320,15 +322,13 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
     }} />`;
   if (state.sets.length === 0) {
     // Nothing to build from yet: three ways to get frames, none of them needing the make half.
-    return html`<div class="empty-state start-build">
-      <div>start with some frames</div>
-      <div class="start-doors">
+    return html`<${EmptyState} className="start-build" icon=${IconFilm} title="start with some frames"
+      action=${html`<div class="start-doors">
         <button class="btn filled" onClick=${() => setImporting("folder")}>from a folder of images</button>
         <button class="btn filled" onClick=${() => setImporting("video")}>from a video</button>
         <button class="btn tonal" onClick=${onNewSet}>from your renders</button>
-      </div>
-      ${sheet}
-    </div>`;
+      </div>`}>Import a folder of images or a video, or build a set from the renders you kept.<//>
+      ${sheet}`;
   }
 
   const stages = state.stages;
@@ -345,7 +345,7 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
     ${asking && html`<${ReplaceAsk} message=${asking.message} onAnswer=${answer} />`}
     <div class="project build-scope">
       ${!stages || !(stages.pick.count || stages.pack.count)
-        ? html`<div class="empty">no frames in this set</div>`
+        ? html`<${EmptyState} icon=${IconFilm} title="no frames in this set">Import frames into it, or open another set.<//>`
         : Page && name === "pick"
         ? html`<${LikenessProvider} value=${like}><${Page} key=${pageKey} stage=${stages[name]}
             marks=${like.marks} only=${like.only} Toolbar=${LikenessBar} CellAction=${PickOpenIn} standing=${standing}
@@ -362,7 +362,7 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
             standing=${standing}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} />`
-        : html`<div class="empty">loading…</div>`}
+        : html`<${Loading} />`}
     </div>
     ${sheet}
     ${removing && html`<${RemoveSheet} sets=${[{ name: removing }]} onClose=${() => setRemoving(null)}

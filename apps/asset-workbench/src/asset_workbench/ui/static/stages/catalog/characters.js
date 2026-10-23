@@ -20,7 +20,7 @@ import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
 import { plural } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
-import { ConfirmButton, Field, NotesField, TagsField } from "./fields.js";
+import { ConfirmButton, Field, NotesField, TagsField, usedBy } from "./fields.js";
 
 const DIRECTIONS = [1, 2, 4, 8];
 const NO_TEMPLATE = "";
@@ -153,7 +153,10 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onV
         ${!fresh && html`<div class="hint">${draft.role} · ${draft.directions === 1 ? "1 direction" : draft.directions + " directions"}${row && row.total ? ` · ${row.done} of ${row.total} approved` : ""}</div>`}</div>
       ${!fresh && html`<${Segmented} label="show" className="cat-views" value=${view} onChange=${onView} options=${views(data, live, row)} />`}
       ${!fresh && !draft.variant_of && html`<button type="button" class="btn tonal" onClick=${() => onVariant(draft.id)}>make a variant</button>`}
-      ${!fresh && html`<${ConfirmButton} confirm="delete it and its animations" onConfirm=${remove} />`}
+      ${!fresh && html`<${ConfirmButton} confirm="delete it and its animations" onConfirm=${remove} used=${usedBy([
+        [data.animations.filter((a) => a.character_id === draft.id).length, "animation"],
+        [data.characters.filter((c) => c.variant_of === draft.id).length, "variant"],
+      ])} />`}
       <button type="button" class="btn filled" disabled=${!draft.name.trim()} onClick=${save}>${fresh ? "add" : "save"}</button>
     </div>
     ${!fresh && view === "sheets" ? html`<${SheetsView} data=${data} matrix=${matrix} character=${live} act=${act} />`

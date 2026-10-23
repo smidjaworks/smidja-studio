@@ -25,6 +25,7 @@ import { keyOf, sourceOf } from "./sources.js";
 import { Thumb, thumbRef } from "./thumb.js";
 import { TileSize, tileClass, useTileSize } from "./tilesize.js";
 import { folderName, plural } from "../lib/format.js";
+import { Loading } from "../ui/empty.js";
 
 const NO_KEPT = new Set();
 const TABS = { renders: ["renders", "render"], library: ["library", "library"], frameset: ["frame sets", "frameset"], disk: ["from disk", null] };
@@ -227,7 +228,7 @@ export function PickerBody({
           <${Thumb} item=${thumbRef(img)} w=${120} /></button>`)}</div>`}
       <div class="pkr-main">
         <div class="pkr-scroll">
-          ${loading ? html`<p class="hint">loading…</p>`
+          ${loading ? html`<${Loading} inline />`
             : all.length === 0 ? html`<p class="hint">${empty[tab] || "nothing here yet"}</p>`
             : shown.length === 0 ? html`<${NoMatch} filter=${filter} total=${all.length} narrowing=${isScoped(scope)}
                 onClear=${() => { setFilter(NO_FILTER); setScope(NO_SCOPE); }} />`

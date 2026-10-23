@@ -7,9 +7,9 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { IconX } from "../ui/icons.js";
 import { PromptsPane, StylesPane } from "../shared/prompt_panes.js";
 import { ChipGroup } from "../ui/chip.js";
+import { Drawer } from "../ui/drawer.js";
 
 // `prompt` with a style's line added after it, as one more clause.
 export function withStyle(prompt, line) {
@@ -25,13 +25,8 @@ export function PromptLibrary({
   onInsert, onReplace, onRemove, onUntag, onSaveStyle, onAddToRules, onAppendToAll, onRemoveStyle, onClose,
 }) {
   const [tab, setTab] = useState("prompts");
-  return html`<aside class="plib" aria-label="prompt library">
-    <div class="plib-head">
-      <span class="plib-title">Library</span>
-      <span class="grow"></span>
-      <button type="button" class="icon-btn" aria-label="close the library" title="close" onClick=${onClose}>
-        <${IconX} size=${14} /></button>
-    </div>
+  return html`<${Drawer} className="plib" label="prompt library" title="Library" scrim onClose=${onClose}
+    hint="prompts and styles saved from any project">
     <${ChipGroup} className="plib-tabs" kind="tab" label="library" value=${tab} onChange=${setTab}
       options=${[["prompts", "prompts", count], ["styles", "styles", styles.length]]} />
     ${tab === "prompts"
@@ -39,5 +34,5 @@ export function PromptLibrary({
           onReplace=${onReplace} onRemove=${onRemove} onUntag=${onUntag} />`
       : html`<${StylesPane} styles=${styles} rules=${rules} hasPrompts=${hasPrompts} onSave=${onSaveStyle}
           onAddToRules=${onAddToRules} onAppendToAll=${onAppendToAll} onRemove=${onRemoveStyle} />`}
-  </aside>`;
+  <//>`;
 }

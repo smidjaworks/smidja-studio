@@ -57,7 +57,7 @@ def test_the_viewer_and_the_library_drawer_lead_a_clip_and_a_sheet_back_to_the_s
     # The library's drawer leads a sheet back through its frame set to the still.
     page.goto(f"{chain['base']}/#/library?kind=sheet")
     page.locator(".gallery-grid .gallery-tile").first.locator(".thumb img").click()
-    drawer = page.get_by_role("complementary", name="where this came from")
+    drawer = page.get_by_role("dialog", name="where this came from")
     roles = drawer.locator(".hist-role")
     expect(roles).to_have_count(4)
     expect(roles.nth(0)).to_contain_text("packed from")

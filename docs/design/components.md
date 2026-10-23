@@ -123,12 +123,18 @@ right).
 
 ## Shared controls added with the component catalogue (asset-workbench)
 
-| component (file)                           | class                                | notes                                                                                      |
-| ------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `Segmented(props)` (`ui/components.js`)    | `.fseg`                              | the option strip's two-to-four-views group; `wide`, `className`, per-option `disabled`     |
-| `Check(props)` (`ui/components.js`)        | `.check-row`                         | a visible native tick box for choosing rows; not sprite-workbench's `.option.check`        |
-| `ImageTile(props)` (`shared/imagetile.js`) | `.gallery-tile`, `.rtile`            | one thumbnail card (card or `compact`); an action is drawn only when its handler is passed |
-| `Media(props)` (`shared/media.js`)         | `.lbx-img`, `.cmp-img`, `.lbx-audio` | a picture, clip or track at size, for the lightbox and compare                             |
+| component (file)                            | class                                                                           | notes                                                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `Segmented(props)` (`ui/components.js`)     | `.fseg`                                                                         | the option strip's two-to-four-views group; `wide`, `className`, per-option `disabled`                                             |
+| `Check(props)` (`ui/components.js`)         | `.check-row`                                                                    | a visible native tick box for choosing rows; not sprite-workbench's `.option.check`                                                |
+| `ImageTile(props)` (`shared/imagetile.js`)  | `.gallery-tile`, `.rtile`                                                       | one thumbnail card (card or `compact`); an action is drawn only when its handler is passed                                         |
+| `Media(props)` (`shared/media.js`)          | `.lbx-img`, `.cmp-img`, `.lbx-audio`                                            | a picture, clip or track at size, for the lightbox and compare                                                                     |
+| `EmptyState(props)` (`ui/empty.js`)         | `.empty-state`, `.empty-glyph`, `.empty-inline`, `.empty-title`                 | a page's empty state, centred with the place's icon in a dashed square, title, line, one action; `inline` in a panel, left-aligned |
+| `Loading(props)` (`ui/empty.js`)            | `.loading`, `.loading-line`                                                     | the line while a list is read, centred on a page, left-aligned inline                                                              |
+| `PageHead(props)` (`ui/page_head.js`)       | `.page-head`, `.page-head-top`, `.page-head-tools`                              | a place's or catalog page's head on two lines: title, count, hint; then its tools (34px in the catalog)                            |
+| `Facts(props)` (`ui/facts.js`)              | `.facts`, `.fact` (`.wide`)                                                     | facts about one thing: a small upper-case grey term above its value, in columns                                                    |
+| `Drawer(props)` (`ui/drawer.js`)            | `.cat-drawer`, `.drawer-title`, `.drawer-scrim`                                 | the side drawer; with `scrim` it slides in over a lightly dimmed page that still takes clicks                                      |
+| `PromptRow(props)` (`shared/prompt_row.js`) | `.prow`, `.prow-card`, `.prow-thumb`, `.prow-main`, `.prow-title`, `.prow-text` | a saved prompt as a card: the newest image kept with it (an empty dashed square without one), text, tags, meta                     |
 
 Every one of them is described, with props, in [`../spec/component-catalog.md`](../spec/component-catalog.md).
 
@@ -316,7 +322,7 @@ and adds only what a coverage view needs.
 | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `.view-switch`, `.step-lead-sep`                                                                                                       | the `Workflow \| Catalog` `.fseg` that leads the steps row, and the hairline after it                                       |
 | `.cat-nav`, `.cat-tabs`, `.cat-todo`                                                                                                   | the steps row in the catalog: its tabs (underline in `--accent-brand`, a count in `.n`) and the "to do" chip at the right   |
-| `.cat-view`, `.cat-body`, `.cat-page`, `.cat-toolbar`, `.cat-empty`, `.cat-glyph`                                                      | a tab's page: one toolbar line (every item 34px), the empty state with one button                                           |
+| `.cat-view`, `.cat-body`, `.cat-page`                                                                                                  | a tab's page; its head is a `PageHead` (every tool 34px), its empty state an `EmptyState`                                   |
 | `.st` (`.missing` `.planned` `.wip` `.review` `.done` `.none`)                                                                         | a status as a word with a mark in front, no filled box; planned is a hollow mark, in progress a half one                    |
 | `.sq`                                                                                                                                  | one square per direction, coloured like `.st`; a single-direction cell still draws one, so cells are one height             |
 | `.av` (`.s` `.l`, `.av-1`..`.av-5`)                                                                                                    | the round mark of a character, area or asset, initials on one of six `--id-*` identity colours                              |
@@ -345,12 +351,12 @@ and `--id-0`..`--id-5`, the six identity colours of the round marks. The other f
 
 ## States
 
-| class          | what it is                                                  |
-| -------------- | ----------------------------------------------------------- |
-| `.empty`       | an inline empty message inside a stage or card              |
-| `.empty-state` | the whole-area "nothing open" state, centred                |
-| `.hint`        | a faint helper line (shortcuts, guidance)                   |
-| `.placeholder` | the muted variant of a `.path` or `.checker` awaiting input |
+| class          | what it is                                                              |
+| -------------- | ----------------------------------------------------------------------- |
+| `.empty`       | sprite-workbench's inline empty message inside a stage                  |
+| `.empty-state` | a page's empty state (`EmptyState`), centred; `.empty-inline` a panel's |
+| `.hint`        | a faint helper line (shortcuts, guidance)                               |
+| `.placeholder` | the muted variant of a `.path` or `.checker` awaiting input             |
 
 ## Shared typographic tags
 

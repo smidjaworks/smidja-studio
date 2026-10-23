@@ -57,7 +57,8 @@ Search by prompt, tag, project and label with the same query terms as the prompt
 `project:`, `label:`, `-tag:`, `-project:`, quoted phrases; plus `kind:`, `starred:yes`,
 `missing:yes`), a project filter, sort, a kinds toggle, and **collections**: a named query saved
 with live counts. The star / tag filter, bulk bar and viewer work as in the gallery. A drawer shows
-where an image came from. A sheet's or an animation's tile menu has *assign to catalog…*, which
+where an image came from: the shared `Drawer`, floating over the grid on a light scrim that
+still takes clicks, Escape closes it, its *open the frame set* / *the renders* in its foot. A sheet's or an animation's tile menu has *assign to catalog…*, which
 puts it on a character's anim type (`AssignDialog`, [catalog](catalog.md)).
 
 The server searches, sorts, pages and counts (`catalog/library_query.py`); the page parses nothing.
@@ -121,3 +122,6 @@ it was used. `GET /lineage.json`.
   times, left 1500 rows for 500 files; a save took about a minute, with nothing to say it was
   running). A save now skips what the library holds, and is followed (`X-Progress-Id`, one step per
   image) with the button disabled; the library holds a file once (catalog revision 0011).
+- 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the library's head is a `PageHead`, its empty state and the
+  gallery's no-match an `EmptyState` (centred, with an icon), its drawer the shared floating
+  `Drawer` (3B), the viewer's parameters a stacked `Facts` list (4B).

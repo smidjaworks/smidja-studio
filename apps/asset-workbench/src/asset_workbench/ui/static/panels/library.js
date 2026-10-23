@@ -12,7 +12,7 @@ import { html } from "../lib/html.js";
 import { useAnswer, useNearEnd } from "../lib/hooks.js";
 import { dropHashParam, hashParams, setHashParams, useHashParam } from "../lib/route.js";
 import { useBanner } from "../ui/banner.js";
-import { IconArrowRight, IconX } from "../ui/icons.js";
+import { IconArrowRight, IconLibrary } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { OpenIn } from "../shared/open_in.js";
 import { History } from "../shared/history.js";
@@ -30,6 +30,9 @@ import { Thumb, libraryRef } from "../shared/thumb.js";
 import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
 import { dayText, plural, sizeText } from "../lib/format.js";
 import { SavedQueries, suggestionsOf, term } from "../shared/saved_queries.js";
+import { EmptyState, Loading } from "../ui/empty.js";
+import { PageHead } from "../ui/page_head.js";
+import { Drawer } from "../ui/drawer.js";
 
 const PAGE = 120;
 const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked
@@ -94,17 +97,20 @@ function LineageDrawer({ entry, onClose, onOpenSet, onOpenRenders }) {
   const steps = lineage ? (lineage.steps || []).map((s) => (STEP_WORDS[s] ? STEP_WORDS[s](lineage) : [s, ""])) : [];
   const prompt = entry.prompt || (lineage && lineage.frames && lineage.frames[0] && lineage.frames[0].prompt) || "";
   const canOpen = lineage && lineage.project_path && lineage.set;
-  return html`<aside class="lib-drawer" aria-label="where this came from">
-    <div class="lib-drawer-head">
-      <${Thumb} item=${libraryRef(entry.id)} lazy=${false} />
-      <div class="lib-drawer-title">
-        <b title=${entry.file}>${entry.label || kindOf(entry) || "image"}</b>
-        <span class="mono hint">${kindOf(entry)}${entry.count ? ` · ${entry.count} frames` : ""}${
-          entry.width ? ` · ${sizeText(entry.width, entry.height)}` : ""}</span>
-        <span class="hint">${entry.project || ""} · ${dayText(entry.created)}</span>
-      </div>
-      <button class="icon-btn" aria-label="close" title="close" onClick=${onClose}><${IconX} size=${14} /></button>
-    </div>
+  return html`<${Drawer} className="lib-drawer" label="where this came from" scrim onClose=${onClose}
+    lead=${html`<${Thumb} item=${libraryRef(entry.id)} lazy=${false} />`}
+    title=${entry.label || kindOf(entry) || "image"} titleTip=${entry.file}
+    meta=${[
+      html`<span class="mono">${kindOf(entry)}${entry.count ? ` · ${entry.count} frames` : ""}${
+        entry.width ? ` · ${sizeText(entry.width, entry.height)}` : ""}</span>`,
+      `${entry.project || ""} · ${dayText(entry.created)}`,
+    ]}
+    foot=${canOpen && html`<div class="lib-drawer-actions">
+        <button class="btn filled small" onClick=${() => onOpenSet(lineage)}>
+          open the frame set <${IconArrowRight} size=${12} /></button>
+        <button class="btn tonal small" onClick=${() => onOpenRenders(lineage)}>
+          the renders <${IconArrowRight} size=${12} /></button>
+      </div>`}>
     ${prompt && html`<div class="lib-drawer-prompt mono" title=${prompt}>${prompt}</div>`}
     ${entry.origin && html`<${History} key=${entry.id} kind="library" id=${entry.id} />`}
     ${!entry.origin && steps.length > 0 && html`<div class="cap">how it was made</div>
@@ -115,14 +121,7 @@ function LineageDrawer({ entry, onClose, onOpenSet, onOpenRenders }) {
     ${!entry.origin && steps.length === 0 && html`<div class="hint">${kindOf(entry) === "still"
       ? "Kept before history was recorded: its prompt and seed are in the viewer (details)."
       : "Nothing is recorded of how this was made."}</div>`}
-    ${canOpen && html`<div class="cap">go back to</div>
-      <div class="lib-drawer-actions">
-        <button class="btn filled small" onClick=${() => onOpenSet(lineage)}>
-          open the frame set <${IconArrowRight} size=${12} /></button>
-        <button class="btn tonal small" onClick=${() => onOpenRenders(lineage)}>
-          the renders <${IconArrowRight} size=${12} /></button>
-      </div>`}
-  </aside>`;
+  <//>`;
 }
 
 
@@ -337,23 +336,15 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     onDelete=${setRemoving} deleteLabel="remove" />`;
 
   return html`<div class="stage library">
-    <div class="stage-head">
-      <span class="stage-title">library</span>
-      <span class="count">${plural(counts.total, "image")}${projects.length > 0 &&
-        ` · ${plural(projects.length, "project")}`}</span>
-      <span class="grow"></span>
-      <span class="hint">stills, sheets and animations saved from any project</span>
-    </div>
+    <${PageHead} title="library" hint="stills, sheets and animations saved from any project"
+      count=${`${plural(counts.total, "image")}${projects.length > 0 ? ` · ${plural(projects.length, "project")}` : ""}`} />
     <div class="lib-split">
     <div class="stage-body">
       ${pages.entries === null || facets === null
-        ? html`<div class="muted">loading…</div>`
+        ? html`<${Loading} />`
         : counts.total === 0
-        ? html`<div class="no-match">
-            <div class="no-match-title">nothing saved yet</div>
-            <div class="hint">keep images in a project's gallery and press save kept; they land here for
-              every project to use</div>
-          </div>`
+        ? html`<${EmptyState} icon=${IconLibrary} title="nothing saved yet">Keep images in a project's gallery and press
+            save kept; they land here for every project to use.<//>`
         : html`
           <${ChipGroup} className="lib-kinds" label="kind" value=${kind} onChange=${setKind}
             options=${KINDS.filter((k) => !k.ifAny || kindCount(k.id) > 0 || kind === k.id)

@@ -15,7 +15,7 @@ from sqlmodel import Session, col, select
 
 from ...marks import clean_tags
 from .. import prompt_query
-from ..db import LibraryCollection, PromptStyle, PromptTag, PromptVersion, SavedPrompt, SavedSearch
+from ..db import LibraryCollection, LibraryEntry, PromptStyle, PromptTag, PromptVersion, SavedPrompt, SavedSearch
 
 MAX_PROMPT_LENGTH = 4000
 MAX_NAME = 60
@@ -155,7 +155,22 @@ class PromptRepository:
         rows = self.session.exec(stmt).all()
         ids = [r.id for r in rows]
         tags, kids, kept = self._tags_for(ids), self._variations(ids), self._version_counts(ids)
-        return {"entries": [self._entry(r, tags[r.id], kids[r.id], kept[r.id]) for r in rows], "total": total}
+        renders = self._renders([r.prompt for r in rows])
+        return {
+            "entries": [{**self._entry(r, tags[r.id], kids[r.id], kept[r.id]), "render": renders.get(same(r.prompt))} for r in rows],
+            "total": total,
+        }
+
+    def _renders(self, texts: list[str]) -> dict[str, str]:
+        """The newest library entry kept with each of ``texts``, by ``same`` text: a row's thumbnail."""
+        if not texts:
+            return {}
+        rows = self.session.exec(
+            select(LibraryEntry.id, LibraryEntry.prompt)
+            .where(func.lower(LibraryEntry.prompt).in_({t.lower() for t in texts}))
+            .order_by(LibraryEntry.created)
+        ).all()
+        return {same(prompt): entry_id for entry_id, prompt in rows}
 
     def facets(self) -> dict:
         """Every tag and project with how many prompts carry it, most used first: the search's suggestions."""

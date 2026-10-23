@@ -7,12 +7,13 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { bytesText, plural } from "../lib/format.js";
+import { bytesText } from "../lib/format.js";
 import { NumberField } from "../ui/components.js";
 import { IconArrowRight, IconPause, IconPlay } from "../ui/icons.js";
 import { History } from "./history.js";
 import * as api from "../lib/api.js";
 import { closeOnSelf, FrameStrip, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
+import { Facts } from "../ui/facts.js";
 
 const BIG = 640;
 const STRIP = 96;
@@ -77,10 +78,11 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }) {
     <button class="btn filled" onClick=${() => onOpen(set)}>open in pick <${IconArrowRight} size=${12} /></button>`;
   return html`<${ViewerShell} className="fsv" label=${`${set.name}: frames`} main=${main} panelLabel="frame set details"
     title=${set.name} titleTip=${set.path} foot=${foot} onClose=${onClose}>
-        <div class="fsv-facts">
-          <span class="mono">${plural(set.count, "frame")}${set.bytes != null ? ` · ${bytesText(set.bytes)}` : ""}</span>
-          <span class="hint">${set.project}${set.external ? " · a folder opened as it is" : ""}</span>
-        </div>
+        <${Facts} className="fsv-facts" items=${[
+          ["frames", set.count, { mono: true }],
+          set.bytes != null && ["on disk", bytesText(set.bytes), { mono: true }],
+          ["project", set.project + (set.external ? " · a folder opened as it is" : ""), { wide: true }],
+        ]} />
         ${!set.external && html`<${History} kind="frameset" id=${set.name} project=${set.project_path}
           empty="Not made from another set, and nothing has been made from it yet." />`}
         <section class="lbx-block"><div class="lbx-label">used by</div>

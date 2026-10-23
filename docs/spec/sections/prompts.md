@@ -34,7 +34,10 @@ written for from pictures; a video pipeline without one takes words written for 
   what the describe pipeline reads off it. The row's `source` keeps the `ref:` id and its `label`
   ("from fox-run.png"); a row's "change picture" offers the same three places.
 - **Library drawer** (`prompt_library.js`, `shared/prompt_panes.js`): prompts and styles saved from any
-  project, to search and put into this batch. Applying a style adds its line after a prompt as one
+  project, to search and put into this batch. It is the shared `Drawer`, floating over the step on a
+  light scrim; Escape closes it. Each saved prompt is a `PromptRow` card: the newest image kept in
+  the library with the same text (the search's `render`; an empty square without one), the text,
+  tags, and a meta line with its actions. Applying a style adds its line after a prompt as one
   more clause (`withStyle`). Variations are nested under the prompt they came from.
 - **Refine panel** (`refine_panel.js`): say what you want, then go round (render, describe,
   improve) until the render matches, in auto-run up to `MAX_AUTO = 5` rounds. It only proposes; "use
@@ -91,3 +94,8 @@ remove, collections), `refine.py`, `describe.py`, `projects.py` (another project
   (under the text box) picked and built; inline-under-the-row (A) not picked, drawers dropped because
   the thread must sit on its prompt. The thread is the page's and goes with every ask
   (`POST /prompts/chat-edit`, at most 12 earlier changes); closing the panel forgets it.
+- 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): saved prompts are cards with their last kept image (5B; two
+  lines with hover actions A and one dense line C not picked) in the drawer, the prompts place and its
+  project list. The image is found by text (case and spacing aside) among library entries, so a render
+  never kept to the library, or kept under a changed text, shows no thumbnail. The prompts place's head is
+  a `PageHead`, its detail pane's too.

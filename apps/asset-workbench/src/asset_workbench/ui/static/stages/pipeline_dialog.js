@@ -18,6 +18,7 @@ import { IconCheck, IconImage, IconPlus } from "../ui/icons.js";
 import { FolderBrowser, useFolder } from "../shared/folder_browser.js";
 import { KINDS, KindTag, PipelineIcon, becauseLine, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import { ChipGroup } from "../ui/chip.js";
+import { Facts } from "../ui/facts.js";
 
 const GROUPS = [
   { scope: "project", title: "this project", empty: "nothing imported for this project yet" },
@@ -159,12 +160,12 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
                     ${chosen.scope !== "starter" && html`<button class="btn small text" onClick=${() => remove(chosen)}>remove</button>`}
                   </div>
                   <span class="hint kind-line"><${KindTag} type=${chosen.type} /> ${SCOPE_HINT[chosen.scope]}</span>
-                  <dl class="facts">
-                    <dt>needs</dt><dd>${chosen.needs.length ? plural(chosen.needs.length, "source image") + " (" + chosen.needs.join(", ") + ")" : "nothing but prompts"}</dd>
-                    <dt>makes</dt><dd>${KINDS[kindOf(chosen.type)].makes}</dd>
-                    <dt>kind</dt><dd>${kindOf(chosen.type)}, because it ${becauseLine(chosen)}</dd>
-                    <dt>nodes</dt><dd class=${"nodes " + nodeState(compat, chosen).kind}>${nodeState(compat, chosen).text}</dd>
-                  </dl>
+                  <${Facts} items=${[
+                    ["needs", chosen.needs.length ? plural(chosen.needs.length, "source image") + " (" + chosen.needs.join(", ") + ")" : "nothing but prompts"],
+                    ["makes", KINDS[kindOf(chosen.type)].makes],
+                    ["kind", `${kindOf(chosen.type)}, because it ${becauseLine(chosen)}`, { wide: true }],
+                    ["nodes", html`<span class=${"nodes " + nodeState(compat, chosen).kind}>${nodeState(compat, chosen).text}</span>`, { wide: true }],
+                  ]} />
                   ${chosen.scope === "starter"
                     ? html`<div class="handoff-choices">
                         <button class="btn small tonal" onClick=${() => importFile(chosen.path, "project")}>add to this project</button>

@@ -8,7 +8,7 @@ import { html } from "../../lib/html.js";
 import { SelectBox, TextField } from "../../ui/components.js";
 import * as api from "../../lib/api.js";
 import { plural } from "../../lib/format.js";
-import { EditableList, Field, FormActions } from "./fields.js";
+import { ConfirmButton, EditableList, Field, FormActions } from "./fields.js";
 
 const FIELDS = [["prompt", "prompt"], ["label", "label"], ["project", "project"], ["kind", "kind"], ["size", "size"]];
 const KINDS = ["still", "clip", "track", "sheet", "animation"];
@@ -41,7 +41,7 @@ function RuleForm({ item, act, onDone }) {
       <${TextField} label="rule tag" value=${d.tag} placeholder="fox" onInput=${(e) => set({ tag: e.currentTarget.value })} />
     </div>
     <${FormActions} canSave=${d.value.trim() && d.tag.trim()} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<button type="button" class="btn tonal" onClick=${remove}>delete</button>`}
+      ${item.id && html`<${ConfirmButton} onConfirm=${remove} />`}
     <//>
   </div>`;
 }

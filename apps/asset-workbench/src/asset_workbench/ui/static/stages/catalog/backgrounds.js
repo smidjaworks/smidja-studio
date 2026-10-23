@@ -12,12 +12,14 @@ import { IconPlus } from "../../ui/icons.js";
 import { Avatar, Ring, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
-import { ConfirmButton, Field, FormActions } from "./fields.js";
+import { ConfirmButton, Field, FormActions, usedBy } from "./fields.js";
+import { EmptyState } from "../../ui/empty.js";
+import { PageHead } from "../../ui/page_head.js";
 
 const AREA_KINDS = ["level", "biome", "screen"];
 const lowest = (list) => list.reduce((low, b) => (STATUSES.findIndex((s) => s.id === b.status) < STATUSES.findIndex((s) => s.id === low) ? b.status : low), "approved");
 
-function AreaForm({ item, presets, act, onDone, onApply }) {
+function AreaForm({ item, backgrounds, presets, act, onDone, onApply }) {
   const [d, setD] = useState({ name: item.name || "", kind: item.kind || "level", notes: item.notes || "" });
   // A new area stays open for editing, so its layer preset is one step away.
   const save = () =>
@@ -34,7 +36,8 @@ function AreaForm({ item, presets, act, onDone, onApply }) {
       <${SelectBox} label=${`apply a preset to ${item.name}`} placeholder="choose a preset…" value="" options=${presets}
         onChange=${(e) => onApply(item, e.currentTarget.value)} /><//>`}
     <${FormActions} canSave=${d.name.trim()} saveLabel=${item.id ? "save" : "add area"} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<${ConfirmButton} confirm="delete it and its backgrounds" keep=${false} onConfirm=${remove} />`}
+      ${item.id && html`<${ConfirmButton} confirm="delete it and its backgrounds" keep=${false} onConfirm=${remove}
+        used=${usedBy([[backgrounds.filter((b) => b.area_id === item.id).length, "background"]])} />`}
     <//>
   </div>`;
 }
@@ -48,14 +51,14 @@ export function BackgroundsTab({ data, act, open }) {
   const grid = `grid-template-columns: 220px repeat(${Math.max(names.length, 1)}, minmax(0, 1fr)) 150px; min-width: ${220 + names.length * 112 + 190}px`;
 
   return html`<div class="cat-page">
-    <div class="cat-toolbar"><h2>Backgrounds</h2><span class="hint">what each level or area needs, layer by layer</span><span class="grow"></span>
+    <${PageHead} title="Backgrounds" hint="what each level or area needs, layer by layer">
       <button type="button" class="btn tonal" onClick=${() => setEditing("new")}><${IconPlus} size=${14} /> area</button>
-      <button type="button" class="btn filled" disabled=${data.areas.length === 0} onClick=${() => open({ kind: "background", id: null })}><${IconPlus} size=${14} /> background</button></div>
-    ${editing === "new" && html`<${AreaForm} item=${{}} presets=${presets} act=${act} onApply=${apply} onDone=${(saved) => setEditing(saved && saved.id ? saved.id : null)} />`}
+      <button type="button" class="btn filled" disabled=${data.areas.length === 0} onClick=${() => open({ kind: "background", id: null })}><${IconPlus} size=${14} /> background</button><//>
+    ${editing === "new" && html`<${AreaForm} item=${{}} backgrounds=${data.backgrounds} presets=${presets} act=${act} onApply=${apply} onDone=${(saved) => setEditing(saved && saved.id ? saved.id : null)} />`}
     ${data.areas.length === 0 && editing !== "new"
-      ? html`<div class="cat-empty"><div class="cat-glyph"><${IconPlus} size=${20} /></div><h2>No areas yet</h2>
-          <p class="hint">An area is a level, a biome or a screen. Add one, then apply a layer preset to make the backgrounds it needs.</p>
-          <button type="button" class="btn filled" onClick=${() => setEditing("new")}>add an area</button></div>`
+      ? html`<${EmptyState} icon=${IconPlus} title="No areas yet"
+          action=${html`<button type="button" class="btn filled" onClick=${() => setEditing("new")}>add an area</button>`}>An area
+          is a level, a biome or a screen. Add one, then apply a layer preset to make the backgrounds it needs.<//>`
       : html`<div class="cat-mx-wrap"><div class="cat-mx" role="table" aria-label="backgrounds">
           <div class="cat-r head" role="row" style=${grid}>
             <span role="columnheader">area</span>
@@ -89,7 +92,7 @@ export function BackgroundsTab({ data, act, open }) {
             </div>`;
           })}
         </div></div>
-        ${editing && editing !== "new" && html`<${AreaForm} key=${editing} item=${data.areas.find((a) => a.id === editing)} presets=${presets} act=${act} onApply=${apply} onDone=${() => setEditing(null)} />`}
+        ${editing && editing !== "new" && html`<${AreaForm} key=${editing} item=${data.areas.find((a) => a.id === editing)} backgrounds=${data.backgrounds} presets=${presets} act=${act} onApply=${apply} onDone=${() => setEditing(null)} />`}
         ${data.backgrounds.length > 0 && html`<h3 class="cat-sub">All backgrounds</h3>
           <div class="cat-list-box">
             <div class="cat-bg head"><span>area</span><span>background</span><span>type</span><span>depth</span><span>size</span><span>status</span><span>priority</span></div>

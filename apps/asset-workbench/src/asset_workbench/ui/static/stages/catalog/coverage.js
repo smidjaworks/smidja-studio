@@ -14,6 +14,8 @@ import { ExportCatalog } from "./gaps.js";
 import { GameExport } from "./game_export.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { Chip } from "../../ui/chip.js";
+import { EmptyState } from "../../ui/empty.js";
+import { PageHead } from "../../ui/page_head.js";
 
 
 export function CoverageTab({ data, matrix, open, onGo }) {
@@ -36,25 +38,19 @@ export function CoverageTab({ data, matrix, open, onGo }) {
   });
 
   if (data.characters.length === 0) {
-    return html`<div class="cat-page"><div class="cat-empty">
-      <div class="cat-glyph"><${IconPlus} size=${20} /></div>
-      <h2>No characters yet</h2>
-      <p class="hint">Add the characters the game needs, say what each should have, and see which animations an
-        artist still owes you.</p>
-      <button type="button" class="btn filled" onClick=${() => onGo("characters")}>add a character</button>
-    </div></div>`;
+    return html`<div class="cat-page"><${EmptyState} icon=${IconPlus} title="No characters yet"
+      action=${html`<button type="button" class="btn filled" onClick=${() => onGo("characters")}>add a character</button>`}>Add
+      the characters the game needs, say what each should have, and see which animations an artist still owes you.<//></div>`;
   }
 
   const grid = `grid-template-columns: 250px repeat(${columns.length}, minmax(0, 1fr)) 150px; min-width: ${250 + columns.length * 112 + 190}px`;
 
   return html`<div class="cat-page">
-    <div class="cat-toolbar">
-      <h2>Coverage</h2>
-      <span class="hint">which animations each character has, and which it lacks</span>
-      <span class="grow"></span>
+    <${PageHead} title="Coverage" hint="which animations each character has, and which it lacks">
       <${Segmented} label="role" value=${role} onChange=${setRole} options=${["all", ...ROLES].map((name) => [name, name])} />
       <${Chip} on=${mustOnly} onClick=${() => setMustOnly(!mustOnly)}>must only<//>
       <${Chip} on=${hideDone} onClick=${() => setHideDone(!hideDone)}>hide complete<//>
+      <span class="grow"></span>
       <${MenuButton} className="cat-export-menu" label=${html`export <${IconChevronDown} size=${12} />`}
         title="hand the catalog on: a list for an artist, or the sheets for the game"
         items=${[
@@ -62,7 +58,7 @@ export function CoverageTab({ data, matrix, open, onGo }) {
           { id: "game", label: "game assets…", desc: "approved sheets, into the game's folder" },
         ]}
         onPick=${setExporting} />
-    </div>
+    <//>
     ${columns.length === 0
       ? html`<p class="hint">No character has a template or any animation yet. Give one a template in Characters.</p>`
       : html`<div class="cat-mx-wrap"><div class="cat-mx" role="table" aria-label="coverage">

@@ -15,9 +15,11 @@ import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { Segmented, TextField } from "../ui/components.js";
 import { ChipGroup } from "../ui/chip.js";
-import { IconChevronDown, IconCopy, IconPause, IconPlay, IconX } from "../ui/icons.js";
+import { IconChevronDown, IconCopy, IconPause, IconPlay, IconTerminal, IconX } from "../ui/icons.js";
 import { folderName, msText, timeText } from "../lib/format.js";
 import { copyText } from "../lib/download.js";
+import { EmptyState } from "../ui/empty.js";
+import { Facts } from "../ui/facts.js";
 
 const SOURCES = ["request", "comfy", "llm", "job", "server"];
 const LEVELS = [["info", "all"], ["warn", "warn"], ["error", "error"]];
@@ -92,18 +94,18 @@ function Detail({ entry, onFind }) {
   const d = entry.detail || {};
   const copy = () => copyText(JSON.stringify(entry, null, 2));
   return html`<div class=${"log-detail " + entry.level}>
-    <dl>
-      ${entry.project && html`<dt>project</dt><dd title=${entry.project}>${folderName(entry.project)}</dd>`}
-      ${entry.request_id && html`<dt>request</dt><dd>${entry.request_id}</dd>`}
-      ${entry.job_id && html`<dt>job</dt><dd>${entry.job_id}</dd>`}
-      ${d.path && html`<dt>path</dt><dd>${d.path}</dd>`}
-      ${d.body && html`<dt>body</dt><dd class="dim">${d.body}</dd>`}
-      ${d.model && html`<dt>model</dt><dd>${d.model}</dd>`}
-      ${d.tokens_in != null && html`<dt>tokens</dt><dd>${d.tokens_in} in · ${d.tokens_out} out</dd>`}
-      ${d.error && html`<dt>error</dt><dd>${d.error}</dd>`}
-      ${d.logger && html`<dt>logger</dt><dd>${d.logger}</dd>`}
-      <dt>when</dt><dd>${entry.at}</dd>
-    </dl>
+    <${Facts} columns="auto" items=${[
+      entry.project && ["project", folderName(entry.project), { title: entry.project }],
+      entry.request_id && ["request", entry.request_id],
+      entry.job_id && ["job", entry.job_id],
+      d.model && ["model", d.model],
+      d.tokens_in != null && ["tokens", `${d.tokens_in} in · ${d.tokens_out} out`],
+      d.logger && ["logger", d.logger],
+      ["when", entry.at],
+      d.path && ["path", d.path, { wide: true }],
+      d.body && ["body", d.body, { wide: true, dim: true }],
+      d.error && ["error", d.error, { wide: true }],
+    ]} />
     ${d.traceback && html`<pre class="log-trace">${d.traceback}</pre>`}
     <div class="log-links">
       ${entry.request_id && html`<button type="button" class="btn text small" onClick=${() => onFind(entry.request_id)}>all of ${entry.request_id}</button>`}
@@ -289,11 +291,10 @@ export function LogDock({ project, onClose }) {
     </div>
     <div class="log-list mono" ref=${listRef} onScroll=${onScroll} role="log" aria-live="off">
       ${rows.length === 0
-        ? html`<div class="log-empty">
-            <b>Nothing logged${filters.project ? " for this project" : ""}${q || level !== "info" || sources.length < SOURCES.length ? " that matches" : ""} yet.</b>
-            <span>Saves, renders, ComfyUI and LLM calls show here as they happen. Reads are not logged.</span>
-            ${filters.project && html`<button type="button" class="btn tonal small" onClick=${() => setScope("all")}>show all projects</button>`}
-          </div>`
+        ? html`<${EmptyState} className="log-empty" icon=${IconTerminal}
+            title=${`Nothing logged${filters.project ? " for this project" : ""}${q || level !== "info" || sources.length < SOURCES.length ? " that matches" : ""} yet.`}
+            action=${filters.project && html`<button type="button" class="btn tonal small" onClick=${() => setScope("all")}>show all projects</button>`}>Saves,
+            renders, ComfyUI and LLM calls show here as they happen. Reads are not logged.<//>`
         : rows.map((entry) => html`<${Row} key=${entry.id} entry=${entry} open=${openId === entry.id}
             onToggle=${() => setOpenId(openId === entry.id ? null : entry.id)}
             onFind=${(text) => { setTyped(text); setQ(text); }} />`)}

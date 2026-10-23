@@ -12,6 +12,9 @@ import { useBanner } from "../ui/banner.js";
 import { PruneSheet } from "../shared/prunesheet.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
+import { EmptyState, Loading } from "../ui/empty.js";
+import { IconDisk } from "../ui/icons.js";
+import { PageHead } from "../ui/page_head.js";
 
 const kindBytes = (set, ...kinds) => (set.kinds ? kinds.reduce((sum, k) => sum + set.kinds[k], 0) : null);
 const cell = (n) => (n === null || n === 0 ? "–" : bytesText(n));
@@ -57,18 +60,16 @@ export function DiskPlace({ version, onChanged }) {
   };
 
   return html`<div class="stage">
-    <div class="stage-head">
-      <span class="stage-title">disk</span>
-      ${data !== null && html`<span class="count">${bytesText(total)} · ${plural(projects.length, "project")}</span>`}
-      <span class="grow"></span>
-      <span class="hint">what each project takes, and what can be made again</span>
+    <${PageHead} title="disk" count=${data !== null && `${bytesText(total)} · ${plural(projects.length, "project")}`}
+      hint="what each project takes, and what can be made again">
       <button type="button" class="btn filled small" disabled=${data === null} onClick=${() => setPruning({})}>Prune intermediates…</button>
-    </div>
+    <//>
     <div class="stage-body">
       ${data === null
-        ? html`<div class="muted">loading…</div>`
+        ? html`<${Loading} />`
         : projects.length === 0
-        ? html`<div class="no-match"><div class="no-match-title">no projects yet</div></div>`
+        ? html`<${EmptyState} icon=${IconDisk} title="no projects yet">Each project's frames, picks, cutouts and sheets
+            show here with the room they take.<//>`
         : html`<table class="disk-table" aria-label="disk use by project and frame set">
             <thead><tr>
               <th scope="col">project / set</th><th scope="col" class="num">frames</th><th scope="col" class="num">picks</th>

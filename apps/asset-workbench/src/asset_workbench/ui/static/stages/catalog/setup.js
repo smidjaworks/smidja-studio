@@ -13,7 +13,7 @@ import { TagRules } from "./tag_rules.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { plural } from "../../lib/format.js";
-import { EditableList, Field, FormActions } from "./fields.js";
+import { ConfirmButton, EditableList, Field, FormActions, usedBy } from "./fields.js";
 import { LAYER_TYPES } from "../../shared/catalog_status.js";
 import { text, whole } from "./state.js";
 
@@ -28,7 +28,7 @@ function Section({ title, hint, children }) {
 
 // ---- animation types ------------------------------------------------------------------
 
-function AnimTypeForm({ item, act, onDone }) {
+function AnimTypeForm({ data, item, act, onDone }) {
   const [d, setD] = useState({ name: item.name || "", category: item.category || "movement", loops: item.loops ?? true,
     frames: text(item.frames), fps: text(item.fps) });
   const set = (change) => setD((now) => ({ ...now, ...change }));
@@ -45,7 +45,10 @@ function AnimTypeForm({ item, act, onDone }) {
     <${NumberField} label="frames" value=${d.frames} min=${1} onInput=${(e) => set({ frames: e.currentTarget.value })} />
     <${NumberField} label="fps" value=${d.fps} min=${1} onInput=${(e) => set({ fps: e.currentTarget.value })} />
     <${FormActions} canSave=${d.name.trim()} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<button type="button" class="btn tonal" onClick=${remove}>delete</button>`}
+      ${item.id && html`<${ConfirmButton} onConfirm=${remove} used=${usedBy([
+        [data.animations.filter((a) => a.anim_type_id === item.id).length, "animation"],
+        [data.templates.filter((t) => t.anim_type_ids.includes(item.id)).length, "template"],
+      ])} />`}
     <//>
   </div>`;
 }
@@ -58,7 +61,7 @@ function AnimTypes({ data, act }) {
     act(api.catalog.animTypes.reorder(next));
   };
   return html`<${EditableList} title="Animation types" hint="the master list every character draws from" add="animation type"
-    items=${data.anim_types} Form=${AnimTypeForm} formProps=${{ act }}
+    items=${data.anim_types} Form=${AnimTypeForm} formProps=${{ data, act }}
     line=${(a) => html`<b>${a.name}</b> <span class="hint">${a.category} · ${a.loops ? "loops" : "plays once"}${a.frames ? ` · ${a.frames} frames` : ""}${a.fps ? ` at ${a.fps} fps` : ""}</span>`}
     tools=${(a, i) => html`<button type="button" class="icon-btn" title="move up" aria-label=${`move ${a.name} up`} disabled=${i === 0} onClick=${() => move(i, -1)}><${IconArrowUp} size=${14} /></button>`} />`;
 }
@@ -80,8 +83,7 @@ function TemplateForm({ data, item, act, onDone }) {
       <div class="cat-chips">${data.anim_types.map((a) => html`<${Chip} key=${a.id} on=${d.anim_type_ids.includes(a.id)}
         onClick=${() => toggle(a.id)}>${a.name}<//>`)}</div><//>
     <${FormActions} canSave=${d.name.trim()} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<button type="button" class="btn tonal" onClick=${remove}>delete</button>`}
-      ${users > 0 && html`<span class="hint">${plural(users, "character")} use${users === 1 ? "s" : ""} this</span>`}
+      ${item.id && html`<${ConfirmButton} onConfirm=${remove} used=${usedBy([[users, "character"]])} />`}
     <//>
   </div>`;
 }
@@ -116,7 +118,7 @@ function PresetForm({ item, act, onDone }) {
       <button type="button" class="btn text small" onClick=${() => setD({ ...d, layers: [...d.layers, { name: "", type: "parallax" }] })}><${IconPlus} size=${13} /> layer</button>
     </div>
     <${FormActions} canSave=${d.name.trim()} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<button type="button" class="btn tonal" onClick=${remove}>delete</button>`}
+      ${item.id && html`<${ConfirmButton} onConfirm=${remove} />`}
     <//>
   </div>`;
 }

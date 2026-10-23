@@ -45,6 +45,18 @@ PATTERNS = {
         "app:shared/viewer_shell.js",
         "app:shared/lightbox.js",  # "these images are no longer in memory", no viewer to frame
     }),
+    "an empty state (EmptyState)": (r'class="(no-match|cat-empty|rail-empty|log-empty)', set()),
+    "a loading line (Loading)": (r'<(div|p|span) class="[^"]*">(loading|reading)[^<]*…</', {
+        "app:stages/catalog/link_field.js",  # a thumbnail's stand-in inside the field, not a list's
+        # sprite-workbench sits below ui/empty.js and has no Loading
+        "sprite:stages/compose.js",
+        "sprite:stages/animate.js",
+        "sprite:stages/edit/index.js",
+        "sprite:stages/edit/panel.js",
+    }),
+    "a page head (PageHead)": (r'class="(cat-toolbar|plib-head|pdetail-head)', set()),
+    "a side drawer (Drawer)": (r'class="(lib-drawer|plib)"', set()),
+    "a facts list (Facts)": (r'<dl', {"app:ui/facts.js", "app:stages/pipeline.js"}),  # pipeline: its shape card
     "a format helper of its own (lib/format.js)": (r"\bfunction (pad|plural|folderName)\b|\bconst (pad|plural|folderName) = ", {
         "app:lib/format.js",
         "sprite:format.js",

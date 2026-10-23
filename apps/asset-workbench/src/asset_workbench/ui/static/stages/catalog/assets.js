@@ -12,7 +12,9 @@ import { Avatar, STATUS_OPTIONS, StatusTag } from "../../shared/catalog_status.j
 import { typePath } from "./item_drawer.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
-import { ConfirmButton, Field, FormActions } from "./fields.js";
+import { ConfirmButton, Field, FormActions, usedBy } from "./fields.js";
+import { EmptyState } from "../../ui/empty.js";
+import { PageHead } from "../../ui/page_head.js";
 
 // The ids of a type and everything under it.
 function within(types, id) {
@@ -41,7 +43,9 @@ function TypeForm({ data, item, parentId, act, onDone }) {
     <${Field} label="a new asset starts as">
       <${SelectBox} label="default status" value=${d.default_status} options=${STATUS_OPTIONS} onChange=${(e) => setD({ ...d, default_status: e.currentTarget.value })} /><//>
     <${FormActions} canSave=${d.name.trim()} saveLabel=${item.id ? "save" : "add type"} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<${ConfirmButton} keep=${false} onConfirm=${remove} />`}
+      ${item.id && html`<${ConfirmButton} keep=${false} onConfirm=${remove} used=${usedBy([
+        [data.assets.filter((a) => within(data.asset_types, item.id).has(a.type_id)).length, "asset"],
+      ])} />`}
     <//>
   </div>`;
 }
@@ -79,13 +83,15 @@ export function AssetsTab({ data, act, open }) {
       <p class="hint">Pick a type to list only what is filed under it. New assets start with their type's status.</p>
     </div>
     <div class="cat-main">
-      <div class="cat-toolbar"><h2>Assets</h2>
-        <span class="hint">${chosen ? typePath(data.asset_types, chosen) : "everything that is not a character or a background"}</span><span class="grow"></span>
+      <${PageHead} title="Assets" hint=${chosen ? typePath(data.asset_types, chosen) : "everything that is not a character or a background"}>
         <${TextField} bare type="search" className="plib-search" label="search assets" placeholder="search" value=${query} onInput=${(e) => setQuery(e.currentTarget.value)} />
-        <button type="button" class="btn filled" onClick=${() => open({ kind: "asset", id: null, typeId: chosen })}><${IconPlus} size=${14} /> asset</button></div>
+        <span class="grow"></span>
+        <button type="button" class="btn filled" onClick=${() => open({ kind: "asset", id: null, typeId: chosen })}><${IconPlus} size=${14} /> asset</button><//>
       ${data.assets.length === 0
-        ? html`<div class="cat-empty"><div class="cat-glyph">+</div><h2>No assets yet</h2><p class="hint">Props, items, pickups, projectiles, UI, icons and effects the game needs. Add the first one.</p></div>`
-        : shown.length === 0 ? html`<p class="hint">Nothing here matches.</p>`
+        ? html`<${EmptyState} icon=${IconPlus} title="No assets yet"
+            action=${html`<button type="button" class="btn filled" onClick=${() => open({ kind: "asset", id: null, typeId: chosen })}>add an asset</button>`}>Props,
+            items, pickups, projectiles, UI, icons and effects the game needs. Add the first one.<//>`
+        : shown.length === 0 ? html`<${EmptyState} inline>Nothing here matches.<//>`
         : html`<div class="cat-list-box">
             <div class="cat-at head"><span>asset</span><span>type</span><span>size</span><span>animation</span><span>status</span><span>priority</span></div>
             ${shown.map((a) => {

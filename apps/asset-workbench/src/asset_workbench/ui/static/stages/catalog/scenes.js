@@ -15,7 +15,7 @@ import { LinkField } from "./link_field.js";
 import { useLibrary } from "./portrait.js";
 import * as api from "../../lib/api.js";
 import { plural } from "../../lib/format.js";
-import { Field, NotesField, PriorityField, StatusField } from "./fields.js";
+import { ConfirmButton, Field, NotesField, PriorityField, StatusField } from "./fields.js";
 
 const ms = (n) => `${n} ms`;
 const gain = (db) => (db ? `${db > 0 ? "+" : "−"}${Math.abs(db)} dB` : "0 dB");
@@ -49,7 +49,8 @@ function SceneDrawer({ data, scene, character, act, onClose }) {
     `${plural(scene.cues.length, "sound")}`].filter(Boolean).join(" · ");
   return html`<${Drawer} label=${`${character.name} ${scene.name}`} title=${`${character.name} · ${scene.name}`} hint=${`scene · ${facts}`}
     lead=${html`<${Avatar} name=${character.name} />`} onClose=${onClose}
-    foot=${html`<button type="button" class="btn tonal" onClick=${remove}>remove</button>
+    foot=${html`<${ConfirmButton} label="remove" confirm="remove it" onConfirm=${remove}
+        used=${scene.layers.length + scene.cues.length > 0 ? `it holds ${facts}` : ""} />
       <button type="button" class="btn filled" disabled=${!form.name.trim()} onClick=${save}>save</button>`}>
     <${TextField} label="name" value=${form.name} onInput=${(e) => set({ name: e.currentTarget.value })} />
     <div class="cat-grid2">
