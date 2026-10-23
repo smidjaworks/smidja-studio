@@ -20,6 +20,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
 - **Characters** (`characters.js`): a list and a form for the one chosen: name, description, role,
   directions (1, 2, 4, 8), template, variant of, standing height, artist, licence, tags, portrait,
   references. Template and requirement changes are written at once; the other fields by *save*.
+  A reference is written at once too, so its trash button asks first (the picture itself stays).
   Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`.
   A saved character's head has a *details / sheets n/total / scenes n / ▶ reel* switch (not remembered):
   - **sheets** (`sheets.js`): a card per anim type it requires or has rows for, a line per

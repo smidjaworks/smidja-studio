@@ -60,7 +60,7 @@ function AnimTypes({ data, act }) {
     [next[index], next[index + by]] = [next[index + by], next[index]];
     act(api.catalog.animTypes.reorder(next));
   };
-  return html`<${EditableList} title="Animation types" hint="the master list every character draws from" add="animation type"
+  return html`<${EditableList} title="animation types" hint="the master list every character draws from" add="animation type"
     items=${data.anim_types} Form=${AnimTypeForm} formProps=${{ data, act }}
     line=${(a) => html`<b>${a.name}</b> <span class="hint">${a.category} · ${a.loops ? "loops" : "plays once"}${a.frames ? ` · ${a.frames} frames` : ""}${a.fps ? ` at ${a.fps} fps` : ""}</span>`}
     tools=${(a, i) => html`<button type="button" class="icon-btn" title="move up" aria-label=${`move ${a.name} up`} disabled=${i === 0} onClick=${() => move(i, -1)}><${IconArrowUp} size=${14} /></button>`} />`;
@@ -90,7 +90,7 @@ function TemplateForm({ data, item, act, onDone }) {
 
 function Templates({ data, act }) {
   const names = new Map(data.anim_types.map((a) => [a.id, a.name]));
-  return html`<${EditableList} title="Requirement templates" hint="a named set of animations, applied to a character, then adjusted" add="template"
+  return html`<${EditableList} title="requirement templates" hint="a named set of animations, applied to a character, then adjusted" add="template"
     items=${data.templates} Form=${TemplateForm} formProps=${{ data, act }}
     empty=${'No templates yet: "Basic Enemy = idle, walk, attack, hurt, death" saves choosing them for every enemy.'}
     line=${(t) => html`<b>${t.name}</b> <span class="hint">${t.anim_type_ids.map((id) => names.get(id)).filter(Boolean).join(", ") || "nothing yet"}</span>`} />`;
@@ -124,7 +124,7 @@ function PresetForm({ item, act, onDone }) {
 }
 
 function Presets({ data, act }) {
-  return html`<${EditableList} title="Layer presets" hint="applied to an area, they make one background to draw per layer" add="preset"
+  return html`<${EditableList} title="layer presets" hint="applied to an area, they make one background to draw per layer" add="preset"
     items=${data.layer_presets} Form=${PresetForm} formProps=${{ act }}
     line=${(p) => html`<b>${p.name}</b> <span class="hint">${p.layers.map((l) => l.name).join(", ") || "no layers"}</span>`} />`;
 }
@@ -147,7 +147,7 @@ function Backup({ data, act }) {
       return has ? setPending(doc) : act(api.catalog.restore(doc), "restored the catalog");
     });
   };
-  return html`<${Section} title="Backup" hint="the catalog is one file shared by every project; a dump is the same data as readable JSON">
+  return html`<${Section} title="backup" hint="the catalog is one file shared by every project; a dump is the same data as readable JSON">
     <div class="cat-row">
       <button type="button" class="btn tonal" onClick=${download}>download a backup</button>
       <button type="button" class="btn tonal" onClick=${() => file.current && file.current.click()}>restore from a backup…</button>

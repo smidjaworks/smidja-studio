@@ -19,12 +19,12 @@ and mounts the step pages on whichever is open.
     renders` for an external folder; `↩ from <set>` to open the set this one was made from;
   - a chip `+N kept renders not in the set` that previews them and adds them in one click
     (`add N to <set>`) or sends the person to the gallery. Nothing changes until the click;
-  - the **replace without asking** switch, sent as an `X-Overwrite` header on every write the
-    pages make. Off, a save that would overwrite is refused and comes back as a question
+  - the **replace without asking** switch (remembered, `build.replace`), sent as an `X-Overwrite`
+    header on every write the pages make. Off, a save that would overwrite is refused and comes back as a question
     (`ReplaceAsk`: keep the old one / replace);
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
     size…, on edit only; duplicate; mirrored copy…; manage sets…, which opens the
-    [frame sets place](framesets.md) on this project; on the sheet step, assign to catalog…,
+    [frame sets place](framesets.md) on this project; on the sheet step, add to catalog…,
     the newest sheet saved from the set onto a character's anim type
     ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another
     shows `made from <set>` under its name in the select.

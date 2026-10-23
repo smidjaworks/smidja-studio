@@ -8,7 +8,7 @@
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { SelectBox, TextField } from "../../ui/components.js";
-import { IconPlus, IconX } from "../../ui/icons.js";
+import { IconPlus, IconTrash } from "../../ui/icons.js";
 import { Drawer } from "../../ui/drawer.js";
 import { Avatar, StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
@@ -57,14 +57,14 @@ function SceneDrawer({ data, scene, character, act, onClose }) {
       <${StatusField} value=${form.status} onChange=${(status) => set({ status })} />
       <${PriorityField} wide value=${form.priority} onChange=${(priority) => set({ priority })} />
     </div>
-    <${LinkField} label="composed file" kinds=${["animation"]} title="Choose the composed file" value=${form.source}
+    <${LinkField} label="composed file" kinds=${["animation"]} title="choose the composed file" value=${form.source}
       onChange=${(source) => set({ source })} />
     <${Field} label="layers" hint="bottom to top">
       <div class="cat-scene-list">
         ${form.layers.map((layer, i) => html`<div key=${i} class="cat-scene-layer">
           <span class="grow">${layer.animation_id ? named.get(layer.animation_id) || "a slot" : layer.label}</span>
           ${!layer.animation_id && html`<span class="badge">no slot</span>`}
-          <button type="button" class="icon-btn" aria-label="drop this layer" title="drop this layer" onClick=${() => moveLayer(i)}><${IconX} size=${11} /></button>
+          <button type="button" class="icon-btn" aria-label="remove this layer" title="remove this layer (kept until save)" onClick=${() => moveLayer(i)}><${IconTrash} size=${12} /></button>
         </div>`)}
         <div class="cat-row">
           <${SelectBox} label="add a slot as a layer" placeholder="add a slot…" value="" searchable=${options.length > 8} options=${options}

@@ -38,10 +38,19 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   step that produced it. What is new is "since the bar was last open", kept per project folder.
   Each kind is drawn by its entry in `SHAPES`; a kind with none falls back to a clock and its name.
 - **Settings dialog** (`panels/settings.js`), in tabs: ComfyUI host, the LLM provider with its key and
-  the target model (a connection test tries the form's live values before they are saved), the
+  the target model (a connection test tries the form's live values), the
   library folder, the programs images open in (`panels/editors.js`), *appearance*: the everyday
   theme, plum dusk (the default) or light, and *log*: whether the title bar shows the log button.
-  Programs, appearance and log apply as they are made, so those tabs have no save.
+  Every setting is kept as it is changed (audit canvas 2026-10-23, 6A): a text field when it is
+  left, on Enter, or when the dialog closes from it, with "saved ✓" by its label for a moment and
+  the reason under it when the server refuses; a choice when it is made. No tab has a save, the
+  foot only *close*. The API key alone waits for its own **store key** button, so a secret is
+  never written because the focus moved.
+- **Which choices are whose**: how things are looked at (zooms, speeds, the player's backdrop) is
+  remembered for every project (`scope: "global"`, or `{global: true}` in a sprite stage's
+  `remember`); what is made, and how a stage saves it, is remembered per project and as the last
+  choice anywhere (the default scope). Pick's zoom is global; build's *replace without asking* is
+  remembered like game export's replace.
 - **Log dock** (`panels/log.js`): the audit trail under the stage, live; see [log](log.md).
   The key is write-only; the server keeps it in the OS keyring and never sends it back.
 - **ComfyUI status** (`shared/comfy_status.js`, `/comfy/health`): warns while it does not answer;

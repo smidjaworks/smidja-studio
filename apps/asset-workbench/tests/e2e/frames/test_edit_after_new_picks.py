@@ -19,7 +19,7 @@ def test_new_picks_saved_over_old_ones_replace_the_frames_edit_holds(workbench, 
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
     open_stage(page, workbench, "edit")
     hud = page.locator(".edit-viewport .hud.top-left")
-    expect(hud).to_contain_text("frame 1/2")
+    expect(hud).to_contain_text("frame 1 / 2")
     expect(hud).to_contain_text("40×40")
     expect(page.locator(".film-tile")).to_have_count(2)
     # Both thumbnails are in before the picks change under them; one still on its way would
@@ -33,7 +33,7 @@ def test_new_picks_saved_over_old_ones_replace_the_frames_edit_holds(workbench, 
     assert status == 200
     step(page, "edit").click()
 
-    expect(hud).to_contain_text("frame 1/1")
+    expect(hud).to_contain_text("frame 1 / 1")
     expect(hud).to_contain_text("80×40")
     tile = page.locator(".film-tile img")
     expect(tile).to_have_count(1)

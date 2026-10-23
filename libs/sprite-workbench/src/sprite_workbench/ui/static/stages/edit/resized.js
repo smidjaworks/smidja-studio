@@ -30,7 +30,7 @@ export function ResizedView({ preview, index, frameCount, children }) {
     html`<img class="resized-frame" src=${preview.image} alt=${`frame ${index + 1} at ${w}×${h}`}
               style=${`width:${w * zoom}px;height:${h * zoom}px`} />`}
     <div class="hud top-left">
-      <span class="hud-chip">frame ${index + 1}/${frameCount}</span>
+      <span class="hud-chip">frame ${index + 1} / ${frameCount}</span>
       ${preview && html`<span class="hud-chip">${w}×${h} · ${zoom}×</span>`}
     </div>
     ${!preview && html`<div class="hud centre hud-hint">sizing the set…</div>`}

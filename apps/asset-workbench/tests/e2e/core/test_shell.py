@@ -285,17 +285,19 @@ def open_settings(page):
     return dialog
 
 
-def test_settings_are_saved_and_shown_again_after_a_reload(workbench, page):
+def test_a_setting_is_kept_when_its_field_is_left_and_shown_again_after_a_reload(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     expect(dialog.get_by_label("ComfyUI host")).to_have_value("http://fake:8188")
+    expect(dialog.get_by_role("button", name="save", exact=True)).to_have_count(0)
 
     dialog.get_by_label("ComfyUI host").fill("http://render-box:8188")
+    dialog.get_by_label("ComfyUI host").press("Tab")
+    expect(dialog.locator(".field-saved")).to_have_count(1)
     dialog.get_by_role("tab", name="llm").click()
     dialog.get_by_label("LLM model").fill("qwen3-writer")
-    dialog.get_by_role("button", name="save", exact=True).click()
-    expect(page.locator(".toast", has_text="settings saved")).to_be_visible()
-    expect(dialog).to_have_count(0)
+    dialog.get_by_label("LLM model").press("Enter")
+    expect(dialog.locator(".field-saved")).to_have_count(1)
 
     saved = get_json(workbench.base, "/settings.json")
     assert saved["comfy_host"] == "http://render-box:8188" and saved["llm_model"] == "qwen3-writer"
@@ -306,18 +308,22 @@ def test_settings_are_saved_and_shown_again_after_a_reload(workbench, page):
     expect(dialog.get_by_label("LLM model")).to_have_value("qwen3-writer")
 
 
-def test_closing_settings_without_saving_changes_nothing(workbench, page):
+def test_closing_settings_straight_from_a_field_keeps_what_was_typed(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     dialog.get_by_role("tab", name="llm").click()
-    dialog.get_by_label("LLM model").fill("never-saved")
-    dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
+    dialog.get_by_label("LLM model").fill("typed-then-closed")
+    page.keyboard.press("Escape")
 
     expect(dialog).to_have_count(0)
-    assert get_json(workbench.base, "/settings.json")["llm_model"] == "stub-model"
+    for _ in range(50):  # the save goes out as the dialog closes
+        if get_json(workbench.base, "/settings.json")["llm_model"] == "typed-then-closed":
+            break
+        page.wait_for_timeout(100)
+    assert get_json(workbench.base, "/settings.json")["llm_model"] == "typed-then-closed"
     reopened = open_settings(page)
     reopened.get_by_role("tab", name="llm").click()
-    expect(reopened.get_by_label("LLM model")).to_have_value("stub-model")
+    expect(reopened.get_by_label("LLM model")).to_have_value("typed-then-closed")
 
 
 def test_settings_are_split_into_tabs_and_arrow_keys_move_between_them(workbench, page):
@@ -335,18 +341,19 @@ def test_settings_are_split_into_tabs_and_arrow_keys_move_between_them(workbench
     expect(dialog.get_by_label("ComfyUI host")).to_have_count(0)
 
 
-def test_a_tab_with_unsaved_edits_is_marked_and_one_save_covers_every_tab(workbench, page):
+def test_a_field_left_for_another_tab_is_kept_and_no_tab_has_a_save(workbench, page):
     open_stage(page, workbench, "prompts")
     dialog = open_settings(page)
     dialog.get_by_label("ComfyUI host").fill("http://other:8188")
     dialog.get_by_role("tab", name="library").click()
     dialog.get_by_label("library folder").fill("kept-images")
+    dialog.get_by_label("library folder").press("Enter")
+    expect(dialog.locator(".field-saved")).to_have_count(1)
 
-    expect(dialog.get_by_role("tab", name="comfyui").locator(".tabstrip-dot")).to_have_count(1)
-    expect(dialog.get_by_role("tab", name="library").locator(".tabstrip-dot")).to_have_count(1)
-    expect(dialog.get_by_role("tab", name="llm").locator(".tabstrip-dot")).to_have_count(0)
-    dialog.get_by_role("button", name="save", exact=True).click()
-    expect(page.locator(".toast", has_text="settings saved")).to_be_visible()
+    for name in ["comfyui", "llm", "library", "programs", "appearance", "log"]:
+        dialog.get_by_role("tab", name=name).click()
+        expect(dialog.locator(".tabstrip-dot")).to_have_count(0)
+        expect(dialog.get_by_role("button", name="save", exact=True)).to_have_count(0)
     saved = get_json(workbench.base, "/settings.json")
     assert saved["comfy_host"] == "http://other:8188" and saved["library_path"].endswith("kept-images")
 
@@ -394,14 +401,19 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     expect(dialog.locator(".test-result.err")).to_contain_text("needs an API key, and none is typed or stored")
 
     dialog.get_by_label(re.compile("^LLM API key")).fill("sk-test-123")
-    dialog.get_by_role("button", name="save", exact=True).click()
-    expect(page.locator(".toast", has_text="settings saved")).to_be_visible()
+    dialog.get_by_label(re.compile("^LLM API key")).press("Tab")
+    assert workbench.key_store.get("openai") in (None, "")  # a key waits for "store key"
+    dialog.get_by_role("button", name="store key").click()
+    expect(page.locator(".toast", has_text="key stored")).to_be_visible()
+    expect(dialog.get_by_label(re.compile("^LLM API key"))).to_have_value("")
     assert workbench.key_store.get("openai") == "sk-test-123"
     shown = get_json(workbench.base, "/settings.json")
     assert shown["keys_set"]["openai"] is True and "sk-test-123" not in str(shown)
 
     # Reopened, the field is empty and says a key is stored; removing it forgets it.
+    page.keyboard.press("Escape")
     dialog = open_settings(page)
+    dialog.get_by_role("tab", name="llm").click()
     expect(dialog.get_by_label(re.compile("^LLM API key"))).to_have_value("")
     expect(dialog).to_contain_text("LLM API key (write-only) (set)")
     dialog.get_by_role("button", name="remove stored openai key…").click()

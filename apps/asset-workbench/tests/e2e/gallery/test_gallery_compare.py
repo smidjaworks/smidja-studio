@@ -56,7 +56,7 @@ def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, 
     page.keyboard.press("x")  # drop the second from the comparison
     expect(view).to_have_accessible_name("compare 2 renders")
     expect(columns).to_have_count(2)
-    expect(columns.nth(0).get_by_role("button", name="drop")).to_have_count(0)  # two is the least
+    expect(columns.nth(0).get_by_role("button", name="remove")).to_have_count(0)  # two is the least
 
     page.keyboard.press("Escape")
     expect(view).to_have_count(0)

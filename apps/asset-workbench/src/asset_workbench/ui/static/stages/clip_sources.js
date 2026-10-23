@@ -76,7 +76,7 @@ export function ClipPanel({
         ${pictures.map((img, i) => html`<li key=${img.id} class=${"clip-pic" + (open[img.id] ? " open" : "")}>
           <${SourcePicture} image=${img} w=${200} lazy=${true} />
           <span class="clip-n">${i + 1}</span>
-          <button type="button" class="clip-drop" title="drop this picture" aria-label=${"drop picture " + (i + 1)}
+          <button type="button" class="clip-drop" title="remove this picture from the list" aria-label=${"remove picture " + (i + 1)}
             disabled=${disabled} onClick=${() => onRemove(img.id)}><${IconX} size=${11} /></button>
           <span class="clip-cap" title=${img.kept ? img.label : img.prompt}>${img.kept
             ? `${keptWord(img)} · ${img.label}` : img.prompt || "no prompt; described first"}</span>
@@ -98,7 +98,7 @@ export function ClipPanel({
           </div>`}
         </li>`)}
         <li><button type="button" class="clip-add" disabled=${disabled} onClick=${onChoose}>
-          <${IconPlus} size=${16} /><span>${pictures.length ? "change pictures" : "choose pictures"}</span></button></li>
+          <${IconPlus} size=${16} /><span>${pictures.length ? "change pictures…" : "choose pictures…"}</span></button></li>
       </ul>
       <label class="field clip-note"><span>what moves <span class="hint">(optional, for every clip)</span></span>
         <textarea value=${note} disabled=${disabled} onInput=${(e) => onNote(e.target.value)}

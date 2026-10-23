@@ -31,9 +31,9 @@ def test_a_loop_that_jumps_is_marked_and_playing_it_there_and_back_closes_it(wor
     dot_sheet(workbench, tmp_path, [14 + 9 * i for i in range(8)], "slide")
     open_stage(page, workbench, "animate")
     card = page.get_by_role("group", name="loop seam")
-    expect(card).to_contain_text("The loop jumps where it starts again")
-    expect(card).to_contain_text("#7 to #0")
-    expect(page.locator(".seam-mark")).to_contain_text("#7 → #0")
+    expect(card).to_contain_text("the loop jumps where it starts again")
+    expect(card).to_contain_text("frame 8 to 1")
+    expect(page.locator(".seam-mark")).to_contain_text("8 → 1")
 
     card.get_by_role("button", name="show the seam").click()
     expect(page.locator(".player .count")).to_have_text("8 / 8")
@@ -63,7 +63,7 @@ def test_a_loop_that_closes_shows_no_seam(workbench, page, tmp_path):
 def test_animate_asks_for_the_sheet_first(workbench, page, tmp_path):
     dot_set(workbench, tmp_path, [48, 56, 64], "bare")
     open_stage(page, workbench, "animate")
-    expect(page.get_by_role("note")).to_contain_text("Animations are made on a sheet")
+    expect(page.get_by_role("note")).to_contain_text("animations are made on a sheet")
     page.get_by_role("button", name="back to the sheet").click()
     expect(page.get_by_role("button", name="save sheet")).to_be_visible()
 
@@ -88,3 +88,23 @@ def test_two_animations_saved_on_one_sheet_land_in_its_atlas(workbench, page, tm
 
     animations = get_json(workbench.base, "/build/animate/state.json")["animations"]
     assert [(a["name"], a["frames"]) for a in animations] == [("idle", [0, 1, 2, 3]), ("run", [0, 1, 2, 3, 4, 5])]
+
+
+def test_frames_count_from_1_and_a_typed_hold_is_kept_from_0(workbench, page, tmp_path):
+    dot_sheet(workbench, tmp_path, [48, 56, 64, 56], "sway")
+    open_stage(page, workbench, "animate")
+    expect(page.locator(".sheet-strip .tile .src").first).to_have_text("1")
+    expect(page.locator(".sheet-strip .tile .src").last).to_have_text("4")
+
+    page.get_by_label("name").fill("idle")
+    page.get_by_label("holds").fill("1=300, 3-4=200")
+    page.get_by_role("button", name="save to sheet").click()
+    expect(page.get_by_role("option", name=re.compile("^idle"))).to_be_visible()
+
+    (idle,) = get_json(workbench.base, "/build/animate/state.json")["animations"]
+    assert idle["knobs"]["holds"] == ["0=300", "2-3=200"]
+    assert idle["durations"][0] == 300 and idle["durations"][2:] == [200, 200]
+
+    page.get_by_role("option", name=re.compile("new animation")).click()
+    page.get_by_role("option", name=re.compile("^idle")).click()
+    expect(page.get_by_label("holds")).to_have_value("1=300, 3-4=200")

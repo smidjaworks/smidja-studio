@@ -1053,7 +1053,7 @@ def test_a_picture_can_be_found_by_search_enlarged_and_used_from_the_viewer(work
     tiles.first.get_by_label("enlarge").click()
     viewer = page.get_by_role("dialog", name="image details")
     expect(viewer).to_contain_text("a sprite variation")
-    viewer.get_by_role("button", name="use this one").click()
+    viewer.get_by_role("button", name="use this", exact=True).click()
 
     expect(dialog.locator(".dsc-picked")).to_contain_text("renders")
     expect(dialog.get_by_label("what should it look for?")).to_be_visible()
@@ -1592,7 +1592,7 @@ def test_a_refine_round_carries_on_with_its_panel_closed_and_its_proposal_waits_
     expect(waiting.locator(".rf-w.add").filter(has_text="forest-green")).to_have_count(1)
     expect(page.locator(".toast", has_text="V1: the writer has a new prompt")).to_be_visible()
 
-    waiting.get_by_role("button", name="use it").click()
+    waiting.get_by_role("button", name="use this", exact=True).click()
     expect(row.locator(".ptext")).to_have_text("a sprite variation 1, forest-green cloak")
     expect(row.get_by_role("button", name="keep old")).to_be_visible()
     expect(row.get_by_role("status")).to_have_count(0)
@@ -1651,14 +1651,14 @@ def test_refining_a_row_below_a_culled_one_stays_on_that_row(workbench, page):
     page.get_by_title("keep / cull").first.click()
     page.get_by_role("button", name="refine this prompt").nth(2).click()
     panel = page.get_by_role("dialog", name="refine a prompt")
-    expect(panel).to_contain_text("Refine “V3”")
+    expect(panel).to_contain_text("refine “V3”")
     panel.get_by_label("what you want").fill("green cloak")
 
     panel.get_by_role("button", name="start round 1").click()
 
     card = panel.get_by_label("round 1")
     expect(card).to_contain_text("a sprite variation 3", timeout=15000)
-    expect(panel).to_contain_text("Refine “V3”")
+    expect(panel).to_contain_text("refine “V3”")
 
 
 def test_refine_describes_with_the_pipeline_chosen_in_its_panel_and_remembers_it(workbench, page, tmp_path):

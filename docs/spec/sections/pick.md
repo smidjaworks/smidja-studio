@@ -20,7 +20,8 @@ animate read next.
   (`/pick/sizes.json`). Picks off the set's height are flagged; the line says which are taller or
   shorter and the spread, against the median or, with `standing`, the catalog character's
   height. Controls: show only off-size picks, and *normalise on save* (arms edit's normalise
-  dialog once, for the picks just saved, via `size.arm`).
+  dialog once, for the picks just saved, via `size.arm`). The zoom (`pick.view`) is remembered
+  for every project, not per project.
 - Host extras (props, set by the build host): a **likeness** toolbar and tags (frames
   marked "odd"), a `only` filter, and `CellAction` (the open-in-program icon on each frame).
 

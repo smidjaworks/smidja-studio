@@ -330,6 +330,8 @@ input::placeholder, textarea::placeholder { color: var(--text-tertiary); }
 
 label.field, div.field { display: block; margin: 10px 0; }
 label.field > span, div.field > span { display: block; color: var(--text-secondary); font-size: 12px; margin-bottom: 5px; }
+/* "saved ✓" by a settings field for a moment after it was kept. */
+.field-saved { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; color: var(--accent-ok); font-size: 11px; }
 /* A small heading that separates settings into functional groups (ComfyUI / LLM / library). */
 
 /* Knobs stacked in a grid: label above control, two or three to a row. */
@@ -786,6 +788,10 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .test { margin-top: 12px; padding: 10px 12px; background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); display: flex; flex-direction: column; gap: 9px; }
 .test-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .test-row .btn.small { gap: 6px; }
+/* The API key and its own buttons on one line: the key is kept only by "store key". */
+.key-row { display: flex; align-items: center; gap: 8px; }
+.key-row input { flex: 1; min-width: 0; }
+.key-row .btn { flex: none; }
 .test-hint { color: var(--text-tertiary); font-size: 11px; }
 .test-result { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: var(--radius-sm); font-size: 12px; line-height: 1.45; border: 1px solid var(--border-subtle); color: var(--text-body); }
 .test-result .ico { flex: none; margin-top: 1px; }
@@ -1512,7 +1518,6 @@ video.lbx-img { background: #000; }
 .fseg.genmodes button:disabled { opacity: .4; cursor: default; }
 .genhelp { flex-basis: 100%; margin: 0; }
 .genbar.clips { align-items: center; } /* no labelled field to sit level with */
-.btn.filled.danger { background: var(--accent-danger-bg, #3a1f22); color: var(--accent-danger, #f2b8bc); box-shadow: inset 0 0 0 1px var(--accent-danger, #7a3a40); }
 .prow.fresh { background: var(--accent-info-bg); }
 .newtag { font-size: 11px; font-weight: 600; color: var(--accent-info); }
 .prow.rewriting .ptext { opacity: .5; }
@@ -2057,8 +2062,12 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .prune-rule.risk-way-back { border: 1px dashed var(--border-strong); }
 .prune-rule-text { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; }
 .prune-rule-size { font-size: 12.5px; white-space: nowrap; }
-.btn.danger { background: var(--accent-danger); color: #fff; padding: 8px 18px; font-weight: 600; }
+/* The red yes that removes (canvas 2026-10-23 audit, 2A): solid, in a dialog's or a sheet's foot, cancel as text before it.
+   What only asks (a menu line, a foot, a bulk bar) is red text with "…". */
+.btn.danger, .btn.filled.danger { background: var(--accent-danger); color: #fff; padding: 8px 18px; font-weight: 600; box-shadow: none; }
 .btn.danger:hover:not(:disabled) { filter: brightness(1.08); }
+.btn.text.danger { background: none; color: var(--accent-danger); padding: 6px 10px; font-weight: 500; }
+.btn.text.danger:hover:not(:disabled) { background: var(--accent-danger-bg); filter: none; }
 .btn.danger.small { padding: 6px 10px; font-size: 11px; }
 /* remove… in a drawer's or viewer's foot and under a form (canvas 2026-10-23, 4A): red text,
    alone at the start, away from close and save. */

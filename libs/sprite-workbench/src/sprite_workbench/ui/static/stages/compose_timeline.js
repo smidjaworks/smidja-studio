@@ -23,10 +23,10 @@ export function Timeline({ layout, base, layer, position, onSeek, onOrder, v }) 
     <div class="tl-row" style=${`grid-template-columns: ${columns}`}>
       ${positions.map((p) => html`<button key=${p} type="button"
         class=${"tl-base tile" + (p === position ? " now" : "")}
-        title=${`position ${p} - frame #${layout.base[p]}`} onClick=${() => onSeek(p)}>
-        <img loading="lazy" draggable="false" alt=${"frame " + layout.base[p]}
+        title=${`position ${p + 1} · frame ${layout.base[p] + 1}`} onClick=${() => onSeek(p)}>
+        <img loading="lazy" draggable="false" alt=${"frame " + (layout.base[p] + 1)}
              src=${api.compose.baseThumbUrl(layout.base[p], 96, v)} />
-        <span class="tl-num">#${layout.base[p]}</span>
+        <span class="tl-num">${layout.base[p] + 1}</span>
       </button>`)}
     </div>
     ${layer && html`

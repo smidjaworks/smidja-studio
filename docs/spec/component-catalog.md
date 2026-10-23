@@ -292,7 +292,7 @@ html`<${Dialog} label="export 3 images" size="medium" locked=${busy} onClose=${o
   <${DialogHeader} title="export" disabled=${busy} onClose=${onClose} />
   <div class="dialog-body">…</div>
   <div class="dialog-footer">
-    <button class="btn tonal" onClick=${onClose}>cancel</button>
+    <button class="btn text" onClick=${onClose}>cancel</button>
     <button class="btn filled" onClick=${go}>export</button></div>
 </${Dialog}>`
 ```

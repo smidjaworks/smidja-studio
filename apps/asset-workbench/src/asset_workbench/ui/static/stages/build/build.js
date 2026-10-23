@@ -23,6 +23,7 @@ import { RemoveSheet } from "../../shared/removeset.js";
 import { ComposeGallery } from "./compose_gallery.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { useAction } from "../../ui/action.js";
+import { usePref } from "../../lib/prefs.js";
 import { useKeys } from "../../lib/keys.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
@@ -130,14 +131,14 @@ const IMPORTS = [
   { id: "video", label: "from a video", desc: "decoded into frames" },
   { id: "renders", label: "from your renders", desc: "choose kept renders in the gallery" },
 ];
-// The library kind a step's save makes, which "assign to catalog…" offers.
+// The library kind a step's save makes, which "add to catalog…" offers.
 const SAVED = { pack: "sheet" };
 // A folder of frames opened as it is was not made here: it can be mirrored, not copied or removed.
 const THIS_SET = (set, external, step) => [
   ...(step === "edit" ? [{ id: "size", label: "character size…", desc: "the heights of the frames, and a new set at one height" }] : []),
   { id: "duplicate", label: "duplicate", desc: external ? "import the folder first" : `${set}-copy, the same frames`, disabled: external },
   { id: "mirror", label: "mirrored copy…", desc: "every frame flipped, as a set of its own" },
-  ...(SAVED[step] ? [{ id: "assign", label: "assign to catalog…", desc: `this set's saved ${SAVED[step]} as a character's anim type` }] : []),
+  ...(SAVED[step] ? [{ id: "assign", label: "add to catalog…", desc: `this set's saved ${SAVED[step]} as a character's anim type` }] : []),
   "divider",
   { id: "manage", label: "manage sets…", desc: "every set of this project: sizes, what uses them, remove" },
   { id: "remove", label: "remove set…", desc: external ? "a folder of yours; nothing here to delete" : "asks first, and says what goes with it", danger: true, disabled: external },
@@ -177,7 +178,8 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
   const [tick, setTick] = useState(0);
   const track = useProgress();
   const fresh = useRef(true);
-  const [replace, setReplace] = useState(false);
+  // Remembered like game export's replace (audit canvas 2026-10-23, 6A), not just for the session.
+  const [replace, setReplace] = usePref("build.replace", false);
   // The import sheet, open on a source ("folder" or "video"), or null.
   const [importing, setImporting] = useState(null);
   // The mirrored-copy sheet, open or not.

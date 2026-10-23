@@ -175,9 +175,10 @@ host page sets:
 - `window.SPRITE_ON_EXISTS(message)`: called when a save is refused with
   "already exists". Resolve it true and the same save is sent again with
   `X-Overwrite: 1`, false and the refusal stands (optional).
-- `window.SPRITE_PREF_STORE`: `{get(key), set(key, value)}`, where the pages
-  remember their choices across reloads (optional). They ask for `pick.knobs`
-  and `pick.view` (zoom, and whether the run-grouping knobs are open),
+- `window.SPRITE_PREF_STORE`: `{get(key, {global}), set(key, value, {global})}`, where the pages
+  remember their choices across reloads (optional); `global` marks a choice of how things are
+  looked at, which every project shares. They ask for `pick.knobs`
+  and `pick.view` (zoom, and whether the run-grouping knobs are open; global),
   `edit.settings` (brush, background removal, the size the set is saved at,
   and which panel section is open, never the tool in hand), `pack.knobs`, and `animate.file` (a
   preview file's format and size; an animation's own timing is kept in the sheet). A saved name

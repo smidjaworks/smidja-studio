@@ -54,7 +54,7 @@ function Columns({ items, focus, setFocus, kept, onKeep, onStar, onDrop }) {
         <span class="grow"></span>
         <${StarButton} inline on=${!!item.starred} label=${"render " + (i + 1)} onClick=${() => onStar(item)} />
         ${items.length > COMPARE_MIN && html`<button type="button" class="btn text small"
-          onClick=${(e) => { e.stopPropagation(); onDrop(item); }}>drop</button>`}
+          onClick=${(e) => { e.stopPropagation(); onDrop(item); }}>remove</button>`}
         <${KeepButton} kept=${kept.has(item.id)} onClick=${() => onKeep(item, !kept.has(item.id))} />
       </div>
     </section>`)}

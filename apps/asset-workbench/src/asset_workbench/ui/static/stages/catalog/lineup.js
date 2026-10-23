@@ -86,7 +86,7 @@ export function LineupTab({ data, act, open, onOpenSet }) {
   };
 
   return html`<div class="cat-page cat-lineup">
-    <${PageHead} title="Line-up" hint="one animation, every character, side by side on one floor" />
+    <${PageHead} title="line-up" hint="one animation, every character, side by side on one floor" />
     ${playable.length === 0
       ? html`<p class="hint">No character has an animation file yet. Save one from animate, or assign one from the library or a character's reel.</p>`
       : html`

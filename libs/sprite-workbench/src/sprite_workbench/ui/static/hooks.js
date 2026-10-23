@@ -41,7 +41,7 @@ export function useDebounced(callback, ms) {
 }
 
 // A host that remembers choices across reloads sets window.SPRITE_PREF_STORE
-// to {get(key), set(key, value)}; without one, a stage starts on its defaults.
+// to {get(key, {global}), set(key, value, {global})}; without one, a stage starts on its defaults.
 function prefStore() {
   return (typeof window !== "undefined" && window.SPRITE_PREF_STORE) || null;
 }
@@ -50,8 +50,10 @@ function prefStore() {
 // names the defaults have, and only values of the same type (a number knob
 // also takes the text its field held), so a knob that was renamed or retyped
 // falls back rather than reaching the server.
-export function remembered(key, defaults) {
-  return layOver(defaults, key ? prefStore()?.get(key) : null);
+// `global` for how things are looked at (a zoom): every project shares it (audit canvas
+// 2026-10-23, 6A); what is made stays the project's.
+export function remembered(key, defaults, { global = false } = {}) {
+  return layOver(defaults, key ? prefStore()?.get(key, { global }) : null);
 }
 
 export function layOver(defaults, saved) {
@@ -68,8 +70,8 @@ export function layOver(defaults, saved) {
   return merged;
 }
 
-export function remember(key, value) {
-  if (key) prefStore()?.set(key, value);
+export function remember(key, value, { global = false } = {}) {
+  if (key) prefStore()?.set(key, value, { global });
 }
 
 // A stage's knobs: the values as the fields hold them (strings for number

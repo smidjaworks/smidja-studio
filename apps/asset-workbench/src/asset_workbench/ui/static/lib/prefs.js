@@ -36,6 +36,13 @@ export function pref(key, fallback, valid) {
   return fallback;
 }
 
+// Only what every project shares, for a choice of how things are looked at (a zoom), which
+// belongs to no project even where a project once kept one of its own.
+export function globalPref(key, fallback) {
+  const value = held.global[key];
+  return value === undefined || value === null ? fallback : value;
+}
+
 // Only what the open project chose itself, for a choice it may also have kept elsewhere
 // (generate's size: this project's choice, then its last render, then the shared one).
 export function ownPref(key) {
@@ -120,6 +127,6 @@ export function usePref(key, fallback, { valid, scope } = {}) {
 
 // The store sprite-workbench's stages remember their knobs through (see its hooks.js).
 export const prefStore = {
-  get: (key) => pref(key, undefined),
-  set: (key, value) => setPref(key, value),
+  get: (key, { global } = {}) => (global ? globalPref(key, undefined) : pref(key, undefined)),
+  set: (key, value, { global } = {}) => setPref(key, value, global ? { scope: "global" } : undefined),
 };

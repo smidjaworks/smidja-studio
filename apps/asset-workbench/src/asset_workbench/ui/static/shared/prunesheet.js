@@ -52,7 +52,7 @@ export function PruneSheet({ project, onClose, onDone }) {
     });
 
   return html`<${Dialog} label="prune intermediates" locked=${busy} onClose=${onClose}>
-    <${DialogHeader} title="Prune intermediates" onClose=${onClose} />
+    <${DialogHeader} title="prune intermediates" onClose=${onClose} />
     <div class="dialog-body remove-body">
       <p>What can be made again from the frame sets. The sets, the renders and everything saved to the library stay.</p>
       ${plan === null
@@ -70,8 +70,8 @@ export function PruneSheet({ project, onClose, onDone }) {
     </div>
     <div class="dialog-footer">
       <span class="hint grow">${plan && plan.length > 0 ? `frees ${bytesText(bytes)}` : ""}</span>
-      <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
-      <button type="button" class="btn danger" disabled=${busy || bytes === 0} onClick=${prune}>${busy ? "deleting…" : bytes > 0 ? `delete ${bytesText(bytes)}` : "delete"}</button>
+      <button type="button" class="btn text" onClick=${onClose}>cancel</button>
+      <button type="button" class="btn danger" disabled=${busy || bytes === 0} onClick=${prune}>${busy ? "removing…" : bytes > 0 ? `remove ${bytesText(bytes)}` : "remove"}</button>
     </div>
   </${Dialog}>`;
 }

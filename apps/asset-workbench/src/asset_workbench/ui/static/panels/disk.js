@@ -62,7 +62,7 @@ export function DiskPlace({ version, onChanged }) {
   return html`<div class="stage">
     <${PageHead} title="disk" count=${data !== null && `${bytesText(total)} · ${plural(projects.length, "project")}`}
       hint="what each project takes, and what can be made again">
-      <button type="button" class="btn filled small" disabled=${data === null} onClick=${() => setPruning({})}>Prune intermediates…</button>
+      <button type="button" class="btn filled small" disabled=${data === null} onClick=${() => setPruning({})}>prune…</button>
     <//>
     <div class="stage-body">
       ${data === null

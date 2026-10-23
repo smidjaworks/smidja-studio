@@ -679,7 +679,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
             <button class="btn tonal" disabled=${rows.length === 0} onClick=${apply}>apply edits</button>
             <button class="btn filled" disabled=${rows.length === 0} onClick=${save}>save prompts</button>
             <button class="btn tonal" disabled=${rows.length === 0}
-              title="download prompts.json, for forge-prompts and comfy-batch" onClick=${exportFile}>export</button>
+              title="download prompts.json, for forge-prompts and comfy-batch" onClick=${exportFile}>download</button>
           </div>
         </div>
         <div class="stage-body">
@@ -733,13 +733,13 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                     ${row.regenMode === "edit"
                       ? html`<${PromptChat} key=${row.rid} prompt=${row.prompt} target=${target} rules=${rules.trim()}
                           quick=${QUICK_NUDGES} onUse=${(text) => useEdited(i, text)}>
-                          <button type="button" class="btn tonal small" onClick=${() => toggle(i, "regen")}>cancel</button>
+                          <button type="button" class="btn text small" onClick=${() => toggle(i, "regen")}>cancel</button>
                         <//>
                         <span class="hint">Keeps your wording and changes only what you ask. Keep asking until it is right, then use it.</span>`
                       : html`<${AskField} label="what should change? (optional)" value=${row.nudge || ""}
                       placeholder="no wings, a calmer pose" onInput=${(nudge) => editRow(i, row.prompt, { nudge })}
                       quick=${QUICK_NUDGES} onQuick=${(nudge) => editRow(i, row.prompt, { nudge })}>
-                      <button type="button" class="btn tonal small" onClick=${() => toggle(i, "regen")}>cancel</button>
+                      <button type="button" class="btn text small" onClick=${() => toggle(i, "regen")}>cancel</button>
                       <button type="button" class="btn filled small" disabled=${writing}
                         onClick=${() => rewrite(i)}>rewrite this one</button>
                     <//>

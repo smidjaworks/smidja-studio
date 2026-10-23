@@ -105,7 +105,7 @@ export function GapsTab({ data, matrix, open }) {
   const nothing = data.characters.length + data.backgrounds.length + data.assets.length === 0;
 
   return html`<div class="cat-page">
-    <${PageHead} title="Gaps" hint="everything not approved, what blocks you first"
+    <${PageHead} title="gaps" hint="everything not approved, what blocks you first"
       count=${listing && `${plural(listing.total, "item")} · ${listing.must} must`}>
       <div class="cat-scope"><${SelectBox} label="scope" value=${scope} options=${scopeOptions(data)}
         onChange=${(e) => setScope(e.currentTarget.value)} /></div>
@@ -116,11 +116,11 @@ export function GapsTab({ data, matrix, open }) {
       <span class="grow"></span>
       <button type="button" class="btn tonal" disabled=${groups.length === 0}
         onClick=${() => setFolded(allFolded ? new Set() : new Set(groups.map((g) => g.key)))}>${allFolded ? "expand all" : "collapse all"}</button>
-      <button type="button" class="btn filled" onClick=${() => setExporting(true)}>export hand-off</button>
+      <button type="button" class="btn filled" onClick=${() => setExporting(true)}>export hand-off…</button>
     <//>
     ${listing === null ? html`<${Loading}>reading…<//>`
       : groups.length === 0
-      ? html`<${EmptyState} icon=${nothing ? IconChecklist : IconCheck} title=${nothing ? "Nothing to track yet" : "Nothing is missing"}>${nothing
+      ? html`<${EmptyState} icon=${nothing ? IconChecklist : IconCheck} title=${nothing ? "nothing to track yet" : "nothing is missing"}>${nothing
           ? "Add characters, backgrounds or assets and what they need shows up here."
           : "Everything in this scope is approved."}<//>`
       : html`<div class="cat-list-box">

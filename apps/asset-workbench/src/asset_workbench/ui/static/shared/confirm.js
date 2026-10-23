@@ -34,7 +34,7 @@ export function ConfirmDialog({ title, body, action, onConfirm, onClose }) {
       <${DialogHeader} title=${title} onClose=${onClose} />
       ${body && html`<div class="dialog-body"><span class="hint">${body}</span></div>`}
       <div class="dialog-footer">
-        <button class="btn tonal" onClick=${onClose}>cancel</button>
+        <button class="btn text" onClick=${onClose}>cancel</button>
         <button class="btn filled danger" ref=${yes} disabled=${busy} onClick=${go}>${action}</button>
       </div>
   </${Dialog}>`;

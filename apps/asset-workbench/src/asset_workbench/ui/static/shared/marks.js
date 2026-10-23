@@ -231,7 +231,7 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
 // "remove N…" that asks before anything goes.
 export function RemoveSelected({ count, onClick }) {
   return html`<span class="bulk-rule" aria-hidden="true"></span>
-    <button type="button" class="btn danger small" onClick=${onClick}>remove ${count}…</button>`;
+    <button type="button" class="btn text danger small" onClick=${onClick}>remove ${count}…</button>`;
 }
 
 // Swap in the items a mark call returned, keeping the list's order.

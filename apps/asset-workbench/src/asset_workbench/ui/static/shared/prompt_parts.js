@@ -104,7 +104,7 @@ export function PromptText({ entry, draft, setDraft, onSaved, className = "plib-
     </section>`}
     <div class="plib-meta"><span class="grow"></span>
       <button type="button" class="btn filled small" disabled=${draft.trim() === ""} onClick=${save}>save</button>
-      <button type="button" class="btn tonal small" onClick=${() => setDraft(null)}>cancel</button></div>`;
+      <button type="button" class="btn text small" onClick=${() => setDraft(null)}>cancel</button></div>`;
 }
 
 // The texts a saved prompt has had, newest first, the one picked to compare (an older one, unless

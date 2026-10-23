@@ -35,7 +35,7 @@ def test_manage_sets_opens_the_place_on_this_project_and_a_set_is_removed_from_t
     page.get_by_role("button", name="deer: show frames, open in pick or remove").click()
     page.get_by_role("menuitem", name="remove…").click()
     sheet = page.get_by_role("dialog", name="remove frame sets")
-    expect(sheet).to_contain_text("Remove deer?")
+    expect(sheet).to_contain_text("remove deer?")
     expect(sheet.get_by_role("row", name="frames 3")).to_be_visible()
     sheet.get_by_role("button", name="remove set").click()
 
@@ -55,7 +55,7 @@ def test_selecting_several_removes_them_in_one_go(workbench, page, tmp_path):
         page.get_by_role("button", name="select for bulk marks").first.click()
     page.get_by_role("button", name="remove 2").click()
     sheet = page.get_by_role("dialog", name="remove frame sets")
-    expect(sheet).to_contain_text("Remove 2 frame sets?")
+    expect(sheet).to_contain_text("remove 2 frame sets?")
     sheet.get_by_role("button", name="remove 2 sets").click()
 
     expect(page.get_by_text("no frame sets yet")).to_be_visible()

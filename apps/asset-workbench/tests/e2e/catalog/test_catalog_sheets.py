@@ -100,7 +100,7 @@ def test_a_library_tile_assigns_its_animation_and_asks_before_replacing_one(work
     tiles = page.get_by_role("main").get_by_role("button", name=re.compile("^more for "))
     expect(tiles).to_have_count(2)
     tiles.first.click()
-    page.get_by_role("menuitem", name="assign to catalog…").click()
+    page.get_by_role("menuitem", name="add to catalog…").click()
     dialog = page.get_by_role("dialog", name="assign to the catalog")
     expect(dialog).to_be_visible()
 

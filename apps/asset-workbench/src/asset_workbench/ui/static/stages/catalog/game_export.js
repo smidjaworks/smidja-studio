@@ -116,7 +116,7 @@ export function GameExport({ onClose }) {
     </div>
     <div class="dialog-footer">
       <span class="hint game-foot">a file that is already there is skipped, unless you replace</span>
-      <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
+      <button type="button" class="btn text" onClick=${onClose}>cancel</button>
       <button type="button" class="btn filled" disabled=${busy || !body.folder || chosen.length === 0} onClick=${go}>
         export ${plural(chosen.length, "sheet")}</button>
     </div>

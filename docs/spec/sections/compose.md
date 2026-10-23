@@ -35,7 +35,8 @@ served by played position (`compose/base/{i}`, `compose/base-thumb/{i}`).
   frames line up with the base (see modes). A change applies to **this frame**, **from here**, or
   **all frames** (`SCOPES`).
 - **Timeline**: one column per composed position; rows for the base frame, the layer frame, where
-  it was moved (a key), and in front or behind.
+  it was moved (a key), and in front or behind. Frames and positions are numbered from 1, like
+  everywhere else on the page.
 
 ## Document (`compose.json`, one per base set)
 `base` names the sheet animation the layers ride (left out: the sheet's first). Keys may name

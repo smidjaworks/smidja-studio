@@ -84,7 +84,7 @@ export function PromptsJob({ job, count, onStop }) {
         <span class="pdot"></span>${text}</span>`)}
     </div>
     <div class="job-line">
-      <${Segments} states=${segs} label="Prompts received" now=${done.length} max=${total} />
+      <${Segments} states=${segs} label="prompts received" now=${done.length} max=${total} />
       <span class="job-count"><b>${done.length}</b> / ${total} prompts</span>
     </div>
     <p class="hint">Prompts appear as the model writes them.</p>
@@ -178,7 +178,7 @@ export function RenderResult({ images, prompts, failed, stopped, unfinished = []
       ${bad > 0 && onRetry && html`<button class="btn filled" onClick=${() => onRetry(failed)}>${bad === 1
           ? "render the failed one again" : `render the ${bad} failed ones again`}</button>`}
     </div>
-    <${Segments} states=${segs} label="Images rendered" now=${images.length} max=${segs.length} />
+    <${Segments} states=${segs} label="images rendered" now=${images.length} max=${segs.length} />
     ${(stopped || cut > 0) && html`<div class="legend">
       <span><i class="seg ok"></i>${images.length} rendered</span>
       ${bad > 0 && html`<span><i class="seg fail"></i>${bad} failed</span>`}
@@ -292,7 +292,7 @@ export function RenderJob({ job, prompts, onStop, controls, waiting = 0 }) {
       <div class="job-stat"><span>Elapsed</span><b class="mono">${clock(job.elapsed_ms)}${paused && !pausing ? " · stopped" : ""}</b></div>
       <div class="job-stat"><span>Left, about</span><b class="mono">${left == null ? "…" : "~ " + clock(left)}</b></div>
     </div>
-    <${Segments} states=${items.map((i) => state[statusOf(i)])} label="Images processed" now=${finished} max=${items.length} />
+    <${Segments} states=${items.map((i) => state[statusOf(i)])} label="images processed" now=${finished} max=${items.length} />
     <div class="legend">
       <span><i class="seg ok"></i>${rendered} rendered</span>
       ${failed > 0 && html`<span><i class="seg fail"></i>${failed} failed</span>`}

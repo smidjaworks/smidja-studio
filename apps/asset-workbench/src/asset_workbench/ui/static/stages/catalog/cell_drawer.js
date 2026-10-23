@@ -129,7 +129,7 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
         // A sheet's line names which of its animations the slot is; another sheet drops the name.
         const name = field === "sheet_ref" && !("anim_name" in files) ? shared(pickedRows, "anim_name") : null;
         const plays = name && name !== "mixed" ? `plays its animation ${name}` : "";
-        return html`<${LinkField} key=${field} label=${label} kinds=${kinds} title=${`Choose the ${label}`}
+        return html`<${LinkField} key=${field} label=${label} kinds=${kinds} title=${`choose the ${label}`}
           hint=${now === "mixed" ? "the picked directions differ; choosing one sets it for all" : plays}
           value=${now === "mixed" ? null : fileLink(now, ok)}
           onChange=${(link) => setFiles((f) => ({ ...f, [field]: link ? link.ref : "", ...(field === "sheet_ref" ? { anim_name: "" } : {}) }))} />`;

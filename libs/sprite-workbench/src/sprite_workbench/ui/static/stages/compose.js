@@ -205,7 +205,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
   if (!data) return html`<div class="stage"><div class="empty">loading…</div></div>`;
   if (!data.sheet) {
     return html`<div class="stage compose"><div class="anim-empty" role="note">
-      <b>Compose is made on a sheet</b>
+      <b>compose is made on a sheet</b>
       <span>This set has no saved sheet yet. Save the sheet first; the layers then ride one of its
         animations, with its frames and timing as the game gets them.</span>
       ${onStep && html`<button class="btn filled" onClick=${() => onStep("pack")}>back to the sheet</button>`}
