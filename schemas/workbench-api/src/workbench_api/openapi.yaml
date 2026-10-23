@@ -5284,8 +5284,8 @@ paths:
     post:
       tags:
         - Catalog
-      summary: Assign a library sheet or animation to an anim type
-      description: The file becomes the slot's sheet or animation for each direction named; missing slots are made and the anim type required if it was not. A slot already pointing at another file is a 409 unless `replace` is on.
+      summary: Assign a library sheet and one of its animations to an anim type
+      description: The sheet and the animation named become the slot's link for each direction named (an animation file can still be assigned on its own); missing slots are made and the anim type required if it was not. A slot already pointing at another file, or at another animation of the same sheet, is a 409 unless `replace` is on.
       operationId: assignCatalogAnimation
       requestBody:
         required: true
@@ -5305,11 +5305,36 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: A slot points at another file and `replace` is off, or the catalog's file cannot be read.
+          description: A slot points at another file or animation and `replace` is off, or the catalog's file cannot be read.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /catalog/sheet-animations:
+    get:
+      tags:
+        - Catalog
+      summary: A library sheet's named animations
+      description: 'The animations a library sheet''s atlas carries, which the assign dialog offers once the sheet is picked: name, frames played, milliseconds of one pass and loop. A sheet saved before animations had names lists none.'
+      operationId: getCatalogSheetAnimations
+      parameters:
+        - name: entry_id
+          in: query
+          required: true
+          description: The sheet's library entry.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SheetAnimations'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /catalog/scenes/save:
     post:
       tags:
@@ -13485,17 +13510,27 @@ components:
             - string
             - 'null'
           description: The library entry of the slot's sheet; filled by a pack save of its frame set, or by hand.
+        anim_name:
+          type:
+            - string
+            - 'null'
+          description: |
+            Which of the sheet's animations the slot is; with `sheet_ref`, the slot's one link. Saving an animation on the sheet page names the set's slots of the anim type called the same (all of them when the set feeds one anim type), and a rename there follows.
         anim_ref:
           type:
             - string
             - 'null'
-          description: The library entry of the slot's animation; filled by an animate save of its frame set, or by hand.
+          description: |
+            The library entry of the slot's animation file: a preview of its sheet animation, filled by an animate export for the slots that name that animation, or a file assigned by hand.
         sheet_ok:
           type: boolean
           description: Whether `sheet_ref`'s entry is still in the library; only when `sheet_ref` is set.
         anim_ok:
           type: boolean
           description: Whether `anim_ref`'s entry is still in the library; only when `anim_ref` is set.
+        anim_name_ok:
+          type: boolean
+          description: Whether the sheet still carries the animation `anim_name`; only when both are set.
         notes:
           type: string
         created:
@@ -13518,6 +13553,7 @@ components:
         - frame_w
         - frame_h
         - sheet_ref
+        - anim_name
         - anim_ref
         - notes
         - created
@@ -14359,6 +14395,32 @@ components:
             - string
             - 'null'
           description: The frame set's folder on this machine.
+        sheet_animation:
+          type: object
+          description: |
+            The slot's sheet animation, which the sheet is exported playing: its frames (as file stems), milliseconds and loop. Absent for a slot that names none, or whose sheet lost it; such a sheet plays every frame at `fps`.
+          properties:
+            name:
+              type: string
+            stems:
+              type: array
+              items:
+                type: string
+            durations:
+              type: array
+              items:
+                type: integer
+            loop:
+              type: integer
+              description: Passes to play; 0 is forever.
+          required:
+            - name
+            - stems
+            - durations
+            - loop
+        frames_played:
+          type: integer
+          description: How many frames the sheet animation plays (a frame may come more than once).
       required:
         - animation_id
         - id
@@ -14871,6 +14933,12 @@ components:
             - string
             - 'null'
           description: A library entry id; blank or null takes the link away.
+        anim_name:
+          type:
+            - string
+            - 'null'
+          maxLength: 64
+          description: Which of the sheet's animations; blank or null takes it away.
         anim_ref:
           type:
             - string
@@ -14890,7 +14958,7 @@ components:
     AssignBody:
       type: object
       description: |
-        A library sheet or animation as an anim type's, for a character or an asset. Missing slots are made; a character that does not require the anim type is made to (an `add` against its template). What the file says (frames, fps, frame size, the frame set it was built from) fills what a slot leaves blank. The status is not moved.
+        A library sheet and one of its animations (or an animation file) as an anim type's, for a character or an asset. Missing slots are made; a character that does not require the anim type is made to (an `add` against its template). What the file says (frames, fps, frame size, the frame set it was built from; for a sheet animation, its frames and fps) fills what a slot leaves blank. The status is not moved.
       properties:
         entry_id:
           type: string
@@ -14920,13 +14988,46 @@ components:
             - animation
             - null
           description: As the slot's sheet or its animation; left out, what the entry is.
+        animation:
+          type:
+            - string
+            - 'null'
+          description: |
+            With a sheet, which of its animations the slot is (400 when the sheet has none of that name, or the entry is not a sheet). A new link drops the slot's old preview file.
         replace:
           type: boolean
           default: false
-          description: A slot already pointing at another file is refused (409) unless this is on.
+          description: |
+            A slot already pointing at another file, or at another animation of the same sheet, is refused (409) unless this is on.
       required:
         - entry_id
         - anim_type_id
+    SheetAnimations:
+      type: object
+      properties:
+        animations:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              count:
+                type: integer
+                description: Frames played.
+              ms:
+                type: integer
+                description: Milliseconds of one pass.
+              loop:
+                type: integer
+                description: Passes to play; 0 is forever.
+            required:
+              - name
+              - count
+              - ms
+              - loop
+      required:
+        - animations
     SceneBody:
       type: object
       description: |

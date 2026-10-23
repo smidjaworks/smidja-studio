@@ -30,7 +30,9 @@ def sets_of(project: dict) -> list[dict]:
 def link_check(registry: Registry, gallery: GalleryService):
     """Whether a link's target still exists: a library entry on disk, or a frame set in the
     project the link names (one that has left the projects list counts as gone)."""
-    entries = {e["id"]: e["exists"] for e in gallery.annotated_entries()}
+    annotated = gallery.annotated_entries()
+    entries = {e["id"]: e["exists"] for e in annotated}
+    held = {e["id"]: e for e in annotated}
     known = registry.known()
     sets: dict[str, set[str]] = {}
 
@@ -45,7 +47,17 @@ def link_check(registry: Registry, gallery: GalleryService):
             return entries.get(link["ref"], False)
         return bool(link.get("project")) and link["ref"] in names(link["project"])
 
+    def animations(ref: str) -> set[str] | None:
+        """The animation names a library sheet's atlas carries; None when it is not a sheet."""
+        from .catalog_assign import sheet_animations
+
+        entry = held.get(ref)
+        if entry is None or entry.get("kind") != "sheet":
+            return None
+        return {a["name"] for a in sheet_animations(entry)}
+
     check.stages = stage_check(registry, gallery)
+    check.animations = animations
     return check
 
 

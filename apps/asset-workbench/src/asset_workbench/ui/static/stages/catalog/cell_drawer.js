@@ -123,10 +123,13 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
         const was = shared(pickedRows, field);
         const now = field in files ? files[field] : was;
         const ok = pickedRows.find((r) => r && r[field] === now)?.[okKey];
+        // A sheet's line names which of its animations the slot is; another sheet drops the name.
+        const name = field === "sheet_ref" && !("anim_name" in files) ? shared(pickedRows, "anim_name") : null;
+        const plays = name && name !== "mixed" ? `plays its animation ${name}` : "";
         return html`<${LinkField} key=${field} label=${label} kinds=${kinds} title=${`Choose the ${label}`}
-          hint=${now === "mixed" ? "the picked directions differ; choosing one sets it for all" : ""}
+          hint=${now === "mixed" ? "the picked directions differ; choosing one sets it for all" : plays}
           value=${now === "mixed" ? null : fileLink(now, ok)}
-          onChange=${(link) => setFiles((f) => ({ ...f, [field]: link ? link.ref : "" }))} />`;
+          onChange=${(link) => setFiles((f) => ({ ...f, [field]: link ? link.ref : "", ...(field === "sheet_ref" ? { anim_name: "" } : {}) }))} />`;
       })}
       ${stages && html`<div class="cat-stages" role="group" aria-label="stages of the linked frame set">
         <div class="cat-stage-row">${STAGES.map((st) => html`<span key=${st.id}

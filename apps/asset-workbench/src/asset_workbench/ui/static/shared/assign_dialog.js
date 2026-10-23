@@ -1,10 +1,12 @@
 "use strict";
 
-// "Assign to the catalog": a real sheet or animation from the library becomes an anim type's, for a
-// character (or an asset) and the directions picked. Opened from a library tile, from animate and
-// pack next to their save, and from an empty card of a character's sheets. What is not given is
-// chosen here: the file (from the library's sheets and animations), the owner, the anim type (or a
-// new one), the directions. A slot already pointing at another file is asked about, not replaced.
+// "Assign to the catalog": a real sheet from the library, and which of its animations, becomes an
+// anim type's, for a character (or an asset) and the directions picked. Opened from a library tile,
+// from the sheet page next to its save, and from an empty card of a character's sheets. What is not
+// given is chosen here: the sheet (the picker offers sheets only; a gif is a preview of one of their
+// animations), then its animation, the owner, the anim type, the directions. An animation file
+// handed in by its opener is still assigned on its own. A slot already pointing at another file, or
+// at another animation of the sheet, is asked about, not replaced.
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -17,6 +19,10 @@ import { Media } from "./media.js";
 import { directionLabel, statusMeta } from "./catalog_status.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
+import { folderName } from "../lib/format.js";
+
+// Frames per second of one pass of a sheet animation.
+const fpsOf = (a) => (a.ms ? Math.max(1, Math.round((a.count * 1000) / a.ms)) : "?");
 
 // The names a direction count means, in compass order (the server's vocab.DIRECTIONS).
 export const DIRECTIONS = {
@@ -27,7 +33,6 @@ export const DIRECTIONS = {
 };
 // The direction a sprite faces when one facing the other way is drawn mirrored (up and down have none).
 export const MIRROR = { left: "right", right: "left", up_left: "up_right", up_right: "up_left", down_left: "down_right", down_right: "down_left" };
-const KINDS = ["sheet", "animation"];
 const TAKEN = /already points? at another/;
 
 const ownerKey = (owner) => (owner?.character_id ? "c:" + owner.character_id : owner?.asset_id ? "a:" + owner.asset_id : "");
@@ -53,8 +58,15 @@ export function AssignDialog({ entry: given = null, owner: givenOwner = null, an
   const [typeId, setTypeId] = useState(animTypeId);
   const [picked, setPicked] = useState(givenDirections);
   const [taken, setTaken] = useState("");
+  const [chosen, setChosen] = useState("");
   const { busy, problem, run } = useAction({ inline: true });
-
+  const isSheet = entry?.kind === "sheet";
+  const [ofSheet] = useAnswer(() => (isSheet ? api.catalog.animations.ofSheet(entry.id) : Promise.resolve({ animations: [] })),
+    [entry?.id], { empty: { animations: [] } });
+  const named = ofSheet?.animations || [];
+  // The animation picked, or the one called like the anim type, or the sheet's first.
+  const typeName = (catalog?.anim_types || []).find((a) => a.id === typeId)?.name;
+  const animation = isSheet ? (named.find((a) => a.name === chosen) || named.find((a) => a.name === typeName) || named[0] || null) : null;
 
   const who = ownerOf(owner);
   const character = who?.character_id && catalog?.characters.find((c) => c.id === who.character_id);
@@ -70,12 +82,21 @@ export function AssignDialog({ entry: given = null, owner: givenOwner = null, an
   // A sheet is assigned as the slot's sheet, an animation as its animation.
   const use = entry?.kind === "sheet" ? "sheet" : "animation";
   const field = use === "sheet" ? "sheet_ref" : "anim_ref";
-  const already = slots.filter((s) => directions.includes(s.direction) && s[field] && s[field] !== entry?.id);
+  const already = slots.filter((s) => directions.includes(s.direction) && s[field]
+    && (s[field] !== entry?.id || (animation && s.anim_name && s.anim_name !== animation.name)));
+  // Who else is this sheet animation already.
+  const usedBy = animation ? (catalog?.animations || []).filter((a) => a.sheet_ref === entry.id && a.anim_name === animation.name)
+    .map((a) => {
+      const by = catalog.characters.find((c) => c.id === a.character_id) || catalog.assets.find((x) => x.id === a.asset_id);
+      const kind = catalog.anim_types.find((t) => t.id === a.anim_type_id);
+      return `${by?.name || "?"} › ${kind?.name || "?"}${a.direction ? " " + directionLabel(a.direction) : ""}`;
+    }) : [];
 
   const assign = (replace) => {
     setTaken("");
     return run(() => api.catalog.animations.assign({
       entry_id: entry.id, ...who, anim_type_id: typeId, directions, use, replace,
+      ...(animation ? { animation: animation.name } : {}),
     }).catch((error) => {
       if (TAKEN.test(error.message)) { setTaken(error.message); return null; }
       throw error;
@@ -93,14 +114,23 @@ export function AssignDialog({ entry: given = null, owner: givenOwner = null, an
       ${entry
         ? html`<div class="assign-file">
             <div class="assign-preview checker"><${Media} item=${entry} src=${api.library.imageUrl(entry.id)} className="px" /></div>
-            <span class="hint">${entry.label || entry.id} · ${entry.kind}${entry.count ? ` · ${entry.count} frames` : ""}</span>
+            <span class="hint">${entry.label || entry.id} · ${entry.kind}${isSheet
+              ? ` · ${named.length === 1 ? "1 animation" : `${named.length} animations`}`
+              : entry.count ? ` · ${entry.count} frames` : ""}</span>
             ${!given && html`<button type="button" class="btn text small" onClick=${() => setEntry(null)}>choose another</button>`}
           </div>`
-        : html`<div class="assign-pick"><${PickerBody} inline places=${["library"]} keep=${(e) => KINDS.includes(e.kind)}
-            heading="the library's sheets and animations" useLabel="use this" place="assign"
-            onClick=${(img) => setEntry(img)} onUse=${(img) => setEntry(img)}
-            empty=${{ library: "no sheets or animations in the library yet; save one from pack or animate" }} /></div>`}
+        : html`<div class="assign-pick"><${PickerBody} inline places=${["library"]} keep=${(e) => e.kind === "sheet"}
+            heading="the library's sheets" useLabel="use this" place="assign"
+            onClick=${(img) => { setEntry(img); setChosen(""); }} onUse=${(img) => { setEntry(img); setChosen(""); }}
+            empty=${{ library: "no sheets in the library yet; save one on the sheet page" }} /></div>`}
       <div class="assign-fields">
+        ${isSheet && html`<div class="knob cat-field assign-anims"><span class="knob-label">animation on ${folderName(entry.file || "") || entry.label}</span>
+          ${named.length
+            ? html`<${ChipGroup} label="animation" value=${animation?.name} onChange=${setChosen} className="cat-chips"
+                options=${named.map((a) => ({ value: a.name, label: `${a.name} · ${a.count} · ${fpsOf(a)} fps` }))} />`
+            : html`<span class="hint">This sheet has no animations yet: make one on its sheet page, or assign the sheet alone.</span>`}
+          ${usedBy.length > 0 && html`<span class="hint">${animation.name} is used by ${usedBy.join(", ")}.</span>`}
+        </div>`}
         <div class="knob cat-field"><span class="knob-label">character or asset</span>
           <${SelectBox} label="character or asset" value=${owner} placeholder="choose…" options=${owners} searchable=${owners.length > 8}
             onChange=${(e) => { setOwner(e.currentTarget.value); setPicked(null); }} /></div>
@@ -120,7 +150,7 @@ export function AssignDialog({ entry: given = null, owner: givenOwner = null, an
     <div class="dialog-footer">
       <button type="button" class="btn tonal" onClick=${onClose} disabled=${busy}>cancel</button>
       <button type="button" class="btn filled" disabled=${busy || !ready} onClick=${() => assign(already.length > 0 || !!taken)}>
-        ${already.length > 0 || taken ? "replace and assign" : "assign"}</button>
+        ${already.length > 0 || taken ? "replace and assign" : animation ? `assign ${animation.name}` : "assign"}</button>
     </div>
   </${Dialog}>`;
 }

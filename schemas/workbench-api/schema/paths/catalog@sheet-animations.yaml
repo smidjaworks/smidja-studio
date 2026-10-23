@@ -1,0 +1,27 @@
+get:
+  tags:
+  - Catalog
+  summary: A library sheet's named animations
+  description: >-
+    The animations a library sheet's atlas carries, which the assign dialog offers once the sheet
+    is picked: name, frames played, milliseconds of one pass and loop. A sheet saved before
+    animations had names lists none.
+  operationId: getCatalogSheetAnimations
+  parameters:
+  - name: entry_id
+    in: query
+    required: true
+    description: The sheet's library entry.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/SheetAnimations
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

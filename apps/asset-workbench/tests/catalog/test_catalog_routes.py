@@ -797,3 +797,79 @@ def test_an_assignment_is_refused_in_words(workbench):
     ):
         status, answer = post_json(workbench.base, "/catalog/animations/assign", body)
         assert status == code and why in answer["error"], (body, answer)
+
+
+def test_a_sheet_is_assigned_with_one_of_its_animations_and_the_slot_reads_its_frames(workbench):
+    files = _built_files(workbench)
+    post_json(workbench.base, "/build/animate/save", {"name": "slow", "knobs": {"fps": 4}})
+    _, character, t = enemy(workbench)
+
+    listed = get_json(workbench.base, f"/catalog/sheet-animations?entry_id={files['sheet']}")["animations"]
+    assert [(a["name"], a["count"], a["ms"], a["loop"]) for a in listed] == [("anim", 3, 375, 0), ("slow", 3, 750, 0)]
+
+    body = {"entry_id": files["sheet"], "character_id": character, "anim_type_id": t["walk"], "directions": ["left"], "animation": "slow"}
+    status, answer = post_json(workbench.base, "/catalog/animations/assign", body)
+    assert status == 200, answer
+    slot = answer["animations"][0]
+    assert (slot["sheet_ref"], slot["anim_name"], slot["frames"], slot["fps"]) == (files["sheet"], "slow", 3, 4)
+    assert _slot(workbench, slot["id"])["anim_name_ok"] is True
+
+    # Another animation of the same sheet is another link: asked about, then replaced.
+    status, answer = post_json(workbench.base, "/catalog/animations/assign", {**body, "animation": "anim"})
+    assert status == 409 and "left already points at another sheet" in answer["error"]
+    _, answer = post_json(workbench.base, "/catalog/animations/assign", {**body, "animation": "anim", "replace": True})
+    assert answer["animations"][0]["anim_name"] == "anim"
+
+
+def test_a_sheet_animation_assigned_is_refused_in_words(workbench):
+    files = _built_files(workbench)
+    _, character, t = enemy(workbench)
+    base = {"character_id": character, "anim_type_id": t["walk"]}
+    for body, code, why in (
+        ({**base, "entry_id": files["animation"], "animation": "anim"}, 400, "an animation is named on a sheet"),
+        ({**base, "entry_id": files["sheet"], "animation": "run"}, 400, "no animation called 'run'"),
+    ):
+        status, answer = post_json(workbench.base, "/catalog/animations/assign", body)
+        assert status == code and why in answer["error"], (body, answer)
+    try:
+        get_json(workbench.base, f"/catalog/sheet-animations?entry_id={files['animation']}")
+        raise AssertionError("it should refuse")
+    except urllib.error.HTTPError as error:
+        assert error.code == 400 and "only a sheet has animations" in json.loads(error.read())["error"]
+
+
+def test_a_slot_follows_its_animation_s_rename_and_says_when_the_sheet_lost_it(workbench):
+    slot_id = _built_slot(workbench)
+    post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
+    save_animation(workbench.base)
+    assert _slot(workbench, slot_id)["anim_name"] == "anim"
+
+    post_json(workbench.base, "/build/animate/save", {"name": "idle", "previous": "anim", "knobs": {"fps": 8}})
+    slot = _slot(workbench, slot_id)
+    assert slot["anim_name"] == "idle" and slot["anim_name_ok"] is True
+
+    post_json(workbench.base, "/build/animate/remove", {"name": "idle"})
+    slot = _slot(workbench, slot_id)
+    assert slot["anim_name"] == "idle" and slot["anim_name_ok"] is False
+    assert slot["source"]["stages"]["animation"] is False
+
+
+def test_an_export_plays_the_slot_s_sheet_animation_at_its_own_timing(workbench, tmp_path):
+    slot_id = _built_slot(workbench)
+    post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
+    save_animation(workbench.base, fps=4)
+    post_json(workbench.base, "/catalog/animations/save", {"id": slot_id, "status": "approved", "fps": 12})
+    game = tmp_path / "game-art"
+    game.mkdir()
+
+    _, plan = post_json(workbench.base, "/catalog/export/game/plan", {"engine": "godot"})
+    row = next(r for r in plan["rows"] if r["animation_id"] == slot_id)
+    assert row["fps"] == 4 and row["sheet_animation"]["name"] == "anim"
+
+    status, done = post_json(workbench.base, "/catalog/export/game", {"engine": "godot", "folder": str(game), "hold_drift": False})
+    assert status == 200, done
+    written = game / f"{row['id']}.json"
+    atlas = json.loads(written.read_text(encoding="utf-8"))
+    assert [(a["name"], a["durations"]) for a in atlas["animations"]] == [(row["id"].rsplit("/", 1)[-1], [250, 250, 250])]
+    entry = json.loads((game / "assets.json").read_text(encoding="utf-8"))["moss_imp"]["idle"]["default"]
+    assert entry["animation"] == "anim" and entry["fps"] == 4

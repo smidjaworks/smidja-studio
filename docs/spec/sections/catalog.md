@@ -23,8 +23,10 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`.
   A saved character's head has a *details / sheets n/total / scenes n / ▶ reel* switch (not remembered):
   - **sheets** (`sheets.js`): a card per anim type it requires or has rows for, a line per
-    direction with the file it plays (*play*) or its sheet (*sheet*), its file names and status. A
-    line with no file offers *assign animation…*; *+ assign to any anim type* adds an extra one.
+    direction with the file it plays (*play*) or its sheet (*sheet*), what it points at
+    (`fox-run.png › idle`: the sheet and which of its animations; a slot from before names shows
+    its file names) and status. A named animation the sheet no longer carries says so. A line
+    with no file offers *assign animation…*; *+ assign to any anim type* adds an extra one.
   - **scenes** (`scenes.js`): a card per scene (its file, layers, sound chips, cues on a ruler), an
     add-by-name row, and a drawer: name, status, priority, the composed file (an animation),
     layers bottom to top (a slot, or a name for a sprite with no slot), the cues read-only (compose
@@ -74,13 +76,17 @@ the frames with their ms that scrolls to keep the one shown in view, *try a spee
 directions, and *open the slot*, *assign another file…*, *open in animate*. It is built on
 `shared/viewer_shell.js`, as the lightbox and the frame set viewer are.
 
-**Assign to the catalog** (`shared/assign_dialog.js`, `AssignDialog`): a library sheet or animation
-becomes a character's (or an asset's) anim type, for the directions chosen. Opened from a library
-tile's menu, from pack's and animate's *this set ▾* (the newest saved file of that kind made from
-the set), and from the sheets view. What the opener does not know is chosen there: the file (an inline
-picker of the library's sheets and animations), the owner, the anim type (each with its status), the
-directions. A sheet goes on the slot's sheet, an animation on its animation. A direction already
-pointing at another file is named, and the button becomes *replace and assign*.
+**Assign to the catalog** (`shared/assign_dialog.js`, `AssignDialog`): a library sheet, and one of
+its animations, becomes a character's (or an asset's) anim type, for the directions chosen. Opened
+from a library tile's menu, from the sheet page's *this set ▾* (the newest sheet saved from the
+set), and from the sheets view. What the opener does not know is chosen there: the sheet (an inline
+picker of the library's sheets only; a gif is a preview of one of their animations, not a choice),
+then its animation (chips `run · 4 · 12 fps` from `GET /catalog/sheet-animations`; the one called
+like the anim type, else the first, is picked, and who else uses it is said), the owner, the anim
+type (each with its status), the directions. The button says *assign run*. An animation file handed
+in by a library tile is still assigned as the slot's animation file. A direction already pointing
+at another file, or another animation of the sheet, is named, and the button becomes *replace and
+assign*. *make another on this sheet →* (drawn on E2) is not built.
 
 ## Game export (`game_export.js`)
 Packs the catalog's approved animations into the game's folder. Left column: engine (Godot, Unity or plain),
@@ -91,7 +97,11 @@ data (pivots, boxes, points), an `assets.json` manifest, *hold back sets whose h
 the manifest. A sheet is held back (unticked, and says why) when its frames' height drifts from
 the character's, its files are already there, or its set is gone; any row can be ticked anyway.
 Nothing outside the game folder is written (an id is `a-z 0-9 _ -` parts). Plan and write both
-run on the server (`POST /catalog/export/game/plan`, `/catalog/export/game`).
+run on the server (`POST /catalog/export/game/plan`, `/catalog/export/game`). A slot that names
+one of its sheet's animations exports that animation (its frames in its order, its milliseconds
+and loop, read from the library sheet's atlas), and `assets.json` names it (`"animation": "walk"`);
+one that names none plays every frame at the slot's fps. Each exported sheet carries one animation,
+named after its id.
 
 ## Auto-tag rules
 `prompt contains fox -> tag fox`, on prompt, label, project, kind or size. A rule runs when a render
@@ -139,6 +149,12 @@ asset-types, assets). Bodies are in `catalog/models.py`.
   views, the drawer's links and the assign dialog. Still open: step 3 (compose's sound row, E1 by
   default, writing the cues; postponed 2026-10-23), step 5 (game export of scenes), assignment chips on library tiles,
   *+ new type* in the dialog.
+- 2026-10-23, sheet-first flow board E (https://claude.ai/artifact/UV1uFaKL6fnApLjU4CjLC2, E and
+  E2): a slot's link is its sheet plus `anim_name` (migration 0014); `anim_ref` is that animation's
+  preview file, or a slot's from before. Storing an animation on the sheet page names the set's
+  slots of the anim type called the same, or every slot when the set feeds one anim type, and a
+  rename there follows; an animate export fills `anim_ref` only for the slots that name that
+  animation. The stage pip *animation* reads `anim_name_ok` (the sheet still carries it).
 - Animation viewer canvas https://claude.ai/artifact/WD4mWT87uAzVjAX2vnWbYC: A (reel), B
   (line-up) and D (player) built; C (coverage in play mode) not picked. Area backgrounds behind
   the sprites (drawn as *Forest ▾*) not built.

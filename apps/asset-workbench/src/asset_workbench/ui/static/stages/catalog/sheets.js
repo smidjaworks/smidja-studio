@@ -1,9 +1,10 @@
 "use strict";
 
 // A character's sheets: one card per anim type it requires (or has rows for), one line per
-// direction, each showing the animation playing and the sheet it points at. A file comes from a
-// pack or animate save of the slot's frame set (linked by itself) or is assigned by hand; a line
-// with none offers "assign animation…", which opens the same dialog as a library tile.
+// direction, each showing the animation playing and what it points at: a sheet and which of its
+// animations (`fox-run.png › idle`). Saving that animation on the sheet page links it by itself, or
+// it is assigned by hand; a line with none offers "assign animation…", which opens the same dialog
+// as a library tile. A slot from before sheets named animations shows its animation file.
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
@@ -27,15 +28,20 @@ function FileLine({ slot, row, byId, show, onAssign }) {
     </div>`;
   }
   const facts = [direction, row.frames && `${row.frames} frames`, row.fps && `${row.fps} fps`].filter(Boolean).join(" · ");
+  const named = sheet && row.anim_name;
+  const gone = named && row.anim_name_ok === false;
   return html`<div class="cat-sheet-line">
     <span class="cat-sheet-pic checker"><img class="px" src=${api.library.imageUrl(pic.id)} alt=${`${direction}, ${pic.kind}`} /></span>
     <span class="cat-sheet-facts">
       <span class="hint">${facts}</span>
-      <span class="cat-sheet-files">${[sheet, anim].filter(Boolean).map((e) => folderName(e.file)).join(" · ")}</span>
-      ${!anim && html`<span class="badge warn">no animation</span>`}${!sheet && html`<span class="badge">no sheet</span>`}
+      <span class="cat-sheet-files">${named
+        ? html`<span class="cat-sheet-name">${folderName(sheet.file)}</span> <span class="cat-sheet-anim">› ${row.anim_name}</span>`
+        : [sheet, anim].filter(Boolean).map((e) => folderName(e.file)).join(" · ")}</span>
+      ${gone && html`<span class="badge warn">${row.anim_name} is gone from the sheet</span>`}
+      ${!named && !anim && html`<span class="badge warn">no animation</span>`}${!sheet && html`<span class="badge">no sheet</span>`}
     </span>
     <button type="button" class="btn text small" onClick=${() => onAssign(slot.direction)}
-      title="assign another file to this direction">change</button>
+      title="assign another animation to this direction">change</button>
   </div>`;
 }
 
@@ -48,7 +54,7 @@ export function SheetsView({ data, matrix, character, act }) {
   const columns = matrix.anim_types.filter((a) => row && row.cells[a.id]);
   return html`<div class="cat-section cat-sheets">
     <div class="cat-row">
-      <span class="hint grow">The sheet and animation each slot points at. A pack or animate save of its frame set links them by itself; or assign one by hand.</span>
+      <span class="hint grow">Each slot points at one animation of a sheet. Saving that animation on the sheet page links it by itself; or assign one by hand.</span>
       <${Segmented} label="show" value=${show} onChange=${setShow} options=${[["play", "play"], ["sheet", "sheet"]]} />
     </div>
     ${columns.length === 0
