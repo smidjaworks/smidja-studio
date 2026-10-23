@@ -39,13 +39,13 @@ function itemOf(entry) {
   return { ...entry, entryId: entry.id, src: api.library.imageUrl(entry.id) };
 }
 
-function LinkDialog({ current, title, useLabel, onPick, onClose }) {
+function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }) {
   const { entries } = useLibrary();
   const [chosen, setChosen] = useState(current ? keyOf(current) : "");
   const [sets, setSets] = useState([]); // every known project's frame sets, for the footer's name
   useEffect(() => { api.catalog.framesets().then((d) => setSets(d.projects.flatMap((p) => p.sets.map((s) => ({ ...s, project: p.path, projectLabel: p.label }))))).catch(() => {}); }, []);
 
-  const every = (entries || []).filter((e) => e.exists !== false && e.kind !== "track");
+  const every = (entries || []).filter((e) => e.exists !== false && (kinds ? kinds.includes(e.kind) : e.kind !== "track"));
   const use = (key) => { if (key) onPick(fromKey(key)); };
   const chosenEntry = chosen.startsWith("library:") ? every.find((e) => e.id === chosen.slice(8)) : null;
   const chosenLink = chosen ? fromKey(chosen) : null;
@@ -62,7 +62,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
         <span class="hint pk-keys">space shows it full size · enter uses it · double-click uses it</span>
         <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
         <button type="button" class="btn filled" disabled=${!chosen} onClick=${() => use(chosen)}>${useLabel}</button>`}>
-    <${PickerBody} places=${current?.kind === "frameset" ? ["frameset", "library"] : ["library", "frameset"]}
+    <${PickerBody} places=${kinds ? ["library"] : current?.kind === "frameset" ? ["frameset", "library"] : ["library", "frameset"]}
       given=${entries === null ? undefined : { library: every }} starredFirst=${true} chosen=${chosen ? [chosen] : []}
       heading=${title} useLabel=${useLabel}
       onMark=${(item, change) => markLibrary([item.entryId], change)}
@@ -73,7 +73,8 @@ function LinkDialog({ current, title, useLabel, onPick, onClose }) {
 }
 
 // What a link looks like in the form. `portrait` draws the large tile, the rest a one-line field.
-export function LinkField({ label, value, onChange, portrait = false, subject = "" }) {
+// `kinds` keeps the choice to library entries of those kinds (a slot's sheet, its animation).
+export function LinkField({ label, value, onChange, portrait = false, subject = "", kinds, hint, title: asked }) {
   const { entries, byId } = useLibrary();
   const [choosing, setChoosing] = useState(false);
   const [viewing, setViewing] = useState(false);
@@ -82,9 +83,9 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
   const gone = !!value && (value.ok === false || (value.kind === "library" && known && (!entry || entry.exists === false)));
   const thumb = value && !gone ? linkThumb(value, byId, portrait ? 480 : 96) : "";
   const name = linkLabel(value, byId);
-  const title = portrait ? `Choose a portrait${subject ? " for " + subject : ""}` : "Link a file";
+  const title = asked || (portrait ? `Choose a portrait${subject ? " for " + subject : ""}` : "Link a file");
   const useLabel = portrait ? "use as portrait" : "link this";
-  const dialog = choosing && html`<${LinkDialog} current=${value} title=${title} useLabel=${useLabel} onClose=${() => setChoosing(false)}
+  const dialog = choosing && html`<${LinkDialog} current=${value} title=${title} useLabel=${useLabel} kinds=${kinds} onClose=${() => setChoosing(false)}
     onPick=${(link) => { setChoosing(false); onChange(link); }} />`;
   const viewer = viewing && value && !gone && html`<${Viewer} index=${0} heading=${portrait ? `Portrait${subject ? " for " + subject : ""}` : ""}
     items=${[value.kind === "library" && entry ? itemOf(entry) : { id: value.ref, src: sourceOf(value).imageUrl(value), prompt: value.ref, kind: "still" }]}
@@ -92,7 +93,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
 
   if (!portrait) {
     return html`<div class="knob cat-field">
-      <span class="knob-label">${label}</span>
+      <span class="knob-label">${label}${hint && html` <span class="hint">${hint}</span>`}</span>
       <div class="cat-link">
         ${value
           ? html`${thumb && html`<span class="cat-linkthumb"><${Thumb} className="pic" src=${thumb} lazy=${false} /></span>`}

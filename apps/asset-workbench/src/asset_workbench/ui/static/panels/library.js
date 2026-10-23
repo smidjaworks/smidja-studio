@@ -23,6 +23,7 @@ import { Marks, MarksBulk, NO_FILTER, NoMatch, useMarked } from "../shared/marks
 import { saveBlob } from "../lib/download.js";
 import { ExportDialog } from "../shared/exportdialog.js";
 import { ConfirmDialog } from "../shared/confirm.js";
+import { AssignDialog } from "../shared/assign_dialog.js";
 import * as api from "../lib/api.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
 import { Thumb, libraryRef } from "../shared/thumb.js";
@@ -244,6 +245,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   };
   const [exporting, setExporting] = useState(null); // the entries the export dialog is open for
   const [removing, setRemoving] = useState(null); // the entries the "remove?" question is open for
+  const [assigning, setAssigning] = useState(null); // the sheet or animation "assign to catalog" is open for
 
   const all = pages.entries || [];
   const counts = facets || NO_FACETS;
@@ -427,7 +429,8 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                   onSelect=${() => marked.toggleSelected(entry.id)}
                   onStar=${() => marked.apply([entry.id], { starred: !entry.starred })}
                   onOpen=${() => setOpen(shown.indexOf(entry))} dblOpen=${false}
-                  tools=${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} remove=${{ label: "remove", onPick: () => setRemoving([entry]) }} />`}
+                  tools=${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} remove=${{ label: "remove", onPick: () => setRemoving([entry]) }}
+                    also=${entry.kind === "sheet" || entry.kind === "animation" ? [{ id: "assign", label: "assign to catalog…", onPick: () => setAssigning(entry) }] : undefined} />`}
                   onDelete=${entry.exists === false ? () => setRemoving([entry]) : undefined} deleteLabel="remove" />`)}
               </div>
               ${pages.hasMore && html`<div class="lib-more" ref=${sentinelRef}>
@@ -442,6 +445,8 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     </div>
     ${exporting && html`<${ExportDialog} count=${exporting.length} onClose=${() => setExporting(null)}
       onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)} />`}
+    ${assigning && html`<${AssignDialog} entry=${assigning} onClose=${() => setAssigning(null)}
+      onDone=${(slots) => { setAssigning(null); showBanner(`assigned to ${slots.length} slot${slots.length === 1 ? "" : "s"} in the catalog`); }} />`}
     ${removing && html`<${ConfirmDialog}
       title=${removing.length === 1 ? "remove from the library?" : `remove ${removing.length} items from the library?`}
       body="Only the library's list changes: the files stay where they are on disk."

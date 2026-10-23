@@ -24,6 +24,13 @@ const COMPASS = {
 const ORDER = ["", "up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"];
 
 const text = (value) => (value == null ? "" : String(value));
+// A slot's file as the link field shows it: a library entry, with whether it is still there.
+const fileLink = (ref, ok) => (ref ? { kind: "library", ref, ok } : null);
+// The picked directions' one file, or "mixed" when they point at different ones.
+function shared(rows, field) {
+  const refs = [...new Set(rows.map((r) => (r && r[field]) || ""))];
+  return refs.length > 1 ? "mixed" : refs[0] || "";
+}
 const whole = (value) => (String(value).trim() === "" ? null : Number(value));
 
 function Compass({ name, layout, rows, picked, onToggle }) {
@@ -54,6 +61,8 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
     fps: text(first.fps ?? type?.fps), frame_w: text(first.frame_w), frame_h: text(first.frame_h),
     source: first.source || null, notes: first.notes || "",
   });
+  // The files are sent only once changed, so a save of several directions keeps each one's own.
+  const [files, setFiles] = useState({});
   const [history, setHistory] = useState([]);
   const set = (change) => setForm((f) => ({ ...f, ...change }));
 
@@ -77,6 +86,7 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
       anim_type_id: type.id, directions: picked,
       status, priority: form.priority, frames: whole(form.frames), fps: whole(form.fps),
       frame_w: whole(form.frame_w), frame_h: whole(form.frame_h), source: form.source || null, notes: form.notes,
+      ...files,
     }), `${owner.name} · ${type.name} saved`).then((ok) => { if (ok) onClose(); });
   const reset = () =>
     act(Promise.all(picked.filter((d) => rows[d]).map((d) => api.catalog.animations.remove(rows[d].id))),
@@ -114,6 +124,16 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
         <${NumberField} label="frame height" value=${form.frame_h} min=${1} unit="px" stepper=${false} onInput=${(e) => set({ frame_h: e.currentTarget.value })} />
       </div>
       <${LinkField} label="source" value=${form.source} onChange=${(source) => set({ source })} />
+      ${[["sheet_ref", "sheet_ok", "sheet", ["sheet"]], ["anim_ref", "anim_ok", "animation", ["animation"]]].map(([field, okKey, label, kinds]) => {
+        const pickedRows = picked.map((d) => rows[d]);
+        const was = shared(pickedRows, field);
+        const now = field in files ? files[field] : was;
+        const ok = pickedRows.find((r) => r && r[field] === now)?.[okKey];
+        return html`<${LinkField} key=${field} label=${label} kinds=${kinds} title=${`Choose the ${label}`}
+          hint=${now === "mixed" ? "the picked directions differ; choosing one sets it for all" : ""}
+          value=${now === "mixed" ? null : fileLink(now, ok)}
+          onChange=${(link) => setFiles((f) => ({ ...f, [field]: link ? link.ref : "" }))} />`;
+      })}
       ${stages && html`<div class="cat-stages" role="group" aria-label="stages of the linked frame set">
         <div class="cat-stage-row">${STAGES.map((st) => html`<span key=${st.id}
           class=${"cat-stage" + (stages[st.id] ? " done" : next && next.id === st.id ? " next" : "")}>${st.label}</span>`)}</div>

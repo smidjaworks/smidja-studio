@@ -388,7 +388,12 @@ export const catalog = {
   },
   applyTemplate: (body) => postJson("/catalog/apply-template", body),
   setRequirement: (body) => postJson("/catalog/requirements/set", body),
-  animations: entity("animations"),
+  animations: {
+    ...entity("animations"),
+    // A library sheet or animation as an anim type's, for the directions named (409 when a slot has another).
+    assign: (body) => postJson("/catalog/animations/assign", body),
+  },
+  scenes: entity("scenes"),
   areas: entity("areas"),
   layerPresets: { ...entity("layer-presets"), apply: (body) => postJson("/catalog/layer-presets/apply", body) },
   tagRules: { ...entity("tag-rules"), apply: () => postJson("/catalog/tag-rules/apply", {}) },
