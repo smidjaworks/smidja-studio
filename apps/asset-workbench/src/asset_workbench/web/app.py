@@ -154,7 +154,7 @@ def create_app(
     app.state.describe = DescribeService(home / "describe_presets.json")
     # The page's remembered choices every project shares, beside the settings.
     app.state.preferences = Preferences(JsonFile(settings_service.path.with_name("preferences.json"), sort_keys=True))
-    app.state.build_flow = BuildFlow(registry, gallery_service, settings_service)
+    app.state.build_flow = BuildFlow(registry, gallery_service, settings_service, catalog_db)
     # What a refine loop's steps call, for a loop running in its own project (studio.refine).
     app.state.refine_steps = RefineSteps(app.state)
     # The stage routers ask for "the open workbench" and "the save flow";

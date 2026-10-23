@@ -12926,6 +12926,12 @@ components:
             - string
             - 'null'
           description: The library entry of the slot's animation; filled by an animate save of its frame set, or by hand.
+        sheet_ok:
+          type: boolean
+          description: Whether `sheet_ref`'s entry is still in the library; only when `sheet_ref` is set.
+        anim_ok:
+          type: boolean
+          description: Whether `anim_ref`'s entry is still in the library; only when `anim_ref` is set.
         notes:
           type: string
         created:
