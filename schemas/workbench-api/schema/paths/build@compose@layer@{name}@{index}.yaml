@@ -1,7 +1,7 @@
 get:
   tags:
   - Compose
-  summary: A frame of a set a layer can be made from
+  summary: A frame of a set or sheet animation a layer can be made from
   operationId: getComposeLayerFrame
   parameters:
   - name: name

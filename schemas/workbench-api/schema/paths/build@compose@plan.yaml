@@ -4,7 +4,9 @@ post:
   summary: Work out the composed animation's timing
   description: >-
     Draws the composed frames (again only when something changed) and times them as animate
-    does; `layout` is where each layer stands, `animate` the timing the page plays at.
+    does; `layout` is where each layer stands, `animate` the timing the page plays at. On a
+    sheet animation each position plays as long as its base frame does there, and loops as
+    it does: the knobs' fps, loop, reverse and boomerang are not used.
   operationId: planCompose
   requestBody:
     required: true

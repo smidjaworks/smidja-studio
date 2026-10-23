@@ -126,7 +126,8 @@ export const pack = {
 // Compose: layers attached to the open set. `put` is the layers document as the page holds it.
 export const compose = {
   state: () => getJson(BUILD + "/compose/state.json"),
-  setLayers: (layers) => putJson(BUILD + "/compose/layers", { layers }),
+  // `base` is the sheet animation the layers ride (null: the sheet's first).
+  setLayers: (layers, base) => putJson(BUILD + "/compose/layers", { layers, base: base ?? null }),
   // One picture (a Blob) as the next frame of the pictures set `image:<name>`.
   addImage: async (name, blob) => {
     const response = await fetch(`${BUILD}/compose/images/${encodeURIComponent(name)}`, {
@@ -140,7 +141,7 @@ export const compose = {
   plan: (body) => postJson(BUILD + "/compose/plan", body),
   save: (body) => postJson(BUILD + "/compose/save", body),
   layerUrl: (set, index, v) => `${BUILD}/compose/layer/${encodeURIComponent(set)}/${index}${query({ v })}`,
-  // The base's own frames, the ones the sheet is packed from.
+  // The base animation's frames, by played position: the frames the sheet is packed from.
   baseUrl: (index, v) => `${BUILD}/compose/base/${index}${query({ v })}`,
   baseThumbUrl: (index, w, v) => `${BUILD}/compose/base-thumb/${index}${query({ w, v })}`,
 };

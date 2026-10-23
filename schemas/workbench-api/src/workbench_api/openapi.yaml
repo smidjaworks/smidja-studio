@@ -4123,7 +4123,7 @@ paths:
       tags:
         - Compose
       summary: The layers, the sets that can be attached and where everything stands
-      description: 'The saved layers of the open set, the project''s other sets a layer may be made from (with the points their anchors name), the base''s own points, and the plan: where each layer stands on every composed position, which the page only draws.'
+      description: 'The saved layers of the open set, what a layer may be made from (every saved sheet''s animations, the project''s other sets and imported pictures, with the points their anchors name), the base (the sheet animation the layers ride, and the sheet''s others), and the plan: where each layer stands on every composed position, which the page only draws. `sheet` is null before the open set''s sheet is saved.'
       operationId: getComposeState
       responses:
         '200':
@@ -4139,7 +4139,7 @@ paths:
       tags:
         - Compose
       summary: Keep the layers
-      description: Replaces the open set's layers, checked against its frames and the other sets; an empty list removes the file. A layer whose set has since been removed stays in the file and is left out of the plan (`gone`).
+      description: Replaces the open set's layers, checked against its frames and the other sets, and the sheet animation they ride (`base`). A layer whose set has since been removed stays in the file and is left out of the plan (`gone`). Refused (409) before the sheet is saved.
       operationId: putComposeLayers
       requestBody:
         required: true
@@ -4152,6 +4152,11 @@ paths:
                   type: array
                   items:
                     $ref: '#/components/schemas/ComposeLayer'
+                base:
+                  type:
+                    - string
+                    - 'null'
+                  description: One of the sheet's animations; null for the sheet's first. Left out, the one chosen before stays.
               required:
                 - layers
       responses:
@@ -4170,7 +4175,7 @@ paths:
       tags:
         - Compose
       summary: A frame of the base
-      description: The frames the sheet is packed from (the cutouts, else the picks, else the set).
+      description: 'The base animation''s frame at played position `index`: one of the frames the sheet is packed from (the cutouts, else the picks, else the set).'
       operationId: getComposeBaseFrame
       parameters:
         - $ref: '#/components/parameters/FrameIndex'
@@ -4223,7 +4228,7 @@ paths:
     get:
       tags:
         - Compose
-      summary: A frame of a set a layer can be made from
+      summary: A frame of a set or sheet animation a layer can be made from
       operationId: getComposeLayerFrame
       parameters:
         - name: name
@@ -4295,7 +4300,7 @@ paths:
       tags:
         - Compose
       summary: Work out the composed animation's timing
-      description: Draws the composed frames (again only when something changed) and times them as animate does; `layout` is where each layer stands, `animate` the timing the page plays at.
+      description: 'Draws the composed frames (again only when something changed) and times them as animate does; `layout` is where each layer stands, `animate` the timing the page plays at. On a sheet animation each position plays as long as its base frame does there, and loops as it does: the knobs'' fps, loop, reverse and boomerang are not used.'
       operationId: planCompose
       requestBody:
         required: true
@@ -4327,7 +4332,7 @@ paths:
       tags:
         - Compose
       summary: Write the composed animation and its layers file
-      description: '`anims/<set>-compose.<gif|png|webp>` and `<set>-compose.layers.json` beside it, the sockets an engine can put the layers together from. Refused (409) when either exists, unless the save may overwrite.'
+      description: '`anims/<set>.<animation>-compose.<gif|png|webp>` (named after the sheet animation it rides) and a `.layers.json` beside it, the sockets an engine can put the layers together from, naming the sheet and the animation. Refused (409) when either exists, unless the save may overwrite, and before the sheet is saved.'
       operationId: saveCompose
       parameters:
         - $ref: '#/components/parameters/Overwrite'
@@ -12882,7 +12887,7 @@ components:
           description: Lowercase letters, digits, - or _, starting with a letter.
         set:
           type: string
-          description: The frame set it is made from, or `image:<name>` for pictures imported with `POST /build/compose/images/{name}`.
+          description: The frame set it is made from; `anim:<name>` (an animation of the open set's sheet) or `anim:<set>:<name>` (of another set's), played in its order at its own timing; or `image:<name>` for pictures imported with `POST /build/compose/images/{name}`.
         use:
           type: array
           minItems: 2
@@ -12905,6 +12910,7 @@ components:
             - runs
             - once
             - pin
+            - time
           default: fit
         speed:
           type: number
@@ -12912,7 +12918,7 @@ components:
           maximum: 16
         start:
           type: integer
-          description: '`runs`: the frame it starts on.'
+          description: '`runs` and `time`: the frame it starts on.'
         at:
           type: integer
           description: '`once`: the position it starts from.'
@@ -13074,11 +13080,20 @@ components:
       properties:
         folder:
           type: string
+          description: The frames the open set's sheet is packed from.
+        sheet:
+          type:
+            - string
+            - 'null'
+          description: The open set's saved sheet, which compose is made on; null before it is saved, when every other compose route is refused (409).
         document:
           type: object
           properties:
             version:
               type: integer
+            base:
+              type: string
+              description: The sheet animation the layers ride; left out, the sheet's first.
             layers:
               type: array
               items:
@@ -13093,24 +13108,79 @@ components:
             type: string
         sets:
           type: array
+          description: What a layer may be made from, the sheet animations first.
           items:
             type: object
             properties:
               name:
                 type: string
+              kind:
+                type: string
+                enum:
+                  - animation
+                  - set
+                  - pictures
               count:
                 type: integer
+                description: Frames it plays (an animation's played positions).
               points:
                 type: array
                 items:
                   type: string
+              sheet:
+                type: string
+                description: '`animation`: the set whose sheet it is on; empty for the open set''s.'
+              animation:
+                type: string
+                description: '`animation`: its name on the sheet.'
+              ms:
+                type: integer
+                description: '`animation`: how long one pass plays, in milliseconds.'
+              loop:
+                type: integer
+                description: '`animation`: times it repeats, 0 for forever.'
             required:
               - name
+              - kind
               - count
               - points
         base:
           type: object
+          description: The sheet animation the layers ride, as the frames it plays.
           properties:
+            animation:
+              type:
+                - string
+                - 'null'
+              description: Its name; null when the sheet has no animation and the base is every frame.
+            animations:
+              type: array
+              description: The sheet's animations, any of which can be the base.
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  count:
+                    type: integer
+                  ms:
+                    type: integer
+                  loop:
+                    type: integer
+                required:
+                  - name
+                  - count
+                  - ms
+                  - loop
+            durations:
+              type:
+                - array
+                - 'null'
+              description: Milliseconds of each played position; null when the knobs time it.
+              items:
+                type: integer
+            loop:
+              type: integer
             count:
               type: integer
             stems:
@@ -13128,9 +13198,13 @@ components:
               items:
                 type: string
           required:
+            - animation
+            - animations
             - count
             - stems
             - sizes
+            - durations
+            - loop
             - points
         plan:
           oneOf:
@@ -13138,6 +13212,7 @@ components:
             - type: 'null'
       required:
         - folder
+        - sheet
         - document
         - gone
         - sets

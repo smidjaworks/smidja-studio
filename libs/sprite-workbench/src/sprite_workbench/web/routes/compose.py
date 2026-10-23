@@ -1,10 +1,16 @@
-"""The compose stage's endpoints: the layers attached to the open set, and the animation they make.
+"""The compose stage's endpoints: the layers attached to the open set's sheet animation, and the
+animation they make.
 
-The base's own frames are served by ``/compose/base/{index}``, a layer's by ``/compose/layer``. The positions
-the page draws are worked out by the server (``plan.layers``), so the page only places pictures.
+Compose is made on the saved sheet: its base is one of the sheet's animations, so everything but
+the state (which says there is no sheet yet) is refused until there is one. The base's frames,
+in the animation's order, are served by ``/compose/base/{index}``, a layer's by
+``/compose/layer``. The positions the page draws are worked out by the server
+(``plan.layers``), so the page only places pictures.
 """
 
 from __future__ import annotations
+
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
@@ -25,6 +31,8 @@ router = APIRouter()
 
 class LayersBody(BaseModel):
     layers: list[dict]
+    # The sheet animation the layers ride; left out, the one chosen before stays.
+    base: str | None = None
 
 
 def get_compose(workbench: Workbench = Depends(get_workbench), layers: Layers = Depends(get_layers)) -> ComposeStage:
@@ -35,11 +43,18 @@ def get_compose(workbench: Workbench = Depends(get_workbench), layers: Layers = 
         root / f"{name}.json",
         root / f"{name}-drawn",
         layers,
+        sheet=workbench.sheet_output() if workbench.animate is not None else None,
         images=root / f"{name}-images",
         recursive=workbench.recursive,
         sort=workbench.sort,
         force=workbench.force,
     )
+
+
+def get_composing(workbench: Workbench = Depends(get_workbench), stage: ComposeStage = Depends(get_compose)) -> ComposeStage:
+    """The compose stage, or refuse (409): it is made on a saved sheet."""
+    workbench.sheet_stage()
+    return stage
 
 
 @router.get("/compose/state.json")
@@ -48,15 +63,14 @@ def state(stage: ComposeStage = Depends(get_compose)) -> dict:
 
 
 @router.put("/compose/layers")
-def set_layers(body: LayersBody, stage: ComposeStage = Depends(get_compose)) -> dict:
-    return stage.set_document({"layers": body.layers})
+def set_layers(body: LayersBody, stage: ComposeStage = Depends(get_composing)) -> dict:
+    base = body.base if "base" in body.model_fields_set else stage.document().get("base")
+    return stage.set_document({"layers": body.layers, "base": base})
 
 
-@router.get("/compose/base/{index}")
-def base_frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response:
-    """One of the base's frames: the frames pack reads."""
+def _frame(paths: list[Path], index: int) -> Response:
     try:
-        path = at(workbench.pack.paths, index)
+        path = at(paths, index)
         body = path.read_bytes()
     except (IndexError, OSError):
         return JSONResponse({"error": "no such frame"}, status_code=404)
@@ -65,10 +79,16 @@ def base_frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Res
     return Response(body, media_type=CONTENT_TYPES[path.suffix.lower()], headers={"Cache-Control": FRAME_CACHE})
 
 
+@router.get("/compose/base/{index}")
+def base_frame(index: int, stage: ComposeStage = Depends(get_composing)) -> Response:
+    """The base's frame at played position ``index`` of its animation."""
+    return _frame(stage.base_paths(), index)
+
+
 @router.get("/compose/base-thumb/{index}")
-def base_thumb(index: int, w: int = 96, workbench: Workbench = Depends(get_workbench)) -> Response:
+def base_thumb(index: int, w: int = 96, stage: ComposeStage = Depends(get_composing)) -> Response:
     try:
-        with Image.open(at(workbench.pack.paths, index)) as opened:
+        with Image.open(at(stage.base_paths(), index)) as opened:
             body = jpeg_thumbnail(flatten_over_white(opened), max(48, min(640, w)))
     except (IndexError, OSError):
         return JSONResponse({"error": "no such frame"}, status_code=404)
@@ -77,17 +97,14 @@ def base_thumb(index: int, w: int = 96, workbench: Workbench = Depends(get_workb
 
 @router.get("/compose/layer/{name}/{index}")
 def layer_frame(name: str, index: int, stage: ComposeStage = Depends(get_compose)) -> Response:
-    if name not in stage.layers.names():
-        raise HTTPException(status_code=404, detail="no such frame set")
-    sheet = stage._sheet(stage.layers.folder(name))
+    """A layer source's frame ``index``, in the order it plays them (a sheet animation's)."""
     try:
-        path = at(sheet.paths, index)
-        body = path.read_bytes()
-    except (IndexError, OSError):
-        return JSONResponse({"error": "no such frame"}, status_code=404)
-    if path.suffix.lower() not in BROWSER_TYPES:
-        raise HTTPException(status_code=415, detail="the page cannot show this kind of frame")
-    return Response(body, media_type=CONTENT_TYPES[path.suffix.lower()], headers={"Cache-Control": FRAME_CACHE})
+        paths = stage.paths_of(name) if name in stage.sets() else None
+    except (KeyError, ValueError):
+        paths = None
+    if paths is None:
+        raise HTTPException(status_code=404, detail="no such frame set")
+    return _frame(paths, index)
 
 
 @router.post(
@@ -103,7 +120,7 @@ async def add_image(name: str, request: Request, stage: ComposeStage = Depends(g
 
 
 @router.post("/compose/plan")
-def plan(body: KnobBody, stage: ComposeStage = Depends(get_compose)) -> dict:
+def plan(body: KnobBody, stage: ComposeStage = Depends(get_composing)) -> dict:
     return stage.plan(body.knobs())
 
 
@@ -111,7 +128,7 @@ def plan(body: KnobBody, stage: ComposeStage = Depends(get_compose)) -> dict:
 def save(
     body: KnobBody,
     workbench: Workbench = Depends(get_workbench),
-    stage: ComposeStage = Depends(get_compose),
+    stage: ComposeStage = Depends(get_composing),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
     return flow.compose(workbench, stage, body.knobs())

@@ -3,9 +3,10 @@ post:
   - Compose
   summary: Write the composed animation and its layers file
   description: >-
-    `anims/<set>-compose.<gif|png|webp>` and `<set>-compose.layers.json` beside it, the sockets
-    an engine can put the layers together from. Refused (409) when either exists, unless the
-    save may overwrite.
+    `anims/<set>.<animation>-compose.<gif|png|webp>` (named after the sheet animation it rides)
+    and a `.layers.json` beside it, the sockets an engine can put the layers together from,
+    naming the sheet and the animation. Refused (409) when either exists, unless the save may
+    overwrite, and before the sheet is saved.
   operationId: saveCompose
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/Overwrite

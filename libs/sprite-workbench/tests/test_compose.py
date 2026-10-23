@@ -33,6 +33,11 @@ class Sets:
     def folder(self, name):
         return self.found[name]
 
+    def sheet(self, name):
+        return self.sheets[name]
+
+    sheets: dict = {}
+
 
 @pytest.fixture()
 def world(tmp_path):
@@ -70,6 +75,17 @@ def test_runs_on_its_own_until_the_cycles_meet_again():
     assert length == 12
     assert shown == [0, 1, 2, 3] * 3
     assert compose.schedule(layer_, 4, 4)[1] == 4
+
+
+def test_time_plays_the_layer_at_its_own_milliseconds_against_the_bases():
+    layer_ = {"mode": "time", "speed": 1, "start": 0}
+    # The base shows a frame every 100ms; the layer's frames last 50, 50 and 100.
+    assert compose.schedule(layer_, 4, 3, [100] * 4, [50, 50, 100]) == ([0, 2, 0, 2], 4)
+    # 300ms of base against 200ms of layer: two base cycles before both start together again.
+    assert compose.schedule(layer_, 3, 2, [100] * 3, [100, 100]) == ([0, 1, 0, 1, 0, 1], 6)
+    assert compose.schedule({**layer_, "start": 1}, 4, 3, [100] * 4, [50, 50, 100])[0] == [1, 2, 1, 2]
+    # Without both timings it runs a frame a position.
+    assert compose.schedule(layer_, 4, 2) == compose.schedule({**layer_, "mode": "runs"}, 4, 2)
 
 
 def test_once_rests_before_and_after():
@@ -182,7 +198,7 @@ def test_pictures_imported_for_a_layer_become_a_set_of_their_own(world, tmp_path
     assert stage.add_image("axe", png("red")) == {"set": "image:axe", "count": 1}
     assert stage.add_image("axe", png("blue"))["count"] == 2
     state = stage.set_document({"layers": [layer(id="axe", set="image:axe")]})
-    assert {"name": "image:axe", "count": 2, "points": []} in state["sets"]
+    assert {"name": "image:axe", "count": 2, "points": [], "kind": "pictures"} in state["sets"]
     assert state["plan"]["layers"]["axe"][0]["size"] == [8, 12]
     with pytest.raises(ValueError, match="not a picture"):
         stage.add_image("axe", b"nope")

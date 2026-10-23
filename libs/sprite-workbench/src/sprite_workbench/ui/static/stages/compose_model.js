@@ -6,12 +6,23 @@
 
 const SLUG = /[^a-z0-9_-]+/g;
 
-// A layer for `set`, with an id no other layer has, riding the base's hand when it has one.
+// What a layer's source is called on the page: a sheet animation as "sheet › animation" (the
+// open sheet's as `sheet`'s), pictures by their name, a frame set by its own.
+export function sourceLabel(set, sheet = "") {
+  if (set.startsWith("image:")) return set.slice("image:".length);
+  if (!set.startsWith("anim:")) return set;
+  const rest = set.slice("anim:".length);
+  const cut = rest.lastIndexOf(":");
+  return cut < 0 ? `${sheet} › ${rest}` : `${rest.slice(0, cut)} › ${rest.slice(cut + 1)}`;
+}
+
+// A layer for `set`, with an id no other layer has, riding the base's hand when it has one. A
+// sheet animation is named after the animation and plays at its own timing.
 export function newLayer(set, layers, points, use, point) {
-  const id = freeId(set.replace(/^image:/, ""), layers);
+  const id = freeId(sourceLabel(set).split(" › ").pop(), layers);
   return {
     id, set, ...(use ? { use } : {}), to: point || (points.includes("hand") ? "hand" : points[0] || "hand"), grip: "pivot",
-    mode: "fit", speed: 1, start: 0, at: 0, before: "first", after: "first",
+    mode: set.startsWith("anim:") ? "time" : "fit", speed: 1, start: 0, at: 0, before: "first", after: "first",
     between: "linear", missing: "hold", order: "front", flip: false, visible: true,
     dx: 0, dy: 0, rot: 0, pin: {}, frames: {},
   };

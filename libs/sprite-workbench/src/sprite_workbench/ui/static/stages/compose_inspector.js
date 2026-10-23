@@ -8,12 +8,13 @@ import { html } from "../html.js";
 import { NumberField, Select, Switch } from "../components.js";
 import { Pills } from "./edit/pills.js";
 import { FrameStrip } from "./compose_strip.js";
-import { framesOf } from "./compose_model.js";
+import { framesOf, sourceLabel } from "./compose_model.js";
 
-const MODES = [["fit", "fit"], ["runs", "runs"], ["once", "once"], ["pin", "pin"]];
+const MODES = [["time", "own timing"], ["fit", "fit"], ["runs", "runs"], ["once", "once"], ["pin", "pin"]];
 const SCOPES = [["this", "this frame"], ["from", "from here"], ["all", "all frames"]];
 const MISSING = [["hold", "stay"], ["interpolate", "work out"], ["hide", "hide"]];
 const MODE_HINT = {
+  time: "it plays at its own milliseconds against the base's (a sheet animation's; others run a frame a position)",
   fit: "its frames are spread over the base's",
   runs: "it cycles on its own; the file is as long as it takes to line up again",
   once: "it plays once from a position, then rests",
@@ -23,11 +24,11 @@ const MODE_HINT = {
 const number = (value) => (value === "" || Number.isNaN(Number(value)) ? null : Number(value));
 
 export function Inspector({
-  layer, data, row, position, scope, onScope, onPatch, onKey, onClearKey, onRemove, shown, onPin,
+  layer, data, sheet, row, position, scope, onScope, onPatch, onKey, onClearKey, onRemove, shown, onPin,
   onWindow, onReplace, onDuplicate,
 }) {
   const set = data.sets.find((entry) => entry.name === layer.set);
-  const sets = data.sets.map((entry) => entry.name);
+  const sets = data.sets.map((entry) => [entry.name, sourceLabel(entry.name, sheet)]);
   const field = (name, value) => html`<${NumberField} label=${name === "rot" ? "turn" : name}
     title=${name === "rot" ? "degrees, clockwise, about its grip" : `pixels from the point, ${name === "dx" ? "right" : "down"}`}
     step=${name === "rot" ? 5 : 1} value=${value}
@@ -74,7 +75,7 @@ export function Inspector({
       range=${layer.use || [0, set.count - 1]} onRange=${onWindow} />`}
     <${Pills} label="mode" value=${layer.mode} options=${MODES} onPick=${(mode) => onPatch({ mode })} />
     <span class="ci-hint">${MODE_HINT[layer.mode]}</span>
-    ${layer.mode === "runs" && html`<div class="ci-fields">
+    ${(layer.mode === "runs" || layer.mode === "time") && html`<div class="ci-fields">
       <${NumberField} label="speed" min="0.1" step="0.5" value=${layer.speed}
         onInput=${(e) => { const n = number(e.currentTarget.value); if (n) onPatch({ speed: n }); }} />
       <${NumberField} label="starts at" min="0" value=${layer.start}

@@ -358,6 +358,7 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
             MenuButton=${name === "edit" ? MenuButton : undefined}
             sizeAsk=${name === "edit" ? sizeAsk : undefined}
             Gallery=${name === "compose" ? ComposeGallery : undefined}
+            onStep=${name === "compose" ? onStart : undefined}
             startView=${name === "pack" && animationsAsk > 0 ? "animations" : undefined}
             standing=${standing}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
