@@ -8,6 +8,11 @@ first, so a later change can see what it is overturning.
 Scope: these decisions were made in asset-workbench. Where sprite-workbench is
 affected it is said so.
 
+## 2026-10-23 · The open-in menu opens, it does not configure
+The open-in menus ended with "manage programs in settings…". A menu on every tile is for opening
+the picture; which programs it offers is a setting, kept in settings › programs only. This
+overturns the line about "editors in settings…" in the 2026-10-19 entry below.
+
 ## 2026-10-14 · The catalog is one for the whole workbench, and a place in the rail
 This overturns the 2026-10-13 entry below. A game is usually made across several projects (one per
 character, one per area), so a catalog per project split what the game needs into pieces no one view
