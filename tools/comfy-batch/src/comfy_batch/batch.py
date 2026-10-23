@@ -153,7 +153,9 @@ def run_batch(
         else:
             p_index, i = todo.pop(0)
         prompt = prompts[p_index]
-        words = {"lyrics": lyrics[p_index]} if lyrics[p_index] is not None else {}
+        # Recorded only where they were sung: a workflow without a lyrics widget ignores them.
+        sung = lyrics[p_index] is not None and node_map.lyrics_widget is not None
+        words = {"lyrics": lyrics[p_index]} if sung else {}
         seed = seeds[p_index][i]
         patched = inject(
             graph, node_map, prompt=prompt, seed=seed, lyrics=lyrics[p_index],

@@ -384,3 +384,10 @@ def test_a_lyrics_list_must_match_the_prompts(tmp_path):
     with pytest.raises(ValueError, match="lyrics has 1 entries for 2 prompts"):
         run_batch(graph=txt2img(), prompts=["a", "b"], lyrics=["x"], client=FakeComfyClient(),
                   output_dir=tmp_path / "r")
+
+
+def test_lyrics_a_picture_workflow_cannot_take_are_not_recorded(tmp_path):
+    manifest = run_batch(graph=txt2img(), prompts=["a fox"], lyrics=["la la"], client=FakeComfyClient(),
+                         output_dir=tmp_path / "renders")
+
+    assert "lyrics" not in manifest["images"][0]
