@@ -134,7 +134,7 @@ right).
 | `PageHead(props)` (`ui/page_head.js`)       | `.page-head`, `.page-head-top`, `.page-head-tools`                              | a place's or catalog page's head on two lines: title, count, hint; then its tools (34px in the catalog)                            |
 | `Facts(props)` (`ui/facts.js`)              | `.facts`, `.fact` (`.wide`)                                                     | facts about one thing: a small upper-case grey term above its value, in columns                                                    |
 | `Drawer(props)` (`ui/drawer.js`)            | `.cat-drawer`, `.drawer-title`, `.drawer-scrim`                                 | the side drawer; with `scrim` it slides in over a lightly dimmed page that still takes clicks                                      |
-| `PromptRow(props)` (`shared/prompt_row.js`) | `.prow`, `.prow-card`, `.prow-thumb`, `.prow-main`, `.prow-title`, `.prow-text` | a saved prompt as a card: the newest image kept with it (an empty dashed square without one), text, tags, meta                     |
+| `PromptRow(props)` (`shared/prompt_row.js`) | `.srow`, `.srow-card`, `.srow-thumb`, `.srow-main`, `.srow-title`, `.srow-text` | a saved prompt as a card: the newest image kept with it (an empty dashed square without one), text, tags, meta                     |
 
 Every one of them is described, with props, in [`../spec/component-catalog.md`](../spec/component-catalog.md).
 
