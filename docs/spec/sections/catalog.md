@@ -21,7 +21,7 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   directions (1, 2, 4, 8), template, variant of, standing height, artist, licence, tags, portrait,
   references. Template and requirement changes are written at once; the other fields by *save*.
   Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`.
-  A saved character's head has a *details / sheets n/total / scenes n* switch (not remembered):
+  A saved character's head has a *details / sheets n/total / scenes n / ▶ reel* switch (not remembered):
   - **sheets** (`sheets.js`): a card per anim type it requires or has rows for, a line per
     direction with the file it plays (*play*) or its sheet (*sheet*), its file names and status. A
     line with no file offers *assign animation…*; *+ assign to any anim type* adds an extra one.
@@ -29,6 +29,15 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
     add-by-name row, and a drawer: name, status, priority, the composed file (an animation),
     layers bottom to top (a slot, or a name for a sprite with no slot), the cues read-only (compose
     writes them, step 3), notes.
+  - **reel** (`reel.js`): every animation it has playing, anim types across and directions down,
+    all on one clock (paused, a step moves every tile a frame). A direction with no file shows the
+    opposite one mirrored and dimmed (*mirror a missing side*), or offers *assign animation…*.
+- **Line-up** (`lineup.js`): one anim type, every character doing it side by side on one floor,
+  facing a way (a character with only the other side is mirrored, one with neither shows the one
+  it has). *True scale* draws every file at one zoom with a ruler in its pixels; *same height*
+  scales each to the tallest. A sprite stands on the floor by its lowest opaque pixel. Under each:
+  status, opaque height, fps, frames, and what is off: an fps 2 or more from the middle one, a set
+  standing height more than a tenth from the measured one, no standing height, mirrored.
 - **Backgrounds** (`backgrounds.js`): areas down the side, layers across the top, each cell the
   status of that layer in that area, in the same grid as the matrix. A layer preset applied to an
   area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
@@ -54,6 +63,15 @@ shows as broken, never dropped. `portrait.js` reads the library once so a star s
 The cell drawer also has a *sheet* and an *animation* link (`kinds` narrows the picker to that library
 kind); with directions that differ it says so, and a link is sent only once changed, so saving
 several directions keeps each one's own.
+
+**Playing** (`shared/anim_play.js`): the browser decodes a gif, apng or webp (`ImageDecoder`)
+into frames with their own durations and measures the opaque box; a view's sprites share one
+clock (`usePlayback`, `PlayBar`: play, step, speed, zoom with *fit*, what is behind, remembered).
+Where the browser cannot decode, a sprite is the file in an `<img>`, on its own clock. A click on a
+reel tile or a line-up sprite opens the **player** (`shared/anim_player.js`, wrapped for a slot by
+`slot_player.js`): one file big, frame by frame, onion skin, pixel grid, there and back, a strip of
+the frames with their ms, *try a speed* (preview only), the character's other animations and
+directions, and *open the slot*, *assign another file…*, *open in animate*.
 
 **Assign to the catalog** (`shared/assign_dialog.js`, `AssignDialog`): a library sheet or animation
 becomes a character's (or an asset's) anim type, for the directions chosen. Opened from a library
@@ -117,5 +135,8 @@ asset-types, assets). Bodies are in `catalog/models.py`.
   views, the drawer's links and the assign dialog. Still open: step 3 (compose's sound row, E1 by
   default, writing the cues; postponed 2026-10-23), step 5 (game export of scenes), assignment chips on library tiles,
   *+ new type* in the dialog.
+- Animation viewer canvas https://claude.ai/artifact/WD4mWT87uAzVjAX2vnWbYC: A (reel), B
+  (line-up) and D (player) built; C (coverage in play mode) not picked. Area backgrounds behind
+  the sprites (drawn as *Forest ▾*) not built.
 - Readiness stages on matrix cells (c11cecb); a character's standing height as a target in pick,
   edit and normalise (01c219c, migration 0008).
