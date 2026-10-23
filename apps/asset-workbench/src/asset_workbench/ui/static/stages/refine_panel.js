@@ -10,7 +10,7 @@ import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { MAX_AUTO, differing, isBusy, recordOf, useRefineLoops } from "../state/refine.js";
 import { clock, stripDetail, useJob } from "../state/progress.js";
-import { Segmented, Select, SelectBox } from "../ui/components.js";
+import { Segmented, Select, SelectBox, TextField } from "../ui/components.js";
 import { IconCheck } from "../ui/icons.js";
 import { PicturePicker } from "../shared/picturepicker.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
@@ -296,9 +296,8 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
               disabled=${busy} onClick=${() => toggleKeep(line)}>✓ ${line.length > 40 ? line.slice(0, 40) + "…" : line}<//>`)}
             ${keep.length === 0 && html`<span class="hint">nothing yet</span>`}
           </div>
-          <input type="text" class="select text" aria-label="add a line to keep" placeholder="type one and press Enter, or press keep on a line the model saw"
-            value=${typedKeep} disabled=${busy} onInput=${(e) => setTypedKeep(e.currentTarget.value)}
-            onKeyDown=${(e) => { if (e.key === "Enter") { e.preventDefault(); addKeep(); } }} />
+          <${TextField} bare label="add a line to keep" placeholder="type one and press Enter, or press keep on a line the model saw"
+            value=${typedKeep} disabled=${busy} onInput=${(e) => setTypedKeep(e.currentTarget.value)} onEnter=${addKeep} />
           <div class="rf-opts">
             <div class="dsc-seg-field"><div class="dsc-lbl">images per round</div>
               <${Segmented} label="images per round" value=${per} disabled=${busy} onChange=${setPer} options=${COUNTS.map((n) => [n, n])} /></div>

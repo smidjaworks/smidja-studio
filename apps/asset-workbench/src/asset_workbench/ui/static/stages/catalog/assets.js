@@ -84,7 +84,7 @@ export function AssetsTab({ data, act, open }) {
     <div class="cat-main">
       <div class="cat-toolbar"><h2>Assets</h2>
         <span class="hint">${chosen ? typePath(data.asset_types, chosen) : "everything that is not a character or a background"}</span><span class="grow"></span>
-        <input type="search" class="plib-search" aria-label="search assets" placeholder="search" value=${query} onInput=${(e) => setQuery(e.currentTarget.value)} />
+        <${TextField} bare type="search" className="plib-search" label="search assets" placeholder="search" value=${query} onInput=${(e) => setQuery(e.currentTarget.value)} />
         <button type="button" class="btn filled" onClick=${() => open({ kind: "asset", id: null, typeId: chosen })}><${IconPlus} size=${14} /> asset</button></div>
       ${data.assets.length === 0
         ? html`<div class="cat-empty"><div class="cat-glyph">+</div><h2>No assets yet</h2><p class="hint">Props, items, pickups, projectiles, UI, icons and effects the game needs. Add the first one.</p></div>`

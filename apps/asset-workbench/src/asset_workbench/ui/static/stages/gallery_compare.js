@@ -9,12 +9,14 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { KeyHints, Segmented } from "../ui/components.js";
-import { IconCheck, IconStar, IconX } from "../ui/icons.js";
+import { IconCheck } from "../ui/icons.js";
 import { isPicture } from "../shared/pipeline_kind.js";
 import { Media } from "../shared/media.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { isTyping, useKeys } from "../lib/keys.js";
+import { StarButton } from "../shared/marks.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 
 export const COMPARE_MIN = 2;
 export const COMPARE_MAX = 4;
@@ -50,8 +52,7 @@ function Columns({ items, focus, setFocus, kept, onKeep, onStar, onDrop }) {
       <div class="cmp-actions">
         <span class="mono hint">seed ${item.seed}</span>
         <span class="grow"></span>
-        <button type="button" class="icon-btn" aria-label=${(item.starred ? "unstar" : "star") + " render " + (i + 1)}
-          aria-pressed=${!!item.starred} onClick=${() => onStar(item)}><${IconStar} size=${14} filled=${!!item.starred} /></button>
+        <${StarButton} inline on=${!!item.starred} label=${"render " + (i + 1)} onClick=${() => onStar(item)} />
         ${items.length > COMPARE_MIN && html`<button type="button" class="btn text small"
           onClick=${(e) => { e.stopPropagation(); onDrop(item); }}>drop</button>`}
         <${KeepButton} kept=${kept.has(item.id)} onClick=${() => onKeep(item, !kept.has(item.id))} />
@@ -145,10 +146,9 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
     setFocus((at) => Math.max(0, Math.min(at, items.length - 2)));
   };
 
-  // A modal layer: the gallery under it hears nothing; Escape closes even from a field.
-  useKeys((event, key) => {
-    if (key === "escape") { onClose(); return true; }
-    if (isTyping(event)) return false;
+  // The Dialog is a modal layer: the gallery under it hears nothing; Escape closes even from a field.
+  const onKey = (event, key) => {
+    if (key === "escape" || isTyping(event)) return false;
     if (event.ctrlKey || event.metaKey || event.altKey || mode !== "columns") return false;
     const item = items[focus];
     if (key === "arrowleft") setFocus((at) => Math.max(0, at - 1));
@@ -159,18 +159,14 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
     else if (key === "x") drop(item);
     else return false;
     return true;
-  }, { modal: true, typing: "escape" });
+  };
 
-  return html`<div class="cmp-scrim" role="dialog" aria-modal="true" aria-label=${`compare ${items.length} renders`}
-    onClick=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <div class="cmp-shell">
-      <div class="cmp-head">
-        <b>compare ${items.length} renders</b>
+  return html`<${Dialog} label=${`compare ${items.length} renders`} scrimClass="cmp-scrim" className="cmp-shell" onClose=${onClose} onKey=${onKey}>
+      <${DialogHeader} title=${`compare ${items.length} renders`} onClose=${onClose}>
         <span class="grow"></span>
         <${Segmented} label="compare as" value=${mode} onChange=${setMode} options=${[["columns", "side by side"],
           { value: "overlay", label: "overlaid", disabled: !pictures, title: !pictures ? "only pictures can be laid over each other" : "" }]} />
-        <button type="button" class="icon-btn" aria-label="close" onClick=${onClose}><${IconX} size=${14} /></button>
-      </div>
+      <//>
       ${mode === "columns"
         ? html`<${Columns} items=${items} focus=${focus} setFocus=${setFocus} kept=${kept}
             onKeep=${onKeep} onStar=${onStar} onDrop=${drop} />`
@@ -181,6 +177,5 @@ export function CompareView({ items: initial, kept, onKeep, onStar, onClose }) {
           : [["space", "pause the flicker"]]),
         ["esc", "back to the gallery, selection kept"],
       ]} />
-    </div>
-  </div>`;
+  <//>`;
 }

@@ -9,7 +9,7 @@ import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useJob, useProgress } from "../state/progress.js";
 import { useBanner } from "../ui/banner.js";
-import { Check, Segmented, Select } from "../ui/components.js";
+import { Check, Segmented, Select, TextField } from "../ui/components.js";
 import { IconCheck } from "../ui/icons.js";
 import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
@@ -214,7 +214,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
           <button class="btn text" onClick=${() => { setResult(null); setItems([]); setChoosing(false); }}>edit & ask again</button>
           ${styleName === null
             ? html`<button class="btn tonal" disabled=${!lines("rules").length} onClick=${() => setStyleName("")}>save style as…</button>`
-            : html`<input type="text" aria-label="style name" placeholder="style name" value=${styleName}
+            : html`<${TextField} bare className="" label="style name" placeholder="style name" value=${styleName}
                 onInput=${(e) => setStyleName(e.currentTarget.value)} />
               <button class="btn tonal" disabled=${!styleName.trim()} onClick=${saveStyle}><${IconCheck} size=${13} /> save</button>`}
           <button class="btn tonal" disabled=${!ticked.length} onClick=${() => insert(true)}>replace anchor</button>

@@ -196,7 +196,7 @@ export function StylesPane({ styles, rules, hasPrompts, onSave, onAddToRules, on
       <span class="hint">${(rules || "").trim() ? "The text in “rules for the writer” is saved under this name. A name already used is replaced."
         : "Write something in “rules for the writer” first."}</span>
       <div class="plib-meta">
-        <input class="select text" aria-label="style name" placeholder="style name" value=${name} maxlength="60"
+        <${TextField} bare label="style name" placeholder="style name" value=${name} maxLength="60"
           onInput=${(e) => setName(e.currentTarget.value)} />
         <button type="button" class="btn filled small" disabled=${!canSave}
           onClick=${() => Promise.resolve(onSave(name)).then((ok) => ok && setName(""))}>save rules as style</button>

@@ -11,6 +11,7 @@ import * as api from "../lib/api.js";
 import { useProgress } from "../state/progress.js";
 import { useBanner } from "../ui/banner.js";
 import { diffWords } from "../lib/diff.js";
+import { TextField } from "../ui/components.js";
 
 // `prompt` is the text the thread starts from; `onUse(text)` takes the latest answer.
 // `quick` are nudges to ask with one click; `children` go in the foot, before "use this".
@@ -54,10 +55,9 @@ export function PromptChat({ prompt, target, rules = "", quick = [], useLabel = 
       </li>`)}
     </ol>`}
     <label class="field"><span>${turns.length ? "what else should change?" : "what should change?"}</span>
-      <input type="text" class="select text" value=${ask} disabled=${asking}
+      <${TextField} bare value=${ask} disabled=${asking}
         placeholder=${turns.length ? "and only three tails" : "the crown becomes small antlers"}
-        onInput=${(e) => setAsk(e.currentTarget.value)}
-        onKeyDown=${(e) => { if (e.key === "Enter") { e.preventDefault(); send(); } }} /></label>
+        onInput=${(e) => setAsk(e.currentTarget.value)} onEnter=${send} /></label>
     <div class="regen-foot">
       ${quick.length > 0 && html`<span class="hint">quick:</span>`}
       ${quick.map((q) => html`<button type="button" key=${q} class="chip pick" disabled=${asking} onClick=${() => send(q)}>${q}</button>`)}

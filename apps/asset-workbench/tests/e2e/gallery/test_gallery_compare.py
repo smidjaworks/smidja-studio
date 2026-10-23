@@ -29,7 +29,7 @@ def test_compare_shows_the_selection_in_columns_and_keeps_from_there(workbench, 
     bulk.get_by_role("button", name="more").click()
     page.get_by_role("menuitem", name="compare 3").click()
 
-    view = page.locator(".cmp-scrim")
+    view = page.locator(".dialog.cmp-shell")
     expect(view).to_have_accessible_name("compare 3 renders")
     columns = view.locator(".cmp-col")
     expect(columns).to_have_count(3)

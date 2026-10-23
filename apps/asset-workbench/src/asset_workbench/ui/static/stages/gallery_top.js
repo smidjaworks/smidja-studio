@@ -9,6 +9,7 @@
 import { html } from "../lib/html.js";
 import { NO_SCOPE, runLabel } from "../shared/gallery_scope.js";
 import { Chip } from "../ui/chip.js";
+import { TextField } from "../ui/components.js";
 
 const KEPT_WORDS = { kept: "kept", not: "not kept" };
 
@@ -32,7 +33,7 @@ export function SlimFilters({ scope, setScope, filter, setFilter, shown, total, 
   const chips = activeFilters(scope, setScope, filter, setFilter);
   return html`<div class="fbar slim-filters" role="group" aria-label="filters, folded">
     <div class="fbar-row">
-      <input type="search" class="fbar-search slim-search" aria-label="search prompts, tags and seeds"
+      <${TextField} bare type="search" className="fbar-search slim-search" label="search prompts, tags and seeds"
         placeholder="search prompts, tags, seeds" value=${filter.text}
         onInput=${(e) => setFilter({ ...filter, text: e.currentTarget.value })} />
       ${chips.length === 0

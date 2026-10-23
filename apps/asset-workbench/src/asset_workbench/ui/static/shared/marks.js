@@ -7,7 +7,7 @@
 
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { MenuButton, Segmented } from "../ui/components.js";
+import { MenuButton, Segmented, TextField } from "../ui/components.js";
 import { IconArrowRight, IconCheck, IconChevronDown, IconStar, IconX } from "../ui/icons.js";
 import { Chip } from "../ui/chip.js";
 
@@ -47,11 +47,19 @@ export function applyFilter(items, filter) {
   );
 }
 
-export function StarButton({ on, onClick, size = 14 }) {
-  return html`<button type="button" class=${"star-btn" + (on ? " on" : "")} aria-pressed=${on}
-    aria-label=${on ? "unstar this image" : "star this image"}
+// The star of one picture. Over a thumbnail it is the round button that shows on hover; `inline`
+// puts it in a row of actions, always shown, and lets the click reach the row; `readOnly` only marks a starred one (an empty space of
+// the same width when not starred, so a list stays lined up). `label` names what is starred.
+export function StarButton({ on, onClick, size = 14, inline = false, readOnly = false, label = "this image" }) {
+  if (readOnly) {
+    return on
+      ? html`<span class="star-mark" role="img" aria-label="starred" title="starred"><${IconStar} size=${size} filled=${true} /></span>`
+      : html`<span class="star-mark" style=${{ width: size + "px" }}></span>`;
+  }
+  return html`<button type="button" class=${"star-btn" + (inline ? " inline" : "") + (on ? " on" : "")} aria-pressed=${on}
+    aria-label=${(on ? "unstar " : "star ") + label}
     title=${on ? "starred" : "star"}
-    onClick=${(e) => { e.stopPropagation(); onClick(); }}>
+    onClick=${(e) => { if (!inline) e.stopPropagation(); onClick(); }}>
     <${IconStar} size=${size} filled=${on} />
   </button>`;
 }
@@ -89,7 +97,7 @@ export function FilterBar({ items, totals, filter, onChange, shown, searchable =
     });
 
   return html`<div class="fbar" role="group" aria-label="filter by star and tag">
-    ${searchable && html`<input type="search" class="fbar-search" aria-label="search prompts, tags and seeds"
+    ${searchable && html`<${TextField} bare type="search" className="fbar-search" label="search prompts, tags and seeds"
       placeholder="search prompts, tags, seeds" value=${filter.text}
       onInput=${(e) => onChange({ ...filter, text: e.currentTarget.value })} />`}
     <div class="fbar-row">
@@ -101,7 +109,7 @@ export function FilterBar({ items, totals, filter, onChange, shown, searchable =
         onClick=${() => toggleTag(tag)}>${tag}<//>`)}
       ${hidden > 0 && html`<span class="hint">+${hidden} more, search for them</span>`}
       <span class="grow"></span>
-      ${counts.length > SHOWN_TAGS && html`<input class="fbar-find" aria-label="find a tag" placeholder="find a tag"
+      ${counts.length > SHOWN_TAGS && html`<${TextField} bare className="fbar-find" label="find a tag" placeholder="find a tag"
         value=${query} onInput=${(e) => setQuery(e.currentTarget.value)} />`}
       ${isFiltering(filter) && html`<button type="button" class="btn text small"
         onClick=${() => { setQuery(""); onChange(NO_FILTER); }}>clear</button>`}
@@ -147,9 +155,9 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
         <button type="button" aria-label=${"remove tag " + tag} onClick=${() => onRemove(tag)}>
           <${IconX} size=${9} /></button></span>`)}
     </div>`}
-    <input ref=${inputRef} class="tagedit-input" aria-label="add a tag"
+    <${TextField} bare inputRef=${inputRef} className="tagedit-input" label="add a tag"
       placeholder=${full ? "tag limit reached" : "add a tag, press Enter"} disabled=${full}
-      value=${draft} maxlength="24" onInput=${(e) => setDraft(e.currentTarget.value)}
+      value=${draft} maxLength="24" onInput=${(e) => setDraft(e.currentTarget.value)}
       onKeyDown=${(e) => {
         if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(draft); }
         else if (e.key === "Backspace" && draft === "" && tags.length > 0) onRemove(tags[tags.length - 1]);
@@ -190,8 +198,8 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
           <${IconStar} size=${12} filled=${allStarred} /> ${allStarred ? "unstar" : "star"}</button>
       </span>
       <span class="bulk-tag">
-        <input class="tagedit-input bulk-input" aria-label=${"tag " + count + " images"} placeholder="add a tag…"
-          value=${draft} maxlength="24" onInput=${(e) => setDraft(e.currentTarget.value)}
+        <${TextField} bare className="tagedit-input bulk-input" label=${"tag " + count + " images"} placeholder="add a tag…"
+          value=${draft} maxLength="24" onInput=${(e) => setDraft(e.currentTarget.value)}
           onKeyDown=${(e) => {
             if ((e.key === "Enter" || e.key === ",") && draft.trim()) {
               e.preventDefault(); onTag(draft); setDraft("");

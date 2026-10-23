@@ -16,6 +16,7 @@ import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "../s
 import { isPicture } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { plural } from "../lib/format.js";
+import { TextField } from "../ui/components.js";
 
 const MIN = 3;
 const MAX = 32;
@@ -77,13 +78,11 @@ function LookTag({ tag, onRename }) {
   const input = useRef(null);
   useEffect(() => { if (editing && input.current) input.current.select(); }, [editing]);
   if (editing)
-    return html`<input ref=${input} class="tagedit-input look-tag-input" aria-label="the look's tag" maxlength="24"
+    return html`<${TextField} bare inputRef=${input} className="tagedit-input look-tag-input" label="the look's tag" maxLength="24"
       value=${draft} onInput=${(e) => setDraft(e.currentTarget.value)}
       onBlur=${() => setEditing(false)}
-      onKeyDown=${(e) => {
-        if (e.key === "Enter") { e.preventDefault(); setEditing(false); if (draft.trim() && draft.trim() !== tag) onRename(draft); }
-        else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setEditing(false); }
-      }} />`;
+      onEnter=${() => { setEditing(false); if (draft.trim() && draft.trim() !== tag) onRename(draft); }}
+      onKeyDown=${(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setEditing(false); } }} />`;
   return html`<button type="button" class="tag-chip look-tag" title="the tag its renders carry; click to rename"
     aria-label=${tag ? `tag ${tag}, rename it` : "give this look a tag"}
     onClick=${() => { setDraft(tag || ""); setEditing(true); }}>${tag ? `# ${tag}` : "+ tag"}</button>`;

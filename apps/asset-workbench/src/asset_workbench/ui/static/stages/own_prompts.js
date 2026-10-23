@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Segmented, Switch } from "../ui/components.js";
+import { Segmented, Switch, TextField } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { plural } from "../lib/format.js";
 
@@ -92,7 +92,7 @@ export function Composer({ nextLabel, onAdd, onPaste, onClose }) {
   return html`<div class="own-comp" ref=${top} role="group" aria-label="write your own prompt">
     <div class="own-fields">
       <label class="field own-label"><span>label (optional)</span>
-        <input type="text" class="select text" value=${label} placeholder=${nextLabel}
+        <${TextField} bare value=${label} placeholder=${nextLabel}
           onInput=${(e) => setLabel(e.currentTarget.value)} onKeyDown=${keys} /></label>
       <label class="field own-text"><span>your prompt</span>
         <textarea ref=${box} rows="3" value=${text} onInput=${(e) => setText(e.currentTarget.value)} onKeyDown=${keys}

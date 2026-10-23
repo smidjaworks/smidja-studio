@@ -12,7 +12,7 @@ import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useBanner } from "../ui/banner.js";
 import { clock, useJob, useProgress } from "../state/progress.js";
-import { IconCheck, IconStar } from "../ui/icons.js";
+import { IconCheck } from "../ui/icons.js";
 import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "./describe_pick.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
@@ -20,6 +20,8 @@ import { ChipGroup } from "../ui/chip.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { useAction } from "../ui/action.js";
 import { pad, plural } from "../lib/format.js";
+import { TextField } from "../ui/components.js";
+import { StarButton } from "./marks.js";
 
 export const CHECK_MIN = 3;
 const CHECK_MAX = 32;
@@ -157,7 +159,7 @@ export function BuildSheet({ images, onClose, onBuilt }) {
       <div class="dialog-body handoff">
         <div class="handoff-main">
           <label class="handoff-field"><span class="cap">frame set name</span>
-            <input class="select text" aria-label="frame set name" value=${name} maxlength="64"
+            <${TextField} bare label="frame set name" value=${name} maxLength="64"
               onInput=${(e) => setName(e.currentTarget.value)} />
             <span class=${"handoff-free" + (taken ? " taken" : "")}>${sets === null ? "" : taken ? "taken" : "free"}</span>
           </label>
@@ -190,7 +192,7 @@ export function BuildSheet({ images, onClose, onBuilt }) {
                   <span class="hint" title=${image.prompt}>${image.prompt}</span>
                 </div>
                 <span class="mono hint">seed ${image.seed}</span>
-                ${image.starred ? html`<${IconStar} size=${12} filled=${true} />` : html`<span class="handoff-nostar"></span>`}
+                <${StarButton} readOnly size=${12} on=${!!image.starred} />
                 ${match.checked(image.id) && html`<${Verdict} odd=${match.oddOf(image.id)}
                   onLeaveOut=${() => setOut((now) => new Set([...now, image.id]))} />`}
               </li>`)}

@@ -8,7 +8,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
-import { Segmented, SelectBox as Dropdown } from "../ui/components.js";
+import { Segmented, SelectBox as Dropdown, TextField } from "../ui/components.js";
 import { StylesPane, matching } from "../shared/prompt_panes.js";
 import { PromptsBrowser } from "./prompts_browser.js";
 import * as api from "../lib/api.js";
@@ -45,7 +45,7 @@ function ProjectPane({ project, saved, onSaved }) {
   if (data === null) return html`<div class="hint">reading ${project.label}…</div>`;
   const shown = matching(data.prompts.map((p) => ({ ...p, project: "" })), query);
   const unsaved = shown.filter((p) => !held.has(same(p.prompt)));
-  return html`<input type="search" class="plib-search" aria-label="search this project's prompts"
+  return html`<${TextField} bare type="search" className="plib-search" label="search this project's prompts"
       placeholder=${`search ${project.label}'s prompts`} value=${query}
       onInput=${(e) => setQuery(e.currentTarget.value)} />
     <div class="plib-meta">

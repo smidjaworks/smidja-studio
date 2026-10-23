@@ -1560,6 +1560,12 @@ video.lbx-img { background: #000; }
 .gallery-tile:focus-within .star-btn, .gallery-tile:focus-within .sel-box,
 .rtile:hover .star-btn, .rtile:focus-within .star-btn { opacity: 1; }
 .star-btn.on { opacity: 1; background: var(--accent-brand); color: var(--accent-brand-text); }
+/* In a row of actions (compare): no disc, always shown, the star itself in brand orange once on. */
+.star-btn.inline { position: static; opacity: 1; width: 28px; height: 28px; border-radius: var(--radius-sm); background: none; color: var(--text-secondary); }
+.star-btn.inline:hover { background: var(--bg-panel-hover); color: var(--text-primary); }
+.star-btn.inline.on { color: var(--accent-brand); }
+/* A starred mark in a list (the hand-off's frames). */
+.star-mark { display: inline-flex; flex: none; color: var(--accent-brand); }
 .sel-box.on { opacity: 1; background: var(--accent-info); border-color: var(--accent-info); }
 /* Selected: one blue edge drawn inside the tile, plus a light wash over the picture so the
    selection reads from across the grid; the tile's own size and corners do not change. */
@@ -1715,7 +1721,6 @@ video.lbx-img { background: #000; }
 .handoff-frames img { width: 40px; height: 40px; object-fit: cover; border-radius: 4px; flex: none; }
 .handoff-frame-text { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 12px; }
 .handoff-frame-text .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.handoff-nostar { width: 12px; flex: none; }
 .handoff-note { padding: 8px 10px; border-radius: var(--radius-sm); font-size: 11.5px; line-height: 1.5;
   background: var(--bg-panel-raised); border: 1px solid var(--border-strong); color: var(--text-body); }
 .handoff-note.error { border-color: var(--accent-danger); color: var(--accent-danger); }
@@ -2142,10 +2147,10 @@ video.lbx-img { background: #000; }
 /* Compare (stages/gallery_compare.js): two to four renders over the gallery, as columns or
    two laid over each other. Its own scrim, not the lightbox's, so the dialogs that check for
    an open lightbox before closing on Escape are not fooled by it. */
-.cmp-scrim { position: fixed; inset: 0; z-index: 30; display: flex; padding: 24px; background: var(--scrim); }
-.cmp-shell { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--bg-app);
-  border: 1px solid var(--border-strong); border-radius: var(--radius-md); overflow: hidden; }
-.cmp-head { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--border-subtle); }
+/* Compare is a Dialog that fills the window. */
+.dialog-scrim.cmp-scrim { z-index: 30; padding: 24px; align-items: stretch; justify-content: stretch; }
+.dialog.cmp-shell { flex: 1; width: auto; max-height: none; min-width: 0; background: var(--bg-app); overflow: hidden; }
+.cmp-shell .dialog-header { gap: 12px; padding: 12px 18px; }
 .cmp-cols { flex: 1; min-height: 0; display: grid; gap: 14px; padding: 16px 18px; }
 .cmp-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: 8px;
   border: 2px solid transparent; border-radius: 8px; }

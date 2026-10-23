@@ -586,10 +586,26 @@ export function NumberField({
   </div>`;
 }
 
-export function TextField({ label, title, value, placeholder, onInput }) {
-  return html`<label class="knob" title=${title}>${label}
-    <input type="text" class="select text" value=${value}
-           placeholder=${placeholder} onInput=${onInput} />
+// A line of text. With `label` it is a captioned `.knob` row; `bare` draws the input alone, for a
+// field the caller captions itself (then `label`, or `ariaLabel`, only names it). `type` is "text",
+// "search" or "password"; `onEnter` hears Enter and takes it; `className` is the input's look
+// ("select text" by default; `plib-search`, `fbar-search`, "" for a field's own).
+export function TextField({
+  label, title, value, placeholder, onInput, type = "text", bare = false, className = "select text",
+  onEnter, onKeyDown, onBlur, inputRef, disabled, maxLength, ariaLabel, autoFocus,
+}) {
+  const keys = onEnter || onKeyDown
+    ? (e) => {
+      if (onEnter && e.key === "Enter") { e.preventDefault(); onEnter(e); return; }
+      if (onKeyDown) onKeyDown(e);
+    }
+    : undefined;
+  const input = html`<input type=${type} class=${className || undefined} value=${value} placeholder=${placeholder}
+    ref=${inputRef} aria-label=${ariaLabel || (bare ? label : undefined)} title=${bare ? title : undefined}
+    disabled=${disabled} maxlength=${maxLength} autofocus=${autoFocus}
+    onInput=${onInput} onKeyDown=${keys} onBlur=${onBlur} />`;
+  return bare ? input : html`<label class="knob" title=${title}>${label}
+    ${input}
   </label>`;
 }
 
