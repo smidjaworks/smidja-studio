@@ -19,6 +19,7 @@ import { usePref } from "../lib/prefs.js";
 import { ChipGroup } from "../ui/chip.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { useAction } from "../ui/action.js";
+import { pad, plural } from "../lib/format.js";
 
 export const CHECK_MIN = 3;
 const CHECK_MAX = 32;
@@ -152,7 +153,7 @@ export function BuildSheet({ images, onClose, onBuilt }) {
       { onDone: (result) => onBuilt(result, then) });
 
   return html`<${Dialog} wide label="build sprites" onClose=${onClose}>
-      <${DialogHeader} title=${`build sprites from ${frames.length} image${frames.length === 1 ? "" : "s"}`} onClose=${onClose} />
+      <${DialogHeader} title=${`build sprites from ${plural(frames.length, "image")}`} onClose=${onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
           <label class="handoff-field"><span class="cap">frame set name</span>
@@ -185,7 +186,7 @@ export function BuildSheet({ images, onClose, onBuilt }) {
               ${frames.map((image, i) => html`<li key=${image.id}>
                 <${Thumb} item=${renderRef(image.id)} w=${96} />
                 <div class="handoff-frame-text">
-                  <span class="mono">frame_${String(i).padStart(3, "0")}</span>
+                  <span class="mono">frame_${pad(i, 3)}</span>
                   <span class="hint" title=${image.prompt}>${image.prompt}</span>
                 </div>
                 <span class="mono hint">seed ${image.seed}</span>

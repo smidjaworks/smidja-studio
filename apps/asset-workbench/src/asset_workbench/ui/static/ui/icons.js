@@ -71,10 +71,11 @@ export function IconStepForward({ size = 18 }) {
   <//>`;
 }
 
-export function IconStop({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <rect width="14" height="14" x="5" y="5" rx="2" />
-  <//>`;
+// `filled`: a solid square, for a small stop button.
+export function IconStop({ size = 18, filled = false }) {
+  return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill=${filled ? "currentColor" : "none"}
+    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect width="14" height="14" x="5" y="5" rx="2" /></svg>`;
 }
 
 export function IconCheck({ size = 18 }) {

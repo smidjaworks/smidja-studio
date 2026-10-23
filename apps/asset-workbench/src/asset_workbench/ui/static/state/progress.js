@@ -23,6 +23,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from "../vendor/
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { IconPause, IconPlay, IconStop } from "../ui/icons.js";
+import { pad } from "../lib/format.js";
 
 const POLL_MS = 250;
 // The render line is read this often while anything in it is running or waiting, and
@@ -53,7 +54,7 @@ function newId() {
 
 export function clock(ms) {
   const s = Math.max(0, Math.round((ms || 0) / 1000));
-  return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  return pad(Math.floor(s / 60)) + ":" + pad(s % 60);
 }
 
 // What a render's entry says it made, in the shape the render routes answer with.

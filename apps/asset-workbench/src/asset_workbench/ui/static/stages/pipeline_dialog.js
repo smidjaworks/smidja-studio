@@ -10,7 +10,7 @@
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { plural } from "../lib/format.js";
-import { Dialog } from "../ui/dialog.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { Segmented, SelectBox } from "../ui/components.js";
@@ -111,12 +111,10 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
 
   return html`
     <${Dialog} wide label="choose a pipeline" onClose=${onClose}>
-        <div class="dialog-header">
-          <span>choose a pipeline</span>
-          <span class="grow"></span>
-          ${kindCounts.length > 1 && html`<${Segmented} className="pkinds" label="show" value=${only} onChange=${setOnly}
+        <${DialogHeader} title="choose a pipeline" onClose=${onClose}>
+          ${kindCounts.length > 1 && html`<span class="grow"></span><${Segmented} className="pkinds" label="show" value=${only} onChange=${setOnly}
             options=${[["all", workflows.length], ...kindCounts].map(([k, n]) => ({ value: k, className: k === "all" ? "" : "k-" + k, label: html`${k} <span class="mono">${n}</span>` }))} />`}
-        </div>
+        <//>
         <div class="dialog-body handoff">
           <div class="handoff-main">
             ${GROUPS.map((group) => {

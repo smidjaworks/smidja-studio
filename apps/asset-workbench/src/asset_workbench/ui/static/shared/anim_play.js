@@ -111,7 +111,7 @@ export const standsOf = (anim) => (anim && anim.box ? anim.box.bottom - anim.box
 // ---- time -------------------------------------------------------------------------------------------
 
 // The order frames play in: straight through, or there and back.
-function sequence(count, pingpong) {
+export function sequence(count, pingpong) {
   const there = Array.from({ length: count }, (_, i) => i);
   return pingpong && count > 2 ? [...there, ...there.slice(1, -1).reverse()] : there;
 }

@@ -15,6 +15,7 @@ import { ImageTile } from "./imagetile.js";
 import { MenuButton } from "../ui/components.js";
 import { IconChevronDown, IconPause, IconPlay, IconStop, IconX } from "../ui/icons.js";
 import * as api from "../lib/api.js";
+import { pad } from "../lib/format.js";
 
 // Shown when the server has stopped answering the progress poll, so a frozen bar
 // is not mistaken for a slow render.
@@ -91,7 +92,7 @@ export function PromptsJob({ job, count, onStop }) {
   <div class="plist jlist">
     ${rows.map((row, i) => row
       ? html`<div class=${"prow " + (row.status === "writing" ? "writing" : "")} key=${i}>
-          <div class="pidx">${String(i + 1).padStart(2, "0")}</div>
+          <div class="pidx">${pad(i + 1)}</div>
           <div class="pbody">
             <div class="phead"><span class="plabel">${row.label || "…"}</span>
               ${row.status === "writing" && html`<span class="writing-tag">writing…</span>`}</div>
@@ -101,7 +102,7 @@ export function PromptsJob({ job, count, onStop }) {
           <span></span>
         </div>`
       : html`<div class="prow waiting" key=${i}>
-          <div class="pidx">${String(i + 1).padStart(2, "0")}</div>
+          <div class="pidx">${pad(i + 1)}</div>
           <div class="pbody"><span class="skel short"></span><span class="skel"></span></div>
           <span></span>
         </div>`)}
@@ -203,7 +204,7 @@ export function RenderResult({ images, prompts, failed, stopped, unfinished = []
         : `${mine.length} / ${total} rendered`;
       return html`<div class=${"rprompt" + (left.length && !mine.length ? " dim" : "")} key=${pi}>
         <div class="rhead">
-          <span class="plabel"><span class="pidx">${String(pi + 1).padStart(2, "0")}</span> ${p ? p.label : "prompt " + (pi + 1)}</span>
+          <span class="plabel"><span class="pidx">${pad(pi + 1)}</span> ${p ? p.label : "prompt " + (pi + 1)}</span>
           <span class=${"rchip " + (lost.length ? "fail" : left.length ? "" : "ok")}>${chip}</span>
         </div>
         <div class="rtext-col"><div class="rtext">${p ? p.prompt : mine[0]?.prompt}</div><${WrittenFrom} p=${p} /></div>
@@ -320,7 +321,7 @@ export function RenderJob({ job, prompts, onStop, controls, waiting = 0 }) {
       const which = `prompt ${pi + 1}`;
       return html`<div class=${"rprompt" + (live ? " live" : "") + (isHeld ? " held" : "")} key=${pi}>
         <div class="rhead">
-          <span class="plabel"><span class="pidx">${String(pi + 1).padStart(2, "0")}</span> ${p.label}</span>
+          <span class="plabel"><span class="pidx">${pad(pi + 1)}</span> ${p.label}</span>
           <div class="rrow">
             <span class=${"rchip " + (failN ? "fail" : isHeld ? "hold" : live ? "run" : doneN && !isStopped ? "ok" : "")}>${label}</span>
             ${controls && open && !isStopped && !job.cancelling && html`
@@ -375,7 +376,7 @@ function waitingLabel(job) {
   if (e.kind === "retry") return `Render ${(b.items || []).length} failed ${(b.items || []).length === 1 ? "image" : "images"} again`;
   if (e.kind === "more") return `More like this × ${b.count || 8}`;
   if (e.kind === "prompts") return e.label && e.label.startsWith("refine")
-    ? e.label : `Render prompt ${(b.indices || []).map((i) => String(i + 1).padStart(2, "0")).join(", ")} × ${b.count || 1}`;
+    ? e.label : `Render prompt ${(b.indices || []).map((i) => pad(i + 1)).join(", ")} × ${b.count || 1}`;
   if (e.kind === "items") return `The rest of an interrupted render · ${(b.items || []).length} images`;
   return job.label;
 }

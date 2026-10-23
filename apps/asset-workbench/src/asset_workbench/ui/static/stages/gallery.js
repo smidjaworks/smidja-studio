@@ -36,6 +36,7 @@ import { CompareView } from "./gallery_compare.js";
 import * as api from "../lib/api.js";
 import { pref, setPref, usePref } from "../lib/prefs.js";
 import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
+import { plural } from "../lib/format.js";
 
 const KEYS = [
   ["← ↑ ↓ →", "move"],
@@ -230,7 +231,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
     saving.run(() => track("saving to the library", (id) => api.gallery.save(id), { stage: "save" }), {
       say: (r) => {
         const notes = (r.notes || []).join("; ");
-        return `saved ${r.saved} image${r.saved === 1 ? "" : "s"}` +
+        return `saved ${plural(r.saved, "image")}` +
           (r.library ? ` to ${r.library}` : "") + (notes ? ` · ${notes}` : "");
       },
       onDone: () => {
@@ -240,7 +241,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
     });
   const savingNow = saving.busy && saveJob && saveJob.running ? saveJob : null;
 
-  const noun = (n) => `${n} image${n === 1 ? "" : "s"}`;
+  const noun = (n) => `${plural(n, "image")}`;
 
   // Gone for good: out of the list, the kept set, the selection and the viewer, and off the disk.
   const deleteRenders = (chosen) => {
@@ -261,8 +262,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
           setHashParams({ image: rest[next].id });
         }
         const stuck = r.left || [];
-        showBanner(`deleted ${r.deleted} render${r.deleted === 1 ? "" : "s"}` +
-          (stuck.length ? ` · ${stuck.length} file${stuck.length === 1 ? "" : "s"} could not be deleted: ${stuck.join(", ")}` : ""),
+        showBanner(`deleted ${plural(r.deleted, "render")}` +
+          (stuck.length ? ` · ${plural(stuck.length, "file")} could not be deleted: ${stuck.join(", ")}` : ""),
           stuck.length > 0);
         return true;
       })
@@ -449,7 +450,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
                     <div class="group-head">
                       <span class="group-num">${g.index === null ? "no prompt" : `prompt ${g.index + 1}`}</span>
                       <span class="group-text">${g.prompt}</span>
-                      <span class="hint">${g.items.length} image${g.items.length === 1 ? "" : "s"}</span>
+                      <span class="hint">${plural(g.items.length, "image")}</span>
                       ${g.index !== null && html`<button type="button" class="btn text small"
                         onClick=${() => moreLike(g.items[g.items.length - 1])}>more like this</button>`}
                     </div>
@@ -471,7 +472,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
       </div>
 
       ${onOpenLibrary && libraryCount > 0 && html`<div class="gallery-foot">
-        <span>${libraryCount} image${libraryCount === 1 ? "" : "s"} in the library</span>
+        <span>${plural(libraryCount, "image")} in the library</span>
         <button type="button" class="rl-open" onClick=${onOpenLibrary}>
           open the library <${IconArrowRight} size=${11} /></button>
       </div>`}

@@ -10,6 +10,7 @@ import { copyText } from "../lib/download.js";
 import { IconCopy } from "../ui/icons.js";
 import * as api from "../lib/api.js";
 import { Thumb, thumbRef } from "./thumb.js";
+import { pad, plural } from "../lib/format.js";
 
 // `img` is the picture pointed at (hovered or focused), else the last one clicked.
 export function PickDetail({ img, hint = "point at a picture to read the prompt it was made from" }) {
@@ -21,9 +22,9 @@ export function PickDetail({ img, hint = "point at a picture to read the prompt 
   return html`<aside class="pick-detail" aria-label="the picture's prompt">
     <${Thumb} item=${thumbRef(img)} w=${320} lazy=${false} />
     <div class="pick-detail-head">
-      ${img.prompt_index != null && html`<span class="mono">prompt ${String(img.prompt_index + 1).padStart(2, "0")}</span>`}
+      ${img.prompt_index != null && html`<span class="mono">prompt ${pad(img.prompt_index + 1)}</span>`}
       ${img.seed != null && html`<span class="mono">seed ${img.seed}</span>`}
-      ${img.from === "frameset" && html`<span class="mono">${img.count} frame${img.count === 1 ? "" : "s"} · ${img.group}</span>`}
+      ${img.from === "frameset" && html`<span class="mono">${plural(img.count, "frame")} · ${img.group}</span>`}
       <span class="grow"></span>
       ${img.prompt && html`<button type="button" class="btn text small" onClick=${copy}>
         <${IconCopy} size=${12} /> ${copied === img.id ? "copied" : "copy"}</button>`}

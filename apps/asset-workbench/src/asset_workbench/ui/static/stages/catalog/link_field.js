@@ -13,9 +13,10 @@ import { PickerBody, PickerDialog } from "../../shared/picker.js";
 import { IconAlert, IconCheck, IconExpand, IconImage, IconStar } from "../../ui/icons.js";
 import { Lightbox } from "../../shared/lightbox.js";
 import * as api from "../../lib/api.js";
-import { entrySize, folderLabel, linkLabel, linkThumb, markLibrary, useLibrary } from "./portrait.js";
+import { entrySize, linkLabel, linkThumb, markLibrary, useLibrary } from "./portrait.js";
 import { fromKey, keyOf, sourceOf } from "../../shared/sources.js";
 import { Thumb } from "../../shared/thumb.js";
+import { folderName } from "../../lib/format.js";
 
 export function describeLink(link) {
   if (!link) return "";
@@ -122,7 +123,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
             onClick=${() => setViewing(true)}><${IconExpand} size=${14} /></button>
         </div>`}
     ${value && html`<div class="pt-cap"><b class=${gone ? "broken" : ""}>${name}${gone ? " (missing)" : ""}</b>
-      <small>${gone ? "choose another, or clear it" : value.kind === "frameset" ? `frame set in ${folderLabel(value.project)} · shows its first frame` : `library · ${entry ? entry.kind : ""}${entrySize(entry) ? " · " + entrySize(entry) : ""}`}</small></div>
+      <small>${gone ? "choose another, or clear it" : value.kind === "frameset" ? `frame set in ${folderName(value.project)} · shows its first frame` : `library · ${entry ? entry.kind : ""}${entrySize(entry) ? " · " + entrySize(entry) : ""}`}</small></div>
       <div class="cat-row"><button type="button" class="btn tonal small grow" onClick=${() => setChoosing(true)}>change</button>
         <button type="button" class="btn text small" onClick=${() => onChange(null)}>clear</button></div>`}
     ${dialog}${viewer}

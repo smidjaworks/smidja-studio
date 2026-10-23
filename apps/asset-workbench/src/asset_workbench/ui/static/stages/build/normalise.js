@@ -14,6 +14,7 @@ import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { useBanner } from "../../ui/banner.js";
 import { Check, NumberField, Segmented, Select } from "../../ui/components.js";
 import * as api from "../../lib/api.js";
+import { pad, plural } from "../../lib/format.js";
 
 const CELL = 96; // px: the height one frame is drawn at in the strips
 
@@ -195,7 +196,7 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
           <thead><tr><th>frame</th><th>height</th><th>vs ${goal} px</th><th>scale</th><th class="norm-apply">apply</th></tr></thead>
           <tbody>
             ${survey.frames.map((f, i) => html`<tr key=${i}>
-              <td class="mono">${String(i + 1).padStart(3, "0")}</td>
+              <td class="mono">${pad(i + 1, 3)}</td>
               <td class="mono">${f.height} px</td>
               <td><span class=${"badge" + (f.off ? " warn" : "")}>${percent((f.height - goal) / goal)}</span></td>
               <td class="mono muted">${survey.scales[i] != null ? "×" + survey.scales[i].toFixed(2) : applied(i) ? "…" : "kept"}</td>
@@ -210,7 +211,7 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
       <span class="hint norm-foot">makes a new linked frame set at ${goal} px; the original stays, as with resize and remove background.</span>
       <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
       <button type="button" class="btn filled" disabled=${busy || !survey || !changing}
-        onClick=${() => onNormalise(sent).catch(() => {})}>${busy ? "normalising…" : `normalise ${changing} frame${changing === 1 ? "" : "s"} · new set`}</button>
+        onClick=${() => onNormalise(sent).catch(() => {})}>${busy ? "normalising…" : `normalise ${plural(changing, "frame")} · new set`}</button>
     </div>
   <//>`;
 }

@@ -28,6 +28,7 @@ import * as api from "../lib/api.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
 import { Thumb, libraryRef } from "../shared/thumb.js";
 import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
+import { plural } from "../lib/format.js";
 
 const PAGE = 120;
 const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked
@@ -287,14 +288,14 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
         marked.deselect(ids);
         if (ids.includes(focus)) setFocus(null);
         pages.setEntries((now) => now.filter((e) => !ids.includes(e.id)));
-        showBanner(`removed ${chosen.length} item${chosen.length === 1 ? "" : "s"} from the library`);
+        showBanner(`removed ${plural(chosen.length, "item")} from the library`);
         again();
         return true;
       })
       .catch((e) => { fail(e); again(); return false; });
   };
 
-  const noun = (n) => `${n} image${n === 1 ? "" : "s"}`;
+  const noun = (n) => `${plural(n, "image")}`;
   const exportZip = (chosen) =>
     api.library
       .exportZip(chosen.map((entry) => entry.id))
@@ -361,8 +362,8 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   return html`<div class="stage library">
     <div class="stage-head">
       <span class="stage-title">library</span>
-      <span class="count">${counts.total} image${counts.total === 1 ? "" : "s"}${projects.length > 0 &&
-        ` · ${projects.length} project${projects.length === 1 ? "" : "s"}`}</span>
+      <span class="count">${plural(counts.total, "image")}${projects.length > 0 &&
+        ` · ${plural(projects.length, "project")}`}</span>
       <span class="grow"></span>
       <span class="hint">stills, sheets and animations saved from any project</span>
     </div>
@@ -446,7 +447,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     ${exporting && html`<${ExportDialog} count=${exporting.length} onClose=${() => setExporting(null)}
       onZip=${() => exportZip(exporting)} onFolder=${(folder) => exportFolder(exporting, folder)} />`}
     ${assigning && html`<${AssignDialog} entry=${assigning} onClose=${() => setAssigning(null)}
-      onDone=${(slots) => { setAssigning(null); showBanner(`assigned to ${slots.length} slot${slots.length === 1 ? "" : "s"} in the catalog`); }} />`}
+      onDone=${(slots) => { setAssigning(null); showBanner(`assigned to ${plural(slots.length, "slot")} in the catalog`); }} />`}
     ${removing && html`<${ConfirmDialog}
       title=${removing.length === 1 ? "remove from the library?" : `remove ${removing.length} items from the library?`}
       body="Only the library's list changes: the files stay where they are on disk."

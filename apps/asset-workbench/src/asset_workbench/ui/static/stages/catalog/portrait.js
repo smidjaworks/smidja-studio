@@ -7,6 +7,7 @@
 import { useEffect, useState } from "../../vendor/hooks.module.js";
 import * as api from "../../lib/api.js";
 import { sourceOf } from "../../shared/sources.js";
+import { folderName } from "../../lib/format.js";
 
 let entries = null; // the library's entries, or null until first read
 const listeners = new Set();
@@ -45,16 +46,10 @@ export function linkThumb(link, byId, width) {
   return sourceOf(link).thumbUrl(link, width);
 }
 
-// The last part of a folder's path, for naming the project a frame set is in.
-export function folderLabel(path) {
-  const parts = String(path || "").split(/[\\/]/).filter(Boolean);
-  return parts.length ? parts[parts.length - 1] : String(path || "");
-}
-
 // Its name for people: the library entry's label (or prompt), the frame set's name and its project.
 export function linkLabel(link, byId) {
   if (!link) return "";
-  if (link.kind === "frameset") return link.project ? `${link.ref} · ${folderLabel(link.project)}` : link.ref;
+  if (link.kind === "frameset") return link.project ? `${link.ref} · ${folderName(link.project)}` : link.ref;
   const entry = byId.get(link.ref);
   return entry ? entry.label || entry.prompt || link.ref : link.ref;
 }

@@ -272,20 +272,20 @@ the words and icons; `style.css` holds one colour token per kind, `--kind-image`
 `--kind-video` (violet), `--kind-audio` (teal) and `--kind-text` (grey), each with a
 light-theme value.
 
-| component / class     | what it is                                                                                                                                                            |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `KindTag(props)`      | `.kind-tag.k-<kind>`: the kind as a small uppercase pill in its colour, with its icon; `type, title`                                                                  |
-| `PipelineIcon(props)` | the kind's icon (image, film, audio lines, text lines) in `currentColor`; `type, size`                                                                                |
-| `.k-<kind>`           | sets `--kind` for anything inside, so `.k-icon` and a card's `.p-icon` take the kind's colour                                                                         |
-| `.pcard-makes`        | the card's line of what one render makes, beside its tag                                                                                                              |
-| `.kind-fix`           | the side panel's "not right? treat it as" `SelectBox`                                                                                                                 |
-| `.outcome`            | the pipeline step's "what happens to what it makes": `.outcome-step` with `.ok` (happens, green), `.warn` (only another way, amber) or `.off` (dashed, cannot follow) |
-| `.step-kind`          | the stepper note under *pipeline*: the kind's `.k-icon` before the preset's name                                                                                      |
-| `MediaBadge(props)`   | `.media-badge.k-<media>`: a clip's or a track's icon on its thumbnail, filled in its kind's colour; `item` (nothing for a picture)                                    |
-| `.lbx-audio`          | the viewer's player for a track: the audio icon over an `<audio>`; a clip plays in a `video.lbx-img`                                                                  |
-| `.shape`              | the pipeline step's "what one render is": a `.shape-icon` tile in the kind's colour, a `.shape-title`, and `.shape-fact`s (label, mono value, `.shape-source` node)   |
-| `.pkinds`             | the pipeline dialog's kind filter, a `.fseg` whose buttons take their kind's colour; `.pcard.dim` fades a text pipeline among all                                     |
-| `.tabstrip`           | `Tabs`: the tabs of a dialog (settings), `.tabstrip-tab` with `.on` for the one shown and `.tabstrip-dot` for unsaved edits; left and right move between them         |
+| component / class     | what it is                                                                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KindTag(props)`      | `.kind-tag.k-<kind>`: the kind as a small uppercase pill in its colour, with its icon; `type, title`                                                                                                                |
+| `PipelineIcon(props)` | the kind's icon (image, film, audio lines, text lines) in `currentColor`; `type, size`                                                                                                                              |
+| `.k-<kind>`           | sets `--kind` for anything inside, so `.k-icon` and a card's `.p-icon` take the kind's colour                                                                                                                       |
+| `.pcard-makes`        | the card's line of what one render makes, beside its tag                                                                                                                                                            |
+| `.kind-fix`           | the side panel's "not right? treat it as" `SelectBox`                                                                                                                                                               |
+| `.outcome`            | the pipeline step's "what happens to what it makes": `.outcome-step` with `.ok` (happens, green), `.warn` (only another way, amber) or `.off` (dashed, cannot follow)                                               |
+| `.step-kind`          | the stepper note under *pipeline*: the kind's `.k-icon` before the preset's name                                                                                                                                    |
+| `MediaBadge(props)`   | `.media-badge.k-<media>`: a clip's or a track's icon on its thumbnail, filled in its kind's colour; `item` (nothing for a picture)                                                                                  |
+| `.lbx-audio`          | the viewer's player for a track: the audio icon over an `<audio>`; a clip plays in a `video.lbx-img`                                                                                                                |
+| `.shape`              | the pipeline step's "what one render is": a `.shape-icon` tile in the kind's colour, a `.shape-title`, and `.shape-fact`s (label, mono value, `.shape-source` node)                                                 |
+| `.pkinds`             | the pipeline dialog's kind filter, a `.fseg` whose buttons take their kind's colour; `.pcard.dim` fades a text pipeline among all                                                                                   |
+| `.tabstrip`           | `Tabs`: the tabs of a dialog (settings), the catalog (`.cat-tabs`) and a picker (`.pkr-tabs`), `.tabstrip-tab` with `.on` for the one shown and `.tabstrip-dot` for unsaved edits; left and right move between them |
 
 ## Likeness on renders (asset-workbench)
 

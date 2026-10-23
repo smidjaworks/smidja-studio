@@ -10,6 +10,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { isPicture } from "./pipeline_kind.js";
 import { PickerBody, PickerDialog } from "./picker.js";
+import { plural } from "../lib/format.js";
 
 const keyOfRender = (id) => "render:" + id;
 const idOfKey = (key) => key.slice("render:".length);
@@ -41,7 +42,7 @@ export function SourcesPicker({ images, initial = [], onUse, onClose }) {
         <span class="grow"></span>
         <button class="btn tonal" onClick=${onClose}>cancel</button>
         <button class="btn filled" disabled=${n === 0} onClick=${() => onUse(chosen.map(idOfKey))}>
-          ${n === 0 ? "choose pictures" : `use ${n} picture${n === 1 ? "" : "s"}`}</button>`}>
+          ${n === 0 ? "choose pictures" : `use ${plural(n, "picture")}`}</button>`}>
     <${PickerBody} places=${["renders"]} given=${{ renders: [...images].reverse() }} multi=${true} chosen=${chosen} onClick=${click}
       refuse=${(img) => (isPicture(img) ? null : "a clip cannot start a clip; pictures only")}
       empty=${{ renders: "the gallery is empty; render some pictures with an image pipeline first" }} />

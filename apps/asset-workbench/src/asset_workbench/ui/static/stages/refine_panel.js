@@ -11,13 +11,14 @@ import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { MAX_AUTO, differing, isBusy, recordOf, useRefineLoops } from "../state/refine.js";
 import { clock, stripDetail, useJob } from "../state/progress.js";
 import { Segmented, Select, SelectBox } from "../ui/components.js";
-import { IconCheck, IconX } from "../ui/icons.js";
+import { IconCheck } from "../ui/icons.js";
 import { PicturePicker } from "../shared/picturepicker.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
 import { describeOption } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { Chip } from "../ui/chip.js";
 import { Thumb, renderRef } from "../shared/thumb.js";
+import { plural } from "../lib/format.js";
 
 const COUNTS = [1, 2, 4];
 const STEPS = [["render", "1 · render"], ["describe", "2 · describe"], ["improve", "3 · improve the prompt"]];
@@ -162,7 +163,7 @@ export function RefineOnRow({ s, job, onOpen, onStop, onUse, onDismiss, onResume
   const n = s.rounds.length;
   const ready = last && last.proposal && !last.unchanged;
   return html`<div class="rf-onrow" role="status" aria-label=${ready ? "refine proposal" : "refine finished"}>
-    <span class="rf-chip ok"><span class="rf-dot"></span>${ready ? "proposal ready" : "nothing to change"} · ${n} round${n === 1 ? "" : "s"}</span>
+    <span class="rf-chip ok"><span class="rf-dot"></span>${ready ? "proposal ready" : "nothing to change"} · ${plural(n, "round")}</span>
     ${ready && html`<div class="rf-onrow-bar">
       <span class="hint">proposed</span>
       <span class="grow rf-onrow-text">${wordDiff(last.prompt, last.proposal).map((d, i) => html`<span key=${i} class=${"rf-w " + d.kind}>${d.text} </span>`)}</span>
@@ -263,8 +264,9 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
   const diff = shown ? wordDiff(shown.prompt, proposalText) : [];
 
   return html`<${Dialog} wide className="rf" label="refine a prompt" onClose=${close}>
-      <div class="dialog-header"><span>Refine “${row.label}”<span class="dsc-step">${
-        starting ? "say what you want, then start" : `round ${rounds.length + (busy ? 1 : 0)}`}${auto ? ` · auto-run, ${auto} left` : ""}</span></span>
+      <${DialogHeader} title=${`Refine “${row.label}”`} onClose=${close}
+        step=${(starting ? "say what you want, then start" : `round ${rounds.length + (busy ? 1 : 0)}`) + (auto ? ` · auto-run, ${auto} left` : "")}
+        closeTitle=${busy ? "close; the round carries on, and shows on the row" : "close"}>
         ${rounds.length > 0 && html`<div class="rf-rounds" role="group" aria-label="rounds">
           ${rounds.map((r) => html`<button type="button" key=${r.n} class=${"rf-hist" + (shown && shown.n === r.n ? " on" : "")}
             aria-pressed=${!!shown && shown.n === r.n} title=${`show round ${r.n}`} onClick=${() => setViewed(r.n)}>
@@ -272,9 +274,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
           ${last && html`<span class=${"rf-still" + (stillOff(last).length ? "" : " ok")}>${
             !last.lines.length ? "" : stillOff(last).length ? `${stillOff(last).slice(0, 2).join(", ")} still off` : "everything matches"}</span>`}
         </div>`}
-        <span class="grow"></span>
-        <button class="icon-btn" title=${busy ? "close; the round carries on, and shows on the row" : "close"} aria-label="close"
-          onClick=${close}><${IconX} size=${15} /></button></div>
+      <//>
 
       <div class="dialog-body rf-body">
         <${ComfyOffline} what="refining" />
@@ -315,7 +315,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
         </div>
 
         <div class="rf-round">
-          ${starting && !busy && step !== "failed" && html`<p class="hint rf-empty">Starting renders “${row.prompt}” ${per} time${per === 1 ? "" : "s"},
+          ${starting && !busy && step !== "failed" && html`<p class="hint rf-empty">Starting renders “${row.prompt}” ${plural(per, "time")},
             has a vision model describe the pictures, and asks the writer for a prompt closer to what you want.
             Nothing on the row changes until you use a prompt.</p>`}
 
@@ -371,7 +371,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
                 options=${Array.from({ length: MAX_AUTO }, (_, k) => [String(k + 1), `${k + 1}×`])}
                 onChange=${(e) => setAutoCount(Number(e.currentTarget.value))} />
               <button class="btn tonal small" disabled=${!wanted} aria-label=${`auto-run ${autoCount}`}
-                title=${`run ${autoCount} round${autoCount === 1 ? "" : "s"} without asking`} onClick=${goAuto}>auto-run</button>
+                title=${`run ${plural(autoCount, "round")} without asking`} onClick=${goAuto}>auto-run</button>
               ${shown && html`<button class="btn tonal small"
                 title=${`put round ${shown.n}'s prompt on the row`} onClick=${() => useText(shown.prompt)}>use round ${shown.n}</button>`}
               <button class="btn filled small" disabled=${!wanted || (!!shown && !isLast)} onClick=${go}

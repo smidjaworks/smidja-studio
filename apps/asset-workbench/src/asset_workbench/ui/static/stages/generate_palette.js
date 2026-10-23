@@ -12,6 +12,7 @@ import { IconPlus, IconX } from "../ui/icons.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
+import { useKeys } from "../lib/keys.js";
 
 export const MAX_COLOURS = 16;
 export const PALETTE_OFF = { on: false, colors: [], prompt: true, picture: false, snap: false };
@@ -54,11 +55,15 @@ export function PaletteButton({ value, onChange, hasSlot, pictures }) {
   useEffect(() => {
     if (!open) return;
     const away = (e) => { if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false); };
-    const esc = (e) => { if (e.key === "Escape" && !choosing) { setOpen(false); boxRef.current && boxRef.current.focus(); } };
     document.addEventListener("mousedown", away);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
-  }, [open, choosing]);
+    return () => document.removeEventListener("mousedown", away);
+  }, [open]);
+  useKeys((e, key) => {
+    if (key !== "escape") return false;
+    setOpen(false);
+    boxRef.current && boxRef.current.focus();
+    return true;
+  }, { active: open && !choosing, typing: "escape" });
 
   const setColour = (at, hex) => set({ colors: value.colors.map((c, i) => (i === at ? hex : c)) });
   const addColour = () => set({ colors: [...value.colors, NEW_COLOUR].slice(0, MAX_COLOURS) });

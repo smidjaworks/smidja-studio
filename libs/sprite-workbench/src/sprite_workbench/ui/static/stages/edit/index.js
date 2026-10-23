@@ -24,7 +24,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
-import { Check, Slider } from "../../components.js";
+import { Check, Segmented, Slider } from "../../components.js";
 import { SizeStrip } from "./sizestrip.js";
 import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
@@ -1074,12 +1074,9 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   const sizeToggle =
     resizeReady &&
     // Inside the viewport, whose pointerdown would start a stroke and capture the click.
-    html`<div class="hud bottom-centre size-toggle" role="group" aria-label="show the frame at"
-              onPointerDown=${(event) => event.stopPropagation()}>
-      ${[["saved", "saved size"], ["source", "source"]].map(
-        ([view, label]) => html`<button key=${view} type="button" class=${sizeView === view ? "on" : ""}
-                                       aria-pressed=${sizeView === view} onClick=${() => setSizeView(view)}>${label}</button>`
-      )}
+    html`<div class="hud bottom-centre" onPointerDown=${(event) => event.stopPropagation()}>
+      <${Segmented} className="size-toggle" label="show the frame at" value=${sizeView} onChange=${setSizeView}
+        options=${[["saved", "saved size"], ["source", "source"]]} />
     </div>`;
 
   const toggleChecked = (index) =>

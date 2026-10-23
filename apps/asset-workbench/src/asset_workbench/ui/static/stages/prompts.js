@@ -27,6 +27,7 @@ import { copyText, saveBlob } from "../lib/download.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { Thumb } from "../shared/thumb.js";
+import { pad, plural } from "../lib/format.js";
 
 // What generate does once a batch exists. "replace" is the only one that throws
 // work away, so it alone leaves an undo behind.
@@ -368,7 +369,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   const addPasted = (items, skipped) => {
     addOwn(items);
     setPasteOpen(false);
-    showBanner(`added ${items.length} prompt${items.length === 1 ? "" : "s"} of your own` + (skipped ? ` · ${skipped} already there` : ""));
+    showBanner(`added ${plural(items.length, "prompt")} of your own` + (skipped ? ` · ${skipped} already there` : ""));
   };
   // Your own prompt becomes the anchor, so the writer can make variations of it. The old
   // anchor and rules are kept for the same one-step undo "from an image" has.
@@ -438,7 +439,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
       .then((r) => {
         const n = r.added.length;
         showBanner(
-          `saved ${n} prompt${n === 1 ? "" : "s"} to the library` +
+          `saved ${plural(n, "prompt")} to the library` +
             (r.already ? ` · ${r.already} already there` : "")
         );
         return loadSaved();
@@ -481,7 +482,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
       return;
     }
     setRows(next);
-    setUndo({ rows: previous, sync: false, message: `Added “${style.name}” to ${changed} prompt${changed === 1 ? "" : "s"}` });
+    setUndo({ rows: previous, sync: false, message: `Added “${style.name}” to ${plural(changed, "prompt")}` });
   };
   const removeStyle = (style) =>
     api.promptLibrary.removeStyle(style.id).then(loadStyles).catch((e) => showBanner(e, true));
@@ -586,17 +587,15 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
             onInput=${(e) => setAxes(e.currentTarget.value)} />
         </div>
         <div class=${"genbar" + (fromPictures ? " clips" : "")}>
-          <div class="genmodes" role="group" aria-label="what generate does">
-            ${rows.length > 0 && MODES.filter(([id]) => !(fromPictures && id === "refill")).map(([id, text, Ico]) => html`<button key=${id}
-              class=${"genmode" + (effective === id ? " on" : "")}
-              aria-pressed=${effective === id} disabled=${id === "refill" && !culledCount}
-              title=${id === "refill" && !culledCount ? "cull a prompt first" : ""}
-              onClick=${() => setMode(id)}>
-              <${Ico} size=${14} />${text}
-              ${id === "refill" && html`<span class="pcount">${culledCount}</span>`}</button>`)}
-          </div>
+          ${rows.length > 0 && html`<${Segmented} className="genmodes" label="what generate does" value=${effective} onChange=${setMode}
+            options=${MODES.filter(([id]) => !(fromPictures && id === "refill")).map(([id, text, Ico]) => ({
+              value: id,
+              disabled: id === "refill" && !culledCount,
+              title: id === "refill" && !culledCount ? "cull a prompt first" : "",
+              label: html`<${Ico} size=${14} />${text}${id === "refill" && html`<span class="pcount">${culledCount}</span>`}`,
+            }))} />`}
           ${fromPictures
-            ? html`<span class="clip-count">one prompt per picture · <b>${clipPics.length} picture${clipPics.length === 1 ? "" : "s"}</b></span>`
+            ? html`<span class="clip-count">one prompt per picture · <b>${plural(clipPics.length, "picture")}</b></span>`
             : html`<${NumberField} label=${effective === "add" ? "how many more" : "how many"} min="1"
               value=${toWrite} disabled=${effective === "refill"}
               onInput=${(e) => setCount(e.currentTarget.value)} />`}
@@ -606,7 +605,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                 disabled=${writing || clipPics.length === 0} onClick=${() => writeClips(clipPics)}>
                 ${writing ? "writing…" : effective === "replace" && rows.length
                   ? `replace all ${rows.length} with ${clipPics.length} clip prompts`
-                  : `write ${clipPics.length} clip prompt${clipPics.length === 1 ? "" : "s"}`}</button>`
+                  : `write ${plural(clipPics.length, "clip prompt")}`}</button>`
             : html`<button class=${"btn filled" + (effective === "replace" && rows.length ? " danger" : "")}
             disabled=${writing || !anchor.trim() || !toWrite} onClick=${generate}>
             ${writing ? "writing…" : effective === "add" ? `add ${toWrite} ${unitWord}`
@@ -673,7 +672,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                 class=${"prow" + (row.editing ? " editing" : "") + (row.culled ? " culled" : "")
                   + (row.fresh ? " fresh" : "") + (row.rewriting ? " rewriting" : "")}
                 key=${row.index}>
-                <div class="pidx">${String(i + 1).padStart(2, "0")}</div>
+                <div class="pidx">${pad(i + 1)}</div>
                 <div class="pbody">
                   <div class="phead"><span class="plabel">${row.label}</span>
                     ${row.yours && html`<span class="yourtag">yours</span>`}
@@ -681,7 +680,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                     ${(row.yours || row.from_library) && html`<button class="btn text small" disabled=${writing}
                       onClick=${() => variationsOf(i)}>write variations of this one</button>`}
                     ${!(refining[i] && (isBusy(refining[i]) || refining[i].unseen)) && row.refine && row.refine.rounds.length > 0 && html`<button class="btn text small"
-                      title="open the refine panel for this prompt" onClick=${() => openRefine(i)}>refined · ${row.refine.rounds.length} round${row.refine.rounds.length === 1 ? "" : "s"}</button>`}
+                      title="open the refine panel for this prompt" onClick=${() => openRefine(i)}>refined · ${plural(row.refine.rounds.length, "round")}</button>`}
                     ${row.rewriting && html`<span class="hint">rewriting…</span>`}
                     ${row.fresh && !row.rewriting && html`<span class="newtag">${row.rewritten ? "rewritten" : "new"}</span>`}
                     ${row.rewritten && row.old && html`<button class="btn text small"

@@ -12,7 +12,7 @@ import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { useKnobs } from "../hooks.js";
 import { StageHead } from "../chrome.js";
-import { NumberField, Select, Switch, TextField } from "../components.js";
+import { NumberField, Segmented, Select, Switch, TextField } from "../components.js";
 import { SheetPlayer } from "./pack_play.js";
 import { FrameData } from "./pack_data.js";
 
@@ -235,14 +235,11 @@ export function PackStage({ stage, onSaved }) {
           <div class="card-label">
             sheet preview${sheet ? ` · ${sheet.width}×${sheet.height}` : ""}
           </div>
-          <div class="fseg" role="group" aria-label="preview">
-            ${[["sheet", "sheet"], ["play", "play"], ["data", "data"]].map(([id, label]) => html`<button type="button" key=${id}
-              class=${view === id ? "on" : ""} aria-pressed=${view === id}
-              disabled=${(id === "play" && !(preview && layout)) || (id === "data" && !layout)}
-              title=${id === "play" ? "play the sheet through the atlas the save would write"
-                : id === "data" ? "each frame's rect, pivot, boxes and points, as the atlas will carry them" : ""}
-              onClick=${() => setView(id)}>${label}</button>`)}
-          </div>
+          <${Segmented} label="preview" value=${view} onChange=${setView} options=${[
+            { value: "sheet", label: "sheet" },
+            { value: "play", label: "play", disabled: !(preview && layout), title: "play the sheet through the atlas the save would write" },
+            { value: "data", label: "data", disabled: !layout, title: "each frame's rect, pivot, boxes and points, as the atlas will carry them" },
+          ]} />
         </div>
         ${sheet
           ? html`<div class="stats">

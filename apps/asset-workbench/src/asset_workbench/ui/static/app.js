@@ -607,7 +607,7 @@ function App() {
       onToPrompts=${() => setStage(activeId, "prompts")}
       onBuilt=${(result, then) => {
         const count = result.frames.length;
-        showBanner(`built ${result.name}: ${count} frame${count === 1 ? "" : "s"}` +
+        showBanner(`built ${result.name}: ${plural(count, "frame")}` +
           (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
         bump();
         setStage(activeId, then);

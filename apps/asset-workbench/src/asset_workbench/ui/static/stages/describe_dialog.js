@@ -6,11 +6,11 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Dialog } from "../ui/dialog.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { useJob, useProgress } from "../state/progress.js";
 import { useBanner } from "../ui/banner.js";
 import { Check, Segmented, Select } from "../ui/components.js";
-import { IconCheck, IconX } from "../ui/icons.js";
+import { IconCheck } from "../ui/icons.js";
 import { PicturePicker, rememberPicture } from "../shared/picturepicker.js";
 import { ComfyOffline } from "../shared/comfy_status.js";
 import { describeOption } from "../shared/pipeline_kind.js";
@@ -162,9 +162,8 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
 
   const noPipeline = config && !config.workflow;
   return html`<${Dialog} wide className="dsc" label="describe an image" locked=${running} onClose=${onClose}>
-      <div class="dialog-header"><span>${result ? "What the model saw" : "Describe an image"}${!result &&
-          html`<span class="dsc-step">${choosing ? "1 of 2 · choose a picture" : "2 of 2 · ask"}</span>`}</span>
-        <button class="icon-btn" title="close" aria-label="close" disabled=${running} onClick=${onClose}><${IconX} size=${15} /></button></div>
+      <${DialogHeader} title=${result ? "What the model saw" : "Describe an image"} disabled=${running} onClose=${onClose}
+        step=${!result && (choosing ? "1 of 2 · choose a picture" : "2 of 2 · ask")} />
       ${!result && choosing && html`<div class="dialog-body">
         <${PicturePicker} picked=${picked} onPick=${setPicked}
           onUse=${(p) => { setPicked(p); setChoosing(false); }} /></div>`}

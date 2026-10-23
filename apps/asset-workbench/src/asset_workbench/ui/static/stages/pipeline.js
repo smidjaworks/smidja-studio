@@ -13,6 +13,7 @@ import { useBanner } from "../ui/banner.js";
 import { IconAlert, IconArrowRight, IconCheck, IconComfy, IconPlus } from "../ui/icons.js";
 import { KINDS, KindTag, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
+import { plural } from "../lib/format.js";
 
 // What becomes of what a pipeline makes, step by step: [state, title, detail]. `ok` is a
 // step that happens, `warn` one that does not yet, `off` one that cannot follow from it.
@@ -50,7 +51,7 @@ const ARTICLE = { image: "an", video: "a", audio: "an", text: "a" };
 function Shape({ wf }) {
   const kind = kindOf(wf.type);
   const takes = wf.needs && wf.needs.length
-    ? `a prompt + ${wf.needs.length} picture${wf.needs.length === 1 ? "" : "s"}` : kind === "text" ? "a picture" : "a prompt";
+    ? `a prompt + ${plural(wf.needs.length, "picture")}` : kind === "text" ? "a picture" : "a prompt";
   const facts = [
     { label: "takes", value: takes, source: wf.needs && wf.needs.length ? wf.needs.join(", ") : "" },
     ...(wf.shape || []),

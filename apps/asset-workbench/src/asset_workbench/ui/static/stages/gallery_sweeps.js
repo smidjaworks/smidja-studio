@@ -6,6 +6,7 @@
 // neighbours by eye, and the winner is kept with the tile's own keep button.
 
 import { html } from "../lib/html.js";
+import { plural } from "../lib/format.js";
 
 const sweepOf = (img) => (img.params && img.params.sweep) || null;
 export const hasSweeps = (images) => images.some(sweepOf);
@@ -50,7 +51,7 @@ export function SweepGroups({ laid, tile, ordered, isDrawn }) {
         <div class="group-head">
           <span class="group-num">sweep</span>
           <span class="group-text">${g.axes.map((a) => a.label).join(" × ")}</span>
-          <span class="hint">${g.items.length} render${g.items.length === 1 ? "" : "s"}</span>
+          <span class="hint">${plural(g.items.length, "render")}</span>
         </div>
         <div class="sweep-table" style=${`grid-template-columns: ${g.second ? "auto " : ""}repeat(${g.cols.length}, minmax(0, 1fr))`}>
           ${g.second && html`<span class="sweep-corner hint">${g.first.label} ↓ · ${g.second.label} →</span>`}

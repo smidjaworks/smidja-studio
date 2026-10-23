@@ -14,8 +14,9 @@ import { AssignDialog, DIRECTIONS } from "../../shared/assign_dialog.js";
 import { StatusTag, directionLabel } from "../../shared/catalog_status.js";
 import { useLibrary } from "./portrait.js";
 import * as api from "../../lib/api.js";
+import { folderName } from "../../lib/format.js";
 
-const fileName = (entry) => (entry ? entry.file.split(/[\\/]/).pop() : "");
+const fileName = (entry) => (entry ? folderName(entry.file) : "");
 
 // The file a slot plays: its own animation, when it has one that is still there.
 export const playsOf = (slot) => (slot && slot.anim_ref && slot.anim_ok !== false ? slot.anim_ref : null);

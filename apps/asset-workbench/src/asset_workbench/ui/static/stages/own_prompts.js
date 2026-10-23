@@ -7,8 +7,8 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Segmented, Switch } from "../ui/components.js";
-import { Dialog } from "../ui/dialog.js";
-import { IconX } from "../ui/icons.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { plural } from "../lib/format.js";
 
 // A list number or bullet at the start of a line: "1. ", "2) ", "- ", "* ".
 const LEAD = /^\s*(?:\d+[.)]|[-*•])\s+/;
@@ -122,8 +122,7 @@ export function PasteDialog({ rows, onAdd, onClose }) {
   const skipped = found.length - adding.length;
 
   return html`<${Dialog} wide className="own-paste" label="paste prompts" onClose=${onClose}>
-      <div class="dialog-header"><span>Paste prompts<span class="dsc-step">added as they are, no model involved</span></span>
-        <button class="icon-btn" title="close" aria-label="close" onClick=${onClose}><${IconX} size=${15} /></button></div>
+      <${DialogHeader} title="Paste prompts" step="added as they are, no model involved" onClose=${onClose} />
       <div class="dialog-body own-paste-body">
         <div class="own-paste-in">
           <label class="field"><span>paste or type them</span>
@@ -151,7 +150,7 @@ export function PasteDialog({ rows, onAdd, onClose }) {
         <button class="btn tonal" onClick=${onClose}>cancel</button>
         <button class="btn filled" disabled=${adding.length === 0}
           onClick=${() => onAdd(adding.map((item) => ({ label: "", prompt: item.text })), skipped)}>
-          add ${adding.length} prompt${adding.length === 1 ? "" : "s"}</button>
+          add ${plural(adding.length, "prompt")}</button>
       </div>
   </${Dialog}>`;
 }

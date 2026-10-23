@@ -16,6 +16,7 @@ import { copyText, saveBlob } from "../../lib/download.js";
 import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel, nextStage, stagesOf } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
+import { plural } from "../../lib/format.js";
 
 // The scopes the list and the export both offer: the whole catalog, one character, one area, the assets.
 export function scopeOptions(data) {
@@ -115,7 +116,7 @@ export function GapsTab({ data, matrix, open }) {
       ${STATUSES.filter((s) => s.id !== "approved").map((s) => html`<${Chip} key=${s.id} on=${status.includes(s.id)}
         count=${counts(s.id)} onClick=${() => toggleStatus(s.id)}>${s.label}<//>`)}
       <span class="grow"></span>
-      ${listing && html`<span class="hint">${listing.total} item${listing.total === 1 ? "" : "s"} · ${listing.must} must</span>`}
+      ${listing && html`<span class="hint">${plural(listing.total, "item")} · ${listing.must} must</span>`}
     </div>
     ${listing === null ? html`<p class="hint">reading…</p>`
       : groups.length === 0

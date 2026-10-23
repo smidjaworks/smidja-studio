@@ -16,6 +16,8 @@ import { usePref } from "../lib/prefs.js";
 import { Segmented, TextField } from "../ui/components.js";
 import { ChipGroup } from "../ui/chip.js";
 import { IconChevronDown, IconCopy, IconPause, IconPlay, IconX } from "../ui/icons.js";
+import { folderName, pad } from "../lib/format.js";
+import { copyText } from "../lib/download.js";
 
 const SOURCES = ["request", "comfy", "llm", "job", "server"];
 const LEVELS = [["info", "all"], ["warn", "warn"], ["error", "error"]];
@@ -25,11 +27,9 @@ const PAGE = 200;
 const KEEP = 2000;
 const MIN_HEIGHT = 140;
 
-const folderName = (path) => (path ? path.split(/[\\/]/).filter(Boolean).pop() : "");
 const clock = (at) => {
   const d = new Date(at);
   if (Number.isNaN(d.getTime())) return at;
-  const pad = (n, w = 2) => String(n).padStart(w, "0");
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
 };
 const many = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n));
@@ -79,7 +79,7 @@ export function useLogErrors(enabled, open) {
 
 function Detail({ entry, onFind }) {
   const d = entry.detail || {};
-  const copy = () => navigator.clipboard?.writeText(JSON.stringify(entry, null, 2)).catch(() => {});
+  const copy = () => copyText(JSON.stringify(entry, null, 2));
   return html`<div class=${"log-detail " + entry.level}>
     <dl>
       ${entry.project && html`<dt>project</dt><dd title=${entry.project}>${folderName(entry.project)}</dd>`}

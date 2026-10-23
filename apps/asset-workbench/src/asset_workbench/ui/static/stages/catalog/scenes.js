@@ -10,10 +10,11 @@ import { html } from "../../lib/html.js";
 import { Segmented, SelectBox, TextField } from "../../ui/components.js";
 import { IconPlus, IconX } from "../../ui/icons.js";
 import { Drawer } from "../../ui/drawer.js";
-import { Avatar, PRIORITIES, STATUS_OPTIONS, directionLabel, statusMeta } from "../../shared/catalog_status.js";
+import { Avatar, PRIORITIES, STATUS_OPTIONS, StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import { useLibrary } from "./portrait.js";
 import * as api from "../../lib/api.js";
+import { plural } from "../../lib/format.js";
 
 const ms = (n) => `${n} ms`;
 const gain = (db) => (db ? `${db > 0 ? "+" : "−"}${Math.abs(db)} dB` : "0 dB");
@@ -43,8 +44,8 @@ function SceneDrawer({ data, scene, character, act, onClose }) {
   }), `${scene.name} saved`).then((ok) => ok && onClose());
   const remove = () => act(api.catalog.scenes.remove(scene.id), `removed ${scene.name}`).then((ok) => ok && onClose());
   const moveLayer = (i) => set({ layers: form.layers.filter((_, j) => j !== i) });
-  const facts = [scene.length_ms && ms(scene.length_ms), `${scene.layers.length} layer${scene.layers.length === 1 ? "" : "s"}`,
-    `${scene.cues.length} sound${scene.cues.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+  const facts = [scene.length_ms && ms(scene.length_ms), `${plural(scene.layers.length, "layer")}`,
+    `${plural(scene.cues.length, "sound")}`].filter(Boolean).join(" · ");
   return html`<${Drawer} label=${`${character.name} ${scene.name}`} title=${`${character.name} · ${scene.name}`} hint=${`scene · ${facts}`}
     lead=${html`<${Avatar} name=${character.name} />`} onClose=${onClose}
     foot=${html`<button type="button" class="btn tonal" onClick=${remove}>remove</button>
@@ -107,7 +108,7 @@ export function ScenesView({ data, character, act }) {
       return html`<button type="button" key=${scene.id} class=${"cat-scene-card " + meta.cls} onClick=${() => setOpen(scene.id)}>
         <span class="cat-sheet-pic checker">${file ? html`<img class="px" src=${api.library.imageUrl(file.id)} alt=${scene.name} />` : html`<span class="hint">no file</span>`}</span>
         <span class="grow cat-scene-facts">
-          <span class="cat-row"><b class="grow">${scene.name}</b><span class=${"cat-status " + meta.cls}>${meta.label}</span></span>
+          <span class="cat-row"><b class="grow">${scene.name}</b><${StatusTag} status=${scene.status} /></span>
           <span class="cat-chips">${scene.layers.map((l, i) => html`<span key=${i} class="badge">${l.label || "slot"}</span>`)}
             ${scene.cues.map((c) => html`<span key=${c.id} class="badge info">♪ ${c.label || c.track_ref}</span>`)}</span>
           ${scene.length_ms && html`<span class="cat-scene-ruler" aria-hidden="true">${scene.cues.map((c) => html`<i key=${c.id}

@@ -8,10 +8,11 @@
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { Segmented } from "../../ui/components.js";
-import { directionLabel, statusMeta } from "../../shared/catalog_status.js";
+import { StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
 import { useLibrary } from "./portrait.js";
 import * as api from "../../lib/api.js";
+import { folderName } from "../../lib/format.js";
 
 function FileLine({ slot, row, byId, show, onAssign }) {
   const direction = directionLabel(slot.direction) || "single direction";
@@ -30,7 +31,7 @@ function FileLine({ slot, row, byId, show, onAssign }) {
     <span class="cat-sheet-pic checker"><img class="px" src=${api.library.imageUrl(pic.id)} alt=${`${direction}, ${pic.kind}`} /></span>
     <span class="cat-sheet-facts">
       <span class="hint">${facts}</span>
-      <span class="cat-sheet-files">${[sheet, anim].filter(Boolean).map((e) => e.file.split(/[\\/]/).pop()).join(" · ")}</span>
+      <span class="cat-sheet-files">${[sheet, anim].filter(Boolean).map((e) => folderName(e.file)).join(" · ")}</span>
       ${!anim && html`<span class="badge warn">no animation</span>`}${!sheet && html`<span class="badge">no sheet</span>`}
     </span>
     <button type="button" class="btn text small" onClick=${() => onAssign(slot.direction)}
@@ -56,7 +57,7 @@ export function SheetsView({ data, matrix, character, act }) {
           const cell = row.cells[a.id];
           const meta = statusMeta(cell.status);
           return html`<div key=${a.id} class=${"cat-sheet-card " + meta.cls}>
-            <div class="cat-row"><b class="grow">${a.name}</b><span class=${"cat-status " + meta.cls}>${meta.label}</span></div>
+            <div class="cat-row"><b class="grow">${a.name}</b><${StatusTag} status=${cell.status} /></div>
             ${cell.slots.map((slot) => html`<${FileLine} key=${slot.direction} slot=${slot} row=${rows.get(slot.animation_id)} byId=${byId} show=${show}
               onAssign=${(direction) => setAssigning({ animTypeId: a.id, directions: [direction] })} />`)}
           </div>`;

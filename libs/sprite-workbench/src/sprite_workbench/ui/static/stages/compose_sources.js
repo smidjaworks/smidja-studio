@@ -8,8 +8,7 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
-import { Select } from "../components.js";
-import { Pills } from "./edit/pills.js";
+import { Select, Tabs } from "../components.js";
 import { FrameStrip } from "./compose_strip.js";
 
 const TABS = [["gallery", "gallery"], ["sets", "frame sets"], ["file", "file"]];
@@ -48,7 +47,7 @@ export function SourceDrawer({ data, Gallery, replacing, onAdd, onClose }) {
       onDrop=${(e) => { e.preventDefault(); setOver(false); setTab("file"); addFiles(e.dataTransfer.files); }}>
     <div class="cs-head"><b>${replacing ? "replace the source" : "add a layer"}</b>
       <button class="btn text small" onClick=${onClose}>close</button></div>
-    <${Pills} value=${tab} options=${TABS.filter(([key]) => key !== "gallery" || Gallery)} onPick=${setTab} />
+    <${Tabs} label="where the pictures come from" value=${tab} tabs=${TABS.filter(([key]) => key !== "gallery" || Gallery)} onChange=${setTab} />
 
     ${tab === "gallery" && Gallery && html`<${Gallery} picked=${new Set(pictures.map((p) => p.key))} onToggle=${toggle} />`}
 
