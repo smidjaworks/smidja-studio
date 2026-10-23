@@ -301,6 +301,15 @@ def post_json(base, path, payload, method="POST", headers=None):
         return exc.code, json.loads(exc.read())
 
 
+def save_animation(base, fps=8, *, name="anim", fmt="gif", headers=None):
+    """What animate's two saves make of the open set's saved sheet: an animation called `name`
+    stored in its atlas, then a preview file of it (the library's "animation" entry)."""
+    status, stored = post_json(base, "/build/animate/save", {"name": name, "knobs": {"fps": fps}}, headers=headers)
+    if status != 200:
+        return status, stored
+    return post_json(base, "/build/animate/export", {"name": name, "knobs": {"format": fmt}}, headers=headers)
+
+
 def put_json(base, path, payload):
     return post_json(base, path, payload, method="PUT")
 

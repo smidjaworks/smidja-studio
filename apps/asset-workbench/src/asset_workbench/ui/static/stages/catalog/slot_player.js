@@ -61,7 +61,7 @@ export function SlotPlayer({ data, character, typeId: startType, direction: star
     <button type="button" class="btn tonal" onClick=${() => setAssigning(true)}>assign another file…</button>
     <span class="grow"></span>
     ${source && onOpenSet && source.ok !== false && html`<button type="button" class="btn filled"
-      onClick=${() => { onClose(); onOpenSet({ project_path: source.project, set: source.ref }, "animate"); }}>open in animate</button>`}`;
+      onClick=${() => { onClose(); onOpenSet({ project_path: source.project, set: source.ref }, "animate"); }}>open its animations</button>`}`;
   return html`<${AnimPlayer} key=${ref} url=${ref ? api.library.imageUrl(ref) : null} title=${title}
     status=${slot ? html`<${StatusTag} status=${slot.status} />` : null} facts=${facts} head=${head} actions=${actions} onClose=${onClose} />`;
 }

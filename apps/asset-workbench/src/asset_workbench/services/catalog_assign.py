@@ -28,7 +28,12 @@ def what_it_says(entry: dict) -> dict:
     else:
         cell = (manifest.get("sheet") or {}).get("cell") or {}
         found["frame_w"], found["frame_h"] = cell.get("width"), cell.get("height")
-        found["fps"] = (manifest.get("animation") or {}).get("fps")
+        # The sheet's first animation; a sheet saved before they had names carries one "animation".
+        first = (manifest.get("animations") or [None])[0]
+        if first and first.get("durations"):
+            found["fps"] = max(1, round(len(first["durations"]) * 1000 / sum(first["durations"])))
+        else:
+            found["fps"] = (manifest.get("animation") or {}).get("fps")
     provenance = entry.get("provenance") or {}
     if provenance.get("set") and provenance.get("project_path"):
         found["source"] = {"kind": "frameset", "ref": provenance["set"], "project": provenance["project_path"]}

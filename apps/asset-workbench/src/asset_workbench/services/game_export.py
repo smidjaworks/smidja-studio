@@ -20,6 +20,7 @@ from pathlib import Path
 
 from PIL import Image
 from sprite_workbench import anchors
+from sprite_packer import whole_sheet
 from sprite_workbench.pack import PackStage
 from sprite_workbench.size import DEFAULT_FLAG
 
@@ -266,11 +267,11 @@ def export(snapshot: dict, registry: Registry, body: dict, only: list[str] | Non
             "mode": "grid",
             "frame_data": opts["frame_data"],
             "exports": [] if opts["engine"] == "plain" else [opts["engine"]],
-            "animation": row["id"].rsplit("/", 1)[-1],
-            "fps": row["fps"],
-            "loop": bool(row["loop"]),
         }
-        PackStage(row["folder"]).save(knobs, output, force=True)
+        stage = PackStage(row["folder"])
+        # One animation, the whole sheet, named after the slot's anim type.
+        animations = [whole_sheet(len(stage.paths), row["id"].rsplit("/", 1)[-1], fps=row["fps"], loop=bool(row["loop"]))]
+        stage.save(knobs, output, force=True, animations=animations)
         files = [str(output.relative_to(root)).replace("\\", "/")]
         files += [str(p.relative_to(root)).replace("\\", "/") for p in sorted(output.parent.glob(output.stem + ".*")) if p != output]
         written.append({"id": row["id"], "files": files})

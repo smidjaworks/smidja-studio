@@ -222,7 +222,7 @@ def test_the_edit_endpoints_serve_originals_key_previews_and_save(site):
 
     state = workbench.state()
     assert state["stages"]["pack"]["input"] == str(cutouts)
-    assert state["stages"]["animate"]["input"] == str(cutouts)
+    assert state["stages"]["compose"]["input"] == str(cutouts)
     assert state["stages"]["pack"]["count"] == RUNS * PER_RUN
 
     status, payload = post(base, "/edit/save", {})
@@ -252,8 +252,19 @@ def test_the_pack_endpoints_lay_out_and_compose(site):
     assert "already exists" in payload["error"]
 
 
+def test_animate_waits_for_a_saved_sheet(site):
+    base, _, _ = site
+
+    status, _, body = get(base, "/animate/state.json")
+    assert json.loads(body) == {"sheet": None, "count": 0, "animations": [], "revision": "none"}
+    status, payload = post(base, "/animate/plan", {"format": "gif"})
+    assert status == 409
+    assert "no saved sheet yet; pack it first" in payload["error"]
+
+
 def test_the_animate_endpoints_plan_play_and_save(site):
     base, workbench, root = site
+    assert post(base, "/pack/save", {"mode": "grid", "columns": 3})[0] == 200
 
     status, plan = post(base, "/animate/plan", {"format": "gif", "fps": 10})
     assert status == 200
@@ -281,14 +292,40 @@ def test_the_animate_endpoints_plan_play_and_save(site):
         get(base, "/animate/thumb/999")
     assert exc.value.code == 404
 
-    status, payload = post(
-        base, "/animate/save", {"format": "gif", "fps": 10, "holds": ["last=400"]}
-    )
+    status, plan = post(base, "/animate/plan", {"frames": [2, 0], "duration": 100})
+    assert plan["order"] == [2, 0] and plan["base"] == [2, 0]
+
+    # Saving stores the animation in the sheet's atlas, by name.
+    knobs = {"frames": [0, 1, 2], "fps": 10, "holds": ["last=400"]}
+    status, payload = post(base, "/animate/save", {"name": "idle", "knobs": knobs})
     assert status == 200
-    animation = payload["animation"]
-    assert animation["frames"] == RUNS * PER_RUN
-    assert (root / "anims" / (workbench.folder.name + ".gif")).is_file()
-    assert (root / "anims" / (workbench.folder.name + ".json")).is_file()
+    assert payload["name"] == "idle"
+    atlas = json.loads((root / "sheets" / (workbench.folder.name + ".json")).read_text())
+    assert atlas["animations"] == [{
+        "name": "idle", "frames": [0, 1, 2], "durations": [100, 100, 400], "loop": 0, "knobs": knobs
+    }]
+    status, payload = post(base, "/animate/save", {"name": "idle", "previous": "idle", "knobs": {"frames": [3]}})
+    assert status == 200, payload
+    assert payload["animations"][0]["frames"] == [3]
+    status, payload = post(base, "/animate/save", {"name": "walk", "previous": "idle", "knobs": {"frames": [3, 4]}})
+    assert [a["name"] for a in payload["animations"]] == ["walk"]
+    post(base, "/animate/save", {"name": "hurt", "knobs": {"frames": [5]}})
+    status, payload = post(base, "/animate/save", {"name": "hurt", "previous": "walk", "knobs": {}})
+    assert status == 400
+    assert "already has an animation called 'hurt'" in payload["error"]
+    status, payload = post(base, "/animate/save", {"name": "../x", "knobs": {}})
+    assert status == 400
+
+    # A preview file of one is written apart, named by the sheet and the animation.
+    status, payload = post(base, "/animate/export", {"name": "walk", "knobs": {"format": "gif"}})
+    assert status == 200
+    assert payload["animation"]["frames"] == 2
+    assert (root / "anims" / f"{workbench.folder.name}.walk.gif").is_file()
+
+    status, payload = post(base, "/animate/remove", {"name": "walk"})
+    assert [a["name"] for a in payload["animations"]] == ["hurt"]
+    status, _, body = get(base, "/animate/state.json")
+    assert [a["name"] for a in json.loads(body)["animations"]] == ["hurt"]
 
 
 # ---- the library: copies at save time ----------------------------------------
@@ -308,14 +345,20 @@ def test_saving_with_a_library_set_copies_the_sheet_and_its_atlas_into_it(librar
     assert not copy.with_name(copy.name + ".part").exists()
 
 
-def test_saving_an_animation_with_a_library_set_copies_into_anims(library_site):
+def test_an_animation_reaches_the_library_sheet_and_its_preview_file_the_anims(library_site):
     base, workbench, library = library_site
+    post(base, "/pack/save", {"mode": "grid", "columns": 3, "exports": ["godot"]})
+    name = f"{workbench.folder.name}-{workbench.folder.name}"
 
-    status, payload = post(base, "/animate/save", {"format": "gif", "fps": 10})
+    post(base, "/animate/save", {"name": "run", "knobs": {"frames": [0, 1]}})
+    copied = json.loads((library / "sheets" / (name + ".json")).read_text())
+    assert [a["name"] for a in copied["animations"]] == ["run"]
+    assert '&"run"' in (library / "sheets" / (name + ".tres")).read_text(encoding="utf-8")
+
+    status, payload = post(base, "/animate/export", {"name": "run", "knobs": {"format": "gif"}})
     assert status == 200
-
     copy = Path(payload["library_copy"])
-    assert copy == library / "anims" / f"{workbench.folder.name}-{workbench.folder.name}.gif"
+    assert copy == library / "anims" / f"{name}.run.gif"
     assert copy.is_file()
     assert copy.with_suffix(".json").is_file()
 
@@ -349,6 +392,7 @@ def test_without_a_library_a_save_stays_in_the_project(site):
 
 def test_a_bad_animate_knob_is_a_400_not_a_crash(site):
     base, _, _ = site
+    post(base, "/pack/save", {})
     status, payload = post(base, "/animate/plan", {"format": "avi"})
     assert status == 400
     assert "format must be one of" in payload["error"]

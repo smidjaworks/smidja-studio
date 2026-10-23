@@ -413,17 +413,25 @@ StageState:
     pack:
       $ref: '#/StageFolders'
     animate:
+      description: The saved sheet the animations are made on; null input and sheet until it is saved.
       type: object
       properties:
         input:
-          type: string
+          type: [string, 'null']
+        sheet:
+          type: [string, 'null']
         count:
           type: integer
+        animations:
+          type: array
+          items:
+            $ref: './stages.yaml#/SheetAnimation'
         revision:
-          $ref: '#/StageRevision'
-      required: [input, count, revision]
+          type: string
+          description: A stamp of the sheet image, or `none`; storing an animation leaves it.
+      required: [input, sheet, count, animations, revision]
     compose:
-      description: Reads the frames animate reads; its layers come from the project's other sets.
+      description: Reads the frames pack reads; its layers come from the project's other sets.
       type: object
       properties:
         input:
@@ -446,7 +454,7 @@ StageFolders:
       type: string
       description: >
         The folder it reads: pick reads the set, edit the picks once there are any,
-        pack and animate the cutouts, else the picks, else the set.
+        pack (and compose) the cutouts, else the picks, else the set.
     output:
       type: string
     count:

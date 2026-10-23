@@ -1,0 +1,24 @@
+post:
+  tags:
+  - Animate
+  summary: Take an animation out of the sheet
+  description: >-
+    Out of the atlas and the engine files beside it; a preview file written of it stays.
+  operationId: removeAnimation
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/AnimationName
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/AnimationsStored
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

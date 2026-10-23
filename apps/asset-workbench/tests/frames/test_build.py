@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from conftest import get_json, post_json, render
+from conftest import get_json, post_json, render, save_animation
 
 
 def test_the_whole_flow_from_renders_to_an_animation(workbench):
@@ -29,7 +29,7 @@ def test_the_whole_flow_from_renders_to_an_animation(workbench):
     assert post_json(workbench.base, "/build/edit/save", {"frames": {}})[0] == 200
     status, sheet = post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
     assert status == 200
-    status, anim = post_json(workbench.base, "/build/animate/save", {"format": "gif", "fps": 8})
+    status, anim = save_animation(workbench.base)
     assert status == 200
 
     entries = get_json(workbench.base, "/library.json")["entries"]
@@ -350,7 +350,7 @@ def test_removing_a_set_deletes_its_frames_and_what_the_stages_built_from_them(w
     assert post_json(workbench.base, "/build/pick/save", {"indices": [0, 1]})[0] == 200
     assert post_json(workbench.base, "/build/edit/save", {"frames": {}})[0] == 200
     assert post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 2})[0] == 200
-    assert post_json(workbench.base, "/build/animate/save", {"format": "gif", "fps": 8})[0] == 200
+    assert save_animation(workbench.base)[0] == 200
     out = workbench.project / "out"
 
     found = get_json(workbench.base, "/build/frames/footprint?name=deer-walk")

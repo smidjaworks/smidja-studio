@@ -43,7 +43,7 @@ import { TABS, useCatalog } from "./stages/catalog/state.js";
 import { useKeys } from "./lib/keys.js";
 
 // The chain has two halves, joined at one seam: make (prompts to renders) and
-// build (frames to sheet and animation, sprite-workbench's own pages). A build step's
+// build (frames to a sheet and its animations, sprite-workbench's own pages). A build step's
 // `event` is the activity event that says it has been saved for a frame set. What each
 // make step draws is `makeViews` in App; the build steps are one BuildStage.
 const STEPS = [
@@ -53,13 +53,14 @@ const STEPS = [
   { id: "gallery", name: "gallery", half: "make" },
   { id: "pick", name: "pick", half: "build", event: "picked" },
   { id: "edit", name: "edit", half: "build", event: "cutout" },
-  { id: "pack", name: "pack", half: "build", event: "packed" },
-  { id: "animate", name: "animate", half: "build", event: "animated" },
+  // The sheet step packs the frames and names the animations the sheet carries.
+  { id: "pack", name: "sheet", half: "build", event: "packed" },
   { id: "compose", name: "compose", half: "build", event: "composed" },
 ];
 const MAKE_STEPS = STEPS.filter((s) => s.half === "make");
 const BUILD_STEPS = STEPS.filter((s) => s.half === "build");
-const STEP_NAMES = STEPS.map((s) => s.id);
+// "animate" was a step of its own; asked for, it opens the sheet step on its animations.
+const STEP_NAMES = [...STEPS.map((s) => s.id), "animate"];
 const BUILD_NAMES = BUILD_STEPS.map((s) => s.id);
 // A folder opened from the command line has no projects.json entry.
 const CLI_ID = "cli";
@@ -285,7 +286,12 @@ function App() {
   // The catalog's data and tab, held here because the row above the page shows its tabs.
   const catalog = useCatalog(catalogOpen);
   useEffect(() => { if (INITIAL_ROUTE?.tab) catalog.setTab(INITIAL_ROUTE.tab); }, []);
-  const setStage = (id, name) => setStageById((m) => ({ ...m, [id]: name }));
+  // Raised when "animate" is asked for, so the sheet step opens on its animations.
+  const [animationsAsk, setAnimationsAsk] = useState(0);
+  const setStage = (id, name) => {
+    if (name === "animate") setAnimationsAsk((n) => n + 1);
+    setStageById((m) => ({ ...m, [id]: name === "animate" ? "pack" : name }));
+  };
   // The status strip's "view" takes you back to the stage that owns the job.
   // A refine loop's job belongs to the prompts step, where its row shows it.
   useViewer((name) => { setPlace("projects"); setStage(activeId, name === "refine" ? "prompts" : name); });
@@ -568,7 +574,7 @@ function App() {
       : (s.generate?.count || 0) > 0 ? plural(s.generate.count, "image") : "",
     pick: activeFrames ? plural(activeFrames.count, "frame") : "needs frames",
   };
-  for (const name of ["edit", "pack", "animate", "compose"]) if (done.has(name)) notes[name] = "saved";
+  for (const name of ["edit", "pack", "compose"]) if (done.has(name)) notes[name] = "saved";
   // A step that needs a look: the last render left images that failed.
   const attention = new Set(failedImages > 0 ? ["generate"] : []);
 
@@ -614,6 +620,7 @@ function App() {
       }} />`,
   };
   const buildView = () => html`<${BuildStage} name=${stage} version=${version} onSaved=${bump}
+    animationsAsk=${animationsAsk}
     onContinue=${() => {
       const next = BUILD_NAMES[BUILD_NAMES.indexOf(stage) + 1];
       if (next) setStage(activeId, next);

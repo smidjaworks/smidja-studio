@@ -1,6 +1,6 @@
 """The compose stage's endpoints: the layers attached to the open set, and the animation they make.
 
-The base's own frames are served by ``/animate/frame/{index}``; a layer's, here. The positions
+The base's own frames are served by ``/compose/base/{index}``, a layer's by ``/compose/layer``. The positions
 the page draws are worked out by the server (``plan.layers``), so the page only places pictures.
 """
 
@@ -8,12 +8,14 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
+from PIL import Image
 from pydantic import BaseModel
 
 from ...animate import BROWSER_TYPES
 from ...chain import Workbench
 from ...compose import ComposeStage, Layers
 from ...positions import at
+from ...thumbs import flatten_over_white, jpeg_thumbnail
 from ...services.saves import SaveFlow
 from ..deps import get_layers, get_save_flow, get_workbench
 from ..wire import CONTENT_TYPES, FRAME_CACHE, KnobBody
@@ -26,10 +28,10 @@ class LayersBody(BaseModel):
 
 
 def get_compose(workbench: Workbench = Depends(get_workbench), layers: Layers = Depends(get_layers)) -> ComposeStage:
-    name = workbench.animate.folder.name
+    name = workbench.pack.folder.name
     root = workbench.output_root / "compose"
     return ComposeStage(
-        workbench.animate.folder,
+        workbench.pack.folder,
         root / f"{name}.json",
         root / f"{name}-drawn",
         layers,
@@ -48,6 +50,29 @@ def state(stage: ComposeStage = Depends(get_compose)) -> dict:
 @router.put("/compose/layers")
 def set_layers(body: LayersBody, stage: ComposeStage = Depends(get_compose)) -> dict:
     return stage.set_document({"layers": body.layers})
+
+
+@router.get("/compose/base/{index}")
+def base_frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response:
+    """One of the base's frames: the frames pack reads."""
+    try:
+        path = at(workbench.pack.paths, index)
+        body = path.read_bytes()
+    except (IndexError, OSError):
+        return JSONResponse({"error": "no such frame"}, status_code=404)
+    if path.suffix.lower() not in BROWSER_TYPES:
+        raise HTTPException(status_code=415, detail="the page cannot show this kind of frame")
+    return Response(body, media_type=CONTENT_TYPES[path.suffix.lower()], headers={"Cache-Control": FRAME_CACHE})
+
+
+@router.get("/compose/base-thumb/{index}")
+def base_thumb(index: int, w: int = 96, workbench: Workbench = Depends(get_workbench)) -> Response:
+    try:
+        with Image.open(at(workbench.pack.paths, index)) as opened:
+            body = jpeg_thumbnail(flatten_over_white(opened), max(48, min(640, w)))
+    except (IndexError, OSError):
+        return JSONResponse({"error": "no such frame"}, status_code=404)
+    return Response(body, media_type="image/jpeg", headers={"Cache-Control": FRAME_CACHE})
 
 
 @router.get("/compose/layer/{name}/{index}")

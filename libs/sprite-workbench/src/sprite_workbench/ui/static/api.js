@@ -140,12 +140,20 @@ export const compose = {
   plan: (body) => postJson(BUILD + "/compose/plan", body),
   save: (body) => postJson(BUILD + "/compose/save", body),
   layerUrl: (set, index, v) => `${BUILD}/compose/layer/${encodeURIComponent(set)}/${index}${query({ v })}`,
+  // The base's own frames, the ones the sheet is packed from.
+  baseUrl: (index, v) => `${BUILD}/compose/base/${index}${query({ v })}`,
+  baseThumbUrl: (index, w, v) => `${BUILD}/compose/base-thumb/${index}${query({ w, v })}`,
 };
 
+// A saved sheet's named animations. `save` is {name, previous, knobs}: the timing stored in
+// the atlas, renaming `previous`; `export` is {name, knobs}: a preview file of one.
 export const animate = {
+  state: () => getJson(BUILD + "/animate/state.json"),
   plan: (body) => postJson(BUILD + "/animate/plan", body),
   save: (body) => postJson(BUILD + "/animate/save", body),
-  // `v` as edit's: the cutouts are written over in place.
+  remove: (body) => postJson(BUILD + "/animate/remove", body),
+  export: (body) => postJson(BUILD + "/animate/export", body),
+  // `v` is the sheet's revision: it is written over in place when packed again.
   thumbUrl: (index, w, v) => `${BUILD}/animate/thumb/${index}${query({ w, v })}`,
   frameUrl: (index, v) => `${BUILD}/animate/frame/${index}${query({ v })}`,
 };

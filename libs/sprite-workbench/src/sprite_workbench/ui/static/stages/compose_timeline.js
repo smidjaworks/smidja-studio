@@ -25,7 +25,7 @@ export function Timeline({ layout, base, layer, position, onSeek, onOrder, v }) 
         class=${"tl-base tile" + (p === position ? " now" : "")}
         title=${`position ${p} - frame #${layout.base[p]}`} onClick=${() => onSeek(p)}>
         <img loading="lazy" draggable="false" alt=${"frame " + layout.base[p]}
-             src=${api.animate.thumbUrl(layout.base[p], 96, v)} />
+             src=${api.compose.baseThumbUrl(layout.base[p], 96, v)} />
         <span class="tl-num">#${layout.base[p]}</span>
       </button>`)}
     </div>

@@ -1,10 +1,15 @@
 """The animate stage: the timing worked out, and the frames played by the page.
 
 Nothing is encoded just to show an animation — the page plays the frames it
-already holds, at the durations animation-builder would store, and the only
-encoding happens on Save. The arithmetic here mirrors ``write_animation``'s,
-so what the page previews is what the file will do, hundredths-of-a-second
-rounding included.
+already holds, at the durations animation-builder would store. The arithmetic
+here mirrors ``write_animation``'s, so what the page previews is what the file
+will do, hundredths-of-a-second rounding included.
+
+An animation is made on a saved sheet (``SheetStage``): its frames are the
+sheet's, cut out of it at their boxes, and saving one stores it in the sheet's
+atlas by name, beside the sheet's other animations, where the engine exports
+read it. Encoding a gif, apng or webp of one is a separate, optional preview.
+``AnimateStage`` itself plays a folder of frames, which compose's drawn frames are.
 """
 
 from __future__ import annotations
@@ -35,6 +40,8 @@ from animation_builder.animate import (
 )
 from animation_builder.frames import RESAMPLES
 from animation_builder.seam import loop_seam, small
+from animation_builder.sheet import cut_frames, read_atlas
+from sprite_packer import set_animations
 
 from .pack import _whole, parse_color
 from .positions import at
@@ -53,6 +60,23 @@ THUMB_CACHE = 512  # entries; a 320px JPEG is a few KB, so this is tens of MB
 BROWSER_TYPES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"})
 
 _SIZE = re.compile(r"^(\d+)x(\d+)$", re.IGNORECASE)
+
+# An animation's name is part of its preview file's: anims/<sheet>.<name>.gif.
+_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$")
+
+# The knobs that say what an animation is, kept with it in the atlas so the page can open it
+# again as it was set; the rest (format, size, colours) only shape a preview file.
+TIMING_KNOBS = ("frames", "fps", "duration", "durations", "holds", "repeats", "loop", "reverse", "boomerang")
+
+
+def clean_name(value: object) -> str:
+    name = str(value or "").strip()
+    if not _NAME.match(name) or name.endswith("."):
+        raise ValueError(
+            "an animation's name is 1-64 letters, digits, spaces, '.', '-' or '_', "
+            "starting with a letter or digit"
+        )
+    return name
 
 
 def parse_size(value: str) -> tuple[int, int]:
@@ -176,6 +200,10 @@ class AnimateStage:
         """How many frames the stage will play."""
         return len(self.paths)
 
+    def _open(self, index: int) -> Image.Image:
+        """One frame's picture, for a ``with`` block."""
+        return Image.open(at(self.paths, index))
+
     def format_of(self, knobs: dict) -> str:
         """The validated format the knobs name, for naming the output file."""
         return animation_args(knobs)["fmt"]
@@ -202,8 +230,8 @@ class AnimateStage:
                 self._thumbs.move_to_end(key)
                 return cached
 
-        path = at(self.paths, index)  # IndexError reaches the page as a 404
-        with Image.open(path) as opened:
+        at(self.paths, index)  # IndexError reaches the page as a 404
+        with self._open(index) as opened:
             data = jpeg_thumbnail(flatten_over_white(opened), width)
 
         with self._lock:
@@ -217,25 +245,39 @@ class AnimateStage:
         with self._lock:
             cached = self._small.get(index)
         if cached is None:
-            with Image.open(at(self.paths, index)) as opened:
+            with self._open(index) as opened:
                 cached = small(opened)
             with self._lock:
                 self._small[index] = cached
         return cached
 
+    def base(self, knobs: dict) -> list[int]:
+        """The frames an animation is made of, before its timing: ``frames`` (indices, in the
+        order they play) or every frame in order."""
+        frames = knobs.get("frames")
+        if frames in (None, "", []):
+            return list(range(len(self.paths)))
+        if not isinstance(frames, list):
+            raise ValueError("frames must be a list of frame numbers")
+        for index in frames:
+            if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(self.paths):
+                raise ValueError(f"there is no frame {index!r}; there are {len(self.paths)}")
+        return list(frames)
+
     def plan(self, knobs: dict) -> dict:
         """What Save would write: the played order, the timings, the caveats."""
         args = animation_args(knobs)
         fmt = args["fmt"]
+        base = self.base(knobs)
 
-        sizes = set(self.sizes)
+        sizes = {self.sizes[i] for i in base}
         if len(sizes) > 1 and args["resize"] is None:
             shapes = ", ".join(f"{w}x{h}" for w, h in sorted(sizes))
             raise ValueError(
                 f"the frames are not all the same size ({shapes}); "
                 f"set a resize on the page to settle it"
             )
-        size = target_size(self.sizes[0], scale=args["scale"], resize=args["resize"])
+        size = target_size(self.sizes[base[0]], scale=args["scale"], resize=args["resize"])
         if fmt == "webp" and max(size) > WEBP_MAX_SIDE:
             raise ValueError(
                 f"webp cannot store a side longer than {WEBP_MAX_SIDE}px, "
@@ -244,8 +286,9 @@ class AnimateStage:
 
         # The same sequence write_animation puts the frames through: time the
         # originals, expand each frame to its repeat count, then reverse, then
-        # append the boomerang's return leg.
-        order = list(range(len(self.paths)))
+        # append the boomerang's return leg. Holds and repeats count positions in
+        # the base, which are the frames themselves when it is all of them.
+        order = base
         spans = frame_durations(
             len(order),
             fps=args["fps"],
@@ -284,6 +327,7 @@ class AnimateStage:
         return {
             "folder": str(self.folder),
             "count": len(self.paths),
+            "base": base,
             "played": len(order),
             "order": order,
             "durations": spans,
@@ -315,4 +359,99 @@ class AnimateStage:
             recursive=self.recursive,
             sort=self.sort,
             **args,
+        )
+
+
+class SheetStage(AnimateStage):
+    """A saved sheet's frames, and the named animations its atlas carries.
+
+    The frames are cut out of the sheet at their boxes and put back where they
+    were drawn (``animation_builder.sheet``), so what plays here is what the
+    game slices. An animation is stored in the atlas with its played frames,
+    their milliseconds and its loop, plus the knobs it was timed with.
+    """
+
+    def __init__(self, sheet: str | Path, *, force: bool = False) -> None:
+        self.sheet = Path(sheet)
+        self.atlas_file = self.sheet.with_suffix(".json")
+        cut = cut_frames(self.sheet, read_atlas(self.sheet))
+        self._images = [frame.image for frame in cut]
+        self.folder = self.sheet
+        self.recursive = False
+        self.sort = "natural"
+        self.force = force
+        self.paths = [frame.path for frame in cut]
+        self.sizes = [image.size for image in self._images]
+        self._lock = threading.Lock()
+        self._thumbs: OrderedDict[tuple[int, int], bytes] = OrderedDict()
+        self._small: dict[int, Image.Image] = {}
+
+    def _open(self, index: int) -> Image.Image:
+        return at(self._images, index).copy()
+
+    def frame_bytes(self, index: int) -> tuple[bytes, str]:
+        buffer = BytesIO()
+        at(self._images, index).save(buffer, "PNG")
+        return buffer.getvalue(), ".png"
+
+    @property
+    def animations(self) -> list[dict]:
+        """The atlas's animations as they are on disk now."""
+        return read_atlas(self.sheet).get("animations") or []
+
+    def store(self, name: str, knobs: dict, *, previous: str | None = None) -> list[dict]:
+        """Keep the animation ``knobs`` make as ``name`` (in ``previous``'s place when it is
+        renamed); the sheet's animations afterwards. The engine files the atlas lists follow."""
+        name = clean_name(name)
+        plan = self.plan(knobs)
+        item = {
+            "name": name,
+            "frames": plan["order"],
+            "durations": plan["durations"],
+            "loop": plan["loop"],
+            "knobs": {key: knobs[key] for key in TIMING_KNOBS if key in knobs},
+        }
+        animations = self.animations
+        names = [a["name"] for a in animations]
+        if name != previous and name in names:
+            raise ValueError(f"the sheet already has an animation called {name!r}")
+        place = previous if previous in names else name
+        if place in names:
+            animations[names.index(place)] = item
+        else:
+            animations.append(item)
+        return set_animations(self.atlas_file, animations)["animations"]
+
+    def remove(self, name: str) -> list[dict]:
+        animations = self.animations
+        if name not in [a["name"] for a in animations]:
+            raise ValueError(f"the sheet has no animation called {name!r}")
+        return set_animations(self.atlas_file, [a for a in animations if a["name"] != name])["animations"]
+
+    def save(self, knobs: dict, output: str | Path, *, force: bool | None = None) -> dict:
+        """Encode the stored animation ``knobs`` name (``name``) as a preview file: its frames
+        and timing come from the atlas, the format, size and colours from the knobs."""
+        name = str(knobs.get("name") or "")
+        if name not in [a["name"] for a in self.animations]:
+            raise ValueError(f"save {name!r} on the sheet before writing a file of it")
+        args = animation_args(knobs)
+        output = Path(output)
+        force = self.force if force is None else force
+        if not force and output.exists():
+            raise FileExistsError(
+                f"{output} already exists; save with overwrite on to replace it"
+            )
+        return write_animation(
+            self.sheet,
+            output,
+            animation=name,
+            fmt=args["fmt"],
+            scale=args["scale"],
+            resize=args["resize"],
+            resample=args["resample"],
+            background=args["background"],
+            colors=args["colors"],
+            dither=args["dither"],
+            lossless=args["lossless"],
+            quality=args["quality"],
         )

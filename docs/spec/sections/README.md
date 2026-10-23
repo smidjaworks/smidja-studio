@@ -16,8 +16,8 @@ the decisions already made without re-reading the whole app.
 | disk      | [disk.md](disk.md)           | what each project takes on disk; prune rules for what can be remade |
 | pick      | [pick.md](pick.md)           | choose frames from a measured folder; likeness; size advisory       |
 | edit      | [edit.md](edit.md)           | paint, remove background, resize, normalise, anchors                |
-| pack      | [pack.md](pack.md)           | sprite sheet, atlas, pixel snap, engine exports                     |
-| animate   | [animate.md](animate.md)     | timing, repeats, loop seam, gif / apng / webp                       |
+| pack      | [pack.md](pack.md)           | the sheet step: sheet, atlas, pixel snap, engine exports            |
+| animate   | [animate.md](animate.md)     | the sheet's named animations: timing, loop seam, preview files      |
 | compose   | [compose.md](compose.md)     | layers attached to points of the open set                           |
 | catalog   | [catalog.md](catalog.md)     | the catalog page, game export (data model: `../catalog.md`)         |
 | log       | [log.md](log.md)             | the audit trail: what is recorded, `@audited`, the bottom dock      |

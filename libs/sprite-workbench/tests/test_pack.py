@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from sprite_packer import set_animations
+
 from sprite_workbench.pack import PackStage, pack_settings, parse_cell, parse_color
 
 from conftest import scene
@@ -86,7 +88,6 @@ def test_a_cell_or_colour_that_cannot_be_read_is_refused():
         ({"mode": "spiral"}, ValueError, "mode must be one of"),
         ({"exports": ["flash"]}, ValueError, "exports must be among"),
         ({"exports": "godot"}, TypeError, "exports must be a list"),
-        ({"exports": ["godot"], "fps": 0}, ValueError, "fps must be above 0"),
         ({"pixel_snap": True, "pixel_size": 0}, ValueError, "pixel size must be >= 1"),
         ({"pixel_snap": True, "colors": 999}, ValueError, "colors must be 256 or fewer"),
     ],
@@ -104,7 +105,8 @@ def test_save_writes_the_sheet_and_atlas_pack_sprites_would(sprites, tmp_path):
 
     assert output.is_file()
     sidecar = output.with_suffix(".json")
-    assert json.loads(sidecar.read_text()) == atlas
+    assert json.loads(sidecar.read_text()) == {k: v for k, v in atlas.items() if k != "animations_changed"}
+    assert atlas["animations"] == [] and atlas["animations_changed"] == []
     with Image.open(output) as sheet:
         assert sheet.size == (64, 96)
 
@@ -124,15 +126,38 @@ def test_forced_save_writes_over_the_earlier_sheet(sprites, tmp_path):
 
 def test_a_save_also_writes_the_engine_exports_it_is_asked_for(sprites, tmp_path):
     output = tmp_path / "sheet.png"
-    atlas = PackStage(sprites).save(
-        {"exports": ["godot", "unity"], "animation": "walk", "fps": 8, "loop": False}, output
-    )
+    atlas = PackStage(sprites).save({"exports": ["godot", "unity"]}, output)
 
     assert [e["file"] for e in atlas["exports"]] == ["sheet.tres", "sheet.png.meta"]
+    # With no animations made yet, the engine files play the whole sheet under its name.
     tres = (tmp_path / "sheet.tres").read_text(encoding="utf-8")
-    assert '"name": &"walk"' in tres and '"speed": 8.0' in tres and '"loop": false' in tres
+    assert '"name": &"sheet"' in tres
     assert (tmp_path / "sheet.png.meta").is_file()
     assert not (tmp_path / "sheet.aseprite.json").exists()
+
+
+def test_packing_again_keeps_the_animations_and_the_exports_carry_them(sprites, tmp_path):
+    output = tmp_path / "sheet.png"
+    PackStage(sprites).save({}, output)
+    set_animations(output.with_suffix(".json"), [
+        {"name": "idle", "frames": [0, 1], "durations": [100, 100], "loop": 0},
+        {"name": "tail", "frames": [4, 5], "durations": [100, 300], "loop": 1},
+        {"name": "end", "frames": [5], "durations": [300], "loop": 1},
+    ])
+    fewer = tmp_path / "fewer"
+    fewer.mkdir()
+    for path in sorted(sprites.iterdir())[:5]:
+        (fewer / path.name).write_bytes(path.read_bytes())
+
+    atlas = PackStage(fewer, force=True).save({"exports": ["godot"]}, output)
+
+    # Frame 5 is gone: "tail" loses it, "end" has nothing left and goes.
+    assert [(a["name"], a["frames"], a["durations"]) for a in atlas["animations"]] == [
+        ("idle", [0, 1], [100, 100]), ("tail", [4], [100])
+    ]
+    assert atlas["animations_changed"] == ["tail", "end"]
+    tres = (tmp_path / "sheet.tres").read_text(encoding="utf-8")
+    assert '&"idle"' in tres and '&"tail"' in tres and '&"end"' not in tres
 
 
 def test_an_export_already_on_disk_refuses_the_save_before_anything_is_written(sprites, tmp_path):
@@ -144,10 +169,6 @@ def test_an_export_already_on_disk_refuses_the_save_before_anything_is_written(s
     assert not output.exists()
     PackStage(sprites, force=True).save({"exports": ["godot"]}, output)
     assert (tmp_path / "sheet.tres").read_text(encoding="utf-8") != "mine"
-
-
-def test_a_blank_fps_means_the_default():
-    assert pack_settings({"fps": ""}).fps == 12.0
 
 
 def painted(folder, count=2, block=8):

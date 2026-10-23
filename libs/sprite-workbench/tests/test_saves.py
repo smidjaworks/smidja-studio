@@ -46,18 +46,43 @@ def test_a_second_pick_save_is_refused_unless_it_says_to_overwrite(workbench, tm
         flow.pick(workbench, [0])
 
 
-def test_a_second_pack_and_animate_save_overwrite_only_when_told(workbench, tmp_path):
+def test_a_second_pack_and_preview_file_overwrite_only_when_told(workbench, tmp_path):
     flow = make_flow(tmp_path)
     flow.pack(workbench, {})
-    flow.animate(workbench, {})
+    flow.animate(workbench, "run", {})
+    flow.export_animation(workbench, "run", {})
 
     with pytest.raises(FileExistsError):
         flow.pack(workbench, {})
     with pytest.raises(FileExistsError):
-        flow.animate(workbench, {})
+        flow.export_animation(workbench, "run", {})
 
     assert flow.pack(workbench, {}, overwrite=True)["output"]
-    assert flow.animate(workbench, {}, overwrite=True)["output"]
+    assert flow.export_animation(workbench, "run", {}, overwrite=True)["output"]
+
+
+def test_an_animation_waits_for_the_sheet(workbench, tmp_path):
+    from sprite_workbench import NoSheet
+
+    with pytest.raises(NoSheet, match="pack it first"):
+        make_flow(tmp_path).animate(workbench, "run", {})
+
+
+def test_a_sheet_packed_again_keeps_its_animations_and_says_which_changed(workbench, tmp_path):
+    flow = make_flow(tmp_path)
+    flow.pack(workbench, {})
+    count = workbench.animate.count
+    flow.animate(workbench, "all", {})
+    flow.animate(workbench, "first", {"frames": [0]})
+
+    workbench.pick.save([0, 1])
+    workbench.note_saved_picks()
+    result = flow.pack(workbench, {}, overwrite=True)
+
+    assert count > 2
+    assert result["animations"] == ["all", "first"]
+    assert result["changed"] == ["all"]
+    assert workbench.animate.count == 2
 
 
 def test_every_save_is_recorded_in_the_log_it_is_given(workbench, tmp_path):
@@ -67,11 +92,12 @@ def test_every_save_is_recorded_in_the_log_it_is_given(workbench, tmp_path):
     flow.pick(workbench, [0, 1, 2])
     flow.edit(workbench, None)
     flow.pack(workbench, {})
-    flow.animate(workbench, {})
+    flow.animate(workbench, "run", {})
 
     assert [event.kind for event in sink.events] == ["picked", "cutout", "packed", "animated"]
     assert sink.events[0].count == 3
     assert sink.events[2].name.endswith(".png")
+    assert sink.events[3].name == "capture › run"
 
 
 def test_without_a_log_saves_still_work(workbench, tmp_path):
@@ -84,7 +110,7 @@ def test_a_pack_save_reports_its_exports_and_writes_them_again_beside_the_librar
     library = tmp_path / "library"
     flow = make_flow(tmp_path, library=library)
 
-    result = flow.pack(workbench, {"exports": ["godot", "aseprite"], "fps": 10})
+    result = flow.pack(workbench, {"exports": ["godot", "aseprite"]})
 
     output = Path(result["output"])
     assert [Path(e["file"]).name for e in result["exports"]] == [
@@ -105,11 +131,22 @@ def test_a_host_names_the_library_copy_and_keeps_the_record(workbench, tmp_path)
         def _record(self, workbench, stage, manifest, output, extra):
             recorded.append((stage, extra["library_copy"]))
 
+        def _record_animation(self, workbench, name, previous):
+            recorded.append(("animation", name, previous))
+
     library = tmp_path / "library"
     flow = Host(library_root=lambda: library, label=lambda _workbench: 'deer: walk/1')
 
-    result = flow.animate(workbench, {})
+    sheet = flow.pack(workbench, {})
+    flow.animate(workbench, "walk", {})
+    flow.animate(workbench, "run", {}, previous="walk")
+    result = flow.export_animation(workbench, "run", {})
 
     # Whatever a label holds that a file name cannot is made safe.
-    assert Path(result["library_copy"]).name == "deer_ walk_1-capture.gif"
-    assert recorded == [("animate", result["library_copy"])]
+    assert Path(result["library_copy"]).name == "deer_ walk_1-capture.run.gif"
+    assert recorded == [
+        ("pack", sheet["library_copy"]),
+        ("animation", "walk", None),
+        ("animation", "run", "walk"),
+        ("animate", result["library_copy"]),
+    ]

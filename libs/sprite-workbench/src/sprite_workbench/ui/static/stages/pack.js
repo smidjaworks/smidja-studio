@@ -1,12 +1,14 @@
 "use strict";
 
-// The pack stage: pack-sprites' knobs in a settings card, the sheet drawn
+// The sheet page: pack-sprites' knobs in a settings card, the sheet drawn
 // in a preview card beside it. The layout is recomputed as the knobs turn;
 // Save runs the real writer, so the sheet and atlas land exactly as the
 // command would have written them -- and, when an engine is ticked, the
 // file that engine loads directly beside them (pack-sprites --export).
+// The saved sheet's named animations are made in the same card ("animations"):
+// they live in its atlas, and the engine files carry every one of them.
 
-import { useState } from "../vendor/hooks.module.js";
+import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
@@ -15,6 +17,7 @@ import { StageHead } from "../chrome.js";
 import { NumberField, Segmented, Select, Switch, TextField } from "../components.js";
 import { SheetPlayer } from "./pack_play.js";
 import { FrameData } from "./pack_data.js";
+import { SheetAnimations } from "./animate.js";
 
 const DEFAULTS = {
   mode: "grid",
@@ -29,9 +32,6 @@ const DEFAULTS = {
   square: false,
   background: "none",
   exports: [],
-  animation: "",
-  fps: 12,
-  loop: true,
   pixel_snap: false,
   pixel_size: "",
   colors: "",
@@ -41,12 +41,14 @@ const DEFAULTS = {
 
 // What each engine export writes beside the sheet, as pack-sprites names it.
 const ENGINES = [
-  ["godot", "Godot", ".tres", "a Godot 4 SpriteFrames: AtlasTexture regions of the sheet, one animation"],
-  ["aseprite", "Aseprite", ".aseprite.json", "Aseprite's JSON export, which most engine loaders read"],
+  ["godot", "Godot", ".tres", "a Godot 4 SpriteFrames: AtlasTexture regions of the sheet, one entry per animation"],
+  ["aseprite", "Aseprite", ".aseprite.json", "Aseprite's JSON export, which most engine loaders read; one tag per animation"],
   ["unity", "Unity", ".png.meta", "Unity's importer settings: the sheet as named sprites"],
 ];
 
-function payload(knobs) {
+// animation, fps and loop were the one exported animation's, before a sheet carried its own;
+// knobs remembered from then are dropped.
+function payload({ animation, fps, loop, ...knobs }) {
   return {
     ...knobs,
     columns: knobs.columns === "" ? null : Number(knobs.columns),
@@ -54,17 +56,21 @@ function payload(knobs) {
     padding: Number(knobs.padding),
     margin: Number(knobs.margin),
     max_width: Number(knobs.max_width),
-    fps: knobs.fps === "" ? null : Number(knobs.fps),
     pixel_size: knobs.pixel_size === "" || knobs.pixel_size === "auto" ? "auto" : Number(knobs.pixel_size),
     colors: knobs.colors === "" ? null : Number(knobs.colors),
   };
 }
 
-export function PackStage({ stage, onSaved }) {
+export function PackStage({ stage, onSaved, startView = "sheet" }) {
   const [layout, setLayout] = useState(null);
   const [preview, setPreview] = useState(null);
-  // The preview card shows the sheet, or plays it through its atlas.
-  const [view, setView] = useState("sheet");
+  // The preview card shows the sheet, plays it through its atlas, lists its frame data,
+  // or makes the saved sheet's animations.
+  const [view, setView] = useState(startView);
+  // Counts the saves, so the animations read the sheet anew after each one.
+  const [saves, setSaves] = useState(0);
+  // The saved sheet's animation names; null while there is no saved sheet.
+  const [animations, setAnimations] = useState(null);
   // One frame before and after pixel snap, while it is on.
   const [snapPair, setSnapPair] = useState(null);
   const showBanner = useBanner();
@@ -103,12 +109,22 @@ export function PackStage({ stage, onSaved }) {
     { initial: true, key: "pack.knobs" }
   );
 
+  const readAnimations = () =>
+    api.animate.state()
+      .then((data) => setAnimations(data.sheet ? data.animations.map((a) => a.name) : null))
+      .catch(() => setAnimations(null));
+  useEffect(() => { readAnimations(); }, [saves]);
+
   const save = async () => {
     try {
       const data = await api.pack.save(payload(knobs));
       const also = (data.exports || []).map((e) => e.file);
+      const changed = data.changed || [];
       showBanner(`written to ${data.output} and ${data.atlas}` +
-        (also.length ? `, with ${also.join(", ")}` : ""));
+        (also.length ? `, with ${also.join(", ")}` : "") +
+        (changed.length ? `; frames these animations played are gone, check them: ${changed.join(", ")}` : ""),
+        changed.length > 0);
+      setSaves((n) => n + 1);
       if (onSaved) onSaved();
     } catch (error) {
       showBanner(error, true);
@@ -131,7 +147,7 @@ export function PackStage({ stage, onSaved }) {
   const count = layout ? layout.source.count : stage.count;
 
   return html`<div class="stage">
-    <${StageHead} title="pack sheet" count=${`${count} sprites`} folder=${stage.input} />
+    <${StageHead} title="sheet" count=${`${count} sprites`} folder=${stage.input} />
     <div class="cards">
       <div class="card">
         <div class="card-label">atlas settings</div>
@@ -215,17 +231,15 @@ export function PackStage({ stage, onSaved }) {
             checked=${knobs.frame_data}
             onChange=${(e) => set("frame_data", e.currentTarget.checked)} />
         </div>
-        ${exporting > 0 && html`<div class="fields">
-          <${TextField} label="animation" title="the exported animation's name; empty takes the sheet's"
-            value=${knobs.animation} placeholder=${name}
-            onInput=${(e) => set("animation", e.currentTarget.value)} />
-          <${NumberField} label="fps" title="the exported animation's frame rate"
-            min="1" value=${knobs.fps}
-            onInput=${(e) => set("fps", e.currentTarget.value)} />
-          <${Switch} label="loop" title="off plays the exported animation once"
-            checked=${knobs.loop}
-            onChange=${(e) => set("loop", e.currentTarget.checked)} />
-        </div>`}
+        <div class="anim-line" title="the engine files carry every animation the saved sheet has">
+          <span>${animations === null
+            ? "animations: save the sheet, then make them on it"
+            : animations.length
+            ? `animations: ${animations.join(", ")}`
+            : `animations: none yet; the engine files play the whole sheet as "${name}"`}</span>
+          ${animations !== null && view !== "animations" && html`<button type="button" class="btn text"
+            onClick=${() => setView("animations")}>${animations.length ? "edit" : "make one"} →</button>`}
+        </div>
         <button class="btn filled" disabled=${!layout} onClick=${save}>
           ${exporting ? `save sheet + ${exporting} export${exporting > 1 ? "s" : ""}` : "save sheet"}
         </button>
@@ -233,40 +247,46 @@ export function PackStage({ stage, onSaved }) {
       <div class="card wide">
         <div class="card-head">
           <div class="card-label">
-            sheet preview${sheet ? ` · ${sheet.width}×${sheet.height}` : ""}
+            ${view === "animations" ? "the saved sheet's animations"
+              : `sheet preview${sheet ? ` · ${sheet.width}×${sheet.height}` : ""}`}
           </div>
           <${Segmented} label="preview" value=${view} onChange=${setView} options=${[
             { value: "sheet", label: "sheet" },
             { value: "play", label: "play", disabled: !(preview && layout), title: "play the sheet through the atlas the save would write" },
             { value: "data", label: "data", disabled: !layout, title: "each frame's rect, pivot, boxes and points, as the atlas will carry them" },
+            { value: "animations", label: "animations", title: "the animations the saved sheet carries: idle, run, attack" },
           ]} />
         </div>
-        ${sheet
-          ? html`<div class="stats">
-              ${sheet.layout === "grid"
-                ? `grid, ${sheet.columns}×${sheet.rows} of ` +
-                  `${sheet.cell.width}×${sheet.cell.height} cells`
-                : "packed"}
-              <span class="occupancy" title="fraction of the sheet covered by sprites">
-                <span style=${`width: ${used}%`}></span>
-              </span>
-              ${used}% used
-            </div>`
-          : html`<div class="stats">turn the knobs to see a sheet</div>`}
-        ${view === "data" && layout
-          ? html`<${FrameData} layout=${layout} on=${knobs.frame_data} name=${name} onTurnOn=${() => set("frame_data", true)} />`
-          : view === "play" && preview && layout
-          ? html`<${SheetPlayer} src=${preview} layout=${layout} fps=${Number(knobs.fps) || 12}
-              pixelated=${!!(snapped && snapped.size > 1)} />`
-          : html`<div class=${"checker" + (snapped && snapped.size > 1 ? " pixelated" : "")}>
-              ${preview
-                ? html`<img src=${preview} alt="sheet preview"
-                    style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />`
-                : html`<span class="placeholder">sheet preview</span>`}
-            </div>
-            ${zoom > 1 && html`<div class="stats">drawn ${zoom}× larger</div>`}`}
-        ${snapPair && html`<div class="card-label sub">first frame · before and after</div>
-          <div class="checker snap-pair"><img src=${snapPair} alt="the first frame before and after pixel snap" /></div>`}
+        ${view === "animations"
+          ? html`<${SheetAnimations} version=${saves}
+              onSaved=${() => { readAnimations(); if (onSaved) onSaved(); }}
+              onPack=${() => setView("sheet")} />`
+          : html`${sheet
+              ? html`<div class="stats">
+                  ${sheet.layout === "grid"
+                    ? `grid, ${sheet.columns}×${sheet.rows} of ` +
+                      `${sheet.cell.width}×${sheet.cell.height} cells`
+                    : "packed"}
+                  <span class="occupancy" title="fraction of the sheet covered by sprites">
+                    <span style=${`width: ${used}%`}></span>
+                  </span>
+                  ${used}% used
+                </div>`
+              : html`<div class="stats">turn the knobs to see a sheet</div>`}
+            ${view === "data" && layout
+              ? html`<${FrameData} layout=${layout} on=${knobs.frame_data} name=${name} onTurnOn=${() => set("frame_data", true)} />`
+              : view === "play" && preview && layout
+              ? html`<${SheetPlayer} src=${preview} layout=${layout} fps=${12}
+                  pixelated=${!!(snapped && snapped.size > 1)} />`
+              : html`<div class=${"checker" + (snapped && snapped.size > 1 ? " pixelated" : "")}>
+                  ${preview
+                    ? html`<img src=${preview} alt="sheet preview"
+                        style=${zoom > 1 ? `width: ${sheet.width * zoom}px` : ""} />`
+                    : html`<span class="placeholder">sheet preview</span>`}
+                </div>
+                ${zoom > 1 && html`<div class="stats">drawn ${zoom}× larger</div>`}`}
+            ${snapPair && html`<div class="card-label sub">first frame · before and after</div>
+              <div class="checker snap-pair"><img src=${snapPair} alt="the first frame before and after pixel snap" /></div>`}`}
       </div>
     </div>
   </div>`;

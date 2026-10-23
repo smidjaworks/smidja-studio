@@ -1,9 +1,11 @@
 # Build (frame sets and the host of the build steps)
 
-The build half is five steps (pick, edit, pack, animate, compose) whose pages belong to
+The build half is four steps (pick, edit, sheet, compose) whose pages belong to
 `libs/sprite-workbench` and are mounted here. This file is the host: frame sets, the bar
 above the pages, and how each step finds its frames. Each step has its own spec
-([pick](pick.md), [edit](edit.md), [pack](pack.md), [animate](animate.md), [compose](compose.md)).
+([pick](pick.md), [edit](edit.md), [pack](pack.md) (the sheet step, whose animations view is
+[animate](animate.md)), [compose](compose.md)). `?stage=animate` and old "open animate" links
+open the sheet step on its animations (`app.js`, `setStage`).
 
 ## Purpose
 A **frame set** is the unit the build half works on: a folder of frames plus a manifest saying
@@ -22,8 +24,8 @@ and mounts the step pages on whichever is open.
     (`ReplaceAsk`: keep the old one / replace);
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
     size…, on edit only; duplicate; mirrored copy…; manage sets…, which opens the
-    [frame sets place](framesets.md) on this project; on pack and animate, assign to catalog…,
-    the newest sheet or animation saved from the set onto a character's anim type
+    [frame sets place](framesets.md) on this project; on the sheet step, assign to catalog…,
+    the newest sheet saved from the set onto a character's anim type
     ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another
     shows `made from <set>` under its name in the select.
 - With no set yet, a start page with the same three doors (folder, video, renders).

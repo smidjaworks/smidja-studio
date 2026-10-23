@@ -65,9 +65,13 @@ def test_the_overwrite_header_covers_every_stage(workbench):
     saves = [
         ("/build/pick/save", {"indices": [0, 1]}),
         ("/build/edit/save", {"frames": {}}),
-        ("/build/animate/save", {"format": "gif", "fps": 8}),
+        ("/build/pack/save", {"mode": "grid"}),
+        # An animation is stored in the sheet's atlas, always; its preview file is a save of its own.
+        ("/build/animate/export", {"name": "walk", "knobs": {"format": "gif"}}),
     ]
     for path, body in saves:
+        if path == "/build/animate/export":
+            assert post_json(workbench.base, "/build/animate/save", {"name": "walk", "knobs": {"fps": 8}})[0] == 200
         assert post_json(workbench.base, path, body)[0] == 200
     for path, body in saves:
         status, refused = post_json(workbench.base, path, body)

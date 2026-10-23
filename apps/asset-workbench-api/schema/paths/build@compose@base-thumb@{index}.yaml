@@ -1,0 +1,26 @@
+get:
+  tags:
+  - Compose
+  summary: A thumbnail of a frame of the base
+  operationId: getComposeBaseThumb
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameIndex
+  - name: w
+    in: query
+    required: false
+    description: Thumbnail width in pixels, 48 to 640.
+    schema:
+      type: integer
+      default: 96
+  responses:
+    '200':
+      description: A JPEG thumbnail, flattened over white.
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

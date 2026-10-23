@@ -2,7 +2,8 @@
 
 sprite-workbench's `SaveFlow` runs pick, edit, pack and animate saves and copies
 the endings into a library folder; this tells it which folder and under what
-name, and keeps the record. A sheet or animation goes into asset-workbench's
+name, and keeps the record. An animation is stored in its sheet's atlas; what
+reaches the library as one is a preview file of it. A sheet or that file goes into asset-workbench's
 one library as an entry of its own kind, carrying where it came from, and
 every save lands in the project's activity log beside the renders and the
 keeps.
@@ -58,8 +59,15 @@ class _Overwriting:
     def pack(self, workbench: Workbench, knobs: dict) -> dict:
         return self._flow.pack(workbench, knobs, overwrite=True)
 
-    def animate(self, workbench: Workbench, knobs: dict) -> dict:
-        return self._flow.animate(workbench, knobs, overwrite=True)
+    # Storing or removing an animation edits the sheet's atlas, which is always allowed.
+    def animate(self, workbench: Workbench, name: str, knobs: dict, *, previous: str | None = None) -> dict:
+        return self._flow.animate(workbench, name, knobs, previous=previous)
+
+    def remove_animation(self, workbench: Workbench, name: str) -> dict:
+        return self._flow.remove_animation(workbench, name)
+
+    def export_animation(self, workbench: Workbench, name: str, knobs: dict) -> dict:
+        return self._flow.export_animation(workbench, name, knobs, overwrite=True)
 
     def compose(self, workbench: Workbench, stage, knobs: dict) -> dict:
         return self._flow.compose(workbench, stage, knobs, overwrite=True)
@@ -97,9 +105,11 @@ class BuildFlow(SaveFlow):
         except FileExistsError as exc:
             raise _reworded(exc) from None
 
-    def animate(self, workbench: Workbench, knobs: dict, *, overwrite: bool = False) -> dict:
+    def export_animation(
+        self, workbench: Workbench, name: str, knobs: dict, *, overwrite: bool = False
+    ) -> dict:
         try:
-            return super().animate(workbench, knobs, overwrite=overwrite)
+            return super().export_animation(workbench, name, knobs, overwrite=overwrite)
         except FileExistsError as exc:
             raise _reworded(exc) from None
 

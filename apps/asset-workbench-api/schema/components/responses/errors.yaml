@@ -51,7 +51,8 @@ ProjectConflict:
 StageConflict:
   description: >
     No project is open (`no project open`), no frame set is open (`no frame set is
-    open`), or the save would overwrite earlier output and `X-Overwrite: 1` was not
+    open`), an animate route before the set's sheet is saved (`no saved sheet yet; pack
+    it first`), or the save would overwrite earlier output and `X-Overwrite: 1` was not
     sent.
   content:
     application/json:

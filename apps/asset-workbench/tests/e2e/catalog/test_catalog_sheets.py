@@ -8,7 +8,7 @@ import re
 
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json, render
+from conftest import get_json, post_json, render, save_animation
 from e2e.catalog.test_catalog_page import enemy, open_catalog
 
 
@@ -22,7 +22,7 @@ def built(workbench, directions=1):
         "status": "in_progress", "source": {"kind": "frameset", "ref": "deer-walk", "project": str(workbench.project)},
     })
     post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
-    post_json(workbench.base, "/build/animate/save", {"format": "gif", "fps": 8})
+    save_animation(workbench.base)
     return goblin, kinds
 
 
@@ -49,7 +49,7 @@ def test_the_sheets_view_shows_the_files_a_save_linked_and_offers_to_assign_the_
     expect(cards).to_have_count(2)
     idle = cards.filter(has_text="idle")
     expect(idle.locator("img")).to_have_count(1)
-    expect(idle).to_contain_text("deer-walk-deer-walk.png · deer-walk-deer-walk.gif")
+    expect(idle).to_contain_text("deer-walk-deer-walk.png · deer-walk-deer-walk.anim.gif")
     attack = cards.filter(has_text="attack")
     expect(attack).to_contain_text("nothing linked")
     expect(page.locator(".cat-views")).to_contain_text("sheets 1/2")

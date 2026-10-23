@@ -1,7 +1,7 @@
 "use strict";
 
-// The build half's page: sprite-workbench's own pick, edit, pack, animate and compose
-// pages, mounted here rather than copied. Their code is served from its package
+// The build half's page: sprite-workbench's own pick, edit, sheet and compose
+// pages (the sheet page packs the frames and makes the sheet's animations), mounted here rather than copied. Their code is served from its package
 // under /build-ui/ (see web/routes/build_ui.py) and loaded the first time a
 // build step is opened, so a session that only makes images never pays for it.
 // They take a stage ({input, count, ...}), and call back when something is
@@ -33,7 +33,6 @@ const PAGES = {
   pick: ["/build-ui/stages/pick.js", "PickStage"],
   edit: ["/build-ui/stages/edit/index.js", "EditStage"],
   pack: ["/build-ui/stages/pack.js", "PackStage"],
-  animate: ["/build-ui/stages/animate.js", "AnimateStage"],
   compose: ["/build-ui/stages/compose.js", "ComposeStage"],
 };
 
@@ -104,7 +103,7 @@ const IMPORTS = [
   { id: "renders", label: "from your renders", desc: "choose kept renders in the gallery" },
 ];
 // The library kind a step's save makes, which "assign to catalog…" offers.
-const SAVED = { pack: "sheet", animate: "animation" };
+const SAVED = { pack: "sheet" };
 // A folder of frames opened as it is was not made here: it can be mirrored, not copied or removed.
 const THIS_SET = (set, external, step) => [
   ...(step === "edit" ? [{ id: "size", label: "character size…", desc: "the heights of the frames, and a new set at one height" }] : []),
@@ -139,7 +138,7 @@ function SetBar({ step, state, replace, onReplace, onOpen, onNewSet, onAddNewer,
   </div>`;
 }
 
-export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onStart, onManage }) {
+export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContinue, onNewSet, onStart, onManage }) {
   const showBanner = useBanner();
   const [state, setState] = useState(null);
   // The loaded page and the step it is for: a page left over from the last step must not be
@@ -337,7 +336,8 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
   // The page is made again when the frames it reads change, not only when the folder does:
   // a set written over under its name, or picks saved again, leave the path as it was, and a
   // page left mounted would go on showing (and addressing by position) the frames it opened on.
-  const pageKey = `${name}:${input}:${stages && stages[name] ? stages[name].revision : ""}:${added}`;
+  const pageKey = `${name}:${input}:${stages && stages[name] ? stages[name].revision : ""}:${added}` +
+    (name === "pack" ? `:${animationsAsk}` : "");
   return html`<div class="project">
     <${SetBar} step=${name} state=${state} replace=${replace} onReplace=${setReplace}
       onOpen=${open} onNewSet=${onNewSet} newer=${newer} onAddNewer=${addNewer}
@@ -358,6 +358,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
             MenuButton=${name === "edit" ? MenuButton : undefined}
             sizeAsk=${name === "edit" ? sizeAsk : undefined}
             Gallery=${name === "compose" ? ComposeGallery : undefined}
+            startView=${name === "pack" && animationsAsk > 0 ? "animations" : undefined}
             standing=${standing}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} />`
@@ -368,7 +369,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
       onDone=${([result]) => {
         setRemoving(null);
         fresh.current = true;
-        showBanner(`removed ${result.name} and its picks, cutouts, sheet and animation`);
+        showBanner(`removed ${result.name} and its picks, cutouts, sheet and animations`);
         setTick((t) => t + 1);
         if (onSaved) onSaved();
       }} />`}

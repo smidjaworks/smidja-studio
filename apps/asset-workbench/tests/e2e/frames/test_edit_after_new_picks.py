@@ -39,4 +39,4 @@ def test_new_picks_saved_over_old_ones_replace_the_frames_edit_holds(workbench, 
     expect(tile).to_have_count(1)
     expect(tile).to_have_js_property("complete", True)
     assert tile.evaluate("img => img.naturalWidth / img.naturalHeight") == 2
-    expect(page.get_by_role("button", name="save & continue to pack")).to_be_visible()
+    expect(page.get_by_role("button", name="save & continue to sheet")).to_be_visible()
