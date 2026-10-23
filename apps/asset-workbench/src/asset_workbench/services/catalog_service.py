@@ -156,6 +156,10 @@ class CatalogService:
         """The same change for each direction (a whole cell)."""
         return self._writer.save_animations(data, directions)
 
+    def assign(self, owner: dict, anim_type_id: str, directions: list[str], field: str, entry_id: str,
+               found: dict, *, replace: bool = False) -> list[dict]:
+        return self._writer.assign(owner, anim_type_id, directions, field, entry_id, found, replace=replace)
+
     def remove_animation(self, animation_id: str) -> None:
         self._writer.remove_animation(animation_id)
 

@@ -97,6 +97,20 @@ class AnimationBody(BaseModel):
     notes: str | None = None
 
 
+class AssignBody(BaseModel):
+    # A library entry: a sheet or an animation.
+    entry_id: str
+    character_id: str | None = None
+    asset_id: str | None = None
+    anim_type_id: str
+    # Left out, the one slot of a single-direction owner.
+    directions: list[str] | None = None
+    # As the slot's sheet or its animation; left out, what the entry is.
+    use: str | None = None
+    # A slot already pointing at another file is refused unless this is on.
+    replace: bool = False
+
+
 class SceneLayerBody(BaseModel):
     # A slot of the catalog, or only a label for a sprite that is no slot of its own.
     animation_id: str | None = None

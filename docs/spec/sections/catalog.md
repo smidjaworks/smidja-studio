@@ -73,7 +73,7 @@ added.
 `web/routes/catalog.py` (reads: `catalog.json`, `framesets.json`, `frameset/thumb`, `characters/{id}/
 sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`; `export`, `export/game[/plan]`,
 `dump`, `restore`; a `save` and `remove` per kind: anim-types, templates, characters (and
-`from-images`), requirements, animations, scenes, areas, layer-presets, tag-rules, backgrounds,
+`from-images`), requirements, animations (and `assign`), scenes, areas, layer-presets, tag-rules, backgrounds,
 asset-types, assets). Bodies are in `catalog/models.py`.
 
 ## Code map
@@ -93,6 +93,7 @@ asset-types, assets). Bodies are in `catalog/models.py`.
   canvas https://claude.ai/artifact/MwULbBz7jkq8S54dJSv9po, all boards taken, built step by step.
   Step 1, the data (migration 0013): a slot's `sheet_ref`/`anim_ref`, and `scenes` with their layers
   and cues, saved through `scenes/save`. Step 2: a pack or animate save fills a slot's empty
-  sheet or animation link, and the stage pips read the links first. The page does not show them yet.
+  sheet or animation link, and the stage pips read the links first. Step 2b's route,
+  `animations/assign`, puts a real file on an anim type. The page does not show them yet.
 - Readiness stages on matrix cells (c11cecb); a character's standing height as a target in pick,
   edit and normalise (01c219c, migration 0008).

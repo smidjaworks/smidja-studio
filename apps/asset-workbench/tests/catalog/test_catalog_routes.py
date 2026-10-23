@@ -731,3 +731,69 @@ def test_a_save_leaves_a_link_set_by_hand_and_a_link_to_a_lost_entry_is_not_done
     assert slot["sheet_ref"] == "by-hand" and slot["sheet_ok"] is False
     assert slot["source"]["stages"]["sheet"] is False
 
+
+
+def _built_files(wb):
+    """deer-walk packed and animated; the library ids of its sheet and its animation."""
+    ids = [image["id"] for image in render(wb)][:3]
+    post_json(wb.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
+    post_json(wb.base, "/build/pack/save", {"mode": "grid", "columns": 3})
+    post_json(wb.base, "/build/animate/save", {"format": "gif", "fps": 8})
+    return {e["kind"]: e["id"] for e in get_json(wb.base, "/library.json")["entries"]}
+
+
+def test_assigning_an_animation_makes_the_slots_and_fills_what_they_leave_blank(workbench):
+    files = _built_files(workbench)
+    _, character, t = enemy(workbench)
+
+    status, answer = post_json(workbench.base, "/catalog/animations/assign", {
+        "entry_id": files["animation"], "character_id": character, "anim_type_id": t["idle"], "directions": ["left", "right"],
+    })
+
+    assert status == 200, answer
+    slots = answer["animations"]
+    assert [s["direction"] for s in slots] == ["left", "right"]
+    assert {s["anim_ref"] for s in slots} == {files["animation"]} and {s["sheet_ref"] for s in slots} == {None}
+    assert slots[0]["frames"] == 3 and slots[0]["fps"] == 8 and slots[0]["frame_w"]
+    assert slots[0]["source"]["ref"] == "deer-walk" and slots[0]["status"] == "planned"
+
+
+def test_assigning_to_an_anim_type_the_template_lacks_requires_it_and_a_sheet_goes_in_as_the_sheet(workbench):
+    files = _built_files(workbench)
+    _, character, t = enemy(workbench)
+
+    post_json(workbench.base, "/catalog/animations/assign", {
+        "entry_id": files["sheet"], "character_id": character, "anim_type_id": t["walk"], "directions": ["left"],
+    })
+
+    data = get_json(workbench.base, "/catalog.json")
+    imp = next(c for c in data["characters"] if c["id"] == character)
+    assert imp["extras"] == {t["walk"]: "add"}
+    assert [(a["direction"], a["sheet_ref"]) for a in data["animations"]] == [("left", files["sheet"])]
+
+
+def test_a_slot_pointing_at_another_file_is_kept_unless_replace_is_on(workbench):
+    files = _built_files(workbench)
+    _, character, t = enemy(workbench)
+    post_json(workbench.base, "/catalog/animations/save", {"character_id": character, "anim_type_id": t["idle"], "direction": "left", "anim_ref": "older1"})
+    body = {"entry_id": files["animation"], "character_id": character, "anim_type_id": t["idle"], "directions": ["left", "right"]}
+
+    status, answer = post_json(workbench.base, "/catalog/animations/assign", body)
+    assert status == 409 and "left already points at another animation" in answer["error"]
+    assert len(get_json(workbench.base, "/catalog.json")["animations"]) == 1
+
+    _, answer = post_json(workbench.base, "/catalog/animations/assign", {**body, "replace": True})
+    assert {s["anim_ref"] for s in answer["animations"]} == {files["animation"]}
+
+
+def test_an_assignment_is_refused_in_words(workbench):
+    files = _built_files(workbench)
+    _, character, t = enemy(workbench)
+    for body, code, why in (
+        ({"entry_id": "nope", "character_id": character, "anim_type_id": t["idle"]}, 404, "no such item"),
+        ({"entry_id": files["sheet"], "anim_type_id": t["idle"]}, 400, "a character or an asset"),
+        ({"entry_id": files["sheet"], "character_id": character, "anim_type_id": t["idle"], "use": "still"}, 400, "only a sheet or an animation"),
+        ({"entry_id": files["sheet"], "character_id": character, "anim_type_id": t["idle"], "directions": ["up"]}, 400, "is not one"),
+    ):
+        status, answer = post_json(workbench.base, "/catalog/animations/assign", body)
+        assert status == code and why in answer["error"], (body, answer)

@@ -508,6 +508,8 @@ paths:
     $ref: ./paths/catalog@animations@save.yaml
   /catalog/animations/remove:
     $ref: ./paths/catalog@animations@remove.yaml
+  /catalog/animations/assign:
+    $ref: ./paths/catalog@animations@assign.yaml
   /catalog/scenes/save:
     $ref: ./paths/catalog@scenes@save.yaml
   /catalog/scenes/remove:
