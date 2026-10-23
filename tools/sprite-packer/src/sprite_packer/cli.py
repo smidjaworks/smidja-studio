@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import time
@@ -52,9 +53,17 @@ engine exports
   Each describes one animation, named by --animation (default: the sheet's
   name) and played at --fps; --no-loop plays it once.
 
+animations
+  --animations FILE gives the sheet any number of named animations instead:
+  a JSON list of {"name", "frames", "durations", "loop"}, where frames are
+  indices into the sheet (in packing order, repeats allowed), durations are
+  milliseconds per played frame and loop counts plays (0: forever). They are
+  kept in the atlas under "animations" and every export carries them all.
+
 examples
   pack-sprites frames/run
   pack-sprites frames/run --export godot --fps 10
+  pack-sprites frames/fox --export godot --animations fox-animations.json
   pack-sprites cutouts/run --pixel-snap --colors 16
   pack-sprites frames/run -c 8 --padding 2
   pack-sprites frames/run --dry-run --trim
@@ -200,6 +209,13 @@ def _add_atlas_arguments(parser: argparse.ArgumentParser) -> None:
         action="store_false",
         help="the exported animation plays once instead of looping",
     )
+    parser.add_argument(
+        "--animations",
+        type=Path,
+        metavar="FILE",
+        help="a JSON list of the sheet's named animations, kept in the atlas and "
+        "written into every export (instead of --animation/--fps/--no-loop)",
+    )
 
 
 def _add_shared_flags(parser: argparse.ArgumentParser) -> None:
@@ -277,6 +293,7 @@ def main(argv: list[str] | None = None) -> int:
         _validate(args)
         cell = parse_cell(args.cell) if args.cell else None
         background = parse_color(args.background)
+        animations = _read_animations(args.animations)
         output = args.output or Path("sheets") / f"{args.input.resolve().name}.png"
         _refuse_existing(output, dry_run=args.dry_run, force=args.force)
         for engine in args.exports:
@@ -301,6 +318,7 @@ def main(argv: list[str] | None = None) -> int:
             animation=args.animation,
             fps=args.fps,
             loop=args.loop,
+            animations=animations,
             pixel_size=args.pixel_snap,
             colors=args.colors,
             keep_size=args.keep_size,
@@ -346,6 +364,19 @@ def _validate(args: argparse.Namespace) -> None:
         raise UsageError("--colors must be between 1 and 256")
     if args.keep_size and args.pixel_snap is None:
         raise UsageError("--keep-size only means something with --pixel-snap")
+    if args.animations is not None and args.animation is not None:
+        raise UsageError("--animation names a whole-sheet animation; --animations already names them")
+    if args.animations is not None and not args.animations.is_file():
+        raise UsageError(f"no such file: {args.animations}")
+
+
+def _read_animations(path: Path | None) -> list[dict] | None:
+    if path is None:
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise UsageError(f"{path} is not JSON: {exc}") from None
 
 
 def _require_directory(path: Path, what: str = "directory") -> None:
@@ -404,6 +435,9 @@ def _summarize(
     for export in atlas.get("exports", []):
         verb = "would write" if dry_run else "wrote"
         print(f"{export['engine']}: {verb} {output.with_name(export['file'])}", file=sys.stderr)
+    if atlas.get("animations"):
+        listed = ", ".join(f"{a['name']} ({len(a['frames'])})" for a in atlas["animations"])
+        print(f"animations: {listed}", file=sys.stderr)
 
     if _wasteful(atlas):
         advice = (

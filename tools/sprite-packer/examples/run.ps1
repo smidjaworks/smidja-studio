@@ -26,6 +26,9 @@ try {
 
     Step "5  the grid, with what Godot, Aseprite and Unity load"
     uv run pack-sprites examples/input -o examples/out/fox-walk.png --export godot --export aseprite --export unity --animation walk --fps 10 --force
+
+    Step "6  one sheet, three named animations"
+    uv run pack-sprites examples/input -o examples/out/fox-anims.png --export godot --export aseprite --animations examples/fox-animations.json --force
 }
 finally {
     Pop-Location

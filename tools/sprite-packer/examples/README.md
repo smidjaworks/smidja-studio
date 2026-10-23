@@ -155,3 +155,46 @@ The sheet is named by a path relative to the `.tres`, so the two travel
 together. `fox-walk.aseprite.json` is Aseprite's own export format, which most
 engine loaders read, and `fox-walk.png.meta` makes Unity import the sheet as
 seven named sprites.
+
+## 6. One sheet, three named animations
+
+A sheet usually carries more than one animation. `fox-animations.json` names three, each a list of
+the sheet's frames (in packing order, repeats allowed), milliseconds per played frame, and how many
+times it plays (`0` is forever):
+
+```json
+[
+  { "name": "idle", "frames": [0, 1, 2], "durations": [125, 125, 125], "loop": 0 },
+  { "name": "run", "frames": [3, 4, 5, 4], "durations": [80, 80, 120, 80], "loop": 0 },
+  { "name": "hurt", "frames": [6], "durations": [300], "loop": 1 }
+]
+```
+
+```powershell
+uv run pack-sprites examples/input -o examples/out/fox-anims.png --export godot --export aseprite --animations examples/fox-animations.json
+```
+
+```
+7 sprites packed into 384x384 (grid, 3x3 of 128x128 cells, 78% used)
+written to examples\outox-anims.png and examples\outox-anims.json
+godot: wrote examples\outox-anims.tres
+aseprite: wrote examples\outox-anims.aseprite.json
+animations: idle (3), run (4), hurt (1)
+```
+
+The atlas keeps them under `animations`, and both exports carry all three. In `fox-anims.tres`, `run`
+plays at the speed of its most common frame and its longer third frame lasts one and a half of them:
+
+```
+"duration": 1.5,
+"texture": SubResource("AtlasTexture_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4")
+}],
+"loop": true,
+"name": &"run",
+"speed": 12.5
+```
+
+In `fox-anims.aseprite.json` each animation is a frame tag over its own played frames.

@@ -5,11 +5,11 @@ the same rectangles. Each writer here reads nothing but the atlas
 :func:`~sprite_packer.sheet.build_atlas` returns, so a sheet packed earlier can
 be exported again from its ``.json`` alone.
 
-* ``godot`` -- a Godot 4 ``SpriteFrames`` resource (``<sheet>.tres``): one
-  animation whose frames are ``AtlasTexture`` regions of the sheet. The sheet
+* ``godot`` -- a Godot 4 ``SpriteFrames`` resource (``<sheet>.tres``): an
+  entry per animation, whose frames are ``AtlasTexture`` regions of the sheet. The sheet
   is referenced by a path relative to the resource, so keep the two together.
 * ``aseprite`` -- Aseprite's JSON export in its array form
-  (``<sheet>.aseprite.json``), with a frame tag spanning every frame. Most 2D
+  (``<sheet>.aseprite.json``), with a frame tag per animation. Most 2D
   engines and loaders read this one (Phaser, LÖVE libraries, Defold, ...).
 * ``unity`` -- the ``<sheet>.png.meta`` Unity's importer reads: the texture
   as a multiple-sprite sheet with one named rect per frame. Only the fields the
@@ -24,7 +24,10 @@ from __future__ import annotations
 
 import json
 import uuid
+from collections import Counter
 from pathlib import Path
+
+from .animations import whole_sheet
 
 ENGINES = ("godot", "aseprite", "unity")
 
@@ -61,11 +64,30 @@ def _quoted(text: str) -> str:
     return json.dumps(text, ensure_ascii=False)
 
 
-def godot_sprite_frames(
-    atlas: dict, *, animation: str, fps: float = DEFAULT_FPS, loop: bool = True
-) -> str:
-    """The sheet as a Godot 4 ``SpriteFrames`` ``.tres``."""
+def _animations(atlas: dict, animation: str | None, fps: float, loop: bool) -> list[dict]:
+    """What an export describes: one animation over the whole sheet when ``animation`` is
+    named, else the atlas's own (see :mod:`sprite_packer.animations`), else the whole sheet
+    under the sheet's name."""
     _check(fps)
+    count = len(atlas["frames"])
+    if animation is None and atlas.get("animations"):
+        return atlas["animations"]
+    name = animation or Path(atlas["sheet"]["file"]).stem
+    return [whole_sheet(count, name, fps=fps, loop=loop)]
+
+
+def _beat(durations: list[int]) -> int:
+    """The duration most frames of an animation play for (the shorter on a tie): Godot's
+    speed is one frame of it, and every frame's own duration a multiple of it."""
+    counts = Counter(durations)
+    return min(counts, key=lambda d: (-counts[d], d))
+
+
+def godot_sprite_frames(
+    atlas: dict, *, animation: str | None = None, fps: float = DEFAULT_FPS, loop: bool = True
+) -> str:
+    """The sheet as a Godot 4 ``SpriteFrames`` ``.tres``, one entry per animation."""
+    animations = _animations(atlas, animation, fps, loop)
     frames = atlas["frames"]
     lines = [
         f'[gd_resource type="SpriteFrames" load_steps={len(frames) + 2} format=3]',
@@ -89,53 +111,62 @@ def godot_sprite_frames(
                 f"margin = Rect2({source['offset_x']}, {source['offset_y']}, {pad_w}, {pad_h})"
             )
         lines.append("")
-    entries = ", ".join(
-        f'{{\n"duration": 1.0,\n"texture": SubResource("AtlasTexture_{i}")\n}}'
-        for i in range(len(frames))
-    )
-    lines += [
-        "[resource]",
-        "animations = [{",
-        f'"frames": [{entries}],',
-        f'"loop": {"true" if loop else "false"},',
-        f'"name": &{_quoted(animation)},',
-        f'"speed": {_number(fps)}',
-        "}]",
-        "",
-    ]
+    blocks = []
+    for item in animations:
+        beat = _beat(item["durations"])
+        entries = ", ".join(
+            f'{{\n"duration": {_number(ms / beat)},\n"texture": SubResource("AtlasTexture_{i}")\n}}'
+            for i, ms in zip(item["frames"], item["durations"])
+        )
+        blocks.append(
+            "{\n"
+            f'"frames": [{entries}],\n'
+            f'"loop": {"true" if item["loop"] == 0 else "false"},\n'
+            f'"name": &{_quoted(item["name"])},\n'
+            f'"speed": {_number(round(1000 / beat, 6))}\n'
+            "}"
+        )
+    lines += ["[resource]", f"animations = [{', '.join(blocks)}]", ""]
     return "\n".join(lines)
 
 
 def aseprite_json(
-    atlas: dict, *, animation: str, fps: float = DEFAULT_FPS, loop: bool = True
+    atlas: dict, *, animation: str | None = None, fps: float = DEFAULT_FPS, loop: bool = True
 ) -> dict:
-    """The sheet as Aseprite's JSON export (array form, one frame tag)."""
-    _check(fps)
-    duration = round(1000 / fps)
+    """The sheet as Aseprite's JSON export (array form), one frame tag per animation.
+
+    Aseprite times a frame, not a tag, and a tag is a run of frames; so each
+    animation lists its own played frames, in order, and its tag spans them.
+    """
     frames = []
-    for frame in atlas["frames"]:
-        source = frame["source"]
-        trimmed = (frame["w"], frame["h"]) != (source["w"], source["h"])
-        frames.append(
-            {
-                "filename": frame["file"],
-                "frame": {"x": frame["x"], "y": frame["y"], "w": frame["w"], "h": frame["h"]},
-                "rotated": False,
-                "trimmed": trimmed,
-                "spriteSourceSize": {
-                    "x": source["offset_x"],
-                    "y": source["offset_y"],
-                    "w": frame["w"],
-                    "h": frame["h"],
-                },
-                "sourceSize": {"w": source["w"], "h": source["h"]},
-                "duration": duration,
-            }
-        )
-    tag = {"name": animation, "from": 0, "to": max(0, len(frames) - 1), "direction": "forward"}
-    if not loop:
-        # Aseprite's own way of saying "play once".
-        tag["repeat"] = "1"
+    tags = []
+    for item in _animations(atlas, animation, fps, loop):
+        first = len(frames)
+        for index, ms in zip(item["frames"], item["durations"]):
+            frame = atlas["frames"][index]
+            source = frame["source"]
+            trimmed = (frame["w"], frame["h"]) != (source["w"], source["h"])
+            frames.append(
+                {
+                    "filename": frame["file"],
+                    "frame": {"x": frame["x"], "y": frame["y"], "w": frame["w"], "h": frame["h"]},
+                    "rotated": False,
+                    "trimmed": trimmed,
+                    "spriteSourceSize": {
+                        "x": source["offset_x"],
+                        "y": source["offset_y"],
+                        "w": frame["w"],
+                        "h": frame["h"],
+                    },
+                    "sourceSize": {"w": source["w"], "h": source["h"]},
+                    "duration": ms,
+                }
+            )
+        tag = {"name": item["name"], "from": first, "to": len(frames) - 1, "direction": "forward"}
+        if item["loop"]:
+            # Aseprite's own way of saying "play N times".
+            tag["repeat"] = str(item["loop"])
+        tags.append(tag)
     return {
         "frames": frames,
         "meta": {
@@ -145,7 +176,7 @@ def aseprite_json(
             "format": "RGBA8888",
             "size": {"w": atlas["sheet"]["width"], "h": atlas["sheet"]["height"]},
             "scale": "1",
-            "frameTags": [tag],
+            "frameTags": tags,
         },
     }
 
@@ -218,7 +249,7 @@ def render_export(
     atlas: dict,
     engine: str,
     *,
-    animation: str,
+    animation: str | None = None,
     fps: float = DEFAULT_FPS,
     loop: bool = True,
 ) -> str:
@@ -243,8 +274,10 @@ def write_exports(
 ) -> list[dict]:
     """Write each engine's file beside ``sheet``; return what was written.
 
-    ``animation`` names the one animation (default: the sheet's stem). Every
-    engine is checked before anything is written, so a bad name leaves no
+    The files describe the atlas's ``animations``; with none, or with
+    ``animation`` named, one animation over the whole sheet (called
+    ``animation``, default the sheet's stem) at ``fps``. Every engine is
+    checked before anything is written, so a bad name leaves no
     half-finished set behind.
     """
     sheet = Path(sheet)
@@ -252,9 +285,10 @@ def write_exports(
     if unknown:
         raise ValueError(f"engine must be one of {', '.join(ENGINES)}, not {unknown[0]!r}")
     _check(fps)
-    name = animation or sheet.stem
+    if animation is None and not atlas.get("animations"):
+        animation = sheet.stem
     rendered = [
-        (engine, export_path(sheet, engine), render_export(atlas, engine, animation=name, fps=fps, loop=loop))
+        (engine, export_path(sheet, engine), render_export(atlas, engine, animation=animation, fps=fps, loop=loop))
         for engine in dict.fromkeys(engines)
     ]
     written = []

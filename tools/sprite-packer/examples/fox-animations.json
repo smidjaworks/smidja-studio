@@ -1,0 +1,5 @@
+[
+  { "name": "idle", "frames": [0, 1, 2], "durations": [125, 125, 125], "loop": 0 },
+  { "name": "run", "frames": [3, 4, 5, 4], "durations": [80, 80, 120, 80], "loop": 0 },
+  { "name": "hurt", "frames": [6], "durations": [300], "loop": 1 }
+]
