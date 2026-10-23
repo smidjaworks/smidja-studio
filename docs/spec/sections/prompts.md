@@ -12,7 +12,10 @@ written for from pictures; a video pipeline without one takes words written for 
   picked), optional axes (comma-separated) and rules, and what generate does with a batch that
   exists: *add to batch*, *refill culled*, *replace all* (the only one that throws work away, so it
   alone leaves a 30-second undo). A row can be rewritten on its own, steered by a quick nudge (shorter,
-  different pose, more detail, change the element) or a nudge typed in free words.
+  different pose, more detail, change the element) or a nudge typed in free words. The rewrite panel
+  has two modes: *new variation* (the writer writes a fresh one, seeing the others) and *edit this
+  one* (`shared/prompt_chat.js`): say what to change, see the prompt with only that changed as a word
+  diff, keep asking, then *use this*; the row keeps the old text for *keep old*.
 - **Rows**: label, prompt text (edit in place), copy, save to the library, rewrite, refine, keep /
   cull, remove. A row shows `yours` (written by hand), `from library` (variations written from it are
   filed under it), and `refined · N rounds`. Rows write through `prompts.json` (`label`, `prompt`,
@@ -35,7 +38,8 @@ written for from pictures; a video pipeline without one takes words written for 
 - The prompts **place** in the rail (`panels/prompts_place.js`) shows the library on its own, as a
   full-width page: the saved prompts as a list beside the one picked (`panels/prompts_browser.js`),
   with its text (edit in place), tags, versions with the diff and restore (an edit keeps the earlier
-  text), and its variations. Searches can be saved by name. Styles and one project's prompts keep a
+  text), and its variations. While the text is edited, *ask the writer* sits under the box (the same
+  thread as a row's *edit this one*); *put in the text box* fills it, and save makes a version. Searches can be saved by name. Styles and one project's prompts keep a
   narrow column. Scope is *global* or *project*.
 
 ## State
@@ -54,20 +58,20 @@ written for from pictures; a video pipeline without one takes words written for 
   turns its variations into roots. The data model is in `docs/spec/catalog.md`.
 
 ## Routes
-`web/routes/`: `prompts.py` (`prompts.json`, generate, refine, from-sources, edit, export, save),
+`web/routes/`: `prompts.py` (`prompts.json`, generate, refine, chat-edit, from-sources, edit, export, save),
 `prompt_library.py` (library, facets, add, tag, parent, edit, versions, restore, styles, searches,
 remove, collections), `refine.py`, `describe.py`, `projects.py` (another project's prompts).
 
 ## Code map
 - `static/stages/prompts.js`, `own_prompts.js`, `describe_dialog.js`, `clip_sources.js`,
-  `prompt_library.js`, `refine_panel.js`; `static/shared/prompt_panes.js`; `static/state/{refine,
+  `prompt_library.js`, `refine_panel.js`; `static/shared/{prompt_panes,prompt_chat}.js`; `static/state/{refine,
   prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
 - `prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
-  refine_runner,describe_service,llm_service}.py`, `catalog/db/prompts.py`,
+  refine_runner,describe_service,llm_service,prompt_chat}.py`, `catalog/db/prompts.py`,
   `catalog/repository/prompts.py`
 - Prompt-writing skills: `minimax-h3-prompt`, `qwen-image-prompt`, `sprite-prompt-variations`.
-- Tests: `tests/make/`, `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
-  `tests/e2e/make/test_prompts_follow_pipeline.py`.
+- Tests: `tests/make/` (`test_prompt_chat.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
+  `tests/e2e/make/test_prompts_follow_pipeline.py`, `tests/e2e/make/test_prompt_chat.py`.
 
 ## Decisions and open
 - Library canvas: 1C, 2A, 3B, 4C picked. Steps 1 (SQLite + query search), 2 (variations) and 3
@@ -77,3 +81,7 @@ remove, collections), `refine.py`, `describe.py`, `projects.py` (another project
 - Prompts follow the pipeline kind (video canvas); built with refine-on-server in 9ff330c; 1B open.
 - Describe-from-image is built but untested on a real ComfyUI.
 - Refine loop: render, describe, improve; image target `qwen`, video target `h3`.
+- Edit with the writer (canvas 2026-10-23): C (the rewrite panel's *edit this one*) and library A
+  (under the text box) picked and built; inline-under-the-row (A) not picked, drawers dropped because
+  the thread must sit on its prompt. The thread is the page's and goes with every ask
+  (`POST /prompts/chat-edit`, at most 12 earlier changes); closing the panel forgets it.

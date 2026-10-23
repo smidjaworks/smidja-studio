@@ -9,7 +9,7 @@ import { useJob, useProgress } from "../state/progress.js";
 import { PromptsJob, PromptsOutcome } from "../shared/jobpanel.js";
 import { useBanner } from "../ui/banner.js";
 import { takeOfferedPrompt } from "../state/prompt_offer.js";
-import { NumberField, Select, TARGET_MODELS, TextField } from "../ui/components.js";
+import { NumberField, Segmented, Select, TARGET_MODELS, TextField } from "../ui/components.js";
 import { IconBookmark, IconCheck, IconCopy, IconImage, IconPencil, IconPlus, IconRefine, IconRefresh, IconTrash } from "../ui/icons.js";
 import { TagEditor } from "../shared/marks.js";
 import { RowRender, RowTakes, StaleNote, useRowRender } from "../shared/row_render.js";
@@ -18,6 +18,7 @@ import { Composer, PasteDialog } from "./own_prompts.js";
 import { RefineOnRow, RefinePanel } from "./refine_panel.js";
 import { isBusy, recordOf, useRefineLoops } from "../state/refine.js";
 import { PromptLibrary, withStyle } from "./prompt_library.js";
+import { PromptChat } from "../shared/prompt_chat.js";
 import { ClipPanel, KindChip, RowSource, TARGET_FOR_KIND, picturesOf, usePipelineShape } from "./clip_sources.js";
 import { SourcesPicker } from "../shared/sourcespicker.js";
 import { ImagePicker } from "../shared/imagepicker.js";
@@ -340,6 +341,10 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
     if (row) setRefineRid(row.rid);
     else loops.update(s, { wantsOpen: false });
   });
+  // An edit made by talking to the writer goes in as a rewrite does, so "keep old" brings the old one back.
+  const useEdited = (index, text) =>
+    setRows((rs) => rs.map((r, i) => (i !== index ? r
+      : { ...r, prompt: text, regen: false, fresh: true, rewritten: true, old: { ...plain(r), tags: r.tags } })));
   const keepOld = (index) =>
     setRows((rs) => rs.map((r, i) => (i === index ? { ...r.old } : r)));
   const undoReplace = () => {
@@ -705,7 +710,16 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                     </div>
                   </div>
                   ${row.regen && html`<div class="regen">
-                    <label class="field"><span>what should change? (optional)</span>
+                    <${Segmented} label="how to rewrite" value=${row.regenMode || "variation"}
+                      options=${[["variation", "new variation"], ["edit", "edit this one"]]}
+                      onChange=${(mode) => editRow(i, row.prompt, { regenMode: mode })} />
+                    ${row.regenMode === "edit"
+                      ? html`<${PromptChat} key=${row.rid} prompt=${row.prompt} target=${target} rules=${rules.trim()}
+                          quick=${QUICK_NUDGES} onUse=${(text) => useEdited(i, text)}>
+                          <button type="button" class="btn tonal small" onClick=${() => toggle(i, "regen")}>cancel</button>
+                        <//>
+                        <span class="hint">Keeps your wording and changes only what you ask. Keep asking until it is right, then use it.</span>`
+                      : html`<label class="field"><span>what should change? (optional)</span>
                       <input type="text" class="select text" value=${row.nudge || ""}
                         placeholder="no wings, a calmer pose"
                         onInput=${(e) => editRow(i, row.prompt, { nudge: e.target.value })} /></label>
@@ -718,7 +732,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                       <button class="btn filled small" disabled=${writing}
                         onClick=${() => rewrite(i)}>rewrite this one</button>
                     </div>
-                    <span class="hint">Only this prompt changes. The writer sees the others so the new one stays distinct.</span>
+                    <span class="hint">Only this prompt changes. The writer sees the others so the new one stays distinct.</span>`}
                   </div>`}
                   ${row.axes?.length
                     ? html`<div class="paxes">${row.axes.map((a) => html`<span class="chip">${a}</span>`)}</div>`

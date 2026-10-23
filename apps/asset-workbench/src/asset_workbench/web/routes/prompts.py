@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
 from workbench_events import Prompts
 
+from ...services import prompt_chat
 from ...services.comfy_service import ComfyService
 from ...services.describe_service import DescribeService
 from ...services.llm_service import LlmService
@@ -145,6 +146,42 @@ def refine(
         keep=body.keep, rules=body.rules,
         reference=None if body.reference is None else [line.model_dump() for line in body.reference],
     )
+
+
+class ChatTurn(BaseModel):
+    """One earlier change of a chat-edit thread: what was asked and the prompt it gave."""
+
+    ask: str
+    prompt: str
+
+
+class ChatEditBody(BaseModel):
+    prompt: str
+    ask: str
+    # The thread so far, oldest first; the answer builds on the last one's prompt.
+    turns: list[ChatTurn] = []
+    target_model: str | None = None
+    rules: str = ""
+
+
+@router.post("/prompts/chat-edit")
+def chat_edit(
+    body: ChatEditBody,
+    llm: LlmService = Depends(get_llm),
+    board: ProgressBoard = Depends(get_progress_board),
+    watch: str | None = Depends(progress_id),
+) -> dict:
+    """One prompt with only the change asked for made; the page keeps the thread and sends it each time."""
+    completer = llm.completer()
+    job = board.job(watch, "editing the prompt", total=1)
+    job.phase("asking the writer")
+    try:
+        with llm.explaining():
+            return prompt_chat.edit(
+                completer, prompt=body.prompt, ask=body.ask, turns=[t.model_dump() for t in body.turns],
+                target=body.target_model or llm.defaults()["target_model"], rules=body.rules)
+    finally:
+        job.done()
 
 
 def improve_prompt(llm: LlmService, board: ProgressBoard, watch: str | None, *, target: str, prompt: str,
