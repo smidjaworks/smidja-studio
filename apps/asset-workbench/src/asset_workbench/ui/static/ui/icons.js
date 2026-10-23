@@ -233,6 +233,14 @@ export function IconChevronDown({ size = 18 }) {
   return html`<${Icon} size=${size}><path d="m6 9 6 6 6-6" /><//>`;
 }
 
+export function IconChevronLeft({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="m15 18-6-6 6-6" /><//>`;
+}
+
+export function IconChevronRight({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="m9 18 6-6-6-6" /><//>`;
+}
+
 export function IconMinus({ size = 18 }) {
   return html`<${Icon} size=${size}><path d="M5 12h14" /><//>`;
 }

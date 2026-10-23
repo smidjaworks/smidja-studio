@@ -235,17 +235,23 @@ export function Sprite({ url, anim: given, clock = null, index = null, zoom = 1,
 // under `room` px, so every sprite of a view still has one zoom and their sizes compare.
 export const fitZoom = (zoom, tallest, room) => (zoom === "fit" ? Math.max(1, Math.floor(room / Math.max(1, tallest))) : zoom);
 
+// A frame back, play / pause and a frame on. `keys` names the keys in the titles (the player has them).
+export function Transport({ playing, onToggle, onStep, keys = false }) {
+  const say = (what, key) => (keys ? `${what} (${key})` : what);
+  return html`<span class="anim-transport">
+    <button type="button" class="icon-btn" aria-label="a frame back" title=${say("a frame back", "←")} onClick=${() => onStep(-1)}><${IconStepBack} size=${14} /></button>
+    <button type="button" class="icon-btn anim-play" aria-label=${playing ? "pause" : "play"} title=${say(playing ? "pause" : "play", "space")}
+      onClick=${onToggle}>${playing ? html`<${IconPause} size=${14} />` : html`<${IconPlay} size=${14} />`}</button>
+    <button type="button" class="icon-btn" aria-label="a frame on" title=${say("a frame on", "→")} onClick=${() => onStep(1)}><${IconStepForward} size=${14} /></button>
+  </span>`;
+}
+
 // Play / pause, a frame back and on, speed, zoom and what is behind, for every sprite of a view.
 // `zooms` are the zooms offered; `extra` goes at the end of the bar.
 export function PlayBar({ playback, zooms = ["fit", 1, 2, 4], extra = null }) {
   const { playing, setPlaying, speed, setSpeed, zoom, setZoom, behind, setBehind, step } = playback;
   return html`<div class="anim-bar" role="toolbar" aria-label="playback">
-    <span class="anim-transport">
-      <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" onClick=${() => step(-1)}><${IconStepBack} size=${14} /></button>
-      <button type="button" class="icon-btn anim-play" aria-label=${playing ? "pause" : "play"} title=${playing ? "pause" : "play"}
-        onClick=${() => setPlaying(!playing)}>${playing ? html`<${IconPause} size=${14} />` : html`<${IconPlay} size=${14} />`}</button>
-      <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" onClick=${() => step(1)}><${IconStepForward} size=${14} /></button>
-    </span>
+    <${Transport} playing=${playing} onToggle=${() => setPlaying(!playing)} onStep=${step} />
     <${Segmented} label="speed" value=${speed} onChange=${setSpeed} options=${[[0.5, "½×"], [1, "1×"], [2, "2×"]]} />
     <span class="hint">zoom</span>
     <${Segmented} label="zoom" value=${zoom} onChange=${setZoom} options=${zooms.map((z) => [z, z === "fit" ? "fit" : `${z}×`])} />

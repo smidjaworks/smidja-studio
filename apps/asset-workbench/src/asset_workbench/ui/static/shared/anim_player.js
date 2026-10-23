@@ -8,11 +8,10 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { useKeys } from "../lib/keys.js";
 import { usePref } from "../lib/prefs.js";
 import { Segmented, Switch } from "../ui/components.js";
-import { IconPause, IconPlay, IconStepBack, IconStepForward, IconX } from "../ui/icons.js";
-import { BEHIND, Sprite, behindClass, drawFrame, sequence, standsOf, useAnim } from "./anim_play.js";
+import { BEHIND, Sprite, Transport, behindClass, drawFrame, sequence, standsOf, useAnim } from "./anim_play.js";
+import { FrameStrip, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 
 const ZOOMS = ["fit", 4, 8, 16];
 const TRY = [["file", "file"], [6, "6"], [8, "8"], [10, "10"], [12, "12"], [15, "15"]];
@@ -63,22 +62,21 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
 
   const go = (frame) => { setPlaying(false); setPos(Math.max(0, plays.indexOf(frame))); };
   const step = (by) => { setPlaying(false); setPos((p) => (p + by + plays.length) % plays.length); };
-  useKeys((event, key) => {
-    if (key === "escape") { onClose(); return true; }
-    if (event.ctrlKey || event.metaKey || event.altKey || !count) return false;
-    const target = event.target;
-    if (key === "arrowleft") step(-1);
-    else if (key === "arrowright") step(1);
-    else if (key === "home") go(0);
-    else if (key === "end") go(count - 1);
-    else if (key === "o") setOnion(!onion);
-    else if (key === "g") setGrid(!grid);
-    else if (key === " " && !(target && /^(BUTTON|A)$/.test(target.tagName))) { event.preventDefault(); setPlaying((p) => !p); }
-    else return false;
-    return true;
-  }, { modal: true, typing: "escape" });
+  // Until the file is read there is nothing to step; Escape still closes.
+  useViewerKeys(count ? {
+    onClose,
+    step,
+    home: () => go(0),
+    end: () => go(count - 1),
+    toggle: () => setPlaying((p) => !p),
+    keys: (event, key) => {
+      if (key === "o") setOnion(!onion);
+      else if (key === "g") setGrid(!grid);
+      else return false;
+      return true;
+    },
+  } : { onClose });
 
-  const closeOnScrim = (e) => { if (e.target === e.currentTarget) onClose(); };
   const stands = standsOf(anim);
   const told = anim ? [
     ...facts,
@@ -86,8 +84,7 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
     ["frame size", `${anim.width} × ${anim.height} px`],
     ...(stands ? [["stands", `${stands} px of it`]] : []),
   ] : facts;
-  return html`<div class="lbx-scrim fsv anim-player" role="dialog" aria-modal="true" aria-label=${`${title}: player`} onClick=${closeOnScrim}>
-    <div class="fsv-main">
+  const main = html`<div class="fsv-main">
       <div class=${"lbx-stage anim-stage " + behindClass(behind)} ref=${stage}>
         ${anim === undefined ? html`<span class="hint">reading the file…</span>`
           : anim === null ? html`<${Sprite} url=${url} alt=${title} className="anim-fallback" />`
@@ -95,12 +92,7 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
         ${anim && html`<span class="anim-stage-say mono">frame ${index + 1} / ${count} · ${Math.round(ms(index))} ms · ${scale >= 1 ? scale : scale.toFixed(2)}×</span>`}
       </div>
       <div class="fsv-bar anim-bar">
-        <span class="anim-transport">
-          <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back (←)" onClick=${() => step(-1)}><${IconStepBack} size=${14} /></button>
-          <button type="button" class="icon-btn anim-play" aria-label=${playing ? "pause" : "play"} title=${playing ? "pause (space)" : "play (space)"}
-            onClick=${() => setPlaying((p) => !p)}>${playing ? html`<${IconPause} size=${14} />` : html`<${IconPlay} size=${14} />`}</button>
-          <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on (→)" onClick=${() => step(1)}><${IconStepForward} size=${14} /></button>
-        </span>
+        <${Transport} playing=${playing} onToggle=${() => setPlaying((p) => !p)} onStep=${step} keys />
         <span class="hint">zoom</span>
         <${Segmented} label="zoom" value=${zoom} onChange=${setZoom} options=${ZOOMS.map((z) => [z, z === "fit" ? "fit" : `${z}×`])} />
         <${Switch} label="onion skin" checked=${onion} onChange=${() => setOnion(!onion)} />
@@ -109,21 +101,14 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
         <span class="hint">behind</span>
         <${Segmented} label="behind" value=${behind} onChange=${setBehind} options=${BEHIND} />
       </div>
-      ${anim && html`<div class="fsv-strip anim-strip" role="listbox" aria-label="frames">
-        ${anim.frames.map((frame, at) => html`<button type="button" key=${at} role="option" aria-selected=${at === index}
-          aria-label=${`frame ${at + 1}, ${Math.round(frame.ms)} ms`} class=${"fsv-cell anim-cell " + behindClass(behind) + (at === index ? " on" : "")} onClick=${() => go(at)}>
-          <${Sprite} anim=${anim} index=${at} zoom=${Math.min(STRIP / anim.height, 1.5 * STRIP / anim.width)} />
-          <span class="mono">${Math.round(fps === "file" ? frame.ms : 1000 / fps)} ms</span></button>`)}
-      </div>`}
+      ${anim && html`<${FrameStrip} className="anim-strip" count=${count} index=${index} onPick=${go}
+        cellClass=${"anim-cell " + behindClass(behind)} cellLabel=${(at) => `frame ${at + 1}, ${Math.round(anim.frames[at].ms)} ms`}
+        cell=${(at) => html`<${Sprite} anim=${anim} index=${at} zoom=${Math.min(STRIP / anim.height, 1.5 * STRIP / anim.width)} />
+          <span class="mono">${Math.round(ms(at))} ms</span>`} />`}
       <div class="fsv-hint">← → step · space plays · home / end first and last · o onion skin · g grid · esc closes</div>
-    </div>
-    <aside class="lbx-panel" aria-label="about this animation">
-      <div class="lbx-head">
-        <span class="lbx-title" title=${title}>${title}</span>
-        <span class="grow"></span>
-        <button class="icon-btn" aria-label="close" title="close (esc)" onClick=${onClose}><${IconX} size=${14} /></button>
-      </div>
-      <div class="lbx-body">
+    </div>`;
+  return html`<${ViewerShell} className="fsv anim-player" label=${`${title}: player`} main=${main} panelLabel="about this animation"
+    title=${title} titleTip=${title} foot=${actions} footClass="anim-actions" onClose=${onClose}>
         ${status}
         ${head}
         <dl class="anim-facts">${told.map(([label, value]) => html`<dt key=${"t" + label}>${label}</dt><dd key=${"d" + label}>${value}</dd>`)}</dl>
@@ -131,8 +116,5 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
           <${Segmented} label="try a speed" value=${fps} onChange=${setFps} options=${TRY} />
           <div class="hint">fps, for every frame alike; only here: the file keeps its own until it is saved again in animate</div>
         </section>
-      </div>
-      ${actions && html`<div class="lbx-foot anim-actions">${actions}</div>`}
-    </aside>
-  </div>`;
+  <//>`;
 }
