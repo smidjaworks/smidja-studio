@@ -215,7 +215,7 @@ def main():
     if args.all:
         runs = {p.parent.as_posix(): None for p in
                 (q.relative_to(ROOT) for q in ROOT.glob("*/*/pyproject.toml"))
-                if p.parts[0] in ("apps", "tools", "libs")}
+                if p.parts[0] in ("apps", "tools", "libs", "schemas")}
         notes = []
     else:
         runs, notes = plan(changed_files(args.base))
