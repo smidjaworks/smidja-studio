@@ -1182,7 +1182,7 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 /* The counters are the filter. */
 /* A Segmented drawn as a row of count tiles. */
 .fseg.rl-filter {
-  flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;
   padding: 10px 12px; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; background: none;
 }
 .fseg.rl-filter button.rl-count {
