@@ -10,6 +10,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
+import { IconStepBack, IconStepForward } from "../icons.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { useDebounced, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
@@ -285,9 +286,9 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
             showPoints=${points} resample=${knobs.resample} v=${stage.revision} />
         </div>
         <div class="controls compose-controls">
-          <button class="btn text" title="previous" disabled=${!order.length} onClick=${() => step(-1)}>◀</button>
+          <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!order.length} onClick=${() => step(-1)}><${IconStepBack} size=${14} /></button>
           <span class="count">${order.length ? k + 1 : 0} / ${order.length}</span>
-          <button class="btn text" title="next" disabled=${!order.length} onClick=${() => step(1)}>▶</button>
+          <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!order.length} onClick=${() => step(1)}><${IconStepForward} size=${14} /></button>
           <${Pills} value=${tool} options=${[["move", "move"], ["turn", "turn"]]} onPick=${setTool} />
           <${Switch} label="show the point" checked=${points} onChange=${(e) => setPoints(e.currentTarget.checked)} />
         </div>

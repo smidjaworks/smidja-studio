@@ -133,7 +133,7 @@ function BackgroundSection({
       </button>
       <button type="button" class=${"btn tonal square" + (comparing ? " on" : "")} disabled=${!hasFrame}
               title=${comparing ? "close compare" : "compare methods: the frame keyed every way, side by side"}
-              aria-label="compare methods" aria-pressed=${comparing} onClick=${onToggleCompare}>
+              aria-pressed=${comparing} onClick=${onToggleCompare}>
         <${IconGrid} size=${15} />
       </button>
     </div>

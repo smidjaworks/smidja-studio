@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
+import { IconPause, IconPlay, IconStepBack, IconStepForward } from "../icons.js";
 import { usePlayer } from "../hooks.js";
 
 // The tallest the played frame is drawn; small frames are drawn a whole number of times larger.
@@ -76,9 +77,12 @@ export function SheetPlayer({ src, layout, fps, pixelated }) {
     </div>
     <div class="sheet-side">
       <div class="controls">
-        <button class="btn text" title="previous frame" onClick=${() => step(-1)}>◀</button>
-        <button class="btn tonal small" onClick=${() => setPlaying((p) => !p)}>${playing ? "pause" : "play"}</button>
-        <button class="btn text" title="next frame" onClick=${() => step(1)}>▶</button>
+        <span class="anim-transport">
+          <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" onClick=${() => step(-1)}><${IconStepBack} size=${14} /></button>
+          <button type="button" class="icon-btn anim-play" aria-label=${playing ? "pause" : "play"} title=${playing ? "pause" : "play"}
+            onClick=${() => setPlaying((p) => !p)}>${playing ? html`<${IconPause} size=${14} />` : html`<${IconPlay} size=${14} />`}</button>
+          <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" onClick=${() => step(1)}><${IconStepForward} size=${14} /></button>
+        </span>
       </div>
       <span class="stats"><span class="sheet-at">frame ${at + 1} / ${count}</span> · ${rate} fps</span>
       ${frame && html`<span class="stats">box ${frame.x},${frame.y} ${frame.w}×${frame.h}</span>`}

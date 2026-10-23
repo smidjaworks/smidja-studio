@@ -91,7 +91,9 @@ Know nothing about renders, prompts or projects. Any page may use them.
 StepBack, StepForward, Stop, Check, ArrowRight, Trash, Folder, ArrowUp, Refine, Moon, Clock, Pencil,
 Copy, Activity, Alert, Ring, Info, Warn, Image, Text, Film, Audio, Comfy, ChevronDown, ChevronLeft,
 ChevronRight, Minus, Expand, External, More, Refresh, Dice, Star, Pin, Bookmark, Checklist, Disk,
-Terminal, Library (`tests/ui/test_spec_icons.py` keeps this list whole). `IconStar`, `IconPin` and `IconStop` take `filled`. A missing icon is added to `ui/icons.js` as a Lucide path, not drawn inline.
+Terminal, Library, and for the edit stage Hand, Brush, Eraser, Palette, Wand, Pipette, Undo, Redo,
+Contrast, Grid, Anchor (`tests/ui/test_spec_icons.py` keeps this list whole). sprite-workbench's
+`icons.js` is a copy of this file that the import map replaces with it. `IconStar`, `IconPin` and `IconStop` take `filled`. A missing icon is added to `ui/icons.js` as a Lucide path, not drawn inline.
 
 `Segmented` is for views of one thing, `Tabs` for different parts of a dialog; they differ
 in role (`aria-pressed` buttons in a group, against `role=tab` with `aria-selected`). A row
@@ -229,8 +231,7 @@ change touches it.
 | copy                              | where                                            | becomes                                                                               |
 | --------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | sprite-workbench's own `Lightbox` | `libs/sprite-workbench/.../static/components.js` | `shared/lightbox.js` (it shows a frame, not a render, so it needs a frame mode first) |
-| sprite-workbench's own `icons.js` | `libs/sprite-workbench/.../static/icons.js`      | `ui/icons.js` through the import map, as `html.js` and `banner.js` already are       |
-| play controls in pack, animate, compose and the picks tray | `stages/pack_play.js`, `animate.js`, `compose.js`, `pick_tray.js` | `Transport` (`shared/anim_play.js`)                       |
+| play controls in pack, animate, compose and the picks tray | `stages/pack_play.js`, `animate.js`, `compose.js`, `pick_tray.js` | `Transport` (`shared/anim_play.js`): they draw its icon buttons and names by hand, since a stage cannot import it; animate's and compose's play is still a text button in the head |
 | `usePlayer`                       | sprite-workbench `hooks.js`                      | `usePlayback` (`shared/anim_play.js`), which has speed, zoom and the backdrop          |
 
 sprite-workbench's general controls are a copy of `ui/components.js` (`static/controls.js`, imports

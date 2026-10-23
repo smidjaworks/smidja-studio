@@ -22,6 +22,335 @@ function Icon({ size = 18, children }) {
   >${children}</svg>`;
 }
 
+export function IconGear({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+    <circle cx="12" cy="12" r="3" />
+  <//>`;
+}
+
+export function IconPlus({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M5 12h14" />
+    <path d="M12 5v14" />
+  <//>`;
+}
+
+export function IconX({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  <//>`;
+}
+
+export function IconPause({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <rect x="14" y="4" width="4" height="16" rx="1" />
+    <rect x="6" y="4" width="4" height="16" rx="1" />
+  <//>`;
+}
+
+export function IconPlay({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <polygon points="6 3 20 12 6 21 6 3" />
+  <//>`;
+}
+
+// Lucide's skip-back / skip-forward, drawn as one frame's step.
+export function IconStepBack({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <polygon points="19 20 9 12 19 4 19 20" />
+    <line x1="5" x2="5" y1="19" y2="5" />
+  <//>`;
+}
+
+export function IconStepForward({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <polygon points="5 4 15 12 5 20 5 4" />
+    <line x1="19" x2="19" y1="5" y2="19" />
+  <//>`;
+}
+
+// `filled`: a solid square, for a small stop button.
+export function IconStop({ size = 18, filled = false }) {
+  return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill=${filled ? "currentColor" : "none"}
+    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect width="14" height="14" x="5" y="5" rx="2" /></svg>`;
+}
+
+export function IconCheck({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M20 6 9 17l-5-5" />
+  <//>`;
+}
+
+export function IconArrowRight({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M5 12h14" />
+    <path d="m12 5 7 7-7 7" />
+  <//>`;
+}
+
+export function IconTrash({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M3 6h18" />
+    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    <line x1="10" y1="11" x2="10" y2="17" />
+    <line x1="14" y1="11" x2="14" y2="17" />
+  <//>`;
+}
+
+export function IconFolder({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+  <//>`;
+}
+
+export function IconArrowUp({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m5 12 7-7 7 7" />
+    <path d="M12 19V5" />
+  <//>`;
+}
+
+// Lucide "target": aim a prompt at what you want.
+export function IconRefine({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="10" />
+    <circle cx="12" cy="12" r="6" />
+    <circle cx="12" cy="12" r="2" />
+  <//>`;
+}
+
+export function IconMoon({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+  <//>`;
+}
+
+export function IconClock({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 6v6l4 2" />
+  <//>`;
+}
+
+export function IconPencil({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  <//>`;
+}
+
+export function IconCopy({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+  <//>`;
+}
+
+export function IconActivity({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+  <//>`;
+}
+
+export function IconAlert({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 8v4" />
+    <path d="M12 16h.01" />
+  <//>`;
+}
+
+// How far something has come, as a ring: a track and the part done (classes -track and -fill on
+// `className`, coloured by CSS); `spin` turns a third of it round while there is no count.
+export function IconRing({ percent = 0, spin = false, size = 16, className = "ring" }) {
+  const r = 6;
+  const round = 2 * Math.PI * r;
+  return html`<svg class=${className + (spin ? " spin" : "")} width=${size} height=${size} viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="8" r=${r} class=${className + "-track"} />
+    <circle cx="8" cy="8" r=${r} class=${className + "-fill"} transform="rotate(-90 8 8)"
+      stroke-dasharray=${`${spin ? round * 0.3 : (round * percent) / 100} ${round}`} />
+  </svg>`;
+}
+
+export function IconInfo({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4" />
+    <path d="M12 8h.01" />
+  <//>`;
+}
+
+export function IconWarn({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+    <path d="M12 9v4" />
+    <path d="M12 17h.01" />
+  <//>`;
+}
+
+// The three pipeline kinds a ComfyUI preset can be, told apart at a glance.
+export function IconImage({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+    <circle cx="9" cy="9" r="2" />
+    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+  <//>`;
+}
+
+// Lucide "text" (a few lines): a pipeline that answers in words.
+export function IconText({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="M17 6.1H3" /><path d="M21 12.1H3" /><path d="M15.1 18H3" /><//>`;
+}
+
+export function IconFilm({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <rect width="18" height="18" x="3" y="3" rx="2" />
+    <path d="M7 3v18" />
+    <path d="M3 7.5h4" />
+    <path d="M3 12h18" />
+    <path d="M3 16.5h4" />
+    <path d="M17 3v18" />
+    <path d="M17 7.5h4" />
+    <path d="M17 16.5h4" />
+  <//>`;
+}
+
+// Lucide "audio-lines": any sound a pipeline makes (music, speech, effects), not only a song.
+export function IconAudio({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M2 10v3" />
+    <path d="M6 6v11" />
+    <path d="M10 3v18" />
+    <path d="M14 8v7" />
+    <path d="M18 5v13" />
+    <path d="M22 10v3" />
+  <//>`;
+}
+
+// The ComfyUI brand mark (blue tile, yellow glyph), inlined from the official
+// logo. A real two-color logo, so unlike the line icons above it carries its
+// own brand fills rather than drawing in currentColor.
+export function IconComfy({ size = 18 }) {
+  return html`<svg
+    width=${size}
+    height=${size}
+    viewBox="0 0 84 84"
+    fill="none"
+    aria-hidden="true"
+  >
+    <rect width="84" height="84" rx="16" fill="#172DD7" />
+    <path
+      d="M28.5899 69.2727C27.3242 69.2727 26.303 68.8023 25.637 67.9128C24.9524 66.9989 24.774 65.723 25.1471 64.4133L26.6455 59.1518C26.765 58.7329 26.6818 58.2821 26.4212 57.9336C26.1606 57.5858 25.7529 57.381 25.3198 57.381H21.0116C19.7453 57.381 18.724 56.9112 18.0583 56.0218C17.3738 55.1072 17.1953 53.8314 17.5687 52.5216L22.7163 34.5286L23.2847 32.5517C24.0487 29.869 26.8349 27.6888 29.4966 27.6888H34.6517C35.2668 27.6888 35.8079 27.2787 35.9773 26.6835L37.6821 20.6987C38.4453 18.0187 41.2316 15.8385 43.8933 15.8385L54.9181 15.8189L62.9891 15.8182C64.2551 15.8182 65.2763 16.288 65.942 17.1774C66.6265 18.0913 66.805 19.3672 66.4319 20.6769L64.124 28.7803C63.3611 31.4595 60.5748 33.6391 57.9131 33.6391L46.8637 33.6601H41.7104C41.0959 33.6601 40.5555 34.0695 40.3851 34.6641L36.0883 49.6722C35.9681 50.0919 36.0513 50.5441 36.3126 50.8925C36.5732 51.2403 36.9809 51.445 37.4136 51.445L44.7152 51.4308H52.7622C54.0282 51.4308 55.0494 51.9006 55.7151 52.7901C56.3996 53.7046 56.5781 54.9805 56.2047 56.2902L53.8969 64.3923C53.1339 67.0722 50.3476 69.2517 47.686 69.2517L36.6369 69.2727H28.5899Z"
+      fill="#F0FF41"
+    />
+  </svg>`;
+}
+
+export function IconChevronDown({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="m6 9 6 6 6-6" /><//>`;
+}
+
+export function IconChevronLeft({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="m15 18-6-6 6-6" /><//>`;
+}
+
+export function IconChevronRight({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="m9 18 6-6-6-6" /><//>`;
+}
+
+export function IconMinus({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="M5 12h14" /><//>`;
+}
+
+// Lucide "maximize-2".
+export function IconExpand({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M15 3h6v6" /><path d="m21 3-7 7" /><path d="m3 21 7-7" /><path d="M9 21H3v-6" />
+  <//>`;
+}
+
+// Lucide "external-link".
+export function IconExternal({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+  <//>`;
+}
+
+// Lucide "ellipsis".
+export function IconMore({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" />
+  <//>`;
+}
+
+// Lucide "rotate-cw".
+export function IconRefresh({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M21 12a9 9 0 1 1-3-6.7L21 8" /><path d="M21 3v5h-5" />
+  <//>`;
+}
+
+// Lucide "dice-5".
+export function IconDice({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+    <path d="M16 8h.01" /><path d="M8 8h.01" /><path d="M8 16h.01" /><path d="M16 16h.01" /><path d="M12 12h.01" />
+  <//>`;
+}
+
+// Lucide "star"; `filled` is the starred state.
+export function IconStar({ size = 18, filled = false }) {
+  return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill=${filled ? "currentColor" : "none"}
+    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>`;
+}
+
+// Lucide "pin"; `filled` is the pinned state.
+export function IconPin({ size = 18, filled = false }) {
+  return html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill=${filled ? "currentColor" : "none"}
+    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 17v5" /><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></svg>`;
+}
+
+// Lucide "bookmark".
+export function IconBookmark({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" /><//>`;
+}
+
+// Lucide "library".
+// A list with ticks: the catalog, what exists and what is still missing.
+export function IconChecklist({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m3 6 1.5 1.5L7 5" /><path d="m3 12 1.5 1.5L7 11" /><path d="M3 18h4" />
+    <path d="M10 6h11" /><path d="M10 12h11" /><path d="M10 18h11" />
+  <//>`;
+}
+
+// A stack of discs: how much room a project takes.
+export function IconDisk({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <ellipse cx="12" cy="5" rx="8" ry="3" /><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5" /><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+  <//>`;
+}
+
+export function IconTerminal({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m4 17 6-6-6-6" /><path d="M12 19h8" />
+  <//>`;
+}
+
+export function IconLibrary({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m16 6 4 14" /><path d="M12 6v14" /><path d="M8 8v12" /><path d="M4 4v16" />
+  <//>`;
+}
+
+// The edit stage's tools and toolbars (sprite-workbench's pages load this file through the import map).
+
 export function IconHand({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2" />
@@ -69,15 +398,6 @@ export function IconWand({ size = 18 }) {
   <//>`;
 }
 
-// A pencil: the one-pixel tool.
-export function IconPencil({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-    <path d="m15 5 4 4" />
-  <//>`;
-}
-
-// A pipette: takes the colour of a pixel.
 export function IconPipette({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <path d="m2 22 1-1h3l9-9" />
@@ -100,7 +420,6 @@ export function IconRedo({ size = 18 }) {
   <//>`;
 }
 
-// Edit's "preview mask": half the circle filled, the frame and its mask.
 export function IconContrast({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <circle cx="12" cy="12" r="10" />
@@ -108,7 +427,6 @@ export function IconContrast({ size = 18 }) {
   <//>`;
 }
 
-// Edit's "compare methods": the frame keyed several ways, side by side.
 export function IconGrid({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <rect width="7" height="7" x="3" y="3" rx="1" />
@@ -118,63 +436,9 @@ export function IconGrid({ size = 18 }) {
   <//>`;
 }
 
-// A crosshair: the anchors tool (a pivot, boxes and points on a frame).
 export function IconAnchor({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <circle cx="12" cy="12" r="3" />
     <path d="M12 2v5M12 17v5M2 12h5M17 12h5" />
-  <//>`;
-}
-
-export function IconAlert({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M12 8v4" />
-    <path d="M12 16h.01" />
-  <//>`;
-}
-
-export function IconInfo({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M12 16v-4" />
-    <path d="M12 8h.01" />
-  <//>`;
-}
-
-// A triangle with a bang: a notice that something is off (the pick page's size advisory).
-export function IconWarn({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="m10.3 3.9-8.5 14.1A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-    <path d="M12 9v4" />
-    <path d="M12 17h.01" />
-  <//>`;
-}
-
-export function IconCheck({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="M20 6 9 17l-5-5" />
-  <//>`;
-}
-
-export function IconChevronDown({ size = 18 }) {
-  return html`<${Icon} size=${size}><path d="m6 9 6 6 6-6" /><//>`;
-}
-
-export function IconMinus({ size = 18 }) {
-  return html`<${Icon} size=${size}><path d="M5 12h14" /><//>`;
-}
-
-export function IconPlus({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="M5 12h14" />
-    <path d="M12 5v14" />
-  <//>`;
-}
-
-export function IconX({ size = 18 }) {
-  return html`<${Icon} size=${size}>
-    <path d="M18 6 6 18" />
-    <path d="m6 6 12 12" />
   <//>`;
 }

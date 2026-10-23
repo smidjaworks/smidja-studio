@@ -6,6 +6,7 @@
 
 import { useEffect } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
+import { IconPause, IconPlay } from "../icons.js";
 import * as api from "../api.js";
 import { usePlayer } from "../hooks.js";
 
@@ -54,7 +55,7 @@ export function PicksTray({ picks, frames, revision, onFind, onUnpick, onSave, s
       ${picks.length
         ? html`<img draggable="false" alt="the picks played as a loop" src=${api.pick.thumbUrl(picks[at], 240, revision)} />`
         : html`<span class="picks-empty"></span>`}
-      <span class="picks-play-label">${playing ? "❚❚" : "▶"} ${FPS} fps</span>
+      <span class="picks-play-label">${playing ? html`<${IconPause} size=${12} />` : html`<${IconPlay} size=${12} />`} ${FPS} fps</span>
     </button>
     <div class="picks-save">
       <button class="btn filled" disabled=${!picks.length} onClick=${onSave} title=${saveTitle}>${saveLabel}</button>

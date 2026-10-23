@@ -10,6 +10,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
+import { IconStepBack, IconStepForward } from "../icons.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
 import { remember, remembered, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
@@ -351,9 +352,9 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
               : null}
           </div>
           <div class="controls">
-            <button class="btn text" title="previous frame" disabled=${!order.length} onClick=${() => step(-1)}>◀</button>
+            <button type="button" class="icon-btn" aria-label="a frame back" title="a frame back" disabled=${!order.length} onClick=${() => step(-1)}><${IconStepBack} size=${14} /></button>
             <span class="count">${order.length ? position + 1 : 0} / ${order.length}</span>
-            <button class="btn text" title="next frame" disabled=${!order.length} onClick=${() => step(1)}>▶</button>
+            <button type="button" class="icon-btn" aria-label="a frame on" title="a frame on" disabled=${!order.length} onClick=${() => step(1)}><${IconStepForward} size=${14} /></button>
           </div>
         </div>`
       : html`<div class="checker"><span class="placeholder">set the knobs to see the animation</span></div>`}

@@ -1118,6 +1118,7 @@ canvas.pixels {
   background: var(--bg-panel);
 }
 .picks-play:disabled { cursor: default; }
+.picks-play-label { display: inline-flex; align-items: center; gap: 4px; }
 .picks-save { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 170px; text-align: center; }
 .picks-save .btn { justify-content: center; }
 
