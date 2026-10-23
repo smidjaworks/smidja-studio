@@ -10,7 +10,7 @@ import { useBanner } from "../ui/banner.js";
 import { pipelineOf, runLabel, runOf } from "./gallery_scope.js";
 import { isPicture } from "./pipeline_kind.js";
 import { pref, setPref } from "../lib/prefs.js";
-import { PickerBody } from "./picker.js";
+import { PickerBody, readImageFile } from "./picker.js";
 import { isSendable, keyOf, sourceOf } from "./sources.js";
 
 // A shared preference, as the library's pictures are; a render's id is only found in its own project.
@@ -29,16 +29,6 @@ export function rememberPicture(picked) {
   if (!picked || !isSendable(picked.kind)) return;
   const rest = readRecent().filter((r) => !(r.kind === picked.kind && r.id === picked.id));
   setPref(RECENT_PREF, [{ kind: picked.kind, id: picked.id }, ...rest].slice(0, RECENT_MAX), { scope: "global" });
-}
-
-// A DataURL's base64 part, with a preview for the strip. Rejects with a sentence.
-function readFile(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve({ name: file.name || "pasted.png", data: String(reader.result).split(",")[1], preview: reader.result });
-    reader.onerror = () => reject(new Error("the file could not be read"));
-    reader.readAsDataURL(file);
-  });
 }
 
 function pickOf(img) {
@@ -60,7 +50,7 @@ export function PicturePicker({ picked, onPick, onUse }) {
   const showBanner = useBanner();
   const take = (file) => {
     if (!file) return;
-    readFile(file).then((f) => onUse({ kind: "upload", name: f.name, data: f.data, preview: f.preview, detail: "from disk" }))
+    readImageFile(file).then((f) => onUse({ kind: "upload", name: f.name, data: f.data, preview: f.preview, detail: "from disk" }))
       .catch((e) => showBanner(e, true));
   };
   // Only pictures: a clip or a track is not something the workflow can load as one, and an animation

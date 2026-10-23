@@ -30,6 +30,16 @@ can become frames to build with.
   every prompt, or one per prompt as a filmstrip (a row per prompt, the gallery beside it, a click
   lands on the selected row; the gallery is the shared inline picker, `pickers.md`). The choices of the other mode are kept. A clip prompt written from a
   picture shows the prompt it was written from.
+  A picture need not be a render (canvas 2026-10-23, 1B + 2 + X): the picker offers renders, library
+  and from disk; a file may also be dropped on the row or pasted anywhere on the page. On the
+  filmstrip a file dropped on a row goes on it; several go on that row and the empty rows after it,
+  the rest unused, with an undo line. A file from disk or a library picture is copied into the
+  project's `references/` (`POST /generate/sources/keep`, by content, at most 12 MB) and chosen by
+  its `ref:` id, which the render, retry and resume already load; the row says `from disk · name`
+  or `from library`. **add to gallery** holds it in the gallery too (`POST /generate/sources/to-gallery`,
+  under `renders/imported/`, `imported`, no seed or prompt, captioned by its name), and the gallery
+  image takes its place in the choice. Kept pictures are remembered for the page's life, as the
+  choice is.
 - **Generate with a character** (`generate_character.js`): a catalog character's description goes
   before every prompt (`prompt_prefix`), and for a picture-starting pipeline its references become the
   source pictures (a picture chosen by hand wins). The pick is the project's and remembered; the
@@ -77,7 +87,7 @@ can become frames to build with.
 ## Routes
 `web/routes/`: `generate.py` (workflows, compat, import, pipeline, params, knobs, sources,
 images.json, backgrounds.json, mark, delete, export*, queue, retry, more, prompts, coverage,
-thumb, image, palette/extract), `renders.py` (list, add, sweep, get, delete, pause, resume, stop, stop one,
+thumb, image, palette/extract, sources/keep, sources/to-gallery), `renders.py` (list, add, sweep, get, delete, pause, resume, stop, stop one,
 per-prompt actions), `comfy.py`. Contract: `apps/asset-workbench-api/schema/`.
 
 ## Code map
@@ -87,7 +97,7 @@ per-prompt actions), `comfy.py`. Contract: `apps/asset-workbench-api/schema/`.
 - `static/shared/jobpanel.js`, `imagetile.js`, `pipeline_kind.js`, `param_kinds.js`, `static/state/progress.js`
 - `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
   `web/render_jobs.py`; `tools/comfy-batch` runs the graph.
-- Tests: `tests/make/`, `tests/e2e/make/` (`test_render_controls`, `test_generate_sweep`,
+- Tests: `tests/make/` (`test_kept_sources`), `tests/e2e/make/` (`test_source_well`, `test_render_controls`, `test_generate_sweep`,
   `test_generate_character`, `test_generate_palette`, `test_pipeline_kind`, `test_comfy_status`).
 
 ## Decisions and open

@@ -10,7 +10,7 @@ import { RenderJob, RenderResult, WaitingRenders } from "../shared/jobpanel.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { tagsOf, useMarked } from "../shared/marks.js";
 import { ImagePicker } from "../shared/imagepicker.js";
-import { SourceField } from "./generate_sources.js";
+import { SourceField, useKeptSources } from "./generate_sources.js";
 import { RenderBar } from "./generate_bar.js";
 import { CharacterBar, useCharacters } from "./generate_character.js";
 import { PALETTE_OFF, PaletteButton, isPaletteSlot, paletteBlocker, paletteBody, validPalette } from "./generate_palette.js";
@@ -85,6 +85,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [palette, setPalette] = usePref("generate.palette", PALETTE_OFF, { valid: validPalette });
   const [chosen, setChosen] = useState({});
   const [picking, setPicking] = useState(null);
+  // Source pictures from disk or the library, kept in the project and chosen by a `ref:` id.
+  const keep = useKeptSources();
   const [paramsLive, setParamsLive] = useState(true);
   const [loadingParams, setLoadingParams] = useState(false);
   const [skipped, setSkipped] = useState([]);
@@ -170,7 +172,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   }, [pipeline]);
   // What was chosen for a node: one image for every prompt, or one for each.
   const slot = (node) => chosen[node] || { mode: "all", one: null, many: {} };
-  const imageOf = (id) => images.find((i) => i.id === id) || null; // only while it is in the gallery
+  // A render only while it is in the gallery; a kept picture while the page is open.
+  const imageOf = (id) => images.find((i) => i.id === id) || keep.kept[id] || null;
   const gaps = (s) => {
     const c = slot(s.node);
     return c.mode === "all" ? (imageOf(c.one) ? 0 : 1) : prompts.filter((_, i) => !imageOf(c.many[i])).length;
@@ -212,6 +215,20 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       const c = all[node] || { mode: "all", one: null, many: {} };
       return { ...all, [node]: index == null ? { ...c, one: id } : { ...c, many: { ...c.many, [index]: id } } };
     });
+  const setOne = (node, id) =>
+    setChosen((all) => ({ ...all, [node]: { ...(all[node] || { mode: "all", many: {} }), one: id } }));
+  const choosePicked = (pic) => { choose(pic.id); setPicking(null); };
+  const showError = (e) => showBanner(e, true);
+  // A kept picture held in the gallery too: wherever it is chosen, the gallery image stands in for it.
+  const toGallery = (pic) =>
+    api.generate.sourceToGallery(pic.id, pic.label).then((d) => {
+      const swap = (id) => (id === pic.id ? d.image.id : id);
+      setImages((now) => (now.some((i) => i.id === d.image.id) ? now : [...now, d.image]));
+      setChosen((all) => Object.fromEntries(Object.entries(all).map(([node, c]) => [node, {
+        ...c, one: swap(c.one), many: Object.fromEntries(Object.entries(c.many).map(([i, id]) => [i, swap(id)])),
+      }])));
+      showBanner(`${pic.label} is in the gallery now`);
+    }).catch(showError);
 
   // Read the workflow's overridable fields when the panel is open, and re-read
   // them if the pipeline changes while it stays open.
@@ -406,15 +423,17 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
             </div>
             <p class="hint">change the pipeline in the pipeline step</p>
             ${sources.length > 0 && html`<div class="sources">
-              ${sources.map((src) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
+              ${sources.map((src, n) => html`<${SourceField} key=${src.node} source=${src} slot=${slot(src.node)}
                 prompts=${prompts} images=${pictures} imageOf=${imageOf} disabled=${false}
+                keep=${keep} onOne=${(id) => setOne(src.node, id)} onToGallery=${toGallery} onError=${showError}
+                pasteHere=${n === 0 && !picking}
                 fromPrompts=${sources.length === 1 && promptPictures ? fromPrompts : null}
                 onMode=${(mode) => setMode(src.node, mode)}
                 onChoose=${() => setPicking({ node: src.node, index: null })}
                 onMany=${(many) => setMany(src.node, many)} />`)}
               ${missing.length > 0 && html`<p class="hint">${"this workflow starts from a picture; choose "
                 + (missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one")
-                + " from the gallery to render"}${promptPictures > 0 && promptPictures < prompts.length
+                + ": from the gallery, the library, or drop or paste a picture"}${promptPictures > 0 && promptPictures < prompts.length
                   ? ` · the prompts written from words have no picture of their own` : ""}</p>`}
               ${sources.length > 1 && promptPictures > 0 && html`<p class="hint">the prompts' own pictures are not filled in: this
                 pipeline takes ${sources.length} pictures, and which one each is for cannot be told</p>`}
@@ -516,6 +535,8 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
           (picking.index == null ? "" : " for prompt " + (picking.index + 1))}
         current=${(() => { const c = slot(picking.node); return picking.index == null ? c.one : c.many[picking.index]; })()}
         onPick=${(id) => { choose(id); setPicking(null); }}
+        onLibrary=${(item) => keep.keepLibrary(item).then(choosePicked).catch(showError)}
+        onTake=${(file) => file && keep.keepFile(file).then(choosePicked).catch(showError)}
         onClose=${() => setPicking(null)} />`}
       ${openAt != null && html`<${Lightbox}
         items=${runImages.map((img) => ({ ...img, src: api.generate.imageUrl(img.id) }))}

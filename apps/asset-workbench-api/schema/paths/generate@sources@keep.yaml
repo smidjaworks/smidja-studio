@@ -1,0 +1,29 @@
+post:
+  tags:
+  - Renders
+  summary: Keep a source picture that is not a render
+  description: >-
+    Copies a file from disk (base64, at most 12 MiB) or a library picture into the project's
+    `references/`, named by its content, so a render, its retry and a resume after a restart can
+    load it. Answers the `ref:` id to put in `sources`. Neither or both, a file that is not a
+    picture, or a library animation is a 400; an unknown library id is a 404.
+  operationId: keepSource
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/renders.yaml#/KeepSourceBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/renders.yaml#/KeptSource
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

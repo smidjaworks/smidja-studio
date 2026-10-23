@@ -38,6 +38,12 @@ Render:
         type: string
     origin:
       $ref: lineage.yaml#/Origin
+    label:
+      type: string
+      description: The file name of a picture added to the gallery from disk (`imported`), which has no seed.
+    imported:
+      type: boolean
+      description: Added to the gallery from a kept source picture, not rendered here.
   required:
     - id
     - prompt_index
@@ -286,7 +292,7 @@ Sources:
   type: object
   description: >
     What an img2img preset starts from: for each `LoadImage` node id, a held render's
-    id, or one id per prompt.
+    id or a kept picture's `ref:<name>` (see `POST /generate/sources/keep`), or one id per prompt.
   additionalProperties:
     oneOf:
       - type: string
@@ -414,6 +420,58 @@ PaletteUse:
       description: Move every finished picture's pixels to the nearest palette colour.
   required:
     - colors
+
+KeepSourceBody:
+  type: object
+  description: Exactly one of the two.
+  properties:
+    upload:
+      $ref: describe.yaml#/Upload
+    library_id:
+      type: [string, 'null']
+      description: A picture kept in the library (not an animation).
+
+KeptSource:
+  type: object
+  properties:
+    id:
+      type: string
+      description: The source id to choose it by in `sources`.
+      examples:
+        - ref:3f9a1c0be27d.png
+    file:
+      type: string
+      description: Its copy in the project, relative to it.
+      examples:
+        - references/3f9a1c0be27d.png
+    label:
+      type: string
+      description: The name to show it by, the file's own or the library entry's.
+    from:
+      type: string
+      enum: [disk, library]
+  required: [id, file, label, from]
+
+ToGalleryBody:
+  type: object
+  properties:
+    id:
+      type: string
+      description: A kept source, `ref:<name>`.
+    label:
+      type: string
+      default: ''
+      description: The name to caption it by; its stored name when empty.
+  required:
+    - id
+
+AddedToGallery:
+  type: object
+  properties:
+    image:
+      $ref: '#/Render'
+  required:
+    - image
 
 PaletteExtractBody:
   type: object

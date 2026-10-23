@@ -628,6 +628,30 @@ class GenerateStage:
             self.index_file.write(self._index)
         return entry["id"]
 
+    def add_picture(self, file: Path, label: str) -> dict:
+        """Hold a picture that was not rendered here (a start frame from disk) as an image of
+        the gallery. It is copied under ``renders/imported/`` by its name, which for a kept
+        reference is its content, so the same picture is held once. It has no seed, prompt or
+        run; ``label`` (the file's own name) captions it instead."""
+        target = self.renders_dir / "imported" / Path(file).name
+        for image in self.snapshot():
+            if Path(image["file"]) == target:
+                return image
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(Path(file).read_bytes())
+        entry = {
+            "id": uuid.uuid4().hex[:8], "prompt_index": None, "prompt": "", "seed": None,
+            "file": str(target), "media": "image", "params": {}, "starred": False, "tags": [],
+            "label": label, "imported": True,
+        }
+        with self._lock:
+            self.images.append(entry)
+            self._index.append({**entry, "file": self._relative(entry["file"])})
+            del self._index[:-MAX_IMAGES]
+            del self.images[:-MAX_IMAGES]
+            self.index_file.write(self._index)
+        return entry
+
     def history_node(self, image: dict) -> dict:
         """A held render as the history names and shows it (see `lineage.node`)."""
         return lineage.node(
