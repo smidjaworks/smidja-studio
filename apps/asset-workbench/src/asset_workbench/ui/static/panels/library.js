@@ -389,7 +389,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                   tools=${html`${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} />`}
                     <${ItemMenu} label=${"more for " + tileWhat(entry)} onRemove=${() => setRemoving([entry])}
                       items=${entry.exists !== false && (entry.kind === "sheet" || entry.kind === "animation")
-                        ? [{ id: "assign", label: "assign to catalog…", onPick: () => setAssigning(entry) }] : []} />`} />`)}
+                        ? [{ id: "assign", label: "add to catalog…", onPick: () => setAssigning(entry) }] : []} />`} />`)}
               </div>
               ${pages.hasMore && html`<div class="lib-more" ref=${sentinelRef}>
                 <span class="hint">showing ${all.length} of ${pages.total}</span>

@@ -57,7 +57,7 @@ export function RemoveSheet({ sets, onClose, onDone }) {
   const children = found ? [...new Set(found.flatMap((f) => f.made_from))].filter((n) => !going.has(n)) : [];
   const one = sets.length === 1;
   return html`<${Dialog} label="remove frame sets" locked=${busy} onClose=${onClose}>
-      <${DialogHeader} title=${one ? `Remove ${sets[0].name}?` : `Remove ${sets.length} frame sets?`} onClose=${onClose} />
+      <${DialogHeader} title=${one ? `remove ${sets[0].name}?` : `remove ${sets.length} frame sets?`} onClose=${onClose} />
       <div class="dialog-body remove-body">
         <p>This deletes ${one ? "the set" : "the sets"} and everything built from ${one ? "it" : "them"}${found ? ` (${bytesText(total("bytes"))})` : ""}:</p>
         <table class="remove-counts" aria-label="what is deleted">
@@ -70,7 +70,7 @@ export function RemoveSheet({ sets, onClose, onDone }) {
           : ""}The renders the frames came from are not touched.</p>
       </div>
       <div class="dialog-footer">
-        <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
+        <button type="button" class="btn text" onClick=${onClose}>cancel</button>
         <button type="button" class="btn danger" autofocus disabled=${busy || !found} onClick=${remove}>${busy ? "removing…" : one ? "remove set" : `remove ${sets.length} sets`}</button>
       </div>
   </${Dialog}>`;

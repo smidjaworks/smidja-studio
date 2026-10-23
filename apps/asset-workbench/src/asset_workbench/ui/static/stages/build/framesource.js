@@ -167,7 +167,7 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
           : taken && mode === "new" ? "that name is taken: pick add or replace, or another name" : ""}</span>
         ${job && job.running
           ? html`<button class="btn tonal" disabled=${job.cancelling} onClick=${cancel}>${job.cancelling ? "stopping…" : "stop"}</button>`
-          : html`<button class="btn tonal" disabled=${busy} onClick=${onClose}>cancel</button>`}
+          : html`<button class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>`}
         <button class="btn filled" disabled=${blocked} onClick=${run}>${busy ? "importing…" : "import"}</button>
       </div>
   </${Dialog}>`;

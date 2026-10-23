@@ -64,11 +64,11 @@ export function SourcesPicker({ images, initial = [], keep = null, onUse, onClos
       hint=${(keep ? "renders, library or files from disk" : "this project's renders") + " · the order you click is the prompt order"}
       className="sources-picker" onClose=${onClose}
       footer=${html`<span><b>${n} chosen</b>${fromDisk.length > 0 && html` <span class="hint">· ${fromDisk.length} from disk</span>`}
-          <span class="hint">· click again to drop · shift-click a range</span></span>
+          <span class="hint">· click again to take it out · shift-click a range</span></span>
         <span class="grow"></span>
-        <button class="btn tonal" onClick=${onClose}>cancel</button>
+        <button class="btn text" onClick=${onClose}>cancel</button>
         <button class="btn filled" disabled=${n === 0} onClick=${() => onUse(chosen.map((c) => c.id))}>
-          ${n === 0 ? "choose pictures" : `use ${plural(n, "picture")}`}</button>`}>
+          ${n === 0 ? "choose pictures…" : `use ${plural(n, "picture")}`}</button>`}>
     <${PickerBody} places=${keep ? ["renders", "library", "disk"] : ["renders"]} given=${{ renders: [...images].reverse() }}
       multi=${true} chosen=${keys} onClick=${click} onTake=${keep ? take : null}
       keep=${keep ? (img) => img.from !== "library" || isStartPicture(img) : null}

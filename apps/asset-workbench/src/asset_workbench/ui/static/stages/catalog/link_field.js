@@ -62,7 +62,7 @@ function LinkDialog({ current, title, useLabel, onPick, onClose, kinds }) {
           : html`<span class="hint">choose a picture</span>`}
         <span class="grow"></span>
         <span class="hint pk-keys">space shows it full size · enter uses it · double-click uses it</span>
-        <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
+        <button type="button" class="btn text" onClick=${onClose}>cancel</button>
         <button type="button" class="btn filled" disabled=${!chosen} onClick=${() => use(chosen)}>${useLabel}</button>`}>
     <${PickerBody} places=${kinds ? ["library"] : current?.kind === "frameset" ? ["frameset", "library"] : ["library", "frameset"]}
       given=${entries === null ? undefined : { library: every }} starredFirst=${true} chosen=${chosen ? [chosen] : []}
@@ -89,7 +89,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
   const useLabel = portrait ? "use as portrait" : "link this";
   const dialog = choosing && html`<${LinkDialog} current=${value} title=${title} useLabel=${useLabel} kinds=${kinds} onClose=${() => setChoosing(false)}
     onPick=${(link) => { setChoosing(false); onChange(link); }} />`;
-  const viewer = viewing && value && !gone && html`<${Viewer} index=${0} heading=${portrait ? `Portrait${subject ? " for " + subject : ""}` : ""}
+  const viewer = viewing && value && !gone && html`<${Viewer} index=${0} heading=${portrait ? `portrait${subject ? " for " + subject : ""}` : ""}
     items=${[value.kind === "library" && entry ? itemOf(entry) : { id: value.ref, src: sourceOf(value).imageUrl(value), prompt: value.ref, kind: "still" }]}
     onIndex=${() => {}} onClose=${() => setViewing(false)} />`;
 
@@ -117,7 +117,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
       ? html`<div class="pt broken"><span class="pt-glyph"><${IconAlert} size=${26} /></span><b>the file is gone</b>
           <span class="hint">It was removed. The link is kept so you can see what it was.</span></div>`
       : html`<div class="pt">
-          ${thumb ? html`<${Thumb} className="pic" src=${thumb} alt=${`Portrait${subject ? " of " + subject : ""}`} lazy=${false} />` : html`<span class="hint">reading…</span>`}
+          ${thumb ? html`<${Thumb} className="pic" src=${thumb} alt=${`portrait${subject ? " of " + subject : ""}`} lazy=${false} />` : html`<span class="hint">reading…</span>`}
           ${value.kind === "library" ? html`<${Star} on=${!!(entry && entry.starred)} />` : html`<span class="bd kind">frame set</span>`}
           <button type="button" class="bd big" title="view at full size" aria-label="view the portrait at full size"
             onClick=${() => setViewing(true)}><${IconExpand} size=${14} /></button>

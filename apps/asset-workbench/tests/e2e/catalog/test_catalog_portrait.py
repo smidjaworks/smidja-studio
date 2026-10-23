@@ -83,7 +83,7 @@ def test_the_corner_button_opens_the_portrait_at_full_size_and_escape_comes_back
     page.get_by_role("button", name="view the portrait at full size").click()
     viewer = page.get_by_role("dialog", name="image details")
     expect(viewer.locator("img.lbx-img")).to_have_attribute("src", re.compile(r"/library/image/"))
-    expect(viewer).to_contain_text("Portrait for Fox Girl")
+    expect(viewer).to_contain_text("portrait for Fox Girl")
 
     # Key listeners are attached after the first paint; give the viewer its moment.
     page.wait_for_timeout(300)

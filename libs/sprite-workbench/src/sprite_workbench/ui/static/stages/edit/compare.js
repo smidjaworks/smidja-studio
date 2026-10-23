@@ -134,7 +134,7 @@ export function CompareView({ index, frame, frameCount, knobsFor, baseKey, inUse
   return html`<div class="compare">
     <div class="compare-head">
       <span class="compare-title">compare methods</span>
-      <span class="compare-meta">frame ${index + 1}/${frameCount} · drag or scroll any tile and they all follow</span>
+      <span class="compare-meta">frame ${index + 1} / ${frameCount} · drag or scroll any tile and they all follow</span>
       <span class="grow"></span>
       ${refused.map((v) => html`<span key=${v.id} class="compare-meta compare-refused" title=${tiles[v.id].error}>
         ${v.label}: ${tiles[v.id].error.split(";")[0]}

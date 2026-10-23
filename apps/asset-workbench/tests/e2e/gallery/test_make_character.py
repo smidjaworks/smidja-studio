@@ -85,14 +85,15 @@ def test_the_viewer_offers_it_in_its_item_menu(workbench, page):
     expect(page.get_by_role("dialog", name="make character")).to_contain_text("make a character from 1 image")
 
 
-def test_a_reference_can_be_dropped_from_the_catalog_and_the_library_copy_stays(workbench, page):
+def test_a_reference_can_be_removed_from_the_catalog_and_the_library_copy_stays(workbench, page):
     _gallery(workbench, page)
     _select(page, [0, 1])
     _make_character(page)
     _make(page, "Mira")
     expect(page.locator(".cat-ref")).to_have_count(2)
 
-    page.locator(".cat-ref").first.get_by_role("button", name="drop this reference").click()
+    page.locator(".cat-ref").first.get_by_role("button", name="remove this reference…").click()
+    page.get_by_role("alertdialog").get_by_role("button", name="remove", exact=True).click()
 
     expect(page.locator(".cat-ref")).to_have_count(1)
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 2

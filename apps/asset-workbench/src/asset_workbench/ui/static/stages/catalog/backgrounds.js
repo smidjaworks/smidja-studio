@@ -51,12 +51,12 @@ export function BackgroundsTab({ data, act, open }) {
   const grid = `grid-template-columns: 220px repeat(${Math.max(names.length, 1)}, minmax(0, 1fr)) 150px; min-width: ${220 + names.length * 112 + 190}px`;
 
   return html`<div class="cat-page">
-    <${PageHead} title="Backgrounds" hint="what each level or area needs, layer by layer">
+    <${PageHead} title="backgrounds" hint="what each level or area needs, layer by layer">
       <button type="button" class="btn tonal" onClick=${() => setEditing("new")}><${IconPlus} size=${14} /> area</button>
       <button type="button" class="btn filled" disabled=${data.areas.length === 0} onClick=${() => open({ kind: "background", id: null })}><${IconPlus} size=${14} /> background</button><//>
     ${editing === "new" && html`<${AreaForm} item=${{}} backgrounds=${data.backgrounds} presets=${presets} act=${act} onApply=${apply} onDone=${(saved) => setEditing(saved && saved.id ? saved.id : null)} />`}
     ${data.areas.length === 0 && editing !== "new"
-      ? html`<${EmptyState} icon=${IconPlus} title="No areas yet"
+      ? html`<${EmptyState} icon=${IconPlus} title="no areas yet"
           action=${html`<button type="button" class="btn filled" onClick=${() => setEditing("new")}>add an area</button>`}>An area
           is a level, a biome or a screen. Add one, then apply a layer preset to make the backgrounds it needs.<//>`
       : html`<div class="cat-mx-wrap"><div class="cat-mx" role="table" aria-label="backgrounds">
@@ -93,7 +93,7 @@ export function BackgroundsTab({ data, act, open }) {
           })}
         </div></div>
         ${editing && editing !== "new" && html`<${AreaForm} key=${editing} item=${data.areas.find((a) => a.id === editing)} backgrounds=${data.backgrounds} presets=${presets} act=${act} onApply=${apply} onDone=${() => setEditing(null)} />`}
-        ${data.backgrounds.length > 0 && html`<h3 class="cat-sub">All backgrounds</h3>
+        ${data.backgrounds.length > 0 && html`<h3 class="cat-sub">all backgrounds</h3>
           <div class="cat-list-box">
             <div class="cat-bg head"><span>area</span><span>background</span><span>type</span><span>depth</span><span>size</span><span>status</span><span>priority</span></div>
             ${[...data.backgrounds].sort((a, b) => a.area_id.localeCompare(b.area_id) || a.depth - b.depth).map((b) => html`<button type="button" key=${b.id} class="cat-bg"

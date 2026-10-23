@@ -14,9 +14,9 @@ room went.
   what belongs to no set.
 - **Can be made again**: in the warning colour what a prune would tick for you (safe and costly
   rules); `+ N MB source, not ticked` for what is only the way back to something.
-- **Prune intermediates…** (header; `shared/prunesheet.js`) opens a sheet of one row per rule that
+- **prune…** (header; `shared/prunesheet.js`) opens a sheet of one row per rule that
   found something: label, hint (what redoing it costs), item count, size, a tick. Rules whose risk
-  is `way-back` start unticked and dashed. The red button says what it frees and deletes only what
+  is `way-back` start unticked and dashed. The solid red button ("remove 3 MB") says what it frees and removes only what
   is ticked; afterwards a banner says how much went and the table re-reads. The sheet is scoped to
   one project when opened from that project's row.
 

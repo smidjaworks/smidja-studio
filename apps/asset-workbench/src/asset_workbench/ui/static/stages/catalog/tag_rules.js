@@ -53,7 +53,7 @@ export function TagRules({ data, act }) {
       if (done) setNote(`${done.tagged} of ${plural(done.entries, "library image")} gained a tag`);
     });
   const [note, setNote] = useState("");
-  return html`<${EditableList} title="Auto-tag rules" hint="a render kept to the library gets the tag of every rule it matches" add="rule"
+  return html`<${EditableList} title="auto-tag rules" hint="a render kept to the library gets the tag of every rule it matches" add="rule"
     items=${rules} Form=${RuleForm} formProps=${{ act }}
     actions=${rules.length > 0 && html`<button type="button" class="btn tonal" onClick=${run}>run on the library</button>`}
     empty="No rules yet: “prompt contains fox → fox”, “kind is clip → clip”, “size over 1024 → hires”."

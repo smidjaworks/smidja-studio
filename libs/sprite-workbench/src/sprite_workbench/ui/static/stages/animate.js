@@ -45,6 +45,14 @@ const FILE_KEY = "animate.file";
 // Compose times its drawn frames with the same knobs.
 export const DEFAULTS = (({ frames, ...timing }) => ({ ...timing, ...FILE }))(TIMING);
 
+// Frames are counted from 1 on the page and from 0 by the builder (canvas 2026-10-23 audit, 4A):
+// a typed hold ("5-8=200") is shifted down on its way out and up on its way back. A 0 typed
+// becomes "-1", which the builder turns down, rather than quietly meaning the first frame.
+const shiftHold = (text, by) =>
+  text.replace(/^(\d+)(?:-(\d+))?(?==)/, (_, a, b) => [a, b].filter((n) => n != null).map((n) => Number(n) + by).join("-"));
+export const holdsOut = (text) => (text ? text.split(",").map((part) => part.trim()).filter(Boolean).map((part) => shiftHold(part, -1)) : []);
+export const holdsIn = (list) => (list || []).map((part) => shiftHold(part, 1)).join(", ");
+
 // `repeats` is {position: times}, positions counted in the frames played.
 export function payload(knobs, repeats = {}) {
   return {
@@ -53,9 +61,7 @@ export function payload(knobs, repeats = {}) {
     fps: knobs.fps === "" ? null : Number(knobs.fps),
     duration: knobs.duration === "" ? null : Number(knobs.duration),
     durations: knobs.durations || null,
-    holds: knobs.holds
-      ? knobs.holds.split(",").map((part) => part.trim()).filter(Boolean)
-      : [],
+    holds: holdsOut(knobs.holds),
     repeats: Object.entries(repeats)
       .filter(([, times]) => times > 1)
       .map(([index, times]) => `${index}=${times}`),
@@ -103,7 +109,7 @@ function opened(item, count) {
     fps: kept.fps ?? (item ? "" : TIMING.fps),
     duration: kept.duration ?? "",
     durations: kept.durations ?? "",
-    holds: (kept.holds || []).join(", "),
+    holds: holdsIn(kept.holds),
     loop: kept.loop ?? (item ? item.loop : 0),
     reverse: !!kept.reverse,
     boomerang: !!kept.boomerang,
@@ -136,9 +142,9 @@ function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, v }) {
       const inside = base.includes(src);
       return html`<div key=${src}
         class=${"tile" + (inside ? " in" : " out") + (src === now ? " now" : "")}
-        title=${inside ? `frame ${src}: in the animation, plays ${countOf(src)}× (click to take it out)` : `frame ${src}: click to put it in`}
+        title=${inside ? `frame ${src + 1}: in the animation, plays ${countOf(src)}× (click to take it out)` : `frame ${src + 1}: click to put it in`}
         onClick=${() => onToggle(src)}>
-        <img loading="lazy" draggable="false" alt=${"frame " + src}
+        <img loading="lazy" draggable="false" alt=${"frame " + (src + 1)}
              src=${api.animate.thumbUrl(src, 96, v)} />
         ${inside && countOf(src) > 1 ? html`<span class="times">×${countOf(src)}</span>` : null}
         <div class="bar">
@@ -146,7 +152,7 @@ function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, v }) {
             ? html`<button class="step-btn" title="play this frame less often" disabled=${countOf(src) <= 1}
                   onClick=${(event) => { event.stopPropagation(); onCount(src, countOf(src) - 1); }}>−</button>`
             : null}
-          <span class="src">#${src}</span>
+          <span class="src">${src + 1}</span>
           ${inside
             ? html`<button class="step-btn" title="play this frame more often"
                   onClick=${(event) => { event.stopPropagation(); onCount(src, countOf(src) + 1); }}>+</button>`
@@ -155,7 +161,7 @@ function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, v }) {
       </div>`;
     })}
     ${seam && html`<div class="seam-mark" title="the loop jumps here, back to the first frame">
-      <span>seam</span><span>#${seam.from} → #${seam.to}</span></div>`}
+      <span>seam</span><span>${seam.from + 1} → ${seam.to + 1}</span></div>`}
   </div>`;
 }
 
@@ -164,14 +170,14 @@ function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, v }) {
 function SeamCard({ seam, onShow, onBoomerang, onFine, v }) {
   return html`<div class="seam-card" role="group" aria-label="loop seam">
     <div class="seam-pair">
-      <img src=${api.animate.thumbUrl(seam.from, 96, v)} alt=${"frame " + seam.from} />
+      <img src=${api.animate.thumbUrl(seam.from, 96, v)} alt=${"frame " + (seam.from + 1)} />
       <span aria-hidden="true">→</span>
-      <img src=${api.animate.thumbUrl(seam.to, 96, v)} alt=${"frame " + seam.to} />
+      <img src=${api.animate.thumbUrl(seam.to, 96, v)} alt=${"frame " + (seam.to + 1)} />
     </div>
     <div class="seam-text">
-      <b>The loop jumps where it starts again</b>
-      <span>#${seam.from} to #${seam.to} differs by ${seam.difference.toFixed(2)}; a typical step
-        is ${seam.typical.toFixed(2)}. #${seam.from} may be a frame too many (take it out of the
+      <b>the loop jumps where it starts again</b>
+      <span>frame ${seam.from + 1} to ${seam.to + 1} differs by ${seam.difference.toFixed(2)}; a typical step
+        is ${seam.typical.toFixed(2)}. Frame ${seam.from + 1} may be a frame too many (take it out of the
         animation), or the cycle may need to play there and back.</span>
     </div>
     <button class="btn tonal" onClick=${onShow}>show the seam</button>
@@ -330,7 +336,7 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
       <${TextField} label="durations" title="milliseconds per frame, spelled out: 100x3,500,100x2"
         value=${knobs.durations} placeholder="100x3,500"
         onInput=${(e) => set("durations", e.currentTarget.value)} />
-      <${TextField} label="holds" title="hold some frames longer: last=400, 4-7=200 (positions in the animation)"
+      <${TextField} label="holds" title="hold some frames longer: last=400, 5-8=200 (positions in the animation, from 1)"
         value=${knobs.holds} placeholder="last=400"
         onInput=${(e) => set("holds", e.currentTarget.value)} />
       <${NumberField} label="loop" title="times it plays, 0 for forever"
@@ -436,7 +442,7 @@ export function SheetAnimations({ version, onSaved, onPack }) {
   if (!sheet) return html`<div class="checker"><span class="placeholder">reading the sheet…</span></div>`;
   if (!sheet.sheet) {
     return html`<div class="anim-empty" role="note">
-      <b>Animations are made on a sheet</b>
+      <b>animations are made on a sheet</b>
       <span>This set has no saved sheet yet. Save the sheet first; every animation then plays the
         sheet's own frames, trimmed and snapped the way the game gets them.</span>
       ${onPack && html`<button class="btn filled" onClick=${onPack}>back to the sheet</button>`}
@@ -486,7 +492,7 @@ export function SheetAnimations({ version, onSaved, onPack }) {
         class=${"anim-item new" + (chosen === "+new" ? " on" : "")} onClick=${() => open("+new")}>
         + new animation${drafts["+new"] ? html`<span class="unsaved"> •</span>` : null}</button>
       ${item && html`<button type="button" class="btn text" onClick=${copy}>duplicate "${item.name}"</button>`}
-      <p class="anim-hint">Frames are the sheet's (#0-#${sheet.count - 1}); one frame can play in many animations.</p>
+      <p class="anim-hint">Frames are the sheet's (1–${sheet.count}); one frame can play in many animations.</p>
     </div>
     <${AnimationEditor} key=${`${version}:${draftKey}:${fresh}`} sheet=${sheet} item=${item}
       start=${drafts[draftKey] || null} names=${names}

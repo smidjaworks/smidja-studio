@@ -37,7 +37,7 @@ function BackgroundDrawer({ data, drawer, act, onClose }) {
     }), `saved ${d.name}`).then((ok) => ok && onClose());
   const remove = () => act(api.catalog.backgrounds.remove(found.id), `removed ${found.name}`).then((ok) => ok && onClose());
   const area = data.areas.find((a) => a.id === d.area_id);
-  return html`<${Drawer} title=${found ? `${area?.name || "?"} · ${found.name}` : "New background"} hint=${found ? "background" : "one layer or scene an area needs"} onClose=${onClose}
+  return html`<${Drawer} title=${found ? `${area?.name || "?"} · ${found.name}` : "new background"} hint=${found ? "background" : "one layer or scene an area needs"} onClose=${onClose}
     foot=${html`${found && html`<${ConfirmButton} what="this background" onConfirm=${remove} used=${found.source ? "its file is linked" : ""} />`}
       <button type="button" class="btn filled" disabled=${!d.name.trim() || !d.area_id} onClick=${save}>save</button>`}>
     <${Field} label="area">
@@ -77,7 +77,7 @@ function AssetDrawer({ data, drawer, act, open, onClose }) {
       priority: d.priority, w: whole(d.w), h: whole(d.h), source: d.source, artist: d.artist, license: d.license, notes: d.notes, tags: d.tags,
     }), `saved ${d.name}`).then((saved) => { if (saved) { if (found) onClose(); else open({ kind: "asset", id: saved.id }); } });
   const remove = () => act(api.catalog.assets.remove(found.id), `removed ${found.name}`).then((ok) => ok && onClose());
-  return html`<${Drawer} title=${found ? found.name : "New asset"} hint=${found ? typePath(data.asset_types, found.type_id) || "asset" : "a prop, item, pickup, effect or UI element"} onClose=${onClose}
+  return html`<${Drawer} title=${found ? found.name : "new asset"} hint=${found ? typePath(data.asset_types, found.type_id) || "asset" : "a prop, item, pickup, effect or UI element"} onClose=${onClose}
     foot=${html`${found && html`<${ConfirmButton} what="this asset" onConfirm=${remove} used=${[found.source && "its file is linked",
       usedBy([[mine.length, "animation"]])].filter(Boolean).join("; ")} />`}
       <button type="button" class="btn filled" disabled=${!d.name.trim()} onClick=${save}>${found ? "save" : "add"}</button>`}>

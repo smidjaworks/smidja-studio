@@ -292,7 +292,7 @@ export function LogDock({ project, onClose }) {
     <div class="log-list mono" ref=${listRef} onScroll=${onScroll} role="log" aria-live="off">
       ${rows.length === 0
         ? html`<${EmptyState} className="log-empty" icon=${IconTerminal}
-            title=${`Nothing logged${filters.project ? " for this project" : ""}${q || level !== "info" || sources.length < SOURCES.length ? " that matches" : ""} yet.`}
+            title=${`nothing logged${filters.project ? " for this project" : ""}${q || level !== "info" || sources.length < SOURCES.length ? " that matches" : ""} yet.`}
             action=${filters.project && html`<button type="button" class="btn tonal small" onClick=${() => setScope("all")}>show all projects</button>`}>Saves,
             renders, ComfyUI and LLM calls show here as they happen. Reads are not logged.<//>`
         : rows.map((entry) => html`<${Row} key=${entry.id} entry=${entry} open=${openId === entry.id}

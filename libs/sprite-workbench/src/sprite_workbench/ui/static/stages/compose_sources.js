@@ -93,7 +93,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
         range=${range || [0, set.count - 1]} onRange=${(first, last) => setRange(first === 0 && last === set.count - 1 ? null : [first, last])} />`}`}
 
     ${tab === "file" && html`<div class=${"cs-drop" + (over ? " over" : "")}>
-      <label class="btn tonal small">choose pictures…
+      <label class="btn tonal small">choose files…
         <input type="file" accept="image/*" multiple hidden onChange=${(e) => { addFiles(e.currentTarget.files); e.currentTarget.value = ""; }} />
       </label>
       <span class="note">or drop them anywhere on this panel</span>

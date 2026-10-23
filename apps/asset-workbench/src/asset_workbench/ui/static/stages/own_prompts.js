@@ -103,7 +103,7 @@ export function Composer({ nextLabel, onAdd, onPaste, onClose }) {
       ${added > 0 && html`<span class="hint own-count" role="status">${added} added</span>`}
       <span class="grow"></span>
       <button type="button" class="btn text small" onClick=${onPaste}>paste several at once →</button>
-      <button type="button" class="btn tonal small" onClick=${onClose}>cancel</button>
+      <button type="button" class="btn text small" onClick=${onClose}>cancel</button>
       <button type="button" class="btn filled small" disabled=${!text.trim()} onClick=${addAndClose}>add prompt</button>
     </div>
   </div>`;
@@ -122,7 +122,7 @@ export function PasteDialog({ rows, onAdd, onClose }) {
   const skipped = found.length - adding.length;
 
   return html`<${Dialog} size="large" className="own-paste" label="paste prompts" onClose=${onClose}>
-      <${DialogHeader} title="Paste prompts" step="added as they are, no model involved" onClose=${onClose} />
+      <${DialogHeader} title="paste prompts" step="added as they are, no model involved" onClose=${onClose} />
       <div class="dialog-body own-paste-body">
         <div class="own-paste-in">
           <label class="field"><span>paste or type them</span>
@@ -147,7 +147,7 @@ export function PasteDialog({ rows, onAdd, onClose }) {
       </div>
       <div class="dialog-footer">
         <span class="hint grow">Added after your current ${rows.length}, marked <span class="yourtag">yours</span>. Nothing is sent to the writer.</span>
-        <button class="btn tonal" onClick=${onClose}>cancel</button>
+        <button class="btn text" onClick=${onClose}>cancel</button>
         <button class="btn filled" disabled=${adding.length === 0}
           onClick=${() => onAdd(adding.map((item) => ({ label: "", prompt: item.text })), skipped)}>
           add ${plural(adding.length, "prompt")}</button>

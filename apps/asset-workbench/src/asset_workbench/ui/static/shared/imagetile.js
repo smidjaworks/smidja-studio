@@ -86,14 +86,14 @@ function Compact({ status = "done", item = {}, src, alt, caption, skipping = fal
   else if (status === "running")
     body = html`<div class="rrun">
       <span class="rnode">${item.node || "starting"}</span>
-      ${item.steps ? html`<div class="stepbar" role="progressbar" aria-label="Sampling steps"
+      ${item.steps ? html`<div class="stepbar" role="progressbar" aria-label="sampling steps"
           aria-valuemin="0" aria-valuemax=${item.steps} aria-valuenow=${item.step}>
           <span class="stripe" style=${`width: ${Math.round((100 * item.step) / item.steps)}%`}></span></div>
         <span class="rstep">step ${item.step} / ${item.steps}</span>`
         : html`<span class="rstep">waiting for ComfyUI</span>`}
     </div>`;
   else if (status === "failed")
-    body = html`<div class="rfail"><b>Failed</b><span title=${error}>${error}</span>
+    body = html`<div class="rfail"><b>failed</b><span title=${error}>${error}</span>
       ${onRetry && html`<button class="btn tonal" aria-label=${retryLabel} onClick=${onRetry}>retry</button>`}</div>`;
   const openable = status === "done" && src && onOpen;
   return html`<div class="rtile">

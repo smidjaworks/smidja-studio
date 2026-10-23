@@ -8,7 +8,8 @@
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { NumberField, Segmented, SelectBox, TextField } from "../../ui/components.js";
-import { IconPlus, IconX } from "../../ui/icons.js";
+import { IconPlus, IconTrash, IconX } from "../../ui/icons.js";
+import { ConfirmDialog } from "../../shared/confirm.js";
 import { Avatar, Ring, ROLES } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import { linkThumb, useLibrary } from "./portrait.js";
@@ -70,7 +71,7 @@ function Requirements({ data, character, act }) {
   const chip = (typeId, text, cls, onClick, label) => html`<${Chip} key=${typeId + cls} className=${"cat-req " + cls}
     title=${label} label=${label} onClick=${onClick}>${text}${cls === "" || cls === "added" ? html` <${IconX} size=${11} />` : ""}<//>`;
   return html`<div class="cat-section">
-    <div class="cat-row"><h3>Requires</h3>
+    <div class="cat-row"><h3>requires</h3>
       <${SelectBox} label="template" value=${character.template_id || NO_TEMPLATE} placeholder="no template"
         options=${[{ value: NO_TEMPLATE, label: "no template" }, ...data.templates.map((t) => ({ value: t.id, label: t.name, detail: `${t.anim_type_ids.length} animations` }))]}
         onChange=${(e) => act(api.catalog.applyTemplate({ character_id: character.id, template_id: e.currentTarget.value || null, clear_overrides: false }))} />
@@ -81,7 +82,7 @@ function Requirements({ data, character, act }) {
         ? chip(a.id, a.name + " (removed)", "removed", () => set(a.id, "default"), `bring back ${a.name}`)
         : chip(a.id, a.name, "", () => set(a.id, "remove"), `stop requiring ${a.name}`))}
       ${added.map((id) => types.get(id)).filter(Boolean).map((a) =>
-        chip(a.id, a.name + " (added)", "added", () => set(a.id, "default"), `drop the added ${a.name}`))}
+        chip(a.id, a.name + " (added)", "added", () => set(a.id, "default"), `remove the added ${a.name}`))}
       ${addable.length > 0 && html`<${SelectBox} label="add an animation" placeholder="add an animation…" value=""
         options=${addable.map((a) => ({ value: a.id, label: a.name }))} onChange=${(e) => set(e.currentTarget.value, "add")} />`}
     </div>
@@ -89,28 +90,33 @@ function Requirements({ data, character, act }) {
   </div>`;
 }
 
-// The pictures a character is drawn from. Made from the gallery's images; one can be dropped, or
-// another library file or frame set linked. The ringed one is the portrait.
+// The pictures a character is drawn from. Made from the gallery's images; one can be removed (it
+// asks, since the list is written at once), or another library file or frame set linked. The
+// ringed one is the portrait.
 function References({ character, act }) {
   const { byId } = useLibrary();
+  const [removing, setRemoving] = useState(null);
   const refs = character.references || [];
   const same = (a, b) => a.kind === b.kind && a.ref === b.ref && (a.project || null) === (b.project || null);
   const write = (next, message) =>
     act(api.catalog.characters.save({ id: character.id, references: next.map(({ kind, ref, project }) => ({ kind, ref, project })) }), message);
   return html`<div class="cat-section">
-    <div class="cat-row"><h3>References</h3>
+    <div class="cat-row"><h3>references</h3>
       <span class="hint">${refs.length === 0 ? "none yet" : "the pictures it is drawn from, in order"}</span></div>
     <div class="cat-refs">
       ${refs.map((link) => html`<span key=${link.kind + link.ref + (link.project || "")}
         class=${"cat-ref" + (character.portrait && same(link, character.portrait) ? " portrait" : "") + (link.ok === false ? " broken" : "")}>
         ${linkThumb(link, byId, 160)
           ? html`<${Thumb} className="pic" src=${linkThumb(link, byId, 160)} lazy=${false} />` : html`<span class="hint">missing</span>`}
-        <button type="button" class="icon-btn" aria-label="drop this reference" title="drop this reference"
-          onClick=${() => write(refs.filter((other) => other !== link), "dropped a reference")}><${IconX} size=${11} /></button>
+        <button type="button" class="icon-btn" aria-label="remove this reference…" title="remove this reference…"
+          onClick=${() => setRemoving(link)}><${IconTrash} size=${12} /></button>
       </span>`)}
     </div>
     <${LinkField} label="add a reference" value=${null}
       onChange=${(link) => link && !refs.some((other) => same(other, link)) && write([...refs, link], "added a reference")} />
+    ${removing && html`<${ConfirmDialog} title="remove this reference?" action="remove"
+      body="The picture stays where it is; only its link to this character goes."
+      onConfirm=${() => write(refs.filter((other) => other !== removing), "removed a reference")} onClose=${() => setRemoving(null)} />`}
   </div>`;
 }
 
@@ -193,7 +199,7 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onV
     </div>
     <${NotesField} rows=${2} value=${draft.notes} onChange=${(notes) => set({ notes })} />
     ${fresh
-      ? html`<div class="cat-section"><div class="cat-row"><h3>Requires</h3>
+      ? html`<div class="cat-section"><div class="cat-row"><h3>requires</h3>
           <${SelectBox} label="template" value=${draft.template_id || NO_TEMPLATE} placeholder="no template"
             options=${[{ value: NO_TEMPLATE, label: "no template" }, ...data.templates.map((t) => ({ value: t.id, label: t.name, detail: `${t.anim_type_ids.length} animations` }))]}
             onChange=${(e) => set({ template_id: e.currentTarget.value })} />
@@ -226,7 +232,7 @@ export function CharactersTab({ data, matrix, act, open, onOpenSet }) {
 
   return html`<div class="cat-page cat-split">
     <div class="cat-list">
-      <div class="cat-row"><h2>Characters</h2><span class="grow"></span>
+      <div class="cat-row"><h2>characters</h2><span class="grow"></span>
         <button type="button" class="btn tonal" onClick=${() => { setVariantOf(""); setChosen("new"); }}><${IconPlus} size=${14} /> character</button></div>
       ${order.length === 0 ? html`<p class="hint">No characters yet. Fill in the form and add the first.</p>` : html`<div class="panel">
         ${order.map((c) => html`<button type="button" key=${c.id} class=${"cat-item" + (c.id === chosen ? " on" : "") + (c.variant_of ? " variant" : "")}

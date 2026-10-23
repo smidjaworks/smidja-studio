@@ -176,6 +176,10 @@ a new class only when nothing here fits.
 | `.btn.text`                     | tertiary action — transparent, secondary text                                                                                                                                       |
 | `.btn.tab` / `.btn.tab.on`      | stage tabs — a 2px brand underline marks the active one                                                                                                                             |
 | `.btn:disabled`                 | `opacity: 0.4`                                                                                                                                                                      |
+| `.btn.danger`                   | the yes that removes, in a dialog's or a sheet's foot — solid `--accent-danger`, white text, last                                                                                   |
+| `.btn.text.danger`              | what only asks first ("remove 3…" in a bulk bar) — red text, ends in "…"                                                                                                            |
+| `.btn.text.remove`              | "remove…" at the start of a drawer's or form's foot — red text, away from save                                                                                                      |
+| cancel                          | always `.btn.text`, just before the yes; "close" when nothing would be lost                                                                                                         |
 | `.switch`                       | boolean knob — track goes `--accent-info` when checked                                                                                                                              |
 | `.knob`                         | a label paired inline with its control, `.value` reads it back                                                                                                                      |
 | `.select` / `.number` / `.text` | native dropdowns and typed fields; numeric variants use the mono face (sprite-workbench)                                                                                            |
@@ -264,10 +268,32 @@ the banner) are mapped onto the host's copies by the page's import map.
 
 ## Copy
 
-Labels, titles and hints are lowercase prose, in keeping with the CLIs. Proper
-nouns and acronyms keep their case (`ComfyUI host`, `LLM provider`). Buttons say
-the verb ("render all prompts", "stop after this image"); an error says what was
+Labels, titles, headings, empty states and hints are lowercase prose, in keeping
+with the CLIs; so are dialog and drawer titles ("remove fox?"). Proper nouns,
+acronyms and names people typed keep their case (`ComfyUI host`, `LLM provider`).
+A hint that is several sentences may start each with a capital. Buttons say the
+verb ("render all prompts", "stop after this image"); an error says what was
 tried and what happened, then what to check.
+
+One word per action (audit canvas 2026-10-23, 5A):
+
+| say               | not                                          |
+|-------------------|----------------------------------------------|
+| choose files…     | Browse, pick files (a file from disk)        |
+| choose pictures…  | (pictures the workbench already holds)       |
+| use this          | use this one, use it, take this              |
+| add to catalog…   | assign to catalog                            |
+| build sprites →   | send to build                                |
+| download          | export, when it only saves a file            |
+| export…           | export, when it opens a dialog               |
+| remove…           | delete, drop (discard only for a draft)      |
+
+A button ends in "…" when it opens a question or a dialog, and in "→" when it
+takes you to another place.
+
+Frames are counted from 1 wherever they are shown or typed (same canvas, 4A):
+tiles, timelines, counters ("3 / 8", spaced) and animate's holds ("5-8=200").
+The builders count from 0; the page converts at the edge.
 
 ## Using it in a workbench
 

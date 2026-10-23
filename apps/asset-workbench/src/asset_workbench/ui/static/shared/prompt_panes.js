@@ -141,7 +141,7 @@ function VersionsDialog({ entry, onChanged, onClose }) {
       </div>`}
     </div>
     <div class="dialog-footer">
-      <button type="button" class="btn tonal" onClick=${onClose}>close</button>
+      <button type="button" class="btn text" onClick=${onClose}>close</button>
       <button type="button" class="btn filled" disabled=${!v.versions || v.chosen.current} onClick=${v.restore}>restore this version</button>
     </div>
   <//>`;
@@ -168,7 +168,7 @@ function ParentPicker({ entry, onPick, onClose }) {
       </div>
     </div>
     <div class="dialog-footer">
-      <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
+      <button type="button" class="btn text" onClick=${onClose}>cancel</button>
     </div>
   <//>`;
 }
@@ -202,7 +202,7 @@ export function StylesPane({ styles, rules, hasPrompts, onSave, onAddToRules, on
       </div>`)}
     </div>
     ${onSave && html`<div class="plib-save">
-      <b>Save the rules as a style</b>
+      <b>save the rules as a style</b>
       <span class="hint">${(rules || "").trim() ? "The text in “rules for the writer” is saved under this name. A name already used is replaced."
         : "Write something in “rules for the writer” first."}</span>
       <div class="plib-meta">

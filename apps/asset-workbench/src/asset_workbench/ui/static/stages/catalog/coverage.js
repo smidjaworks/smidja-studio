@@ -38,7 +38,7 @@ export function CoverageTab({ data, matrix, open, onGo }) {
   });
 
   if (data.characters.length === 0) {
-    return html`<div class="cat-page"><${EmptyState} icon=${IconPlus} title="No characters yet"
+    return html`<div class="cat-page"><${EmptyState} icon=${IconPlus} title="no characters yet"
       action=${html`<button type="button" class="btn filled" onClick=${() => onGo("characters")}>add a character</button>`}>Add
       the characters the game needs, say what each should have, and see which animations an artist still owes you.<//></div>`;
   }
@@ -46,7 +46,7 @@ export function CoverageTab({ data, matrix, open, onGo }) {
   const grid = `grid-template-columns: 250px repeat(${columns.length}, minmax(0, 1fr)) 150px; min-width: ${250 + columns.length * 112 + 190}px`;
 
   return html`<div class="cat-page">
-    <${PageHead} title="Coverage" hint="which animations each character has, and which it lacks">
+    <${PageHead} title="coverage" hint="which animations each character has, and which it lacks">
       <${Segmented} label="role" value=${role} onChange=${setRole} options=${["all", ...ROLES].map((name) => [name, name])} />
       <${Chip} on=${mustOnly} onClick=${() => setMustOnly(!mustOnly)}>must only<//>
       <${Chip} on=${hideDone} onClick=${() => setHideDone(!hideDone)}>hide complete<//>

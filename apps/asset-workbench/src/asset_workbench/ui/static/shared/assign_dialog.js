@@ -109,7 +109,7 @@ export function AssignDialog({ entry: given = null, owner: givenOwner = null, an
   ] : [];
   const ready = entry && who && typeId && directions.length > 0;
   return html`<${Dialog} wide label="assign to the catalog" onClose=${onClose} locked=${busy}>
-    <${DialogHeader} title="Assign to the catalog" onClose=${onClose} disabled=${busy} />
+    <${DialogHeader} title="assign to the catalog" onClose=${onClose} disabled=${busy} />
     <div class="dialog-body assign-dialog">
       ${entry
         ? html`<div class="assign-file">
@@ -148,7 +148,7 @@ export function AssignDialog({ entry: given = null, owner: givenOwner = null, an
       </div>
     </div>
     <div class="dialog-footer">
-      <button type="button" class="btn tonal" onClick=${onClose} disabled=${busy}>cancel</button>
+      <button type="button" class="btn text" onClick=${onClose} disabled=${busy}>cancel</button>
       <button type="button" class="btn filled" disabled=${busy || !ready} onClick=${() => assign(already.length > 0 || !!taken)}>
         ${already.length > 0 || taken ? "replace and assign" : animation ? `assign ${animation.name}` : "assign"}</button>
     </div>

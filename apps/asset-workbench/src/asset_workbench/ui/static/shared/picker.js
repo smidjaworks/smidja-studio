@@ -106,9 +106,9 @@ function Disk({ onTake, multi }) {
   const take = (files) => (multi ? files : files.slice(0, 1)).forEach((file) => onTake(file));
   const [, drop] = useFileDrop(take);
   return html`<div class="pkr-drop" ...${drop}>
-    <strong>${multi ? "Drop images here" : "Drop an image here"}</strong>
+    <strong>${multi ? "drop images here" : "drop an image here"}</strong>
     <span class="hint">or paste ${multi ? "them" : "one"}, up to 12 MB ${multi ? "each" : ""}</span>
-    <button type="button" class="btn tonal" onClick=${() => fileInput.current.click()}>Browse</button>
+    <button type="button" class="btn tonal" onClick=${() => fileInput.current.click()}>choose files…</button>
     <input ref=${fileInput} type="file" accept="image/*" multiple=${multi} hidden aria-label=${multi ? "choose image files" : "choose an image file"}
       onChange=${(e) => { take([...e.currentTarget.files]); e.currentTarget.value = ""; }} />
     <span class="hint">A file from disk is used once and is not remembered.</span>

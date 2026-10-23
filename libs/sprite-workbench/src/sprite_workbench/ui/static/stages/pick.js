@@ -90,11 +90,11 @@ export function PickStage({ stage, onSaved, onContinue = null, marks = null, onl
   const [selected, setSelected] = useState(() => new Set());
   // True until the selection is changed by hand: each regroup then picks its suggestions.
   const following = useRef(true);
-  const [view, setViewNow] = useState(() => remembered("pick.view", { zoom: 120, grouping: false }));
+  const [view, setViewNow] = useState(() => remembered("pick.view", { zoom: 120, grouping: false }, { global: true }));
   const setView = (name, value) =>
     setViewNow((now) => {
       const next = { ...now, [name]: value };
-      remember("pick.view", next);
+      remember("pick.view", next, { global: true });
       return next;
     });
   const zoom = view.zoom;

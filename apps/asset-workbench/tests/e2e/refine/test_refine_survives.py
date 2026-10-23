@@ -32,7 +32,7 @@ def test_a_round_under_way_survives_a_reload_and_ends_with_its_proposal_on_the_r
 
     proposal = row.get_by_role("status", name="refine proposal")
     expect(proposal).to_contain_text("forest-green cloak", timeout=15000)
-    proposal.get_by_role("button", name="use it").click()
+    proposal.get_by_role("button", name="use this", exact=True).click()
     expect(row.locator(".ptext")).to_have_text("a sprite variation 1, forest-green cloak")
 
 

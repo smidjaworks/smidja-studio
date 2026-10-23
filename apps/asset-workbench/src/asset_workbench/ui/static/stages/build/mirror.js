@@ -47,7 +47,7 @@ export function MirrorSheet({ set, taken, onClose, onDone }) {
           opens with picks, cutouts and sheets of its own; ${set} is left as it is.</p>
       </div>
       <div class="dialog-footer">
-        <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
+        <button type="button" class="btn text" onClick=${onClose}>cancel</button>
         <button type="button" class="btn filled" disabled=${busy || !name.trim() || (clash && !replace)}
           title=${clash && !replace ? "that name is taken; pick another or replace it" : ""}
           onClick=${make}>${busy ? "mirroring…" : `make ${name.trim() || "it"}`}</button>

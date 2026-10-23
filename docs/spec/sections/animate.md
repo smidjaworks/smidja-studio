@@ -18,8 +18,9 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
   *duplicate "X"*. An animation changed and left unsaved keeps its draft and shows `•`.
 - **Editor**: the *name* (letters, digits, space, `_ . -`, up to 64; a name another one has is
   refused), the summary (played · ms · loop), *play / pause*, **save to sheet**. Timing knobs:
-  fps *or* a per-frame duration *or* `durations`, `holds` (`last=400`, positions in the
-  animation), loop (0 forever), reverse, boomerang.
+  fps *or* a per-frame duration *or* `durations`, `holds` (`last=400`, `5-8=200`: positions in the
+  animation, counted from 1 like every frame on the page; the builder counts from 0, so the page
+  shifts a hold down when it sends it and up when it opens a saved one), loop (0 forever), reverse, boomerang.
 - **Sheet strip** under the player: every frame of the sheet; click puts a frame in or takes it
   out (at least one stays); an included frame's `+` / `-` sets how many times it plays where it
   stands (`--repeat`). The tile playing now is scrolled to.

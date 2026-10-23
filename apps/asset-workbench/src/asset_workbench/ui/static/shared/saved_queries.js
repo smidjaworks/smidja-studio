@@ -44,6 +44,6 @@ export function SavedQueries({ label, kept, query, onPick, onRemove, onSave, nou
     ${naming !== null && html`<div class="plib-meta">
       <${TextField} label=${`name this ${name}`} value=${naming} placeholder="name" onInput=${(e) => setNaming(e.currentTarget.value)} />
       <button type="button" class="btn filled small" disabled=${naming.trim() === ""} onClick=${save}>save ${name}</button>
-      <button type="button" class="btn tonal small" onClick=${() => setNaming(null)}>cancel</button>
+      <button type="button" class="btn text small" onClick=${() => setNaming(null)}>cancel</button>
     </div>`}`;
 }

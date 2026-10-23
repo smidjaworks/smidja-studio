@@ -355,7 +355,7 @@ function AnchorsSection({ held, active, size, anchors, setAnchors, act, frameCou
                 <span class="mark-glyph" aria-hidden="true">${GLYPH.point}</span><span class="mark-name">${name}</span>
                 <span class="panel-hint">not on this frame</span>
               </button>
-              ${x(`drop ${name} from the set`, () => act.drop(name))}
+              ${x(`remove ${name} from the set`, () => act.drop(name))}
             </div>`;
       })}
       ${count === 0 && names.length === 0 && html`<p class="panel-hint">no marks on this frame. Click the canvas with a place chosen, or use + add.</p>`}

@@ -75,7 +75,7 @@ export function AssetsTab({ data, act, open }) {
 
   return html`<div class="cat-page cat-split">
     <div class="cat-list">
-      <div class="cat-row"><h2>Types</h2><span class="grow"></span>
+      <div class="cat-row"><h2>types</h2><span class="grow"></span>
         <button type="button" class="btn tonal" onClick=${() => setEditing("new")}><${IconPlus} size=${14} /> type</button></div>
       ${editing === "new" && html`<${TypeForm} data=${data} item=${{}} parentId=${chosen} act=${act} onDone=${() => setEditing(null)} />`}
       ${editing && editing !== "new" && html`<${TypeForm} key=${editing} data=${data} item=${data.asset_types.find((t) => t.id === editing)} act=${act} onDone=${() => setEditing(null)} />`}
@@ -83,12 +83,12 @@ export function AssetsTab({ data, act, open }) {
       <p class="hint">Pick a type to list only what is filed under it. New assets start with their type's status.</p>
     </div>
     <div class="cat-main">
-      <${PageHead} title="Assets" hint=${chosen ? typePath(data.asset_types, chosen) : "everything that is not a character or a background"}>
+      <${PageHead} title="assets" hint=${chosen ? typePath(data.asset_types, chosen) : "everything that is not a character or a background"}>
         <${TextField} bare type="search" className="plib-search" label="search assets" placeholder="search" value=${query} onInput=${(e) => setQuery(e.currentTarget.value)} />
         <span class="grow"></span>
         <button type="button" class="btn filled" onClick=${() => open({ kind: "asset", id: null, typeId: chosen })}><${IconPlus} size=${14} /> asset</button><//>
       ${data.assets.length === 0
-        ? html`<${EmptyState} icon=${IconPlus} title="No assets yet"
+        ? html`<${EmptyState} icon=${IconPlus} title="no assets yet"
             action=${html`<button type="button" class="btn filled" onClick=${() => open({ kind: "asset", id: null, typeId: chosen })}>add an asset</button>`}>Props,
             items, pickups, projectiles, UI, icons and effects the game needs. Add the first one.<//>`
         : shown.length === 0 ? html`<${EmptyState} inline>Nothing here matches.<//>`

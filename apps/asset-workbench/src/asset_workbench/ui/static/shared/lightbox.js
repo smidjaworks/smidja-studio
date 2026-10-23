@@ -66,7 +66,7 @@ function TextBlock({ label, text, onCopy }) {
 // editorOf(item) names the image for opening in another program ({kind, id}, or null); without it there is no such button.
 // alsoOf(item) adds the workbench's own actions to its ⋯ menu (shared/item_menu.js), before remove….
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, alsoOf, knownTags = [], useLabel = "use this one", heading = "" }) {
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, alsoOf, knownTags = [], useLabel = "use this", heading = "" }) {
   const item = items[index];
   const last = items.length - 1;
   const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));

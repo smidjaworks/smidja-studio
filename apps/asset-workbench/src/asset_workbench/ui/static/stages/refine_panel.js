@@ -149,7 +149,7 @@ export function RefineOnRow({ s, job, onOpen, onStop, onUse, onDismiss, onResume
       <span class="grow rf-onrow-text">${diffWords(last.prompt, last.proposal).map((d, i) => html`<span key=${i} class=${"rf-w " + d.kind}>${d.text} </span>`)}</span>
       <button type="button" class="btn text small" onClick=${onDismiss}>dismiss</button>
       <button type="button" class="btn tonal small" onClick=${onOpen}>review</button>
-      <button type="button" class="btn filled small" onClick=${() => onUse(last.proposal)}>use it</button>
+      <button type="button" class="btn filled small" onClick=${() => onUse(last.proposal)}>use this</button>
     </div>`}
     ${!ready && html`<button type="button" class="btn text small" onClick=${onDismiss}>dismiss</button>`}
   </div>`;
@@ -244,7 +244,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
   const diff = shown ? diffWords(shown.prompt, proposalText) : [];
 
   return html`<${Dialog} size="large" className="rf" label="refine a prompt" onClose=${close}>
-      <${DialogHeader} title=${`Refine “${row.label}”`} onClose=${close}
+      <${DialogHeader} title=${`refine “${row.label}”`} onClose=${close}
         step=${(starting ? "say what you want, then start" : `round ${rounds.length + (busy ? 1 : 0)}`) + (auto ? ` · auto-run, ${auto} left` : "")}
         closeTitle=${busy ? "close; the round carries on, and shows on the row" : "close"}>
         ${rounds.length > 0 && html`<div class="rf-rounds" role="group" aria-label="rounds">
@@ -359,11 +359,11 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
       </div>
     </${Dialog}>
     ${choosing && html`<${Dialog} size="large" scrimClass="rf-picker" label="choose the picture to match" onClose=${() => setChoosing(null)}>
-        <${DialogHeader} title="The picture to match" onClose=${() => setChoosing(null)} />
+        <${DialogHeader} title="the picture to match" onClose=${() => setChoosing(null)} />
         <div class="dialog-body"><${PicturePicker} picked=${choosing.picked} onPick=${(p) => setChoosing({ picked: p })}
           onUse=${(p) => { setPicture(p); setChoosing(null); }} /></div>
         <div class="dialog-footer">
-          <button class="btn tonal" onClick=${() => setChoosing(null)}>cancel</button>
+          <button class="btn text" onClick=${() => setChoosing(null)}>cancel</button>
           <span class="grow"></span>
           <button class="btn filled" disabled=${!choosing.picked}
             onClick=${() => { setPicture(choosing.picked); setChoosing(null); }}><${IconCheck} size=${13} /> use this picture</button>

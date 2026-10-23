@@ -198,7 +198,7 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
     </div>
     <div class="dialog-footer">
       <span class="hint norm-foot">makes a new linked frame set at ${goal} px; the original stays, as with resize and remove background.</span>
-      <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
+      <button type="button" class="btn text" onClick=${onClose}>cancel</button>
       <button type="button" class="btn filled" disabled=${busy || !survey || !changing}
         onClick=${() => onNormalise(sent).catch(() => {})}>${busy ? "normalising…" : `normalise ${plural(changing, "frame")} · new set`}</button>
     </div>

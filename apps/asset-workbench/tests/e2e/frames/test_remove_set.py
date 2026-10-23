@@ -44,7 +44,7 @@ def test_remove_says_what_goes_then_deletes_and_opens_the_next_set(workbench, pa
 
     pick_this_set(page, "remove set")
     sheet = page.get_by_role("dialog", name="remove frame set")
-    expect(sheet).to_contain_text("Remove deer?")
+    expect(sheet).to_contain_text("remove deer?")
     expect(sheet.get_by_role("row", name="frames 3")).to_be_visible()
     page.keyboard.press("Escape")
     expect(sheet).to_have_count(0)

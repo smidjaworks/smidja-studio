@@ -698,8 +698,7 @@ function App() {
 
       ${showSettings &&
       html`<${Settings} settings=${settings} tab=${settingsTab}
-        onSaved=${(saved) => { setSettings(saved); setShowSettings(false); recheckComfy(); }}
-        onChanged=${setSettings}
+        onChanged=${(saved) => { setSettings(saved); recheckComfy(); }}
         onClose=${() => setShowSettings(false)} />`}
 
       ${!onLanding && html`<div class="tabs-bar">

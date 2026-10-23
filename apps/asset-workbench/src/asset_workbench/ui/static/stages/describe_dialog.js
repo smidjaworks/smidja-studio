@@ -172,7 +172,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
 
   const noPipeline = config && !config.workflow;
   return html`<${Dialog} size="large" className="dsc" label="describe an image" locked=${running} onClose=${onClose}>
-      <${DialogHeader} title=${result ? "What the model saw" : "Describe an image"} disabled=${running} onClose=${onClose}
+      <${DialogHeader} title=${result ? "what the model saw" : "describe an image"} disabled=${running} onClose=${onClose}
         step=${!result && (choosing ? "1 of 2 · choose a picture" : "2 of 2 · ask")} />
       ${!result && choosing && html`<div class="dialog-body">
         <${PicturePicker} picked=${picked} onPick=${setPicked}
@@ -201,7 +201,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
               <${TextField} bare label="preset name" placeholder="name this question" value=${presetName} maxLength="60"
                 autoFocus onInput=${(e) => setPresetName(e.currentTarget.value)} onEnter=${savePreset}
                 onKeyDown=${(e) => { if (e.key === "Escape") { e.stopPropagation(); setPresetName(null); } }} />
-              <button type="button" class="btn tonal small" onClick=${() => setPresetName(null)}>cancel</button>
+              <button type="button" class="btn text small" onClick=${() => setPresetName(null)}>cancel</button>
               <button type="button" class="btn filled small" disabled=${!presetName.trim()} onClick=${savePreset}>save preset</button>
             </div>`}
           ${removing && preset && html`<${ConfirmDialog} title=${`remove the preset “${preset.name}”?`}
@@ -225,10 +225,10 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
         showRaw=${showRaw} setShowRaw=${setShowRaw} asked=${question} /></div>`}
       <div class="dialog-footer dsc-foot">
         ${!result && choosing && html`<span class="hint grow">${picked ? html`picked: <b>${picked.name}</b> · ${picked.detail}` : "choose a picture, or double-click one to use it"}</span>
-          <button class="btn tonal" onClick=${onClose}>cancel</button>
+          <button class="btn text" onClick=${onClose}>cancel</button>
           <button class="btn filled" disabled=${!picked} onClick=${() => setChoosing(false)}>use this picture</button>`}
         ${!result && !choosing && html`<span class="hint grow">${running ? (job && job.phase ? job.phase + "…" : "starting…") : ""}</span>
-          <button class="btn tonal" disabled=${running} onClick=${onClose}>cancel</button>
+          <button class="btn text" disabled=${running} onClick=${onClose}>cancel</button>
           <button class="btn filled" disabled=${running || !picked || !question.trim() || noPipeline} onClick=${run}>
             ${running ? "describing…" : "describe"}</button>`}
         ${result && html`<span class="hint grow">${ticked.length} of ${items.length} ticked${

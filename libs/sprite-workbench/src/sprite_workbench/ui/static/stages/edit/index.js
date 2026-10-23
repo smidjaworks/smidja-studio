@@ -1159,7 +1159,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
           convex=${settings.anchors.convex} onConvex=${(convex) => setAnchors({ convex })}
           onAgain=${() => setLoop(null)} onAccept=${acceptLoop} />`}
         <div class="hud top-left">
-          <span class="hud-chip">frame ${active + 1}/${frames.length}</span>
+          <span class="hud-chip">frame ${active + 1} / ${frames.length}</span>
           ${frame && html`<span class="hud-chip">${frame.width}×${frame.height}</span>`}
           ${resizeReady && resizeInfo &&
           html`<button type="button" class="hud-chip saved-size" title="the size every frame is saved at"

@@ -109,11 +109,11 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
         ${way === "contact" && html`<${ContactFields} knobs=${contact} onChange=${setContact} />`}
       </div>
       <div class="dialog-footer">
-        <button class="btn tonal" onClick=${onClose}>cancel</button>
+        <button class="btn text" onClick=${onClose}>cancel</button>
         <button class="btn filled" disabled=${busy || (way === "folder" && !folder.trim()) || (way === "contact" && !contactOk)}
           onClick=${go}>
           ${way === "zip" ? "download zip" : way === "folder" ? "copy to folder"
-            : way === "contact" ? "download contact sheet" : "send to build"}</button>
+            : way === "contact" ? "download contact sheet" : "build sprites →"}</button>
       </div>
   </${Dialog}>`;
 }
