@@ -13,7 +13,8 @@ can become frames to build with.
 - Every card wears its **kind**: image, video, audio or text (`shared/pipeline_kind.js`); a side
   panel says which node decided it and lets a wrong guess be set by hand. A card under the
   chosen one says what becomes of what it makes: every kind comes back into the project and the
-  gallery, but only pictures become frames.
+  gallery, but only pictures become frames. A music graph's card says it takes a caption +
+  lyrics, its length cap and its decode (tiled or in one go), read by `read_shape`.
 - `GET /generate/compat` says what a workflow needs of the server; the ComfyUI health check
   (`/comfy/health`) warns while it does not answer and renders are refused at once.
 - A **describe** pipeline (vision) is a separate preset, chosen in the describe dialogs. The one a

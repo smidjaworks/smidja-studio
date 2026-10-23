@@ -154,6 +154,8 @@ def read_shape(path: Path, kind: str) -> list[dict]:
     """What one render of the workflow comes out as, read from its saved widgets:
     ``[{"label", "value", "source"}]`` for size, length and format, each naming the
     node it came from. Anything wired rather than typed in is left out, not guessed.
+    A music graph (MiniMax Music 3) also says what it takes (a caption and lyrics), its
+    length cap and how its audio is decoded; it goes first when it is there.
     """
     nodes = _nodes(path)
     shape: list[dict] = []
@@ -178,6 +180,8 @@ def read_shape(path: Path, kind: str) -> list[dict]:
         seconds, from_s = _first(nodes, _SECONDS_WIDGETS, latent)
         if seconds:
             shape.append({"label": "length", "value": f"{seconds:g} s", "source": from_s})
+        else:
+            shape.extend(_song_shape(path))
 
     for class_type, inputs in nodes:
         low = class_type.lower()
@@ -192,6 +196,31 @@ def read_shape(path: Path, kind: str) -> list[dict]:
         if low in _FORMAT_OF_SAVER:
             shape.append({"label": "saves as", "value": _FORMAT_OF_SAVER[low], "source": class_type})
             break
+    return shape
+
+
+def _song_shape(path: Path) -> list[dict]:
+    """A music graph's takes, length cap and decode, from where it holds them; none for another."""
+    from .media_knobs import track_knobs  # media_knobs imports comfy_batch; keep it off the import path
+
+    try:
+        graph = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    if not isinstance(graph, dict):
+        return []
+    track = track_knobs({k: v for k, v in graph.items() if isinstance(v, dict)})
+    shape = []
+    length = track["length"]
+    if length:
+        lyrics = "lyrics" in ((graph.get(length["node"]) or {}).get("inputs") or {})
+        if lyrics:
+            shape.append({"label": "takes", "value": "a caption + lyrics", "source": length["source"]})
+        shape.append({"label": "length", "value": f"up to {length['value']:g} s"
+                      + ("; the lyrics set it" if lyrics else ""), "source": length["source"]})
+    if track["tiled"]:
+        shape.append({"label": "decode", "value": "tiled" if track["tiled"]["value"] else "in one go",
+                      "source": track["tiled"]["source"]})
     return shape
 
 

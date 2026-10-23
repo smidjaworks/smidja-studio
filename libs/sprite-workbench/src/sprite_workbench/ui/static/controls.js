@@ -68,6 +68,7 @@ export function KeyHints({ keys, className = "", dock }) {
 export const TARGET_MODELS = [
   ["qwen", "qwen", "short image prompts"],
   ["h3", "h3", "video + audio documents"],
+  ["music", "music", "Music 3 songs: a caption and lyrics"],
 ];
 
 const changed = (value) => ({ currentTarget: { value }, target: { value } });

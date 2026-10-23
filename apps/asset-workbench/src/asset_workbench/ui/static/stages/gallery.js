@@ -375,6 +375,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
 
   // One render, with its place in what is on screen so the keyboard cursor and the viewer agree.
   const tile = (img, at) => html`<${ImageTile} key=${img.id} item=${img} src=${api.generate.thumbUrl(img.id, 320)} at=${at}
+    playSrc=${api.generate.imageUrl(img.id)}
     kept=${kept.has(img.id)} selected=${renders.selected.has(img.id)} cursor=${at === cursor}
     onClick=${(e) => clickTile(e, img, at)}
     overlay=${busy.has(img.id) && html`<span class="busy-badge"

@@ -21,6 +21,11 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   only there). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `services/backgrounds.py`).
+- **Tracks** (`shared/track_player.js`): a track's tile is its waveform with a play button and
+  its length; it plays in place (one track at a time) without selecting or opening the tile. The
+  viewer's player is the waveform as a seek bar, drawn in the theme's colours from the decoded
+  file, with one play button and the time (arrows step 5 s). Its details show the caption and
+  the lyrics, and leave out the negative prompt and size.
 - **Tile size** (`shared/tilesize.js`): S / M / L beside sort, remembered (`gallery.tiles`); only a
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
@@ -103,7 +108,7 @@ it was used. `GET /lineage.json`.
 - `static/stages/gallery.js`, `gallery_compare.js`, `gallery_looks.js`, `gallery_sweeps.js`,
   `gallery_top.js`; `static/panels/library.js`
 - `static/shared/`: `marks.js`, `lightbox.js`, `history.js`, `open_in.js`, `handoff.js`,
-  `exportdialog.js`, `character_dialog.js`, `gallery_scope.js`, `describe_pick.js`
+  `exportdialog.js`, `character_dialog.js`, `gallery_scope.js`, `describe_pick.js`, `track_player.js`
 - `review_stage.py`, `gallery.py`, `marks.py`, `lineage.py`, `catalog/library_query.py`,
   `catalog/repository/library.py`, `services/{gallery_service,looks,
   likeness_service,backgrounds,lineage_service,exporter}.py`

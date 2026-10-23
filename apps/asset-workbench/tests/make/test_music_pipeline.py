@@ -71,6 +71,17 @@ def test_the_knobs_route_finds_the_length_cap_and_the_tiled_decode(workbench, tm
     assert (track["tiled"]["node"], track["tiled"]["value"], track["tiled"]["on"]) == ("37:43", True, True)
 
 
+def test_the_pipeline_card_says_a_song_takes_a_caption_and_lyrics_and_how_it_is_decoded():
+    from asset_workbench.services.comfy_service import read_shape
+
+    assert read_shape(MUSIC, "audio") == [
+        {"label": "takes", "value": "a caption + lyrics", "source": "MiniMax Music3 Text Encode"},
+        {"label": "length", "value": "up to 60 s; the lyrics set it", "source": "MiniMax Music3 Text Encode"},
+        {"label": "decode", "value": "tiled", "source": "VAE Decode Audio (Tiled)"},
+        {"label": "saves as", "value": "mp3", "source": "SaveAudioAdvanced"},
+    ]
+
+
 def test_a_picture_pipeline_has_no_track_knobs(workbench):
     track = get_json(workbench.base, "/generate/knobs?workflow=global:flux.json")["track"]
 

@@ -45,6 +45,25 @@ def test_a_track_plays_in_the_viewer_with_its_waveform_as_the_thumbnail(workbenc
     viewer = page.get_by_role("dialog", name="image details")
     expect(viewer.locator(".lbx-audio audio")).to_have_attribute("src", re.compile(r"/generate/image/"))
     expect(viewer.locator(".lbx-title")).to_contain_text("track 1 of")
+    # The player is the track's waveform as a seek bar, a play button and the time.
+    expect(viewer.get_by_role("slider", name="position in the track")).to_be_visible()
+    expect(viewer.get_by_role("button", name="play", exact=True)).to_be_visible()
+    # A track is a caption and lyrics: no negative prompt, no size.
+    expect(viewer.locator(".lbx-label", has_text="caption")).to_have_count(1)
+    expect(viewer.locator(".lbx-label", has_text="lyrics")).to_have_count(1)
+    expect(viewer.get_by_text("negative prompt")).to_have_count(0)
+
+
+def test_a_track_plays_on_its_tile_without_opening_it(workbench, page):
+    _render(workbench, TrackComfyClient)
+    open_stage(page, workbench, "gallery")
+
+    tile = page.locator(".gallery-tile").first
+    tile.get_by_role("button", name=re.compile("^play ")).click()
+
+    expect(tile.get_by_role("button", name=re.compile("^pause "))).to_be_visible()
+    expect(page.get_by_role("dialog", name="image details")).to_have_count(0)
+    expect(tile).not_to_have_class(re.compile("picked"))
 
 
 def test_build_sprites_on_a_clip_extracts_its_frames_and_lands_on_pick(workbench, page):
