@@ -121,7 +121,7 @@ export function PasteDialog({ rows, onAdd, onClose }) {
   const adding = found.filter((item) => !item.skip);
   const skipped = found.length - adding.length;
 
-  return html`<${Dialog} wide className="own-paste" label="paste prompts" onClose=${onClose}>
+  return html`<${Dialog} size="large" className="own-paste" label="paste prompts" onClose=${onClose}>
       <${DialogHeader} title="Paste prompts" step="added as they are, no model involved" onClose=${onClose} />
       <div class="dialog-body own-paste-body">
         <div class="own-paste-in">

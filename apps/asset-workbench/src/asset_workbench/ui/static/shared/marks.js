@@ -182,8 +182,9 @@ export function SelectionBar({ count, label, onClear, under = null, children }) 
 }
 
 // The selection bar of renders and library pictures. One row in groups: the count (its x clears the selection), keep (un-keep once all are kept) / star, the tag box, then export, a "more" menu for the rarer
-// actions (make character, compare, delete) and the one forward step, "build sprites".
-export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onCharacter, onExport, onKeep, allKept, onCompare, onDelete, deleteLabel = "delete" }) {
+// actions (make character, compare), the one forward step, "build sprites", and last, after a
+// line, the red "remove N…" every selection bar ends with (RemoveSelected).
+export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onCharacter, onExport, onKeep, allKept, onCompare, onDelete }) {
   const [draft, setDraft] = useState("");
   const [untagging, setUntagging] = useState(false);
   const more = [
@@ -192,10 +193,8 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
       id: "compare", label: `compare ${count}`, disabled: count > 4,
       desc: count > 4 ? "compare takes 2 to 4 renders" : "see them side by side",
     },
-    onDelete && (onCharacter || onCompare) && "divider",
-    onDelete && { id: "delete", label: `${deleteLabel} ${count}`, danger: true },
   ].filter(Boolean);
-  const pickMore = (id) => ({ character: onCharacter, compare: onCompare, delete: onDelete })[id]();
+  const pickMore = (id) => ({ character: onCharacter, compare: onCompare })[id]();
   const untag = untagging && tags.length > 0 && html`<div class="tag-row">
       ${tags.map((tag) => html`<button type="button" class="tag-chip pick" key=${tag}
         onClick=${() => onUntag(tag)}>remove ${tag}</button>`)}
@@ -224,7 +223,15 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
       ${more.length > 0 && html`<${MenuButton} label=${html`more <${IconChevronDown} size=${12} />`} title="more actions" items=${more} onPick=${pickMore} />`}
       ${onBuild && html`<button type="button" class="btn filled small bulk-build" onClick=${onBuild}>
         build sprites <${IconArrowRight} size=${12} /></button>`}
+      ${onDelete && html`<${RemoveSelected} count=${count} onClick=${onDelete} />`}
   <//>`;
+}
+
+// The last thing in every selection bar (canvas 2026-10-23, 4A): a line, then a red
+// "remove N…" that asks before anything goes.
+export function RemoveSelected({ count, onClick }) {
+  return html`<span class="bulk-rule" aria-hidden="true"></span>
+    <button type="button" class="btn danger small" onClick=${onClick}>remove ${count}…</button>`;
 }
 
 // Swap in the items a mark call returned, keeping the list's order.
@@ -280,16 +287,16 @@ export function useMarked(list, setList, mark, showBanner, held = null) {
 // for "compare", offered while 2 to 4 are selected. `searchable` turns on the search box.
 // `bulk={false}` leaves the selection bar out, for a page that draws it elsewhere with
 // `MarksBulk` (the gallery and library dock it above their key hints, over the grid).
-// `onDelete` adds a button that gets rid of them, worded by `deleteLabel` ("delete", "remove").
+// `onDelete` adds the bar's "remove N…".
 // `totals` and `shown` are the server's counts, for a list held a page at a time (see FilterBar).
-export function Marks({ marked, items, totals, shown, onBuild, onExport, onKeep, onDelete, deleteLabel, searchable, bulk = true }) {
+export function Marks({ marked, items, totals, shown, onBuild, onExport, onKeep, onDelete, searchable, bulk = true }) {
   return html`${(totals ? totals.all : items.length) > 0 && html`<${FilterBar} items=${items} totals=${totals}
       filter=${marked.filter} onChange=${marked.setFilter} shown=${shown ?? marked.shown.length} searchable=${searchable} />`}
     ${bulk && html`<${MarksBulk} marked=${marked} onBuild=${onBuild} onExport=${onExport}
-      onKeep=${onKeep} onDelete=${onDelete} deleteLabel=${deleteLabel} />`}`;
+      onKeep=${onKeep} onDelete=${onDelete} />`}`;
 }
 
-export function MarksBulk({ marked, onBuild, onCharacter, onExport, onKeep, allKept, onCompare, onDelete, deleteLabel }) {
+export function MarksBulk({ marked, onBuild, onCharacter, onExport, onKeep, allKept, onCompare, onDelete }) {
   if (marked.selected.size === 0) return null;
   return html`<${BulkBar} ...${marked.bulk}
     onCompare=${onCompare ? () => onCompare(marked.bulk.items) : undefined}
@@ -298,7 +305,7 @@ export function MarksBulk({ marked, onBuild, onCharacter, onExport, onKeep, allK
     onExport=${onExport ? () => onExport(marked.bulk.items) : undefined}
     onKeep=${onKeep ? () => onKeep(marked.bulk.items) : undefined}
     allKept=${allKept}
-    onDelete=${onDelete ? () => onDelete(marked.bulk.items) : undefined} deleteLabel=${deleteLabel} />`;
+    onDelete=${onDelete ? () => onDelete(marked.bulk.items) : undefined} />`;
 }
 
 export function PickTick({ on, onClick }) {

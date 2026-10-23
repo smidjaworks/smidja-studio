@@ -73,9 +73,8 @@ def test_library_tiles_fit_their_column_and_offer_remove_once(workbench, page):
     assert _overflowing(tiles) == 0
     # The caption says what the image is, not the project every tile shares.
     expect(tiles.first.locator(".cap .name")).to_have_text(re.compile(r"^(seed \d+|\d+×\d+|still)$"))
-    expect(tiles.first.get_by_role("button", name="remove")).to_have_count(0)
-    tiles.first.locator(".open-in button").click()
-    expect(page.get_by_role("menuitem", name="remove")).to_be_visible()
+    tiles.first.locator(".item-menu button").click()
+    expect(page.get_by_role("menuitem", name="remove…")).to_be_visible()
 
     page.keyboard.press("Escape")
     page.get_by_role("group", name="tile size").get_by_role("button", name="L").click()

@@ -97,7 +97,7 @@ def test_a_library_tile_assigns_its_animation_and_asks_before_replacing_one(work
     page.locator(".place-library").click()
 
     # Newest first: the animation, then the sheet.
-    tiles = page.get_by_role("main").get_by_role("button", name=re.compile("^open in another program"))
+    tiles = page.get_by_role("main").get_by_role("button", name=re.compile("^more for "))
     expect(tiles).to_have_count(2)
     tiles.first.click()
     page.get_by_role("menuitem", name="assign to catalog…").click()
@@ -111,7 +111,7 @@ def test_a_library_tile_assigns_its_animation_and_asks_before_replacing_one(work
     dialog.get_by_role("button", name="replace and assign").click()
 
     expect(dialog).to_have_count(0)
-    expect(page.locator(".snackbar")).to_contain_text("assigned to 2 slots in the catalog")
+    expect(page.locator(".toast", has_text="assigned to 2 slots in the catalog")).to_be_visible()
     assert {a["direction"]: a["anim_ref"] for a in slots(workbench, goblin, kinds["idle"])} == {"left": animation, "right": animation}
 
 

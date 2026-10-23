@@ -47,7 +47,7 @@ def test_the_method_picker_swaps_the_knobs_and_pixel_keys_on_the_grid_into_a_new
     assert used == {0, 255}
     # The new set is open on edit, and the one it was made from is untouched.
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer")
-    expect(page.locator(".banner, .snackbar").first).to_contain_text("made deer-nobg from deer")
+    expect(page.locator(".toast", has_text="made deer-nobg from deer")).to_be_visible()
     assert files_of(source) == before
 
     # outline keys no colour and reads no tolerance: its own two knobs instead.

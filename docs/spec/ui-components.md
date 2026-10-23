@@ -56,6 +56,7 @@ the theme, the clipping fix and the tests the shared one already has.
 | a filter that is on or off                          | `Chip` with `on` (`ui/chip.js`), a row of them `ChipGroup`           | a checkbox, a hand-written `.fchip`          |
 | an icon                                             | an export of `ui/icons.js`                                           | an inline `<svg>`, an icon font              |
 | telling the user anything                           | `useBanner()`                                                        | `alert()`, a stage-local message line        |
+| removing a thing                                    | `ItemMenu`'s last line; `RemoveSelected` in a bar                    | a trash icon on a tile, "delete"             |
 | a request that takes a while                        | `useProgress()` / `useJob(stage)`                                    | a stage-local spinner and poll loop          |
 | what kind a pipeline is (image, video, audio, text) | `KindTag` / `PipelineIcon` / `makesLine` (`shared/pipeline_kind.js`) | a grey badge with the word, a local icon map |
 | an image looked at large                            | `Lightbox` / `RenderLightbox`                                        | a second viewer                              |
@@ -182,6 +183,12 @@ one layer, the innermost.
 - **A control's own popover** handles Escape on its element, calls
   `stopPropagation()` and `preventDefault()`, and the layers under it never see the
   key.
+- **Remove** (canvas 2026-10-23, 4A) is said "remove…" everywhere and always asks with
+  `ConfirmDialog`. On a thing it is the last, red line of its ⋯ `ItemMenu`; `OpenIn` only opens.
+  A selection bar ends with a red "remove N…". A drawer or viewer has red-text "remove…" at the
+  start of its foot. It is never a trash icon on a tile and never in another menu.
+- **A dialog's size** is one of `Dialog`'s three (5A): `small`, `medium`, `large`. Medium and large
+  keep one height on every tab and step; no dialog sets its own width or height.
 - **A dialog** is a `Dialog` (`ui/dialog.js`), which owns Escape. Dialogs register in the
   order they open and only the innermost answers, so a picker opened from a dialog closes
   first. The lightbox (`.lbx-scrim`) handles Escape itself and is left to close before any

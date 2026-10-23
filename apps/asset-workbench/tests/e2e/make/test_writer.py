@@ -73,7 +73,7 @@ def test_refill_rewrites_only_the_culled_prompts_and_keeps_the_rest_in_order(wor
     expect(page.locator(".newtag")).to_have_count(2)
 
     page.get_by_role("button", name="save prompts").click()
-    expect(page.locator(".snackbar")).to_be_visible()
+    expect(page.locator(".toast").last).to_be_visible()
     saved = [p["prompt"] for p in get_json(workbench.base, "/prompts.json")["prompts"]]
     assert saved[-2:] == ["a deer asleep", "a deer leaping"] and len(saved) == 8
 
@@ -87,7 +87,7 @@ def test_a_writer_that_cannot_be_reached_says_what_to_check_and_leaves_the_batch
     page.get_by_role("button", name=re.compile("add to batch")).click()
     page.get_by_role("button", name=re.compile(r"^add \d+ prompts$")).click()
 
-    expect(page.locator(".snackbar.error")).to_contain_text("Couldn't reach")
+    expect(page.locator(".toast.error")).to_contain_text("Couldn't reach")
     expect(page.locator(".prow")).to_have_count(8)
     assert texts(page) == before
     # The writer can be asked again once it is back.

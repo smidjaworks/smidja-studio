@@ -161,7 +161,7 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
   };
 
   const noPipeline = config && !config.workflow;
-  return html`<${Dialog} wide className="dsc" label="describe an image" locked=${running} onClose=${onClose}>
+  return html`<${Dialog} size="large" className="dsc" label="describe an image" locked=${running} onClose=${onClose}>
       <${DialogHeader} title=${result ? "What the model saw" : "Describe an image"} disabled=${running} onClose=${onClose}
         step=${!result && (choosing ? "1 of 2 · choose a picture" : "2 of 2 · ask")} />
       ${!result && choosing && html`<div class="dialog-body">

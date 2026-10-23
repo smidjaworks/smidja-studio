@@ -13,12 +13,15 @@ import { useKeys } from "../lib/keys.js";
 import { IconX } from "./icons.js";
 
 // label        the accessible name (and what tests find the dialog by)
-// wide         the roomier box
+// size         "small" 480 wide, as tall as it needs (a question, a short form); "medium" 880 and
+//              "large" 1120 wide, both one fixed height whatever their tab or step shows, the body
+//              scrolling inside (canvas 2026-10-23, 5A)
+// wide         the old name for size="medium"
 // className    extra classes on the box; scrimClass on the scrim
 // locked       a dialog busy with a job: neither Escape nor a click on the scrim closes it
 // role         "alertdialog" for a question that must be answered
 // onKey        `(event, key)` the dialog's own keys, asked before Escape; true when it took one
-export function Dialog({ label, onClose, wide = false, className = "", scrimClass = "", locked = false, role = "dialog", onKey = null, children }) {
+export function Dialog({ label, onClose, size = "", wide = false, className = "", scrimClass = "", locked = false, role = "dialog", onKey = null, children }) {
   useKeys((event, key) => {
     if (onKey && onKey(event, key)) return true;
     if (key !== "escape") return false;
@@ -31,7 +34,7 @@ export function Dialog({ label, onClose, wide = false, className = "", scrimClas
 
   return html`<div class=${"dialog-scrim" + (scrimClass ? " " + scrimClass : "")}
     onClick=${(e) => e.target === e.currentTarget && !locked && onClose()}>
-    <div class=${"dialog" + (wide ? " wide" : "") + (className ? " " + className : "")} role=${role} aria-label=${label}>
+    <div class=${"dialog " + (size || (wide ? "medium" : "small")) + (className ? " " + className : "")} role=${role} aria-label=${label}>
       ${children}
     </div>
   </div>`;

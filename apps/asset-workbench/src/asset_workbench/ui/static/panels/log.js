@@ -261,7 +261,7 @@ export function LogDock({ project, onClose }) {
   return html`<section class="log-dock" aria-label="log" style=${{ height: height + "px" }}>
     <div class="log-grip" role="separator" aria-orientation="horizontal" aria-label="resize the log" onPointerDown=${drag}></div>
     <div class="log-bar">
-      <span class="log-title">log</span>
+      <span class="log-title"><${IconTerminal} size=${13} />log</span>
       <span class=${"log-live" + (held ? " held" : live ? " on" : "")}>${held ? "held" : live ? "live" : "…"}</span>
       <${Segmented} label="level" value=${level} onChange=${setLevel}
         options=${LEVELS.map(([value, label]) => ({ value, label }))} />

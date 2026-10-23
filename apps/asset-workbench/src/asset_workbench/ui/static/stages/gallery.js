@@ -13,6 +13,7 @@ import { ImageTile } from "../shared/imagetile.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { offerPrompt } from "../state/prompt_offer.js";
 import { OpenIn } from "../shared/open_in.js";
+import { ItemMenu } from "../shared/item_menu.js";
 import { dropHashParam, setHashParams, useHashParam } from "../lib/route.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, merged, tagsOf, useMarked } from "../shared/marks.js";
 import { BuildSheet } from "../shared/handoff.js";
@@ -43,7 +44,7 @@ const KEYS = [
   ["k", "keep"],
   ["s", "star"],
   ["x", "select"],
-  ["del", "delete"],
+  ["del", "remove"],
   ["click", "select"],
   ["shift-click", "select a range"],
   ["enter", "details"],
@@ -328,7 +329,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
     if (pictures.length) setCharacterFor(pictures);
     return pictures.length > 0;
   };
-  // What the open-in menu adds for these renders.
+  // The workbench's own actions on these renders, in each one's ItemMenu.
   const alsoFor = (chosen) => (chosen.every(isPicture) && onCharacter
     ? [{ id: "character", label: "make character…", onPick: () => toCharacter(chosen) }] : []);
 
@@ -379,8 +380,8 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
       title=${`busy background: ${Math.round(backgrounds[img.id].off * 100)}% of the border is off its main colour, so edit's sampled key will leave some of it`}>busy bg</span>`}
     onStar=${() => renders.apply([img.id], { starred: !img.starred })}
     onOpen=${() => setOpen(ordered.indexOf(img))}
-    tools=${html`<${OpenIn} target=${{ kind: "render", id: img.id }} also=${alsoFor([img])}
-      remove=${{ label: "delete", onPick: () => setDeleting([img]) }} />`}
+    tools=${html`<${OpenIn} target=${{ kind: "render", id: img.id }} />
+      <${ItemMenu} label=${`more for seed ${img.seed ?? ""}`.trim()} items=${alsoFor([img])} onRemove=${() => setDeleting([img])} />`}
     onKeep=${() => toggle(img.id)} />`;
 
   // The selection bar floats over the grid, docked above the key hints, so selecting never moves a tile.
@@ -485,10 +486,10 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
         onKeep=${(img, keep) => setKeptFor([img], keep)}
         onStar=${(img) => renders.apply([img.id], { starred: !img.starred })} />`}
       ${deleting && html`<${ConfirmDialog}
-        title=${deleting.length === 1 ? "delete this render?" : `delete ${deleting.length} renders?`}
+        title=${deleting.length === 1 ? "remove this render?" : `remove ${deleting.length} renders?`}
         body=${"The file" + (deleting.length === 1 ? " is" : "s are") + " deleted from the project's renders folder. " +
           "Copies already saved to the library stay."}
-        action="delete" onConfirm=${() => deleteRenders(deleting)} onClose=${() => setDeleting(null)} />`}
+        action="remove" onConfirm=${() => deleteRenders(deleting)} onClose=${() => setDeleting(null)} />`}
       ${building && html`<${BuildSheet} images=${building} onClose=${() => setBuilding(null)}
         onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
       ${characterFor && html`<${MakeCharacter} images=${characterFor} onClose=${() => setCharacterFor(null)}

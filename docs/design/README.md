@@ -50,7 +50,7 @@ the scrim move, and plum dusk also brightens the brand orange a step.
 | `--bg-app`            | `#14161A`                                                                    | `#F4F4F2`                     | the page behind everything                    |
 | `--bg-bar`            | `#181A1F`                                                                    | `#FFFFFF`                     | the title bar and the edit workspace's chrome |
 | `--bg-panel`          | `#1B1E24`                                                                    | `#FFFFFF`                     | panels, toolbars, the active tab              |
-| `--bg-panel-raised`   | `#20232A`                                                                    | `#ECEEEC`                     | cells, tiles, notes, the snackbar             |
+| `--bg-panel-raised`   | `#20232A`                                                                    | `#ECEEEC`                     | cells, tiles, notes, a toast                  |
 | `--bg-panel-hover`    | `#26282D`                                                                    | `#E3E5E2`                     | the hover state of a raised surface           |
 | `--bg-input`          | `#1B1E24`                                                                    | `#FFFFFF`                     | inputs, selects                               |
 | `--border-subtle`     | `#24262C`                                                                    | `#E0E1DE`                     | the hairline that separates panels            |
@@ -64,12 +64,12 @@ the scrim move, and plum dusk also brightens the brand orange a step.
 | `--accent-brand`      | `#E2793F`                                                                    | `#E2793F`                     | the one accent: primary action, marks, badges |
 | `--accent-brand-text` | `#1A1200`                                                                    | `#FFFFFF`                     | text/icon drawn on the brand accent           |
 | `--accent-info`       | `#3A6FF0`                                                                    | `#2F7DE0`                     | selected, playing, sliders — never decoration |
-| `--accent-danger`     | `#E2534D`                                                                    | `#D0433C`                     | the error snackbar, a destructive state       |
+| `--accent-danger`     | `#E2534D`                                                                    | `#D0433C`                     | an error toast, a destructive stat    e       |
 | `--accent-ok`         | `#7FD18A`                                                                    | `#2F8A44`                     | a done step's tick, a kept mark               |
 | `--accent-ok-bg`      | `#2A3A2F`                                                                    | `#E3F3E6`                     | the fill behind a done step's tick            |
 | `--scrim`             | `rgba(0,0,0,.7)`                                                             | `rgba(0,0,0,.55)`             | the wash behind a dialog or lightbox          |
 | `--shadow-panel`      | `none`                                                                       | `0 1px 2px rgba(0,0,0,.03)`   | a panel's shadow (dark leans on borders)      |
-| `--shadow-snackbar`   | `0 8px 20px rgba(0,0,0,.25)`                                                 | `0 10px 24px rgba(0,0,0,.12)` | the snackbar and dialog lift                  |
+| `--shadow-snackbar`   | `0 8px 20px rgba(0,0,0,.25)`                                                 | `0 10px 24px rgba(0,0,0,.12)` | a toast, dialog and log lift                  |
 | `--shadow-thumb`      | `none`                                                                       | `0 1px 2px rgba(0,0,0,.2)`    | a switch thumb's shadow                       |
 | `--radius-sm`         | `6px`                                                                        | `6px`                         | buttons, inputs, cells, badges                |
 | `--radius-md`         | `8px`                                                                        | `8px`                         | panels, dialogs, the checker preview          |
@@ -204,11 +204,11 @@ a new class only when nothing here fits.
 
 | class                  | what it is                                                                                                                             |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `.snackbar` / `.error` | the one banner, reached through `useBanner()`; the error variant fills with `--accent-danger`                                          |
+| `.toast` / `.error`    | the toasts under the title bar, reached through `useBanner()`; `.error` has a danger edge and stays                                    |
 | `.note`                | an advisory line inside `.notes`, the page's spelling of a CLI `note:` hint                                                            |
 | `.lightbox` / `.cap`   | a full-viewport frame view over a click-to-close scrim                                                                                 |
 | `.empty` / `.hint`     | an empty-state message and a keyboard-shortcut hint line                                                                               |
-| `.job` / `.jstrip`     | a running job's panel on its own stage, and the strip that keeps it in view elsewhere. See [Status and progress](#status-and-progress) |
+| `.job` / `.jstrip`     | a running job's panel on its own stage, and its line in the title bar's jobs pill elsewhere. See [Status and progress](#status-and-progress) |
 
 ## Interaction
 
@@ -250,7 +250,7 @@ something is not green until it has been done.
 
 Component classes are namespaced by what they belong to: `dd-` for the select /
 combo / number controls, `job` / `seg` / `rprompt` / `rtile` for progress,
-`jstrip` for the strip. The older shared classes (`.hi`, `.keep`, `.chip`, `.cap`,
+`jstrip` for a job's line, `jobs-` for the title bar's pill. The older shared classes (`.hi`, `.keep`, `.chip`, `.cap`,
 `.step`, `.tab`) have short generic names and are styled globally, so a new
 component must not reuse one for something else. The select list once did, with
 `.hi`, and inherited the activity rail's layout.

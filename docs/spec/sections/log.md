@@ -17,7 +17,9 @@ call, with how long each step took and how it ended. Reads are not logged.
 - **The button** (`>_ log`) sits in the title bar after *activity*. It opens and closes the dock.
   While the dock is shut, the button counts the errors written since then (a red badge, `9+`
   past nine). Opening the dock clears the count.
-- **The dock** (`panels/log.js`) sits under the stage in every place.
+- **The dock** (`panels/log.js`) sits under the stage in every place, as an inset terminal: a
+  panel with a margin, a rounded border and a shadow, its rows on their own darker surface
+  (`--bg-log`, per theme) under a raised bar with `>_ log`. Collapsed, it is the bar alone.
   - The bar holds:
     - *live* (green), *held* (amber) or *…* (connecting)
     - the level, as *all / warn / error*
@@ -135,3 +137,6 @@ Contract: `schemas/workbench-api/schema/` (`audit.yaml`, `paths/audit*.yaml`).
   - a "jump to the step" link from a row
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the empty state is an `EmptyState` (centred, with the
   terminal icon) and an entry's detail a `Facts` list, each term above its value (4B).
+- 2026-10-23, TODO canvas (https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV), 2B: the dock had the title bar's colour and only a
+  1px rule at its top, so where it began was unclear; it became an inset panel with `--bg-log`
+  (2A, a new surface only, and 2C, a stronger rule and a tab, not picked).

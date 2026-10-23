@@ -99,3 +99,5 @@ remove, collections), `refine.py`, `describe.py`, `projects.py` (another project
   project list. The image is found by text (case and spacing aside) among library entries, so a render
   never kept to the library, or kept under a changed text, shows no thumbnail. The prompts place's head is
   a `PageHead`, its detail pane's too.
+- 2026-10-23, TODO canvas (https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV), 4A: a saved prompt is removed from the last line of
+  its ⋯ menu (in the library pane and the prompts place), asked first; the separate bin is gone.

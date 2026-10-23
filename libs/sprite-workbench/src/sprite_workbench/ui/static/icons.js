@@ -126,6 +126,22 @@ export function IconAnchor({ size = 18 }) {
   <//>`;
 }
 
+export function IconAlert({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 8v4" />
+    <path d="M12 16h.01" />
+  <//>`;
+}
+
+export function IconInfo({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4" />
+    <path d="M12 8h.01" />
+  <//>`;
+}
+
 // A triangle with a bang: a notice that something is off (the pick page's size advisory).
 export function IconWarn({ size = 18 }) {
   return html`<${Icon} size=${size}>

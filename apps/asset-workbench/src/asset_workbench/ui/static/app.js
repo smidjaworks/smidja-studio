@@ -12,7 +12,7 @@ import { applyRememberedTheme, useTheme } from "./lib/hooks.js";
 import { loadPrefs, pref, prefStore, setPref } from "./lib/prefs.js";
 import { formatRoute, hashPath, parseRoute, setHashParams } from "./lib/route.js";
 import { BannerProvider, useBanner } from "./ui/banner.js";
-import { ProgressProvider, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
+import { JobsPill, ProgressProvider, useLiveJob, useRenderLine, useViewer } from "./state/progress.js";
 import { RefineProvider, useRefineLoops } from "./state/refine.js";
 import { ComfyHealthProvider, useComfyHealth } from "./state/comfy.js";
 import { ComfyStatus } from "./shared/comfy_status.js";
@@ -650,6 +650,7 @@ function App() {
         ${showProject && studio &&
         html`<span class="subtitle" title=${studio.folder}>${folderName(studio.folder)}</span>`}
         <span class="grow"></span>
+        <${JobsPill} />
         ${showProject && inProjects &&
         html`<button class=${"activity-btn" + (shown ? " on" : "")} aria-pressed=${shown}
           title=${pinned ? "unpin the activity bar" : "recent activity"}

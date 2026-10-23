@@ -152,3 +152,19 @@ def test_the_filmstrip_opens_the_picker_dialog_for_the_selected_prompt(workbench
 
     expect(dialog).to_have_count(0)
     expect(page.get_by_role("list", name="prompts").locator(".source-state").nth(2)).to_have_text("from disk")
+
+
+def test_the_picker_keeps_one_size_on_every_tab(workbench, page, tmp_path):
+    _renders(workbench)
+    _choose(workbench, tmp_path, "wan-i2v.json")
+    open_stage(page, workbench, "generate")
+
+    page.get_by_role("button", name="choose from gallery").click()
+    dialog = page.get_by_role("dialog", name=re.compile("^choose"))
+    sizes = []
+    for tab in dialog.get_by_role("tab").all():
+        tab.click()
+        expect(tab).to_have_attribute("aria-selected", "true")
+        box = dialog.bounding_box()
+        sizes.append((round(box["width"]), round(box["height"])))
+    assert len(sizes) >= 3 and len(set(sizes)) == 1, sizes

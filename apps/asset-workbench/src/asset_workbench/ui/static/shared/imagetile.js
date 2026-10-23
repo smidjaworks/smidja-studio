@@ -16,7 +16,7 @@
 //   chosen in order, the number it was chosen as.
 
 import { html } from "../lib/html.js";
-import { IconCheck, IconExpand, IconPause, IconStar, IconStop, IconTrash } from "../ui/icons.js";
+import { IconCheck, IconExpand, IconPause, IconStar, IconStop } from "../ui/icons.js";
 import { PickTick, StarButton, TagChips } from "./marks.js";
 import { MediaBadge } from "./pipeline_kind.js";
 
@@ -36,18 +36,16 @@ const stopping = (fn) => (event) => {
 //   onClick              the whole card was clicked (select, focus)
 //   onOpen               details button, and a double click on the picture unless dblOpen is false;
 //                        openLabel / openTitle name the button where it opens something else
-//   tools                the menu at the row's end (open in another program, delete): a page that
-//                        puts delete in it leaves onDelete out, so delete is offered once
+//   tools                the row's end: OpenIn and the item's ItemMenu, where remove… is
 //   onSelect             draws the selection tick (cards that are not selected by clicking them)
-//   onStar, onDelete, onKeep, deleteLabel
+//   onStar, onKeep
 function Card({
   item, src, caption, selected = false, kept = false, cursor = false, className = "", at,
-  badge, overlay, tools, onClick, onOpen, dblOpen = true, onSelect, onStar, onDelete,
-  deleteLabel = "delete this render", onKeep, openLabel = "enlarge and show details", openTitle = "details",
+  badge, overlay, tools, onClick, onOpen, dblOpen = true, onSelect, onStar, onKeep, openLabel = "enlarge and show details", openTitle = "details",
 }) {
   const classes = "gallery-tile" + (kept ? " kept" : "") + (selected ? " picked" : "") +
     (cursor ? " cursor" : "") + (className ? " " + className : "");
-  const hasTools = onOpen || tools || onDelete;
+  const hasTools = onOpen || tools;
   return html`<div class=${classes} data-at=${at} onClick=${onClick}>
     <div class="thumb" onDblClick=${onOpen && dblOpen ? (e) => { if (!e.target.closest("button, input")) onOpen(); } : undefined}>
       <img loading="lazy" src=${src} alt=${item.prompt} />
@@ -64,8 +62,6 @@ function Card({
       ${onOpen && html`<button type="button" class="icon-btn" aria-label=${openLabel} title=${openTitle}
         onClick=${stopping(onOpen)}><${IconExpand} size=${14} /></button>`}
       ${tools}
-      ${onDelete && html`<button type="button" class="icon-btn tile-delete" aria-label=${deleteLabel} title=${deleteLabel}
-        onClick=${stopping(onDelete)}><${IconTrash} size=${14} /></button>`}
     </div>`}
     <${TagChips} tags=${item.tags} />
   </div>`;

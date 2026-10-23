@@ -14,15 +14,17 @@
 // pause, resume, stop after this image, stop now, and hold, release or stop one prompt.
 //
 // The stage that started a job shows it in full (see shared/jobpanel.js). Everywhere
-// else a compact strip says it is still going, and a job that ended with
-// something to know about (a failed image, a dropped connection) stays on the
-// strip until it is looked at or dismissed, instead of vanishing.
+// else a pill in the title bar says it is still going (JobsPill), and its list holds a
+// compact strip per job; a job that ended with something to know about (a failed
+// image, a dropped connection) stays there, the pill red, until it is looked at or
+// dismissed, instead of vanishing. Nothing is drawn over the page.
 
 import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { IconPause, IconPlay, IconStop } from "../ui/icons.js";
+import { IconPause, IconPlay, IconRing, IconStop } from "../ui/icons.js";
+import { useKeys } from "../lib/keys.js";
 import { pad } from "../lib/format.js";
 
 const POLL_MS = 250;
@@ -43,6 +45,7 @@ const ENDED = ["done", "failed", "stopped"];
 const ProgressContext = createContext((label, run) => run(undefined));
 const JobContext = createContext({
   jobs: [], line: null, cancel() {}, show() {}, dismiss() {}, setViewer() {}, isLive: () => false,
+  strips: [], waiting: 0, view: null,
   renders: { pause() {}, resume() {}, abort() {}, stopAll() {}, prompt() {}, clear() {}, setProject() {} },
 });
 
@@ -419,22 +422,59 @@ export function ProgressProvider({ children }) {
   const isLive = useCallback((id) => live.current.has(id), []);
   // A render waiting its turn is listed by the stage's own panel, not as a strip each.
   const strips = jobs.filter((j) => j.stage !== visible.current && !(j.render && j.queued && j.running));
-  const waitingCount = jobs.filter((j) => j.render && j.queued && j.running).length;
+  const waiting = jobs.filter((j) => j.render && j.queued && j.running).length;
+  const view = useCallback((stage) => viewer.current && viewer.current(stage), []);
 
   return html`<${ProgressContext.Provider} value=${track}>
-    <${JobContext.Provider} value=${{ jobs, line, cancel, show, dismiss, setViewer, isLive, renders }}>
+    <${JobContext.Provider} value=${{ jobs, line, cancel, show, dismiss, setViewer, isLive, renders, strips, waiting, view }}>
       ${children}
-      ${strips.length > 0 && html`<div class="jstrips">
-        ${strips.map((j) => html`<${Strip} key=${j.id} job=${j} waiting=${j.render ? waitingCount : 0}
-          onView=${j.stage && viewer.current ? () => viewer.current(j.stage) : null}
-          onCancel=${() => cancel(j.id)}
-          onPause=${j.render && j.running ? (j.paused ? renders.resume : renders.pause) : null}
-          onAbort=${j.render && j.running ? () => renders.abort(j.id) : null}
-          onDismiss=${() => dismiss(j.id)} />`)}
-      </div>`}
     <//>
   <//>`;
 }
+
+// The title bar's pill: the jobs whose stage is not on screen, the first one's progress as a
+// ring, a click opens the list of strips. It is a part of the bar's row, so it takes its own
+// room beside activity and the log and covers nothing. Red while a job waits to be looked at.
+export function JobsPill() {
+  const { strips, waiting, view, cancel, dismiss, renders } = useContext(JobContext);
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  useKeys((e, key) => (key === "escape" ? (setOpen(false), true) : false), { active: open, typing: "escape" });
+  useEffect(() => { if (strips.length === 0) setOpen(false); }, [strips.length]);
+  if (strips.length === 0) return null;
+
+  const first = strips.find((j) => j.problem) || strips.find((j) => j.running && !j.queued) || strips[0];
+  const bad = strips.some((j) => j.problem);
+  const known = first.total != null && first.total > 0;
+  const percent = known ? Math.min(100, Math.round((100 * first.done) / first.total)) : 0;
+  const text = first.problem ? "needs a look" : first.queued ? `${first.label} · waiting`
+    : first.paused ? `${first.label} · paused` : known ? `${first.label} ${first.done} / ${first.total}` : first.label;
+  const more = strips.length - 1;
+  return html`<span class="jobs" ref=${box}>
+    <button type="button" class=${"jobs-pill" + (bad ? " bad" : first.paused ? " held" : "")} aria-expanded=${open}
+      aria-haspopup="true" aria-label=${`running jobs: ${text}` + (more ? `, ${more} more` : "")}
+      title=${first.problem || first.label} onClick=${() => setOpen(!open)}>
+      <${IconRing} className="jobs-ring" percent=${first.running ? percent : 100} spin=${first.running && !known} />
+      <span class="jobs-text">${text}</span>
+      ${more > 0 && html`<span class="jobs-more">+${more}</span>`}
+    </button>
+    ${open && html`<div class="jobs-pop" role="region" aria-label="running jobs">
+      ${strips.map((j) => html`<${Strip} key=${j.id} job=${j} waiting=${j.render ? waiting : 0}
+        onView=${j.stage && view ? () => { setOpen(false); view(j.stage); } : null}
+        onCancel=${() => cancel(j.id)}
+        onPause=${j.render && j.running ? (j.paused ? renders.resume : renders.pause) : null}
+        onAbort=${j.render && j.running ? () => renders.abort(j.id) : null}
+        onDismiss=${() => dismiss(j.id)} />`)}
+    </div>`}
+  </span>`;
+}
+
 
 // What the strip says about a job, kept apart from the markup so it can be checked
 // without a running job. idleMs is how long the count has stood still.

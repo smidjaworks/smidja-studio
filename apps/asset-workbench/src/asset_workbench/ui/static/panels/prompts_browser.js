@@ -11,7 +11,7 @@ import * as api from "../lib/api.js";
 import { copyText } from "../lib/download.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip } from "../ui/chip.js";
-import { IconBookmark, IconCopy, IconPencil, IconTrash } from "../ui/icons.js";
+import { IconBookmark, IconCopy, IconPencil } from "../ui/icons.js";
 import { TagEditor } from "../shared/marks.js";
 import {
   PromptDiff,
@@ -28,6 +28,8 @@ import { useAnswer } from "../lib/hooks.js";
 import { EmptyState } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
 import { PromptRow } from "../shared/prompt_row.js";
+import { ItemMenu } from "../shared/item_menu.js";
+import { ConfirmDialog } from "../shared/confirm.js";
 
 const nameOf = (entry) => entry.label || entry.prompt.slice(0, 40);
 const history = (entry) =>
@@ -65,6 +67,7 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
   const fail = (e) => showBanner(e, true);
   const [draft, setDraft] = useState(null); // the text being edited, or null
   const [gone, setGone] = useState(false); // removed: its versions are no longer asked for
+  const [asking, setAsking] = useState(false);
   const v = usePromptVersions(entry, { deps: [entry.prompt, revision], skip: gone, onRestored: onChanged });
 
   const [kids] = useAnswer(() => (gone ? null : api.promptLibrary.search("", { parent: entry.id }).then((d) => d.entries)),
@@ -83,9 +86,10 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
         onClick=${() => copyText(entry.prompt).then((ok) => ok && showBanner("prompt copied"))}><${IconCopy} size=${14} /></button>
       <button type="button" class="icon-btn" aria-label="edit the text" title="edit; the old text is kept as a version"
         onClick=${() => setDraft(entry.prompt)}><${IconPencil} size=${14} /></button>
-      <button type="button" class="icon-btn" aria-label=${"remove from the library: " + nameOf(entry)}
-        title="remove from the library" onClick=${remove}><${IconTrash} size=${14} /></button>
+      <${ItemMenu} label=${"more for " + nameOf(entry)} onRemove=${() => setAsking(true)} />
     <//>
+    ${asking && html`<${ConfirmDialog} title="remove this saved prompt?" body="It is taken out of the prompt library."
+      action="remove" onConfirm=${remove} onClose=${() => setAsking(false)} />`}
     ${entry.parent_id && html`<div class="hint">a variation of another saved prompt ·
       <${Chip} onClick=${makeRoot}>make it a prompt of its own<//></div>`}
 

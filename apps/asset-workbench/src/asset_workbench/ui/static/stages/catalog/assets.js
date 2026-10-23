@@ -43,7 +43,7 @@ function TypeForm({ data, item, parentId, act, onDone }) {
     <${Field} label="a new asset starts as">
       <${SelectBox} label="default status" value=${d.default_status} options=${STATUS_OPTIONS} onChange=${(e) => setD({ ...d, default_status: e.currentTarget.value })} /><//>
     <${FormActions} canSave=${d.name.trim()} saveLabel=${item.id ? "save" : "add type"} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<${ConfirmButton} keep=${false} onConfirm=${remove} used=${usedBy([
+      ${item.id && html`<${ConfirmButton} what="this asset type" onConfirm=${remove} used=${usedBy([
         [data.assets.filter((a) => within(data.asset_types, item.id).has(a.type_id)).length, "asset"],
       ])} />`}
     <//>

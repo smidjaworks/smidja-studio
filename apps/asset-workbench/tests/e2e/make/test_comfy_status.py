@@ -52,7 +52,7 @@ def test_while_comfyui_is_down_the_page_warns_and_a_render_is_refused_at_once(wo
     expect(warning).to_contain_text("ComfyUI is not reachable at")
 
     page.get_by_role("button", name=RENDER).click()
-    expect(page.locator(".snackbar")).to_contain_text("could not reach ComfyUI")
+    expect(page.locator(".toast", has_text="could not reach ComfyUI")).to_be_visible()
     assert len(get_json(workbench.base, "/renders")["entries"]) == before  # nothing was put in line
 
     workbench.fakes.comfy = FakeComfyClient

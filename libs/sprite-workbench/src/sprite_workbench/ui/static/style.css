@@ -1310,23 +1310,26 @@ canvas.pixels {
 .card .hint { padding: 0; }
 .card .empty { padding: 12px; }
 
-/* Snackbar for save results and errors. */
-.snackbar {
-  position: fixed;
-  left: 50%;
-  bottom: 20px;
-  transform: translateX(-50%);
-  z-index: 30;
-  max-width: 80vw;
-  padding: 10px 16px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-panel-raised);
-  border: 1px solid var(--border-strong);
-  color: var(--text-primary);
-  font-size: 13px;
-  box-shadow: var(--shadow-snackbar);
-}
-.snackbar.error { background: var(--accent-danger); border-color: var(--accent-danger); color: #fff; }
+/* Toasts (banner.js): what was done and what went wrong, dropping from under the title
+   bar in the middle, newest last. Above dialogs, so an error from one is seen. */
+.toasts { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 40;
+  width: min(440px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 9px 6px 9px 12px;
+  background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-snackbar); color: var(--text-primary); font-size: 13px; line-height: 1.4;
+  animation: toast-in .16s ease-out; }
+.toast-icon { flex: none; margin-top: 1px; display: inline-flex; color: var(--accent-info); }
+.toast.done .toast-icon { color: var(--accent-ok); }
+.toast.warn { border-color: var(--accent-warn); }
+.toast.warn .toast-icon { color: var(--accent-warn); }
+.toast.error { border-color: var(--accent-danger); }
+.toast.error .toast-icon { color: var(--accent-danger); }
+.toast-body { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-top: 1px; }
+.toast-text { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.toast-count { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; }
+.toast .icon-btn { width: 24px; height: 24px; flex: none; }
+.toast-more { pointer-events: auto; align-self: center; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 /* Animate's loop seam: a mark after the strip's last tile, and a card saying what to do. */
 .seam-mark { flex: none; display: flex; flex-direction: column; justify-content: center; gap: 2px;

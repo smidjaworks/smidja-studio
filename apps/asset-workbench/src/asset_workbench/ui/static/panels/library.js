@@ -15,6 +15,7 @@ import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconLibrary } from "../ui/icons.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { OpenIn } from "../shared/open_in.js";
+import { ItemMenu } from "../shared/item_menu.js";
 import { History } from "../shared/history.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { KeyHints, QueryInput, SelectBox as Dropdown } from "../ui/components.js";
@@ -333,7 +334,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   });
   // The selection bar floats over the grid, docked above the key hints, so selecting never moves a tile.
   const bulkBar = html`<${MarksBulk} marked=${marked} onExport=${setExporting}
-    onDelete=${setRemoving} deleteLabel="remove" />`;
+    onDelete=${setRemoving} />`;
 
   return html`<div class="stage library">
     <${PageHead} title="library" hint="stills, sheets and animations saved from any project"
@@ -368,7 +369,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
             onPick=${(c) => setQuery(c.query === needle ? "" : c.query)} onRemove=${dropCollection} onSave=${saveCollection}
             noun="collection" name="collection" saveLabel="+ save as collection" />
           <${Marks} marked=${marked} items=${all} totals=${totals} shown=${pages.total} onExport=${setExporting}
-            onDelete=${setRemoving} deleteLabel="remove" bulk=${false} />
+            onDelete=${setRemoving} bulk=${false} />
           ${shown.length === 0
             ? counts.total > 0 && pages.entries !== null && html`${bulkBar}<${NoMatch} filter=${marked.filter} total=${counts.total}
                 narrowing=${narrowingAny} onClear=${clearAll} />`
@@ -385,9 +386,10 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
                   onSelect=${() => marked.toggleSelected(entry.id)}
                   onStar=${() => marked.apply([entry.id], { starred: !entry.starred })}
                   onOpen=${() => setOpen(shown.indexOf(entry))} dblOpen=${false}
-                  tools=${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} remove=${{ label: "remove", onPick: () => setRemoving([entry]) }}
-                    also=${entry.kind === "sheet" || entry.kind === "animation" ? [{ id: "assign", label: "assign to catalog…", onPick: () => setAssigning(entry) }] : undefined} />`}
-                  onDelete=${entry.exists === false ? () => setRemoving([entry]) : undefined} deleteLabel="remove" />`)}
+                  tools=${html`${entry.exists !== false && html`<${OpenIn} target=${{ kind: "library", id: entry.id }} />`}
+                    <${ItemMenu} label=${"more for " + tileWhat(entry)} onRemove=${() => setRemoving([entry])}
+                      items=${entry.exists !== false && (entry.kind === "sheet" || entry.kind === "animation")
+                        ? [{ id: "assign", label: "assign to catalog…", onPick: () => setAssigning(entry) }] : []} />`} />`)}
               </div>
               ${pages.hasMore && html`<div class="lib-more" ref=${sentinelRef}>
                 <span class="hint">showing ${all.length} of ${pages.total}</span>

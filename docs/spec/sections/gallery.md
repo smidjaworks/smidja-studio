@@ -13,18 +13,19 @@ the work leaves for the build half (build sprites) or the catalog (make characte
 - **Filters** (`shared/gallery_scope.js`): kept / not kept (remembered), pipelines, runs, text search,
   star and tag filters; once the full bars scroll away a slim row stands in with a chip per active
   filter (`gallery_top.js`). Sort: rendered, ... (remembered).
-- **Keys**: arrows move, `k` keep, `s` star, `x` select, Del delete, click / shift-click select,
+- **Keys**: arrows move, `k` keep, `s` star, `x` select, Del removes, click / shift-click select,
   Enter details, Esc clears, `-` / `=` tile size.
 - **Tiles** (`shared/imagetile.js`): a square picture on the checker (contain), then a caption row
-  (seed, keep at its end) and an icon row (details on the left; on the right the menu: open in,
-  make character, a red delete at the foot; delete is offered only there). Kept and star state,
+  (seed, keep at its end) and an icon row (details on the left; on the right *open in* for the
+  image programs, then the ⋯ menu: make character, then a red *remove…* last; remove is offered
+  only there). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `services/backgrounds.py`).
 - **Tile size** (`shared/tilesize.js`): S / M / L beside sort, remembered (`gallery.tiles`); only a
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
 - **Selection bar**: keep (un-keep once all are kept) / star joined, a tag box with untag, export, a *more* menu
-  (make character, compare, delete), and one orange **build sprites**. It floats over the grid,
+  (make character, compare), one orange **build sprites**, then a red **remove N…** last. It floats over the grid,
   docked above the key hints (`KeyHints dock=`), and takes no room in the flow: selecting must never
   move a tile, or the second click of a double-click lands on another image. The library and frame
   sets dock theirs the same way.
@@ -69,8 +70,8 @@ end is scrolled near, or when the viewer or a deep `item=` link goes past what i
 from `GET /library/facets`, each collection's from `/library-collections.json`. Selection and the
 bulk bar work on what is loaded.
 A tile's caption says what the image is (its size when known, else its seed, frames or kind) and
-the date; the project is in the tooltip and the drawer. Remove is in the tile's menu, or a trash
-icon on an entry whose file is missing (no menu then). The tile size is remembered for the whole
+the date; the project is in the tooltip and the drawer. Remove is the last line of the tile's ⋯
+menu, an entry whose file is missing included (its *open in* is not drawn). The tile size is remembered for the whole
 workbench (`library.tiles`, global), since the library belongs to no project.
 
 ## Item history (lineage)
@@ -125,3 +126,6 @@ it was used. `GET /lineage.json`.
 - 2026-10-23, UI unify 3 (https://claude.ai/artifact/4MNit1AZ4G2fgZgtBE8KQN): the library's head is a `PageHead`, its empty state and the
   gallery's no-match an `EmptyState` (centred, with an icon), its drawer the shared floating
   `Drawer` (3B), the viewer's parameters a stacked `Facts` list (4B).
+- 2026-10-23, TODO canvas (https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV), 4A: remove left the open-in menu (which only opens
+  now) for the last line of each tile's ⋯ menu, and the selection bar's *more* for a red *remove N…*
+  at its end; the same in the library, frame sets, saved prompts and the catalog.

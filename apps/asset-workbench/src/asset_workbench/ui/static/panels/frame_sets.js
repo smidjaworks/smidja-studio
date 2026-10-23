@@ -12,8 +12,9 @@ import { bytesText, dayText, plural } from "../lib/format.js";
 import { setHashParams, useHashParam } from "../lib/route.js";
 import { useGridCursor } from "../lib/gridcursor.js";
 import { useBanner } from "../ui/banner.js";
-import { KeyHints, MenuButton, QueryInput, SelectBox as Dropdown } from "../ui/components.js";
-import { IconArrowRight, IconExpand, IconFilm, IconMore, IconTrash } from "../ui/icons.js";
+import { KeyHints, QueryInput, SelectBox as Dropdown } from "../ui/components.js";
+import { IconArrowRight, IconExpand, IconFilm } from "../ui/icons.js";
+import { ItemMenu } from "../shared/item_menu.js";
 import { History } from "../shared/history.js";
 import { FrameSetViewer } from "../shared/frameviewer.js";
 import { ImageTile } from "../shared/imagetile.js";
@@ -23,7 +24,7 @@ import { ChipGroup } from "../ui/chip.js";
 import { Thumb } from "../shared/thumb.js";
 import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
 import { useAnswer } from "../lib/hooks.js";
-import { SelectionBar } from "../shared/marks.js";
+import { RemoveSelected, SelectionBar } from "../shared/marks.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
 import { Drawer } from "../ui/drawer.js";
@@ -65,9 +66,9 @@ function SetDrawer({ set, onClose, onOpen, onShow, onRemove }) {
       `${set.project}${set.updated ? ` · ${when(set.updated)}` : ""}${set.external ? " · a folder opened as it is" : ""}`,
     ]}
     foot=${html`<div class="lib-drawer-actions">
-      <button class="btn filled small" onClick=${() => onOpen(set)}>open in pick <${IconArrowRight} size=${12} /></button>
+      ${!set.external && html`<button class="btn text small remove" onClick=${() => onRemove([set])}>remove…</button>`}
       <button class="btn tonal small" onClick=${() => onShow(set)}>show frames</button>
-      ${!set.external && html`<button class="btn tonal small" onClick=${() => onRemove([set])}>remove…</button>`}
+      <button class="btn filled small" onClick=${() => onOpen(set)}>open in pick <${IconArrowRight} size=${12} /></button>
     </div>`}>
     ${!set.external && html`<${History} key=${keyOf(set)} kind="frameset" id=${set.name} project=${set.project_path}
       empty="Not made from another set, and nothing has been made from it yet." />`}
@@ -157,24 +158,21 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
     onChanged();
   };
 
-  // A card's menu, where the library's open-in menu sits: show frames, open in pick, and remove at its foot
-  // unless the set is a folder opened as it is. A click on it is not a click on the card.
-  const menuOf = (s) => html`<span class="open-in" onClick=${(e) => e.stopPropagation()}>
-    <${MenuButton} icon=${html`<${IconMore} size=${14} />`} label=${`${s.name}: show frames, open in pick or remove`}
-      title="show frames, open in pick, or remove" onPick=${(id) => (id === "show" ? show(s) : id === "open" ? open(s) : ask([s]))}
-      items=${[
-        { id: "show", label: "show frames", icon: html`<${IconExpand} size=${14} />` },
-        { id: "open", label: "open in pick", icon: html`<${IconArrowRight} size=${14} />` },
-        ...(s.external ? [] : ["divider", { id: "remove", label: "remove…", icon: html`<${IconTrash} size=${14} />`, danger: true }]),
-      ]} />
-  </span>`;
+  // A card's ItemMenu: show frames, open in pick, and remove… last unless the set is a folder
+  // opened as it is.
+  const menuOf = (s) => html`<${ItemMenu} label=${`${s.name}: show frames, open in pick or remove`}
+    title="show frames, open in pick, or remove" onRemove=${s.external ? null : () => ask([s])}
+    items=${[
+      { id: "show", label: "show frames", icon: html`<${IconExpand} size=${14} />`, onPick: () => show(s) },
+      { id: "open", label: "open in pick", icon: html`<${IconArrowRight} size=${14} />`, onPick: () => open(s) },
+    ]} />`;
   const badgeOf = (s) => (s.from
     ? html`<span class="kind-badge fs-badge" title=${`made from ${s.from}`}>↩ ${s.from}</span>`
     : s.external ? html`<span class="kind-badge fs-badge" title=${s.path}>folder</span>` : null);
   // Floats over the grid, docked above the key hints, so selecting never moves a tile.
   const bulkBar = chosen.length > 0 && html`<${SelectionBar} count=${chosen.length} label="selected frame sets" onClear=${() => setSelected(new Set())}>
       <span class="grow"></span>
-      <button type="button" class="btn danger small" onClick=${() => ask(chosen)}>remove ${chosen.length}…</button>
+      <${RemoveSelected} count=${chosen.length} onClick=${() => ask(chosen)} />
     <//>`;
 
   return html`<div class="stage library">

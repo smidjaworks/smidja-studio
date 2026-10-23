@@ -1,5 +1,5 @@
 """Make character: renders chosen in the gallery become a character in the catalog, from a
-tile's open-in menu, from the selection bar and from the lightbox."""
+tile's ⋯ menu, from the selection bar and from the lightbox."""
 
 from __future__ import annotations
 
@@ -35,10 +35,10 @@ def _make(page, name):
     dialog.get_by_role("button", name="make character", exact=True).click()
 
 
-def test_a_tile_makes_a_character_from_its_open_in_menu_and_the_catalog_opens_on_it(workbench, page):
+def test_a_tile_makes_a_character_from_its_item_menu_and_the_catalog_opens_on_it(workbench, page):
     _gallery(workbench, page)
 
-    page.locator(".gallery-tile").nth(1).get_by_role("button", name="open in another program").click()
+    page.locator(".gallery-tile").nth(1).locator(".item-menu button").click()
     page.get_by_role("menuitem", name="make character…").click()
     dialog = page.get_by_role("dialog", name="make character")
     expect(dialog).to_contain_text("make a character from 1 image")
@@ -75,11 +75,11 @@ def test_the_selection_bar_makes_one_character_of_several_and_the_portrait_can_b
     assert [link["ref"] for link in character["references"]][1] == character["portrait"]["ref"]
 
 
-def test_the_viewer_offers_it_in_the_same_menu_as_the_editors(workbench, page):
+def test_the_viewer_offers_it_in_its_item_menu(workbench, page):
     _gallery(workbench, page)
     page.locator(".gallery-tile").first.get_by_role("button", name="enlarge and show details").click()
 
-    page.locator(".lbx-head").get_by_role("button", name="open in").click()
+    page.locator(".lbx-head .item-menu button").click()
     page.get_by_role("menuitem", name="make character…").click()
 
     expect(page.get_by_role("dialog", name="make character")).to_contain_text("make a character from 1 image")

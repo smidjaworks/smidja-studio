@@ -73,7 +73,7 @@ export function FrameSetViewer({ set, onClose, onOpen, onRemove, onStep }) {
       <div class="fsv-hint">left / right step · space plays · ${onStep ? "[ ] previous / next set · " : ""}esc closes</div>
     </div>`;
   const foot = html`
-    ${onRemove && html`<button class="btn tonal" onClick=${() => onRemove(set)}>remove…</button>`}
+    ${onRemove && html`<button class="btn text remove" onClick=${() => onRemove(set)}>remove…</button>`}
     <span class="grow"></span>
     <button class="btn filled" onClick=${() => onOpen(set)}>open in pick <${IconArrowRight} size=${12} /></button>`;
   return html`<${ViewerShell} className="fsv" label=${`${set.name}: frames`} main=${main} panelLabel="frame set details"

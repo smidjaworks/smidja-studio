@@ -54,7 +54,7 @@ def test_a_card_wears_its_kind_and_the_side_panel_says_why_and_takes_a_correctio
     page.get_by_role("option", name="image", exact=True).click()
     expect(card.locator(".kind-tag")).to_have_text("image")
     expect(facts).to_contain_text("image, because it was set by hand; the graph looks like video")
-    expect(page.locator(".snackbar")).to_contain_text("wan-i2v.json is treated as image now")
+    expect(page.locator(".toast", has_text="wan-i2v.json is treated as image now")).to_be_visible()
     by_ref = {w["ref"]: w for w in get_json(workbench.base, "/generate/workflows")["workflows"]}
     assert by_ref["project:wan-i2v.json"]["type"] == "image"
 
@@ -83,7 +83,7 @@ def test_importing_a_workflow_says_what_kind_it_is_and_why(workbench, page, tmp_
     path.press("Enter")
     dialog.locator(".browse-list").get_by_role("button", name=re.compile("wan-i2v.json")).click()
 
-    expect(page.locator(".snackbar")).to_contain_text(
+    expect(page.locator(".toast").last).to_contain_text(
         "imported wan-i2v.json into this project: a video pipeline, since it saves with VHS_VideoCombine")
 
 

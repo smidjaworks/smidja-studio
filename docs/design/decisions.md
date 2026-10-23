@@ -233,15 +233,25 @@ rendering moved one notch per finished image, so on a slow model it sat still.
   every tile.
 - **A stopped or cut-off prompt run keeps the prompts that arrived** and says so in
   a banner with "start over" and "keep these N".
-- **The stage that started a job shows it in full; elsewhere a strip does.** The
-  strip along the bottom is not the primary display any more. A job that ended with
-  a problem stays on the strip until it is dismissed or its stage is opened, so a
-  failure cannot vanish while you are looking at another page.
+- **The stage that started a job shows it in full; elsewhere the title bar's jobs pill
+  does** (canvas https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV, 1C). It is an item of the bar's row, so it never covers a
+  page, the log or the activity button; the strip along the bottom that did is gone. A
+  job that ended with a problem keeps the pill red until it is dismissed or its stage is
+  opened, so a failure cannot vanish while you are looking at another page.
+- **Messages are toasts under the title bar** (same canvas, 7): news leaves by itself,
+  an error stays until closed, the same message counts up, and at most three show.
+- **Remove is in one place** (same canvas, 4A): the last red line of a thing's ⋯ menu,
+  the last red button of a selection bar, red text at the start of a drawer's foot.
+  Always "remove…", always asked with `ConfirmDialog`. Opening in a program only opens.
+- **Dialogs have three sizes** (same canvas, 5A): small 480 × auto, medium 880 and large
+  1120, both one height on every tab, so clicking through tabs moves nothing.
+- **The log is an inset terminal** (same canvas, 2B): its own darker `--bg-log` surface in
+  a bordered, rounded, shadowed panel, so it is clear where it begins.
 - **Stop means stop after the current item**, not abort mid-generation, and
   everything already produced is kept.
 - **Motion respects `prefers-reduced-motion`:** spinner, pulse, caret, shimmer and
   the striped step bar all stop.
-- **No ETA on the strip**, only on the render panel, where it is an average of the
+- **No ETA on the jobs pill**, only on the render panel, where it is an average of the
   images finished so far and says "about".
 
 Not built from the mockup: "write the remaining N" after a cut-off run (it needs a
