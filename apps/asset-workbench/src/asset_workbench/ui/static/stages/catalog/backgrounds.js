@@ -12,13 +12,13 @@ import { IconPlus } from "../../ui/icons.js";
 import { Avatar, Ring, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
+import { ConfirmButton, Field, FormActions } from "./fields.js";
 
 const AREA_KINDS = ["level", "biome", "screen"];
 const lowest = (list) => list.reduce((low, b) => (STATUSES.findIndex((s) => s.id === b.status) < STATUSES.findIndex((s) => s.id === low) ? b.status : low), "approved");
 
 function AreaForm({ item, presets, act, onDone, onApply }) {
   const [d, setD] = useState({ name: item.name || "", kind: item.kind || "level", notes: item.notes || "" });
-  const [confirming, setConfirming] = useState(false);
   // A new area stays open for editing, so its layer preset is one step away.
   const save = () =>
     act(api.catalog.areas.save({ ...(item.id ? { id: item.id } : {}), ...d }), `saved ${d.name}`).then((saved) => saved && onDone(item.id ? null : saved));
@@ -26,20 +26,16 @@ function AreaForm({ item, presets, act, onDone, onApply }) {
   return html`<div class="cat-inline panel">
     <div class="cat-grid3">
       <${TextField} label="area" value=${d.name} placeholder="Whispering Woods" onInput=${(e) => setD({ ...d, name: e.currentTarget.value })} />
-      <div class="knob cat-field"><span class="knob-label">kind</span>
-        <${SelectBox} label="kind" value=${d.kind} options=${AREA_KINDS} onChange=${(e) => setD({ ...d, kind: e.currentTarget.value })} /></div>
+      <${Field} label="kind">
+        <${SelectBox} label="kind" value=${d.kind} options=${AREA_KINDS} onChange=${(e) => setD({ ...d, kind: e.currentTarget.value })} /><//>
       <${TextField} label="notes" value=${d.notes} onInput=${(e) => setD({ ...d, notes: e.currentTarget.value })} />
     </div>
-    ${item.id && presets.length > 0 && html`<div class="knob cat-field"><span class="knob-label">make its backgrounds from a layer preset <span class="hint">one to draw per layer; layers it already has are left alone</span></span>
+    ${item.id && presets.length > 0 && html`<${Field} label="make its backgrounds from a layer preset" hint="one to draw per layer; layers it already has are left alone">
       <${SelectBox} label=${`apply a preset to ${item.name}`} placeholder="choose a preset…" value="" options=${presets}
-        onChange=${(e) => onApply(item, e.currentTarget.value)} /></div>`}
-    <div class="cat-row">
-      <button type="button" class="btn filled" disabled=${!d.name.trim()} onClick=${save}>${item.id ? "save" : "add area"}</button>
-      <button type="button" class="btn text" onClick=${onDone}>cancel</button>
-      ${item.id && (confirming
-        ? html`<button type="button" class="btn filled danger" onClick=${remove}>delete it and its backgrounds</button>`
-        : html`<button type="button" class="btn tonal" onClick=${() => setConfirming(true)}>delete</button>`)}
-    </div>
+        onChange=${(e) => onApply(item, e.currentTarget.value)} /><//>`}
+    <${FormActions} canSave=${d.name.trim()} saveLabel=${item.id ? "save" : "add area"} onSave=${save} onCancel=${onDone}>
+      ${item.id && html`<${ConfirmButton} confirm="delete it and its backgrounds" keep=${false} onConfirm=${remove} />`}
+    <//>
   </div>`;
 }
 

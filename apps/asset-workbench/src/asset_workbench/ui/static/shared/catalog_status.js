@@ -18,6 +18,10 @@ export const STATUSES = [
   { id: "approved", label: "approved", cls: "done" },
 ];
 
+// A character's role, and the types a background layer may be.
+export const ROLES = ["player", "npc", "enemy", "boss", "other"];
+export const LAYER_TYPES = ["parallax", "scene", "tileset", "skybox", "overlay"];
+
 export const PRIORITIES = [{ id: "must", label: "must" }, { id: "nice", label: "nice" }];
 
 export const STATUS_OPTIONS = STATUSES.map((s) => ({ value: s.id, label: s.label }));

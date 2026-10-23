@@ -17,6 +17,7 @@ import { entrySize, linkLabel, linkThumb, markLibrary, useLibrary } from "./port
 import { fromKey, keyOf, sourceOf } from "../../shared/sources.js";
 import { Thumb } from "../../shared/thumb.js";
 import { folderName } from "../../lib/format.js";
+import { Field } from "./fields.js";
 
 export function describeLink(link) {
   if (!link) return "";
@@ -93,8 +94,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
     onIndex=${() => {}} onClose=${() => setViewing(false)} />`;
 
   if (!portrait) {
-    return html`<div class="knob cat-field">
-      <span class="knob-label">${label}${hint && html` <span class="hint">${hint}</span>`}</span>
+    return html`<${Field} label=${label} hint=${hint}>
       <div class="cat-link">
         ${value
           ? html`${thumb && html`<span class="cat-linkthumb"><${Thumb} className="pic" src=${thumb} lazy=${false} /></span>`}
@@ -105,7 +105,7 @@ export function LinkField({ label, value, onChange, portrait = false, subject = 
         ${value && html`<button type="button" class="btn text small" onClick=${() => onChange(null)}>clear</button>`}
       </div>
       ${dialog}
-    </div>`;
+    <//>`;
   }
 
   return html`<div class="pt-col">

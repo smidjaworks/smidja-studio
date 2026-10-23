@@ -9,13 +9,12 @@ import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { Switch } from "../../ui/components.js";
 import { PlayBar, Sprite, behindClass, fitZoom, useAnim, useAnims, usePlayback } from "../../shared/anim_play.js";
-import { AssignDialog, DIRECTIONS } from "../../shared/assign_dialog.js";
+import { DIRECTIONS, MIRROR, useAssign } from "../../shared/assign_dialog.js";
 import { StatusTag, directionLabel } from "../../shared/catalog_status.js";
 import { SlotPlayer, playsOf, slotOf } from "./slot_player.js";
 import * as api from "../../lib/api.js";
 
 const ROOM = 200; // px a tile's sprite may stand at "fit"
-const MIRROR = { left: "right", right: "left", up_left: "up_right", up_right: "up_left", down_left: "down_right", down_right: "down_left" };
 
 function Tile({ url, mirrored, from, clock, zoom, behind, label, onOpen }) {
   const anim = useAnim(url);
@@ -29,7 +28,7 @@ function Tile({ url, mirrored, from, clock, zoom, behind, label, onOpen }) {
 export function ReelView({ data, matrix, character, act, open, onOpenSet }) {
   const playback = usePlayback("catalog.reel");
   const [mirror, setMirror] = useState(true);
-  const [assigning, setAssigning] = useState(null); // {animTypeId, directions}
+  const { dialog, assign } = useAssign(act);
   const [playing, setPlaying] = useState(null); // {typeId, direction}
   const row = matrix.rows.find((r) => r.character_id === character.id);
   const columns = matrix.anim_types.filter((a) => row && row.cells[a.id]);
@@ -55,7 +54,7 @@ export function ReelView({ data, matrix, character, act, open, onOpenSet }) {
               if (!own && !twin) {
                 return html`<div key=${a.id + d} class="anim-tile empty">
                   <span class="hint">nothing linked</span>
-                  <button type="button" class="btn tonal small" onClick=${() => setAssigning({ animTypeId: a.id, directions: [d] })}>assign animation…</button>
+                  <button type="button" class="btn tonal small" onClick=${() => assign({ character, animTypeId: a.id, directions: [d] })}>assign animation…</button>
                 </div>`;
               }
               return html`<${Tile} key=${a.id + d} url=${api.library.imageUrl(own || twin)} mirrored=${!own} from=${MIRROR[d]}
@@ -64,9 +63,7 @@ export function ReelView({ data, matrix, character, act, open, onOpenSet }) {
             })}`)}
         </div>`}
     <p class="hint">Every tile plays its file at the file's own frame times, on one clock. A click opens the player.</p>
-    ${assigning && html`<${AssignDialog} owner=${{ character_id: character.id }} animTypeId=${assigning.animTypeId}
-      directions=${assigning.directions} onClose=${() => setAssigning(null)}
-      onDone=${() => { setAssigning(null); act(Promise.resolve(), `assigned to ${character.name}`); }} />`}
+    ${dialog}
     ${playing && html`<${SlotPlayer} data=${data} character=${character} typeId=${playing.typeId} direction=${playing.direction}
       act=${act} open=${open} onOpenSet=${onOpenSet} onClose=${() => setPlaying(null)} />`}
   </div>`;

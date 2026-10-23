@@ -12,6 +12,7 @@ import { Avatar, STATUS_OPTIONS, StatusTag } from "../../shared/catalog_status.j
 import { typePath } from "./item_drawer.js";
 import * as api from "../../lib/api.js";
 import { sizeText } from "../../lib/format.js";
+import { ConfirmButton, Field, FormActions } from "./fields.js";
 
 // The ids of a type and everything under it.
 function within(types, id) {
@@ -25,7 +26,6 @@ function within(types, id) {
 
 function TypeForm({ data, item, parentId, act, onDone }) {
   const [d, setD] = useState({ name: item.name || "", default_status: item.default_status || "missing", parent_id: item.id ? item.parent_id || "" : parentId || "" });
-  const [confirming, setConfirming] = useState(false);
   const blocked = item.id ? within(data.asset_types, item.id) : new Set();
   const save = () =>
     act(api.catalog.assetTypes.save({ ...(item.id ? { id: item.id } : {}), name: d.name, default_status: d.default_status, parent_id: d.parent_id || null }),
@@ -34,19 +34,15 @@ function TypeForm({ data, item, parentId, act, onDone }) {
     act(api.catalog.assetTypes.remove(item.id), `removed ${item.name} and the types under it; its assets keep their place without a type`).then((ok) => ok && onDone());
   return html`<div class="cat-inline panel">
     <${TextField} label="type" value=${d.name} placeholder="Lanterns" onInput=${(e) => setD({ ...d, name: e.currentTarget.value })} />
-    <div class="knob cat-field"><span class="knob-label">sits under</span>
+    <${Field} label="sits under">
       <${SelectBox} label="sits under" value=${d.parent_id} placeholder="top level"
         options=${[{ value: "", label: "top level" }, ...data.asset_types.filter((t) => !blocked.has(t.id)).map((t) => ({ value: t.id, label: typePath(data.asset_types, t.id) }))]}
-        onChange=${(e) => setD({ ...d, parent_id: e.currentTarget.value })} /></div>
-    <div class="knob cat-field"><span class="knob-label">a new asset starts as</span>
-      <${SelectBox} label="default status" value=${d.default_status} options=${STATUS_OPTIONS} onChange=${(e) => setD({ ...d, default_status: e.currentTarget.value })} /></div>
-    <div class="cat-row">
-      <button type="button" class="btn filled" disabled=${!d.name.trim()} onClick=${save}>${item.id ? "save" : "add type"}</button>
-      <button type="button" class="btn text" onClick=${onDone}>cancel</button>
-      ${item.id && (confirming
-        ? html`<button type="button" class="btn filled danger" onClick=${remove}>delete it</button>`
-        : html`<button type="button" class="btn tonal" onClick=${() => setConfirming(true)}>delete</button>`)}
-    </div>
+        onChange=${(e) => setD({ ...d, parent_id: e.currentTarget.value })} /><//>
+    <${Field} label="a new asset starts as">
+      <${SelectBox} label="default status" value=${d.default_status} options=${STATUS_OPTIONS} onChange=${(e) => setD({ ...d, default_status: e.currentTarget.value })} /><//>
+    <${FormActions} canSave=${d.name.trim()} saveLabel=${item.id ? "save" : "add type"} onSave=${save} onCancel=${onDone}>
+      ${item.id && html`<${ConfirmButton} keep=${false} onConfirm=${remove} />`}
+    <//>
   </div>`;
 }
 

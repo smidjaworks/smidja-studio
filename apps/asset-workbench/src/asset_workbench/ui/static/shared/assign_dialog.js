@@ -25,6 +25,8 @@ export const DIRECTIONS = {
   4: ["up", "right", "down", "left"],
   8: ["up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"],
 };
+// The direction a sprite faces when one facing the other way is drawn mirrored (up and down have none).
+export const MIRROR = { left: "right", right: "left", up_left: "up_right", up_right: "up_left", down_left: "down_right", down_right: "down_left" };
 const KINDS = ["sheet", "animation"];
 const TAKEN = /already points? at another/;
 
@@ -33,6 +35,17 @@ const ownerOf = (key) => (key.startsWith("c:") ? { character_id: key.slice(2) } 
 
 // `entry` (a library entry) and `owner`, `animTypeId`, `directions` are what the opener already
 // knows; `onDone(slots)` is called once the catalog has them.
+// The assign dialog for a character's slots, for a catalog view: `assign({character, animTypeId,
+// directions})` opens it, `dialog` is what to draw (null while closed), and a done assign goes
+// through `act` so the catalog is read again.
+export function useAssign(act) {
+  const [asked, setAsked] = useState(null);
+  const dialog = asked && html`<${AssignDialog} owner=${{ character_id: asked.character.id }} animTypeId=${asked.animTypeId}
+    directions=${asked.directions} onClose=${() => setAsked(null)}
+    onDone=${(slots) => { setAsked(null); act(Promise.resolve(slots), `assigned to ${asked.character.name}`); }} />`;
+  return { dialog, assign: setAsked };
+}
+
 export function AssignDialog({ entry: given = null, owner: givenOwner = null, animTypeId = "", directions: givenDirections = null, onClose, onDone }) {
   const [catalog] = useAnswer(() => api.catalog.read(), [], { empty: { characters: [], assets: [], anim_types: [], animations: [] } });
   const [entry, setEntry] = useState(given);

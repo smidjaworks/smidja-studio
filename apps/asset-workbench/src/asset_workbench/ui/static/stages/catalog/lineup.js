@@ -12,12 +12,11 @@ import { usePref } from "../../lib/prefs.js";
 import { Segmented } from "../../ui/components.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { PlayBar, Sprite, behindClass, fitZoom, standsOf, useAnims, usePlayback } from "../../shared/anim_play.js";
-import { AssignDialog, DIRECTIONS } from "../../shared/assign_dialog.js";
+import { DIRECTIONS, MIRROR, useAssign } from "../../shared/assign_dialog.js";
 import { StatusTag, directionLabel } from "../../shared/catalog_status.js";
 import { SlotPlayer, playsOf, slotOf } from "./slot_player.js";
 import * as api from "../../lib/api.js";
 
-const MIRROR = { left: "right", right: "left" };
 const FACING = [["right", "right"], ["left", "left"], ["down", "down"], ["up", "up"]];
 const FLOOR = 30; // px under the floor line, for the feet's shadow of room
 const OFF = 0.1;
@@ -49,7 +48,7 @@ export function LineupTab({ data, act, open, onOpenSet }) {
   const [size, setSize] = usePref("catalog.lineup.size", "true", { valid: (v) => v === "true" || v === "same", scope: "global" });
   const roles = [...new Set(data.characters.map((c) => c.role))];
   const [role, setRole] = useState("all");
-  const [assigning, setAssigning] = useState(null); // a character
+  const { dialog, assign } = useAssign(act);
   const [playing, setPlaying] = useState(null); // {character, direction}
 
   const cast = data.characters.filter((c) => role === "all" || c.role === role)
@@ -112,7 +111,8 @@ export function LineupTab({ data, act, open, onOpenSet }) {
               if (!c.shows) {
                 return html`<div key=${c.character.id} class="anim-actor none" style=${{ height: `${high + FLOOR}px` }}>
                   <span class="hint">no ${type ? type.name : "file"} yet</span>
-                  <button type="button" class="btn tonal small" onClick=${() => setAssigning(c.character)}>assign…</button>
+                  <button type="button" class="btn tonal small" onClick=${() => assign({ character: c.character, animTypeId: typeId,
+                    directions: (DIRECTIONS[c.character.directions] || [""]).includes(facing) ? [facing] : null })}>assign…</button>
                 </div>`;
               }
               // Stand on the floor by the lowest opaque pixel: the clear rows under it go below the line.
@@ -141,10 +141,7 @@ export function LineupTab({ data, act, open, onOpenSet }) {
         </div>
         </div></div>
         <p class="hint">A character stands on the floor by its lowest opaque pixel. Heights are the opaque part of the file, in its pixels; a set standing height that differs by more than a tenth is said. A click opens the player.</p>`}
-    ${assigning && html`<${AssignDialog} owner=${{ character_id: assigning.id }} animTypeId=${typeId}
-      directions=${(DIRECTIONS[assigning.directions] || [""]).includes(facing) ? [facing] : null}
-      onClose=${() => setAssigning(null)}
-      onDone=${() => { const who = assigning.name; setAssigning(null); act(Promise.resolve(), `assigned to ${who}`); }} />`}
+    ${dialog}
     ${playing && html`<${SlotPlayer} data=${data} character=${playing.character} typeId=${typeId} direction=${playing.direction}
       act=${act} open=${open} onOpenSet=${onOpenSet} onClose=${() => setPlaying(null)} />`}
   </div>`;

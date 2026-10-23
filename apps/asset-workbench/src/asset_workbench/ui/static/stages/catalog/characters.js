@@ -5,12 +5,11 @@
 // live, so editing it in Setup changes every character that uses it. Template and requirement
 // changes are written at once; the other fields are written by save.
 
-import { useRef, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { NumberField, Segmented, SelectBox, TextField } from "../../ui/components.js";
 import { IconPlus, IconX } from "../../ui/icons.js";
-import { TagEditor } from "../../shared/marks.js";
-import { Avatar, Ring } from "../../shared/catalog_status.js";
+import { Avatar, Ring, ROLES } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { SheetsView } from "./sheets.js";
@@ -21,8 +20,8 @@ import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
 import { plural } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
+import { ConfirmButton, Field, NotesField, TagsField } from "./fields.js";
 
-const ROLES = ["player", "npc", "enemy", "boss", "other"];
 const DIRECTIONS = [1, 2, 4, 8];
 const NO_TEMPLATE = "";
 
@@ -130,8 +129,6 @@ function views(data, character, row) {
 
 function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onVariant, view, onView }) {
   const [draft, setDraft] = useState(start);
-  const [confirming, setConfirming] = useState(false);
-  const tagBox = useRef(null);
   const set = (change) => setDraft((d) => ({ ...d, ...change }));
   const fresh = !draft.id;
   const live = data.characters.find((c) => c.id === draft.id) || draft;
@@ -156,10 +153,7 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onV
         ${!fresh && html`<div class="hint">${draft.role} · ${draft.directions === 1 ? "1 direction" : draft.directions + " directions"}${row && row.total ? ` · ${row.done} of ${row.total} approved` : ""}</div>`}</div>
       ${!fresh && html`<${Segmented} label="show" className="cat-views" value=${view} onChange=${onView} options=${views(data, live, row)} />`}
       ${!fresh && !draft.variant_of && html`<button type="button" class="btn tonal" onClick=${() => onVariant(draft.id)}>make a variant</button>`}
-      ${!fresh && (confirming
-        ? html`<button type="button" class="btn filled danger" onClick=${remove}>delete it and its animations</button>
-               <button type="button" class="btn text" onClick=${() => setConfirming(false)}>keep</button>`
-        : html`<button type="button" class="btn tonal" onClick=${() => setConfirming(true)}>delete</button>`)}
+      ${!fresh && html`<${ConfirmButton} confirm="delete it and its animations" onConfirm=${remove} />`}
       <button type="button" class="btn filled" disabled=${!draft.name.trim()} onClick=${save}>${fresh ? "add" : "save"}</button>
     </div>
     ${!fresh && view === "sheets" ? html`<${SheetsView} data=${data} matrix=${matrix} character=${live} act=${act} />`
@@ -175,33 +169,26 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onV
       <div class="cat-portrait-fields">
         <div class="cat-grid3 identity">
           <${TextField} label="name" value=${draft.name} placeholder="Fox Girl" onInput=${(e) => set({ name: e.currentTarget.value })} />
-          <div class="knob cat-field"><span class="knob-label">role</span>
-            <${SelectBox} label="role" value=${draft.role} options=${ROLES} onChange=${(e) => set({ role: e.currentTarget.value })} /></div>
-          <div class="knob cat-field"><span class="knob-label">directions</span>
+          <${Field} label="role">
+            <${SelectBox} label="role" value=${draft.role} options=${ROLES} onChange=${(e) => set({ role: e.currentTarget.value })} /><//>
+          <${Field} label="directions">
             <${Segmented} wide label="directions" value=${draft.directions} onChange=${(n) => set({ directions: n })}
-              options=${DIRECTIONS.map((n) => [n, n])} /></div>
+              options=${DIRECTIONS.map((n) => [n, n])} /><//>
         </div>
         <${SpriteSize} draft=${draft} set=${set} character=${live} inherited=${inherited} />
-        <label class="knob cat-field"><span class="knob-label">description</span>
-          <textarea class="cat-notes" rows="2" aria-label="description" value=${draft.description}
-            onInput=${(e) => set({ description: e.currentTarget.value })}></textarea></label>
+        <${NotesField} label="description" rows=${2} value=${draft.description} onChange=${(description) => set({ description })} />
         <div class="cat-grid3">
-          <div class="knob cat-field"><span class="knob-label">variant of</span>
+          <${Field} label="variant of">
             <${SelectBox} label="variant of" value=${draft.variant_of || ""} placeholder="not a variant"
               options=${[{ value: "", label: "not a variant" }, ...originals.map((c) => ({ value: c.id, label: c.name }))]}
-              onChange=${(e) => set({ variant_of: e.currentTarget.value })} /></div>
+              onChange=${(e) => set({ variant_of: e.currentTarget.value })} /><//>
           <${TextField} label="artist" value=${draft.artist} onInput=${(e) => set({ artist: e.currentTarget.value })} />
           <${TextField} label="license" value=${draft.license} onInput=${(e) => set({ license: e.currentTarget.value })} />
         </div>
-        <div class="knob cat-field">
-          <${TagEditor} tags=${draft.tags} suggestions=${[]} inputRef=${tagBox}
-            onAdd=${(tag) => set({ tags: [...new Set([...draft.tags, tag.toLowerCase()])] })}
-            onRemove=${(tag) => set({ tags: draft.tags.filter((t) => t !== tag) })} /></div>
+        <${TagsField} tags=${draft.tags} onChange=${(tags) => set({ tags })} clean=${(tag) => tag.toLowerCase()} />
       </div>
     </div>
-    <label class="knob cat-field"><span class="knob-label">notes</span>
-      <textarea class="cat-notes" rows="2" aria-label="notes" value=${draft.notes}
-        onInput=${(e) => set({ notes: e.currentTarget.value })}></textarea></label>
+    <${NotesField} rows=${2} value=${draft.notes} onChange=${(notes) => set({ notes })} />
     ${fresh
       ? html`<div class="cat-section"><div class="cat-row"><h3>Requires</h3>
           <${SelectBox} label="template" value=${draft.template_id || NO_TEMPLATE} placeholder="no template"

@@ -115,7 +115,10 @@ sizes.json`, `standing.json`, `coverage.json`, `gaps.json`, `history.json`; `exp
 asset-types, assets). Bodies are in `catalog/models.py`.
 
 ## Code map
-- `static/stages/catalog/*`, `static/shared/catalog_status.js` (statuses, rings, pips)
+- `static/stages/catalog/*`, `static/shared/catalog_status.js` (statuses, rings, pips, roles, layer types)
+- `static/stages/catalog/fields.js`: what every form is made of (captioned field, status, priority,
+  notes, tags, the two-press delete, save / cancel, the setup lists); `shared/assign_dialog.js`
+  `useAssign` opens the assign dialog from the reel, line-up, sheets and the slot player
 - `catalog/` (`db/`, `repository/`, `coverage.py`, `export.py`, `vocab.py`, `seed.py`, `tag_rules.py`,
   `models.py`, `migrations/`)
 - `services/{catalog_service,catalog_database,catalog_links,character_sizes,character_use,

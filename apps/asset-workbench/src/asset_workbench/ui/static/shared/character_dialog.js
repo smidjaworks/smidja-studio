@@ -19,8 +19,8 @@ import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { useAction } from "../ui/action.js";
 import { plural } from "../lib/format.js";
+import { ROLES } from "./catalog_status.js";
 
-const ROLES = ["player", "npc", "enemy", "boss", "other"].map((role) => [role, role]);
 const QUESTION = "Describe this character's appearance for an image prompt: hair, eyes, skin, clothing, " +
   "accessories, colours and art style. One short paragraph. Leave out the background and the pose.";
 
@@ -74,7 +74,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
               <${TextField} bare label="character name" value=${name} maxLength="64" placeholder="Fox Girl"
                 onInput=${(e) => setName(e.currentTarget.value)} /></label>
             <div class="handoff-field"><span class="cap">role</span>
-              <${Segmented} wide label="role" value=${role} onChange=${setRole} options=${ROLES} /></div>
+              <${Segmented} wide label="role" value=${role} onChange=${setRole} options=${ROLES.map((r) => [r, r])} /></div>
           </div>
         </div>
 

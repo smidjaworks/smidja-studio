@@ -10,7 +10,7 @@ import { html } from "../../lib/html.js";
 import { Segmented } from "../../ui/components.js";
 import { ChipGroup } from "../../ui/chip.js";
 import { AnimPlayer } from "../../shared/anim_player.js";
-import { AssignDialog, DIRECTIONS } from "../../shared/assign_dialog.js";
+import { DIRECTIONS, useAssign } from "../../shared/assign_dialog.js";
 import { StatusTag, directionLabel } from "../../shared/catalog_status.js";
 import { useLibrary } from "./portrait.js";
 import * as api from "../../lib/api.js";
@@ -29,7 +29,7 @@ export function SlotPlayer({ data, character, typeId: startType, direction: star
   const { byId } = useLibrary();
   const [typeId, setTypeId] = useState(startType);
   const [direction, setDirection] = useState(startDirection);
-  const [assigning, setAssigning] = useState(false);
+  const { dialog, assign } = useAssign(act);
   const slot = slotOf(data, character, typeId, direction);
   const ref = playsOf(slot);
   const type = data.anim_types.find((a) => a.id === typeId);
@@ -37,11 +37,7 @@ export function SlotPlayer({ data, character, typeId: startType, direction: star
   const playable = (t, d) => !!playsOf(slotOf(data, character, t, d));
   const types = data.anim_types.filter((a) => names.some((d) => playable(a.id, d)));
 
-  if (assigning) {
-    return html`<${AssignDialog} owner=${{ character_id: character.id }} animTypeId=${typeId} directions=${[direction]}
-      onClose=${() => setAssigning(false)}
-      onDone=${() => { setAssigning(false); act(Promise.resolve(), `assigned to ${character.name}`); }} />`;
-  }
+  if (dialog) return dialog;
   const title = [character.name, type ? type.name : "", directionLabel(direction)].filter(Boolean).join(" · ");
   const source = slot && slot.source && slot.source.kind === "frameset" ? slot.source : null;
   const facts = [
@@ -58,7 +54,7 @@ export function SlotPlayer({ data, character, typeId: startType, direction: star
       options=${names.map((d) => ({ value: d, label: directionLabel(d), disabled: !playable(typeId, d) }))} />`}`;
   const actions = html`
     <button type="button" class="btn tonal" onClick=${() => { onClose(); open({ kind: "cell", ownerId: character.id, typeId }); }}>open the slot</button>
-    <button type="button" class="btn tonal" onClick=${() => setAssigning(true)}>assign another file…</button>
+    <button type="button" class="btn tonal" onClick=${() => assign({ character, animTypeId: typeId, directions: [direction] })}>assign another file…</button>
     <span class="grow"></span>
     ${source && onOpenSet && source.ok !== false && html`<button type="button" class="btn filled"
       onClick=${() => { onClose(); onOpenSet({ project_path: source.project, set: source.ref }, "animate"); }}>open its animations</button>`}`;
