@@ -529,6 +529,21 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .peditor-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--text-tertiary); font-size: 11px; }
 .peditor-foot .mono { font-family: var(--font-mono); }
 
+/* A song's row (stages/prompt_song.js): the caption on one line, its sections as chips, and an
+   editor of caption and lyrics as two tabs. */
+.ptext.song-caption { -webkit-line-clamp: 1; }
+.song-line { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; }
+.song-sec { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary);
+  background: var(--bg-panel-raised); border: 1px solid var(--border-subtle); border-radius: 5px; padding: 1px 6px; }
+.song-line .hint { font-size: 11px; margin-left: 4px; }
+.song-editor { display: flex; flex-direction: column; gap: 8px; }
+.song-editor .fseg { align-self: flex-start; }
+.song-tags { display: flex; flex-wrap: wrap; gap: 2px; }
+.song-tags .btn { font-family: var(--font-mono); font-size: 11px; }
+.song-editor textarea.song-lyrics { min-height: 180px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; }
+.song-mode { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin-bottom: 12px; }
+.song-mode .fseg { align-self: flex-start; }
+
 /* Culled: kept in the list, dimmed and struck, left out of the saved set. */
 .prow.culled { border-left-color: transparent; opacity: .5; }
 .prow.culled .plabel, .prow.culled .ptext { text-decoration: line-through; color: var(--text-tertiary); }
