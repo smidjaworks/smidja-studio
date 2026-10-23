@@ -8,8 +8,8 @@ kind: an image pipeline is written for in words; a video pipeline that starts fr
 written for from pictures; a video pipeline without one takes words written for a clip.
 
 ## What the person sees
-- **Writer**: anchor, count, target model (`qwen` for image, `h3` for video, until another is
-  picked), optional axes (comma-separated) and rules, and what generate does with a batch that
+- **Writer**: anchor, count, target model (`qwen` for image, `h3` for video, `music` for audio,
+  until another is picked), optional axes (comma-separated) and rules, and what generate does with a batch that
   exists: *add to batch*, *refill culled*, *replace all* (the only one that throws work away, so it
   alone leaves a 30-second undo). A row can be rewritten on its own, steered by a quick nudge (shorter,
   different pose, more detail, change the element) or a nudge typed in free words. The rewrite panel
@@ -53,6 +53,12 @@ written for from pictures; a video pipeline without one takes words written for 
 - Removing a saved prompt, a style or a describe preset is asked first with a `ConfirmDialog`. A
   describe question is saved as a preset by naming it in place (no browser prompt).
 
+- **Songs** (`music` target, MiniMax Music 3; `prompt_song.js`): *what the writer is given*
+  (an idea / my lyrics / instrumental, sent as `song`). A prompt is a song's caption, and its
+  `lyrics` travel beside it (prompts.json, the library, every render of it). Its row shows the
+  caption on one line, then the sections as chips and how many lines are sung; editing opens
+  caption | lyrics tabs, with a strip that puts a `[section]` tag on its own line at the cursor.
+
 ## State
 - The batch: `prompts.json` in the project's `.asset-workbench/` (`prompts_stage.py`), including the
   picture it was made from. Save records a `prompts` activity event.
@@ -75,14 +81,16 @@ remove, collections), `refine.py`, `describe.py`, `projects.py` (another project
 
 ## Code map
 - `static/stages/prompts.js`, `own_prompts.js`, `describe_dialog.js`, `clip_sources.js`,
-  `prompt_library.js`, `refine_panel.js`; `static/shared/{prompt_panes,prompt_chat}.js`; `static/state/{refine,
+  `prompt_library.js`, `prompt_song.js`, `refine_panel.js`; `static/shared/{prompt_panes,prompt_chat}.js`; `static/state/{refine,
   prompt_offer}.js`; `static/panels/{prompts_place,prompts_browser}.js`
 - `prompts_stage.py` (drives `tools/prompt-forge`), `services/{prompt_library,refine_service,
   refine_runner,describe_service,llm_service,prompt_chat}.py`, `catalog/db/prompts.py`,
   `catalog/repository/prompts.py`
-- Prompt-writing skills: `minimax-h3-prompt`, `qwen-image-prompt`, `sprite-prompt-variations`.
+- Prompt-writing skills: `minimax-h3-prompt`, `minimax-music3-prompt`, `qwen-image-prompt`,
+  `sprite-prompt-variations`. prompt-forge's `music` target (`resources/music.md`) is the last's contract.
 - Tests: `tests/make/` (`test_prompt_chat.py`), `tests/refine/`, `tests/llm/`, `tests/catalog/test_prompt_query.py`,
-  `tests/e2e/make/test_prompts_follow_pipeline.py`, `tests/e2e/make/test_prompt_chat.py`.
+  `tests/e2e/make/test_prompts_follow_pipeline.py`, `tests/e2e/make/test_prompt_chat.py`,
+  `tests/e2e/make/test_song_prompts.py`, `tests/make/test_music_pipeline.py`.
 
 ## Decisions and open
 - Library canvas: 1C, 2A, 3B, 4C picked. Steps 1 (SQLite + query search), 2 (variations) and 3
@@ -91,6 +99,9 @@ remove, collections), `refine.py`, `describe.py`, `projects.py` (another project
   asked for: send to project and the renders count (4C), which need new routes.
 - Prompts follow the pipeline kind (video canvas); built with refine-on-server in 9ff330c; 1B open.
 - Describe-from-image is built but untested on a real ComfyUI.
+- Music prompts (canvas 2026-10-23): B3 built. The drawn per-song length estimate is left out
+  (only the model knows a song's length); the row says how many lines are sung instead.
+  Refine does not apply to songs (nothing describes a track).
 - Refine loop: render, describe, improve; image target `qwen`, video target `h3`.
 - Edit with the writer (canvas 2026-10-23): C (the rewrite panel's *edit this one*) and library A
   (under the text box) picked and built; inline-under-the-row (A) not picked, drawers dropped because

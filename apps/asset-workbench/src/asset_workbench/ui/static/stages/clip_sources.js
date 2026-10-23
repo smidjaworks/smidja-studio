@@ -19,7 +19,7 @@ import { SourcePicture, isKeptId, keptPicture, keptWord } from "../shared/kept_s
 import { useAnswer } from "../lib/hooks.js";
 
 // The target model a kind of pipeline is written for, until the person picks another.
-export const TARGET_FOR_KIND = { image: "qwen", video: "h3" };
+export const TARGET_FOR_KIND = { image: "qwen", video: "h3", audio: "music" };
 
 // The chosen pipeline's preset (kind, and the source pictures it `needs`), looked up again when
 // the choice changes. `fromPictures` is a video pipeline that starts from a picture.

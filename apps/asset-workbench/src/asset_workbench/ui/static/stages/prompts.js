@@ -29,6 +29,7 @@ import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { Thumb } from "../shared/thumb.js";
 import { pad, plural } from "../lib/format.js";
+import { SONG_MODES, SongEditor, SongLine } from "./prompt_song.js";
 
 // What generate does once a batch exists. "replace" is the only one that throws
 // work away, so it alone leaves an undo behind.
@@ -46,8 +47,9 @@ let rowSeq = 0;
 // left out too: they belong to the prompt library, not to the saved batch.
 // `yours` marks a prompt written by hand, and is saved with it. `refine` is what its refine panel
 // kept (settings and rounds), which travels with the prompt. `source` is the render a clip prompt starts from.
-const plain = ({ label, prompt, axes, yours, refine, source, from_library }) =>
-  ({ label, prompt, axes, yours, refine, source, from_library });
+// `lyrics` are what a song's caption is sung with (prompt_song.js).
+const plain = ({ label, prompt, lyrics, axes, yours, refine, source, from_library }) =>
+  ({ label, prompt, lyrics: lyrics || undefined, axes, yours, refine, source, from_library });
 const tagsOf = (row) => row.tags || [];
 
 export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
@@ -59,6 +61,9 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   // replaced because of a choice made last week.
   const [count, setCount] = usePref("prompts.count", 8, { valid: (n) => Number(n) >= 1 });
   const [target, setTarget] = useState("qwen");
+  // For the music target: what the anchor is (an idea, the person's lyrics, or nothing sung).
+  const [song, setSong] = useState("idea");
+  const music = target === "music";
   const [axes, setAxes] = useState("");
   const [rules, setRules] = useState("");
   const [rows, setRows] = useState([]);
@@ -149,6 +154,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
         if (data.defaults?.target_model) setTarget(data.defaults.target_model);
         if (data.request?.anchor) setAnchor(data.request.anchor);
         if (data.request?.rules) setRules(data.request.rules);
+        if (data.request?.song) setSong(data.request.song);
         if (data.request?.image) setReference(data.request.image);
       })
       .catch((e) => showBanner(e, true));
@@ -209,6 +215,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
       existing: keep ? rows.map(plain) : null,
       nudge: nudge || null,
       parent: fromPrompt && fromLibrary ? fromLibrary : null,
+      song: music ? song : null,
     };
     setIncomplete(null);
     track(label, (id) => api.prompts.generate(body, id), {
@@ -452,7 +459,8 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
 
   const saveToLibrary = (chosen) =>
     api.promptLibrary
-      .add(chosen.map((row) => ({ label: row.label, prompt: row.prompt, tags: tagsOf(row), parent_id: row.from_library || null })))
+      .add(chosen.map((row) => ({ label: row.label, prompt: row.prompt, lyrics: row.lyrics || undefined, tags: tagsOf(row),
+        parent_id: row.from_library || null })))
       .then((r) => {
         const n = r.added.length;
         showBanner(
@@ -469,10 +477,10 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
     setRows((rs) => [
       ...rs,
       { index: Math.max(-1, ...rs.map((r) => r.index)) + 1, label: entry.label || "From the library",
-        prompt: entry.prompt, axes: [], tags: entry.tags || [], from_library: entry.id, fresh: true },
+        prompt: entry.prompt, lyrics: entry.lyrics, axes: [], tags: entry.tags || [], from_library: entry.id, fresh: true },
     ]);
   const editing = rows.map((r, i) => (r.editing ? i : -1)).filter((i) => i >= 0);
-  const replaceSaved = (entry) => editing.length === 1 && editRow(editing[0], entry.prompt);
+  const replaceSaved = (entry) => editing.length === 1 && editRow(editing[0], entry.prompt, entry.lyrics ? { lyrics: entry.lyrics } : {});
   const untagSaved = (entry, tag) =>
     api.promptLibrary.tag(entry.id, { remove_tags: [tag] }).then(loadSaved).catch((e) => showBanner(e, true));
   // Tags offered when typing one: those in the library and those on this batch.
@@ -573,9 +581,17 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
           <button type="button" class="btn text small words-fold" aria-expanded=${wordsOpen}
             onClick=${() => setWordsOpen(!wordsOpen)}>${wordsOpen ? "back to pictures" : "or start from words (anchor prompt, from an image)"}</button>`}
         ${(!shape.fromPictures || wordsOpen) && html`<label class="field"><span>${
-          shape.kind === "video" && !shape.needsPicture ? "anchor: the subject and what happens (no picture to start from)" : "anchor prompt (or a rough idea)"}</span>
+          music && song === "lyrics" ? "your lyrics (and a line on the style, if you like)"
+          : music ? "the song: what it is for, its mood, its voice"
+          : shape.kind === "video" && !shape.needsPicture ? "anchor: the subject and what happens (no picture to start from)" : "anchor prompt (or a rough idea)"}</span>
           <textarea ref=${anchorRef} value=${anchor} onInput=${(e) => setAnchor(e.target.value)}
-            placeholder="A 2D pixel art sprite of a deer, side view, flat white background"></textarea></label>`}
+            placeholder=${music ? "a calm temple theme for a fox spirit platformer, female alto, koto and soft strings"
+              : "A 2D pixel art sprite of a deer, side view, flat white background"}></textarea></label>`}
+        ${music && html`<div class="knob song-mode">
+          <span class="knob-label">what the writer is given</span>
+          <${Segmented} label="what the writer is given" value=${song} onChange=${setSong}
+            options=${SONG_MODES.map(([value, label, title]) => ({ value, label, title }))} />
+        </div>`}
         ${(!shape.fromPictures || wordsOpen) && html`<div class="describe-row">
           <button type="button" class="btn tonal small" onClick=${() => setDescribeOpen("new")}>
             <${IconImage} size=${13} /> from an image</button>
@@ -703,7 +719,9 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                     ${row.fresh && !row.rewriting && html`<span class="newtag">${row.rewritten ? "rewritten" : "new"}</span>`}
                     ${row.rewritten && row.old && html`<button class="btn text small"
                       onClick=${() => keepOld(i)}>keep old</button>`}</div>
-                  <div class="ptext" onClick=${() => !row.culled && toggle(i, "editing")}>${row.prompt}</div>
+                  <div class=${"ptext" + (music || row.lyrics ? " song-caption" : "")}
+                    onClick=${() => !row.culled && toggle(i, "editing")}>${row.prompt}</div>
+                  ${(music || row.lyrics) && !row.editing && html`<${SongLine} lyrics=${row.lyrics} />`}
                   ${row.source && !row.editing && html`<${RowSource} source=${row.source} rows=${rows}
                     used=${shape.needsPicture} pipelineName=${shape.preset && shape.preset.name.replace(/\.json$/, "")}
                     disabled=${writing} onChange=${() => { loadImages(); setPicking(i); }} />`}
@@ -716,7 +734,10 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                     onUse=${(text) => useLoopProposal(i, text)} />`}
                   ${!row.editing && html`<${RowTakes} rr=${rr} at=${i} onOpen=${onGallery} />`}
                   <div class="peditor">
-                    <textarea value=${row.prompt} onInput=${(e) => editRow(i, e.target.value)}></textarea>
+                    ${music || row.lyrics
+                      ? html`<${SongEditor} caption=${row.prompt} lyrics=${row.lyrics}
+                          onCaption=${(text) => editRow(i, text)} onLyrics=${(lyrics) => editRow(i, row.prompt, { lyrics })} />`
+                      : html`<textarea value=${row.prompt} onInput=${(e) => editRow(i, e.target.value)}></textarea>`}
                     <${TagEditor} tags=${tagsOf(row)} suggestions=${knownTags}
                       onAdd=${(tag) => tagRow(i, (tags) => [...tags, tag])}
                       onRemove=${(tag) => tagRow(i, (tags) => tags.filter((t) => t !== tag))} />
