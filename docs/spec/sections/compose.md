@@ -5,7 +5,9 @@ Sprites attached to the open set (a weapon on a hand), each moving on its own fr
 animation they make together. A layer rides a **point** of the base (the `hand` placed in edit's
 anchors tool) by its own **grip** (its pivot, or a point of its own). The server works out where
 every layer stands on every played position; the page only draws it, so what is drawn is what a
-save encodes. Compose borrows animate's knobs and encoder.
+save encodes. Compose borrows animate's knobs and encoder. Its base is the frames the sheet is
+packed from (served by `compose/base/{i}` and `compose/base-thumb/{i}`); basing it on one of the
+sheet's named animations is step D of the 2026-10-23 canvas, still open.
 
 ## What the person sees
 - Header knobs, the animate set: format, fps, loop, reverse, boomerang, scale, resample
@@ -50,7 +52,7 @@ by the base frame's file stem (so numbers survive a re-sorted folder), each `{dx
 
 ## Routes
 `libs/sprite-workbench/.../web/routes/compose.py` (under `/build`): `compose/state.json`,
-`PUT compose/layers`, `compose/layer/{name}/{i}`, `POST compose/images/{name}` (one picture, the
+`PUT compose/layers`, `compose/base/{i}`, `compose/base-thumb/{i}`, `compose/layer/{name}/{i}`, `POST compose/images/{name}` (one picture, the
 request body, as the next frame of `image:<name>`), `compose/plan`, `compose/save`.
 
 ## Code map

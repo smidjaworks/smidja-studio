@@ -158,7 +158,7 @@ const SHAPES = {
     label: `packed ${e.name || "a sheet"}`,
     chips: [e.set].filter(Boolean),
     stage: "pack",
-    open: "open pack",
+    open: "open the sheet",
   }),
   animated: (e) => ({
     icon: IconFilm,
@@ -166,7 +166,7 @@ const SHAPES = {
     label: `animated ${e.name || "an animation"}`,
     chips: [e.set].filter(Boolean),
     stage: "animate",
-    open: "open animate",
+    open: "open the animations",
   }),
   composed: (e) => ({
     icon: IconFilm,

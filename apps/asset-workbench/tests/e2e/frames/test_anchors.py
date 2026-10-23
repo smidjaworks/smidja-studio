@@ -83,7 +83,7 @@ def test_place_save_and_pack_the_anchors(workbench, page, tmp_path):
     assert written["frames"]["frame_005"] == {"pivot": [48, 90]}
 
     open_stage(page, workbench, "pack")
-    expect(page.get_by_text("pack sheet").first).to_be_visible()
+    expect(page.get_by_text("atlas settings").first).to_be_visible()
     page.locator("label.switch", has_text="frame data").click()
     page.get_by_role("group", name="preview").get_by_role("button", name="data").click()
     rows = page.locator(".data-table tbody tr")

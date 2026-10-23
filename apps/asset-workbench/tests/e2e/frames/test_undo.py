@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 from conftest import choose
 
 from e2e.conftest import open_stage
-from e2e.frames.test_animate_seam import dot_set
+from e2e.frames.test_animate_seam import dot_set, dot_sheet
 from e2e.frames.test_pick_tray import open_pick, picked
 
 SELECTED = re.compile(r"\bselected\b")
@@ -120,7 +120,7 @@ def test_a_pick_step_that_followed_the_suggestions_comes_back_following_the_knob
 
 
 def test_a_number_typed_on_animate_undoes_in_one_step_and_redoes(workbench, page, tmp_path):
-    dot_set(workbench, tmp_path, [48, 56, 64, 56, 48, 40, 32, 40], "sway")
+    dot_sheet(workbench, tmp_path, [48, 56, 64, 56, 48, 40, 32, 40], "sway")
     open_stage(page, workbench, "animate")
     fps = page.get_by_label("fps")
     expect(fps).to_have_value("12")
@@ -136,7 +136,7 @@ def test_a_number_typed_on_animate_undoes_in_one_step_and_redoes(workbench, page
 
 
 def test_ctrl_z_on_animate_brings_back_a_switch_and_a_seam_waved_through(workbench, page, tmp_path):
-    dot_set(workbench, tmp_path, [14 + 9 * i for i in range(8)], "slide")
+    dot_sheet(workbench, tmp_path, [14 + 9 * i for i in range(8)], "slide")
     open_stage(page, workbench, "animate")
     card = page.get_by_role("group", name="loop seam")
     expect(card).to_be_visible()
@@ -145,7 +145,7 @@ def test_ctrl_z_on_animate_brings_back_a_switch_and_a_seam_waved_through(workben
     expect(card).to_have_count(0)
     page.get_by_text("reverse", exact=True).click()
     expect(page.get_by_label("reverse")).to_be_checked()
-    page.locator(".card-label").click()  # off the switch, so the key is the page's
+    page.locator(".card-label").first.click()  # off the switch, so the key is the page's
 
     page.keyboard.press("Control+z")
     expect(page.get_by_label("reverse")).not_to_be_checked()
@@ -154,7 +154,7 @@ def test_ctrl_z_on_animate_brings_back_a_switch_and_a_seam_waved_through(workben
 
 
 def test_ctrl_z_in_an_animate_field_is_the_field_s_own(workbench, page, tmp_path):
-    dot_set(workbench, tmp_path, [48, 56, 64, 56, 48, 40, 32, 40], "sway")
+    dot_sheet(workbench, tmp_path, [48, 56, 64, 56, 48, 40, 32, 40], "sway")
     open_stage(page, workbench, "animate")
     page.get_by_text("reverse", exact=True).click()
     expect(page.get_by_label("reverse")).to_be_checked()

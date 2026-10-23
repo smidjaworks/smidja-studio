@@ -9,7 +9,7 @@ import re
 from PIL import Image, ImageDraw
 from playwright.sync_api import expect
 
-from conftest import get_json, post_json
+from conftest import get_json, post_json, save_animation
 from e2e.catalog.test_catalog_page import open_catalog
 from e2e.conftest import import_set
 
@@ -37,7 +37,8 @@ def animated(workbench, tmp_path, character, kind_id, directions, set_name, make
         "source": {"kind": "frameset", "ref": set_name, "project": str(workbench.project)},
     })
     assert post_json(workbench.base, "/build/frames/open", {"name": set_name})[0] == 200
-    assert post_json(workbench.base, "/build/animate/save", {"format": "gif", "fps": fps})[0] == 200
+    assert post_json(workbench.base, "/build/pack/save", {"mode": "grid"})[0] == 200
+    assert save_animation(workbench.base, fps)[0] == 200
 
 
 def cast(workbench, tmp_path):

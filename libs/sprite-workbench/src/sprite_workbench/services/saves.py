@@ -1,14 +1,19 @@
 """What every save does once its stage has written: re-aim, copy, record, report.
 
 The stage's own `save` does the writing; this is everything after it, so a
-save behaves the same however it is reached. For the two endings, pack and
-animate, that includes the library: when the host names a library folder,
+save behaves the same however it is reached. For a sheet and an animation's
+preview file that includes the library: when the host names a library folder,
 the finished file and its manifest are copied into it, and `_record` is
 handed the result for the host to keep however it keeps its library.
+
+An animation itself is not a file: it is stored in its sheet's atlas, so a
+save rewrites the atlas (and the library copy's), and `_record_animation`
+tells the host which sheet and name.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 from collections.abc import Callable
@@ -17,7 +22,7 @@ from pathlib import Path
 from sprite_packer import export_path, write_exports
 from workbench_events import Animated, BuildEvent, Composed, Cutout, EventSink, Packed, Picked
 
-from ..animate import SUFFIX
+from ..animate import SUFFIX, animation_args
 from ..chain import Workbench
 from ..compose import ComposeStage
 
@@ -90,6 +95,8 @@ class SaveFlow:
     ) -> dict:
         output = workbench.sheet_output()
         manifest = workbench.pack.save(knobs, output, force=True if overwrite else None)
+        # The sheet is new, so its animations play new frames.
+        workbench.note_saved_sheet()
         extra = self._copy_to_library(workbench, "pack", output, manifest)
         self._record(workbench, "pack", manifest, output, extra)
         self._log(workbench, Packed(name=output.name))
@@ -102,20 +109,39 @@ class SaveFlow:
                 {"engine": e["engine"], "file": str(output.with_name(e["file"]))}
                 for e in manifest.get("exports", [])
             ],
+            "animations": [a["name"] for a in manifest.get("animations") or []],
+            "changed": manifest.get("animations_changed", []),
             "library_copy": extra["library_copy"],
             "note": extra["note"],
         }
 
     def animate(
-        self, workbench: Workbench, knobs: dict, *, overwrite: bool = False
+        self, workbench: Workbench, name: str, knobs: dict, *, previous: str | None = None
     ) -> dict:
-        output = workbench.anim_output(workbench.animate.format_of(knobs))
-        manifest = workbench.animate.save(
-            knobs, output, force=True if overwrite else None
-        )
+        """Store one of the sheet's animations in its atlas (renaming ``previous``)."""
+        stage = workbench.sheet_stage()
+        animations = stage.store(name, knobs, previous=previous)
+        stored = next(a for a in animations if a["name"] == name.strip())
+        self._refresh_library_sheet(workbench, animations)
+        self._record_animation(workbench, stored["name"], previous)
+        self._log(workbench, Animated(name=f"{stage.sheet.stem} › {stored['name']}"))
+        return {"sheet": str(stage.sheet), "name": stored["name"], "animations": animations}
+
+    def remove_animation(self, workbench: Workbench, name: str) -> dict:
+        stage = workbench.sheet_stage()
+        animations = stage.remove(name)
+        self._refresh_library_sheet(workbench, animations)
+        return {"sheet": str(stage.sheet), "animations": animations}
+
+    def export_animation(
+        self, workbench: Workbench, name: str, knobs: dict, *, overwrite: bool = False
+    ) -> dict:
+        """Encode a preview file of one of the sheet's animations, and keep it in the library."""
+        stage = workbench.sheet_stage()
+        output = workbench.anim_output(stage.format_of(knobs), name)
+        manifest = stage.save({**knobs, "name": name}, output, force=True if overwrite else None)
         extra = self._copy_to_library(workbench, "animate", output)
         self._record(workbench, "animate", manifest, output, extra)
-        self._log(workbench, Animated(name=output.name))
         return {
             "output": str(output),
             "animation": manifest["animation"],
@@ -129,7 +155,7 @@ class SaveFlow:
         """Save the composed animation and its layers file, next to the plain animation."""
         output = (
             workbench.output_root / "anims"
-            / f"{stage.folder.name}-compose{SUFFIX[workbench.animate.format_of(knobs)]}"
+            / f"{stage.folder.name}-compose{SUFFIX[animation_args(knobs)['fmt']]}"
         )
         manifest = stage.save(knobs, output, force=True if overwrite else None)
         self._log(workbench, Composed(name=output.name))
@@ -138,6 +164,31 @@ class SaveFlow:
             "layers_file": manifest["layers_file"],
             "animation": manifest["animation"],
         }
+
+    def _library_sheet(self, workbench: Workbench) -> Path | None:
+        """Where the sheet's library copy is, when there is one."""
+        root = self._library_root()
+        if root is None:
+            return None
+        output = workbench.sheet_output()
+        return root / "sheets" / f"{_UNSAFE_IN_NAMES.sub('_', self._label(workbench))}-{output.name}"
+
+    def _refresh_library_sheet(self, workbench: Workbench, animations: list[dict]) -> None:
+        """Carry the sheet's animations into its library copy, and that copy's exports."""
+        destination = self._library_sheet(workbench)
+        if destination is None or not destination.is_file():
+            return
+        atlas_file = destination.with_suffix(".json")
+        try:
+            atlas = json.loads(atlas_file.read_text(encoding="utf-8"))
+            atlas["animations"] = animations
+            engines = [e["engine"] for e in atlas.get("exports") or []]
+            if engines:
+                renamed = {**atlas, "sheet": {**atlas["sheet"], "file": destination.name}}
+                write_exports(renamed, destination, engines)
+            atlas_file.write_text(json.dumps(atlas, indent=2), encoding="utf-8")
+        except (OSError, ValueError):
+            pass  # the project's sheet holds the animations either way
 
     def _copy_to_library(
         self, workbench: Workbench, stage: str, output: Path, manifest: dict | None = None
@@ -193,15 +244,7 @@ class SaveFlow:
         if any(export_path(destination, e).exists() for e in engines):
             return
         renamed = {**manifest, "sheet": {**manifest["sheet"], "file": destination.name}}
-        animation = manifest.get("animation") or {}
-        write_exports(
-            renamed,
-            destination,
-            engines,
-            animation=animation.get("name"),
-            fps=animation.get("fps", 12.0),
-            loop=animation.get("loop", True),
-        )
+        write_exports(renamed, destination, engines)
 
     def _record(
         self,
@@ -215,6 +258,12 @@ class SaveFlow:
 
         Nothing here: a host with a library overrides this. `extra` says
         where the library copy landed (`library_copy`), or why there is none.
+        """
+
+    def _record_animation(self, workbench: Workbench, name: str, previous: str | None) -> None:
+        """An animation called ``name`` (once ``previous``) was stored on the workbench's sheet.
+
+        Nothing here: a host that points at animations by name overrides this.
         """
 
     def _log(self, workbench: Workbench, event: BuildEvent) -> None:

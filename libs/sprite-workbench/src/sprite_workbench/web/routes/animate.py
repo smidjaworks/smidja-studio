@@ -1,9 +1,15 @@
-"""The animate stage's endpoints: timing arithmetic, played by the page."""
+"""The animate stage's endpoints: a saved sheet's frames and its named animations.
+
+Timing is arithmetic the page plays (``plan``); ``save`` stores an animation in the
+sheet's atlas, ``remove`` takes one out, and ``export`` encodes a preview file of one.
+Every route but ``state.json`` needs the sheet saved first (409 until then).
+"""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Response
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 
 from ...chain import Workbench
 from ...services.saves import SaveFlow
@@ -13,22 +19,45 @@ from ..wire import CONTENT_TYPES, FRAME_CACHE, KnobBody
 router = APIRouter()
 
 
+class AnimationBody(BaseModel):
+    """One of the sheet's animations: its name, the name it had (to rename it), its knobs."""
+
+    name: str
+    previous: str | None = None
+    knobs: dict = Field(default_factory=dict)
+
+
+class AnimationName(BaseModel):
+    name: str
+
+
+@router.get("/animate/state.json")
+def state(workbench: Workbench = Depends(get_workbench)) -> dict:
+    """The sheet animations are made on, if any, and the animations it carries."""
+    stage = workbench.animate
+    return {
+        "sheet": str(stage.sheet) if stage else None,
+        "count": stage.count if stage else 0,
+        "animations": stage.animations if stage else [],
+        "revision": workbench.stage_revision("animate"),
+    }
+
+
 @router.get("/animate/thumb/{index}")
 def thumb(
     index: int,
     w: int = Query(default=320),
     workbench: Workbench = Depends(get_workbench),
 ) -> Response:
-    body = workbench.animate.thumbnail(index, w)
+    body = workbench.sheet_stage().thumbnail(index, w)
     return Response(body, media_type="image/jpeg", headers={"Cache-Control": FRAME_CACHE})
 
 
 @router.get("/animate/frame/{index}")
 def frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response:
     try:
-        body, suffix = workbench.animate.frame_bytes(index)
+        body, suffix = workbench.sheet_stage().frame_bytes(index)
     except OSError:
-        # The scan saw it once; the file has gone since.
         return JSONResponse({"error": "no such frame"}, status_code=404)
     content_type = CONTENT_TYPES.get(suffix, "application/octet-stream")
     return Response(body, media_type=content_type, headers={"Cache-Control": FRAME_CACHE})
@@ -36,13 +65,31 @@ def frame(index: int, workbench: Workbench = Depends(get_workbench)) -> Response
 
 @router.post("/animate/plan")
 def plan(body: KnobBody, workbench: Workbench = Depends(get_workbench)) -> dict:
-    return workbench.animate.plan(body.knobs())
+    return workbench.sheet_stage().plan(body.knobs())
 
 
 @router.post("/animate/save")
 def save(
-    body: KnobBody,
+    body: AnimationBody,
     workbench: Workbench = Depends(get_workbench),
     flow: SaveFlow = Depends(get_save_flow),
 ) -> dict:
-    return flow.animate(workbench, body.knobs())
+    return flow.animate(workbench, body.name, body.knobs, previous=body.previous)
+
+
+@router.post("/animate/remove")
+def remove(
+    body: AnimationName,
+    workbench: Workbench = Depends(get_workbench),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    return flow.remove_animation(workbench, body.name)
+
+
+@router.post("/animate/export")
+def export(
+    body: AnimationBody,
+    workbench: Workbench = Depends(get_workbench),
+    flow: SaveFlow = Depends(get_save_flow),
+) -> dict:
+    return flow.export_animation(workbench, body.name, body.knobs)

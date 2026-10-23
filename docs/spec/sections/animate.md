@@ -1,48 +1,68 @@
-# Animate
+# Animate (the sheet's animations)
 
 ## Purpose
-`build-animation`'s timing knobs, and the frames played at them. Nothing is encoded to show it:
-the page plays the frames it already holds at the durations the file would store, and the only
-encoding happens on Save. The server mirrors `write_animation`'s arithmetic (including gif's
-hundredths-of-a-second rounding), so the preview is what the file will do. Animate reads the
-cutouts (falling back to the picks, then the raw set) and writes `anims/<set>.<gif|png|webp>` and
-a `.json` beside it.
+A saved sheet carries many **named animations** (idle, run, attack), each its own frame list and
+timing, the way Godot's SpriteFrames and Aseprite's tags do. They are made in the
+[sheet step](pack.md)'s *animations* view, on the sheet's own frames (cut out at their atlas boxes
+and put back at their offsets), so trim, snap and padding are what the game gets. An animation is
+stored by name in the sheet's atlas (`sheets/<set>.json`, `animations`), and the engine files
+beside the sheet are written again to carry every one. A gif, apng or webp of one is an optional
+**preview file**, `anims/<set>.<name>.<ext>` with a `.json` naming the sheet and the animation.
+Nothing is encoded to show it: the page plays the sheet's frames at the durations the atlas will
+store; the server mirrors `write_animation`'s arithmetic (gif's rounding included).
 
 ## What the person sees
-- Header: frame count, played count, total ms and size; **play / pause** and **save animation**.
-- **Knobs**: format (`gif`, `apng`, `webp`), fps *or* a per-frame duration *or* a list of
-  `durations`, `holds` (`last=400, 4-7=200`), loop count (0 forever), reverse, boomerang
-  (append the return leg), scale, exact resize `WxH`, resample (nearest keeps pixel art crisp),
-  background, and per format: gif colours and dither; webp lossless and quality.
-- **Sequence strip** under the player: one tile per played position (duplicates visible); a
-  frame's **repeat count** is set with the `+` / `-` on its tile, the same knob `--repeat` spells.
-  The tile playing now is scrolled to.
-- **Loop seam card**: when the loop jumps where it starts again (the first and last frames differ
-  by more than a typical step) the card shows both frames, how far apart they are, and offers
-  *show the seam*, *play there and back* (turns boomerang on), or *it is fine* (waves that seam,
-  keyed by where it is and how big, through).
-- Notes: gif rounding is reported (`N of M frames will move`); a webp side over its limit is
-  refused; frames of different sizes are refused until a resize is set.
+- With no saved sheet: *Animations are made on a sheet* and *back to the sheet*. Every route but
+  `state.json` answers 409 (`no saved sheet yet; pack it first`).
+- **List** of the sheet's animations (name · frames · ms · loops), *+ new animation*, and
+  *duplicate "X"*. An animation changed and left unsaved keeps its draft and shows `•`.
+- **Editor**: the *name* (letters, digits, space, `_ . -`, up to 64; a name another one has is
+  refused), the summary (played · ms · loop), *play / pause*, **save to sheet**. Timing knobs:
+  fps *or* a per-frame duration *or* `durations`, `holds` (`last=400`, positions in the
+  animation), loop (0 forever), reverse, boomerang.
+- **Sheet strip** under the player: every frame of the sheet; click puts a frame in or takes it
+  out (at least one stays); an included frame's `+` / `-` sets how many times it plays where it
+  stands (`--repeat`). The tile playing now is scrolled to.
+- **Loop seam card**, as before: *show the seam*, *play there and back*, *it is fine*.
+- **Preview file** (folded): format, scale, resize, resample, background, gif colours and dither,
+  webp lossless and quality; *write gif file* once the animation is saved. These knobs are
+  remembered (`animate.file`) and are not part of the animation.
+- *remove "X" from the sheet*.
 
 ## State
-- Knobs remembered (`animate.knobs`); repeats and waved-through seams are page state. Undo / redo
-  step through knobs, repeats and seams (never the player position); a knob turned again within
-  half a second is the same step.
-- Every change re-plans (`POST /animate/plan` returns `order`, `durations`, `effective`, `seam`,
-  `notes`). The player waits `max(20 ms, duration)` per frame.
-- Save refuses an existing file unless overwrite is on, copies to the library when the host names
-  one and records it (`SaveFlow.animate`).
+- Stored in the atlas: `{name, frames: [sheet index per position], durations: [ms per position],
+  loop, knobs}`; `knobs` (frames, fps, holds, repeats, ...) lets the page open it again as it was
+  made. An animation stored by another tool (no `knobs`) opens frame by frame.
+- Page state: the drafts, repeats (by sheet frame; sent as positions), waved-through seams. Undo /
+  redo step through knobs, frames, repeats and seams.
+- The animate revision stamps the sheet image only: storing an animation does not remount the
+  page; packing again does, and the list is read anew.
+- `SaveFlow.animate` stores (and renames with `previous`), refreshes the library's copy of the
+  sheet (its atlas and engine files), logs `animated` as `<sheet> › <name>` and calls the host's
+  `_record_animation`. `SaveFlow.export_animation` writes the preview file (refusing an existing
+  one unless overwrite is on), copies it to the library and records it as kind `animation`.
 
 ## Routes
-`libs/sprite-workbench/.../web/routes/animate.py` (under `/build`): `animate/thumb/{i}`,
-`animate/frame/{i}`, `animate/plan`, `animate/save`.
+`libs/sprite-workbench/.../web/routes/animate.py` (under `/build`): `animate/state.json`,
+`animate/thumb/{i}`, `animate/frame/{i}`, `animate/plan` (knobs incl. `frames`; answers `base`
+too), `animate/save` (`{name, previous, knobs}`), `animate/remove` (`{name}`),
+`animate/export` (`{name, knobs}`).
 
 ## Code map
-- `sw-static/stages/animate.js` (also exports `DEFAULTS` and `payload`, which compose reuses)
-- `libs/sprite-workbench/src/sprite_workbench/animate.py` (`AnimateStage`, `animation_args`)
-- `tools/animation-builder` (timing, seam detection, encoders)
-- Tests: `libs/sprite-workbench/tests/test_animate.py`; `tests/e2e/frames/test_animate_seam.py`.
+- `sw-static/stages/animate.js` (`SheetAnimations`, the editor; also exports `DEFAULTS` and
+  `payload`, which compose reuses)
+- `libs/sprite-workbench/src/sprite_workbench/animate.py` (`AnimateStage`, `SheetStage`,
+  `clean_name`, `animation_args`), `chain.py` (`NoSheet`, `note_saved_sheet`)
+- `tools/sprite-packer` (`animations.py`, engines), `tools/animation-builder` (`sheet.py`:
+  plays a packed sheet or one of its animations; timing, seam, encoders)
+- Tests: `libs/sprite-workbench/tests/test_{animate,chain,saves,routes}.py`;
+  `tests/e2e/frames/test_animate_seam.py`, `test_undo.py`.
 
 ## Decisions and open
-- Attaching one sprite to another (a weapon on a hand) lives in [compose](compose.md); compose
-  borrows animate's knobs, plan and encoder.
+- 2026-10-23, canvas *pack · animate · compose*: 0B (one sheet page) + B1 (list + player) picked;
+  animate needs a saved sheet ("pack first"); many animations per sheet.
+- Open: D (compose based on a sheet animation, a "sheet animations" layer source), E (a catalog
+  slot points at sheet + animation name; the assign dialog picks the animation; game export of
+  every animation per sheet).
+- Attaching one sprite to another lives in [compose](compose.md); compose borrows the timing
+  knobs, plan and encoder.

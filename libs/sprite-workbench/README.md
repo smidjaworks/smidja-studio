@@ -1,7 +1,7 @@
 # sprite-workbench
 
-The build stages a browser host runs: pick, edit, pack, animate and compose, each a
-page where the knobs of `pick-frames`, `remove-background`, `pack-sprites`
+The build stages a browser host runs: pick, edit, pack (the sheet, with its named
+animations) and compose, each a page where the knobs of `pick-frames`, `remove-background`, `pack-sprites`
 and `build-animation` can be turned with the result drawn on screen, a frame
 can be touched up by hand at its own pixels, and every save writes exactly
 what the command line would have: the same files, the same manifests.
@@ -80,7 +80,11 @@ uv run asset-workbench
 - `animate.py` mirrors `write_animation`'s arithmetic (timing, repeats,
   reverse, boomerang, GIF's hundredths-of-a-second rounding) without
   encoding anything; the page plays the frames at the computed durations
-  instead.
+  instead. `SheetStage` does it on a saved sheet's own frames (cut out at their
+  atlas boxes) and keeps the sheet's **named animations** in its atlas:
+  `store(name, knobs)`, `remove(name)`, and `save` for a preview file of one.
+  The `Workbench` has one only once the sheet is saved (`note_saved_sheet`);
+  until then `sheet_stage()` raises `NoSheet`.
 - `compose.py` is the compose stage: layers attached to points of the open set (a weapon on a
   `hand`). `compose.json` holds them, one per base set; `resolve` works out where every layer
   stands on every composed position (the grip on the point, keys for the frames moved by hand,
@@ -92,10 +96,11 @@ uv run asset-workbench
   `compose.json`, one frame each: `ComposeStage.add_image`), and may use only a window of its
   set's frames (`use: [first, last]`).
 - `thumbs.py` shrinks frames into the JPEG thumbnails pick's grid and
-  animate's sequence strip share.
+  the animations' sheet strip share.
 - `services/saves.py` is the `SaveFlow`: everything after a stage's save,
-  the re-aiming, the copy of a finished sheet or animation into a library
-  folder, and the note in the host's activity log.
+  the re-aiming, the copy of a finished sheet or preview file into a library
+  folder (an animation stored on the sheet refreshes the library's copy of the
+  sheet), and the note in the host's activity log.
 - `services/extraction.py` is stage zero, `extract_frames`: a video decoded
   into a folder of frames by frame-extractor's `write_frames`, for a host to
   open like any other folder.
@@ -103,8 +108,9 @@ uv run asset-workbench
   `create_app`, which mounts them in an app of their own.
 - `ui/static/` is their pages: [Preact](https://preactjs.com) with
   [htm](https://github.com/developit/htm), vendored under `vendor/`, native
-  ES modules with no build step. `stages/pick.js`, `stages/edit/index.js`,
-  `stages/pack.js` and `stages/animate.js` each export one stage's page, and
+  ES modules with no build step. `stages/pick.js`, `stages/edit/index.js` and
+  `stages/pack.js` each export one stage's page (pack's takes `startView`,
+  `"animations"` to open on the sheet's animations, `stages/animate.js`), and
   `stages/compose.js` (with `compose_player.js`, `compose_timeline.js`, `compose_inspector.js`,
   `compose_sources.js`, `compose_strip.js` and the pure `compose_model.js`) the compose page. It
   takes an optional `Gallery` component from the host for the source drawer's gallery tab.
@@ -155,7 +161,8 @@ for router in STAGE_ROUTERS:
 
 `create_app(workbench, flow)` is the same with nothing around it. A host with
 a library of its own subclasses `SaveFlow` and overrides `_record`, which is
-handed each finished pack or animate save and where its library copy landed.
+handed each finished sheet or preview file and where its library copy landed,
+and `_record_animation`, told each animation stored (and the name it had).
 Every save takes `overwrite=True` to replace earlier output for that one call;
 without it a save over earlier output is refused with a `FileExistsError`.
 
@@ -172,7 +179,8 @@ host page sets:
   remember their choices across reloads (optional). They ask for `pick.knobs`
   and `pick.view` (zoom, and whether the run-grouping knobs are open),
   `edit.settings` (brush, background removal, the size the set is saved at,
-  and which panel section is open, never the tool in hand), and `pack.knobs` and `animate.knobs`. A saved name
+  and which panel section is open, never the tool in hand), `pack.knobs`, and `animate.file` (a
+  preview file's format and size; an animation's own timing is kept in the sheet). A saved name
   the page no longer has, or a value of the wrong type, is ignored. Without
   a store every page starts on its defaults.
 
@@ -203,7 +211,10 @@ print(plan["order"], plan["effective"], plan["notes"])
 
 workbench = Workbench("frames/capture", output_root="out")
 workbench.pick.save([0, 4, 8])
-workbench.note_saved_picks()        # edit, pack and animate now read the picks
+workbench.note_saved_picks()        # edit and pack now read the picks
+workbench.pack.save({}, workbench.sheet_output())
+workbench.note_saved_sheet()        # animations are made on the saved sheet
+workbench.animate.store("idle", {"frames": [0, 1], "fps": 6})
 ```
 
 `plan` never writes; `save` is the call that does. `Workbench.state()`

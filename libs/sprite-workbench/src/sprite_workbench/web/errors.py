@@ -15,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from ..chain import StaleStage
+from ..chain import NoSheet, StaleStage
 
 
 def _validation_message(errors: Sequence[dict]) -> str:
@@ -58,6 +58,11 @@ def install_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StaleStage)
     async def _stale_frames(request: Request, exc: StaleStage):
+        return JSONResponse({"error": str(exc)}, status_code=409)
+
+    @app.exception_handler(NoSheet)
+    async def _no_sheet(request: Request, exc: NoSheet):
+        # 409: nothing is wrong with what was asked, only it is too early for it.
         return JSONResponse({"error": str(exc)}, status_code=409)
 
     @app.exception_handler(FileNotFoundError)

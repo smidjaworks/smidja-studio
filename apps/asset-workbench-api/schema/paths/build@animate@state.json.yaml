@@ -1,0 +1,17 @@
+get:
+  tags:
+  - Animate
+  summary: The sheet animations are made on, and the ones it carries
+  description: >-
+    `sheet` is null (and the list empty) until the open set's sheet is saved; every other
+    animate route answers 409 until then.
+  operationId: getAnimateState
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/AnimateState
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

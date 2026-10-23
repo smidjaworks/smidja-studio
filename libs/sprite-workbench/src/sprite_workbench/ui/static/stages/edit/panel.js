@@ -438,7 +438,7 @@ export function EditPanel({ section, onSection, parts, foot }) {
         reset frame
       </button>
       <button class="btn filled" disabled=${foot.busy} onClick=${foot.onSaveAndContinue}>
-        ${foot.saved ? "continue to pack →" : "save & continue to pack →"}
+        ${foot.saved ? "continue to sheet →" : "save & continue to sheet →"}
       </button>
     </div>
   </div>`;

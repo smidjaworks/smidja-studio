@@ -17,7 +17,7 @@ import pytest
 from PIL import Image, ImageFilter
 from playwright.sync_api import expect
 
-from conftest import FakeComfyClient, get_json, post_json, render
+from conftest import FakeComfyClient, get_json, post_json, render, save_animation
 
 
 def eventually(check, seconds: float = 10.0) -> None:
@@ -70,7 +70,7 @@ def built_and_saved(workbench) -> None:
     ids = rendered(workbench)[:3]
     post_json(workbench.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
     assert post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})[0] == 200
-    assert post_json(workbench.base, "/build/animate/save", {"format": "gif", "fps": 8})[0] == 200
+    assert save_animation(workbench.base)[0] == 200
 
 
 def painted_art(n: int, block: int = 8, blur: float = 1.0, background=(255, 255, 255, 255)) -> Image.Image:

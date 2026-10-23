@@ -5,10 +5,14 @@ after that is pure geometry. A preview composites the real sheet and
 downscales it for the wire; a save runs sprite-packer's own writer, so the
 sheet, atlas and manifest land exactly as ``pack-sprites`` would have written
 them.
+
+A sheet packed again keeps the named animations its atlas carried (they are
+made on the animate stage), less any frame the new sheet no longer has.
 """
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from io import BytesIO
@@ -114,12 +118,9 @@ class PackSettings:
     layout: dict  # kwargs for sprite_packer.pack
     trim: bool
     background: tuple[int, int, int, int] | None
-    # What a save also writes for game engines (sprite_packer.engines), and
-    # the one animation those files describe.
+    # What a save also writes for game engines (sprite_packer.engines); they
+    # describe the sheet's named animations.
     exports: tuple[str, ...] = ()
-    animation: str | None = None
-    fps: float = 12.0
-    loop: bool = True
     # Pixel snap (sprite_packer.pixelsnap): None leaves the frames as they are.
     pixel_size: int | str | None = None
     colors: int | None = None
@@ -140,17 +141,6 @@ def _exports(knobs: dict) -> tuple[str, ...]:
         if engine not in ENGINES:
             raise ValueError(f"exports must be among {', '.join(ENGINES)}, not {engine!r}")
     return tuple(dict.fromkeys(chosen))
-
-
-def _fps(knobs: dict) -> float:
-    value = knobs.get("fps", 12)
-    if value in (None, ""):
-        return 12.0
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise TypeError("fps must be a number")
-    if not value > 0:
-        raise ValueError("fps must be above 0")
-    return float(value)
 
 
 def _pixel_size(knobs: dict) -> int | str | None:
@@ -195,9 +185,6 @@ def pack_settings(knobs: dict) -> PackSettings:
         trim=bool(knobs.get("trim")),
         background=parse_color(str(knobs.get("background") or "none")),
         exports=_exports(knobs),
-        animation=str(knobs.get("animation") or "").strip() or None,
-        fps=_fps(knobs),
-        loop=knobs.get("loop", True) is not False,
         pixel_size=_pixel_size(knobs),
         colors=_colors(knobs) if knobs.get("pixel_snap") else None,
         keep_size=bool(knobs.get("keep_size")) and bool(knobs.get("pixel_snap")),
@@ -343,9 +330,17 @@ class PackStage:
         return buffer.getvalue()
 
     def save(
-        self, knobs: dict, output: str | Path, *, force: bool | None = None
+        self,
+        knobs: dict,
+        output: str | Path,
+        *,
+        force: bool | None = None,
+        animations: list[dict] | None = None,
     ) -> dict:
-        """Pack and write the sheet and atlas, as pack-sprites would."""
+        """Pack and write the sheet and atlas, as pack-sprites would.
+
+        The atlas keeps the animations of the one it replaces (less the frames gone), unless
+        ``animations`` gives them."""
         settings = pack_settings(knobs)
         output = Path(output)
         force = self.force if force is None else force
@@ -355,7 +350,11 @@ class PackStage:
                     raise FileExistsError(
                         f"{path} already exists; save with overwrite on to replace it"
                     )
-        return write_sheet(
+        if animations is None:
+            kept, changed = kept_animations(output.with_suffix(".json"), len(self.paths))
+        else:
+            kept, changed = animations, []
+        manifest = write_sheet(
             self.folder,
             output,
             recursive=self.recursive,
@@ -363,12 +362,29 @@ class PackStage:
             trim=settings.trim,
             background=settings.background,
             exports=settings.exports,
-            animation=settings.animation,
-            fps=settings.fps,
-            loop=settings.loop,
+            animations=kept,
             pixel_size=settings.pixel_size,
             colors=settings.colors,
             keep_size=settings.keep_size,
             frame_data=self.frame_data(settings),
             **settings.layout,
         )
+        return {**manifest, "animations_changed": changed}
+
+
+def kept_animations(atlas_file: Path, count: int) -> tuple[list[dict], list[str]]:
+    """The animations a sheet packed again over ``atlas_file`` keeps, now that it has
+    ``count`` frames, and the names of those that lost frames (or went, having none left)."""
+    try:
+        old = json.loads(atlas_file.read_text(encoding="utf-8")).get("animations") or []
+    except (OSError, ValueError):
+        return [], []
+    kept, changed = [], []
+    for animation in old:
+        pairs = [(i, ms) for i, ms in zip(animation["frames"], animation["durations"]) if i < count]
+        if len(pairs) < len(animation["frames"]):
+            changed.append(animation["name"])
+        if pairs:
+            frames, durations = (list(column) for column in zip(*pairs))
+            kept.append({**animation, "frames": frames, "durations": durations})
+    return kept, changed

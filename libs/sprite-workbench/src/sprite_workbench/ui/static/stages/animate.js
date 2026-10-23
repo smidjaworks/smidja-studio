@@ -1,21 +1,23 @@
 "use strict";
 
-// The animate stage: build-animation's timing knobs, and the frames played
-// at them. The page plays files it already holds; nothing is encoded until
-// Save. The sequence strip under the player is the played order -- one tile
-// per position, duplicates visible -- and where a frame's repeat count is
-// set, the same knob --repeat spells on the command line.
+// A saved sheet's named animations: the list the atlas carries on the left, and the one chosen
+// played on the right, at build-animation's timing knobs. Nothing is encoded to show it -- the
+// page plays the sheet's frames (cut out at their boxes) at the durations the atlas will store.
+// "save to sheet" stores the animation in the atlas by name, where the engine exports read it;
+// a gif, apng or webp of it is a separate, optional preview file. The strip under the player is
+// the whole sheet: a frame is in the animation or not, and an included frame's repeat count is
+// set on its tile, the same knob --repeat spells on the command line.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { remember, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
-import { StageHead } from "../chrome.js";
+import { remember, remembered, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
 import { NumberField, Select, Switch, TextField } from "../components.js";
 
-export const DEFAULTS = {
-  format: "gif",
+// What an animation is: kept with it in the atlas.
+const TIMING = {
+  frames: [],
   fps: 12,
   duration: "",
   durations: "",
@@ -23,6 +25,11 @@ export const DEFAULTS = {
   loop: 0,
   reverse: false,
   boomerang: false,
+};
+
+// What only shapes a preview file of it, remembered between visits.
+const FILE = {
+  format: "gif",
   scale: "",
   resize: "",
   resample: "nearest",
@@ -32,9 +39,15 @@ export const DEFAULTS = {
   lossless: true,
   quality: 80,
 };
+const FILE_KEY = "animate.file";
 
+// Compose times its drawn frames with the same knobs.
+export const DEFAULTS = (({ frames, ...timing }) => ({ ...timing, ...FILE }))(TIMING);
+
+// `repeats` is {position: times}, positions counted in the frames played.
 export function payload(knobs, repeats = {}) {
   return {
+    ...(knobs.frames && knobs.frames.length ? { frames: knobs.frames } : {}),
     format: knobs.format,
     fps: knobs.fps === "" ? null : Number(knobs.fps),
     duration: knobs.duration === "" ? null : Number(knobs.duration),
@@ -66,45 +79,80 @@ export function playerStyle(plan, resample) {
   );
 }
 
-// One tile per played position. The stepper acts on the tile's source frame,
-// so bumping any copy of a repeated frame changes it everywhere at once.
-function SequenceStrip({ plan, position, repeats, onSeek, onCount, seam, v }) {
+// The frames an animation is made of: its own list, or the whole sheet.
+const baseOf = (knobs, count) =>
+  knobs.frames && knobs.frames.length ? knobs.frames : Array.from({ length: count }, (_, i) => i);
+
+// The page's repeats are by sheet frame; the server counts positions in the frames played.
+function byPosition(repeats, base) {
+  const out = {};
+  for (const [src, times] of Object.entries(repeats)) {
+    const at = base.indexOf(Number(src));
+    if (at >= 0) out[at] = times;
+  }
+  return out;
+}
+
+// An animation as the atlas keeps it, opened again as the knobs it was made with.
+function opened(item, count) {
+  const kept = (item && item.knobs) || {};
+  const knobs = {
+    ...TIMING,
+    frames: kept.frames || (item ? item.frames.filter((f, i, all) => all.indexOf(f) === i) : []),
+    fps: kept.fps ?? (item ? "" : TIMING.fps),
+    duration: kept.duration ?? "",
+    durations: kept.durations ?? "",
+    holds: (kept.holds || []).join(", "),
+    loop: kept.loop ?? (item ? item.loop : 0),
+    reverse: !!kept.reverse,
+    boomerang: !!kept.boomerang,
+  };
+  // Stored without the knobs that made it (by another tool): play it as it is, frame by frame.
+  if (item && !item.knobs) {
+    knobs.frames = item.frames;
+    knobs.durations = item.durations.join(",");
+  }
+  const base = baseOf(knobs, count);
+  const repeats = {};
+  for (const text of kept.repeats || []) {
+    const [at, times] = String(text).split("=").map(Number);
+    if (base[at] !== undefined) repeats[base[at]] = times;
+  }
+  return { knobs, repeats };
+}
+
+// Every frame of the sheet, in or out of the animation. Clicking a frame puts it in or takes it
+// out; an included frame's stepper sets how many times it plays where it stands.
+function SheetStrip({ count, base, repeats, now, onToggle, onCount, seam, v }) {
   const strip = useRef(null);
-
   useEffect(() => {
-    const now = strip.current && strip.current.querySelector(".tile.now");
-    if (now) now.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [position]);
-
+    const tile = strip.current && strip.current.querySelector(".tile.now");
+    if (tile) tile.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [now]);
   const countOf = (src) => repeats[src] || 1;
-
-  return html`<div class="strip" ref=${strip}>
-    ${plan.order.map(
-      (src, i) => html`<div key=${i}
-        class=${"tile" + (i === position ? " now" : "")}
-        title=${"frame " + src + " - play " + countOf(src) + "x"}
-        onClick=${() => onSeek(i)}>
+  return html`<div class="strip sheet-strip" ref=${strip} role="group" aria-label="the sheet's frames">
+    ${Array.from({ length: count }, (_, src) => {
+      const inside = base.includes(src);
+      return html`<div key=${src}
+        class=${"tile" + (inside ? " in" : " out") + (src === now ? " now" : "")}
+        title=${inside ? `frame ${src}: in the animation, plays ${countOf(src)}× (click to take it out)` : `frame ${src}: click to put it in`}
+        onClick=${() => onToggle(src)}>
         <img loading="lazy" draggable="false" alt=${"frame " + src}
              src=${api.animate.thumbUrl(src, 96, v)} />
-        ${countOf(src) > 1
-          ? html`<span class="times">×${countOf(src)}</span>`
-          : null}
+        ${inside && countOf(src) > 1 ? html`<span class="times">×${countOf(src)}</span>` : null}
         <div class="bar">
-          <button class="step-btn" title="play this frame less often"
-                  disabled=${countOf(src) <= 1}
-                  onClick=${(event) => {
-                    event.stopPropagation();
-                    onCount(src, countOf(src) - 1);
-                  }}>−</button>
+          ${inside
+            ? html`<button class="step-btn" title="play this frame less often" disabled=${countOf(src) <= 1}
+                  onClick=${(event) => { event.stopPropagation(); onCount(src, countOf(src) - 1); }}>−</button>`
+            : null}
           <span class="src">#${src}</span>
-          <button class="step-btn" title="play this frame more often"
-                  onClick=${(event) => {
-                    event.stopPropagation();
-                    onCount(src, countOf(src) + 1);
-                  }}>+</button>
+          ${inside
+            ? html`<button class="step-btn" title="play this frame more often"
+                  onClick=${(event) => { event.stopPropagation(); onCount(src, countOf(src) + 1); }}>+</button>`
+            : null}
         </div>
-      </div>`
-    )}
+      </div>`;
+    })}
     ${seam && html`<div class="seam-mark" title="the loop jumps here, back to the first frame">
       <span>seam</span><span>#${seam.from} → #${seam.to}</span></div>`}
   </div>`;
@@ -122,8 +170,8 @@ function SeamCard({ seam, onShow, onBoomerang, onFine, v }) {
     <div class="seam-text">
       <b>The loop jumps where it starts again</b>
       <span>#${seam.from} to #${seam.to} differs by ${seam.difference.toFixed(2)}; a typical step
-        is ${seam.typical.toFixed(2)}. #${seam.from} may be a frame too many (unpick it on pick),
-        or the cycle may need to play there and back.</span>
+        is ${seam.typical.toFixed(2)}. #${seam.from} may be a frame too many (take it out of the
+        animation), or the cycle may need to play there and back.</span>
     </div>
     <button class="btn tonal" onClick=${onShow}>show the seam</button>
     <button class="btn tonal" onClick=${onBoomerang}>play there and back</button>
@@ -131,151 +179,168 @@ function SeamCard({ seam, onShow, onBoomerang, onFine, v }) {
   </div>`;
 }
 
-export function AnimateStage({ stage, onSaved }) {
-  const [repeats, setRepeats] = useState({});
-  const [plan, setPlan] = useState(null);
-  const [playing, setPlaying] = useState(false);
-  const [position, setPosition] = useState(0);
-  // Seams waved through with "it is fine", by where they are and how big.
-  const [fine, setFine] = useState(() => new Set());
+// One animation: its name, its timing, the player and the sheet strip. `item` is the saved
+// animation (null for a new one); `start` what to open with (a draft left unsaved, or a copy).
+function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemoved }) {
   const showBanner = useBanner();
+  const v = sheet.revision;
+  const first = start || opened(item, sheet.count);
+  const [name, setName] = useState(first.name ?? (item ? item.name : ""));
+  const [repeats, setRepeats] = useState(first.repeats);
+  const [plan, setPlan] = useState(null);
+  const [playing, setPlaying] = useState(true);
+  const [position, setPosition] = useState(0);
+  const [fine, setFine] = useState(() => new Set());
+  const [dirty, setDirty] = useState(!!start && !!start.dirty);
 
-  // The repeats are a knob of their own; a change to them re-plans with
-  // the knobs as they stand.
   const { knobs, set: setKnob, setKnobs, notify } = useKnobs(
-    DEFAULTS,
+    { ...first.knobs, ...remembered(FILE_KEY, FILE) },
     async (next, reps = repeats) => {
       try {
-        setPlan(await api.animate.plan(payload(next, reps)));
-        setPlaying(false);
+        setPlan(await api.animate.plan(payload(next, byPosition(reps, baseOf(next, sheet.count)))));
         setPosition(0);
       } catch (error) {
         setPlan(null);
         showBanner(error, true);
       }
     },
-    { initial: true, key: "animate.knobs" }
+    { initial: true }
   );
 
-  // Undo steps through what the file would be made from: the knobs, the
-  // repeats and the seams waved through, never where the player stands. A
-  // knob turned again within half a second is the same step, so a number
-  // typed or a value dragged comes back in one.
-  const history = useHistory(stage.revision);
+  // What is not saved goes back to the list when another animation is opened.
   const live = useRef(null);
-  live.current = { knobs, repeats, fine };
+  live.current = { knobs, repeats, fine, name, dirty };
+  useEffect(() => () => {
+    const now = live.current;
+    if (now.dirty) onDraft({ name: now.name, knobs: now.knobs, repeats: now.repeats, dirty: true });
+  }, []);
+
+  // Undo steps through the knobs, the frames, the repeats and the seams waved through.
+  const history = useHistory(`${v}:${item ? item.name : "new"}`);
   const before = () => ({ ...live.current });
-  const set = (name, value) => {
-    if (live.current.knobs[name] === value) return;
-    history.record(before(), name);
-    setKnob(name, value);
+  const changed = () => setDirty(true);
+  const set = (key, value) => {
+    if (live.current.knobs[key] === value) return;
+    history.record(before(), key);
+    if (key in FILE) remember(FILE_KEY, { ...pickFile(knobs), [key]: value });
+    else changed();
+    setKnob(key, value);
   };
   const restore = (state) => {
     setKnobs(state.knobs);
-    remember("animate.knobs", state.knobs);
     setRepeats(state.repeats);
     setFine(state.fine);
+    setDirty(state.dirty);
     notify(state.knobs, state.repeats);
   };
   useUndoKeys(
-    () => {
-      const state = history.undo(before());
-      if (state) restore(state);
-    },
-    () => {
-      const state = history.redo(before());
-      if (state) restore(state);
-    }
+    () => { const state = history.undo(before()); if (state) restore(state); },
+    () => { const state = history.redo(before()); if (state) restore(state); }
   );
 
+  const base = baseOf(knobs, sheet.count);
+  const toggle = (src) => {
+    const now = base.includes(src) ? base.filter((f) => f !== src) : [...base, src].sort((a, b) => a - b);
+    if (!now.length) { showBanner("an animation plays at least one frame", true); return; }
+    history.record(before());
+    changed();
+    const next = { ...knobs, frames: now.length === sheet.count ? [] : now };
+    setKnobs(next);
+    notify(next, repeats);
+  };
   const setCount = (src, times) => {
     const next = { ...repeats };
     if (times > 1) next[src] = times;
     else delete next[src];
     history.record(before());
+    changed();
     setRepeats(next);
     notify(knobs, next);
   };
 
-  const waveThrough = (key) => {
-    history.record(before());
-    setFine((now) => new Set([...now, key]));
-  };
-
-  // The player: step through the played order at the durations the file
-  // would store. Browsers clamp timers, so very short frames get a floor.
   const order = plan ? plan.order : [];
   const durations = plan ? plan.effective : [];
   useEffect(() => {
     if (!playing || order.length < 2) return undefined;
-    const wait = Math.max(20, durations[position] || 100);
     const timer = setTimeout(
       () => setPosition((p) => (p + 1) % order.length),
-      wait
+      Math.max(20, durations[position] || 100)
     );
     return () => clearTimeout(timer);
   }, [playing, position, order, durations]);
-
   const step = (delta) => {
     setPlaying(false);
     setPosition((p) => (p + delta + order.length) % order.length);
   };
 
-  const seek = (i) => {
-    setPlaying(false);
-    setPosition(i);
-  };
-
   const seam = plan && plan.seam && plan.seam.jumps ? plan.seam : null;
   const seamKey = seam ? `${seam.from}-${seam.to}-${seam.difference}` : null;
   const showSeam = seam && !fine.has(seamKey);
-  // Stand on the last frame, paused: the next step is the jump.
-  const toSeam = () => seek(order.length - 1);
 
-  const save = async () => {
+  const timing = () => {
+    const body = payload(knobs, byPosition(repeats, base));
+    return Object.fromEntries(Object.keys(TIMING).filter((k) => k in body).map((k) => [k, body[k]]));
+  };
+  const store = async () => {
     try {
-      const data = await api.animate.save(payload(knobs, repeats));
-      const sidecar = data.output.replace(/\.[^.]+$/, ".json");
-      showBanner(`written to ${data.output} and ${sidecar}`);
-      if (onSaved) onSaved();
+      const data = await api.animate.save({ name: name.trim(), previous: item ? item.name : null, knobs: timing() });
+      setDirty(false);
+      live.current.dirty = false;
+      showBanner(`"${data.name}" saved on ${data.sheet.split(/[\\/]/).pop()}`);
+      onStored(data.animations, data.name);
+    } catch (error) {
+      showBanner(error, true);
+    }
+  };
+  const writeFile = async () => {
+    try {
+      const data = await api.animate.export({ name: item.name, knobs: payload(pickFile(knobs)) });
+      showBanner(`written to ${data.output}` + (data.note ? ` (${data.note})` : ""));
+    } catch (error) {
+      showBanner(error, true);
+    }
+  };
+  const remove = async () => {
+    try {
+      const data = await api.animate.remove({ name: item.name });
+      live.current.dirty = false;
+      onRemoved(data.animations);
     } catch (error) {
       showBanner(error, true);
     }
   };
 
-  return html`<div class="stage">
-    <${StageHead}
-      title="build animation"
-      count=${plan
-        ? `${plan.played} of ${plan.count} frames · ${plan.total_ms}ms · ${plan.size[0]}×${plan.size[1]}`
-        : `${stage.count} frames`}
-      folder=${stage.input}
-      actions=${html`<button class="btn tonal" disabled=${!plan || order.length < 2}
-                onClick=${() => setPlaying((p) => !p)}>
-          ${playing ? "pause" : "play"}
-        </button>
-        <button class="btn filled" disabled=${!plan} onClick=${save}>
-          save animation
-        </button>`}
-    />
+  const taken = name.trim() && name.trim() !== (item && item.name) && names.includes(name.trim());
+  const loops = Number(knobs.loop) === 0 ? "loops forever" : `plays ${knobs.loop}×`;
+  return html`<div class="anim-edit">
+    <div class="anim-head">
+      <${TextField} label="name" title="the animation's name, as the game will call it (idle, run, attack)"
+        value=${name} placeholder="idle"
+        onInput=${(e) => { setName(e.currentTarget.value); changed(); }} />
+      <span class="anim-sum">${plan ? `${plan.played} played · ${plan.total_ms}ms · ${loops}` : ""}
+        ${dirty ? html`<span class="unsaved"> · not saved</span>` : null}</span>
+      <span class="anim-acts">
+      <button class="btn tonal" disabled=${order.length < 2} onClick=${() => setPlaying((p) => !p)}>
+        ${playing ? "pause" : "play"}</button>
+      <button class="btn filled" disabled=${!plan || !name.trim() || taken} onClick=${store}
+        title=${taken ? "another animation on this sheet has that name" : "keep it in the sheet's atlas, where the engine exports read it"}>
+        save to sheet</button>
+      </span>
+    </div>
     <div class="knobs">
-      <${Select} label="format" title="gif, apng or webp" value=${knobs.format}
-        options=${["gif", "apng", "webp"]}
-        onChange=${(e) => set("format", e.currentTarget.value)} />
       <${NumberField} label="fps" title="frames per second; clear this to set a duration instead"
         min="0.1" step="0.5" value=${knobs.fps}
         onInput=${(e) => set("fps", e.currentTarget.value)} />
       <${NumberField} label="duration" title="milliseconds per frame, every frame"
         min="1" value=${knobs.duration} placeholder="ms"
         onInput=${(e) => set("duration", e.currentTarget.value)} />
-      <${TextField} label="durations"
-        title="milliseconds per frame, spelled out: 100x3,500,100x2"
+      <${TextField} label="durations" title="milliseconds per frame, spelled out: 100x3,500,100x2"
         value=${knobs.durations} placeholder="100x3,500"
         onInput=${(e) => set("durations", e.currentTarget.value)} />
-      <${TextField} label="holds" title="hold some frames longer: last=400, 4-7=200"
+      <${TextField} label="holds" title="hold some frames longer: last=400, 4-7=200 (positions in the animation)"
         value=${knobs.holds} placeholder="last=400"
         onInput=${(e) => set("holds", e.currentTarget.value)} />
-      <${NumberField} label="loop" title="times to repeat, 0 for forever"
+      <${NumberField} label="loop" title="times it plays, 0 for forever"
         min="0" value=${knobs.loop}
         onInput=${(e) => set("loop", e.currentTarget.value)} />
       <${Switch} label="reverse" title="play the frames backwards"
@@ -284,79 +349,154 @@ export function AnimateStage({ stage, onSaved }) {
       <${Switch} label="boomerang" title="append the return leg for a ping-pong loop"
         checked=${knobs.boomerang}
         onChange=${(e) => set("boomerang", e.currentTarget.checked)} />
-      <${NumberField} label="scale" title="resize by a factor, e.g. 0.5" step="0.1"
-        value=${knobs.scale} placeholder="1"
-        onInput=${(e) => set("scale", e.currentTarget.value)} />
-      <${TextField} label="resize" title="resize to an exact size, as WxH"
-        value=${knobs.resize} placeholder="WxH"
-        onInput=${(e) => set("resize", e.currentTarget.value)} />
-      <${Select} label="resample" title="nearest keeps pixel art crisp"
-        value=${knobs.resample}
-        options=${["nearest", "bilinear", "bicubic", "lanczos"]}
-        onChange=${(e) => set("resample", e.currentTarget.value)} />
-      <${TextField} label="background"
-        title="fill colour: none, #rrggbb[aa], a colour name, or r,g,b[,a]"
-        value=${knobs.background}
-        onInput=${(e) => set("background", e.currentTarget.value)} />
-      ${knobs.format === "gif"
-        ? html`<${NumberField} label="colors" title="gif palette size" min="2"
-              max="256" value=${knobs.colors}
-              onInput=${(e) => set("colors", e.currentTarget.value)} />
-            <${Switch} label="dither" title="dither the gif palette"
-              checked=${knobs.dither}
-              onChange=${(e) => set("dither", e.currentTarget.checked)} />`
-        : null}
-      ${knobs.format === "webp"
-        ? html`<${Switch} label="lossless" title="webp: compress losslessly"
-              checked=${knobs.lossless}
-              onChange=${(e) => set("lossless", e.currentTarget.checked)} />
-            <${NumberField} label="quality" title="webp quality when not lossless"
-              min="0" max="100" value=${knobs.quality}
-              onInput=${(e) => set("quality", e.currentTarget.value)} />`
-        : null}
     </div>
-    <div class="cards">
-      <div class="card wide">
-        <div class="card-label">
-          preview${plan ? ` · ${knobs.format} · ${knobs.loop === 0 || knobs.loop === "0" ? "loops forever" : `loops ${knobs.loop}×`}` : ""}
-        </div>
-        ${plan
-          ? html`<div class="player">
-              <div class="checker frame">
-                ${order.length
-                  ? html`<img src=${api.animate.frameUrl(order[Math.min(position, order.length - 1)], stage.revision)}
-                        style=${playerStyle(plan, knobs.resample)} alt="frame" />`
-                  : null}
-              </div>
-              <div class="controls">
-                <button class="btn text" title="previous frame" disabled=${!order.length}
-                        onClick=${() => step(-1)}>◀</button>
-                <span class="count">
-                  ${order.length ? position + 1 : 0} / ${order.length}
-                </span>
-                <button class="btn text" title="next frame" disabled=${!order.length}
-                        onClick=${() => step(1)}>▶</button>
-              </div>
-            </div>
+    ${plan
+      ? html`<div class="player">
+          <div class="checker frame">
             ${order.length
-              ? html`<${SequenceStrip} v=${stage.revision} plan=${plan} position=${position}
-                  repeats=${repeats} onSeek=${seek} onCount=${setCount}
-                  seam=${showSeam ? seam : null} />`
+              ? html`<img src=${api.animate.frameUrl(order[Math.min(position, order.length - 1)], v)}
+                    style=${playerStyle(plan, knobs.resample)} alt="frame" />`
               : null}
-            ${showSeam
-              ? html`<${SeamCard} v=${stage.revision} seam=${seam} onShow=${toSeam}
-                  onBoomerang=${() => set("boomerang", true)}
-                  onFine=${() => waveThrough(seamKey)} />`
-              : null}
-            ${plan.notes.length
-              ? html`<div class="notes">
-                  ${plan.notes.map((note) => html`<p class="note">${note}</p>`)}
-                </div>`
-              : null}`
-          : html`<div class="checker">
-              <span class="placeholder">set the knobs to see the animation</span>
-            </div>`}
+          </div>
+          <div class="controls">
+            <button class="btn text" title="previous frame" disabled=${!order.length} onClick=${() => step(-1)}>◀</button>
+            <span class="count">${order.length ? position + 1 : 0} / ${order.length}</span>
+            <button class="btn text" title="next frame" disabled=${!order.length} onClick=${() => step(1)}>▶</button>
+          </div>
+        </div>`
+      : html`<div class="checker"><span class="placeholder">set the knobs to see the animation</span></div>`}
+    <${SheetStrip} v=${v} count=${sheet.count} base=${base} repeats=${repeats}
+      now=${order.length ? order[Math.min(position, order.length - 1)] : -1}
+      onToggle=${toggle} onCount=${setCount} seam=${showSeam ? seam : null} />
+    ${showSeam
+      ? html`<${SeamCard} v=${v} seam=${seam}
+          onShow=${() => { setPlaying(false); setPosition(order.length - 1); }}
+          onBoomerang=${() => set("boomerang", true)}
+          onFine=${() => { history.record(before()); setFine((now) => new Set([...now, seamKey])); }} />`
+      : null}
+    ${plan && plan.notes.length
+      ? html`<div class="notes">${plan.notes.map((note) => html`<p class="note">${note}</p>`)}</div>`
+      : null}
+    <details class="anim-file">
+      <summary>preview file${item ? ` · ${item.name}` : ""}</summary>
+      <div class="knobs">
+        <${Select} label="format" title="gif, apng or webp" value=${knobs.format}
+          options=${["gif", "apng", "webp"]}
+          onChange=${(e) => set("format", e.currentTarget.value)} />
+        <${NumberField} label="scale" title="resize by a factor, e.g. 0.5" step="0.1"
+          value=${knobs.scale} placeholder="1"
+          onInput=${(e) => set("scale", e.currentTarget.value)} />
+        <${TextField} label="resize" title="resize to an exact size, as WxH"
+          value=${knobs.resize} placeholder="WxH"
+          onInput=${(e) => set("resize", e.currentTarget.value)} />
+        <${Select} label="resample" title="nearest keeps pixel art crisp" value=${knobs.resample}
+          options=${["nearest", "bilinear", "bicubic", "lanczos"]}
+          onChange=${(e) => set("resample", e.currentTarget.value)} />
+        <${TextField} label="background" title="fill colour: none, #rrggbb[aa], a colour name, or r,g,b[,a]"
+          value=${knobs.background}
+          onInput=${(e) => set("background", e.currentTarget.value)} />
+        ${knobs.format === "gif"
+          ? html`<${NumberField} label="colors" title="gif palette size" min="2" max="256" value=${knobs.colors}
+                onInput=${(e) => set("colors", e.currentTarget.value)} />
+              <${Switch} label="dither" title="dither the gif palette" checked=${knobs.dither}
+                onChange=${(e) => set("dither", e.currentTarget.checked)} />`
+          : null}
+        ${knobs.format === "webp"
+          ? html`<${Switch} label="lossless" title="webp: compress losslessly" checked=${knobs.lossless}
+                onChange=${(e) => set("lossless", e.currentTarget.checked)} />
+              <${NumberField} label="quality" title="webp quality when not lossless" min="0" max="100"
+                value=${knobs.quality} onInput=${(e) => set("quality", e.currentTarget.value)} />`
+          : null}
+        <button class="btn tonal" disabled=${!item || dirty} onClick=${writeFile}
+          title=${!item || dirty ? "save it to the sheet first" : "encode this animation as a file, for the library and for sharing"}>
+          write ${knobs.format} file</button>
       </div>
+    </details>
+    ${item && html`<div class="anim-foot">
+      <button class="btn text danger" onClick=${remove}>remove "${item.name}" from the sheet</button>
+    </div>`}
+  </div>`;
+}
+
+const pickFile = (knobs) => Object.fromEntries(Object.keys(FILE).map((k) => [k, knobs[k]]));
+
+// The sheet's animations: the list, and the one chosen in the editor. `version` changes when
+// the sheet is saved again, so its frames and animations are read anew.
+export function SheetAnimations({ version, onSaved, onPack }) {
+  const [sheet, setSheet] = useState(null);
+  const [chosen, setChosen] = useState(null); // a name, or "+new"
+  const [drafts, setDrafts] = useState({});
+  const [fresh, setFresh] = useState(0);
+  const showBanner = useBanner();
+
+  useEffect(() => {
+    let live = true;
+    api.animate.state().then((data) => {
+      if (!live) return;
+      setSheet(data);
+      setChosen((now) => (now && (now === "+new" || data.animations.some((a) => a.name === now))
+        ? now : data.animations.length ? data.animations[0].name : "+new"));
+    }).catch((error) => showBanner(error, true));
+    return () => { live = false; };
+  }, [version]);
+
+  if (!sheet) return html`<div class="checker"><span class="placeholder">reading the sheet…</span></div>`;
+  if (!sheet.sheet) {
+    return html`<div class="anim-empty" role="note">
+      <b>Animations are made on a sheet</b>
+      <span>This set has no saved sheet yet. Save the sheet first; every animation then plays the
+        sheet's own frames, trimmed and snapped the way the game gets them.</span>
+      ${onPack && html`<button class="btn filled" onClick=${onPack}>back to the sheet</button>`}
+    </div>`;
+  }
+
+  const names = sheet.animations.map((a) => a.name);
+  const item = sheet.animations.find((a) => a.name === chosen) || null;
+  const open = (key) => { setChosen(key); setFresh((n) => n + 1); };
+  const draftKey = item ? item.name : "+new";
+  const keepDraft = (key) => (draft) => setDrafts((now) => ({ ...now, [key]: draft }));
+  const stored = (animations, name) => {
+    setSheet({ ...sheet, animations });
+    setDrafts((now) => { const next = { ...now }; delete next[draftKey]; delete next[name]; return next; });
+    setChosen(name);
+    if (onSaved) onSaved();
+  };
+  const removed = (animations) => {
+    setSheet({ ...sheet, animations });
+    setDrafts((now) => { const next = { ...now }; delete next[draftKey]; return next; });
+    open(animations.length ? animations[0].name : "+new");
+  };
+  const copy = () => {
+    const from = opened(item, sheet.count);
+    let n = 2;
+    while (names.includes(`${item.name}-${n}`)) n += 1;
+    setDrafts((now) => ({ ...now, "+new": { ...from, name: `${item.name}-${n}`, dirty: true } }));
+    open("+new");
+  };
+
+  const summary = (a) => {
+    const unique = [...new Set(a.frames)];
+    const ms = a.durations.reduce((t, d) => t + d, 0);
+    return `${unique.length} frame${unique.length === 1 ? "" : "s"} · ${ms}ms · ${a.loop ? `${a.loop}×` : "loops"}`;
+  };
+
+  return html`<div class="anim-split">
+    <div class="anim-list" role="listbox" aria-label="animations on this sheet">
+      <div class="card-label sub">animations on this sheet</div>
+      ${sheet.animations.map((a) => html`<button type="button" key=${a.name} role="option"
+        aria-selected=${a.name === chosen} class=${"anim-item" + (a.name === chosen ? " on" : "")}
+        onClick=${() => open(a.name)}>
+        <span class="anim-name">${a.name}${drafts[a.name] ? html`<span class="unsaved"> •</span>` : null}</span>
+        <span class="anim-meta">${summary(a)}</span>
+      </button>`)}
+      <button type="button" role="option" aria-selected=${chosen === "+new"}
+        class=${"anim-item new" + (chosen === "+new" ? " on" : "")} onClick=${() => open("+new")}>
+        + new animation${drafts["+new"] ? html`<span class="unsaved"> •</span>` : null}</button>
+      ${item && html`<button type="button" class="btn text" onClick=${copy}>duplicate "${item.name}"</button>`}
+      <p class="anim-hint">Frames are the sheet's (#0-#${sheet.count - 1}); one frame can play in many animations.</p>
     </div>
+    <${AnimationEditor} key=${`${version}:${draftKey}:${fresh}`} sheet=${sheet} item=${item}
+      start=${drafts[draftKey] || null} names=${names}
+      onStored=${stored} onRemoved=${removed} onDraft=${keepDraft(draftKey)} />
   </div>`;
 }

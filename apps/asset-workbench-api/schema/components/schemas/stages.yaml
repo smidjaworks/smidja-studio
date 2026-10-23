@@ -93,7 +93,7 @@ PickSaved:
       minimum: 1
     output:
       type: string
-      description: The picked folder; edit, pack and animate read it from now on.
+      description: The picked folder; edit and pack read it from now on.
   required:
     - written
     - output
@@ -537,7 +537,7 @@ EditSaved:
   properties:
     output:
       type: string
-      description: The cutouts folder; pack and animate read it from now on.
+      description: The cutouts folder; pack reads it from now on.
     written:
       type: integer
     keyed:
@@ -617,15 +617,6 @@ PackKnobs:
       items:
         type: string
         enum: [godot, aseprite, unity]
-    animation:
-      type: string
-      description: The animation's name in the engine files.
-    fps:
-      type: number
-      default: 12
-    loop:
-      type: boolean
-      default: true
     pixel_snap:
       type: boolean
       description: Snap upscaled pixel art back to its own pixel grid.
@@ -825,12 +816,110 @@ PackSaved:
               file:
                 type: string
             required: [engine, file]
+        animations:
+          type: array
+          description: >
+            The names of the animations the sheet carries: those of the sheet it replaced, less
+            the frames it no longer has.
+          items:
+            type: string
+        changed:
+          type: array
+          description: Of those, the ones that lost frames, or went for having none left.
+          items:
+            type: string
       required:
         - output
         - atlas
         - sheet
         - occupancy
         - exports
+        - animations
+        - changed
+
+SheetAnimation:
+  type: object
+  description: One named animation as the sheet's atlas keeps it.
+  additionalProperties: true
+  properties:
+    name:
+      type: string
+    frames:
+      type: array
+      description: The sheet frame played at each position (a frame may come back).
+      items:
+        type: integer
+        minimum: 0
+    durations:
+      type: array
+      description: Milliseconds of each position.
+      items:
+        type: integer
+    loop:
+      type: integer
+      minimum: 0
+      description: 0 loops forever.
+    knobs:
+      type: object
+      additionalProperties: true
+      description: The timing knobs it was made with, for the page to open it again.
+  required: [name, frames, durations, loop]
+
+AnimateState:
+  type: object
+  properties:
+    sheet:
+      type: [string, 'null']
+      description: The saved sheet, `<output root>/sheets/<set>.png`; null before it is saved.
+    count:
+      type: integer
+      description: Frames on the sheet.
+    animations:
+      type: array
+      items:
+        $ref: '#/SheetAnimation'
+    revision:
+      type: string
+      description: Changes when the sheet is packed again.
+  required: [sheet, count, animations, revision]
+
+AnimationBody:
+  type: object
+  properties:
+    name:
+      type: string
+      description: Letters, digits, space, `_`, `.` and `-`, up to 64; the name the game calls it by.
+    previous:
+      type: [string, 'null']
+      description: The name it had, to rename it.
+    knobs:
+      type: object
+      additionalProperties: true
+      description: >
+        For a save, its timing (`AnimateKnobs`' frames, fps, duration, durations, holds, repeats,
+        loop, reverse, boomerang); for an export, the file's (format, scale, resize, ...).
+  required: [name]
+
+AnimationName:
+  type: object
+  properties:
+    name:
+      type: string
+  required: [name]
+
+AnimationsStored:
+  type: object
+  properties:
+    sheet:
+      type: string
+    name:
+      type: string
+      description: The animation stored.
+    animations:
+      type: array
+      items:
+        $ref: '#/SheetAnimation'
+  required: [sheet, animations]
 
 AnimateKnobs:
   type: object
@@ -839,6 +928,12 @@ AnimateKnobs:
     optional; a bad value is a 400 naming it.
   additionalProperties: true
   properties:
+    frames:
+      type: array
+      description: The sheet frames the animation is made of, in order; every frame when empty.
+      items:
+        type: integer
+        minimum: 0
     format:
       type: string
       enum: [gif, apng, webp]
@@ -906,7 +1001,12 @@ AnimatePlan:
       type: string
     count:
       type: integer
-      description: Frames in the folder.
+      description: Frames on the sheet.
+    base:
+      type: array
+      description: The frames it is made of, before repeats, reverse and boomerang.
+      items:
+        type: integer
     played:
       type: integer
       description: Positions played, after repeats, reverse and boomerang.
@@ -979,7 +1079,7 @@ AnimateSaved:
       properties:
         output:
           type: string
-          description: The animation, `<output root>/anims/<set>.<gif|png|webp>`.
+          description: The preview file, `<output root>/anims/<set>.<animation>.<gif|png|webp>`.
         animation:
           type: object
           additionalProperties: true

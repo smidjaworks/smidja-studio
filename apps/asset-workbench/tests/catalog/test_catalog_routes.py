@@ -7,7 +7,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from conftest import get_bytes, get_json, post_json, render
+from conftest import get_bytes, get_json, post_json, render, save_animation
 
 
 def types(wb):
@@ -711,7 +711,7 @@ def test_a_pack_and_an_animate_save_point_the_slot_built_from_the_set_at_what_th
     slot_id = _built_slot(workbench)
 
     post_json(workbench.base, "/build/pack/save", {"mode": "grid", "columns": 3})
-    post_json(workbench.base, "/build/animate/save", {"format": "gif", "fps": 8})
+    save_animation(workbench.base)
 
     slot = _slot(workbench, slot_id)
     entries = {e["kind"]: e["id"] for e in get_json(workbench.base, "/library.json")["entries"]}
@@ -738,7 +738,7 @@ def _built_files(wb):
     ids = [image["id"] for image in render(wb)][:3]
     post_json(wb.base, "/build/frames/build", {"render_ids": ids, "name": "deer-walk"})
     post_json(wb.base, "/build/pack/save", {"mode": "grid", "columns": 3})
-    post_json(wb.base, "/build/animate/save", {"format": "gif", "fps": 8})
+    save_animation(wb.base)
     return {e["kind"]: e["id"] for e in get_json(wb.base, "/library.json")["entries"]}
 
 

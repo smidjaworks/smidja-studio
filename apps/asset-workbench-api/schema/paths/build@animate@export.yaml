@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Animate
+  summary: Write a preview file of one of the sheet's animations
+  description: >-
+    As `build-animation <sheet> --animation <name>` would write it, to
+    `<output root>/anims/<set>.<name>.<gif|png|webp>`, then a copy into the library folder and
+    a library entry. Its timing is the stored animation's; `knobs` only shapes the file.
+  operationId: exportAnimation
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/Overwrite
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/stages.yaml#/AnimationBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/stages.yaml#/AnimateSaved
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict

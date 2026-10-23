@@ -54,7 +54,7 @@ def test_with_no_frame_set_the_build_steps_open_a_start_page(workbench, page):
     for door in ("from a folder of images", "from a video", "from your renders"):
         expect(page.get_by_role("button", name=door)).to_be_visible()
     # No build step is locked: the build half can be entered with nothing made first.
-    for step in ("pick", "edit", "pack", "animate"):
+    for step in ("pick", "edit", "sheet", "compose"):
         expect(page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(rf"^{step}$")))).to_be_enabled()
 
 

@@ -7,7 +7,11 @@ rest of the chain on the spot. The pack and animate stages read the edit
 stage's cutouts the same way, falling back to the picks, and then to the
 raw folder. Outputs land under one root with the same names the command
 line chain uses: ``<root>/picked/<name>/``, ``<root>/cutouts/<name>/``,
-``<root>/sheets/<name>.png`` and ``<root>/anims/<name>.<suffix>``.
+``<root>/sheets/<name>.png`` and ``<root>/anims/<name>.<animation>.<suffix>``.
+
+Animations are made on the saved sheet: the animate stage is the sheet's
+frames and the named animations its atlas carries, and there is none until a
+sheet is saved. Compose still draws on the frames pack reads.
 """
 
 from __future__ import annotations
@@ -18,7 +22,9 @@ from pathlib import Path
 
 from frame_picker.images import find_images
 
-from .animate import SUFFIX, AnimateStage
+from animation_builder.sheet import is_sheet
+
+from .animate import SUFFIX, SheetStage
 from .edit import EditStage
 from .pack import PackStage
 from .pick import PickStage
@@ -53,8 +59,12 @@ class StaleStage(Exception):
     """A page asked for something on frames that are no longer the ones it opened with."""
 
 
+class NoSheet(ValueError):
+    """Animate was asked for something before the set had a saved sheet."""
+
+
 class Workbench:
-    """One folder of frames, and the four stages it flows through."""
+    """One folder of frames, and the stages it flows through."""
 
     def __init__(
         self,
@@ -94,16 +104,26 @@ class Workbench:
             after_pick, output=edit_output, recursive=recursive, sort=sort, force=force
         )
         self.pack = PackStage(after_edit, recursive=recursive, sort=sort, force=force)
-        self.animate = AnimateStage(after_edit, recursive=recursive, sort=sort, force=force)
+        self.animate: SheetStage | None = None
+        self.note_saved_sheet()
 
     def _aim_endings(self, folder: Path) -> None:
-        """Re-aim the pack and animate stages at ``folder``."""
+        """Re-aim the pack stage at ``folder``. The sheet stays what it is until it is
+        packed again."""
         self.pack = PackStage(
             folder, recursive=self.recursive, sort=self.sort, force=self.force
         )
-        self.animate = AnimateStage(
-            folder, recursive=self.recursive, sort=self.sort, force=self.force
-        )
+
+    def note_saved_sheet(self) -> None:
+        """Re-read the saved sheet the animate stage plays, or have none."""
+        sheet = self.sheet_output()
+        self.animate = SheetStage(sheet, force=self.force) if is_sheet(sheet) else None
+
+    def sheet_stage(self) -> SheetStage:
+        """The animate stage, or refuse: animations are made on a saved sheet."""
+        if self.animate is None:
+            raise NoSheet(f"{self.folder.name} has no saved sheet yet; pack it first")
+        return self.animate
 
     def note_saved_picks(self) -> None:
         """Re-aim the edit, pack and animate stages at the new picks."""
@@ -123,8 +143,9 @@ class Workbench:
     def sheet_output(self) -> Path:
         return self.output_root / "sheets" / f"{self.pack.folder.name}.png"
 
-    def anim_output(self, fmt: str) -> Path:
-        return self.output_root / "anims" / f"{self.animate.folder.name}{SUFFIX[fmt]}"
+    def anim_output(self, fmt: str, name: str) -> Path:
+        """Where a preview file of the sheet's animation ``name`` goes."""
+        return self.output_root / "anims" / f"{self.sheet_output().stem}.{name}{SUFFIX[fmt]}"
 
     def stage_revision(self, stage: str) -> str:
         """The stamp of the frames ``stage`` reads now (see ``_revision``)."""
@@ -132,7 +153,14 @@ class Workbench:
             return _revision(
                 self.pick.folder, find_images(self.pick.folder, recursive=self.recursive, sort=self.sort)
             )
-        held = {"edit": self.edit, "pack": self.pack, "animate": self.animate}[stage]
+        if stage == "animate":
+            # The sheet's picture, not its atlas: storing an animation writes the atlas, and
+            # the page that stored it must not be made again for that.
+            sheet = self.sheet_output()
+            return _revision(sheet.parent, [sheet]) if self.animate is not None else "none"
+        if stage == "compose":
+            stage = "pack"
+        held = {"edit": self.edit, "pack": self.pack}[stage]
         return _revision(held.folder, held.paths)
 
     def require_revision(self, stage: str, revision: str | None) -> None:
@@ -170,15 +198,17 @@ class Workbench:
                     "revision": self.stage_revision("pack"),
                 },
                 "animate": {
-                    "input": str(self.animate.folder),
-                    "count": self.animate.count,
+                    "input": str(self.animate.sheet) if self.animate else None,
+                    "sheet": str(self.animate.sheet) if self.animate else None,
+                    "count": self.animate.count if self.animate else 0,
+                    "animations": self.animate.animations if self.animate else [],
                     "revision": self.stage_revision("animate"),
                 },
-                # Compose reads the frames animate does; its layers come from the host.
+                # Compose reads the frames pack does; its layers come from the host.
                 "compose": {
-                    "input": str(self.animate.folder),
-                    "count": self.animate.count,
-                    "revision": self.stage_revision("animate"),
+                    "input": str(self.pack.folder),
+                    "count": self.pack.count,
+                    "revision": self.stage_revision("compose"),
                 },
             },
         }

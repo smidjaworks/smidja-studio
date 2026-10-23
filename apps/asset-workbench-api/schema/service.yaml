@@ -7,7 +7,7 @@ info:
     This is the API between the two, described as the server answers it today, with
     no redesign. Most of it is the generation half (projects, prompts, renders through
     ComfyUI, the gallery and the library). The build half's frame sets are
-    asset-workbench's own; the pick, edit, pack and animate routes under `/build` are
+    asset-workbench's own; the pick, edit, pack, animate and compose routes under `/build` are
     sprite-workbench's stage routers, mounted whole.
 
     The routes are shaped around the page rather than as resources. Reads are `GET`
@@ -108,7 +108,9 @@ tags:
   - name: Pack
     description: sprite-workbench's pack stage, the sprite sheet (sprite-packer).
   - name: Animate
-    description: sprite-workbench's animate stage, the animation (animation-builder).
+    description: >-
+      The saved sheet's named animations (idle, run, ...), kept in its atlas, and preview
+      files of them (animation-builder).
   - name: Compose
     description: >-
       sprite-workbench's compose stage: sprites attached to the open set's points (a weapon on
@@ -422,6 +424,8 @@ paths:
     $ref: ./paths/build@pack@snap-preview.yaml
   /build/pack/save:
     $ref: ./paths/build@pack@save.yaml
+  /build/animate/state.json:
+    $ref: ./paths/build@animate@state.json.yaml
   /build/animate/thumb/{index}:
     $ref: ./paths/build@animate@thumb@{index}.yaml
   /build/animate/frame/{index}:
@@ -430,10 +434,18 @@ paths:
     $ref: ./paths/build@animate@plan.yaml
   /build/animate/save:
     $ref: ./paths/build@animate@save.yaml
+  /build/animate/remove:
+    $ref: ./paths/build@animate@remove.yaml
+  /build/animate/export:
+    $ref: ./paths/build@animate@export.yaml
   /build/compose/state.json:
     $ref: ./paths/build@compose@state.json.yaml
   /build/compose/layers:
     $ref: ./paths/build@compose@layers.yaml
+  /build/compose/base/{index}:
+    $ref: ./paths/build@compose@base@{index}.yaml
+  /build/compose/base-thumb/{index}:
+    $ref: ./paths/build@compose@base-thumb@{index}.yaml
   /build/compose/layer/{name}/{index}:
     $ref: ./paths/build@compose@layer@{name}@{index}.yaml
   /build/compose/images/{name}:

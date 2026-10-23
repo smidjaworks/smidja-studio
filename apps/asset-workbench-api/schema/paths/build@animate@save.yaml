@@ -1,26 +1,26 @@
 post:
   tags:
   - Animate
-  summary: Write the animation
+  summary: Store one of the sheet's animations
   description: >-
-    As `build-animation` would write it, then a copy into the library folder and a library
-    entry.
+    Kept by name in the saved sheet's atlas, where the engine files beside it read it (they
+    are written again). `previous` renames that animation; a name another one has is a 400.
+    The library's copy of the sheet is brought up to date. Nothing is encoded: a preview file
+    is `POST /build/animate/export`.
   operationId: saveAnimation
-  parameters:
-  - $ref: ../components/parameters/parameters.yaml#/Overwrite
   requestBody:
     required: true
     content:
       application/json:
         schema:
-          $ref: ../components/schemas/stages.yaml#/AnimateKnobs
+          $ref: ../components/schemas/stages.yaml#/AnimationBody
   responses:
     '200':
       description: OK.
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/stages.yaml#/AnimateSaved
+            $ref: ../components/schemas/stages.yaml#/AnimationsStored
     '400':
       $ref: ../components/responses/errors.yaml#/BadRequest
     '409':

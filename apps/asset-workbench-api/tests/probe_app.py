@@ -248,9 +248,17 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/build/pack/layout", body={"mode": "spiral"})  # 400
     s.call("POST", "/build/pack/preview", body={"mode": "grid"})
     s.call("POST", "/build/pack/save", body={"mode": "grid", "exports": ["godot"]})
+    s.call("GET", "/build/animate/state.json")
     s.call("POST", "/build/animate/plan", body={"format": "gif", "fps": 8})
     s.call("GET", "/build/animate/thumb/{index}", "/build/animate/thumb/0")
-    s.call("POST", "/build/animate/save", body={"format": "gif", "fps": 8})
+    s.call("GET", "/build/animate/frame/{index}", "/build/animate/frame/0")
+    s.call("POST", "/build/animate/save", body={"name": "walk", "knobs": {"fps": 8}})
+    s.call("POST", "/build/animate/save", body={"name": "../x", "knobs": {}})  # 400
+    s.call("POST", "/build/animate/save", body={"name": "idle", "knobs": {"frames": [0]}})
+    s.call("POST", "/build/animate/remove", body={"name": "idle"})
+    s.call("POST", "/build/animate/export", body={"name": "walk", "knobs": {"format": "gif"}})
+    s.call("GET", "/build/compose/base/{index}", "/build/compose/base/0")
+    s.call("GET", "/build/compose/base-thumb/{index}", "/build/compose/base-thumb/0?w=64")
     s.call("POST", "/build/frames/mirror", body={"name": "walk-left"})
     s.call("POST", "/build/frames/derive",
            body={"op": "remove-background", "knobs": {"color": "#ffffff"}, "indices": [0]})

@@ -7,7 +7,7 @@ info:
     This is the API between the two, described as the server answers it today, with
     no redesign. Most of it is the generation half (projects, prompts, renders through
     ComfyUI, the gallery and the library). The build half's frame sets are
-    asset-workbench's own; the pick, edit, pack and animate routes under `/build` are
+    asset-workbench's own; the pick, edit, pack, animate and compose routes under `/build` are
     sprite-workbench's stage routers, mounted whole.
 
     The routes are shaped around the page rather than as resources. Reads are `GET`
@@ -104,7 +104,7 @@ tags:
   - name: Pack
     description: sprite-workbench's pack stage, the sprite sheet (sprite-packer).
   - name: Animate
-    description: sprite-workbench's animate stage, the animation (animation-builder).
+    description: The saved sheet's named animations (idle, run, ...), kept in its atlas, and preview files of them (animation-builder).
   - name: Compose
     description: 'sprite-workbench''s compose stage: sprites attached to the open set''s points (a weapon on a hand), each moving on its own frames, and the animation they make together.'
   - name: Server
@@ -3964,6 +3964,22 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '409':
           $ref: '#/components/responses/StageConflict'
+  /build/animate/state.json:
+    get:
+      tags:
+        - Animate
+      summary: The sheet animations are made on, and the ones it carries
+      description: '`sheet` is null (and the list empty) until the open set''s sheet is saved; every other animate route answers 409 until then.'
+      operationId: getAnimateState
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimateState'
+        '409':
+          $ref: '#/components/responses/StageConflict'
   /build/animate/thumb/{index}:
     get:
       tags:
@@ -4032,9 +4048,57 @@ paths:
     post:
       tags:
         - Animate
-      summary: Write the animation
-      description: As `build-animation` would write it, then a copy into the library folder and a library entry.
+      summary: Store one of the sheet's animations
+      description: 'Kept by name in the saved sheet''s atlas, where the engine files beside it read it (they are written again). `previous` renames that animation; a name another one has is a 400. The library''s copy of the sheet is brought up to date. Nothing is encoded: a preview file is `POST /build/animate/export`.'
       operationId: saveAnimation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimationBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimationsStored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/animate/remove:
+    post:
+      tags:
+        - Animate
+      summary: Take an animation out of the sheet
+      description: Out of the atlas and the engine files beside it; a preview file written of it stays.
+      operationId: removeAnimation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimationName'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimationsStored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/animate/export:
+    post:
+      tags:
+        - Animate
+      summary: Write a preview file of one of the sheet's animations
+      description: As `build-animation <sheet> --animation <name>` would write it, to `<output root>/anims/<set>.<name>.<gif|png|webp>`, then a copy into the library folder and a library entry. Its timing is the stored animation's; `knobs` only shapes the file.
+      operationId: exportAnimation
       parameters:
         - $ref: '#/components/parameters/Overwrite'
       requestBody:
@@ -4042,7 +4106,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AnimateKnobs'
+              $ref: '#/components/schemas/AnimationBody'
       responses:
         '200':
           description: OK.
@@ -4099,6 +4163,60 @@ paths:
                 $ref: '#/components/schemas/ComposeState'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+  /build/compose/base/{index}:
+    get:
+      tags:
+        - Compose
+      summary: A frame of the base
+      description: The frames the sheet is packed from (the cutouts, else the picks, else the set).
+      operationId: getComposeBaseFrame
+      parameters:
+        - $ref: '#/components/parameters/FrameIndex'
+      responses:
+        '200':
+          description: The frame as it is on disk.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StageConflict'
+        '415':
+          description: The frame is a kind a browser cannot show.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /build/compose/base-thumb/{index}:
+    get:
+      tags:
+        - Compose
+      summary: A thumbnail of a frame of the base
+      operationId: getComposeBaseThumb
+      parameters:
+        - $ref: '#/components/parameters/FrameIndex'
+        - name: w
+          in: query
+          required: false
+          description: Thumbnail width in pixels, 48 to 640.
+          schema:
+            type: integer
+            default: 96
+      responses:
+        '200':
+          description: A JPEG thumbnail, flattened over white.
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/StageConflict'
   /build/compose/layer/{name}/{index}:
@@ -5119,7 +5237,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AnimationBody'
+              $ref: '#/components/schemas/AnimationBody-2'
       responses:
         '200':
           description: OK.
@@ -5618,20 +5736,34 @@ components:
         pack:
           $ref: '#/components/schemas/StageFolders'
         animate:
+          description: The saved sheet the animations are made on; null input and sheet until it is saved.
           type: object
           properties:
             input:
-              type: string
+              type:
+                - string
+                - 'null'
+            sheet:
+              type:
+                - string
+                - 'null'
             count:
               type: integer
+            animations:
+              type: array
+              items:
+                $ref: '#/components/schemas/SheetAnimation'
             revision:
-              $ref: '#/components/schemas/StageRevision'
+              type: string
+              description: A stamp of the sheet image, or `none`; storing an animation leaves it.
           required:
             - input
+            - sheet
             - count
+            - animations
             - revision
         compose:
-          description: Reads the frames animate reads; its layers come from the project's other sets.
+          description: Reads the frames pack reads; its layers come from the project's other sets.
           type: object
           properties:
             input:
@@ -5655,7 +5787,7 @@ components:
         input:
           type: string
           description: |
-            The folder it reads: pick reads the set, edit the picks once there are any, pack and animate the cutouts, else the picks, else the set.
+            The folder it reads: pick reads the set, edit the picks once there are any, pack (and compose) the cutouts, else the picks, else the set.
         output:
           type: string
         count:
@@ -9686,7 +9818,7 @@ components:
           minimum: 1
         output:
           type: string
-          description: The picked folder; edit, pack and animate read it from now on.
+          description: The picked folder; edit and pack read it from now on.
       required:
         - written
         - output
@@ -9780,7 +9912,7 @@ components:
       properties:
         output:
           type: string
-          description: The cutouts folder; pack and animate read it from now on.
+          description: The cutouts folder; pack reads it from now on.
         written:
           type: integer
         keyed:
@@ -9871,15 +10003,6 @@ components:
               - godot
               - aseprite
               - unity
-        animation:
-          type: string
-          description: The animation's name in the engine files.
-        fps:
-          type: number
-          default: 12
-        loop:
-          type: boolean
-          default: true
         pixel_snap:
           type: boolean
           description: Snap upscaled pixel art back to its own pixel grid.
@@ -10099,18 +10222,37 @@ components:
                 required:
                   - engine
                   - file
+            animations:
+              type: array
+              description: |
+                The names of the animations the sheet carries: those of the sheet it replaced, less the frames it no longer has.
+              items:
+                type: string
+            changed:
+              type: array
+              description: Of those, the ones that lost frames, or went for having none left.
+              items:
+                type: string
           required:
             - output
             - atlas
             - sheet
             - occupancy
             - exports
+            - animations
+            - changed
     AnimateKnobs:
       type: object
       description: |
         animation-builder's settings, the way `build-animation` takes them. Every knob is optional; a bad value is a 400 naming it.
       additionalProperties: true
       properties:
+        frames:
+          type: array
+          description: The sheet frames the animation is made of, in order; every frame when empty.
+          items:
+            type: integer
+            minimum: 0
         format:
           type: string
           enum:
@@ -10193,7 +10335,12 @@ components:
           type: string
         count:
           type: integer
-          description: Frames in the folder.
+          description: Frames on the sheet.
+        base:
+          type: array
+          description: The frames it is made of, before repeats, reverse and boomerang.
+          items:
+            type: integer
         played:
           type: integer
           description: Positions played, after repeats, reverse and boomerang.
@@ -10270,7 +10417,7 @@ components:
           properties:
             output:
               type: string
-              description: The animation, `<output root>/anims/<set>.<gif|png|webp>`.
+              description: The preview file, `<output root>/anims/<set>.<animation>.<gif|png|webp>`.
             animation:
               type: object
               additionalProperties: true
@@ -10690,7 +10837,7 @@ components:
     CatalogRequirementBody:
       $ref: '#/components/schemas/RequirementBody'
     CatalogAnimationBody:
-      $ref: '#/components/schemas/AnimationBody'
+      $ref: '#/components/schemas/AnimationBody-2'
     CatalogAreaBody:
       $ref: '#/components/schemas/AreaBody'
     CatalogLayerBody:
@@ -11787,6 +11934,37 @@ components:
       type: string
       description: |
         A stamp of the stage's input files (names, sizes, times). A save writes over the same folder, so a page keys the frames it holds, and the images it asks for, on this rather than on the path.
+    SheetAnimation:
+      type: object
+      description: One named animation as the sheet's atlas keeps it.
+      additionalProperties: true
+      properties:
+        name:
+          type: string
+        frames:
+          type: array
+          description: The sheet frame played at each position (a frame may come back).
+          items:
+            type: integer
+            minimum: 0
+        durations:
+          type: array
+          description: Milliseconds of each position.
+          items:
+            type: integer
+        loop:
+          type: integer
+          minimum: 0
+          description: 0 loops forever.
+        knobs:
+          type: object
+          additionalProperties: true
+          description: The timing knobs it was made with, for the page to open it again.
+      required:
+        - name
+        - frames
+        - durations
+        - loop
     DuplicateBody:
       type: object
       properties:
@@ -12627,6 +12805,69 @@ components:
         - flagged
         - scales
         - cell
+    AnimateState:
+      type: object
+      properties:
+        sheet:
+          type:
+            - string
+            - 'null'
+          description: The saved sheet, `<output root>/sheets/<set>.png`; null before it is saved.
+        count:
+          type: integer
+          description: Frames on the sheet.
+        animations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetAnimation'
+        revision:
+          type: string
+          description: Changes when the sheet is packed again.
+      required:
+        - sheet
+        - count
+        - animations
+        - revision
+    AnimationBody:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Letters, digits, space, `_`, `.` and `-`, up to 64; the name the game calls it by.
+        previous:
+          type:
+            - string
+            - 'null'
+          description: The name it had, to rename it.
+        knobs:
+          type: object
+          additionalProperties: true
+          description: |
+            For a save, its timing (`AnimateKnobs`' frames, fps, duration, durations, holds, repeats, loop, reverse, boomerang); for an export, the file's (format, scale, resize, ...).
+      required:
+        - name
+    AnimationsStored:
+      type: object
+      properties:
+        sheet:
+          type: string
+        name:
+          type: string
+          description: The animation stored.
+        animations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetAnimation'
+      required:
+        - sheet
+        - animations
+    AnimationName:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+        - name
     ComposeLayer:
       type: object
       description: A set attached to a point of the open set. It is held by its own grip, nudged and turned on any frame by keys, and its own frames line up with the base's by `mode`.
@@ -14510,7 +14751,7 @@ components:
         - character_id
         - anim_type_id
         - mode
-    AnimationBody:
+    AnimationBody-2:
       type: object
       description: |
         Found by `id`, or by its owner (`character_id` or `asset_id`), `anim_type_id` and `direction`, and made if it is not there. `directions` makes the same change for several directions at once.
@@ -14888,7 +15129,7 @@ components:
             $ref: '#/components/schemas/Error'
     StageConflict:
       description: |
-        No project is open (`no project open`), no frame set is open (`no frame set is open`), or the save would overwrite earlier output and `X-Overwrite: 1` was not sent.
+        No project is open (`no project open`), no frame set is open (`no frame set is open`), an animate route before the set's sheet is saved (`no saved sheet yet; pack it first`), or the save would overwrite earlier output and `X-Overwrite: 1` was not sent.
       content:
         application/json:
           schema:

@@ -103,7 +103,7 @@ export function ComposePlayer({
       ${behind.map(({ layer, row }, i) => html`<${LayerImage} key=${layer.id} set=${layer.set} row=${row}
         scale=${scale} origin=${origin} selected=${layer.id === selected} v=${v} order=${i} />`)}
       <img class="cp-img cp-base" draggable="false" alt="frame"
-           src=${api.animate.frameUrl(index, v)}
+           src=${api.compose.baseUrl(index, v)}
            style=${`left: ${origin[0] * scale}px; top: ${origin[1] * scale}px; width: ${base.sizes[index][0] * scale}px; z-index: ${behind.length}`} />
       ${front.map(({ layer, row }, i) => html`<${LayerImage} key=${layer.id} set=${layer.set} row=${row}
         scale=${scale} origin=${origin} selected=${layer.id === selected} v=${v} order=${behind.length + 1 + i} />`)}

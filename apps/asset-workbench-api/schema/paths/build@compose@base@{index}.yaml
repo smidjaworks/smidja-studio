@@ -1,0 +1,26 @@
+get:
+  tags:
+  - Compose
+  summary: A frame of the base
+  description: The frames the sheet is packed from (the cutouts, else the picks, else the set).
+  operationId: getComposeBaseFrame
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/FrameIndex
+  responses:
+    '200':
+      description: The frame as it is on disk.
+      content:
+        image/*:
+          schema:
+            type: string
+            format: binary
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/StageConflict
+    '415':
+      description: The frame is a kind a browser cannot show.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/common.yaml#/Error
