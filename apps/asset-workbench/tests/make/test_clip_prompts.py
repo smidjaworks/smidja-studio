@@ -115,7 +115,7 @@ def test_a_picture_without_a_prompt_is_described_first(tmp_path, monkeypatch):
 
 def test_a_picture_without_a_prompt_and_no_describe_pipeline_is_refused_by_name(tmp_path, monkeypatch):
     def none(*a):
-        raise ValueError("no describe pipeline is set up; add one in settings")
+        raise ValueError("no describe pipeline is set up")
 
     monkeypatch.setattr(prompt_routes, "describe_pipeline", none)
 
