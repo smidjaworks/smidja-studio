@@ -57,7 +57,8 @@ Search by prompt, tag, project and label with the same query terms as the prompt
 `project:`, `label:`, `-tag:`, `-project:`, quoted phrases; plus `kind:`, `starred:yes`,
 `missing:yes`), a project filter, sort, a kinds toggle, and **collections**: a named query saved
 with live counts. The star / tag filter, bulk bar and viewer work as in the gallery. A drawer shows
-where an image came from.
+where an image came from. A sheet's or an animation's tile menu has *assign to catalog…*, which
+puts it on a character's anim type (`AssignDialog`, [catalog](catalog.md)).
 
 The server searches, sorts, pages and counts (`catalog/library_query.py`); the page parses nothing.
 Every pick (kind, project, file missing, the star and tag filter) is a term added to the search text,

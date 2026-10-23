@@ -22,7 +22,9 @@ and mounts the step pages on whichever is open.
     (`ReplaceAsk`: keep the old one / replace);
   - **+ import…** (a folder of images, a video, your renders) and **this set ▾** (character
     size…, on edit only; duplicate; mirrored copy…; manage sets…, which opens the
-    [frame sets place](framesets.md) on this project; remove set…). A set made from another
+    [frame sets place](framesets.md) on this project; on pack and animate, assign to catalog…,
+    the newest sheet or animation saved from the set onto a character's anim type
+    ([catalog](catalog.md); a set with none saved says to save first); remove set…). A set made from another
     shows `made from <set>` under its name in the select.
 - With no set yet, a start page with the same three doors (folder, video, renders).
 - Sheets: `framesource.js` (import: folder or video, with a range and a frame cap, new / add /

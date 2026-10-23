@@ -2721,3 +2721,55 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .palette-pop .check-row { align-self: stretch; }
 .palette-pop .check-row input { flex: none; width: 16px; height: 16px; }
 .palette-pop .check-row span { flex: 1; min-width: 0; font-size: 13px; }
+
+/* A character's details / sheets / scenes, and the files each slot is made of. */
+.cat-details { display: contents; }
+.cat-views .n { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--text-secondary); margin-left: 4px; }
+.cat-sheets, .cat-scenes { display: flex; flex-direction: column; gap: 12px; }
+.cat-sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.cat-sheet-card, .cat-scene-card { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--bg-panel-raised);
+  border: 1px solid var(--border-subtle); border-left: 3px solid var(--text-tertiary); border-radius: 10px; min-width: 0; }
+.cat-sheet-card.missing, .cat-scene-card.missing { border-left-color: var(--accent-danger); }
+.cat-sheet-card.wip, .cat-scene-card.wip { border-left-color: var(--accent-info); }
+.cat-sheet-card.review, .cat-scene-card.review { border-left-color: var(--accent-warn); }
+.cat-sheet-card.done, .cat-scene-card.done { border-left-color: var(--accent-ok); }
+.cat-status { font-size: 12px; color: var(--text-body); }
+.cat-status.missing { color: var(--accent-danger); } .cat-status.wip { color: var(--accent-info); }
+.cat-status.review { color: var(--accent-warn); } .cat-status.done { color: var(--accent-ok); }
+.cat-sheet-line { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cat-sheet-line.empty { justify-content: space-between; padding: 8px 10px; border: 1px dashed var(--border-input); border-radius: 8px; }
+.cat-sheet-pic { flex: none; width: 72px; height: 72px; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.cat-sheet-pic img { width: 100%; height: 100%; object-fit: contain; }
+.cat-sheet-facts { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.cat-sheet-files { font-family: var(--font-mono, monospace); font-size: 11px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-sheet-more { padding: 10px; border: 1px dashed var(--border-input); border-radius: 8px; background: none; color: var(--text-secondary); cursor: pointer; }
+.cat-sheet-more:hover { color: var(--text-primary); border-color: var(--text-tertiary); }
+.px { image-rendering: pixelated; }
+.checker { background-color: var(--bg-panel); background-image:
+  linear-gradient(45deg, var(--bg-panel-hover) 25%, transparent 25%, transparent 75%, var(--bg-panel-hover) 75%),
+  linear-gradient(45deg, var(--bg-panel-hover) 25%, transparent 25%, transparent 75%, var(--bg-panel-hover) 75%);
+  background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+
+/* Scenes: a card each, a drawer to edit one. */
+.cat-scene-card { flex-direction: row; align-items: center; gap: 12px; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.cat-scene-card:hover { background: var(--bg-panel-hover); }
+.cat-scene-facts { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cat-scene-ruler { position: relative; height: 10px; border-top: 1px solid var(--border-input); margin-top: 4px; }
+.cat-scene-ruler i { position: absolute; top: -5px; width: 9px; height: 9px; margin-left: -4px; transform: rotate(45deg); background: var(--accent-info); }
+.cat-scene-add .knob, .cat-scene-list .cat-row .knob { flex: 1; }
+.cat-scene-list { display: flex; flex-direction: column; gap: 6px; }
+.cat-scene-layer { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: var(--bg-panel-raised); border-radius: 8px; }
+.cat-cues { display: flex; flex-direction: column; background: var(--bg-panel-raised); border-radius: 8px; padding: 4px 10px; }
+.cat-cue { display: grid; grid-template-columns: 70px 50px 1fr 56px; gap: 8px; padding: 5px 0; font-size: 12.5px; }
+.cat-cue.head { color: var(--text-secondary); border-bottom: 1px solid var(--border-subtle); }
+
+/* "Assign to the catalog": the file on the left, the slot on the right. */
+.assign-dialog { display: grid; grid-template-columns: minmax(180px, 240px) 1fr; gap: 18px; align-items: start; }
+.assign-file { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.assign-preview { width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.assign-preview img { max-width: 100%; max-height: 100%; }
+.assign-pick { grid-column: 1 / -1; max-height: 340px; overflow: auto; }
+.assign-fields { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.assign-fields .knob { display: flex; flex-direction: column; gap: 6px; }
+.assign-taken { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 8px; background: rgba(224, 169, 59, .12); }
+@media (max-width: 720px) { .assign-dialog { grid-template-columns: 1fr; } }

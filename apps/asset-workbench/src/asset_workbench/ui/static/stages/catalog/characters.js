@@ -13,6 +13,8 @@ import { TagEditor } from "../../shared/marks.js";
 import { Avatar, Ring } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import { linkThumb, useLibrary } from "./portrait.js";
+import { SheetsView } from "./sheets.js";
+import { ScenesView } from "./scenes.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
@@ -120,7 +122,15 @@ function References({ character, act }) {
 let wanted = null;
 export const showCharacter = (id) => { wanted = id; };
 
-function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
+// A character is seen three ways: its details (this form), its sheets and its scenes.
+function views(data, character, row) {
+  const slots = data.animations.filter((a) => a.character_id === character.id && (a.sheet_ref || a.anim_ref)).length;
+  const scenes = data.scenes.filter((s) => s.character_id === character.id).length;
+  return [["details", "details"], ["sheets", html`sheets <span class="n">${slots}${row && row.total ? "/" + row.total : ""}</span>`],
+    ["scenes", html`scenes <span class="n">${scenes}</span>`]];
+}
+
+function CharacterForm({ data, matrix, start, act, onSaved, onVariant, view, onView }) {
   const [draft, setDraft] = useState(start);
   const [confirming, setConfirming] = useState(false);
   const tagBox = useRef(null);
@@ -146,6 +156,7 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
     <div class="cat-row head">
       <div class="grow"><h2>${fresh ? (draft.variant_of ? "New variant" : "New character") : draft.name || "Character"}</h2>
         ${!fresh && html`<div class="hint">${draft.role} · ${draft.directions === 1 ? "1 direction" : draft.directions + " directions"}${row && row.total ? ` · ${row.done} of ${row.total} approved` : ""}</div>`}</div>
+      ${!fresh && html`<${Segmented} label="show" className="cat-views" value=${view} onChange=${onView} options=${views(data, live, row)} />`}
       ${!fresh && !draft.variant_of && html`<button type="button" class="btn tonal" onClick=${() => onVariant(draft.id)}>make a variant</button>`}
       ${!fresh && (confirming
         ? html`<button type="button" class="btn filled danger" onClick=${remove}>delete it and its animations</button>
@@ -153,6 +164,13 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
         : html`<button type="button" class="btn tonal" onClick=${() => setConfirming(true)}>delete</button>`)}
       <button type="button" class="btn filled" disabled=${!draft.name.trim()} onClick=${save}>${fresh ? "add" : "save"}</button>
     </div>
+    ${!fresh && view === "sheets" ? html`<${SheetsView} data=${data} matrix=${matrix} character=${live} act=${act} />`
+      : !fresh && view === "scenes" ? html`<${ScenesView} data=${data} character=${live} act=${act} />`
+      : details()}
+  </div>`;
+
+  function details() {
+    return html`<div class="cat-details">
     <div class="cat-portrait-row">
       <${LinkField} portrait=${true} label="portrait" subject=${draft.name.trim()} value=${draft.portrait} onChange=${(portrait) => set({ portrait })} />
       <div class="cat-portrait-fields">
@@ -193,7 +211,8 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant }) {
           <span class="hint">${draft.variant_of ? "a variant starts with its original's template unless you pick one" : "you can change what it requires once it is added"}</span></div></div>`
       : html`<${Requirements} data=${data} character=${live} act=${act} />
         <${References} character=${live} act=${act} />`}
-  </div>`;
+    </div>`;
+  }
 }
 
 export function CharactersTab({ data, matrix, act }) {
@@ -204,6 +223,7 @@ export function CharactersTab({ data, matrix, act }) {
     return first;
   });
   const [variantOf, setVariantOf] = useState("");
+  const [view, setView] = useState("details");
   const selected = data.characters.find((c) => c.id === chosen);
   const start = selected
     ? { ...selected, template_id: selected.template_id || NO_TEMPLATE, variant_of: selected.variant_of || "",
@@ -228,6 +248,7 @@ export function CharactersTab({ data, matrix, act }) {
         </button>`)}</div>`}
     </div>
     <${CharacterForm} key=${chosen + variantOf + (selected ? selected.updated : "")} data=${data} matrix=${matrix} start=${start} act=${act}
+      view=${view} onView=${setView}
       onSaved=${(id) => { setVariantOf(""); setChosen(id || data.characters.find((c) => c.id !== chosen)?.id || "new"); }}
       onVariant=${(id) => { setVariantOf(id); setChosen("new"); }} />
   </div>`;

@@ -23,6 +23,7 @@ import { RemoveSheet } from "../../shared/removeset.js";
 import { ComposeGallery } from "./compose_gallery.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { useAction } from "../../ui/action.js";
+import { AssignDialog } from "../../shared/assign_dialog.js";
 
 // One frame of the pick grid, named by its position in the open set.
 const PickOpenIn = ({ index }) => html`<${OpenIn} target=${{ kind: "pick", index }} />`;
@@ -101,11 +102,14 @@ const IMPORTS = [
   { id: "video", label: "from a video", desc: "decoded into frames" },
   { id: "renders", label: "from your renders", desc: "choose kept renders in the gallery" },
 ];
+// The library kind a step's save makes, which "assign to catalog…" offers.
+const SAVED = { pack: "sheet", animate: "animation" };
 // A folder of frames opened as it is was not made here: it can be mirrored, not copied or removed.
 const THIS_SET = (set, external, step) => [
   ...(step === "edit" ? [{ id: "size", label: "character size…", desc: "the heights of the frames, and a new set at one height" }] : []),
   { id: "duplicate", label: "duplicate", desc: external ? "import the folder first" : `${set}-copy, the same frames`, disabled: external },
   { id: "mirror", label: "mirrored copy…", desc: "every frame flipped, as a set of its own" },
+  ...(SAVED[step] ? [{ id: "assign", label: "assign to catalog…", desc: `this set's saved ${SAVED[step]} as a character's anim type` }] : []),
   "divider",
   { id: "manage", label: "manage sets…", desc: "every set of this project: sizes, what uses them, remove" },
   { id: "remove", label: "remove set…", desc: external ? "a folder of yours; nothing here to delete" : "asks first, and says what goes with it", danger: true, disabled: external },
@@ -279,7 +283,21 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
     else if (action === "manage") onManage();
     else if (action === "remove") setRemoving(state.active);
     else if (action === "size") setSizeAsk((n) => n + 1);
+    else if (action === "assign") assignSaved();
   };
+
+  // The newest sheet or animation saved from the open set, offered to the catalog.
+  const [assigning, setAssigning] = useState(null);
+  const assignSaved = () =>
+    api.library.list()
+      .then((d) => {
+        const kind = SAVED[name];
+        const saved = d.entries.filter((e) => e.kind === kind && e.exists !== false && (e.provenance || {}).set === state.active)
+          .sort((a, b) => String(b.created).localeCompare(String(a.created)))[0];
+        if (saved) setAssigning(saved);
+        else showBanner(`save the ${kind} first: nothing from ${state.active} is in the library yet`);
+      })
+      .catch((e) => showBanner(e, true));
 
   const open = (setName) =>
     api.build
@@ -353,6 +371,8 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
         setTick((t) => t + 1);
         if (onSaved) onSaved();
       }} />`}
+    ${assigning && html`<${AssignDialog} entry=${assigning} onClose=${() => setAssigning(null)}
+      onDone=${(slots) => { setAssigning(null); showBanner(`assigned to ${slots.length} slot${slots.length === 1 ? "" : "s"} in the catalog`); }} />`}
     ${mirroring && html`<${MirrorSheet} set=${state.active} taken=${taken}
       onClose=${() => setMirroring(false)}
       onDone=${(result) => {

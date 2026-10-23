@@ -21,6 +21,14 @@ chip that opens the gap list. The tab is remembered (`catalog.tab`) and is in th
   directions (1, 2, 4, 8), template, variant of, standing height, artist, licence, tags, portrait,
   references. Template and requirement changes are written at once; the other fields by *save*.
   Per-character measured heights come from `GET /catalog/characters/{id}/sizes.json`.
+  A saved character's head has a *details / sheets n/total / scenes n* switch (not remembered):
+  - **sheets** (`sheets.js`): a card per anim type it requires or has rows for, a line per
+    direction with the file it plays (*play*) or its sheet (*sheet*), its file names and status. A
+    line with no file offers *assign animation…*; *+ assign to any anim type* adds an extra one.
+  - **scenes** (`scenes.js`): a card per scene (its file, layers, sound chips, cues on a ruler), an
+    add-by-name row, and a drawer: name, status, priority, the composed file (an animation),
+    layers bottom to top (a slot, or a name for a sprite with no slot), the cues read-only (compose
+    writes them, step 3), notes.
 - **Backgrounds** (`backgrounds.js`): areas down the side, layers across the top, each cell the
   status of that layer in that area, in the same grid as the matrix. A layer preset applied to an
   area makes one background to draw per layer; layers can be added one by one; variants (night, rain)
@@ -43,6 +51,17 @@ Drawers (each a `ui/drawer.js` `Drawer`): `cell_drawer.js` edits one animation o
 workbench already holds, by pointer only: a library entry or a frame set of a known project; choosing
 is the shared picker (`pickers.md`) with library and frame sets, starred first, and nothing is linked until *use*; a target that is gone
 shows as broken, never dropped. `portrait.js` reads the library once so a star shows everywhere.
+The cell drawer also has a *sheet* and an *animation* link (`kinds` narrows the picker to that library
+kind); with directions that differ it says so, and a link is sent only once changed, so saving
+several directions keeps each one's own.
+
+**Assign to the catalog** (`shared/assign_dialog.js`, `AssignDialog`): a library sheet or animation
+becomes a character's (or an asset's) anim type, for the directions chosen. Opened from a library
+tile's menu, from pack's and animate's *this set ▾* (the newest saved file of that kind made from
+the set), and from the sheets view. What the opener does not know is chosen there: the file (an inline
+picker of the library's sheets and animations), the owner, the anim type (each with its status), the
+directions. A sheet goes on the slot's sheet, an animation on its animation. A direction already
+pointing at another file is named, and the button becomes *replace and assign*.
 
 ## Game export (`game_export.js`)
 Packs the catalog's approved animations into the game's folder. Left column: engine (Godot, Unity or plain),
@@ -94,6 +113,9 @@ asset-types, assets). Bodies are in `catalog/models.py`.
   Step 1, the data (migration 0013): a slot's `sheet_ref`/`anim_ref`, and `scenes` with their layers
   and cues, saved through `scenes/save`. Step 2: a pack or animate save fills a slot's empty
   sheet or animation link, and the stage pips read the links first. Step 2b's route,
-  `animations/assign`, puts a real file on an anim type. The page does not show them yet.
+  `animations/assign`, puts a real file on an anim type. Step 4, the page: the sheets and scenes
+  views, the drawer's links and the assign dialog. Still open: step 3 (compose's sound row, E1 by
+  default, writing the cues), step 5 (game export of scenes), assignment chips on library tiles,
+  *+ new type* in the dialog.
 - Readiness stages on matrix cells (c11cecb); a character's standing height as a target in pick,
   edit and normalise (01c219c, migration 0008).
