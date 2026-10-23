@@ -332,3 +332,58 @@ def test_a_knob_is_set_on_the_node_that_holds_it():
     assert knob_node(graph, node_map, "steps") == "9"
     assert knob_node(graph, node_map, "sampler_name") == "17"
     assert knob_node(graph, node_map, "cfg") == "14"
+
+
+def music_graph() -> dict:
+    """A graph shaped like ComfyUI's MiniMax Music 3 template: the KSampler's positive comes
+    from an encoder that holds the prompt as ``caption`` beside the ``lyrics``; the negative is
+    that conditioning zeroed out; the seed is wired from a seed node into both."""
+    return {
+        "35": {"class_type": "SaveAudioAdvanced", "inputs": {"format": "mp3", "audio": ["12", 0]}},
+        "6": {"class_type": "UNETLoader", "inputs": {"unet_name": "minimax_music3_dit_fp16.safetensors"}},
+        "3": {"class_type": "CLIPLoader", "inputs": {"clip_name": "music3_te.safetensors", "type": "minimax"}},
+        "7": {"class_type": "VAELoader", "inputs": {"vae_name": "minimax_music3_dav.safetensors"}},
+        "38": {"class_type": "SeedNode", "inputs": {"seed": 955234720007667}},
+        "13": {"class_type": "MiniMaxMusic3TextEncode", "inputs": {
+            "caption": "a boss battle theme", "lyrics": "", "seed": ["38", 0], "max_duration": 60,
+            "cfg_scale": 1.7, "top_k": 50, "clip": ["3", 0]}},
+        "10": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["13", 0]}},
+        "15": {"class_type": "EmptyMiniMaxMusic3LatentAudio", "inputs": {"seconds": ["13", 1], "batch_size": 1}},
+        "9": {"class_type": "KSampler", "inputs": {
+            "seed": ["38", 0], "steps": 30, "cfg": 1.7, "sampler_name": "euler", "scheduler": "simple",
+            "denoise": 1, "model": ["6", 0], "positive": ["13", 0], "negative": ["10", 0],
+            "latent_image": ["15", 0]}},
+        "12": {"class_type": "VAEDecodeAudio", "inputs": {"samples": ["9", 0], "vae": ["7", 0]}},
+    }
+
+
+def test_a_music_encoder_s_caption_is_the_prompt_and_its_lyrics_a_second_text():
+    node_map = auto_map(music_graph())
+
+    assert (node_map.positive, node_map.positive_widget, node_map.lyrics_widget) == ("13", "caption", "lyrics")
+    assert (node_map.seed_node, node_map.seed_widget) == ("38", "seed")
+    assert node_map.latent is None
+
+
+def test_a_negative_that_zeroes_the_positive_is_no_negative():
+    assert auto_map(music_graph()).negative is None
+
+
+def test_inject_writes_the_lyrics_beside_the_caption_and_keeps_the_saved_ones_without():
+    graph = music_graph()
+    node_map = auto_map(graph)
+
+    sung = inject(graph, node_map, prompt="a calm harp theme", seed=3, lyrics="[intro]\n[outro]")
+    kept = inject(graph, node_map, prompt="a calm harp theme", seed=3)
+
+    assert sung["13"]["inputs"]["caption"] == "a calm harp theme"
+    assert sung["13"]["inputs"]["lyrics"] == "[intro]\n[outro]"
+    assert kept["13"]["inputs"]["lyrics"] == ""
+
+
+def test_a_picture_graph_takes_no_lyrics():
+    graph = txt2img()
+    node_map = auto_map(graph)
+
+    assert node_map.lyrics_widget is None
+    assert inject(graph, node_map, prompt="a fox", seed=1, lyrics="la la") == inject(graph, node_map, prompt="a fox", seed=1)

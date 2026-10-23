@@ -359,3 +359,28 @@ def test_a_gate_is_ignored_by_a_dry_run(tmp_path):
     )
 
     assert manifest["count"] == 2
+
+
+def test_each_prompt_s_lyrics_reach_its_graph_and_its_entries(tmp_path):
+    from test_workflow import music_graph
+
+    client = FakeComfyClient()
+
+    manifest = run_batch(
+        graph=music_graph(), prompts=["a ballad", "a fanfare"], lyrics=["[verse]\nmoss", None],
+        client=client, output_dir=tmp_path / "renders",
+    )
+
+    assert [g["13"]["inputs"]["lyrics"] for g in client.queued] == ["[verse]\nmoss", ""]
+    assert [g["13"]["inputs"]["caption"] for g in client.queued] == ["a ballad", "a fanfare"]
+    assert manifest["images"][0]["lyrics"] == "[verse]\nmoss"
+    assert "lyrics" not in manifest["images"][1]
+    assert manifest["auto_map"]["lyrics_widget"] == "lyrics"
+
+
+def test_a_lyrics_list_must_match_the_prompts(tmp_path):
+    import pytest
+
+    with pytest.raises(ValueError, match="lyrics has 1 entries for 2 prompts"):
+        run_batch(graph=txt2img(), prompts=["a", "b"], lyrics=["x"], client=FakeComfyClient(),
+                  output_dir=tmp_path / "r")

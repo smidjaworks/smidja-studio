@@ -12,6 +12,10 @@ comes through a guider (``BasicGuider.conditioning``, ``CFGGuider.positive``), a
 the node that makes the conditioning may hold the prompt as ``prompt`` rather than
 ``text`` (MiniMax H3's ``MiniMaxH3ImageToVideo``). Its seed comes from a noise node,
 whose seed may itself be wired from a seed node.
+
+A music model's encoder takes two texts: MiniMax Music 3's ``MiniMaxMusic3TextEncode``
+holds the prompt as ``caption`` and the words to sing as ``lyrics``. The second one is
+the ``lyrics`` role, set when a prompt comes with lyrics.
 """
 
 from __future__ import annotations
@@ -44,12 +48,15 @@ class NodeMap:
     # The widget on ``positive`` that holds the prompt: ``text`` on a text encoder,
     # ``prompt`` on a node that encodes its own (MiniMax H3's image-to-video node).
     positive_widget: str = "text"
+    # The widget on ``positive`` that holds the words to sing, when its node takes them.
+    lyrics_widget: str | None = None
 
     def as_dict(self) -> dict:
         return {
             "sampler": self.sampler,
             "positive": self.positive,
             "positive_widget": self.positive_widget,
+            "lyrics_widget": self.lyrics_widget,
             "negative": self.negative,
             "seed_node": self.seed_node,
             "seed_widget": self.seed_widget,
@@ -120,12 +127,19 @@ def _id_key(node_id: str):
 
 
 # The widgets a node holds its prompt in, in the order they are looked for.
-PROMPT_WIDGETS = ("text", "prompt")
+PROMPT_WIDGETS = ("text", "prompt", "caption")
+# The widgets a node holds a song's words in.
+LYRICS_WIDGETS = ("lyrics",)
 
 
 def _prompt_widget(node: dict) -> str | None:
     inputs = node.get("inputs", {})
     return next((w for w in PROMPT_WIDGETS if isinstance(inputs.get(w), str)), None)
+
+
+def _lyrics_widget(node: dict) -> str | None:
+    inputs = node.get("inputs", {})
+    return next((w for w in LYRICS_WIDGETS if isinstance(inputs.get(w), str)), None)
 
 
 def _trace_prompt(graph: dict, link, depth: int = 0) -> tuple[str, str] | None:
@@ -275,6 +289,9 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
             )
         positive, positive_widget = found
     negative = overrides.get("negative") or _trace_text(graph, _conditioning(graph, inputs, "negative"))
+    if negative == positive:
+        # A negative made by zeroing the positive (ConditioningZeroOut) has no text of its own.
+        negative = None
 
     if "seed" in overrides:
         seed_node, seed_widget = _seed_on(graph, overrides["seed"])
@@ -289,6 +306,7 @@ def auto_map(graph: dict, overrides: dict[str, str] | None = None) -> NodeMap:
         sampler=sampler_id,
         positive=positive,
         positive_widget=positive_widget,
+        lyrics_widget=_lyrics_widget(graph.get(positive, {})),
         negative=negative,
         seed_node=seed_node,
         seed_widget=seed_widget,
@@ -415,17 +433,21 @@ def inject(
     *,
     prompt: str,
     seed: int,
+    lyrics: str | None = None,
     width: int | None = None,
     height: int | None = None,
     extra: dict | None = None,
 ) -> dict:
     """Return a copy of ``graph`` with the prompt, seed, size, and ``extra`` in.
 
+    ``lyrics`` goes in only when the prompt node takes them; ``None`` keeps the saved ones.
     ``extra`` is a ``{node_id: {widget: value}}`` patch from
     :func:`resolve_render_params`, applied last.
     """
     patched = copy.deepcopy(graph)
     patched[node_map.positive]["inputs"][node_map.positive_widget] = prompt
+    if lyrics is not None and node_map.lyrics_widget:
+        patched[node_map.positive]["inputs"][node_map.lyrics_widget] = lyrics
     patched[node_map.seed_node]["inputs"][node_map.seed_widget] = seed
     if node_map.latent and width and height:
         patched[node_map.latent]["inputs"]["width"] = width
