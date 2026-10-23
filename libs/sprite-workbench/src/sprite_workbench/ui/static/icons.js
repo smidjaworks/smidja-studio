@@ -442,3 +442,41 @@ export function IconAnchor({ size = 18 }) {
     <path d="M12 2v5M12 17v5M2 12h5M17 12h5" />
   <//>`;
 }
+
+// Lucide "repeat": loop.
+export function IconRepeat({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+    <path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" />
+  <//>`;
+}
+
+// Lucide "volume-2" and "volume-x".
+export function IconVolume({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M11 5 6 9H2v6h4l5 4z" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M19 5a10 10 0 0 1 0 14" />
+  <//>`;
+}
+
+export function IconMute({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M11 5 6 9H2v6h4l5 4z" /><path d="m22 9-6 6" /><path d="m16 9 6 6" />
+  <//>`;
+}
+
+// Lucide "maximize": fullscreen.
+export function IconFullscreen({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M8 3H5a2 2 0 0 0-2 2v3" /><path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+    <path d="M3 16v3a2 2 0 0 0 2 2h3" /><path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+  <//>`;
+}
+
+// Lucide "chevron-first" / "chevron-last": to the first or last frame.
+export function IconFirst({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="m17 18-6-6 6-6" /><path d="M7 6v12" /><//>`;
+}
+
+export function IconLast({ size = 18 }) {
+  return html`<${Icon} size=${size}><path d="m7 18 6-6-6-6" /><path d="M17 6v12" /><//>`;
+}

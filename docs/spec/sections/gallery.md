@@ -21,11 +21,18 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   only there). Kept and star state,
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `services/backgrounds.py`).
-- **Tracks** (`shared/track_player.js`): a track's tile is its waveform with a play button and
-  its length; it plays in place (one track at a time) without selecting or opening the tile. The
-  viewer's player is the waveform as a seek bar, drawn in the theme's colours from the decoded
-  file, with one play button and the time (arrows step 5 s). Its details show the caption and
-  the lyrics, and leave out the negative prompt and size.
+- **Tracks** (`shared/track_player.js`, players canvas 2026-10-23, A2 + A3). The waveform is
+  drawn by the page from the track's peaks (`GET /generate/peaks/{id}`; a library file is decoded
+  in the browser): the part heard in the accent, the rest grey, never the audio kind's teal.
+  - Tile: the waveform fills it; *sung* or *instrumental* top left (sung = its lyrics have a
+    line that is not a section tag, `shared/song.js`), its length bottom right, a play button on
+    hover; `p` plays the track under the cursor. While it plays, the part heard is lit, its time
+    shows and a bar runs along its foot; clicking the waveform seeks. One track plays at a time,
+    and playing never selects or opens the tile.
+  - Viewer: the player (waveform as seek bar with the time under the pointer, play, time, loop,
+    speed, mute; loop, speed and mute are remembered; arrows step 5 s), and under it the song:
+    the caption and its sections, and for a sung track the lyrics a block per section, each
+    copyable. The panel keeps tags, keep and the parameters (no negative prompt or size).
 - **Tile size** (`shared/tilesize.js`): S / M / L beside sort, remembered (`gallery.tiles`); only a
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.
