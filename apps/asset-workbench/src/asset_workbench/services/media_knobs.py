@@ -12,8 +12,8 @@ H3's legal frame counts (5, 22, 39 ... at 24 fps). A Wan or Hunyuan graph types 
 height and frame count straight into its latent node.
 
 A music pipeline has knobs of its own, under ``track``. ComfyUI's MiniMax Music 3 template
-caps a song's length with ``max_duration`` on its text encoder (the song ends sooner when its
-lyrics run out), and picks a tiled audio decode (less memory for a long song) with an if/else
+caps a song's length with ``max_duration`` on its text encoder (the encoder decides the song's
+own length, which sizes the audio, and may end it sooner), and picks a tiled audio decode (less memory for a long song) with an if/else
 switch between the tiled and the plain decode node.
 """
 
@@ -158,8 +158,8 @@ def _steps(graph: dict) -> dict | None:
 
 # A song's length cap, by the widget names an audio model's nodes use, most telling first.
 TRACK_LENGTH_WIDGETS = ("max_duration", "duration", "seconds", "audio_length")
-# Longest song Music 3 makes; a graph without a known model gets no ceiling.
-TRACK_MAX_SECONDS = 300
+# Longest song MiniMax Music 3 makes: its encoder's max_duration goes up to 360 s.
+TRACK_MAX_SECONDS = 360
 
 
 def _track_length(graph: dict) -> dict | None:

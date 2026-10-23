@@ -28,6 +28,13 @@ can become frames to build with.
   field, how what was typed is sent, and whether a sweep can vary it. For a **video**
   pipeline, the clip's own knobs read from the graph (`/generate/knobs`): size (aspect and
   megapixels), length, steps; fps is shown, not set. Sizes shaped for video are offered.
+  For a **music** (audio) pipeline (MiniMax Music 3), the track's knobs instead
+  (`generate_track.js`, `/generate/knobs` `track`): a length cap (**fit the lyrics** = the
+  encoder's highest `max_duration`, 360 s, or 30 s / 1 min / 2 min, or any number) and a
+  **tiled decode** switch (the graph's `ComfySwitchNode` between the tiled and plain audio
+  decode). The encoder sets each song's own length from its lyrics, so the cap is only a cap.
+  Size, palette and seed scope are hidden (each track gets its own seed); steps and cfg stay
+  in the optional parameters. Each prompt's lyrics go to the encoder's `lyrics` widget.
 - **Source image** (`generate_sources.js`) for a workflow that starts from a picture: one image for
   every prompt, or one per prompt as a filmstrip (a row per prompt; beside it the selected row's
   picture and **choose prompt NN's picture…**, which opens the picker dialog, `pickers.md`; what is
@@ -98,17 +105,20 @@ per-prompt actions), `comfy.py`. Contract: `schemas/workbench-api/schema/`.
 
 ## Code map
 - `static/stages/pipeline.js`, `pipeline_dialog.js`, `generate.js`, `generate_bar.js`,
-  `generate_knobs.js`, `generate_sources.js`, `generate_sweep.js`, `generate_character.js`,
+  `generate_knobs.js`, `generate_track.js`, `generate_sources.js`, `generate_sweep.js`, `generate_character.js`,
   `generate_palette.js`
 - `static/shared/jobpanel.js`, `imagetile.js`, `pipeline_kind.js`, `param_kinds.js`, `static/state/progress.js`
 - `generate_stage.py`, `services/{render_queue,sweep,comfy_service,media_knobs,references,palette_use}.py`,
   `web/render_jobs.py`; `tools/comfy-batch` runs the graph.
-- Tests: `tests/make/` (`test_kept_sources`), `tests/e2e/make/` (`test_source_well`, `test_render_controls`, `test_generate_sweep`,
-  `test_generate_character`, `test_generate_palette`, `test_pipeline_kind`, `test_comfy_status`).
+- Tests: `tests/make/` (`test_kept_sources`, `test_music_pipeline`), `tests/e2e/make/` (`test_source_well`, `test_render_controls`, `test_generate_sweep`,
+  `test_generate_character`, `test_generate_palette`, `test_pipeline_kind`, `test_comfy_status`,
+  `test_track_card`).
 
 ## Decisions and open
 - Run controls (stop, pause, resume) are built (f31adaa, 3e6a452) on the server-kept line.
 - Base prompt on the generate page: option C, built. Video "how" card (H3 knobs): A, built.
+- Music pipeline (canvas 2026-10-23): A3 track card built. A per-prompt estimated length list was
+  drawn but not built: only the model knows a song's length, so the card sets a cap.
 - Sweeps built (18489e6); "more like this" sends the prompt to the prompts step instead of
   rendering at once (cbcb7a9).
 - Palette (canvas 2026-10-22, option C, off by default). Qwen-Image-2512 takes no picture, so for it

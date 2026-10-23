@@ -2603,6 +2603,10 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 }
 .clip-knobs .knob { flex-direction: column; align-items: stretch; gap: 6px; font-size: 12px; }
 .clip-knobs .dd, .clip-knobs .knob .select { width: 100%; }
+/* A music pipeline's track knobs (stages/generate_track.js): the length chips span two columns. */
+.track-knobs .knob.wide { grid-column: span 2; }
+.track-knobs .knob-readout .switch { align-self: flex-start; }
+@media (max-width: 760px) { .track-knobs .knob.wide { grid-column: auto; } }
 
 /* Open in another program (shared/open_in.js): the tile's icon, and the settings' Editors rows. */
 .open-in, .item-menu { display: inline-flex; flex: none; }
