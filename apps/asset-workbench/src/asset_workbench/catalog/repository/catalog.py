@@ -414,6 +414,58 @@ class CatalogRepository:
         self._s.flush()
         return filled
 
+    def assign(self, owner: dict, anim_type_id: str, directions: list[str], field: str, entry_id: str,
+               found: dict, *, replace: bool = False) -> list[dict]:
+        """A real file as an anim type's sheet or animation, for each direction named.
+
+        ``owner`` is ``{"character_id"}`` or ``{"asset_id"}``. A character that does not require
+        the anim type is made to (an ``add`` against its template); a slot that is missing is
+        made. ``found`` is what the file says about itself (``frames``, ``fps``, ``frame_w``,
+        ``frame_h``, ``source``): it fills what a slot leaves blank and never replaces what it
+        has. A slot that already points at another file is refused (a 409) unless ``replace``.
+        The status is not moved.
+        """
+        _one_of(field, ("sheet_ref", "anim_ref"), "field")
+        self._get(AnimType, anim_type_id, "animation type")
+        directions = list(dict.fromkeys(directions or [""]))
+        character_id = owner.get("character_id")
+        if character_id:
+            self._require(self._get(Character, character_id, "character"), anim_type_id)
+            where = Animation.character_id == character_id
+        else:
+            self._get(Asset, owner.get("asset_id") or "", "asset")
+            where = Animation.asset_id == owner["asset_id"]
+        existing = {
+            a.direction: a for a in self._s.exec(select(Animation).where(where, Animation.anim_type_id == anim_type_id)).all()
+        }
+        taken = [d or "the slot" for d in directions if getattr(existing.get(d), field, None) not in (None, entry_id)]
+        if taken and not replace:
+            what = "sheet" if field == "sheet_ref" else "animation"
+            raise FileExistsError(f"{', '.join(taken)} already {'points' if len(taken) == 1 else 'point'} at another {what}")
+        saved = []
+        for direction in directions:
+            slot = existing.get(direction)
+            data = {**owner, "anim_type_id": anim_type_id, "direction": direction, field: entry_id}
+            for key in ("frames", "fps", "frame_w", "frame_h"):
+                if found.get(key) and getattr(slot, key, None) is None:
+                    data[key] = found[key]
+            if found.get("source") and not getattr(slot, "source_kind", None):
+                data["source"] = found["source"]
+            saved.append(self.save_animation(data))
+        return saved
+
+    def _require(self, character: Character, anim_type_id: str) -> None:
+        """Make sure the character requires the anim type, adding it against its template if not."""
+        req = self._s.get(CharacterReq, (character.id, anim_type_id))
+        in_template = character.template_id is not None and self._s.get(TemplateAnim, (character.template_id, anim_type_id)) is not None
+        if req is not None and req.mode == "remove":
+            self._s.delete(req)
+            if not in_template:
+                self._s.add(CharacterReq(character_id=character.id, anim_type_id=anim_type_id, mode="add"))
+        elif req is None and not in_template:
+            self._s.add(CharacterReq(character_id=character.id, anim_type_id=anim_type_id, mode="add"))
+        self._s.flush()
+
     def remove_animation(self, animation_id: str) -> None:
         item = self._get(Animation, animation_id, "animation")
         self._log("animation", item.id, self._owner_label(item), item.status, "missing")

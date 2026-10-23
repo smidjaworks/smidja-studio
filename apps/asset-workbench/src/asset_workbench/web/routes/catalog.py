@@ -25,6 +25,7 @@ from ...catalog.models import (
     ApplyTemplateBody,
     RequirementBody,
     AnimationBody,
+    AssignBody,
     SceneBody,
     AreaBody,
     LayerBody,
@@ -39,7 +40,7 @@ from ...catalog.models import (
 from ...catalog.repository import CatalogRepository
 from ...services.catalog_database import CatalogDatabase
 from ...services.catalog_links import known_project, link_check, sets_of
-from ...services import game_export
+from ...services import catalog_assign, game_export
 from ...services.character_sizes import character_sizes, standing_for
 from ...services.catalog_service import CatalogService
 from ...services.gallery_service import GalleryService
@@ -298,6 +299,15 @@ def save_animation(body: AnimationBody, service: CatalogService = Depends(get_ca
 def remove_animation(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.remove_animation(body.id)
     return {"removed": body.id}
+
+
+@router.post("/catalog/animations/assign")
+def assign_animation(
+    body: AssignBody, service: CatalogService = Depends(get_catalog_writer), gallery: GalleryService = Depends(get_gallery),
+) -> dict:
+    """A library sheet or animation as an anim type's, for the directions named: the slots made if
+    missing, the anim type required if it was not. 409 when a slot points at another file."""
+    return {"animations": catalog_assign.assign(service, gallery, body.model_dump())}
 
 
 @router.post("/catalog/scenes/save")

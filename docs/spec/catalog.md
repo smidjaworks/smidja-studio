@@ -123,6 +123,14 @@ that set, in that project (`BuildFlow._fill_catalog`); a link set by hand stays,
 not moved. The sheet and animation stages read these links first: set, the stage is done when the
 entry is there; unset, it is guessed from the library's provenance as before.
 
+A real file is assigned to an anim type with `/catalog/animations/assign`
+(`services/catalog_assign.py`): a library sheet or animation becomes the slot's `sheet_ref` or
+`anim_ref` for each direction named. A missing slot is made, and a character that does not
+require the anim type is made to (an `add` against its template). What the file says about itself
+(frames, fps, frame size, the frame set it was built from) fills what a slot leaves blank, never
+what it has. A slot that already points at another file is a 409 unless `replace` is on; the
+status is not moved.
+
 ### Scene
 
 Several sprites animated together, with sound cues along the way (a sword swing with its
@@ -390,22 +398,23 @@ Verb-noun, bodies are pydantic models, failures are `KeyError` (404), `ValueErro
 `FileExistsError` (409), `CatalogUnreadable` (409), answered as `{"error": "..."}`. A save
 with an `id` updates and keeps every field the body leaves out; without one it creates.
 
-| Method | Path                                                                                                                                 | Does                                                                  |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| GET    | `/catalog.json`                                                                                                                      | everything, links told whether they resolve, and a summary            |
-| GET    | `/catalog/coverage.json`                                                                                                             | the matrix                                                            |
-| GET    | `/catalog/gaps.json`                                                                                                                 | the ordered gap list; `scope`, `priority`, `status` (repeatable)      |
-| GET    | `/catalog/history.json`                                                                                                              | one slot's, scene's, background's or asset's status changes           |
-| GET    | `/catalog/framesets.json`                                                                                                            | every known project with its frame sets, for the link picker          |
-| GET    | `/catalog/frameset/thumb`                                                                                                            | a frame set's first frame as a thumbnail; `project`, `name`, `w`      |
-| GET    | `/catalog/export`                                                                                                                    | `format` md\                                                          |
-| GET    | `/catalog/dump`                                                                                                                      | the whole catalog as JSON                                             |
-| POST   | `/catalog/restore`                                                                                                                   | replace it from a dump; refused over content without `X-Overwrite: 1` |
-| POST   | `/catalog/{anim-types,templates,characters,areas,layer-presets,backgrounds,asset-types,assets,animations,scenes}/save` and `/remove` | create or update, and delete                                          |
-| POST   | `/catalog/anim-types/reorder`                                                                                                        | set the order                                                         |
-| POST   | `/catalog/apply-template`                                                                                                            | set a character's template, optionally clearing overrides             |
-| POST   | `/catalog/requirements/set`                                                                                                          | add, remove or default one requirement                                |
-| POST   | `/catalog/layer-presets/apply`                                                                                                       | make an area's backgrounds from a preset                              |
+| Method | Path                                                                                                                                 | Does                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| GET    | `/catalog.json`                                                                                                                      | everything, links told whether they resolve, and a summary               |
+| GET    | `/catalog/coverage.json`                                                                                                             | the matrix                                                               |
+| GET    | `/catalog/gaps.json`                                                                                                                 | the ordered gap list; `scope`, `priority`, `status` (repeatable)         |
+| GET    | `/catalog/history.json`                                                                                                              | one slot's, scene's, background's or asset's status changes              |
+| GET    | `/catalog/framesets.json`                                                                                                            | every known project with its frame sets, for the link picker             |
+| GET    | `/catalog/frameset/thumb`                                                                                                            | a frame set's first frame as a thumbnail; `project`, `name`, `w`         |
+| GET    | `/catalog/export`                                                                                                                    | `format` md\                                                             |
+| GET    | `/catalog/dump`                                                                                                                      | the whole catalog as JSON                                                |
+| POST   | `/catalog/restore`                                                                                                                   | replace it from a dump; refused over content without `X-Overwrite: 1`    |
+| POST   | `/catalog/{anim-types,templates,characters,areas,layer-presets,backgrounds,asset-types,assets,animations,scenes}/save` and `/remove` | create or update, and delete                                             |
+| POST   | `/catalog/animations/assign`                                                                                                         | a library sheet or animation as an anim type's, for the directions named |
+| POST   | `/catalog/anim-types/reorder`                                                                                                        | set the order                                                            |
+| POST   | `/catalog/apply-template`                                                                                                            | set a character's template, optionally clearing overrides                |
+| POST   | `/catalog/requirements/set`                                                                                                          | add, remove or default one requirement                                   |
+| POST   | `/catalog/layer-presets/apply`                                                                                                       | make an area's backgrounds from a preset                                 |
 
 `/catalog/animations/save` takes `directions` to set a whole cell at once. The API schema
 (`asset-workbench-api`) describes all of them (the `Catalog` tag), and its tests run the real
