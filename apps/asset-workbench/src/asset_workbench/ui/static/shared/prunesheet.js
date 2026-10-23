@@ -5,6 +5,7 @@
 // here with no code of its own. A rule's `default` says whether it starts ticked (a way back
 // to something does not); the red button deletes only what is ticked.
 
+import { EmptyState, Loading } from "../ui/empty.js";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
@@ -55,9 +56,9 @@ export function PruneSheet({ project, onClose, onDone }) {
     <div class="dialog-body remove-body">
       <p>What can be made again from the frame sets. The sets, the renders and everything saved to the library stay.</p>
       ${plan === null
-        ? html`<div class="muted">looking…</div>`
+        ? html`<${Loading} inline>looking…<//>`
         : plan.length === 0
-        ? html`<div class="muted">Nothing to prune.</div>`
+        ? html`<${EmptyState} inline title="nothing to prune" />`
         : html`<ul class="prune-rules" aria-label="what can be pruned">
             ${plan.map((r) => html`<li key=${r.id} class=${"prune-rule risk-" + r.risk}>
               <${Check} checked=${!off.has(r.id)} onChange=${() => toggle(r.id)} ariaLabel=${r.label}

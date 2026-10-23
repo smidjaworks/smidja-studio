@@ -5,6 +5,7 @@
 // the build half. It
 // chooses and reports; the caller does the work and says what happened.
 
+import { OptionCards } from "../ui/options.js";
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
@@ -103,12 +104,7 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
   return html`<${Dialog} size="medium" label=${`export ${count} images`} locked=${busy} onClose=${onClose}>
       <${DialogHeader} title=${`export ${plural(count, "image")}`} disabled=${busy} onClose=${onClose} />
       <div class="dialog-body exp-body">
-        <div class="exp-ways" role="radiogroup" aria-label="how to export">
-          ${ways.map((w) => html`<button type="button" key=${w.id} role="radio" aria-checked=${way === w.id}
-            class=${"exp-way" + (way === w.id ? " on" : "")} onClick=${() => setWay(w.id)}>
-            <span class="exp-dot"></span>
-            <span><b>${w.title}</b><span class="hint">${w.body}</span></span></button>`)}
-        </div>
+        <${OptionCards} label="how to export" options=${ways} value=${way} onChange=${setWay} />
         ${way === "folder" && html`<${FolderField} value=${folder} onChange=${setFolder} />`}
         ${way === "contact" && html`<${ContactFields} knobs=${contact} onChange=${setContact} />`}
       </div>

@@ -765,7 +765,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                   <button class=${"keep" + (row.culled ? " off" : "")} title="keep / cull"
                     onClick=${() => toggle(i, "culled")}>
                     <${IconCheck} size=${13} /><span>${row.culled ? "culled" : "keep"}</span></button>
-                  <button class="icon-btn" title="remove" onClick=${() => removeRow(i)}>
+                  <button class="icon-btn" title="remove this prompt" aria-label="remove this prompt" onClick=${() => removeRow(i)}>
                     <${IconTrash} size=${15} /></button>
                 </div>
               </div>`

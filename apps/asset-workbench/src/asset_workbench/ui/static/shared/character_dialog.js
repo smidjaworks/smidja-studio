@@ -120,7 +120,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
         </div>
 
         <span class="hint">The images are kept in the library; the character links to them and keeps them if the render is deleted.</span>
-        ${problem && html`<div class="handoff-note error" role="alert">${problem}</div>`}
+        ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
       </div>
     </div>
     <div class="dialog-footer">

@@ -1769,15 +1769,6 @@ video.lbx-img { background: #000; }
 .handoff-frame-text .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .handoff-note { padding: 8px 10px; border-radius: var(--radius-sm); font-size: 11.5px; line-height: 1.5;
   background: var(--bg-panel-raised); border: 1px solid var(--border-strong); color: var(--text-body); }
-.handoff-note.error { border-color: var(--accent-danger); color: var(--accent-danger); }
-.handoff-opt {
-  display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 9px 12px; cursor: pointer;
-  background: var(--bg-panel-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
-  color: var(--text-body); font: inherit; font-size: 12px;
-}
-.handoff-opt b { color: var(--text-primary); font-weight: 600; font-size: 12.5px; }
-.handoff-opt span { color: var(--text-secondary); font-size: 11.5px; line-height: 1.45; }
-.handoff-opt.on { border-color: var(--accent-info); }
 
 /* Make character: the portrait beside the identity fields, and the references as a strip of thumbnails. */
 .mc-top { display: flex; gap: 16px; align-items: flex-start; }
@@ -1948,13 +1939,20 @@ video.lbx-img { background: #000; }
 
 /* Export dialog, and the review stage's kept / pipeline / run bar. */
 .exp-body { display: flex; flex-direction: column; gap: 12px; }
-.exp-ways { display: flex; flex-direction: column; gap: 8px; }
-.exp-way { text-align: left; font: inherit; color: var(--text-body); background: var(--bg-panel); cursor: pointer; min-height: 44px;
-  border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; }
-.exp-way.on { border-color: var(--accent-brand); color: var(--text-primary); }
-.exp-way b { display: block; font-weight: 600; }
-.exp-dot { width: 16px; height: 16px; flex: none; margin-top: 3px; border-radius: 50%; border: 1.5px solid var(--border-input); box-sizing: border-box; }
-.exp-way.on .exp-dot { border: 5px solid var(--accent-brand); }
+/* OptionCards (ui/options.js): one of a few ways, each with a line on what it is for. Chosen is
+   selection blue, as every other choice is. */
+.opt-cards { display: flex; flex-direction: column; gap: 8px; }
+.opt-card { text-align: left; font: inherit; font-size: 12px; color: var(--text-body); background: var(--bg-panel-raised); cursor: pointer;
+  min-height: 44px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 9px 12px;
+  display: flex; gap: 10px; align-items: flex-start; }
+.opt-card:hover { border-color: var(--border-input); }
+.opt-card:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.opt-card.on { border-color: var(--accent-info); color: var(--text-primary); }
+.opt-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.opt-text b { color: var(--text-primary); font-weight: 600; font-size: 12.5px; }
+.opt-text span { color: var(--text-secondary); font-size: 11.5px; line-height: 1.45; }
+.opt-dot { width: 16px; height: 16px; flex: none; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--border-input); box-sizing: border-box; }
+.opt-card.on .opt-dot { border: 5px solid var(--accent-info); }
 .exp-folder { display: flex; flex-direction: column; gap: 6px; }
 .exp-browse { border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 8px; max-height: 220px; overflow-y: auto; }
 .scope { margin-bottom: 6px; }
@@ -2107,6 +2105,9 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .dsc-foot { align-items: center; flex-wrap: wrap; }
 .note-warn { margin: 4px 0; padding: 8px 10px; font-size: 12px; color: var(--accent-warn);
   border: 1px solid var(--accent-warn); border-radius: var(--radius-sm); }
+/* What went wrong, inside a dialog or panel (the toast is for the rest): one look everywhere. */
+.note-error { margin: 4px 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; color: var(--accent-danger);
+  border: 1px solid var(--accent-danger); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
 /* Prompts written by hand (stages/own_prompts.js): the start, the composer at the end of the list, the paste dialog. */
 .pcount.you { color: var(--accent-info); background: var(--accent-info-bg, transparent); border-color: transparent; }
 .yourtag { font-size: 11px; font-weight: 500; color: var(--accent-info); background: var(--accent-info-bg, transparent);

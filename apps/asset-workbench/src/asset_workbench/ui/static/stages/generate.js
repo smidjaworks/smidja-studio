@@ -20,7 +20,7 @@ import { ClipKnobs, VIDEO_SIZES, clipLength, initialValues, knobKeys, knobOverri
 import { StaleNote, useRowRender } from "../shared/row_render.js";
 import { useBanner } from "../ui/banner.js";
 import { Combo, NumberField, Select, Switch } from "../ui/components.js";
-import { IconArrowRight, IconDice } from "../ui/icons.js";
+import { IconArrowRight, IconComfy, IconDice } from "../ui/icons.js";
 import { KindTag, PipelineIcon, UNITS, isPicture, kindOf } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { ownPref, pref, setPref, usePref } from "../lib/prefs.js";
@@ -28,7 +28,7 @@ import { paramKind } from "../shared/param_kinds.js";
 import { pad, plural } from "../lib/format.js";
 import { useAnswer } from "../lib/hooks.js";
 import { usePipelineShape } from "./clip_sources.js";
-import { Loading } from "../ui/empty.js";
+import { EmptyState, Loading } from "../ui/empty.js";
 
 // Suggestions only: the size box accepts any WxH.
 const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
@@ -394,7 +394,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       <div class="stage-body">
         <${StaleNote} rr=${rr} />
         ${!pipeline
-          ? html`<div class="muted">No pipeline chosen. Pick a preset in the pipeline step first.</div>`
+          ? html`<${EmptyState} icon=${IconComfy} title="no pipeline chosen">Choose one in the pipeline step first.<//>`
           : html`
             <${CharacterBar} characters=${characters} value=${character} takesPictures=${sources.length > 0}
               onChange=${setAsked} />

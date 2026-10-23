@@ -309,7 +309,7 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
       <${TextField} label="name" title="the animation's name, as the game will call it (idle, run, attack)"
         value=${name} placeholder="idle"
         onInput=${(e) => { setName(e.currentTarget.value); changed(); }} />
-      <span class="anim-sum">${plan ? `${plan.played} played · ${plan.total_ms}ms · ${loops}` : ""}
+      <span class="anim-sum">${plan ? `${plan.played} played · ${plan.total_ms} ms · ${loops}` : ""}
         ${dirty ? html`<span class="unsaved"> · not saved</span>` : null}</span>
       <span class="anim-acts">
       <button class="btn tonal" disabled=${order.length < 2} onClick=${() => setPlaying((p) => !p)}>
@@ -469,7 +469,7 @@ export function SheetAnimations({ version, onSaved, onPack }) {
   const summary = (a) => {
     const unique = [...new Set(a.frames)];
     const ms = a.durations.reduce((t, d) => t + d, 0);
-    return `${unique.length} frame${unique.length === 1 ? "" : "s"} · ${ms}ms · ${a.loop ? `${a.loop}×` : "loops"}`;
+    return `${unique.length} frame${unique.length === 1 ? "" : "s"} · ${ms} ms · ${a.loop ? `${a.loop}×` : "loops"}`;
   };
 
   return html`<div class="anim-split">

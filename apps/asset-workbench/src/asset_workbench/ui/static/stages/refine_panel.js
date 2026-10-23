@@ -305,7 +305,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
             </div>`)}
           </div>`}
 
-          ${failure && !busy && html`<div class="note-warn" role="alert">Stopped at <b>${failure.step}</b>: ${failure.message}.
+          ${failure && !busy && html`<div class="note-error" role="alert">Stopped at <b>${failure.step}</b>: ${failure.message}.
             Nothing on the row changed. Trying again repeats the round.</div>`}
 
           ${shown && html`<div class="rf-card" aria-label=${"round " + shown.n}>
