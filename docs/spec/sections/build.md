@@ -67,7 +67,7 @@ and mounts the step pages on whichever is open.
 `web/routes/build.py`, prefix `/build`: `state.json`, `frames/{sets,newer,build,import,mirror,
 duplicate,footprint,open,derive}`, `DELETE frames/sets/{name}`, `likeness`. The step routes
 (`/build/pick/*`, `/build/edit/*`, `/build/pack/*`, `/build/animate/*`, `/build/compose/*`) are
-sprite-workbench's own routers mounted whole under the prefix. Contract: `apps/asset-workbench-api/schema/`.
+sprite-workbench's own routers mounted whole under the prefix. Contract: `schemas/workbench-api/schema/`.
 
 ## Code map
 - `static/stages/build/` (`build.js` host, `framesource.js`, `mirror.js`, `normalise.js`,

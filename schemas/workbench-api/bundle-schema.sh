@@ -24,5 +24,5 @@ echo "==> Bundling the schema..."
 redocly bundle "$INPUT_FILE" --output "$OUTPUT_FILE" --ext yaml
 
 echo "==> Copying it into the package..."
-mv "$OUTPUT_FILE" src/asset_workbench_api/openapi.yaml
-echo "bundled: src/asset_workbench_api/openapi.yaml ($(wc -c < src/asset_workbench_api/openapi.yaml) bytes)"
+mv "$OUTPUT_FILE" src/workbench_api/openapi.yaml
+echo "bundled: src/workbench_api/openapi.yaml ($(wc -c < src/workbench_api/openapi.yaml) bytes)"

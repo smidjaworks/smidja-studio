@@ -7,12 +7,13 @@ environment and no shared package.
 ```
 apps/
   asset-workbench/        browser app that drives everything below (FastAPI + Preact)
-  asset-workbench-api/    OpenAPI schema of asset-workbench's HTTP API
 tools/                    command-line tools, each importable and runnable
   frame-extractor -> frame-picker -> background-remover -> cutouts/
                                                              |-> sprite-packer
                                                              `-> animation-builder
   prompt-forge -> comfy-batch -> renders/ -> contact-sheet
+schemas/
+  workbench-api/          OpenAPI schema of asset-workbench's HTTP API
 libs/
   sprite-workbench/       pick, edit, pack and animate stages, pages and routes
   workbench-core/         localhost server scaffolding (server, loopback-only
@@ -47,7 +48,7 @@ samples/                  fox-girl.mp4, the clip the documented runs use
   Only changing requests are logged. See `docs/spec/sections/log.md`.
 - An activity event kind lives in `libs/workbench-events/.../kinds.py`. Adding
   or changing one also needs a `SHAPES` entry in the activity rail and a
-  regenerated `events.yaml` in asset-workbench-api (see that lib's README);
+  regenerated `events.yaml` in workbench-api (see that lib's README);
   a test fails until both are done. Change a kind's shape by raising its `v`
   and registering an `upgrader`, never by editing old rows.
 - `[tool.uv] native-tls = true` stays in every `pyproject.toml`. This machine
@@ -84,7 +85,7 @@ samples/                  fox-girl.mp4, the clip the documented runs use
 - Never hand-roll a dropdown, number field, switch or other control that has a
   shared component.
 - A change to asset-workbench's routes, bodies or answers changes
-  `apps/asset-workbench-api/schema/` in the same commit. `openapi.yaml` and
+  `schemas/workbench-api/schema/` in the same commit. `openapi.yaml` and
   `docs/api.html` are generated (`bundle-schema.sh`, `generate-docs.sh`), never
   hand-edited.
 - Output folders (`frames/`, `picked/`, `cutouts/`, `anims/`, `sheets/`,

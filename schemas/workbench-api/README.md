@@ -1,4 +1,4 @@
-# asset-workbench-api
+# workbench-api
 
 asset-workbench's HTTP API as an OpenAPI 3.1 schema: the 182 operations its page
 calls, with their parameters, request bodies, answers and failures, described as
@@ -14,7 +14,7 @@ generated `/docs`.
 ## Setup
 
 ```powershell
-cd asset-workbench-api
+cd schemas/workbench-api
 uv sync
 ```
 
@@ -27,9 +27,9 @@ dependencies. Bundling and the HTML docs need Node (`npx`) or Docker, which run
 Read `docs/api.html` in a browser, or use the bundled schema:
 
 ```python
-from asset_workbench_api import get_schema_content, get_schema_path
+from workbench_api import get_schema_content, get_schema_path
 
-path = get_schema_path()          # .../asset_workbench_api/openapi.yaml
+path = get_schema_path()          # .../workbench_api/openapi.yaml
 text = get_schema_content()       # the same file, as text
 ```
 
@@ -70,7 +70,7 @@ schema/
     parameters/parameters.yaml the shared ones: X-Progress-Id, X-Overwrite, w, ids
     responses/errors.yaml      the failures, all the one {"error"} shape
 redocly.yaml                   the lint rules
-src/asset_workbench_api/
+src/workbench_api/
   __init__.py                  get_schema_path, get_schema_content
   openapi.yaml                 the bundle (generated; do not edit)
 docs/api.html                  the Redoc page (generated; do not edit)

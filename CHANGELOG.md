@@ -198,6 +198,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- `apps/asset-workbench-api` is now `schemas/workbench-api` (project `workbench-api`, package
+  `workbench_api`): it is a contract, not an app. A new `schemas/` folder at the root holds it;
+  `workbench-events` stays in `libs/`, since it is code that writes its `events.yaml`.
 - sprite-workbench: edit's panel fits without scrolling. Background, size, frames and
   history fold to one line that says what each is set to (`size 64×64 · pad · centre`), and
   one is open at a time, remembered across reloads. A slider is one row (label, track,

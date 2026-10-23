@@ -33,7 +33,7 @@ finds its frames and why derived sets are never edits in place.
    (`../component-catalog.md`).
 3. **State**: what is kept, where (project folder, home, catalog, server job), and the rules that
    are not obvious from the code.
-4. **Routes**: the route files; the contract is `apps/asset-workbench-api/schema/`, not copied here.
+4. **Routes**: the route files; the contract is `schemas/workbench-api/schema/`, not copied here.
 5. **Code map**: the files to open first, and the tests.
 6. **Decisions and open**: what a design canvas picked, what was rejected, what is unbuilt.
 

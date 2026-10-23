@@ -10,13 +10,13 @@ __all__ = ["get_schema_content", "get_schema_path"]
 
 def get_schema_path() -> Path:
     """Where the bundled ``openapi.yaml`` is."""
-    return Path(str(importlib.resources.files("asset_workbench_api") / "openapi.yaml"))
+    return Path(str(importlib.resources.files("workbench_api") / "openapi.yaml"))
 
 
 def get_schema_content() -> str:
     """The bundled schema's YAML text."""
     return (
-        importlib.resources.files("asset_workbench_api")
+        importlib.resources.files("workbench_api")
         .joinpath("openapi.yaml")
         .read_text(encoding="utf-8")
     )

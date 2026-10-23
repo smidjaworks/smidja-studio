@@ -153,7 +153,7 @@ animations each should have, backgrounds by area, props and effects) against wha
 exists, and writes the list of what an artist still owes you.
 
 The API between asset-workbench's page and its server is described in
-[`asset-workbench-api`](apps/asset-workbench-api/README.md): an OpenAPI 3.1 schema of
+[`workbench-api`](schemas/workbench-api/README.md): an OpenAPI 3.1 schema of
 every route, with a Redoc page (`docs/api.html`) and tests that check it against
 the running app.
 
@@ -175,7 +175,7 @@ prompt-forge/           openai
 comfy-batch/            websocket-client
 contact-sheet/          pillow
 asset-workbench/        fastapi, uvicorn, pydantic, pillow, sqlmodel, alembic, prompt-forge, comfy-batch, contact-sheet, sprite-workbench, workbench-core (path deps)
-asset-workbench-api/    nothing (asset-workbench's HTTP API as an OpenAPI schema)
+workbench-api/          nothing (asset-workbench's HTTP API as an OpenAPI schema; in schemas/)
 workbench-core/         fastapi, uvicorn (asset-workbench's server scaffolding)
 samples/                a clip to try the chain on
 ```

@@ -1,6 +1,6 @@
 """The bundled schema: it loads, it matches the routes the app serves, and real answers fit it.
 
-The last two need asset-workbench beside this project (as it is in this repository);
+The last two need asset-workbench in ../../apps (as it is in this repository);
 they run the app in its own environment through `probe_app.py` and are skipped when
 it is not there.
 """
@@ -21,13 +21,13 @@ from jsonschema import Draft202012Validator
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
-from asset_workbench_api import get_schema_content, get_schema_path
+from workbench_api import get_schema_content, get_schema_path
 
 HERE = Path(__file__).resolve().parent
-APP = Path(os.environ.get("ASSET_WORKBENCH_PROJECT", HERE.parents[1] / "asset-workbench"))
+APP = Path(os.environ.get("ASSET_WORKBENCH_PROJECT", HERE.parents[2] / "apps" / "asset-workbench"))
 needs_app = pytest.mark.skipif(
     not (APP / "pyproject.toml").is_file() or shutil.which("uv") is None,
-    reason="asset-workbench (and uv) not found beside this project",
+    reason="asset-workbench (and uv) not found in ../../apps",
 )
 
 

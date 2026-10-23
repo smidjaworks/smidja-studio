@@ -48,7 +48,7 @@ request: the server scans again and deletes only candidates the rule finds under
 `prune.prune` refuses a path outside the project's folder or output root. A whole set goes through
 `framesets.remove_in` (the open project's studio, else the folder). A prune logs one `pruned` event
 per project (`freed`, `rules`) and drops the open project's cached stages for the sets it touched
-(`Studio.forget_stages`). Contract: `apps/asset-workbench-api/schema/` (`disk.yaml`).
+(`Studio.forget_stages`). Contract: `schemas/workbench-api/schema/` (`disk.yaml`).
 
 ## Code map
 - `static/panels/disk.js`, `static/shared/prunesheet.js`, `static/lib/api.js` (`disk`)

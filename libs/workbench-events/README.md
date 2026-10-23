@@ -71,12 +71,12 @@ Keep a new field optional when old rows cannot supply it.
 
 ## The API schema
 
-asset-workbench-api's `schema/components/schemas/events.yaml` is generated from
+workbench-api's `schema/components/schemas/events.yaml` is generated from
 here and never edited by hand:
 
 ```powershell
 cd libs/workbench-events
-uv run python -m workbench_events.schema > ../../apps/asset-workbench-api/schema/components/schemas/events.yaml
+uv run python -m workbench_events.schema > ../../schemas/workbench-api/schema/components/schemas/events.yaml
 ```
 
 Then bundle the API (`bundle-schema.sh`, `generate-docs.sh` there).

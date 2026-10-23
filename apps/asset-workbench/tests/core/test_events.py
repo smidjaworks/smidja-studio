@@ -13,7 +13,7 @@ from conftest import get_json, post_json, render
 
 APP = Path(__file__).resolve().parents[2]
 RAIL = APP / "src" / "asset_workbench" / "ui" / "static" / "panels" / "activity.js"
-API_EVENTS = APP.parent / "asset-workbench-api" / "schema" / "components" / "schemas" / "events.yaml"
+API_EVENTS = APP.parents[1] / "schemas" / "workbench-api" / "schema" / "components" / "schemas" / "events.yaml"
 
 
 def test_recording_an_event_appends_it_to_the_log(tmp_path):
@@ -87,7 +87,7 @@ def test_every_kind_has_a_shape_on_the_activity_rail():
     assert set(kinds()) == drawn
 
 
-@pytest.mark.skipif(not API_EVENTS.is_file(), reason="asset-workbench-api not beside this project")
+@pytest.mark.skipif(not API_EVENTS.is_file(), reason="schemas/workbench-api not in this checkout")
 def test_the_api_schema_of_events_is_the_one_workbench_events_generates():
     # Regenerate with: cd libs/workbench-events; uv run python -m workbench_events.schema > <that file>
     assert yaml.safe_load(API_EVENTS.read_text(encoding="utf-8")) == json_schema()
