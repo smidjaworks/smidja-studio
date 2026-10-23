@@ -18,6 +18,7 @@ import { History } from "./history.js";
 import { OpenIn } from "./open_in.js";
 import * as api from "../lib/api.js";
 import { useKeys } from "../lib/keys.js";
+import { sizeText } from "../lib/format.js";
 
 // [key in params, label shown]; a value the render did not record reads "not recorded".
 const FIELDS = [
@@ -35,7 +36,7 @@ const FIELDS = [
 function shown(item, key) {
   const p = item.params || {};
   if (key === "seed") return item.seed;
-  if (key === "size") return p.width && p.height ? `${p.width} x ${p.height}` : null;
+  if (key === "size") return sizeText(p.width, p.height) || null;
   if (key === "render_seconds") return p.render_seconds == null ? null : `${p.render_seconds} s`;
   return p[key];
 }

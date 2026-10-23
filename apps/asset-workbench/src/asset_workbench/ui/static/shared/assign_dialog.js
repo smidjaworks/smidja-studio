@@ -6,7 +6,7 @@
 // chosen here: the file (from the library's sheets and animations), the owner, the anim type (or a
 // new one), the directions. A slot already pointing at another file is asked about, not replaced.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { SelectBox } from "../ui/components.js";
@@ -16,6 +16,7 @@ import { PickerBody } from "./picker.js";
 import { Media } from "./media.js";
 import { directionLabel, statusMeta } from "./catalog_status.js";
 import * as api from "../lib/api.js";
+import { useAnswer } from "../lib/hooks.js";
 
 // The names a direction count means, in compass order (the server's vocab.DIRECTIONS).
 export const DIRECTIONS = {
@@ -33,7 +34,7 @@ const ownerOf = (key) => (key.startsWith("c:") ? { character_id: key.slice(2) } 
 // `entry` (a library entry) and `owner`, `animTypeId`, `directions` are what the opener already
 // knows; `onDone(slots)` is called once the catalog has them.
 export function AssignDialog({ entry: given = null, owner: givenOwner = null, animTypeId = "", directions: givenDirections = null, onClose, onDone }) {
-  const [catalog, setCatalog] = useState(null);
+  const [catalog] = useAnswer(() => api.catalog.read(), [], { empty: { characters: [], assets: [], anim_types: [], animations: [] } });
   const [entry, setEntry] = useState(given);
   const [owner, setOwner] = useState(ownerKey(givenOwner));
   const [typeId, setTypeId] = useState(animTypeId);
@@ -41,7 +42,6 @@ export function AssignDialog({ entry: given = null, owner: givenOwner = null, an
   const [taken, setTaken] = useState("");
   const { busy, problem, run } = useAction({ inline: true });
 
-  useEffect(() => { api.catalog.read().then(setCatalog).catch(() => setCatalog({ characters: [], assets: [], anim_types: [], animations: [] })); }, []);
 
   const who = ownerOf(owner);
   const character = who?.character_id && catalog?.characters.find((c) => c.id === who.character_id);

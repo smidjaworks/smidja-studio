@@ -22,14 +22,23 @@ export function useDebounced(callback, ms) {
 // What `ask()` answers, asked again whenever `deps` change: after `delay` ms of quiet when one is
 // given (a search being typed), and an answer to an older ask is dropped, so a slow one never
 // overwrites a newer one. `ask` may return null to ask nothing this time (the answer stays).
-// Returns [answer, setAnswer]; `initial` until the first answer; `onError` hears a failure.
-export function useAnswer(ask, deps, { delay = 0, onError = null, initial = null } = {}) {
+// Returns [answer, setAnswer, reload]; `initial` until the first answer; `onError` hears a failure;
+// `reload()` asks again now (after a change the page made itself). `empty`, when given, is the
+// answer while nothing is asked and after a failure, so nothing an older input answered lingers.
+export function useAnswer(ask, deps, { delay = 0, onError = null, initial = null, empty } = {}) {
   const [answer, setAnswer] = useState(initial);
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     let current = true;
     const run = () => {
       const asked = ask();
-      if (asked) asked.then((value) => current && setAnswer(value)).catch((error) => current && onError && onError(error));
+      const clear = empty !== undefined;
+      if (!asked) { if (clear) setAnswer(empty); return; }
+      asked.then((value) => current && setAnswer(value)).catch((error) => {
+        if (!current) return;
+        if (clear) setAnswer(empty);
+        if (onError) onError(error);
+      });
     };
     const timer = delay ? setTimeout(run, delay) : null;
     if (!delay) run();
@@ -37,8 +46,8 @@ export function useAnswer(ask, deps, { delay = 0, onError = null, initial = null
       current = false;
       clearTimeout(timer);
     };
-  }, deps);
-  return [answer, setAnswer];
+  }, [...deps, asked]);
+  return [answer, setAnswer, () => setAsked((n) => n + 1)];
 }
 
 // True once the element `ref` holds has scrolled up out of its scrolling container, under

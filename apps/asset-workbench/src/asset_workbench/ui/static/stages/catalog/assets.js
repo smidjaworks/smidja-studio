@@ -11,6 +11,7 @@ import { IconPlus } from "../../ui/icons.js";
 import { Avatar, STATUS_OPTIONS, StatusTag } from "../../shared/catalog_status.js";
 import { typePath } from "./item_drawer.js";
 import * as api from "../../lib/api.js";
+import { sizeText } from "../../lib/format.js";
 
 // The ids of a type and everything under it.
 function within(types, id) {
@@ -96,7 +97,7 @@ export function AssetsTab({ data, act, open }) {
               return html`<button type="button" key=${a.id} class="cat-at" onClick=${() => open({ kind: "asset", id: a.id })}>
                 <span class="who"><${Avatar} name=${a.name} size="s" /><span><b>${a.name}</b>${a.tags.length > 0 && html` <span class="hint">${a.tags.join(", ")}</span>`}</span></span>
                 <span class="hint">${typePath(data.asset_types, a.type_id) || "-"}</span>
-                <span class="mono hint">${a.w && a.h ? `${a.w}×${a.h}` : "-"}</span>
+                <span class="mono hint">${sizeText(a.w, a.h) || "-"}</span>
                 <span class="hint">${moving.length ? `${moving.filter((n) => n.status === "approved").length} / ${moving.length} approved` : "-"}</span>
                 <${StatusTag} status=${a.status} /><span><span class=${"pri " + a.priority}>${a.priority}</span></span>
               </button>`;

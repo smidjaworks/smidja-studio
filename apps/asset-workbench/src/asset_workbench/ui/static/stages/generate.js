@@ -25,7 +25,9 @@ import { KindTag, PipelineIcon, UNITS, isPicture, kindOf } from "../shared/pipel
 import * as api from "../lib/api.js";
 import { ownPref, pref, setPref, usePref } from "../lib/prefs.js";
 import { paramKind } from "../shared/param_kinds.js";
-import { pad } from "../lib/format.js";
+import { pad, plural } from "../lib/format.js";
+import { useAnswer } from "../lib/hooks.js";
+import { usePipelineShape } from "./clip_sources.js";
 
 // Suggestions only: the size box accepts any WxH.
 const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
@@ -52,7 +54,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const track = useProgress();
   const { job, queued, cancel, renders } = useJob("generate");
   const showBanner = useBanner();
-  const [preset, setPreset] = useState(null);
+  const { preset } = usePipelineShape(pipeline);
   const [size, setSize] = useState("");
   const [seed, setSeed] = useState(0);
   const [strategy, setStrategy] = usePref("generate.strategy", "increment", { valid: among(STRATEGIES) });
@@ -80,9 +82,11 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const [values, setValues] = useState({});
   // A workflow that starts from a picture asks for one per LoadImage node; the
   // person picks each from the gallery ({node: held image id}).
-  const [sources, setSources] = useState([]);
   // A pipeline's source picture titled "palette" is where a palette's strip goes; it is not one to choose.
-  const [hasPaletteSlot, setHasPaletteSlot] = useState(false);
+  const [slots] = useAnswer(() => (pipeline ? api.generate.sources(pipeline).then((d) => d.sources) : null), [pipeline],
+    { initial: [], empty: [] });
+  const sources = slots.filter((s) => !isPaletteSlot(s));
+  const hasPaletteSlot = slots.some(isPaletteSlot);
   // Off until switched on; the colours and where they go are the project's, kept between visits.
   const [palette, setPalette] = usePref("generate.palette", PALETTE_OFF, { valid: validPalette });
   const [chosen, setChosen] = useState({});
@@ -114,12 +118,6 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    api.generate
-      .workflows()
-      .then((d) => setPreset(d.workflows.find((w) => w.ref === pipeline || w.name === pipeline) || null))
-      .catch(() => {});
-  }, [pipeline]);
 
   // The server keeps the newest render's outcome, so a run that finished while
   // this page was not on screen (or was reloaded) is here when it comes back.
@@ -159,19 +157,6 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     return () => clearInterval(timer);
   }, [remote, !!job]);
 
-  useEffect(() => {
-    if (!pipeline) { setSources([]); setHasPaletteSlot(false); return; }
-    let alive = true;
-    api.generate
-      .sources(pipeline)
-      .then((d) => {
-        if (!alive) return;
-        setSources(d.sources.filter((s) => !isPaletteSlot(s)));
-        setHasPaletteSlot(d.sources.some(isPaletteSlot));
-      })
-      .catch(() => alive && (setSources([]), setHasPaletteSlot(false)));
-    return () => { alive = false; };
-  }, [pipeline]);
   // What was chosen for a node: one image for every prompt, or one for each.
   const slot = (node) => chosen[node] || { mode: "all", one: null, many: {} };
   // A render only while it is in the gallery; a kept picture by its id, named as this page kept it
@@ -404,7 +389,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     <div class="stage">
       <div class="stage-head">
         <span class="stage-title">render the prompts</span>
-        <span class="hint">${prompts.length} ${prompts.length === 1 ? "prompt" : "prompts"} ready${preset ? " · " + preset.name : ""}</span>
+        <span class="hint">${plural(prompts.length, "prompt")} ready${preset ? " · " + preset.name : ""}</span>
       </div>
       <div class="stage-body">
         <${StaleNote} rr=${rr} />

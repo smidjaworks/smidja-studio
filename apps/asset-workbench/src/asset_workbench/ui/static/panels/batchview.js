@@ -9,7 +9,6 @@ import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
-import { IconX } from "../ui/icons.js";
 import { useBanner } from "../ui/banner.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { Lightbox } from "../shared/lightbox.js";

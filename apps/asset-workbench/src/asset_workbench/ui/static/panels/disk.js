@@ -5,12 +5,13 @@
 // could free. Which rules decide that is the server's (services/prune.py); this page draws
 // whatever rows come back.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { bytesText, plural } from "../lib/format.js";
 import { useBanner } from "../ui/banner.js";
 import { PruneSheet } from "../shared/prunesheet.js";
 import * as api from "../lib/api.js";
+import { useAnswer } from "../lib/hooks.js";
 
 const kindBytes = (set, ...kinds) => (set.kinds ? kinds.reduce((sum, k) => sum + set.kinds[k], 0) : null);
 const cell = (n) => (n === null || n === 0 ? "–" : bytesText(n));
@@ -33,11 +34,8 @@ function FreeCell({ ready, way }) {
 
 export function DiskPlace({ version, onChanged }) {
   const showBanner = useBanner();
-  const [data, setData] = useState(null);
+  const [data, , load] = useAnswer(() => api.disk.overview(), [version], { onError: (e) => showBanner(e, true) });
   const [pruning, setPruning] = useState(null); // {project?} while the sheet is open
-
-  const load = () => api.disk.overview().then(setData).catch((e) => showBanner(e, true));
-  useEffect(() => { load(); }, [version]);
 
   const projects = data
     ? data.projects.map((p) => ({

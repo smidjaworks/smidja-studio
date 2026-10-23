@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { bytesText, plural } from "../lib/format.js";
+import { agoText, bytesText, dayText, plural, timeText } from "../lib/format.js";
 import { BatchView } from "./batchview.js";
 import { clock, useLiveJob } from "../state/progress.js";
 import { ProgressBar } from "../shared/jobpanel.js";
@@ -25,17 +25,7 @@ import { Segmented } from "../ui/components.js";
 const THUMBS = 4;
 
 // A relative "how long ago", kept short the way the stepper keeps its labels.
-function ago(iso) {
-  const then = Date.parse(iso);
-  if (Number.isNaN(then)) return "";
-  const secs = Math.max(0, Math.round((Date.now() - then) / 1000));
-  if (secs < 45) return "now";
-  const mins = Math.round(secs / 60);
-  if (mins < 60) return `${mins}m`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.round(hours / 24)}d`;
-}
+const ago = (iso) => agoText(iso, { short: true });
 
 // Which day an event belongs to, for the group headings.
 function dayOf(iso) {
@@ -45,15 +35,10 @@ function dayOf(iso) {
   const days = Math.round((midnight(new Date()) - midnight(then)) / 86400000);
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
-  return then.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return dayText(then);
 }
 
-function clockTime(iso) {
-  const then = new Date(iso);
-  return Number.isNaN(then.getTime())
-    ? ""
-    : then.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-}
+const clockTime = (iso) => timeText(iso);
 
 // Each event kind decides its glyph, its one-line label, its chips, and the stage
 // a click returns to. The green tick is the shared "kept" mark.

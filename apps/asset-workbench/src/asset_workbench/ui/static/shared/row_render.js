@@ -4,7 +4,7 @@
 // through Generate. The settings are the last render's (the server keeps them), so
 // the only choices here are which prompts and how many images each.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { useProgress } from "../state/progress.js";
@@ -12,6 +12,7 @@ import { SelectBox } from "../ui/components.js";
 import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { plural } from "../lib/format.js";
+import { useAnswer } from "../lib/hooks.js";
 
 export const COUNTS = [1, 2, 4, 8];
 
@@ -40,12 +41,9 @@ export function rowStates(rows, coverage) {
 export function useRowRender({ rows, apply, onChanged }) {
   const showBanner = useBanner();
   const track = useProgress();
-  const [coverage, setCoverage] = useState(null);
+  const [coverage, , load] = useAnswer(() => api.generate.coverage(), []);
   const [per, setPer] = useState(2);
   const [rendering, setRendering] = useState(false);
-
-  const load = () => api.generate.coverage().then(setCoverage).catch(() => {});
-  useEffect(() => { load(); }, []);
 
   const states = rowStates(rows, coverage);
   const todo = states.filter((s) => s.state === "edited" || s.state === "never");

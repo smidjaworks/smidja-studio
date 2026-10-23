@@ -9,23 +9,19 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { usePref } from "../lib/prefs.js";
-import { diffWords } from "../lib/diff.js";
 import { useBanner } from "../ui/banner.js";
 import { QueryInput, TextField } from "../ui/components.js";
 import { IconX } from "../ui/icons.js";
 import { Chip } from "../ui/chip.js";
 import { PromptChat } from "./prompt_chat.js";
+import { dayText } from "../lib/format.js";
 
 const PAGE = 100; // how many saved prompts show before "show more"
 export const SEARCH_DELAY = 150; // ms of quiet after typing before the library is asked
 const QUERY_KEYS = ["tag", "project", "label", "is", "has"];
 
-export function savedOn(iso) {
-  const when = new Date(iso);
-  return Number.isNaN(when.getTime())
-    ? ""
-    : when.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
+// The day a prompt was saved, "Oct 23".
+export const savedOn = (iso) => dayText(iso);
 
 // A value as a search term spells it: quoted when it holds a space.
 const term = (key, value) => `${key}:${/\s/.test(value) ? `"${value}"` : value}`;
@@ -166,11 +162,4 @@ export function VersionList({ v, line = false }) {
   </ol>`;
 }
 
-// What changed from `before` to `after`, word by word: added words underlined, removed ones struck.
-export function PromptDiff({ before, after, className = "plib-text" }) {
-  return html`<div class=${className} aria-label="what changed from this version to now">
-    ${diffWords(before, after).map((part, i) => part.kind === "same"
-      ? html`<span key=${i}>${part.text} </span>`
-      : part.kind === "add" ? html`<ins key=${i}>${part.text} </ins>` : html`<del key=${i}>${part.text} </del>`)}
-  </div>`;
-}
+export { PromptDiff } from "./prompt_diff.js";

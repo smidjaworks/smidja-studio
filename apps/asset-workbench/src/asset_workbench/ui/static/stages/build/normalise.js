@@ -15,6 +15,7 @@ import { useBanner } from "../../ui/banner.js";
 import { Check, NumberField, Segmented, Select } from "../../ui/components.js";
 import * as api from "../../lib/api.js";
 import { pad, plural } from "../../lib/format.js";
+import { useAnswer } from "../../lib/hooks.js";
 
 const CELL = 96; // px: the height one frame is drawn at in the strips
 
@@ -86,7 +87,6 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
   const [forced, setForced] = useState(() => new Set());
   const [kept, setKept] = useState(() => new Set());
   const [view, setView] = useState("side");
-  const [survey, setSurvey] = useState(null);
   const set = (patch) => setKnobs((now) => ({ ...now, ...patch }));
 
   const target = knobs.which === "custom" && Number(knobs.height) >= 1
@@ -110,19 +110,8 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
     if (onKnobs) onKnobs({ target: knobs.which, height: knobs.height, anchor: knobs.anchor, flag: knobs.flag, resample: knobs.resample, grow: knobs.grow });
   }, [knobs]);
 
-  useEffect(() => {
-    let current = true;
-    const timer = setTimeout(() => {
-      api.build
-        .editSize({ frames: hands(), normalise: sent, revision })
-        .then((answer) => current && setSurvey(answer))
-        .catch((error) => current && showBanner(error, true));
-    }, 200);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [sentKey]);
+  const [survey] = useAnswer(() => api.build.editSize({ frames: hands(), normalise: sent, revision }), [sentKey],
+    { delay: 200, onError: (error) => showBanner(error, true) });
 
   // A tick says "this frame is rescaled": ticking one the band keeps forces it, unticking one
   // the band flags keeps it as it is.

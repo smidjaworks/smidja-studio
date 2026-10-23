@@ -16,7 +16,7 @@ import { usePref } from "../lib/prefs.js";
 import { Segmented, TextField } from "../ui/components.js";
 import { ChipGroup } from "../ui/chip.js";
 import { IconChevronDown, IconCopy, IconPause, IconPlay, IconX } from "../ui/icons.js";
-import { folderName, pad } from "../lib/format.js";
+import { folderName, msText, timeText } from "../lib/format.js";
 import { copyText } from "../lib/download.js";
 
 const SOURCES = ["request", "comfy", "llm", "job", "server"];
@@ -27,13 +27,9 @@ const PAGE = 200;
 const KEEP = 2000;
 const MIN_HEIGHT = 140;
 
-const clock = (at) => {
-  const d = new Date(at);
-  if (Number.isNaN(d.getTime())) return at;
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
-};
+const clock = (at) => timeText(at, { ms: true }) || at;
 const many = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n));
-const took = (ms) => (ms == null ? "" : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`);
+const took = msText;
 
 // Whether a live entry passes the filters the history was asked for with.
 function passes(entry, { level, sources, project, q }) {

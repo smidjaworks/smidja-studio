@@ -5,23 +5,18 @@
 // references become the source pictures (a picture chosen for a node by hand still wins). The choice
 // is the project's and is remembered, so a batch of renders for one character is one pick.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { SelectBox } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 import { Chip } from "../ui/chip.js";
 import { Thumb, libraryRef } from "../shared/thumb.js";
+import { useAnswer } from "../lib/hooks.js";
 
 // The characters of the catalog with what the bar needs of each; none while it is empty or unread.
 export function useCharacters() {
   const showBanner = useBanner();
-  const [characters, setCharacters] = useState([]);
-  useEffect(() => {
-    let alive = true;
-    api.catalog.read().then((d) => alive && setCharacters(d.characters)).catch((e) => alive && showBanner(e, true));
-    return () => { alive = false; };
-  }, []);
+  const [characters] = useAnswer(() => api.catalog.read().then((d) => d.characters), [], { initial: [], onError: (e) => showBanner(e, true) });
   return characters;
 }
 

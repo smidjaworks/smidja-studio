@@ -11,7 +11,7 @@ import { copyText } from "../lib/download.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { IconAlert, IconArrowRight, IconCheck, IconComfy, IconPlus } from "../ui/icons.js";
-import { KINDS, KindTag, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
+import { KindTag, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
 import { plural } from "../lib/format.js";
 

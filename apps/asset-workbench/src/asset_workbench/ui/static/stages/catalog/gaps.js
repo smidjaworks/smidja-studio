@@ -17,6 +17,7 @@ import { Avatar, PRIORITIES, Ring, STATUSES, StatusTag, directionLabel, nextStag
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { plural } from "../../lib/format.js";
+import { useAnswer } from "../../lib/hooks.js";
 
 // The scopes the list and the export both offer: the whole catalog, one character, one area, the assets.
 export function scopeOptions(data) {
@@ -162,15 +163,9 @@ export function ExportCatalog({ data, scope: start = "project", onClose }) {
   const [group, setGroup] = useState("character");
   const [include, setInclude] = useState("gaps");
   const [scope, setScope] = useState(start);
-  const [preview, setPreview] = useState(null);
   const params = { format, group, include, scope };
-  useEffect(() => {
-    let current = true;
-    setPreview(null);
-    api.catalog.exportFile(params).then((blob) => blob.text()).then((text) => current && setPreview(text))
-      .catch((e) => { if (current) { setPreview(""); showBanner(e, true); } });
-    return () => { current = false; };
-  }, [format, group, include, scope]);
+  const [preview] = useAnswer(() => api.catalog.exportFile(params).then((blob) => blob.text()),
+    [format, group, include, scope], { empty: "", onError: (e) => showBanner(e, true) });
 
   const download = () =>
     api.catalog.exportFile(params).then((blob) => { saveBlob(blob, `hand-off.${format}`); onClose(); })

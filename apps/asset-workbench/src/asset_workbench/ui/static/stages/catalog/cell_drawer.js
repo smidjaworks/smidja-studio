@@ -5,7 +5,7 @@
 // for, and what is typed applies to those, so a whole cell is set at once and one direction by itself.
 // Nothing is written until save.
 
-import { useEffect, useState } from "../../vendor/hooks.module.js";
+import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { NumberField, Segmented, SelectBox } from "../../ui/components.js";
 import { Avatar, PRIORITIES, STAGES, STATUS_OPTIONS, directionLabel, nextStage, stagesOf, statusMeta } from "../../shared/catalog_status.js";
@@ -13,6 +13,7 @@ import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { Drawer } from "../../ui/drawer.js";
+import { useAnswer } from "../../lib/hooks.js";
 
 // Compass order, clockwise from up (the server's order); the layout puts each one where it points.
 const COMPASS = {
@@ -63,14 +64,11 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
   });
   // The files are sent only once changed, so a save of several directions keeps each one's own.
   const [files, setFiles] = useState({});
-  const [history, setHistory] = useState([]);
   const set = (change) => setForm((f) => ({ ...f, ...change }));
 
   const lead = rows[picked[0]];
-  useEffect(() => {
-    if (!lead) { setHistory([]); return; }
-    api.catalog.history("animation", lead.id).then((d) => setHistory(d.history)).catch(() => setHistory([]));
-  }, [lead && lead.id, lead && lead.status]);
+  const [history] = useAnswer(() => (lead ? api.catalog.history("animation", lead.id).then((d) => d.history) : null),
+    [lead && lead.id, lead && lead.status], { initial: [], empty: [] });
 
   if (!owner || !type) return null;
   const toggle = (name) => setPicked((now) => (now.includes(name) ? now.filter((d) => d !== name) : [...now, name]));

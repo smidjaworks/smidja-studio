@@ -6,23 +6,17 @@
 // where the pipeline's graph holds it (GET /generate/knobs) and goes back as an override on
 // that node, so the render patches it in like any other.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { NumberField, Select } from "../ui/components.js";
 import * as api from "../lib/api.js";
+import { useAnswer } from "../lib/hooks.js";
 
 // Sizes shaped for video, for a graph that types its size into its latent node.
 export const VIDEO_SIZES = ["832x480", "480x832", "1280x720", "720x1280", "512x512"];
 
 // The pipeline's knobs, or null for a picture pipeline or one whose graph has none.
 export function useKnobs(pipeline, kind) {
-  const [knobs, setKnobs] = useState(null);
-  useEffect(() => {
-    if (!pipeline || kind !== "video") { setKnobs(null); return undefined; }
-    let alive = true;
-    api.generate.knobs(pipeline).then((k) => alive && setKnobs(k)).catch(() => alive && setKnobs(null));
-    return () => { alive = false; };
-  }, [pipeline, kind]);
+  const [knobs] = useAnswer(() => (pipeline && kind === "video" ? api.generate.knobs(pipeline) : null), [pipeline, kind], { empty: null });
   return knobs;
 }
 

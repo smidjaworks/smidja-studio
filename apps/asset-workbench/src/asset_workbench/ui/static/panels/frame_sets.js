@@ -6,9 +6,9 @@
 // its build step or removed from here, in any project. Laid out as the library is: the same
 // toolbar, cards, keys and a drawer for the one in focus.
 
-import { useRef, useEffect, useState } from "../vendor/hooks.module.js";
+import { useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { bytesText, plural } from "../lib/format.js";
+import { bytesText, dayText, plural } from "../lib/format.js";
 import { setHashParams, useHashParam } from "../lib/route.js";
 import { useGridCursor } from "../lib/gridcursor.js";
 import { useBanner } from "../ui/banner.js";
@@ -22,6 +22,7 @@ import * as api from "../lib/api.js";
 import { ChipGroup } from "../ui/chip.js";
 import { Thumb } from "../shared/thumb.js";
 import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
+import { useAnswer } from "../lib/hooks.js";
 
 const FILTERS = [
   { id: "all", label: "all" },
@@ -46,7 +47,7 @@ const KEYS = [
 ];
 
 const keyOf = (s) => `${s.path}\n${s.name}`;
-const when = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "");
+const when = (iso) => dayText(iso);
 const sizeLine = (s) => `${plural(s.count, "frame")}${s.bytes != null ? ` · ${bytesText(s.bytes)}` : ""}`;
 
 // The right-hand drawer, headed as the library's: what the set is, then its history (which says
@@ -79,7 +80,6 @@ function SetDrawer({ set, onClose, onOpen, onShow, onRemove }) {
 
 export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
   const showBanner = useBanner();
-  const [data, setData] = useState(null);
   // The project the list is narrowed to (its id), kept in the address; none lists every project.
   const projectId = useHashParam("project");
   const [filter, setFilter] = useState("all");
@@ -92,8 +92,7 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
   const [removing, setRemoving] = useState(null); // the sets the remove sheet is for
   const [viewing, setViewing] = useState(null); // keyOf the set whose frames the viewer shows
 
-  const load = () => api.framesets.overview().then(setData).catch((e) => showBanner(e, true));
-  useEffect(() => { load(); }, [version]);
+  const [data, , load] = useAnswer(() => api.framesets.overview(), [version], { onError: (e) => showBanner(e, true) });
 
   const projects = data ? data.projects : [];
   const narrowed = projects.find((p) => p.id === projectId) || null;

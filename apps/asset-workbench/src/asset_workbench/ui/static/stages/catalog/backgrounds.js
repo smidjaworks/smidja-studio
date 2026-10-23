@@ -11,6 +11,7 @@ import { SelectBox, TextField } from "../../ui/components.js";
 import { IconPlus } from "../../ui/icons.js";
 import { Avatar, Ring, STATUSES, StatusTag, statusMeta } from "../../shared/catalog_status.js";
 import * as api from "../../lib/api.js";
+import { sizeText } from "../../lib/format.js";
 
 const AREA_KINDS = ["level", "biome", "screen"];
 const lowest = (list) => list.reduce((low, b) => (STATUSES.findIndex((s) => s.id === b.status) < STATUSES.findIndex((s) => s.id === low) ? b.status : low), "approved");
@@ -85,7 +86,7 @@ export function BackgroundsTab({ data, act, open }) {
                 return html`<div key=${n} role="cell"><button type="button" class=${"cat-cell " + statusMeta(low).cls + (low === "missing" && cell.some((b) => b.priority === "must") ? " must" : "")}
                   aria-label=${`${area.name} ${n}: ${statusMeta(low).label}`} onClick=${() => open({ kind: "background", id: first.id })}>
                   <${StatusTag} status=${low} />
-                  <span class="hint">${cell.length > 1 ? `${cell.length} variants` : first.w && first.h ? `${first.w}×${first.h}` : first.type}</span></button></div>`;
+                  <span class="hint">${cell.length > 1 ? `${cell.length} variants` : sizeText(first.w, first.h) || first.type}</span></button></div>`;
               })}
               ${names.length === 0 && html`<div></div>`}
               <div class="cat-pct" role="cell"><${Ring} percent=${percent} /><span class="mono">${approved} / ${mine.length}</span></div>
@@ -101,7 +102,7 @@ export function BackgroundsTab({ data, act, open }) {
               <span class="hint">${data.areas.find((a) => a.id === b.area_id)?.name}</span>
               <span><b>${b.name}</b>${b.variant ? html` <span class="hint">${b.variant}</span>` : ""}</span>
               <span class="hint">${b.type}${b.tileable ? " · tiles" : ""}</span><span class="mono hint">${b.depth}</span>
-              <span class="mono hint">${b.w && b.h ? `${b.w}×${b.h}` : "-"}</span>
+              <span class="mono hint">${sizeText(b.w, b.h) || "-"}</span>
               <${StatusTag} status=${b.status} /><span><span class=${"pri " + b.priority}>${b.priority}</span></span>
             </button>`)}
           </div>`}`}
