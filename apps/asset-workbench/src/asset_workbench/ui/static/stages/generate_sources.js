@@ -3,17 +3,16 @@
 // The "source image" field of the generate step, for a workflow that starts from a
 // picture. One image for every prompt, or a different one for each: the person
 // switches between the two, and the choices of the other mode are kept so a
-// switch back loses nothing. One per prompt is a filmstrip: a row per prompt, the
-// gallery beside it, and a click on a gallery image lands on the selected row. Above the
-// gallery, the selected row's picture with the prompt its clip was written from (the base).
+// switch back loses nothing. One per prompt is a filmstrip: a row per prompt and, beside it,
+// the selected row's picture with the prompt its clip was written from (the base). Its button
+// opens the picker dialog; what is chosen there lands on the row and the selection moves on.
 //
 // A picture need not be a render: a file dropped or pasted on the field, or one from the
 // library, is kept in the project (shared/kept_sources.js) and chosen by its `ref:` id like a render's.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { imageFilesOf, PickerBody, useFileDrop } from "../shared/picker.js";
-import { isStartPicture } from "../shared/imagepicker.js";
+import { imageFilesOf, useFileDrop } from "../shared/picker.js";
 import { SourcePicture as Shown, keptWord } from "../shared/kept_sources.js";
 import { ChipGroup } from "../ui/chip.js";
 import { pad } from "../lib/format.js";
@@ -73,7 +72,8 @@ function placeOn(many, count, start, ids) {
   return { next, rows };
 }
 
-// `fromPrompts` is {prompt index: render id} when the prompts carry the picture each starts
+// `onChoose(index, onChosen)` opens the picker for a row (no index: the one picture), and
+// hands `onChosen(id)` back with what was chosen. `fromPrompts` is {prompt index: render id} when the prompts carry the picture each starts
 // from; a row still on its own picture says "from prompt". `keep` is useKeptSources(); `onOne`
 // sets the one picture for every prompt; `pasteHere` takes a picture pasted anywhere on the page
 // (the first field of a pipeline with several).
@@ -118,7 +118,6 @@ export function SourceField({
     } else setNote(null);
   }).catch(onError);
   const take = (files) => (each ? takeRows(at, files) : takeOne(files));
-  const fromLibrary = (item) => keep.keepLibrary(item).then((pic) => assign(pic.id)).catch(onError);
 
   // A picture pasted while nothing that takes text has the focus; a picker's own paste comes first.
   useEffect(() => {
@@ -169,21 +168,14 @@ export function SourceField({
           </ul>
           <div class=${"filmstrip-side source-drop" + (overSide ? " over" : "")} ...${dropSide}>
             <div class="source-choose">
-              <button class="btn tonal" disabled=${disabled || !prompts[at]} onClick=${() => onChoose(at)}>
+              <button class="btn tonal" disabled=${disabled || !prompts[at]} onClick=${() => onChoose(at, assign)}>
                 ${many[at] ? "change" : "choose"} prompt ${padded(at)}'s picture…</button>
-              <span class="source-hint">or click one below, or drop or paste pictures from disk</span>
+              <span class="source-hint">or drop or paste pictures from disk</span>
             </div>
             ${prompts[at] && html`<${SourceDetail} index=${at} prompt=${prompts[at]} image=${imageOf(many[at])}
               asWritten=${asWritten(at)} />`}
             ${note && html`<div class="source-note" role="status">${note.text}
               <button type="button" class="btn text small" onClick=${() => { onMany(note.before); setNote(null); }}>undo</button></div>`}
-            <fieldset class="source-pick" disabled=${disabled} aria-label=${"use an image for prompt " + (at + 1)}>
-              <${PickerBody} inline place="picker.inline" places=${["renders", "library", "disk"]} given=${{ renders: images }} detail=${false}
-                keep=${(img) => img.from !== "library" || isStartPicture(img)}
-                onClick=${(img) => (img.from === "library" ? fromLibrary(img) : assign(img.id))}
-                onTake=${(file) => file && takeRows(at, [file])}
-                empty=${{ renders: "the gallery is empty; render something first", library: "the library is empty" }} />
-            </fieldset>
             <div class="source-tools">
               <button class="btn tonal small" disabled=${disabled} onClick=${fillRest}>fill the rest with this one</button>
               <button class="btn tonal small" disabled=${disabled || !images.length} onClick=${cycle}>cycle through the gallery</button>

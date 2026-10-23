@@ -670,7 +670,6 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .source-label { font-weight: 600; }
 .filmstrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
 .filmstrip-side { display: flex; flex-direction: column; gap: 10px; }
-.source-pick { border: 0; margin: 0; padding: 0; min-width: 0; }
 .source-hint { color: var(--text-secondary); font-size: 12px; }
 /* The selected row's picture and the prompt its clip was written from (stages/generate_sources.js). */
 .source-detail { display: flex; gap: 12px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-panel); }
