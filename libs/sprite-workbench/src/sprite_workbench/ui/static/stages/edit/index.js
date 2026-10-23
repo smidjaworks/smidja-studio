@@ -24,7 +24,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks.module.js";
 import { html } from "../../html.js";
-import { Check, Segmented, Slider } from "../../components.js";
+import { Check, Segmented, Slider, ZoomBox } from "../../components.js";
 import { SizeStrip } from "./sizestrip.js";
 import * as api from "../../api.js";
 import { useBanner } from "../../banner.js";
@@ -1177,17 +1177,14 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
             <i class="readout-swatch" ref=${readoutSwatch}></i><span ref=${readoutText}></span>
           </span>
         </div>
-        <div class="hud bottom-right zoom-box" onPointerDown=${(event) => event.stopPropagation()}>
-          <button title="zoom out (-)" onClick=${() => zoomBy(1 / 1.5)}>−</button>
-          <span class="zoom-label">${Math.round(zoom * 100)}%</span>
-          <button title="zoom in (+)" onClick=${() => zoomBy(1.5)}>+</button>
+        <${ZoomBox} className="hud bottom-right" zoom=${zoom} onZoom=${zoomBy} keys onPointerDown=${(event) => event.stopPropagation()}>
           <span class="vsep"></span>
           <button class="fit" title="real size (1)" onClick=${() => actualSize(frame)}>1:1</button>
           <button class="fit" title="fit (0)" onClick=${() => fit(frame)}>fit</button>
           <span class="vsep"></span>
           <button class=${"gridtoggle" + (settings.pixelGrid ? " on" : "")} title="pixel grid, from 8× (#)" aria-pressed=${settings.pixelGrid}
                   onClick=${() => setSettings({ pixelGrid: !settings.pixelGrid })}>#</button>
-        </div>
+        <//>
         <div class="hud bottom-left hud-hint">${currentTool.hint}</div>
         ${!frame && html`<div class="hud centre hud-hint">loading frame…</div>`}
         ${sizeToggle}

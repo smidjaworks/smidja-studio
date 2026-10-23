@@ -18,7 +18,7 @@ import { Composer, PasteDialog } from "./own_prompts.js";
 import { RefineOnRow, RefinePanel } from "./refine_panel.js";
 import { isBusy, recordOf, useRefineLoops } from "../state/refine.js";
 import { PromptLibrary, withStyle } from "./prompt_library.js";
-import { PromptChat } from "../shared/prompt_chat.js";
+import { AskField, PromptChat } from "../shared/prompt_chat.js";
 import { ClipPanel, KindChip, RowSource, TARGET_FOR_KIND, picturesOf, usePipelineShape } from "./clip_sources.js";
 import { SourcesPicker } from "../shared/sourcespicker.js";
 import { isKeptId, useKeptSources } from "../shared/kept_sources.js";
@@ -734,19 +734,13 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                           <button type="button" class="btn tonal small" onClick=${() => toggle(i, "regen")}>cancel</button>
                         <//>
                         <span class="hint">Keeps your wording and changes only what you ask. Keep asking until it is right, then use it.</span>`
-                      : html`<label class="field"><span>what should change? (optional)</span>
-                      <${TextField} bare value=${row.nudge || ""}
-                        placeholder="no wings, a calmer pose"
-                        onInput=${(e) => editRow(i, row.prompt, { nudge: e.target.value })} /></label>
-                    <div class="regen-foot">
-                      <span class="hint">quick:</span>
-                      ${QUICK_NUDGES.map((q) => html`<button key=${q} class="chip pick"
-                        onClick=${() => editRow(i, row.prompt, { nudge: q })}>${q}</button>`)}
-                      <span class="grow"></span>
-                      <button class="btn tonal small" onClick=${() => toggle(i, "regen")}>cancel</button>
-                      <button class="btn filled small" disabled=${writing}
+                      : html`<${AskField} label="what should change? (optional)" value=${row.nudge || ""}
+                      placeholder="no wings, a calmer pose" onInput=${(nudge) => editRow(i, row.prompt, { nudge })}
+                      quick=${QUICK_NUDGES} onQuick=${(nudge) => editRow(i, row.prompt, { nudge })}>
+                      <button type="button" class="btn tonal small" onClick=${() => toggle(i, "regen")}>cancel</button>
+                      <button type="button" class="btn filled small" disabled=${writing}
                         onClick=${() => rewrite(i)}>rewrite this one</button>
-                    </div>
+                    <//>
                     <span class="hint">Only this prompt changes. The writer sees the others so the new one stays distinct.</span>`}
                   </div>`}
                   ${row.axes?.length

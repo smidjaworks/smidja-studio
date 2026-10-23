@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { remember, remembered, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
+import { remember, remembered, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
 import { NumberField, Select, Switch, TextField } from "../components.js";
 
 // What an animation is: kept with it in the atlas.
@@ -188,9 +188,11 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
   const [name, setName] = useState(first.name ?? (item ? item.name : ""));
   const [repeats, setRepeats] = useState(first.repeats);
   const [plan, setPlan] = useState(null);
-  const [playing, setPlaying] = useState(true);
-  const [position, setPosition] = useState(0);
   const [fine, setFine] = useState(() => new Set());
+  const order = plan ? plan.order : [];
+  const durations = plan ? plan.effective : [];
+  const player = usePlayer(order.length, (p) => durations[p]);
+  const { at: position, setAt: setPosition, playing, setPlaying } = player;
   const [dirty, setDirty] = useState(!!start && !!start.dirty);
 
   const { knobs, set: setKnob, setKnobs, notify } = useKnobs(
@@ -258,20 +260,7 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
     notify(knobs, next);
   };
 
-  const order = plan ? plan.order : [];
-  const durations = plan ? plan.effective : [];
-  useEffect(() => {
-    if (!playing || order.length < 2) return undefined;
-    const timer = setTimeout(
-      () => setPosition((p) => (p + 1) % order.length),
-      Math.max(20, durations[position] || 100)
-    );
-    return () => clearTimeout(timer);
-  }, [playing, position, order, durations]);
-  const step = (delta) => {
-    setPlaying(false);
-    setPosition((p) => (p + delta + order.length) % order.length);
-  };
+  const step = player.step;
 
   const seam = plan && plan.seam && plan.seam.jumps ? plan.seam : null;
   const seamKey = seam ? `${seam.from}-${seam.to}-${seam.difference}` : null;

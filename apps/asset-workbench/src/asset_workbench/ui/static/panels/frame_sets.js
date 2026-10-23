@@ -23,6 +23,7 @@ import { ChipGroup } from "../ui/chip.js";
 import { Thumb } from "../shared/thumb.js";
 import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
 import { useAnswer } from "../lib/hooks.js";
+import { SelectionBar } from "../shared/marks.js";
 
 const FILTERS = [
   { id: "all", label: "all" },
@@ -172,15 +173,10 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
     ? html`<span class="kind-badge fs-badge" title=${`made from ${s.from}`}>↩ ${s.from}</span>`
     : s.external ? html`<span class="kind-badge fs-badge" title=${s.path}>folder</span>` : null);
   // Floats over the grid, docked above the key hints, so selecting never moves a tile.
-  const bulkBar = chosen.length > 0 && html`<div class="bulk" role="group" aria-label="selected frame sets">
-    <div class="bulk-row">
-      <span class="bulk-count">${chosen.length} selected
-        <button type="button" class="icon-btn" aria-label="clear selection" title="clear selection (esc)"
-          onClick=${() => setSelected(new Set())}><${IconX} size=${12} /></button></span>
+  const bulkBar = chosen.length > 0 && html`<${SelectionBar} count=${chosen.length} label="selected frame sets" onClear=${() => setSelected(new Set())}>
       <span class="grow"></span>
       <button type="button" class="btn danger small" onClick=${() => ask(chosen)}>remove ${chosen.length}…</button>
-    </div>
-  </div>`;
+    <//>`;
 
   return html`<div class="stage library">
     <div class="stage-head">

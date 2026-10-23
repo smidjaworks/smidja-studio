@@ -1758,7 +1758,8 @@ video.lbx-img { background: #000; }
 
 /* The library holds every kind now: a kind filter above the toolbar, a badge on
    sheets and animations, and a drawer saying how the focused one was made. */
-.lib-coll { display: inline-flex; align-items: center; gap: 2px; }
+/* a kept search (a collection, a saved search) and its remove button */
+.saved-query { display: inline-flex; align-items: center; gap: 2px; }
 .lib-collections { margin-bottom: 10px; }
 .lib-kinds { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .lib-split { flex: 1; min-height: 0; display: flex; }
@@ -1925,7 +1926,6 @@ video.lbx-img { background: #000; }
   padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .plib-head { display: flex; align-items: center; gap: 10px; }
 .plib-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
-.sq { display: inline-flex; align-items: center; gap: 2px; }
 .plib-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
 .plib-item { background: var(--bg-app); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
   padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }

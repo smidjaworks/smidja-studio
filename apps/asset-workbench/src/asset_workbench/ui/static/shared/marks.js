@@ -9,7 +9,7 @@ import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { MenuButton, Segmented, TextField } from "../ui/components.js";
 import { IconArrowRight, IconCheck, IconChevronDown, IconStar, IconX } from "../ui/icons.js";
-import { Chip } from "../ui/chip.js";
+import { Chip, TagChip } from "../ui/chip.js";
 
 export const MAX_TAGS = 12;
 
@@ -151,9 +151,7 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
     <div class="lbx-block-head"><span class="lbx-label">tags</span><span class="grow"></span>
       <span class="hint mono">${tags.length} of ${MAX_TAGS}</span></div>
     ${tags.length > 0 && html`<div class="tag-row">
-      ${tags.map((tag) => html`<span class="tag-chip live" key=${tag}>${tag}
-        <button type="button" aria-label=${"remove tag " + tag} onClick=${() => onRemove(tag)}>
-          <${IconX} size=${9} /></button></span>`)}
+      ${tags.map((tag) => html`<${TagChip} key=${tag} tag=${tag} onRemove=${() => onRemove(tag)} />`)}
     </div>`}
     <${TextField} bare inputRef=${inputRef} className="tagedit-input" label="add a tag"
       placeholder=${full ? "tag limit reached" : "add a tag, press Enter"} disabled=${full}
@@ -169,8 +167,22 @@ export function TagEditor({ tags, suggestions, onAdd, onRemove, inputRef }) {
   </div>`;
 }
 
-// Floats over the grid while tiles are selected, docked above the key hints, so no tile moves.
-// One row in groups: the count (its x clears the selection), keep (un-keep once all are kept) / star, the tag box, then export, a "more" menu for the rarer
+// The bar a selection brings up: floats over the grid, docked above the key hints, so no tile
+// moves. The count (its x clears the selection), then the caller's actions in one row; `under`
+// goes beneath that row. `label` names what is selected ("selected images").
+export function SelectionBar({ count, label, onClear, under = null, children }) {
+  return html`<div class="bulk" role="group" aria-label=${label}>
+    <div class="bulk-row">
+      <span class="bulk-count">${count} selected
+        <button type="button" class="icon-btn" aria-label="clear selection" title="clear selection (esc)"
+          onClick=${onClear}><${IconX} size=${12} /></button></span>
+      ${children}
+    </div>
+    ${under}
+  </div>`;
+}
+
+// The selection bar of renders and library pictures. One row in groups: the count (its x clears the selection), keep (un-keep once all are kept) / star, the tag box, then export, a "more" menu for the rarer
 // actions (make character, compare, delete) and the one forward step, "build sprites".
 export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onClear, onBuild, onCharacter, onExport, onKeep, allKept, onCompare, onDelete, deleteLabel = "delete" }) {
   const [draft, setDraft] = useState("");
@@ -185,11 +197,11 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
     onDelete && { id: "delete", label: `${deleteLabel} ${count}`, danger: true },
   ].filter(Boolean);
   const pickMore = (id) => ({ character: onCharacter, compare: onCompare, delete: onDelete })[id]();
-  return html`<div class="bulk" role="group" aria-label="selected images">
-    <div class="bulk-row">
-      <span class="bulk-count">${count} selected
-        <button type="button" class="icon-btn" aria-label="clear selection" title="clear selection (esc)"
-          onClick=${onClear}><${IconX} size=${12} /></button></span>
+  const untag = untagging && tags.length > 0 && html`<div class="tag-row">
+      ${tags.map((tag) => html`<button type="button" class="tag-chip pick" key=${tag}
+        onClick=${() => onUntag(tag)}>remove ${tag}</button>`)}
+    </div>`;
+  return html`<${SelectionBar} count=${count} label="selected images" onClear=${onClear} under=${untag}>
       <span class="bulk-group">
         ${onKeep && html`<button type="button" class="btn tonal small" onClick=${onKeep}
           title=${allKept ? "take the selected renders out of the kept" : "keep the selected renders"}>
@@ -213,12 +225,7 @@ export function BulkBar({ count, tags, allStarred, onStar, onTag, onUntag, onCle
       ${more.length > 0 && html`<${MenuButton} label=${html`more <${IconChevronDown} size=${12} />`} title="more actions" items=${more} onPick=${pickMore} />`}
       ${onBuild && html`<button type="button" class="btn filled small bulk-build" onClick=${onBuild}>
         build sprites <${IconArrowRight} size=${12} /></button>`}
-    </div>
-    ${untagging && tags.length > 0 && html`<div class="tag-row">
-      ${tags.map((tag) => html`<button type="button" class="tag-chip pick" key=${tag}
-        onClick=${() => onUntag(tag)}>remove ${tag}</button>`)}
-    </div>`}
-  </div>`;
+  <//>`;
 }
 
 // Swap in the items a mark call returned, keeping the list's order.

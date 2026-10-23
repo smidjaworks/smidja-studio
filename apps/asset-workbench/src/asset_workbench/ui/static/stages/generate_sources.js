@@ -12,9 +12,9 @@
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { PickerBody, imageFilesOf } from "../shared/picker.js";
+import { imageFilesOf, PickerBody, useFileDrop } from "../shared/picker.js";
 import { isStartPicture } from "../shared/imagepicker.js";
-import { SourcePicture as Shown, keptWord, useFileDrop } from "../shared/kept_sources.js";
+import { SourcePicture as Shown, keptWord } from "../shared/kept_sources.js";
 import { ChipGroup } from "../ui/chip.js";
 import { pad } from "../lib/format.js";
 

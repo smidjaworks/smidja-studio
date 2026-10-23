@@ -9,10 +9,10 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
-import { Chip } from "../ui/chip.js";
+import { Chip, TagChip } from "../ui/chip.js";
 import { MenuButton, TextField } from "../ui/components.js";
 import { Dialog } from "../ui/dialog.js";
-import { IconTrash, IconX } from "../ui/icons.js";
+import { IconTrash } from "../ui/icons.js";
 import {
   PromptDiff,
   PromptSearch,
@@ -93,9 +93,7 @@ function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace,
   return html`<div class=${"plib-item" + (nested && entry.parent_id ? " kid" : "")}>
     <${PromptText} entry=${entry} draft=${draft} setDraft=${setDraft} onSaved=${onChanged} />
     ${(entry.tags || []).length > 0 && html`<div class="tag-row">
-      ${entry.tags.map((tag) => html`<span class="tag-chip live" key=${tag}>${tag}
-        <button type="button" aria-label=${"remove tag " + tag} onClick=${() => onUntag(entry, tag)}>
-          <${IconX} size=${9} /></button></span>`)}
+      ${entry.tags.map((tag) => html`<${TagChip} key=${tag} tag=${tag} onRemove=${() => onUntag(entry, tag)} />`)}
     </div>`}
     <div class="plib-meta">
       ${expandable && html`<${Chip} expanded=${open} title=${open ? "hide the variations" : "show the variations"}

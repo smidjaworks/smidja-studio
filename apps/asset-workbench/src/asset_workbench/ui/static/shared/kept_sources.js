@@ -8,7 +8,7 @@
 import { useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { dragsFiles, imageFilesOf, readImageFile } from "./picker.js";
+import { readImageFile } from "./picker.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { bytesText } from "../lib/format.js";
 
@@ -52,25 +52,3 @@ export function SourcePicture({ image, w, lazy = false, onError }) {
     : html`<${Thumb} item=${renderRef(image.id)} w=${w} alt=${image.prompt} lazy=${lazy} onError=${onError} />`;
 }
 
-// Where files may be dropped: `over` while a drag of files is above it.
-export function useFileDrop(onFiles, disabled) {
-  const [over, setOver] = useState(false);
-  const handlers = {
-    onDragOver: (e) => {
-      if (disabled || !dragsFiles(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setOver(true);
-    },
-    onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); },
-    onDrop: (e) => {
-      if (disabled || !dragsFiles(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setOver(false);
-      const files = imageFilesOf(e);
-      if (files.length) onFiles(files);
-    },
-  };
-  return [over, handlers];
-}

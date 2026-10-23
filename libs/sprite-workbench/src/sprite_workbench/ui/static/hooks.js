@@ -1,10 +1,31 @@
 "use strict";
 
 // Hooks the stages share: a debounce, the knob pattern every
-// settings-driven stage follows, and the undo history pick and animate keep.
+// settings-driven stage follows, the undo history pick and animate keep, and
+// the loop every player runs.
 
 import { useEffect, useRef, useState } from "./vendor/hooks.module.js";
 import { useKeys } from "./keys.js";
+
+// A loop over `count` frames: `at` moves on after `msOf(at)` ms (20 at the
+// least, 100 when it says nothing) while `playing`. `step(by)` pauses and moves
+// one either way, around the ends. Animate, compose, the sheet player and the
+// picks tray all play with it.
+export function usePlayer(count, msOf, { playing: start = true } = {}) {
+  const [at, setAt] = useState(0);
+  const [playing, setPlaying] = useState(start);
+  const ms = count ? Math.max(20, msOf(Math.min(at, count - 1)) || 100) : 0;
+  useEffect(() => {
+    if (!playing || count < 2) return undefined;
+    const timer = setTimeout(() => setAt((i) => (i + 1) % count), ms);
+    return () => clearTimeout(timer);
+  }, [playing, at, count, ms]);
+  const step = (by) => {
+    setPlaying(false);
+    setAt((i) => (i + by + count) % count);
+  };
+  return { at, setAt, playing, setPlaying, toggle: () => setPlaying((p) => !p), step };
+}
 
 // A call the page wants soon but not on every keystroke: retuning a layout,
 // re-timing an animation. The latest callback is the one that fires, so a

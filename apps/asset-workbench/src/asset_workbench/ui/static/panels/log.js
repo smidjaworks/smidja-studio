@@ -53,22 +53,37 @@ function query({ level, sources, project, q }) {
   };
 }
 
+// The trail's entries as they are written (those after `after`, when given), each handed to
+// `onEntry` parsed; `onLive(true | false)` as the stream opens and drops. Null where the browser
+// has no EventSource; otherwise close what it returns.
+function tailAudit(onEntry, { after, onLive } = {}) {
+  if (typeof EventSource === "undefined") return null;
+  const source = api.audit.stream(after);
+  if (onLive) {
+    source.onopen = () => onLive(true);
+    source.onerror = () => onLive(false);
+  }
+  source.addEventListener("entry", (e) => {
+    let entry;
+    try {
+      entry = JSON.parse(e.data);
+    } catch (error) {
+      return; // a line that is not an entry
+    }
+    onEntry(entry);
+  });
+  return source;
+}
+
 // The title bar's count of errors written while the dock is closed. Tails the trail only while
 // the button is shown and the dock is shut; opening the dock clears it.
 export function useLogErrors(enabled, open) {
   const [errors, setErrors] = useState(0);
   useEffect(() => { if (open) setErrors(0); }, [open]);
   useEffect(() => {
-    if (!enabled || open || typeof EventSource === "undefined") return undefined;
-    const source = api.audit.stream();
-    source.addEventListener("entry", (e) => {
-      try {
-        if (JSON.parse(e.data).level === "error") setErrors((n) => n + 1);
-      } catch (error) {
-        /* a line that is not an entry */
-      }
-    });
-    return () => source.close();
+    if (!enabled || open) return undefined;
+    const source = tailAudit((entry) => { if (entry.level === "error") setErrors((n) => n + 1); });
+    return () => source && source.close();
   }, [enabled, open]);
   return errors;
 }
@@ -151,21 +166,11 @@ export function LogDock({ project, onClose }) {
       if (gone) return;
       setRows(page.entries.slice().reverse());
       setMore(page.entries.length === PAGE);
-      if (typeof EventSource === "undefined") return;
-      source = api.audit.stream(page.last_id);
-      source.onopen = () => setLive(true);
-      source.onerror = () => setLive(false);
-      source.addEventListener("entry", (e) => {
-        let entry;
-        try {
-          entry = JSON.parse(e.data);
-        } catch (error) {
-          return;
-        }
+      source = tailAudit((entry) => {
         if (!passes(entry, filters)) return;
         if (heldRef.current) setWaiting((n) => n + 1);
         setRows((now) => (now.length >= KEEP ? [...now.slice(now.length - KEEP + 1), entry] : [...now, entry]));
-      });
+      }, { after: page.last_id, onLive: setLive });
     }).catch(() => {});
     return () => { gone = true; if (source) source.close(); };
   }, [key]);
@@ -177,22 +182,14 @@ export function LogDock({ project, onClose }) {
     let gone = false;
     setToday(null);
     api.audit.tokens({ days: 1, project: counted || null }).then((t) => { if (!gone) setToday(t.today); }).catch(() => {});
-    if (typeof EventSource === "undefined") return () => { gone = true; };
-    const source = api.audit.stream();
-    source.addEventListener("entry", (e) => {
-      let entry;
-      try {
-        entry = JSON.parse(e.data);
-      } catch (error) {
-        return;
-      }
+    const source = tailAudit((entry) => {
       const d = entry.detail || {};
       if (entry.source !== "llm" || d.tokens_in == null || (counted && entry.project !== counted)) return;
       setToday((t) => t && {
         ...t, calls: t.calls + 1, tokens_in: t.tokens_in + d.tokens_in, tokens_out: t.tokens_out + d.tokens_out,
       });
     });
-    return () => { gone = true; source.close(); };
+    return () => { gone = true; if (source) source.close(); };
   }, [counted]);
 
   // Following the tail: new rows scroll into view unless the tail is held.

@@ -10,11 +10,10 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { usePref } from "../lib/prefs.js";
 import { useBanner } from "../ui/banner.js";
-import { QueryInput, TextField } from "../ui/components.js";
-import { IconX } from "../ui/icons.js";
-import { Chip } from "../ui/chip.js";
+import { QueryInput } from "../ui/components.js";
 import { PromptChat } from "./prompt_chat.js";
 import { dayText } from "../lib/format.js";
+import { SavedQueries, suggestionsOf } from "./saved_queries.js";
 
 const PAGE = 100; // how many saved prompts show before "show more"
 export const SEARCH_DELAY = 150; // ms of quiet after typing before the library is asked
@@ -22,9 +21,6 @@ const QUERY_KEYS = ["tag", "project", "label", "is", "has"];
 
 // The day a prompt was saved, "Oct 23".
 export const savedOn = (iso) => dayText(iso);
-
-// A value as a search term spells it: quoted when it holds a space.
-const term = (key, value) => `${key}:${/\s/.test(value) ? `"${value}"` : value}`;
 
 // The saved prompts, searched by the library as the box is typed in. `revision` goes up when the
 // page changed the library, so the answer is asked for again; `prefKey` remembers the last search;
@@ -61,34 +57,16 @@ export function usePromptSearch({ revision, prefKey, options = () => ({}) }) {
 export function PromptSearch({ search }) {
   const showBanner = useBanner();
   const fail = (e) => showBanner(e, true);
-  const [naming, setNaming] = useState(null); // the name being typed for the search, or null
   const { query, facets, searches, asked, change, changed } = search;
-  const kept = searches.find((s) => s.query === query.trim());
-  const suggestions = [
-    ...facets.tags.map(([tag, n]) => ({ value: term("tag", tag), label: term("tag", tag), desc: String(n) })),
-    ...facets.projects.map(([name, n]) => ({ value: term("project", name), label: term("project", name), desc: String(n) })),
-  ];
-  const saveSearch = () =>
-    api.promptLibrary.saveSearch(naming, query)
-      .then((r) => { setNaming(null); showBanner(`${r.replaced ? "replaced" : "saved"} the search “${r.search.name}”`); changed(); })
+  const saveSearch = (name) =>
+    api.promptLibrary.saveSearch(name, query)
+      .then((r) => { showBanner(`${r.replaced ? "replaced" : "saved"} the search “${r.search.name}”`); changed(); return true; })
       .catch(fail);
   const dropSearch = (saved) => api.promptLibrary.removeSearch(saved.id).then(changed).catch(fail);
   return html`<${QueryInput} label="search saved prompts" value=${query} onChange=${change} keys=${QUERY_KEYS}
-      suggestions=${suggestions} placeholder="search, or tag:idle project:fox-girl -tag:old" />
-    <div class="tag-row" role="group" aria-label="saved searches">
-      ${searches.map((saved) => html`<span class="sq" key=${saved.id}>
-        <${Chip} on=${saved.query === query.trim()} title=${saved.query} onClick=${() => change(saved.query)}>${saved.name}<//>
-        <button type="button" class="icon-btn" aria-label=${"remove the saved search " + saved.name}
-          title="remove this saved search" onClick=${() => dropSearch(saved)}><${IconX} size=${10} /></button>
-      </span>`)}
-      ${asked && !kept && naming === null && html`<${Chip} onClick=${() => setNaming("")}>+ save this search<//>`}
-    </div>
-    ${naming !== null && html`<div class="plib-meta">
-      <${TextField} label="name this search" value=${naming} placeholder="name"
-        onInput=${(e) => setNaming(e.currentTarget.value)} />
-      <button type="button" class="btn filled small" disabled=${naming.trim() === ""} onClick=${saveSearch}>save search</button>
-      <button type="button" class="btn tonal small" onClick=${() => setNaming(null)}>cancel</button>
-    </div>`}
+      suggestions=${suggestionsOf(facets)} placeholder="search, or tag:idle project:fox-girl -tag:old" />
+    <${SavedQueries} label="saved searches" kept=${searches} query=${query} onPick=${(saved) => change(saved.query)}
+      onRemove=${dropSearch} onSave=${saveSearch} noun="saved search" name="search" saveLabel="+ save this search" />
     ${search.found && asked && html`<div class="hint" role="status">${search.found.total} match${search.found.total === 1 ? "" : "es"}</div>`}`;
 }
 
