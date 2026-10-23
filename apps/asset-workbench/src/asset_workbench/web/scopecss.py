@@ -8,8 +8,16 @@ every rule prefixed by a wrapper class the build pages are mounted inside.
 This is a small parser for the plain CSS that stylesheet is (no nesting, no
 preprocessor). It prefixes ordinary rules, recurses into ``@media`` and
 ``@supports``, copies ``@keyframes``, ``@font-face`` and ``@import`` as they
-are, leaves the ``:root`` token blocks alone (the tokens are the shared ones),
-and drops rules for ``html`` and ``body``, which would restyle the host page.
+are, keeps the ``:root`` token blocks global but wraps them in ``:where()`` so
+they weigh nothing (this stylesheet loads after the host's, and the host's
+tokens must win; tokens only this sheet defines still apply), and drops rules
+for ``html`` and ``body``, which would restyle the host page.
+
+The host also draws its own pieces inside the wrapper (its dialogs and viewers,
+a toolbar or menu handed to a stage). Those are islands the stylesheet must not
+reach: every scoped rule skips anything inside an `ISLANDS` element, through a
+``:where(:not(...))`` that adds no weight, so the stage's own `.badge` or `.hint`
+no longer restyles the host's.
 """
 
 from __future__ import annotations
@@ -18,6 +26,11 @@ import re
 
 _NESTING_AT_RULES = ("@media", "@supports", "@container", "@layer")
 _ROOT_WITH_TAIL = re.compile(r"^(:root(?:\[[^\]]*\])*)\s+(.+)$", re.S)
+
+# The host's own pieces inside the wrapper: its dialogs, its viewers, and `.host-ui`, the
+# box the host puts round a toolbar or menu it hands a stage.
+ISLANDS = (".dialog-scrim", ".lbx-scrim", ".host-ui")
+_SPARE = ":where(:not(" + ", ".join(part for island in ISLANDS for part in (island, island + " *")) + "))"
 
 
 def scope(css: str, wrapper: str = ".build-scope") -> str:
@@ -64,14 +77,21 @@ def _scoped(selector: str, wrapper: str) -> str | None:
         return None
     if selector.startswith(":root"):
         tail = _ROOT_WITH_TAIL.match(selector)
-        # Tokens stay global; a theme-qualified rule keeps its theme and gains the wrapper.
-        return f"{tail.group(1)} {wrapper} {tail.group(2)}" if tail else selector
+        # Tokens stay global but yield to the host's; a theme-qualified rule
+        # keeps its theme and gains the wrapper.
+        return f"{tail.group(1)} {wrapper} {_spared(tail.group(2))}" if tail else f":where({selector})"
     if re.match(r"^(html|body)(?![\w-])", selector):
         # Rules for the page itself: dropped, the host owns them. A descendant
         # of body is just that descendant.
         rest = re.sub(r"^(html|body)(\[[^\]]*\])*\s*", "", selector)
-        return f"{wrapper} {rest}" if rest else None
-    return f"{wrapper} {selector}"
+        return f"{wrapper} {_spared(rest)}" if rest else None
+    return f"{wrapper} {_spared(selector)}"
+
+
+def _spared(selector: str) -> str:
+    """`selector` that no longer matches inside the host's islands (before any pseudo-element)."""
+    cut = selector.find("::")
+    return selector + _SPARE if cut < 0 else selector[:cut] + _SPARE + selector[cut:]
 
 
 def _split(prelude: str) -> list[str]:

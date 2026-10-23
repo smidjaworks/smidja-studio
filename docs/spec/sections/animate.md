@@ -27,7 +27,7 @@ store; the server mirrors `write_animation`'s arithmetic (gif's rounding include
 - **Preview file** (folded): format, scale, resize, resample, background, gif colours and dither,
   webp lossless and quality; *write gif file* once the animation is saved. These knobs are
   remembered (`animate.file`) and are not part of the animation.
-- *remove "X" from the sheet*.
+- *remove "X" from the sheet…*, asked first (the host's `ConfirmDialog`, through `api.askFirst`).
 
 ## State
 - Stored in the atlas: `{name, frames: [sheet index per position], durations: [ms per position],

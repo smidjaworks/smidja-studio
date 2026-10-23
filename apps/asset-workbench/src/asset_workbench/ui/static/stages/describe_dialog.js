@@ -17,6 +17,7 @@ import { describeOption } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
 import { Chip, ChipGroup } from "../ui/chip.js";
 import { isSendable, sourceOf } from "../shared/sources.js";
+import { ConfirmDialog } from "../shared/confirm.js";
 import { Thumb } from "../shared/thumb.js";
 
 const SHAPES = [["labelled", "labelled lines"], ["free", "free text"]];
@@ -73,6 +74,9 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
   const [items, setItems] = useState([]);
   const [showRaw, setShowRaw] = useState(false);
   const [styleName, setStyleName] = useState(null);
+  // The name a question is being saved under (null: not saving), and a preset waiting to be removed.
+  const [presetName, setPresetName] = useState(null);
+  const [removing, setRemoving] = useState(false);
   // What the last answer was made from on the server: the stored copy of the picture and the pipeline.
   const [used, setUsed] = useState(null);
 
@@ -98,12 +102,18 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
   const choose = (p) => { setPresetId(p.id); setQuestion(p.text); };
   const edited = !preset || preset.text !== question;
 
+  const startSaving = () => setPresetName(preset && !preset.builtin ? preset.name : "");
   const savePreset = () => {
-    const name = window.prompt("name this question", preset && !preset.builtin ? preset.name : "");
+    const name = (presetName || "").trim();
     if (!name) return;
     const id = preset && !preset.builtin && !edited ? preset.id : null;
     api.describe.savePreset(name, question, id)
-      .then((d) => { setConfig((c) => ({ ...c, presets: d.presets })); setPresetId(d.saved.id); showBanner(`saved “${d.saved.name}”`); })
+      .then((d) => {
+        setConfig((c) => ({ ...c, presets: d.presets }));
+        setPresetId(d.saved.id);
+        setPresetName(null);
+        showBanner(`saved “${d.saved.name}”`);
+      })
       .catch((e) => showBanner(e, true));
   };
   const removePreset = () =>
@@ -180,11 +190,23 @@ export function DescribeDialog({ onInsert, onClose, initial = null }) {
             options=${presets.map((p) => [p.id, (p.builtin ? "" : "★ ") + p.name])} />
           <label class="field"><span>what should it look for?</span>
             <textarea rows="6" value=${question} onInput=${(e) => setQuestion(e.currentTarget.value)}></textarea></label>
-          <div class="actions">
-            <button type="button" class="btn tonal small" disabled=${!question.trim()} onClick=${savePreset}>save as preset…</button>
-            ${preset && ((!preset.builtin) || preset.edited) && html`<button type="button" class="btn text small" onClick=${removePreset}>
-              ${preset.builtin ? "reset preset" : "delete preset"}</button>`}
-          </div>
+          ${presetName === null
+            ? html`<div class="actions">
+              <button type="button" class="btn tonal small" disabled=${!question.trim()} onClick=${startSaving}>save as preset…</button>
+              ${preset && ((!preset.builtin) || preset.edited) && html`<button type="button" class="btn text small"
+                onClick=${() => (preset.builtin ? removePreset() : setRemoving(true))}>
+                ${preset.builtin ? "reset preset" : "remove preset…"}</button>`}
+            </div>`
+            : html`<div class="actions">
+              <${TextField} bare label="preset name" placeholder="name this question" value=${presetName} maxLength="60"
+                autoFocus onInput=${(e) => setPresetName(e.currentTarget.value)} onEnter=${savePreset}
+                onKeyDown=${(e) => { if (e.key === "Escape") { e.stopPropagation(); setPresetName(null); } }} />
+              <button type="button" class="btn tonal small" onClick=${() => setPresetName(null)}>cancel</button>
+              <button type="button" class="btn filled small" disabled=${!presetName.trim()} onClick=${savePreset}>save preset</button>
+            </div>`}
+          ${removing && preset && html`<${ConfirmDialog} title=${`remove the preset “${preset.name}”?`}
+            body="The question is taken out of the presets for every project." action="remove"
+            onConfirm=${removePreset} onClose=${() => setRemoving(false)} />`}
           <p class="hint">Your words go to the model as written. With “labelled lines” it is also asked to
             answer as <code>label: text</code> lines, which become the ticks on the next screen.</p>
           <div class="dsc-opts">

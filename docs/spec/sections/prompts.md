@@ -50,6 +50,8 @@ written for from pictures; a video pipeline without one takes words written for 
   text), and its variations. While the text is edited, *ask the writer* sits under the box (the same
   thread as a row's *edit this one*); *put in the text box* fills it, and save makes a version. Searches can be saved by name. Styles and one project's prompts keep a
   narrow column. Scope is *global* or *project*.
+- Removing a saved prompt, a style or a describe preset is asked first with a `ConfirmDialog`. A
+  describe question is saved as a preset by naming it in place (no browser prompt).
 
 ## State
 - The batch: `prompts.json` in the project's `.asset-workbench/` (`prompts_stage.py`), including the

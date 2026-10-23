@@ -20,7 +20,7 @@ from workbench_audit import record
 from workbench_audit.middleware import MUTATING
 
 from ..catalog.db import CatalogUnreadable
-from sprite_workbench.chain import StaleStage
+from sprite_workbench.chain import NoSheet, StaleStage
 
 from ..generate_stage import Busy
 from ..services.llm_service import LlmError
@@ -64,6 +64,11 @@ def install_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StaleStage)
     async def _stale_frames(request: Request, exc: StaleStage):
+        return JSONResponse({"error": str(exc)}, status_code=409)
+
+    @app.exception_handler(NoSheet)
+    async def _no_sheet(request: Request, exc: NoSheet):
+        # 409, as sprite-workbench answers it: nothing is wrong with what was asked, it is too early.
         return JSONResponse({"error": str(exc)}, status_code=409)
 
     @app.exception_handler(Busy)

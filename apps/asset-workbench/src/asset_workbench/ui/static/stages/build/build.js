@@ -23,13 +23,24 @@ import { RemoveSheet } from "../../shared/removeset.js";
 import { ComposeGallery } from "./compose_gallery.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { useAction } from "../../ui/action.js";
+import { useKeys } from "../../lib/keys.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
+import { ConfirmDialog } from "../../shared/confirm.js";
 import { folderName, plural } from "../../lib/format.js";
 import { EmptyState, Loading } from "../../ui/empty.js";
 import { IconFilm } from "../../ui/icons.js";
 
 // One frame of the pick grid, named by its position in the open set.
 const PickOpenIn = ({ index }) => html`<${OpenIn} target=${{ kind: "pick", index }} />`;
+
+// A piece of this app handed to a sprite-workbench stage. Its `.host-ui` box (display: contents)
+// is an island the stage's scoped stylesheet does not reach (web/scopecss.py), so the stage's
+// own `.badge`, `.hint` or `.btn.small` leaves this app's pieces as they look everywhere else.
+const island = (Piece) => (props) => html`<div class="host-ui"><${Piece} ...${props} /></div>`;
+const HostLikenessBar = island(LikenessBar);
+const HostOpenIn = island(PickOpenIn);
+const HostMenuButton = island(MenuButton);
+const HostGallery = island(ComposeGallery);
 
 const PAGES = {
   pick: ["/build-ui/stages/pick.js", "PickStage"],
@@ -76,10 +87,25 @@ function ReplaceAsk({ message, onAnswer }) {
 function NewerRenders({ ids, set, onAdd, onChoose }) {
   const [shown, setShown] = useState(false);
   const { busy, run } = useAction();
+  const wrapRef = useRef(null);
+  const chipRef = useRef(null);
+  // Closed by a click anywhere outside, or Escape, as every popover is (ui-components.md).
+  useEffect(() => {
+    if (!shown) return undefined;
+    const away = (e) => { if (wrapRef.current && !wrapRef.current.contains(e.target)) setShown(false); };
+    document.addEventListener("mousedown", away);
+    return () => document.removeEventListener("mousedown", away);
+  }, [shown]);
+  useKeys((e, key) => {
+    if (key !== "escape") return false;
+    setShown(false);
+    chipRef.current && chipRef.current.focus();
+    return true;
+  }, { active: shown, typing: "escape" });
   if (ids.length === 0) return null;
   const add = () => run(onAdd).then(() => setShown(false));
-  return html`<span class="newer">
-    <button type="button" class="newer-chip" aria-expanded=${shown} onClick=${() => setShown(!shown)}>
+  return html`<span class="newer" ref=${wrapRef}>
+    <button type="button" ref=${chipRef} class="newer-chip" aria-expanded=${shown} onClick=${() => setShown(!shown)}>
       +${plural(ids.length, "kept render")} not in the set ▾</button>
     ${shown && html`<div class="newer-pop" role="dialog" aria-label="kept renders not in the frame set">
       <span class="newer-label">kept, and not in ${set}</span>
@@ -88,9 +114,9 @@ function NewerRenders({ ids, set, onAdd, onChoose }) {
         ${ids.length > 8 && html`<span class="hint">+${ids.length - 8} more</span>`}
       </div>
       <div class="newer-actions">
+        <button type="button" class="btn tonal small" onClick=${onChoose}>choose in the gallery</button>
         <button type="button" class="btn filled small" disabled=${busy} onClick=${add}>
           add ${ids.length} to ${set}</button>
-        <button type="button" class="btn tonal small" onClick=${onChoose}>choose in the gallery</button>
       </div>
       <span class="hint">added at the end of the set; the set is not changed until you click.</span>
     </div>`}
@@ -162,6 +188,8 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
   const [removing, setRemoving] = useState(null);
   // A save the server refused because it would overwrite, waiting on the person.
   const [asking, setAsking] = useState(null);
+  // A step the stage cannot undo, waiting on the person's yes (api.askFirst).
+  const [confirming, setConfirming] = useState(null);
   // The likeness check on pick, kept here so the page being made again does not lose it.
   const like = useLikeness(state && state.active);
 
@@ -208,6 +236,16 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
       new Promise((resolve) => setAsking({ message, resolve }));
     return () => { delete window.SPRITE_ON_EXISTS; };
   }, []);
+  // ... and this before a step it cannot undo, such as removing an animation from the sheet.
+  useEffect(() => {
+    window.SPRITE_CONFIRM = (question) =>
+      new Promise((resolve) => setConfirming({ ...question, resolve }));
+    return () => { delete window.SPRITE_CONFIRM; };
+  }, []);
+  const confirmed = (yes) => {
+    if (confirming) confirming.resolve(yes);
+    setConfirming(null);
+  };
   const answer = (yes) => {
     if (asking) asking.resolve(yes);
     setAsking(null);
@@ -343,21 +381,23 @@ export function BuildStage({ name, version, animationsAsk = 0, onSaved, onContin
       onOpen=${open} onNewSet=${onNewSet} newer=${newer} onAddNewer=${addNewer}
       onImport=${importFrom} onThisSet=${thisSet} />
     ${asking && html`<${ReplaceAsk} message=${asking.message} onAnswer=${answer} />`}
+    ${confirming && html`<${ConfirmDialog} title=${confirming.title} body=${confirming.body} action=${confirming.action || "remove"}
+      onConfirm=${() => confirmed(true)} onClose=${() => confirmed(false)} />`}
     <div class="project build-scope">
       ${!stages || !(stages.pick.count || stages.pack.count)
-        ? html`<${EmptyState} icon=${IconFilm} title="no frames in this set">Import frames into it, or open another set.<//>`
+        ? html`<div class="host-ui"><${EmptyState} icon=${IconFilm} title="no frames in this set">Import frames into it, or open another set.<//></div>`
         : Page && name === "pick"
         ? html`<${LikenessProvider} value=${like}><${Page} key=${pageKey} stage=${stages[name]}
-            marks=${like.marks} only=${like.only} Toolbar=${LikenessBar} CellAction=${PickOpenIn} standing=${standing}
+            marks=${like.marks} only=${like.only} Toolbar=${HostLikenessBar} CellAction=${HostOpenIn} standing=${standing}
             onSaved=${() => { setTick((t) => t + 1); if (onSaved) onSaved(); }}
             onContinue=${onContinue} /><//>`
         : Page
         ? html`<${Page} key=${pageKey} stage=${stages[name]}
             onDerive=${name === "edit" ? derive : undefined}
             Normalise=${name === "edit" ? NormaliseDialog : undefined}
-            MenuButton=${name === "edit" ? MenuButton : undefined}
+            MenuButton=${name === "edit" ? HostMenuButton : undefined}
             sizeAsk=${name === "edit" ? sizeAsk : undefined}
-            Gallery=${name === "compose" ? ComposeGallery : undefined}
+            Gallery=${name === "compose" ? HostGallery : undefined}
             onStep=${name === "compose" ? onStart : undefined}
             startView=${name === "pack" && animationsAsk > 0 ? "animations" : undefined}
             standing=${standing}

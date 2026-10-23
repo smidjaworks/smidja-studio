@@ -30,7 +30,7 @@ export function ConfirmDialog({ title, body, action, onConfirm, onClose }) {
     return true;
   };
 
-  return html`<${Dialog} role="alertdialog" className="confirm-dialog" scrimClass="confirm" label=${title} onClose=${onClose} onKey=${onKey}>
+  return html`<${Dialog} role="alertdialog" className="confirm-dialog" scrimClass="confirm" label=${title} locked=${busy} onClose=${onClose} onKey=${onKey}>
       <${DialogHeader} title=${title} onClose=${onClose} />
       ${body && html`<div class="dialog-body"><span class="hint">${body}</span></div>`}
       <div class="dialog-footer">

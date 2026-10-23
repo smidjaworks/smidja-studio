@@ -19,6 +19,7 @@ import { FolderBrowser, useFolder } from "../shared/folder_browser.js";
 import { KINDS, KindTag, PipelineIcon, becauseLine, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import { ChipGroup } from "../ui/chip.js";
 import { Facts } from "../ui/facts.js";
+import { ConfirmDialog } from "../shared/confirm.js";
 
 const GROUPS = [
   { scope: "project", title: "this project", empty: "nothing imported for this project yet" },
@@ -57,6 +58,7 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
   const [compat, setCompat] = useState(null);
   const [picked, setPicked] = useState(current || null);
   const [importing, setImporting] = useState(false);
+  const [removing, setRemoving] = useState(null);
   const [scope, setScope] = useState("project");
   const folder = useFolder("workflow");
   // Which kind the cards show: "all", or one of the kinds the presets come in.
@@ -157,7 +159,7 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
               ? html`<div class="handoff-field">
                   <div class="pside-head">
                     <span class="card-label">${chosen.name}</span>
-                    ${chosen.scope !== "starter" && html`<button class="btn small text" onClick=${() => remove(chosen)}>remove</button>`}
+                    ${chosen.scope !== "starter" && html`<button class="btn text small remove" onClick=${() => setRemoving(chosen)}>remove…</button>`}
                   </div>
                   <span class="hint kind-line"><${KindTag} type=${chosen.type} /> ${SCOPE_HINT[chosen.scope]}</span>
                   <${Facts} items=${[
@@ -200,6 +202,9 @@ export function PipelineDialog({ current, onUse, onClose, onCleared, onChanged }
             title=${chosen?.type === "text" ? "a text pipeline describes pictures; choose it in the describe dialog" : ""}
             onClick=${() => onUse(picked)}>use this pipeline</button>
         </div>
+      ${removing && html`<${ConfirmDialog} title=${`remove the pipeline “${removing.name}”?`}
+        body="Its imported workflow is deleted; renders made with it stay." action="remove"
+        onConfirm=${() => remove(removing)} onClose=${() => setRemoving(null)} />`}
     </${Dialog}>
   `;
 }

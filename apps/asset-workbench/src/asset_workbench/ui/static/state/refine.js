@@ -202,7 +202,7 @@ export function RefineProvider({ children }) {
 
   const stop = (s) => {
     update(s, { stopped: true });
-    if (!s.local) api.refine.stop(s.id).then(load).catch(() => {});
+    if (!s.local) api.refine.stop(s.id).then(load).catch((e) => showBanner(e, true));
   };
 
   // Ask the writer again for a round, with the keep list as it is now.
@@ -229,7 +229,7 @@ export function RefineProvider({ children }) {
   };
   const discard = (s) => {
     update(s, { unseen: false });
-    api.refine.discard(s.id).then((server) => { absorb(s, server); tick((n) => n + 1); }).catch(() => {});
+    api.refine.discard(s.id).then((server) => { absorb(s, server); tick((n) => n + 1); }).catch((e) => showBanner(e, true));
   };
 
   // The loop for a prompt, if there is one. Labels are nearly always unique; when they are not,

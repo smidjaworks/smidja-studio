@@ -145,6 +145,8 @@ a { color: var(--accent-info); }
 main { flex: 1; min-height: 0; display: flex; position: relative; }
 .work-main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .project, .stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+/* A piece of this app inside the build stages: no box of its own, and the stages' scoped styles skip it (stages/build/build.js). */
+.host-ui { display: contents; }
 .empty { padding: 32px; text-align: center; color: var(--text-secondary); font-size: 13px; }
 
 /* Landing: the hero, then saved projects as cards with a dashed "new" card last. */
@@ -756,6 +758,7 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
   background: var(--bg-panel); border: 1px solid var(--border-strong);
   border-radius: var(--radius-md); box-shadow: var(--shadow-snackbar);
 }
+.dialog:focus { outline: none; }
 .dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); font-weight: 600; }
 .dialog-body { padding: 12px 14px; overflow-y: auto; }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border-subtle); }
@@ -1971,7 +1974,10 @@ video.lbx-img { background: #000; }
   padding: 8px 10px; font: inherit; font-size: 12.5px; color: var(--text-body); cursor: pointer; overflow-wrap: anywhere; }
 .plib-pick:hover { border-color: var(--text-primary); }
 /* The versions dialog: the timeline beside what changed from the picked text to the current one. */
-.plib-versions { display: grid; grid-template-columns: 170px 1fr; gap: 14px; min-width: min(640px, 80vw); }
+.plib-versions { display: grid; grid-template-columns: 170px 1fr; gap: 14px; height: 100%; min-height: 0; }
+.plib-timeline-box { min-height: 0; overflow-y: auto; }
+.plib-diff { min-height: 0; overflow-y: auto; }
+.dialog-body.plib-parent { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 .plib-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .plib-timeline .plib-pick { width: 100%; display: flex; flex-direction: column; gap: 2px; }
 .plib-pick.on { border-color: var(--accent-brand); }

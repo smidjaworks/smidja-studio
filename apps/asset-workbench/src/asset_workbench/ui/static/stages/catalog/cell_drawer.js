@@ -16,6 +16,8 @@ import { Drawer } from "../../ui/drawer.js";
 import { useAnswer } from "../../lib/hooks.js";
 import { Field, NotesField, PriorityField, StatusField } from "./fields.js";
 import { text, whole } from "./state.js";
+import { plural } from "../../lib/format.js";
+import { ConfirmDialog } from "../../shared/confirm.js";
 
 // Compass order, clockwise from up (the server's order); the layout puts each one where it points.
 const COMPASS = {
@@ -64,6 +66,7 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
   });
   // The files are sent only once changed, so a save of several directions keeps each one's own.
   const [files, setFiles] = useState({});
+  const [resetting, setResetting] = useState(false);
   const set = (change) => setForm((f) => ({ ...f, ...change }));
 
   const lead = rows[picked[0]];
@@ -95,7 +98,7 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
   return html`<${Drawer} label=${`${owner.name} ${type.name}`} title=${`${owner.name} · ${type.name}`} hint=${hint}
     lead=${html`<${Avatar} name=${owner.name} />`} onClose=${onClose}
     foot=${html`
-      <button type="button" class="btn tonal" disabled=${!picked.some((d) => rows[d])} onClick=${reset}>reset to missing</button>
+      <button type="button" class="btn tonal" disabled=${!picked.some((d) => rows[d])} onClick=${() => setResetting(true)}>reset to missing…</button>
       <button type="button" class="btn filled" disabled=${picked.length === 0} onClick=${() => save()}>save${picked.length > 1 ? ` ${picked.length} directions` : ""}</button>`}>
       ${directions.length > 1 && html`<${Field} label="directions" hint="pick the ones this change is for">
         <div class="cat-compass-row">
@@ -145,5 +148,8 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
       </div>`}
       <${NotesField} value=${form.notes} onChange=${(notes) => set({ notes })} />
       ${history.length > 0 && html`<div class="hint">history · ${history.slice(0, 4).map((h) => `${h.at.slice(5, 10)} ${statusMeta(h.from_status).label} to ${statusMeta(h.to_status).label}`).join(" · ")}</div>`}
+    ${resetting && html`<${ConfirmDialog} title=${`reset ${owner.name} · ${type.name} to missing?`}
+      body=${`The saved animation for ${plural(picked.filter((d) => rows[d]).length, "direction")} is removed: its status, notes and linked files. It cannot be undone.`}
+      action="reset" onConfirm=${reset} onClose=${() => setResetting(false)} />`}
   </${Drawer}>`;
 }

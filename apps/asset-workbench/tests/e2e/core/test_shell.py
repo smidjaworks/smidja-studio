@@ -404,7 +404,8 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     dialog = open_settings(page)
     expect(dialog.get_by_label(re.compile("^LLM API key"))).to_have_value("")
     expect(dialog).to_contain_text("LLM API key (write-only) (set)")
-    dialog.get_by_role("button", name="remove stored openai key").click()
+    dialog.get_by_role("button", name="remove stored openai key…").click()
+    page.get_by_role("alertdialog", name="remove the stored openai key?").get_by_role("button", name="remove").click()
     expect(page.locator(".toast", has_text="key removed")).to_be_visible()
     assert workbench.key_store.get("openai") in (None, "")
 

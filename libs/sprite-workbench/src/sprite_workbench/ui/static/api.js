@@ -53,6 +53,14 @@ async function post(url, payload, headers = {}) {
   throw refusal;
 }
 
+// Before something that cannot be undone. A host that can ask sets
+// window.SPRITE_CONFIRM({ title, body, action }), a promise of true (go on) or false;
+// without it the step goes ahead, as it always did.
+export function askFirst(question) {
+  const ask = typeof window !== "undefined" && window.SPRITE_CONFIRM;
+  return ask ? Promise.resolve(ask(question)) : Promise.resolve(true);
+}
+
 export async function postJson(url, payload, headers) {
   return (await post(url, payload, headers)).json();
 }

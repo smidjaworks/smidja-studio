@@ -7,7 +7,11 @@
 // A dialog is a modal key layer (lib/keys.js): Escape closes the innermost one only, a picker
 // opened from a dialog first, the enlarged-image viewer over either before both, and nothing
 // under an open dialog hears a key.
+//
+// Focus moves into the box when it opens (unless a field inside already took it) and goes back
+// to what had it, the button that opened it, when it closes.
 
+import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useKeys } from "../lib/keys.js";
 import { IconX } from "./icons.js";
@@ -32,9 +36,19 @@ export function Dialog({ label, onClose, size = "", wide = false, className = ""
     return true;
   }, { modal: true, typing: "escape" });
 
+  const boxRef = useRef(null);
+  useEffect(() => {
+    const before = document.activeElement;
+    const box = boxRef.current;
+    if (box && !box.contains(document.activeElement)) box.focus({ preventScroll: true });
+    return () => {
+      if (before && before.isConnected && typeof before.focus === "function") before.focus({ preventScroll: true });
+    };
+  }, []);
+
   return html`<div class=${"dialog-scrim" + (scrimClass ? " " + scrimClass : "")}
     onClick=${(e) => e.target === e.currentTarget && !locked && onClose()}>
-    <div class=${"dialog " + (size || (wide ? "medium" : "small")) + (className ? " " + className : "")} role=${role} aria-label=${label}>
+    <div ref=${boxRef} tabindex="-1" class=${"dialog " + (size || (wide ? "medium" : "small")) + (className ? " " + className : "")} role=${role} aria-label=${label}>
       ${children}
     </div>
   </div>`;

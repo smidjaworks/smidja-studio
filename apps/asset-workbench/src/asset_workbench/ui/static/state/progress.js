@@ -26,6 +26,7 @@ import * as api from "../lib/api.js";
 import { IconPause, IconPlay, IconRing, IconStop } from "../ui/icons.js";
 import { useKeys } from "../lib/keys.js";
 import { pad } from "../lib/format.js";
+import { useBanner } from "../ui/banner.js";
 
 const POLL_MS = 250;
 // The render line is read this often while anything in it is running or waiting, and
@@ -79,6 +80,7 @@ export function ProgressProvider({ children }) {
   // Every job running or kept, oldest first. They are independent: writing prompts
   // while a render runs must not take the render's panel, poll or result away.
   const [jobs, setJobs] = useState([]);
+  const showBanner = useBanner();
   const live = useRef(new Set()); // ids still being followed; a dismissed one drops out
   const givingUp = useRef(new Map()); // id of a running job -> how to stop waiting for its request
   const visible = useRef(null); // the stage on screen that renders its own job panel
@@ -361,9 +363,9 @@ export function ProgressProvider({ children }) {
     if (!current || !current.running) return;
     if (current.render) {
       if (current.queued) {
-        api.renders.remove(current.id).then(adopt).catch(() => {});
+        api.renders.remove(current.id).then(adopt).catch((e) => showBanner(e, true));
       } else {
-        api.renders.stopOne(current.id, false).catch(() => {});
+        api.renders.stopOne(current.id, false).catch((e) => showBanner(e, true));
       }
       change(current.id, (j) => ({ ...j, cancelling: true }));
       return;
@@ -373,9 +375,9 @@ export function ProgressProvider({ children }) {
       givingUp.current.get(current.id)();
       return;
     }
-    api.cancelJob(current.id).catch(() => {});
+    api.cancelJob(current.id).catch((e) => showBanner(e, true));
     change(current.id, (j) => ({ ...j, cancelling: true }));
-  }, []);
+  }, [showBanner]);
 
   const renders = {
     setProject,

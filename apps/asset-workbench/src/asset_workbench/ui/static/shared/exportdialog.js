@@ -100,8 +100,8 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
       : way === "contact" ? onContact({ ...contact, columns: Number(contact.columns), tile: Number(contact.tile) })
       : onBuild()), { onDone: (ok) => ok !== false && onClose() });
 
-  return html`<${Dialog} size="medium" label=${`export ${count} images`} onClose=${onClose}>
-      <${DialogHeader} title=${`export ${plural(count, "image")}`} onClose=${onClose} />
+  return html`<${Dialog} size="medium" label=${`export ${count} images`} locked=${busy} onClose=${onClose}>
+      <${DialogHeader} title=${`export ${plural(count, "image")}`} disabled=${busy} onClose=${onClose} />
       <div class="dialog-body exp-body">
         <div class="exp-ways" role="radiogroup" aria-label="how to export">
           ${ways.map((w) => html`<button type="button" key=${w.id} role="radio" aria-checked=${way === w.id}

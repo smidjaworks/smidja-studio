@@ -945,6 +945,7 @@ def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_pro
     expect(rules).to_have_value("keep it short\nflat white background")
 
     drawer.get_by_role("button", name="remove the style Flat bg").click()
+    page.get_by_role("alertdialog", name="remove the style “Flat bg”?").get_by_role("button", name="remove").click()
     expect(drawer.locator(".plib-item")).to_have_count(0)
 
 
@@ -1016,8 +1017,10 @@ def test_a_file_from_disk_can_be_described_and_a_question_saved_as_a_preset(work
     expect(dialog.locator(".dsc-picked")).to_contain_text("fox.png")
 
     dialog.get_by_label("what should it look for?").fill("only the hex colours")
-    page.once("dialog", lambda d: d.accept("hex colours"))
     dialog.get_by_role("button", name="save as preset…").click()
+    # Named in place, not in a browser prompt.
+    dialog.get_by_label("preset name").fill("hex colours")
+    dialog.get_by_role("button", name="save preset").click()
     expect(dialog.get_by_role("radio", name="★ hex colours")).to_be_visible()
     assert any(p["name"] == "hex colours" for p in get_json(workbench.base, "/describe.json")["presets"])
 
