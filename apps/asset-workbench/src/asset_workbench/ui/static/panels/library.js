@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { scroller, useAnswer } from "../lib/hooks.js";
+import { useAnswer, useNearEnd } from "../lib/hooks.js";
 import { dropHashParam, hashParams, setHashParams, useHashParam } from "../lib/route.js";
 import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconX } from "../ui/icons.js";
@@ -169,17 +169,6 @@ function useLibraryPages(q, sort, showBanner) {
 }
 
 // Calls `more` as the element `ref` holds scrolls near.
-function useNearEnd(ref, more, active) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!active || !el || typeof IntersectionObserver === "undefined") return undefined;
-    const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) more(); },
-      { root: scroller(el), rootMargin: "0px 0px 600px 0px" });
-    watch.observe(el);
-    return () => watch.disconnect();
-  });
-}
-
 const NO_FACETS = { total: 0, kinds: {}, projects: [], tags: [], missing: 0, matched: { count: 0, starred: 0, tags: [] } };
 
 export function LibraryView({ onOpenSet, onOpenRenders }) {

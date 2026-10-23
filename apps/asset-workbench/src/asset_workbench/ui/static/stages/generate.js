@@ -52,7 +52,7 @@ function randomSeed() {
 
 export function GenerateStage({ pipeline, onChanged, goGallery }) {
   const track = useProgress();
-  const { job, queued, cancel, renders } = useJob("generate");
+  const { job, queued, cancel, renders, line } = useJob("generate");
   const showBanner = useBanner();
   const { preset } = usePipelineShape(pipeline);
   const [size, setSize] = useState("");
@@ -150,12 +150,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   }, []);
   // The list on this page is the server's own, so there is nothing to apply first.
   const rr = useRowRender({ rows: prompts, apply: () => Promise.resolve(), onChanged: () => { load(); onChanged && onChanged(); } });
-  // Follow a render started elsewhere until it ends; its outcome is then waiting.
-  useEffect(() => {
-    if (!remote || job) return;
-    const timer = setInterval(load, 2000);
-    return () => clearInterval(timer);
-  }, [remote, !!job]);
+  // Follow a render started elsewhere until it ends; its outcome is then waiting. The provider
+  // reads the project's render line while anything in it moves, so each new read is a cue to look.
+  useEffect(() => { if (remote && !job) load(); }, [line]);
 
   // What was chosen for a node: one image for every prompt, or one for each.
   const slot = (node) => chosen[node] || { mode: "all", one: null, many: {} };

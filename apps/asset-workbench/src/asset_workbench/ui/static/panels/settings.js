@@ -15,6 +15,7 @@ import { Segmented, SelectBox, Switch, Tabs, TARGET_MODELS, TextField } from "..
 import { THEMES, useTheme } from "../lib/hooks.js";
 import { IconActivity, IconAlert, IconCheck } from "../ui/icons.js";
 import { EditorsSection } from "./editors.js";
+import { useAction } from "../ui/action.js";
 
 // Settings grouped by what they drive: the renderer (ComfyUI), the prompt
 // writer (LLM), and where kept images land (library). Each group is a tab; FIELDS is
@@ -117,6 +118,7 @@ export function Settings({ settings, tab: wanted, onSaved, onChanged, onClose })
     library: changed(LIBRARY_FIELDS),
   };
 
+  const { busy, run } = useAction();
   const save = () => {
     const patch = { llm_provider: provider };
     for (const [key] of FIELDS) {
@@ -125,10 +127,7 @@ export function Settings({ settings, tab: wanted, onSaved, onChanged, onClose })
       if (key === "llm_api_key" && !value) continue;
       patch[key] = value;
     }
-    api.settings
-      .update(patch)
-      .then((saved) => { showBanner("settings saved"); onSaved(saved); })
-      .catch((e) => showBanner(e, true));
+    run(() => api.settings.update(patch), { say: "settings saved", onDone: onSaved });
   };
 
   return html`<${Dialog} label="settings" className="settings" onClose=${onClose}>
@@ -201,7 +200,7 @@ export function Settings({ settings, tab: wanted, onSaved, onChanged, onClose })
       </div>
       <div class="dialog-footer">
         <button class="btn text" onClick=${onClose}>close</button>
-        ${!SAVED_AS_CHANGED.includes(tab) && html`<button class="btn filled" onClick=${save}>save</button>`}
+        ${!SAVED_AS_CHANGED.includes(tab) && html`<button class="btn filled" disabled=${busy} onClick=${save}>save</button>`}
       </div>
   </${Dialog}>`;
 }
