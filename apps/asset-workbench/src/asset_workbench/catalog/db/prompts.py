@@ -29,6 +29,8 @@ class SavedPrompt(SQLModel, table=True):
     parent_id: str | None = Field(
         default=None, sa_column=Column(VARCHAR(8), ForeignKey("saved_prompts.id", ondelete="SET NULL"), nullable=True)
     )
+    # A song's words, for a music pipeline (the prompt is then its caption); kept as written.
+    lyrics: str | None = Field(default=None, sa_column=Column(VARCHAR(8000), nullable=True))
 
 
 class PromptTag(SQLModel, table=True):

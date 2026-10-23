@@ -165,7 +165,8 @@ def knobs(
     comfy: ComfyService = Depends(get_comfy),
 ) -> dict:
     """A video pipeline's own arguments, where its graph holds them: size (an aspect ratio and
-    megapixels, or a width and height), length (seconds or frames), frame rate and steps.
+    megapixels, or a width and height), length (seconds or frames), frame rate and steps; and
+    a music pipeline's, under ``track``: its length cap and its tiled decode.
 
     Each names its node and widget, so the page sends a change as an override. ComfyUI is
     asked for its node info for the aspect ratios it offers; offline, only the saved one is.

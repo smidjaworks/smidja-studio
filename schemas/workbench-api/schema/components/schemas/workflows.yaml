@@ -345,10 +345,48 @@ MediaKnobs:
       oneOf:
         - type: 'null'
         - $ref: '#/KnobAt'
+    track:
+      $ref: '#/TrackKnobs'
     live:
       type: boolean
       description: Whether ComfyUI answered, so the aspect ratios are its own.
-  required: [size, duration, frames, fps, steps, live]
+  required: [size, duration, frames, fps, steps, track, live]
+
+TrackKnobs:
+  type: object
+  description: >
+    A music pipeline's own knobs. `length` caps a song in seconds (MiniMax Music 3's
+    `max_duration`; the song ends sooner when its lyrics run out), up to `max`. `tiled` is the
+    if/else switch that picks the tiled audio decode, which takes less memory for a long song:
+    `value` says whether it is tiled now, and `on` is the switch value that means tiled.
+  properties:
+    length:
+      oneOf:
+        - type: 'null'
+        - allOf:
+            - $ref: '#/KnobAt'
+            - type: object
+              properties:
+                max:
+                  type: integer
+              required: [max]
+    tiled:
+      oneOf:
+        - type: 'null'
+        - type: object
+          properties:
+            node:
+              type: string
+            widget:
+              type: string
+            value:
+              type: boolean
+            on:
+              type: boolean
+            source:
+              type: string
+          required: [node, widget, value, on, source]
+  required: [length, tiled]
 
 ComfyHealth:
   type: object

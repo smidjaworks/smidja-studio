@@ -29,7 +29,7 @@ SYSTEM = (
     '{{"prompt": "<the whole edited prompt>", "note": "<one short sentence: what you changed>"}}'
 )
 
-_KIND = {"h3": "a video"}
+_KIND = {"h3": "a video", "music": "a music"}
 
 
 def build_messages(*, prompt: str, ask: str, turns: list[dict], target: str, rules: str = "") -> list[dict[str, str]]:

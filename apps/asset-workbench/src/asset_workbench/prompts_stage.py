@@ -52,6 +52,16 @@ MAX_LINES = 20
 MAX_IDS = 16
 MAX_TEXT = 4000
 MAX_ID = 80
+# A five-minute song's lyrics with room to spare.
+MAX_LYRICS = 8000
+
+# What the music writer is told for each of the page's song modes; an idea needs no word.
+SONG_RULES = {
+    "lyrics": "The anchor is the person's own lyrics. Keep every word of them verbatim in every "
+              "song; only repair or insert section tags. Vary the caption around them.",
+    "instrumental": "Every song is instrumental: the lyrics are a skeleton of section tags only, "
+                    "and the caption declares the track instrumental and names its lead instrument.",
+}
 
 
 def _text(value) -> str | None:
@@ -181,6 +191,10 @@ class PromptsStage:
             "prompt": str(item.get("prompt", "")),
             "axes": list(item.get("axes", [])),
         }
+        # A song's words (a music pipeline sings them); only written when the prompt has some.
+        lyrics = item.get("lyrics")
+        if isinstance(lyrics, str) and lyrics.strip():
+            cleaned["lyrics"] = lyrics[:MAX_LYRICS]
         # Only written when set, so a batch the writer made reads exactly as before.
         if item.get("yours") is True:
             cleaned["yours"] = True
@@ -213,6 +227,7 @@ class PromptsStage:
         existing: list[dict] | None = None,
         nudge: str | None = None,
         parent: str | None = None,
+        song: str | None = None,
         model: str,
         base_url: str,
         temperature: float,
@@ -231,12 +246,11 @@ class PromptsStage:
         for this call, such as what to change in a prompt being rewritten. It is
         not remembered as one of the batch's rules. ``parent`` is the library prompt the
         anchor came from: every prompt written now is marked as a variation of it
-        (``from_library``), so saving them to the library files them under it.
+        (``from_library``), so saving them to the library files them under it. ``song`` is
+        the music writer's mode (see ``SONG_RULES``), kept with the batch's settings.
         """
         kept = None if existing is None else [self._clean(i, p) for i, p in enumerate(existing)]
-        asked = rules
-        if nudge and nudge.strip():
-            asked = "\n".join(part for part in (rules, nudge.strip()) if part)
+        asked = "\n".join(part for part in (rules, SONG_RULES.get(song or ""), (nudge or "").strip()) if part) or None
         manifest = generate_variations(
             anchor=anchor,
             idea=idea,
@@ -260,6 +274,7 @@ class PromptsStage:
         # The rules stay the batch's own; a nudge was for this call only.
         self.request = {
             **manifest["settings"], "rules": (rules or "").strip() or None,
+            **({"song": song} if song else {}),
             "anchor": anchor, "idea": idea,
             # A new batch is still made from the picture its anchor came from.
             "image": self.request.get("image"),

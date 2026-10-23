@@ -48,7 +48,7 @@ MAX_ID = 80
 # An item's own status that means it still has to be made.
 UNFINISHED = ("queued", "running")
 # What an image is, enough to make it again exactly.
-ITEM_KEYS = ("prompt_index", "image_index", "seed", "prompt", "from_id")
+ITEM_KEYS = ("prompt_index", "image_index", "seed", "prompt", "lyrics", "from_id")
 # How often a wait for a render looks whether its caller gave up on it (a refine loop stopped).
 WAIT_S = 0.25
 

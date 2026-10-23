@@ -18,6 +18,9 @@ RenderEntryItem:
       type: [integer, 'null']
     prompt:
       type: [string, 'null']
+    lyrics:
+      type: [string, 'null']
+      description: The words it is sung with, for a music pipeline.
     from_id:
       type: [string, 'null']
     status:

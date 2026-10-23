@@ -94,6 +94,8 @@ class ExactItem(BaseModel):
     image_index: int
     seed: int
     prompt: str = Field(min_length=1)
+    # The words sung with it, for a music pipeline.
+    lyrics: str | None = Field(None, max_length=8000)
     # The render it is more of, for "more like this" resumed.
     from_id: str | None = None
 
@@ -129,6 +131,16 @@ def parse_size(value: str | None) -> tuple[int, int] | None:
 def prompt_texts(studio) -> list[str]:
     """The prompts a render uses, in order: the non-blank ones, numbered from zero."""
     return [p["prompt"] for p in studio.prompts.prompts if p["prompt"].strip()]
+
+
+def prompt_lyrics(studio) -> list[str | None]:
+    """Each of :func:`prompt_texts`' prompts' lyrics, or None for one without."""
+    return [p.get("lyrics") for p in studio.prompts.prompts if p["prompt"].strip()]
+
+
+def _sung(lyrics: list[str | None]) -> list[str | None] | None:
+    """The lyrics to hand comfy-batch: None when no prompt has any, as for a picture."""
+    return lyrics if any(words is not None for words in lyrics) else None
 
 
 def _name(ref: str) -> str:
@@ -274,20 +286,21 @@ class RenderJobs:
                 prompts = [f"{body.prompt_prefix}, {p}" for p in prompts]
             if body.prompt_suffix:
                 prompts = [f"{p}, {body.prompt_suffix}" for p in prompts]
-            return {"body": body, "prompts": prompts}
+            return {"body": body, "prompts": prompts, "lyrics": _sung(prompt_lyrics(studio))}
         if kind == "retry":
             if not body.items:
                 raise ValueError("there is nothing to retry")
             prompts = prompt_texts(studio)
+            lyrics = prompt_lyrics(studio)
             items = []
             for item in body.items:
                 # What failed is what is retried, even if the list was edited since.
-                text = studio.generate.failed_prompt(item.prompt_index, item.image_index)
-                if text is None:
+                failed = studio.generate.failed_item(item.prompt_index, item.image_index)
+                if failed is None:
                     if not 0 <= item.prompt_index < len(prompts):
                         raise ValueError(f"prompt {item.prompt_index + 1} is no longer in the list")
-                    text = prompts[item.prompt_index]
-                items.append({**item.model_dump(), "prompt": text})
+                    failed = {"prompt": prompts[item.prompt_index], "lyrics": lyrics[item.prompt_index]}
+                items.append({**item.model_dump(), "prompt": failed["prompt"], "lyrics": failed.get("lyrics")})
             plan = {"workflow": body.workflow, "size": body.size, "node_map": body.node_map,
                     "overrides": body.overrides, "sources": body.sources, "snap": body.snap}
             # What failed is retried as the cell it was a part of.
@@ -301,12 +314,14 @@ class RenderJobs:
             base = secrets.randbelow(2**31 - body.count)
             items = [
                 {"prompt_index": source["prompt_index"], "image_index": MORE_IMAGE_INDEX + k,
-                 "seed": base + k, "prompt": source["prompt"], "from_id": source["id"]}
+                 "seed": base + k, "prompt": source["prompt"], "lyrics": source.get("lyrics"),
+                 "from_id": source["id"]}
                 for k in range(body.count)
             ]
             plan = _plan_of(recipe)
         elif kind == "prompts":
             prompts = prompt_texts(studio)
+            lyrics = prompt_lyrics(studio)
             wanted = sorted(set(body.indices))
             recipe = reused_recipe(studio, comfy, wanted)
             for index in wanted:
@@ -322,7 +337,8 @@ class RenderJobs:
             items = [
                 {"prompt_index": index, "image_index": MORE_IMAGE_INDEX + k,
                  "seed": base + at * body.count + k,
-                 "prompt": body.text.strip() if body.text is not None else prompts[index]}
+                 "prompt": body.text.strip() if body.text is not None else prompts[index],
+                 "lyrics": lyrics[index]}
                 for at, index in enumerate(wanted)
                 for k in range(body.count)
             ]
@@ -356,7 +372,8 @@ class RenderJobs:
             job.set_items([
                 {"index": p * per + i, "prompt_index": p, "image_index": i, "status": "queued",
                  "step": None, "steps": None, "node": None, "image_id": None, "error": None,
-                 "seed": seeds[p][i], "prompt": prompts[p]}
+                 "seed": seeds[p][i], "prompt": prompts[p],
+                 **({"lyrics": prepared["lyrics"][p]} if prepared["lyrics"] else {})}
                 for p in range(len(prompts))
                 for i in range(per)
             ])
@@ -370,6 +387,7 @@ class RenderJobs:
                 client,
                 workflow_path=workflow_path,
                 prompts=prompts,
+                lyrics=prepared["lyrics"],
                 size=size,
                 seed=body.seed,
                 seed_strategy=body.seed_strategy,
@@ -436,7 +454,8 @@ class RenderJobs:
             job.set_items([
                 {"index": at, "prompt_index": item["prompt_index"], "image_index": item["image_index"],
                  "status": "queued", "step": None, "steps": None, "node": None, "image_id": None,
-                 "error": None, "seed": item["seed"], "prompt": item["prompt"], "from_id": item.get("from_id")}
+                 "error": None, "seed": item["seed"], "prompt": item["prompt"], "lyrics": item.get("lyrics"),
+                 "from_id": item.get("from_id")}
                 for at, item in enumerate(items)
             ])
             keep(plan=plan, items=job.items())

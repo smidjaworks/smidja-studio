@@ -1662,8 +1662,8 @@ paths:
     get:
       tags:
         - Workflows
-      summary: A video pipeline's own knobs
-      description: 'Where the preset''s graph holds what a clip is: its size (a resolution selector''s aspect ratio and megapixels, or a latent''s width and height), its length (a primitive titled duration, in seconds, with the frame counts a math node rounds it to; or a frame count typed into a node), its frame rate (shown, not set) and its steps. Each names its node and widget, so a change is sent as an override with the render. A value wired from elsewhere is left out, never guessed. ComfyUI is asked for the aspect ratios it offers; offline only the saved one is, and `live` is false.'
+      summary: A video or music pipeline's own knobs
+      description: 'Where the preset''s graph holds what a clip is: its size (a resolution selector''s aspect ratio and megapixels, or a latent''s width and height), its length (a primitive titled duration, in seconds, with the frame counts a math node rounds it to; or a frame count typed into a node), its frame rate (shown, not set) and its steps. Each names its node and widget, so a change is sent as an override with the render. A value wired from elsewhere is left out, never guessed. A music pipeline''s length cap and tiled decode are under `track`. ComfyUI is asked for the aspect ratios it offers; offline only the saved one is, and `live` is false.'
       operationId: getMediaKnobs
       parameters:
         - $ref: '#/components/parameters/WorkflowRef'
@@ -7377,6 +7377,11 @@ components:
             - string
             - 'null'
           description: The render this one is more of ("more like this").
+        lyrics:
+          type:
+            - string
+            - 'null'
+          description: The words this track is sung with, for a music pipeline.
         media:
           $ref: '#/components/schemas/Media'
         error:
@@ -7424,6 +7429,11 @@ components:
           type:
             - string
             - 'null'
+        lyrics:
+          type:
+            - string
+            - 'null'
+          description: The words it is sung with, for a music pipeline.
         from_id:
           type:
             - string
@@ -7959,6 +7969,9 @@ components:
             - string
             - 'null'
           description: The saved prompt this one is a variation of; null for a prompt that is not a variation.
+        lyrics:
+          type: string
+          description: A song's words, saved with its caption (a music prompt); only when it has some.
         variations:
           type: integer
           minimum: 0
@@ -8097,6 +8110,12 @@ components:
                   - 'null'
                 description: |
                   The saved prompt this one is a variation of. A new prompt takes it, a prompt already saved takes it only if it had none, and one that would make a loop is saved without it.
+              lyrics:
+                type:
+                  - string
+                  - 'null'
+                maxLength: 8000
+                description: A song's words, kept with it; a prompt already saved takes them only if it had none.
             required:
               - prompt
             additionalProperties: true
@@ -8287,6 +8306,11 @@ components:
             - Variation 1
         prompt:
           type: string
+        lyrics:
+          type: string
+          maxLength: 8000
+          description: |
+            The words a music pipeline sings with this prompt (MiniMax Music 3), section tags such as `[verse]` each on a line of their own. Written only when the prompt has some.
         axes:
           type: array
           description: The variation axes the writer moved for this one.
@@ -8462,6 +8486,13 @@ components:
           type:
             - string
             - 'null'
+        song:
+          type: string
+          enum:
+            - idea
+            - lyrics
+            - instrumental
+          description: The music writer's mode the batch was written in; only for a music batch.
         model:
           type: string
         base_url:
@@ -8582,7 +8613,8 @@ components:
           type:
             - string
             - 'null'
-          description: The image model to write for; the saved setting when left out.
+          description: |
+            The model to write for (`qwen`, `h3`, or `music`, which writes a caption and lyrics per prompt); the saved setting when left out.
         axes:
           type: array
           default: []
@@ -8611,6 +8643,17 @@ components:
           maxLength: 8
           description: |
             The saved library prompt the anchor came from: every prompt written by this call is marked a variation of it (`from_library`).
+        song:
+          type:
+            - string
+            - 'null'
+          enum:
+            - idea
+            - lyrics
+            - instrumental
+            - null
+          description: |
+            For the music writer: the anchor is an idea, or the person's own lyrics (kept word for word, only their section tags repaired), or every song is instrumental (lyrics of section tags only).
         temperature:
           type: number
           default: 0.9
@@ -8730,6 +8773,9 @@ components:
         prompt:
           type: string
           description: The words it was rendered from, which may differ from the batch's now.
+        lyrics:
+          type: string
+          description: The words a track was sung with, for a music pipeline; only when it had some.
         seed:
           type:
             - integer
@@ -8813,6 +8859,9 @@ components:
           type: integer
         prompt:
           type: string
+        lyrics:
+          type: string
+          description: The words it was to be sung with, for a music pipeline.
         seed:
           type: integer
         error:
@@ -11418,6 +11467,46 @@ components:
         - widget
         - value
         - source
+    TrackKnobs:
+      type: object
+      description: |
+        A music pipeline's own knobs. `length` caps a song in seconds (MiniMax Music 3's `max_duration`; the song ends sooner when its lyrics run out), up to `max`. `tiled` is the if/else switch that picks the tiled audio decode, which takes less memory for a long song: `value` says whether it is tiled now, and `on` is the switch value that means tiled.
+      properties:
+        length:
+          oneOf:
+            - type: 'null'
+            - allOf:
+                - $ref: '#/components/schemas/KnobAt'
+                - type: object
+                  properties:
+                    max:
+                      type: integer
+                  required:
+                    - max
+        tiled:
+          oneOf:
+            - type: 'null'
+            - type: object
+              properties:
+                node:
+                  type: string
+                widget:
+                  type: string
+                value:
+                  type: boolean
+                'on':
+                  type: boolean
+                source:
+                  type: string
+              required:
+                - node
+                - widget
+                - value
+                - 'on'
+                - source
+      required:
+        - length
+        - tiled
     MediaKnobs:
       type: object
       properties:
@@ -11525,6 +11614,8 @@ components:
           oneOf:
             - type: 'null'
             - $ref: '#/components/schemas/KnobAt'
+        track:
+          $ref: '#/components/schemas/TrackKnobs'
         live:
           type: boolean
           description: Whether ComfyUI answered, so the aspect ratios are its own.
@@ -11534,6 +11625,7 @@ components:
         - frames
         - fps
         - steps
+        - track
         - live
     KeepSourceBody:
       type: object

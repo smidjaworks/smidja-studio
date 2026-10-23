@@ -12,6 +12,12 @@ Prompt:
         - Variation 1
     prompt:
       type: string
+    lyrics:
+      type: string
+      maxLength: 8000
+      description: >
+        The words a music pipeline sings with this prompt (MiniMax Music 3), section tags such
+        as `[verse]` each on a line of their own. Written only when the prompt has some.
     axes:
       type: array
       description: The variation axes the writer moved for this one.
@@ -203,6 +209,10 @@ PromptRequest:
         type: string
     rules:
       type: [string, 'null']
+    song:
+      type: string
+      enum: [idea, lyrics, instrumental]
+      description: The music writer's mode the batch was written in; only for a music batch.
     model:
       type: string
     base_url:
@@ -321,7 +331,9 @@ GenerateBody:
       default: 8
     target_model:
       type: [string, 'null']
-      description: The image model to write for; the saved setting when left out.
+      description: >
+        The model to write for (`qwen`, `h3`, or `music`, which writes a caption and lyrics
+        per prompt); the saved setting when left out.
     axes:
       type: array
       default: []
@@ -343,6 +355,13 @@ GenerateBody:
       description: >
         The saved library prompt the anchor came from: every prompt written by this call is
         marked a variation of it (`from_library`).
+    song:
+      type: [string, 'null']
+      enum: [idea, lyrics, instrumental, null]
+      description: >
+        For the music writer: the anchor is an idea, or the person's own lyrics (kept word for
+        word, only their section tags repaired), or every song is instrumental (lyrics of
+        section tags only).
     temperature:
       type: number
       default: 0.9
