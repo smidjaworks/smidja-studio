@@ -11,6 +11,7 @@ import { copyText } from "../lib/download.js";
 import * as api from "../lib/api.js";
 import { useBanner } from "../ui/banner.js";
 import { IconAlert, IconArrowRight, IconCheck, IconComfy, IconPlus } from "../ui/icons.js";
+import { EmptyState } from "../ui/empty.js";
 import { KindTag, PipelineIcon, kindOf, makesLine } from "../shared/pipeline_kind.js";
 import { PipelineDialog } from "./pipeline_dialog.js";
 import { plural } from "../lib/format.js";
@@ -157,8 +158,8 @@ export function PipelineStage({ selected, onSelect, onContinue, comfyHost, onCha
             </div>
             ${current && html`<${Shape} wf=${current} />`}
             ${current && html`<${Outcome} type=${current.type} />`}`
-          : html`<div class="muted">No pipeline chosen. Choose one of the imported presets, or import a
-              ComfyUI workflow exported with "Save (API Format)".</div>`}
+          : html`<${EmptyState} icon=${IconComfy} title="no pipeline chosen">Choose one of the imported pipelines, or
+              import a ComfyUI workflow exported with "Save (API Format)".<//>`}
       </div>
 
       ${choosing && html`<${PipelineDialog} current=${selected} onChanged=${onChanged}

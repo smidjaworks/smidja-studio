@@ -33,6 +33,7 @@ one, and **instead of** names the hand-rolled version a reviewer sends back.
 | show how much happened on each day, in weeks                | `ActivityGrid` (+ `activityStats`)                | `ui/activity.js`                    |
 | show how an activity splits by kind, as a bar with a legend | `KindBar` (+ `kindTotals`)                        | `ui/activity.js`                    |
 | choose one value from a list                                | `SelectBox` / `Select`                            | `ui/components.js`                  |
+| choose one of a few ways, each with a line on what it does | `OptionCards`                                     | `ui/options.js`                     |
 | pick a colour                                               | `ColorBox`                                        | `ui/components.js`                  |
 | set something on or off                                     | `Switch`                                          | `ui/components.js`                  |
 | tick rows in a list                                         | `Check`                                           | `ui/components.js`                  |

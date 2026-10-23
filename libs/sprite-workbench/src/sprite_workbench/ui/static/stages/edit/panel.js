@@ -127,13 +127,13 @@ function BackgroundSection({
         <small>${derives ? `new set from ${target}` : `applies to ${target}`}</small>
       </button>
       <button type="button" class=${"btn tonal square" + (previewMask ? " on" : "")} disabled=${comparing}
-              title=${previewMask ? "show frame" : "preview mask"}
+              title=${previewMask ? "show the frame" : "preview the mask"} aria-label="preview the mask"
               aria-pressed=${previewMask} onClick=${onTogglePreview}>
         <${IconContrast} size=${15} />
       </button>
       <button type="button" class=${"btn tonal square" + (comparing ? " on" : "")} disabled=${!hasFrame}
               title=${comparing ? "close compare" : "compare methods: the frame keyed every way, side by side"}
-              aria-pressed=${comparing} onClick=${onToggleCompare}>
+              aria-label="compare methods" aria-pressed=${comparing} onClick=${onToggleCompare}>
         <${IconGrid} size=${15} />
       </button>
     </div>

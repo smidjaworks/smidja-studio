@@ -144,7 +144,7 @@ export function AssignDialog({ entry: given = null, owner: givenOwner = null, an
           <b>${taken || `${already.map((s) => directionLabel(s.direction) || "the slot").join(", ")} already ${already.length === 1 ? "points" : "point"} at another ${use}`}</b>
           <span class="hint">Replace it? The status stays as it is; frames, fps and size are read from this file where the slot has none.</span>
         </div>`}
-        ${problem && html`<p class="problem">${problem}</p>`}
+        ${problem && html`<p class="note-error" role="alert">${problem}</p>`}
       </div>
     </div>
     <div class="dialog-footer">

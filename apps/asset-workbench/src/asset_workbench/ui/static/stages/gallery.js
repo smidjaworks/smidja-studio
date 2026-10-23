@@ -8,7 +8,8 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
-import { IconArrowRight } from "../ui/icons.js";
+import { IconArrowRight, IconImage } from "../ui/icons.js";
+import { EmptyState } from "../ui/empty.js";
 import { ImageTile } from "../shared/imagetile.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { offerPrompt } from "../state/prompt_offer.js";
@@ -430,7 +431,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
       </div>
       <div class="stage-body">
         ${images.length === 0
-          ? html`<div class="muted">Nothing rendered yet. Generate some images first.</div>`
+          ? html`<${EmptyState} icon=${IconImage} title="nothing rendered yet">Generate some images first.<//>`
           : html`<div ref=${filtersRef}>
               <${ScopeBar} images=${images} kept=${kept} scope=${scope} onChange=${setScope} busy=${busy} />
               <${Marks} marked=${renders} items=${scoped} searchable=${true} bulk=${false} />

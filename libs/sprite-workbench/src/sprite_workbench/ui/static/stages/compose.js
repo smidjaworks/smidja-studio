@@ -219,7 +219,7 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
 
   return html`<div class="stage compose">
     <${StageHead} title="compose"
-      count=${plan ? `${plan.animate.played} positions · ${plan.animate.total_ms}ms · ${plan.animate.size[0]}×${plan.animate.size[1]} · ${doc.layers.length} ${doc.layers.length === 1 ? "layer" : "layers"}` : `${stage.count} frames`}
+      count=${plan ? `${plan.animate.played} positions · ${plan.animate.total_ms} ms · ${plan.animate.size[0]}×${plan.animate.size[1]} · ${doc.layers.length} ${doc.layers.length === 1 ? "layer" : "layers"}` : `${stage.count} frames`}
       folder=${stage.input}
       actions=${html`<button class="btn tonal" disabled=${!plan || order.length < 2} onClick=${() => setPlaying((p) => !p)}>
           ${playing ? "pause" : "play"}</button>

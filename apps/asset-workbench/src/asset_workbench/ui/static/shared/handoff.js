@@ -7,6 +7,7 @@
 // to land. "Check they match" asks the describe pipeline whether the renders show
 // the same character, and an odd one can be left out before it becomes a frame.
 
+import { OptionCards } from "../ui/options.js";
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
@@ -202,15 +203,12 @@ export function BuildSheet({ images, onClose, onBuilt }) {
           </div>
 
           ${note && html`<div class="handoff-note"><b>note</b> ${note}</div>`}
-          ${problem && html`<div class="handoff-note error" role="alert">${problem}</div>`}
+          ${problem && html`<div class="note-error" role="alert">${problem}</div>`}
         </div>
 
         <div class="handoff-side">
           <span class="cap">then open</span>
-          ${THEN.map((t) => html`<button type="button" key=${t.id}
-            class=${"handoff-opt" + (then === t.id ? " on" : "")} aria-pressed=${then === t.id}
-            onClick=${() => setThen(t.id)}>
-            <b>${t.title}</b><span>${t.body}</span></button>`)}
+          <${OptionCards} label="then open" options=${THEN} value=${then} onChange=${setThen} />
           <span class="cap">if the name is used</span>
           <${ChipGroup} className="handoff-choices" label="if the name is used" value=${mode} onChange=${setMode}
             options=${MODES.map((m) => [m.id, m.label])} />
