@@ -11,7 +11,6 @@ hand-built pickers with four tile markups, three thumbnail sizes and three kinds
 | describe an image, refine's "picture to match" | `shared/picturepicker.js` (`PicturePicker`)          | choose, then use; keeps the six used last                    | one         | renders, library, disk                    |
 | generate: source image, prompt's start picture | `shared/imagepicker.js` (`ImagePicker`)              | a click picks and closes                                     | one         | renders, library, disk (palette: renders) |
 | prompts: clip sources                          | `shared/sourcespicker.js` (`SourcesPicker`)          | clicks numbered in order, shift-click a range; clips refused | several     | renders, library, disk                    |
-| generate: "one per prompt" filmstrip           | `stages/generate_sources.js` (`SourceField`)         | a click puts the picture on the selected prompt row; inline  | one per row | renders, library, disk                    |
 | compose: gallery tab of the source drawer      | `stages/build/compose_gallery.js` (`ComposeGallery`) | numbered in pick order; inline                               | several     | renders, library                          |
 | catalog: portrait, references, item sources    | `stages/catalog/link_field.js` (`LinkDialog`)        | choose, then "use"; returns a pointer, not an image          | one         | library, frame sets                       |
 
@@ -50,6 +49,8 @@ filmstrip and compose.
 
 ## Decisions
 - One body for dialogs and inline: the filmstrip and compose gained search, the tabs and enlarge.
+- Generate's filmstrip no longer draws the picker inline (2026-10-23): its button opened the same
+  dialog, so the inline grid was a second copy. Compose's source drawer is the one inline place left.
 - The pane's height is fixed in a dialog (`.pkr-main`), or the dialog re-centres under the pointer as the
   pane changes.
 - Tabs are the shared `Tabs` (`role=tab`, arrow keys move); they were a `Segmented` until `Tabs` took a

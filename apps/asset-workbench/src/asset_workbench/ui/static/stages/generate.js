@@ -204,7 +204,9 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     });
   const setOne = (node, id) =>
     setChosen((all) => ({ ...all, [node]: { ...(all[node] || { mode: "all", many: {} }), one: id } }));
-  const choosePicked = (pic) => { choose(pic.id); setPicking(null); };
+  // The filmstrip passes its own `onChosen`, which also moves its selection on.
+  const chooseId = (id) => { if (picking.onChosen) picking.onChosen(id); else choose(id); setPicking(null); };
+  const choosePicked = (pic) => chooseId(pic.id);
   const showError = (e) => showBanner(e, true);
   // A kept picture held in the gallery too: wherever it is chosen, the gallery image stands in for it.
   const toGallery = (pic) =>
@@ -416,7 +418,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
                 pasteHere=${n === 0 && !picking}
                 fromPrompts=${sources.length === 1 && promptPictures ? fromPrompts : null}
                 onMode=${(mode) => setMode(src.node, mode)}
-                onChoose=${(index) => setPicking({ node: src.node, index: index ?? null })}
+                onChoose=${(index, onChosen) => setPicking({ node: src.node, index: index ?? null, onChosen })}
                 onMany=${(many) => setMany(src.node, many)} />`)}
               ${missing.length > 0 && html`<p class="hint">${"this workflow starts from a picture; choose "
                 + (missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one")
@@ -521,7 +523,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
         title=${"choose " + (sources.find((s) => s.node === picking.node)?.label || "a source image") +
           (picking.index == null ? "" : " for prompt " + (picking.index + 1))}
         current=${(() => { const c = slot(picking.node); return picking.index == null ? c.one : c.many[picking.index]; })()}
-        onPick=${(id) => { choose(id); setPicking(null); }}
+        onPick=${chooseId}
         onLibrary=${(item) => keep.keepLibrary(item).then(choosePicked).catch(showError)}
         onTake=${(file) => file && keep.keepFile(file).then(choosePicked).catch(showError)}
         onClose=${() => setPicking(null)} />`}

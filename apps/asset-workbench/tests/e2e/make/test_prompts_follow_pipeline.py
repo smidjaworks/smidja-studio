@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 
 from conftest import post_json
 from e2e.make.test_pipeline_kind import _video_graph, _write
-from e2e.conftest import choose_pipeline, hold_comfy, open_stage, seed_prompts
+from e2e.conftest import choose_pipeline, hold_comfy, open_stage, pick_on_filmstrip, seed_prompts
 
 
 def _choose(workbench, tmp_path, name, start_frame=True):
@@ -173,7 +173,7 @@ def test_generate_shows_the_prompt_each_clip_was_written_from_while_choosing_and
     expect(detail).to_contain_text("edited on the prompts step")
 
     # A picture put on the row by hand is not what the clip was written from.
-    page.locator(".filmstrip-side .ptile-pick").nth(3).click()
+    pick_on_filmstrip(page, 3)
     clip.click()
     expect(detail.get_by_label("picture's prompt")).to_have_text(re.compile(r"a sprite variation \d"))
     expect(detail.get_by_label("written from")).to_have_count(0)

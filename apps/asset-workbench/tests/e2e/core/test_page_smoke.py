@@ -27,6 +27,7 @@ from e2e.conftest import (
     open_activity,
     open_refine,
     open_stage,
+    pick_on_filmstrip,
     rendered,
     seed_prompts,
     settle,
@@ -579,7 +580,7 @@ def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_f
     expect(render).to_be_disabled()
 
     for n in range(8):  # an image for every prompt; the selection moves down by itself
-        page.locator(".filmstrip-side .ptile-pick").nth(n).click()
+        pick_on_filmstrip(page, n)
         if n < 7:
             expect(render).to_be_disabled()
     expect(render).to_be_enabled()
@@ -611,16 +612,15 @@ def test_the_render_bar_states_the_cost_and_why_it_cannot_be_pressed(workbench, 
     expect(bar).to_contain_text("8 prompts × 2 images = 16 renders")
 
     page.get_by_role("radio", name="one per prompt").click()
-    tiles = page.locator(".filmstrip-side .ptile-pick")
     for n in (0, 1, 2):
-        tiles.nth(n).click()
+        pick_on_filmstrip(page, n)
     page.get_by_role("button", name=re.compile(r"^prompt 5:")).click()  # skip prompt 04
     for n in (4, 5, 6, 7):
-        tiles.nth(n).click()
+        pick_on_filmstrip(page, n)
     expect(bar).to_contain_text("prompt 04 still needs a source image")
     expect(bar.get_by_role("button")).to_be_disabled()
 
-    tiles.nth(3).click()  # the selection came back round to the empty row
+    pick_on_filmstrip(page, 3)  # the selection came back round to the empty row
     expect(bar).to_contain_text("ready")
     expect(bar.get_by_role("button", name="render 16 images")).to_be_enabled()
 
@@ -649,7 +649,7 @@ def test_the_filmstrip_helpers_fill_the_rest_cycle_the_gallery_and_clear(workben
     page.get_by_role("radio", name="one per prompt").click()
     states = page.locator(".source-state")
 
-    page.locator(".filmstrip-side .ptile-pick").first.click()
+    pick_on_filmstrip(page, 0)
     page.get_by_role("button", name="fill the rest with this one").click()
     expect(states.filter(has_text="chosen")).to_have_count(8)
     expect(bar).to_contain_text("ready")

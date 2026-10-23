@@ -27,8 +27,9 @@ can become frames to build with.
   pipeline, the clip's own knobs read from the graph (`/generate/knobs`): size (aspect and
   megapixels), length, steps; fps is shown, not set. Sizes shaped for video are offered.
 - **Source image** (`generate_sources.js`) for a workflow that starts from a picture: one image for
-  every prompt, or one per prompt as a filmstrip (a row per prompt, the gallery beside it, a click
-  lands on the selected row; the gallery is the shared inline picker, `pickers.md`). The choices of the other mode are kept. A clip prompt written from a
+  every prompt, or one per prompt as a filmstrip (a row per prompt; beside it the selected row's
+  picture and **choose prompt NN's picture…**, which opens the picker dialog, `pickers.md`; what is
+  chosen lands on the row and the selection moves to the next empty one). The choices of the other mode are kept. A clip prompt written from a
   picture shows the prompt it was written from.
   A picture need not be a render (canvas 2026-10-23, 1B + 2 + X): the picker offers renders, library
   and from disk; a file may also be dropped on the row or pasted anywhere on the page. On the
@@ -41,8 +42,8 @@ can become frames to build with.
   image takes its place in the choice. Kept pictures are remembered for the page's life, as the
   choice is. A `ref:` picture a clip prompt was written from on the prompts step fills its row
   ("from prompt") by its id, named by the prompt's `source.label`.
-  On the filmstrip, **choose prompt NN's picture…** opens the same dialog for the selected row; the
-  inline gallery below stays.
+  The filmstrip had the gallery inline under the button as well; it was dropped (TODO 2026-10-23)
+  since the dialog does the same and the inline grid only made the step longer.
 - **Generate with a character** (`generate_character.js`): a catalog character's description goes
   before every prompt (`prompt_prefix`), and for a picture-starting pipeline its references become the
   source pictures (a picture chosen by hand wins). The pick is the project's and remembered; the

@@ -110,6 +110,14 @@ def step(page, name):
     return page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(rf"^{name}$")))
 
 
+def pick_on_filmstrip(page, n: int) -> None:
+    """Choose the gallery's n-th picture for the filmstrip's selected row, through the picker dialog."""
+    page.locator(".source-choose").get_by_role("button").click()
+    dialog = page.get_by_role("dialog", name=re.compile("^choose"))
+    dialog.locator(".ptile-pick").nth(n).click()
+    expect(dialog).to_have_count(0)
+
+
 def settle(page):
     """Wait out the drawer's slide-in, which moves its box while it runs."""
     page.wait_for_function("document.getAnimations().filter(a => a.animationName === 'rail-in').length === 0")
