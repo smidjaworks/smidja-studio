@@ -194,6 +194,9 @@ export const generate = {
   likeness: (body, progressId) => postJson("/generate/likeness", body, watching(progressId)),
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/generate/image/${id}`,
+  // A clip's frame count, rate and size, and one of its frames (the clip player's strip).
+  clip: (id) => getJson(`/generate/clip/${id}`),
+  frameUrl: (id, at, w) => `/generate/frame/${id}${query({ at, w })}`,
   mark: (ids, change) => postJson("/generate/mark", { ids, ...change }),
   // Out of the gallery and off the disk; library copies stay.
   remove: (ids) => postJson("/generate/delete", { ids }),

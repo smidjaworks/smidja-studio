@@ -33,6 +33,19 @@ the work leaves for the build half (build sprites) or the catalog (make characte
     speed, mute; loop, speed and mute are remembered; arrows step 5 s), and under it the song:
     the caption and its sections, and for a sung track the lyrics a block per section, each
     copyable. The panel keeps tags, keep and the parameters (no negative prompt or size).
+- **Clips** (`shared/clip_player.js`, players canvas 2026-10-23, V3 + V2). The viewer plays a
+  clip in the app's own player, a panel under the picture like a track's (`shared/player_keys.js`
+  lets the player on the stage take its keys before the viewer's).
+  - The seek bar is a strip of the clip's frames (`GET /generate/clip/{id}` for frames and fps,
+    `GET /generate/frame/{id}?at=&w=` for any one, frame-exact); a playhead, and two ends that set
+    a range (dragged, or `[` `]` at the frame shown); outside the range is shaded and loop plays
+    the range. A library file without that info gets a plain seek bar.
+  - Controls: first, previous frame (`,`), play (space), next frame (`.`), last; *frame N / M*
+    with the time and fps; speed ¼ ½ 1 2×, loop (`l`), mute, zoom fit / 1:1 / 2× (pixelated),
+    full screen. Speed, loop, mute and zoom are remembered.
+  - *build sprites from a – b…* opens the frame import with the range's start and end seconds
+    filled in; *save this frame to the gallery* keeps the frame shown as a new picture (through
+    keep-source + to-gallery). Compare and the assign dialog still use the browser's own player.
 - **Tile size** (`shared/tilesize.js`): S / M / L beside sort, remembered (`gallery.tiles`); only a
   class on what holds the grids (`tiles-s` ...), which style.css turns into the column width. At S
   a tile is its picture alone.

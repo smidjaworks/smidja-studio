@@ -1554,10 +1554,40 @@ video.lbx-img { background: #000; }
 .track-foot span { display: block; height: 100%; background: var(--accent-brand); }
 .gallery-tile:has(.track-tile.on) { border-color: var(--accent-brand); }
 @media (max-width: 760px) { .track-song { grid-template-columns: minmax(0, 1fr); } }
+
+/* A clip (shared/clip_player.js): the clip above one panel, its frames the seek bar, pixels kept
+   crisp at every zoom; the range's ends are bars on the strip, the frame shown an accent line. */
+.clip-stage { display: flex; flex-direction: column; gap: 14px; width: 100%; height: 100%; min-height: 0; padding-bottom: 18px; box-sizing: border-box; }
+.clip-view { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  border-radius: var(--radius-sm); }
+.clip-view.zoomed { overflow: auto; justify-content: safe center; align-items: safe center; }
+.clip-video { max-width: 100%; max-height: 100%; image-rendering: pixelated; border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm); background: #000; cursor: pointer; display: block; }
+.clip-view.zoomed .clip-video { max-width: none; max-height: none; flex: none; }
+.clip-view:fullscreen { background: var(--bg-app); }
+.clip-view:fullscreen .clip-video { max-width: 100%; max-height: 100%; width: auto !important; height: auto !important; }
+.clip-player { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--radius-sm);
+  background: var(--bg-panel); border: 1px solid var(--border-strong); }
+.clip-strip { position: relative; display: flex; gap: 2px; height: 64px; cursor: pointer; touch-action: none; user-select: none; }
+.clip-strip:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 3px; }
+.clip-strip img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; border-radius: 3px; image-rendering: pixelated; pointer-events: none; }
+.clip-out { position: absolute; top: -3px; bottom: -3px; background: color-mix(in srgb, var(--bg-app) 65%, transparent); pointer-events: none; }
+.clip-end { position: absolute; top: -5px; bottom: -5px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--text-primary);
+  cursor: ew-resize; box-shadow: 0 0 0 1px var(--bg-app); }
+.clip-head { position: absolute; top: -8px; bottom: -8px; width: 2px; margin-left: -1px; background: var(--accent-brand); pointer-events: none; }
+.clip-bar { position: relative; height: 8px; border-radius: 4px; background: var(--border-strong); cursor: pointer; touch-action: none; }
+.clip-bar span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--accent-brand); }
+.clip-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.clip-count { display: inline-flex; flex-direction: column; margin-left: 6px; font-size: 12px; line-height: 1.3; }
+.clip-count b { font-family: var(--font-mono); font-weight: 500; color: var(--text-primary); }
+.clip-range { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+.clip-range .mono { font-family: var(--font-mono); font-weight: 500; color: var(--text-primary); }
+.lbx-stage:has(.clip-stage) { padding-bottom: 28px; }
 .lbx-nav { position: absolute; top: 50%; margin-top: -16px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; }
 .lbx-nav.prev { left: 16px; }
 .lbx-nav.next { right: 16px; }
-.lbx-hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 12px; color: var(--text-secondary); }
+.lbx-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); max-width: calc(100% - 32px); width: max-content;
+  padding: 3px 12px; border-radius: 999px; background: var(--bg-panel); text-align: center; font-size: 12px; color: var(--text-secondary); }
 .lbx-panel { width: 360px; flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--bg-panel); border-left: 1px solid var(--border-subtle); }
 .lbx-head, .lbx-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
 .lbx-head { padding: 8px 8px 8px 14px; gap: 4px; border-bottom: 1px solid var(--border-subtle); }

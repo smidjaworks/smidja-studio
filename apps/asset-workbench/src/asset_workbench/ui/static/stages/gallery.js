@@ -511,6 +511,11 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
         editorOf=${(img) => ({ kind: "render", id: img.id })}
         alsoOf=${(img) => alsoFor([img])}
         onMark=${(item, change) => renders.apply([item.id], change)}
+        onBuildClip=${(img, range) => { setOpen(null); setExtracting({ ...img, range }); }}
+        onFrameSaved=${(image, frame) => {
+          setImages((current) => [...current, image]);
+          showBanner(`saved frame ${frame + 1} to the gallery`);
+        }}
         knownTags=${[...new Set(images.flatMap(tagsOf))]} />`}
     </div>
   `;

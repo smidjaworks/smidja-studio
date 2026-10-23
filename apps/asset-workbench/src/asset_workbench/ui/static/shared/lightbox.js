@@ -14,6 +14,7 @@ import { useBanner } from "../ui/banner.js";
 import { TagEditor, tagsOf, useMarked } from "./marks.js";
 import { mediaOf, unitOf } from "./pipeline_kind.js";
 import { Media } from "./media.js";
+import { playerKey } from "./player_keys.js";
 import { History } from "./history.js";
 import { OpenIn } from "./open_in.js";
 import { ItemMenu } from "./item_menu.js";
@@ -68,9 +69,12 @@ function TextBlock({ label, text, onCopy }) {
 // editorOf(item) names the image for opening in another program ({kind, id}, or null); without it there is no such button.
 // alsoOf(item) adds the workbench's own actions to its ⋯ menu (shared/item_menu.js), before remove….
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
-export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, alsoOf, knownTags = [], useLabel = "use this", heading = "" }) {
+// onBuildClip(item, {start, end}) and onFrameSaved(image) give a clip's player its build sprites
+// and save this frame buttons (shared/clip_player.js).
+export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, alsoOf, knownTags = [], useLabel = "use this", heading = "", onBuildClip, onFrameSaved }) {
   const item = items[index];
   const last = items.length - 1;
+  const showBanner = useBanner();
   const go = (delta) => onIndex(Math.min(last, Math.max(0, index + delta)));
   const tagInput = useRef(null);
   const moreButton = useRef(null);
@@ -88,6 +92,8 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   // a tag does not step images or toggle the star; Escape still closes.
   useViewerKeys({ onClose, step: go, active: !!item, keys: (event, key) => {
     const target = event.target;
+    // The player on the stage first: space plays; a clip's , . [ ] step and set its range.
+    if (!(target && /^(INPUT|TEXTAREA|BUTTON|A)$/.test(target.tagName)) && playerKey(event, key)) return true;
     // Enter on a focused button already presses it.
     if (onUse && item && key === "enter" && !(target && /^(BUTTON|A)$/.test(target.tagName))) onUse(item);
     else if (onKeep && item && key === "k") onKeep(item);
@@ -116,9 +122,10 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   const tabs = [["details", "details"], ...(historyOf ? [["history", "history"]] : []), ...(onMore ? [["more", "more like this"]] : [])];
   const shownTab = tabs.some(([id]) => id === tab) ? tab : "details";
   const main = html`<div class="lbx-stage" onClick=${closeOnSelf(onClose)}>
-      <${Media} item=${item} src=${item.fullSrc || item.src} className="lbx-img" song=${true} />
+      <${Media} item=${item} src=${item.fullSrc || item.src} className="lbx-img" song=${true}
+        clip=${{ onBuild: onBuildClip, onSaved: onFrameSaved, onError: (e) => showBanner(e, true) }} />
       <${StageNav} index=${index} last=${last} onGo=${(at) => onIndex(at)} />
-      <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onDelete ? "del removes · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
+      <div class="lbx-hint">left / right step · ${mediaOf(item) === "video" ? "space plays · , . a frame · [ ] the range · " : mediaOf(item) === "audio" ? "space plays · " : ""}${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onDelete ? "del removes · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
     </div>`;
   const tools = html`
         ${onMark && html`<button type="button" class=${"icon-btn" + (item.starred ? " on" : "")} aria-pressed=${!!item.starred}

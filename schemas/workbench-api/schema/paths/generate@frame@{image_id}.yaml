@@ -1,0 +1,30 @@
+get:
+  tags:
+  - Renders
+  summary: One frame of a clip
+  description: Frame `at` of a clip (counted from 0; past the end, the last), for the player's frame strip.
+  operationId: getRenderFrame
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ImageId
+  - name: at
+    in: query
+    required: false
+    schema:
+      type: integer
+      minimum: 0
+      default: 0
+  - $ref: ../components/parameters/parameters.yaml#/ThumbWidth
+  responses:
+    '200':
+      description: A JPEG of the frame.
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/NoProject

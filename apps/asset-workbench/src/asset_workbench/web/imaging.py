@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, Response
 from PIL import UnidentifiedImageError
 
 from ..services.thumbs_cache import ThumbCache
-from ..thumbs import peaks, thumbnail_of_file
+from ..thumbs import clip_frame, clip_info, jpeg_thumbnail, peaks, thumbnail_of_file
 from .wire import CONTENT_TYPES, IMAGE_CACHE
 
 
@@ -50,6 +50,38 @@ def peaks_response(path: str, entry_id: str, bars: int, cache: ThumbCache) -> Re
             raise ValueError(f"not a readable track: {file.name}") from None
         cache.put(key, body)
     return Response(body, media_type="application/json", headers={"Cache-Control": IMAGE_CACHE})
+
+
+def _cached(path: str, entry_id: str, key: str, size: int, cache: ThumbCache, make) -> bytes:
+    file = Path(path)
+    if not file.is_file():
+        raise KeyError(entry_id)
+    try:
+        stamp = file.stat().st_mtime_ns
+    except OSError:
+        raise KeyError(entry_id) from None
+    body = cache.get((key, stamp, size))
+    if body is None:
+        try:
+            body = make(file)
+        except UnidentifiedImageError:
+            raise ValueError(f"not a readable clip: {file.name}") from None
+        cache.put((key, stamp, size), body)
+    return body
+
+
+def clip_response(path: str, entry_id: str, cache: ThumbCache) -> Response:
+    """A clip's frame count, frame rate, length and size (``thumbs.clip_info``)."""
+    body = _cached(path, entry_id, "clip:" + entry_id, 0, cache, lambda f: json.dumps(clip_info(f)).encode())
+    return Response(body, media_type="application/json", headers={"Cache-Control": IMAGE_CACHE})
+
+
+def frame_response(path: str, entry_id: str, index: int, width: int, cache: ThumbCache) -> Response:
+    """Frame ``index`` of a clip as a JPEG ``width`` wide, for the player's frame strip."""
+    index, width = max(0, index), max(48, min(640, width))
+    body = _cached(path, entry_id, f"frame:{entry_id}:{index}", width, cache,
+                   lambda f: jpeg_thumbnail(clip_frame(f, index), width))
+    return Response(body, media_type="image/jpeg", headers={"Cache-Control": IMAGE_CACHE})
 
 
 def image_response(path: str, entry_id: str) -> Response:

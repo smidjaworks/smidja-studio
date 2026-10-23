@@ -63,8 +63,10 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
   const [name, setName] = useState("");
   const [named, setNamed] = useState(false);
   const [mode, setMode] = useState("new");
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  // A clip's player hands its range over (render.range, in seconds): the frames between its ends.
+  const seconds = (s) => (typeof s === "number" ? String(Number(s.toFixed(3))) : "");
+  const [start, setStart] = useState(render && render.range && render.range.label ? seconds(render.range.start) : "");
+  const [end, setEnd] = useState(render && render.range && render.range.label ? seconds(render.range.end) : "");
   // The frame cap is remembered; the range belongs to one video.
   const [cap, setCap] = usePref("import.max_frames", "", { valid: (c) => typeof c === "string" });
   const { busy, run: act } = useAction();
