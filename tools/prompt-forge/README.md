@@ -57,7 +57,10 @@ See [examples/README.md](examples/README.md) for a full worked run and its outpu
 - **It formats to the target model.** `--target-model qwen` (the default) produces
   1–3 sentence prompts under the Qwen image family's rules — right clause order,
   no negation, tag-spam stripped. `--target-model h3` produces the structured
-  video+audio documents MiniMax H3 expects. Both contracts are embedded, so the
+  video+audio documents MiniMax H3 expects. `--target-model music` writes songs
+  for MiniMax Music 3: each variation is a caption plus lyrics with section tags
+  (`"lyrics"` beside `"prompt"` in `prompts.json`), fanned out over music axes (game
+  moment, energy, lead, vocals, length) instead of the sprite ones. The contracts are embedded, so the
   tool needs no access to the repo's skills at runtime. (Those skills remain the
   source of truth; the embedded copies can be re-synced if they drift.)
 
@@ -71,7 +74,7 @@ See [examples/README.md](examples/README.md) for a full worked run and its outpu
 | `--axis`           | prioritise a variation axis; repeatable                                        |
 | `--rules`          | rules for the writer: length, style, things to leave out (or `@path`)          |
 | `--avoid-existing` | a prompts file the new prompts must differ from; only the new ones are written |
-| `--target-model`   | formatting rules to follow: `qwen` (default) or `h3`                           |
+| `--target-model`   | formatting rules to follow: `qwen` (default), `h3` or `music`                  |
 | `--model`          | the model name the endpoint serves (required unless `--dry-run`)               |
 | `--base-url`       | OpenAI-compatible endpoint (default: `http://127.0.0.1:11434/v1`)              |
 | `--api-key`        | API key (default: the `OPENAI_API_KEY` env var, else none)                     |

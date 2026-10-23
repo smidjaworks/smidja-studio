@@ -26,6 +26,7 @@ target models
   --target-model chooses which formatting rules every prompt follows:
     qwen  (default)  1-3 sentence prompts for the local Qwen image family
     h3               structured video+audio documents for MiniMax H3
+    music            songs for MiniMax Music 3: a caption and tagged lyrics each
 
 input
   Give an anchor prompt to vary, or --idea for a rough idea to build an anchor

@@ -70,3 +70,11 @@ def test_build_messages_lists_the_existing_prompts_and_asks_for_different_ones()
 
 def test_build_messages_leaves_the_existing_section_out_when_there_are_none():
     assert "already written" not in build_messages(anchor="a deer")[1]["content"]
+
+
+def test_the_music_system_prompt_brings_its_own_method_and_asks_for_caption_and_lyrics():
+    text = system_prompt("music", count=4)
+
+    assert "MiniMax Music 3" in text and "Axes for music" in text
+    assert "Variation axes" not in text  # the sprite axes stay out of a song batch
+    assert '"caption"' in text and '"lyrics"' in text and "exactly 4 items" in text

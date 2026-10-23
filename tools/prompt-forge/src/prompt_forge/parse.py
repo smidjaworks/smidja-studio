@@ -25,6 +25,8 @@ class Variation:
     label: str
     prompt: str
     axes: tuple[str, ...] = field(default=())
+    # The words to sing, for a song target (the prompt is then its caption).
+    lyrics: str | None = None
 
 
 def parse_variations(text: str, *, expected: int | None = None) -> list[Variation]:
@@ -44,7 +46,7 @@ def parse_variations(text: str, *, expected: int | None = None) -> list[Variatio
 
 
 _ITEMS_KEY = re.compile(r'"(?:variations|prompts)"\s*:\s*\[')
-_PARTIAL_FIELD = re.compile(r'"(label|prompt)"\s*:\s*"((?:[^"\\]|\\.)*)')
+_PARTIAL_FIELD = re.compile(r'"(label|prompt|caption|lyrics)"\s*:\s*"((?:[^"\\]|\\.)*)')
 
 
 def parse_partial(text: str) -> tuple[list[Variation], dict | None]:
@@ -120,22 +122,27 @@ def _partial_fields(fragment: str) -> dict:
             found[key] = json.loads(f'"{value}"')
         except ValueError:
             found[key] = value  # cut inside an escape; show it raw until it completes
-    return {"label": found.get("label", ""), "prompt": found.get("prompt", "")}
+    partial = {"label": found.get("label", ""), "prompt": found.get("prompt") or found.get("caption", "")}
+    if "lyrics" in found:
+        partial["lyrics"] = found["lyrics"]
+    return partial
 
 
 def _variation(index: int, item: dict) -> Variation | None:
-    prompt = (item.get("prompt") or item.get("text") or "").strip()
+    prompt = (item.get("prompt") or item.get("text") or item.get("caption") or "").strip()
     if not prompt:
         return None
     label = (item.get("label") or item.get("name") or f"Variation {index + 1}").strip()
     axes = item.get("axes") or []
     if isinstance(axes, str):
         axes = [axes]
+    lyrics = item.get("lyrics")
     return Variation(
         index=index,
         label=label,
         prompt=prompt,
         axes=tuple(str(a).strip() for a in axes if str(a).strip()),
+        lyrics=lyrics.strip() if isinstance(lyrics, str) else None,
     )
 
 
@@ -158,21 +165,9 @@ def _from_json(text: str) -> list[Variation] | None:
     for index, item in enumerate(items):
         if not isinstance(item, dict):
             return None
-        prompt = (item.get("prompt") or item.get("text") or "").strip()
-        if not prompt:
-            continue
-        label = (item.get("label") or item.get("name") or f"Variation {index + 1}").strip()
-        axes = item.get("axes") or []
-        if isinstance(axes, str):
-            axes = [axes]
-        variations.append(
-            Variation(
-                index=index,
-                label=label,
-                prompt=prompt,
-                axes=tuple(str(a).strip() for a in axes if str(a).strip()),
-            )
-        )
+        variation = _variation(index, item)
+        if variation is not None:
+            variations.append(variation)
     return variations or None
 
 
@@ -215,15 +210,35 @@ def _first_json_value(text: str):
 
 
 def _from_blocks(text: str) -> list[Variation]:
-    """Parse the label-then-fenced-block shape the prompt skills emit."""
+    """Parse the label-then-fenced-block shape the prompt skills emit.
+
+    The music skill writes a song as two blocks, ``Caption`` then ``Lyrics``: a block
+    labelled ``Lyrics`` belongs to the song above it rather than being one of its own.
+    """
     variations: list[Variation] = []
-    for index, match in enumerate(_FENCE.finditer(text)):
-        prompt = match.group("body").strip()
-        if not prompt:
+    for match in _FENCE.finditer(text):
+        body = match.group("body").strip()
+        if not body:
             continue
-        label = _label_above(text, match.start()) or f"Variation {index + 1}"
-        variations.append(Variation(index=index, label=label, prompt=prompt))
+        label = _label_above(text, match.start())
+        if label.lower() == "lyrics" and variations and variations[-1].lyrics is None:
+            last = variations[-1]
+            variations[-1] = Variation(last.index, last.label, last.prompt, last.axes, body)
+            continue
+        if label.lower() == "caption":
+            # A pair's own label ("Variant A — acoustic take") is the line above "Caption".
+            label = _line_above(text, text.rfind(label, 0, match.start()))
+        index = len(variations)
+        variations.append(Variation(index=index, label=label or f"Variation {index + 1}", prompt=body))
     return variations
+
+
+def _line_above(text: str, pos: int) -> str:
+    """The nearest non-empty line before ``pos``, or "" when it closes a fence."""
+    for line in reversed(text[:pos].splitlines()):
+        if line.strip():
+            return "" if line.strip().startswith("```") else line.strip()
+    return ""
 
 
 def _label_above(text: str, fence_start: int) -> str:
