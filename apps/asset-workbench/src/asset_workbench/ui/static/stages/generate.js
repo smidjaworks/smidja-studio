@@ -116,7 +116,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     api.prompts
       .read()
       .then((d) => setPrompts(d.prompts.filter((p) => p.prompt.trim())))
-      .catch(() => {});
+      .catch((e) => showBanner(e, true));
   }, []);
 
 
@@ -135,7 +135,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
           setUnfinished(d.last_run.unfinished || []);
         }
       })
-      .catch(() => {});
+      .catch((e) => showBanner(e, true));
   useEffect(() => { if (!job) load(); else setRemote(false); }, [!!job]);
 
   // Come back to what this project last chose, else what its last render used, else the

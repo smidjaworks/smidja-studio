@@ -129,7 +129,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
     // Left for another project: the server already writes to that one, so this list stays unapplied.
     if (api.projects.opened() !== project.current) return;
     if (writingNow || synced.current === null || JSON.stringify(kept) === synced.current) return;
-    api.prompts.edit(kept, picture).catch(() => {});
+    api.prompts.edit(kept, picture).catch((e) => showBanner(e, true)); // the page is gone; the toast is not
   }, []);
 
   useEffect(() => {
@@ -151,7 +151,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
         if (data.request?.rules) setRules(data.request.rules);
         if (data.request?.image) setReference(data.request.image);
       })
-      .catch(() => {});
+      .catch((e) => showBanner(e, true));
   }, []);
 
   // The target model follows the pipeline's kind until the person picks one themselves.

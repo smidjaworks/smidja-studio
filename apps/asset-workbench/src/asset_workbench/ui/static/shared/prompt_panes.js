@@ -11,7 +11,7 @@ import { useAnswer } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip, TagChip } from "../ui/chip.js";
 import { TextField } from "../ui/components.js";
-import { Dialog } from "../ui/dialog.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { IconTrash } from "../ui/icons.js";
 import {
   PromptDiff,
@@ -127,20 +127,23 @@ function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace,
 // text it has now. Restoring keeps the text it replaces, so it can be undone by restoring that.
 function VersionsDialog({ entry, onChanged, onClose }) {
   const v = usePromptVersions(entry, { deps: [entry.versions], onRestored: () => { onChanged(); onClose(); } });
-  return html`<${Dialog} label="versions of a saved prompt" onClose=${onClose} wide=${true}>
-    <h3>Versions</h3>
-    ${!v.versions && html`<${Loading} inline />`}
-    ${v.versions && html`<div class="plib-versions">
-      <${VersionList} v=${v} />
-      <div class="plib-diff">
-        ${v.chosen.current
-          ? html`<div class="plib-text">${v.chosen.prompt}</div>`
-          : html`<${PromptDiff} before=${v.chosen.prompt} after=${v.now.prompt} />`}
-        <div class="plib-meta"><span class="grow"></span>
-          <button type="button" class="btn filled small" disabled=${v.chosen.current} onClick=${v.restore}>restore this version</button>
-          <button type="button" class="btn tonal small" onClick=${onClose}>close</button></div>
-      </div>
-    </div>`}
+  return html`<${Dialog} label="versions of a saved prompt" onClose=${onClose} size="medium">
+    <${DialogHeader} title="versions" onClose=${onClose} />
+    <div class="dialog-body">
+      ${!v.versions && html`<${Loading} inline />`}
+      ${v.versions && html`<div class="plib-versions">
+        <div class="plib-timeline-box"><${VersionList} v=${v} /></div>
+        <div class="plib-diff">
+          ${v.chosen.current
+            ? html`<div class="plib-text">${v.chosen.prompt}</div>`
+            : html`<${PromptDiff} before=${v.chosen.prompt} after=${v.now.prompt} />`}
+        </div>
+      </div>`}
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn tonal" onClick=${onClose}>close</button>
+      <button type="button" class="btn filled" disabled=${!v.versions || v.chosen.current} onClick=${v.restore}>restore this version</button>
+    </div>
   <//>`;
 }
 
@@ -152,18 +155,21 @@ function ParentPicker({ entry, onPick, onClose }) {
   const [found] = useAnswer(() => api.promptLibrary.search(text, { limit: 30 }), [text],
     { delay: SEARCH_DELAY, onError: (e) => showBanner(e, true) });
   const options = found ? found.entries.filter((o) => o.id !== entry.id) : [];
-  return html`<${Dialog} label="file under another prompt" onClose=${onClose}>
-    <h3>Make this a variation of…</h3>
-    <div class="plib-text">${entry.prompt}</div>
-    <${TextField} label="search saved prompts" value=${text} placeholder="search"
-      onInput=${(e) => setText(e.currentTarget.value)} />
-    <div class="plib-list">
-      ${options.length === 0 && html`<div class="hint">No saved prompt matches.</div>`}
-      ${options.map((option) => html`<button type="button" class="plib-pick" key=${option.id}
-        onClick=${() => onPick(entry, option)}>${option.prompt}</button>`)}
+  return html`<${Dialog} label="file under another prompt" onClose=${onClose} size="medium">
+    <${DialogHeader} title="make this a variation of…" onClose=${onClose} />
+    <div class="dialog-body plib-parent">
+      <div class="plib-text">${entry.prompt}</div>
+      <${TextField} label="search saved prompts" value=${text} placeholder="search"
+        onInput=${(e) => setText(e.currentTarget.value)} />
+      <div class="plib-list">
+        ${options.length === 0 && html`<div class="hint">No saved prompt matches.</div>`}
+        ${options.map((option) => html`<button type="button" class="plib-pick" key=${option.id}
+          onClick=${() => onPick(entry, option)}>${option.prompt}</button>`)}
+      </div>
     </div>
-    <div class="plib-meta"><span class="grow"></span>
-      <button type="button" class="btn tonal small" onClick=${onClose}>cancel</button></div>
+    <div class="dialog-footer">
+      <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
+    </div>
   <//>`;
 }
 
@@ -171,14 +177,18 @@ function ParentPicker({ entry, onPick, onClose }) {
 // With no `onSave` and no `onAddToRules` (the prompts page) a style can only be read and removed.
 export function StylesPane({ styles, rules, hasPrompts, onSave, onAddToRules, onAppendToAll, onRemove }) {
   const [name, setName] = useState("");
+  const [removing, setRemoving] = useState(null);
   const canSave = name.trim() !== "" && (rules || "").trim() !== "";
-  return html`<div class="plib-list">
+  return html`${removing && html`<${ConfirmDialog} title=${`remove the style “${removing.name}”?`}
+      body="It is taken out of the styles for every project; prompts it was added to keep their text." action="remove"
+      onConfirm=${() => onRemove(removing)} onClose=${() => setRemoving(null)} />`}
+    <div class="plib-list">
       ${styles.length === 0 && html`<div class="hint">No styles yet. Write the rules for the writer
         (the part of every prompt that stays the same), name it below, and it is kept here for every project.</div>`}
       ${styles.map((style) => html`<div class="plib-item" key=${style.id}>
         <div class="plib-meta"><b class="plib-name">${style.name}</b><span class="grow"></span>
           <button type="button" class="icon-btn" aria-label=${"remove the style " + style.name}
-            title="remove the style" onClick=${() => onRemove(style)}><${IconTrash} size=${14} /></button></div>
+            title="remove the style…" onClick=${() => setRemoving(style)}><${IconTrash} size=${14} /></button></div>
         <div class="plib-text">${style.line}</div>
         <div class="plib-meta">
           <span class="hint">${style.project || ""}${style.project && style.created ? " · " : ""}${savedOn(style.created)}</span>

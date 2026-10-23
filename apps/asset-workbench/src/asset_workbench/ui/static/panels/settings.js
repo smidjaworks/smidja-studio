@@ -16,6 +16,7 @@ import { THEMES, useTheme } from "../lib/hooks.js";
 import { IconActivity, IconAlert, IconCheck } from "../ui/icons.js";
 import { EditorsSection } from "./editors.js";
 import { useAction } from "../ui/action.js";
+import { ConfirmDialog } from "../shared/confirm.js";
 
 // Settings grouped by what they drive: the renderer (ComfyUI), the prompt
 // writer (LLM), and where kept images land (library). Each group is a tab; FIELDS is
@@ -86,6 +87,7 @@ export function Settings({ settings, tab: wanted, onSaved, onChanged, onClose })
       .then((saved) => { setForm((f) => ({ ...f, ...patch })); onChanged?.(saved); })
       .catch((e) => showBanner(e, true));
 
+  const [forgetting, setForgetting] = useState(false);
   const clearKey = () =>
     api.settings
       .clearKey(provider)
@@ -151,8 +153,11 @@ export function Settings({ settings, tab: wanted, onSaved, onChanged, onClose })
               onChange=${(e) => set("target_model", e.currentTarget.value)} />
           </div>
           ${keyStored && html`<div class="test-row">
-            <button class="btn text small" onClick=${clearKey}>remove stored ${provider} key</button>
+            <button class="btn text small" onClick=${() => setForgetting(true)}>remove stored ${provider} key…</button>
           </div>`}
+          ${forgetting && html`<${ConfirmDialog} title=${`remove the stored ${provider} key?`}
+            body=${`It is deleted from the system keyring; to use ${provider} again, paste the key in once more.`} action="remove"
+            onConfirm=${clearKey} onClose=${() => setForgetting(false)} />`}
           ${needsKey && !keyStored && !form.llm_api_key &&
           html`<p class="hint">${provider} needs an API key; enter one above.</p>`}
 

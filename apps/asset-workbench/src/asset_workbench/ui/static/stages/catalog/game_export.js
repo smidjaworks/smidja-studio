@@ -64,8 +64,8 @@ export function GameExport({ onClose }) {
       onDone: onClose,
     });
 
-  return html`<${Dialog} wide label="export game assets" onClose=${onClose} className="game-export">
-    <${DialogHeader} onClose=${onClose}
+  return html`<${Dialog} wide label="export game assets" locked=${busy} onClose=${onClose} className="game-export">
+    <${DialogHeader} disabled=${busy} onClose=${onClose}
       title=${html`export game assets <span class="hint">approved sheets of the catalog, written into the game's folder</span>`} />
     <div class="dialog-body game-body">
       <div class="game-side">

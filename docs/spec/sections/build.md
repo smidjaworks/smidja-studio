@@ -51,6 +51,15 @@ and mounts the step pages on whichever is open.
 - Every made set is recorded in the lineage store, so item history can walk back through it.
 - The build page is loaded lazily from `/build-ui/` (`web/routes/build_ui.py`) the first time a
   build step opens; a session that only makes images never pays for it.
+- sprite-workbench's stylesheet is served scoped to `.build-scope` (`web/scopecss.py`). Its
+  `:root` tokens are wrapped in `:where()`, so this app's tokens win; and no scoped rule reaches
+  inside this app's own pieces on the page: dialogs (`.dialog-scrim`), viewers (`.lbx-scrim`) and
+  the toolbar, menu, gallery and empty state the host hands a stage, each in a `.host-ui` box
+  (`display: contents`). A piece of this app given to a stage goes through `island()` in `build.js`.
+- The stages ask the host through `window` hooks their `api.js` reads: `SPRITE_ON_EXISTS` (a
+  refused overwrite: replace it?) and `SPRITE_CONFIRM` (`askFirst`: a step that cannot be undone,
+  answered with a `ConfirmDialog`), plus the `SPRITE_EXTRA_HEADERS` the "replace without asking"
+  switch sets.
 - The page is made again (a React-style `key`) when the folder, the stage revision, or the
   count of frames added changes. Stage `revision` is a stamp of the frames a stage reads; a write
   made on stale frames is refused with 409 (`Workbench.require_revision`).

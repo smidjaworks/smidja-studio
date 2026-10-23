@@ -290,6 +290,9 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
     }
   };
   const remove = async () => {
+    const yes = await api.askFirst({ title: `remove “${item.name}” from the sheet?`,
+      body: "The animation's frames and timing are taken out of the sheet; the frames themselves stay.", action: "remove" });
+    if (!yes) return;
     try {
       const data = await api.animate.remove({ name: item.name });
       live.current.dirty = false;
@@ -402,7 +405,7 @@ function AnimationEditor({ sheet, item, start, names, onStored, onDraft, onRemov
       </div>
     </details>
     ${item && html`<div class="anim-foot">
-      <button class="btn text danger" onClick=${remove}>remove "${item.name}" from the sheet</button>
+      <button class="btn text danger" onClick=${remove}>remove "${item.name}" from the sheet…</button>
     </div>`}
   </div>`;
 }

@@ -154,8 +154,8 @@ export function BuildSheet({ images, onClose, onBuilt }) {
     run(() => api.build.make({ render_ids: frames.map((f) => f.id), name: clean, order, mode }),
       { onDone: (result) => onBuilt(result, then) });
 
-  return html`<${Dialog} wide label="build sprites" onClose=${onClose}>
-      <${DialogHeader} title=${`build sprites from ${plural(frames.length, "image")}`} onClose=${onClose} />
+  return html`<${Dialog} wide label="build sprites" locked=${busy} onClose=${onClose}>
+      <${DialogHeader} title=${`build sprites from ${plural(frames.length, "image")}`} disabled=${busy} onClose=${onClose} />
       <div class="dialog-body handoff">
         <div class="handoff-main">
           <label class="handoff-field"><span class="cap">frame set name</span>
