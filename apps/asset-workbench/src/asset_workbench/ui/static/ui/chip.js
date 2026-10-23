@@ -42,3 +42,10 @@ export function ChipGroup({ label, options, value, onChange, kind = "radio", cla
       onClick=${() => toggle(o.value)}>${o.label}<//>`)}
   </div>`;
 }
+
+// A tag that is set, with its clear button (`.tag-chip.live`): the tag editor's tags and a saved
+// prompt's. `onRemove` clears it.
+export function TagChip({ tag, onRemove, removeLabel }) {
+  return html`<span class="tag-chip live">${tag}
+    <button type="button" aria-label=${removeLabel || "remove tag " + tag} onClick=${onRemove}><${IconX} size=${9} /></button></span>`;
+}

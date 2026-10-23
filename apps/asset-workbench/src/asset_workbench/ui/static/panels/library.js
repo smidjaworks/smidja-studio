@@ -17,7 +17,7 @@ import { Lightbox } from "../shared/lightbox.js";
 import { OpenIn } from "../shared/open_in.js";
 import { History } from "../shared/history.js";
 import { ImageTile } from "../shared/imagetile.js";
-import { KeyHints, QueryInput, SelectBox as Dropdown, TextField } from "../ui/components.js";
+import { KeyHints, QueryInput, SelectBox as Dropdown } from "../ui/components.js";
 import { useGridCursor } from "../lib/gridcursor.js";
 import { Marks, MarksBulk, NO_FILTER, NoMatch, useMarked } from "../shared/marks.js";
 import { saveBlob } from "../lib/download.js";
@@ -29,12 +29,11 @@ import { Chip, ChipGroup } from "../ui/chip.js";
 import { Thumb, libraryRef } from "../shared/thumb.js";
 import { TILE_SIZE_KEYS, TileSize, tileClass, tileSizeKey, useTileSize } from "../shared/tilesize.js";
 import { dayText, plural, sizeText } from "../lib/format.js";
+import { SavedQueries, suggestionsOf, term } from "../shared/saved_queries.js";
 
 const PAGE = 120;
 const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked
 const QUERY_KEYS = ["tag", "project", "label", "kind", "starred", "missing"];
-// A value as a search term spells it: quoted when it holds a space.
-const term = (key, value) => `${key}:${/\s/.test(value) ? `"${value}"` : value}`;
 
 const SORTS = [
   { id: "newest", label: "newest first" },
@@ -214,7 +213,6 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     { delay: SEARCH_DELAY, onError: fail });
   const [kept] = useAnswer(() => api.library.collections(), [revision], { onError: fail });
   const collections = kept ? kept.collections : [];
-  const [naming, setNaming] = useState(null); // the name being typed for the collection, or null
 
   const [open, setOpenState] = useState(null); // index into what is shown
   const itemParam = useHashParam("item");
@@ -245,20 +243,16 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   const clearAll = () => {
     setQuery(""); setKind("all"); setProject("all"); setMissingOnly(false); marked.setFilter(NO_FILTER);
   };
-  const keptQuery = collections.find((c) => c.query === needle);
-  const saveCollection = () =>
-    api.library.saveCollection(naming, needle)
+  const saveCollection = (name) =>
+    api.library.saveCollection(name, needle)
       .then((r) => {
-        setNaming(null);
         showBanner(r.replaced ? `replaced the collection “${r.collection.name}”` : `saved the collection “${r.collection.name}”`);
         changed();
+        return true;
       })
       .catch(fail);
   const dropCollection = (c) => api.library.removeCollection(c.id).then(changed).catch(fail);
-  const suggestions = [
-    ...counts.tags.map(([tag, n]) => ({ value: term("tag", tag), label: term("tag", tag), desc: String(n) })),
-    ...projects.map((name) => ({ value: term("project", name), label: term("project", name), desc: "" })),
-  ];
+  const suggestions = suggestionsOf({ tags: counts.tags, projects });
   const kindCount = (id) => (id === "all" ? counts.total : counts.kinds[id] || 0);
   const focused = focus && all.find((e) => e.id === focus);
 
@@ -379,22 +373,9 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
             <div class="lib-pick"><span>size</span><${TileSize} value=${tiles} onChange=${setTiles} /></div>
             ${missing > 0 && html`<${Chip} on=${missingOnly} count=${missing} onClick=${() => setMissingOnly(!missingOnly)}>file missing<//>`}
           </div>
-          ${(collections.length > 0 || (needle !== "" && !keptQuery)) && html`<div class="tag-row lib-collections" role="group" aria-label="collections">
-            ${collections.map((c) => html`<span class="lib-coll" key=${c.id}>
-              <${Chip} on=${c.query === needle} title=${c.query} count=${c.count}
-                onClick=${() => setQuery(c.query === needle ? "" : c.query)}>${c.name}<//>
-              <button type="button" class="icon-btn" aria-label=${"remove the collection " + c.name}
-                title="remove this collection" onClick=${() => dropCollection(c)}><${IconX} size=${10} /></button>
-            </span>`)}
-            ${needle !== "" && !keptQuery && naming === null && html`<${Chip} onClick=${() => setNaming("")}>+ save as collection<//>`}
-          </div>
-          ${naming !== null && html`<div class="plib-meta">
-            <${TextField} label="name this collection" value=${naming} placeholder="name"
-              onInput=${(e) => setNaming(e.currentTarget.value)} />
-            <button type="button" class="btn filled small" disabled=${naming.trim() === ""}
-              onClick=${saveCollection}>save collection</button>
-            <button type="button" class="btn tonal small" onClick=${() => setNaming(null)}>cancel</button>
-          </div>`}`}
+          <${SavedQueries} label="collections" className="lib-collections" kept=${collections} query=${needle}
+            onPick=${(c) => setQuery(c.query === needle ? "" : c.query)} onRemove=${dropCollection} onSave=${saveCollection}
+            noun="collection" name="collection" saveLabel="+ save as collection" />
           <${Marks} marked=${marked} items=${all} totals=${totals} shown=${pages.total} onExport=${setExporting}
             onDelete=${setRemoving} deleteLabel="remove" bulk=${false} />
           ${shown.length === 0

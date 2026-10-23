@@ -4,31 +4,25 @@
 // which is the order the animation plays them), played as a loop, and the save
 // that ends the stage. A pick clicked here is found in the grid; its × unpicks it.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
+import { useEffect } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
+import { usePlayer } from "../hooks.js";
 
 const FPS = 8;
 // The tray stays one line: past this many picks the rest are counted, not drawn.
 const SHOWN = 24;
 
-// Steps through the picks at FPS while playing; the frame shown is an index into `picks`.
-function useLoop(length, playing) {
-  const [at, setAt] = useState(0);
-  useEffect(() => {
-    setAt(0);
-    if (!playing || length < 2) return undefined;
-    const timer = setInterval(() => setAt((now) => (now + 1) % length), 1000 / FPS);
-    return () => clearInterval(timer);
-  }, [length, playing]);
-  return Math.min(at, Math.max(0, length - 1));
-}
 
 // `picks` are frame indices, sorted; `frames` the measured frames, for names; `drifts` a
 // pick's size drift as text ({index: "−31%"}) for the ones that are off size.
 export function PicksTray({ picks, frames, revision, onFind, onUnpick, onSave, saveLabel, saveTitle, next, drifts = {} }) {
-  const [playing, setPlaying] = useState(true);
-  const at = useLoop(picks.length, playing);
+  // Steps through the picks at FPS; the frame shown is an index into `picks`, back to the first
+  // whenever the picks change or it is paused or played.
+  const player = usePlayer(picks.length, () => 1000 / FPS);
+  const { playing, setPlaying } = player;
+  useEffect(() => { player.setAt(0); }, [picks.length, playing]);
+  const at = Math.min(player.at, Math.max(0, picks.length - 1));
   const shown = picks.slice(0, SHOWN);
   const name = (i) => (frames[i] ? frames[i].name : `frame ${i + 1}`);
 

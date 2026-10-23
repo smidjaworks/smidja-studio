@@ -13,6 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "../../vendor/hooks
 import { html } from "../../html.js";
 import * as api from "../../api.js";
 import { imageDataOf } from "./pixels.js";
+import { ZoomBox } from "../../components.js";
 
 // What is compared: a method, and whether it snaps to the art's grid first.
 export const VARIANTS = [
@@ -138,11 +139,7 @@ export function CompareView({ index, frame, frameCount, knobsFor, baseKey, inUse
       ${refused.map((v) => html`<span key=${v.id} class="compare-meta compare-refused" title=${tiles[v.id].error}>
         ${v.label}: ${tiles[v.id].error.split(";")[0]}
       </span>`)}
-      <span class="zoom-box">
-        <button title="zoom out" onClick=${() => zoomCentre(1 / 1.5)}>−</button>
-        <span class="zoom-label">${Math.round(view.z * 100)}%</span>
-        <button title="zoom in" onClick=${() => zoomCentre(1.5)}>+</button>
-      </span>
+      <${ZoomBox} zoom=${view.z} onZoom=${zoomCentre} />
       <button class="btn tonal small" onClick=${onClose}>close</button>
     </div>
     <div class="compare-grid" ref=${grid} style=${columns}>

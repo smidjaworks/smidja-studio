@@ -1,0 +1,88 @@
+"""A control that has a shared component is never written by hand (docs/spec/component-catalog.md).
+Each pattern below is the markup or code of one shared piece; a file other than the piece's own
+that holds it has hand-rolled a copy. The few that may are listed with why."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import sprite_workbench
+
+from asset_workbench.web.routes.static import STATIC
+
+SPRITE = Path(sprite_workbench.__file__).parent / "ui" / "static"
+
+# what is hand-rolled -> (the pattern, the files allowed to hold it: "app:" or "sprite:" + path)
+PATTERNS = {
+    "a filter chip (Chip)": (r'class="fchip', set()),
+    "a segmented control (Segmented)": (r'class="fseg', set()),
+    "a dialog scrim (Dialog)": (r'class="(dialog|cmp)-scrim', {"app:ui/dialog.js"}),
+    "a native select (SelectBox)": (r"<select\b", set()),
+    "a range input (Slider)": (r'type="range"', {
+        "sprite:components.js",  # Slider itself
+        "app:stages/gallery_compare.js",  # the compare split, not a value
+    }),
+    "a keydown listener (useKeys)": (r'addEventListener\("keydown"', {"app:lib/keys.js", "sprite:keys.js"}),
+    "an inline svg (ui/icons.js)": (r"<svg\b", {
+        "app:ui/icons.js",
+        "sprite:icons.js",
+        "app:shared/jobpanel.js",  # the job's spinner and tick, animated by CSS
+        "sprite:components.js",  # HeightBars, a chart
+        "sprite:stages/edit/anchors.js",  # the anchor marks drawn over the frame
+    }),
+    "a catalog field (fields.js Field)": (r'class="knob cat-field"', {
+        "app:stages/catalog/fields.js",
+        "app:shared/assign_dialog.js",  # shared/ sits below stages/catalog/ in the layers
+    }),
+    "a set tag with its clear (TagChip)": (r'class="tag-chip live"', {
+        "app:ui/chip.js",
+        "app:ui/components.js",  # QueryInput's chips, copied to sprite-workbench with it
+        "sprite:controls.js",
+    }),
+    "a selection bar (SelectionBar)": (r'class="bulk"', {"app:shared/marks.js"}),
+    "a viewer scrim (ViewerShell)": (r'class="lbx-scrim', {
+        "app:shared/viewer_shell.js",
+        "app:shared/lightbox.js",  # "these images are no longer in memory", no viewer to frame
+    }),
+    "a format helper of its own (lib/format.js)": (r"\bfunction (pad|plural|folderName)\b|\bconst (pad|plural|folderName) = ", {
+        "app:lib/format.js",
+        "sprite:format.js",
+    }),
+}
+
+
+def sources():
+    for tag, root in (("app", STATIC), ("sprite", SPRITE)):
+        for path in sorted(root.rglob("*.js")):
+            rel = path.relative_to(root).as_posix()
+            if not rel.startswith("vendor/"):
+                yield f"{tag}:{rel}", path.read_text(encoding="utf-8")
+
+
+def test_no_control_is_hand_rolled_where_a_shared_one_exists():
+    found = []
+    files = list(sources())
+    for what, (pattern, allowed) in PATTERNS.items():
+        matcher = re.compile(pattern)
+        found += [f"{name}: {what}" for name, text in files if name not in allowed and matcher.search(text)]
+    assert not found, "hand-rolled, use the shared piece instead:\n" + "\n".join(found)
+
+
+def test_every_allowed_file_still_exists():
+    names = {name for name, _ in sources()}
+    stale = sorted(name for _, allowed in PATTERNS.values() for name in allowed if name not in names)
+    assert not stale, f"allowlist names files that are gone: {stale}"
+
+
+# The controls: the components controls.js exports (its hooks and constants are its own business).
+EXPORTS = re.compile(r"^export function ([A-Z]\w*)", re.M)
+
+
+def test_sprite_components_re_exports_every_general_control():
+    controls = set(EXPORTS.findall((SPRITE / "controls.js").read_text(encoding="utf-8")))
+    block = re.search(r'export \{([^}]*)\} from "\./controls\.js"', (SPRITE / "components.js").read_text(encoding="utf-8"))
+    assert block, "components.js no longer re-exports controls.js"
+    shared = {name.strip() for name in block.group(1).split(",") if name.strip()}
+    missing = sorted(controls - shared)
+    assert not missing, f"sprite-workbench's components.js does not re-export {missing} from controls.js"

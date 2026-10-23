@@ -13,6 +13,20 @@ import { useBanner } from "../ui/banner.js";
 import { TextField } from "../ui/components.js";
 import { PromptDiff } from "./prompt_diff.js";
 
+// What should change in a prompt, said in words: a captioned line, then the `quick` nudges, each one
+// click (`onQuick(text)`), and the caller's buttons (`children`) at the end of the row.
+export function AskField({ label, value, placeholder, onInput, onEnter, disabled, quick = [], onQuick, children }) {
+  return html`<label class="field"><span>${label}</span>
+      <${TextField} bare value=${value} disabled=${disabled} placeholder=${placeholder}
+        onInput=${(e) => onInput(e.currentTarget.value)} onEnter=${onEnter} /></label>
+    <div class="regen-foot">
+      ${quick.length > 0 && html`<span class="hint">quick:</span>`}
+      ${quick.map((q) => html`<button type="button" key=${q} class="chip pick" disabled=${disabled} onClick=${() => onQuick(q)}>${q}</button>`)}
+      <span class="grow"></span>
+      ${children}
+    </div>`;
+}
+
 // `prompt` is the text the thread starts from; `onUse(text)` takes the latest answer.
 // `quick` are nudges to ask with one click; `children` go in the foot, before "use this".
 export function PromptChat({ prompt, target, rules = "", quick = [], useLabel = "use this", onUse, children }) {
@@ -50,19 +64,14 @@ export function PromptChat({ prompt, target, rules = "", quick = [], useLabel = 
             : html`<span class="hint">${t.note || "changed the prompt"} · superseded</span>`}</div>
       </li>`)}
     </ol>`}
-    <label class="field"><span>${turns.length ? "what else should change?" : "what should change?"}</span>
-      <${TextField} bare value=${ask} disabled=${asking}
-        placeholder=${turns.length ? "and only three tails" : "the crown becomes small antlers"}
-        onInput=${(e) => setAsk(e.currentTarget.value)} onEnter=${() => send()} /></label>
-    <div class="regen-foot">
-      ${quick.length > 0 && html`<span class="hint">quick:</span>`}
-      ${quick.map((q) => html`<button type="button" key=${q} class="chip pick" disabled=${asking} onClick=${() => send(q)}>${q}</button>`)}
-      <span class="grow"></span>
+    <${AskField} label=${turns.length ? "what else should change?" : "what should change?"} value=${ask} disabled=${asking}
+      placeholder=${turns.length ? "and only three tails" : "the crown becomes small antlers"}
+      onInput=${setAsk} onEnter=${() => send()} quick=${quick} onQuick=${send}>
       ${children}
       <button type="button" class="btn tonal small" disabled=${asking || !ask.trim()} onClick=${() => send()}>
         ${asking ? "asking…" : turns.length ? "ask again" : "ask"}</button>
       <button type="button" class="btn filled small" disabled=${!latest || latest.unchanged || asking}
         onClick=${() => onUse(latest.prompt)}>${useLabel}</button>
-    </div>
+    <//>
   </div>`;
 }

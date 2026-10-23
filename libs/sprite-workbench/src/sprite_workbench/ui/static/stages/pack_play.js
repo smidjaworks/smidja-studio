@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
+import { usePlayer } from "../hooks.js";
 
 // The tallest the played frame is drawn; small frames are drawn a whole number of times larger.
 const STAGE_HEIGHT = 240;
@@ -31,12 +32,11 @@ function check(layout) {
 export function SheetPlayer({ src, layout, fps, pixelated }) {
   const canvas = useRef(null);
   const [image, setImage] = useState(null);
-  const [at, setAt] = useState(0);
-  const [playing, setPlaying] = useState(true);
   const frames = layout.frames;
   const count = frames.length;
   const [w, h] = frameSize(frames);
   const rate = fps > 0 ? fps : 12;
+  const { at, setAt, setPlaying, playing, step } = usePlayer(count, () => 1000 / rate);
 
   useEffect(() => {
     const img = new Image();
@@ -44,12 +44,6 @@ export function SheetPlayer({ src, layout, fps, pixelated }) {
     img.src = src;
   }, [src]);
   useEffect(() => { setAt((i) => (i < count ? i : 0)); }, [count]);
-
-  useEffect(() => {
-    if (!playing || count < 2) return undefined;
-    const timer = setInterval(() => setAt((i) => (i + 1) % count), 1000 / rate);
-    return () => clearInterval(timer);
-  }, [playing, count, rate]);
 
   // Draw the frame: cut from the sheet at its box, placed at its offset in its source frame.
   useEffect(() => {
@@ -67,7 +61,6 @@ export function SheetPlayer({ src, layout, fps, pixelated }) {
 
   const zoom = Math.max(1, Math.floor(STAGE_HEIGHT / h));
   const frame = frames[Math.min(at, count - 1)];
-  const step = (d) => { setPlaying(false); setAt((i) => (i + d + count) % count); };
   const verdict = check(layout);
 
   return html`<div class="sheet-play">

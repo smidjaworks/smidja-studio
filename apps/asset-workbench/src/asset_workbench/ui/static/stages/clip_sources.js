@@ -14,8 +14,8 @@ import { html } from "../lib/html.js";
 import { IconImage, IconPlus, IconX } from "../ui/icons.js";
 import { KINDS, PipelineIcon, isPicture, kindOf } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
-import { imageFilesOf } from "../shared/picker.js";
-import { SourcePicture, isKeptId, keptPicture, keptWord, useFileDrop } from "../shared/kept_sources.js";
+import { imageFilesOf, useFileDrop } from "../shared/picker.js";
+import { SourcePicture, isKeptId, keptPicture, keptWord } from "../shared/kept_sources.js";
 import { useAnswer } from "../lib/hooks.js";
 
 // The target model a kind of pipeline is written for, until the person picks another.

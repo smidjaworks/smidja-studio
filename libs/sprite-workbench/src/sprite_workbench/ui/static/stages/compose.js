@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
 import * as api from "../api.js";
 import { useBanner } from "../banner.js";
-import { useDebounced, useHistory, useKnobs, useUndoKeys } from "../hooks.js";
+import { useDebounced, useHistory, useKnobs, usePlayer, useUndoKeys } from "../hooks.js";
 import { StageHead } from "../chrome.js";
 import { Check, NumberField, Select, Switch, TextField } from "../components.js";
 import { Pills } from "./edit/pills.js";
@@ -30,8 +30,6 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
   const [doc, setDoc] = useState({ layers: [] });
   const [plan, setPlan] = useState(null);
   const [selected, setSelected] = useState(null);
-  const [k, setK] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const [tool, setTool] = useState("move");
   const [scope, setScope] = useState("this");
   const [points, setPoints] = useState(true);
@@ -95,11 +93,7 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
   const position = order.length ? order[Math.min(k, order.length - 1)] : 0;
   const base = layout ? layout.base[position] : 0;
 
-  useEffect(() => {
-    if (!playing || order.length < 2) return undefined;
-    const timer = setTimeout(() => setK((now) => (now + 1) % order.length), Math.max(20, durations[k] || 100));
-    return () => clearTimeout(timer);
-  }, [playing, k, order, durations]);
+  const { at: k, setAt: setK, playing, setPlaying } = usePlayer(order.length, (i) => durations[i], { playing: false });
 
   const seek = (p) => {
     setPlaying(false);
