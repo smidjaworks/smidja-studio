@@ -585,7 +585,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
             placeholder="element, rarity tier"
             onInput=${(e) => setAxes(e.currentTarget.value)} />
         </div>
-        <div class="genbar">
+        <div class=${"genbar" + (fromPictures ? " clips" : "")}>
           <div class="genmodes" role="group" aria-label="what generate does">
             ${rows.length > 0 && MODES.filter(([id]) => !(fromPictures && id === "refill")).map(([id, text, Ico]) => html`<button key=${id}
               class=${"genmode" + (effective === id ? " on" : "")}
