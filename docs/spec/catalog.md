@@ -115,6 +115,25 @@ in one direction, so an 8-direction character has 8 slots per animation type.
 
 A change of status is written to `status_log`, shown in the slot's drawer.
 
+A slot also names the files it is made of: `sheet_ref` and `anim_ref`, library entry ids (a
+sheet, an animation). They are pointers like a link: no foreign key (the library is not in a
+dump), and a removed entry shows as a broken link. Blank takes one away.
+
+### Scene
+
+Several sprites animated together, with sound cues along the way (a sword swing with its
+swoosh): one row per (owner, name), owned by a character or an asset like a slot, with status,
+priority, `length_ms`, a source link (the composed file), notes, and two ordered lists:
+
+- **layers**, bottom to top: a slot (`animation_id`, null once that slot is removed) or only a
+  label, for a sprite that is no slot of its own.
+- **cues**: a library track (`track_ref`) or a label, `at_ms`, the composed `frame` it falls on,
+  `gain_db` (-60 to 24). Read back by time.
+
+The composed file is the truth; the layers and cues kept here are a copy. A save that sends
+`layers` or `cues` replaces that list, one that leaves it out keeps it. A change of status goes
+to `status_log` with owner kind `scene`.
+
 ### Area and background
 
 An area is a level, a biome or a screen. A background belongs to one area: name, type
@@ -214,7 +233,7 @@ src/asset_workbench/catalog/
   models.py            the request bodies of the catalog routes (prompt_models.py: the prompt library's)
   repository/          CatalogRepository: reads, validated writes, dump and restore (library.py, lineage.py, ...)
   prompt_query.py      the prompt library's search string, parsed
-  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py
+  migrations/          env.py, script.py.mako, versions/0001_initial_schema.py, 0002_prompt_library.py, 0003_prompt_parent.py, 0004_character_references.py, 0005_prompt_versions.py, 0006_library_collections.py, 0007_tag_rules.py, 0008_character_standing_height.py, 0009_activity.py, 0010_library_entries.py, 0011_library_unique_file.py, 0012_lineage.py, 0013_sheets_and_scenes.py
   alembic.ini          for the command line (autogenerate)
 services/catalog_database.py  the file's lifetime, reading and writing sessions
 services/catalog_service.py   the catalog over a request's repository: one method per save/remove, snapshot, export
@@ -340,6 +359,13 @@ at the first start (only while the tables are empty) and leaves the file where i
   there are items), leaving out links to items the file lost.
 - Outside `TABLES`, like the library: a catalog restore never rewrites history.
 
+### Sheets and scenes (revision 0013)
+
+`animations` gains `sheet_ref` and `anim_ref` (`VARCHAR(40)`, nullable). `scenes` (check
+`one_owner`, unique per owner and name, cascading with its owner), `scene_layers` (cascading with
+the scene, `animation_id` set null when the slot goes) and `scene_cues` (cascading with the
+scene), in `catalog/db/scene.py`. All three are in `TABLES`, so a dump carries them.
+
 ### Coverage and gaps
 
 `catalog/coverage.py` works on the plain data `CatalogRepository.load()` returns, so the
@@ -360,22 +386,22 @@ Verb-noun, bodies are pydantic models, failures are `KeyError` (404), `ValueErro
 `FileExistsError` (409), `CatalogUnreadable` (409), answered as `{"error": "..."}`. A save
 with an `id` updates and keeps every field the body leaves out; without one it creates.
 
-| Method | Path                                                                                                                          | Does                                                                          |
-| ------ | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| GET    | `/catalog.json`                                                                                                               | everything, links told whether they resolve, and a summary                    |
-| GET    | `/catalog/coverage.json`                                                                                                      | the matrix                                                                    |
-| GET    | `/catalog/gaps.json`                                                                                                          | the ordered gap list; `scope`, `priority`, `status` (repeatable)              |
-| GET    | `/catalog/history.json`                                                                                                       | one slot's, background's or asset's status changes                            |
-| GET    | `/catalog/framesets.json`                                                                                                     | every known project with its frame sets, for the link picker                  |
-| GET    | `/catalog/frameset/thumb`                                                                                                     | a frame set's first frame as a thumbnail; `project`, `name`, `w`              |
-| GET    | `/catalog/export`                                                                                                             | `format` md\|csv, `group` character\|area\|none, `include` gaps\|all, `scope` |
-| GET    | `/catalog/dump`                                                                                                               | the whole catalog as JSON                                                     |
-| POST   | `/catalog/restore`                                                                                                            | replace it from a dump; refused over content without `X-Overwrite: 1`         |
-| POST   | `/catalog/{anim-types,templates,characters,areas,layer-presets,backgrounds,asset-types,assets,animations}/save` and `/remove` | create or update, and delete                                                  |
-| POST   | `/catalog/anim-types/reorder`                                                                                                 | set the order                                                                 |
-| POST   | `/catalog/apply-template`                                                                                                     | set a character's template, optionally clearing overrides                     |
-| POST   | `/catalog/requirements/set`                                                                                                   | add, remove or default one requirement                                        |
-| POST   | `/catalog/layer-presets/apply`                                                                                                | make an area's backgrounds from a preset                                      |
+| Method | Path                                                                                                                                 | Does                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| GET    | `/catalog.json`                                                                                                                      | everything, links told whether they resolve, and a summary            |
+| GET    | `/catalog/coverage.json`                                                                                                             | the matrix                                                            |
+| GET    | `/catalog/gaps.json`                                                                                                                 | the ordered gap list; `scope`, `priority`, `status` (repeatable)      |
+| GET    | `/catalog/history.json`                                                                                                              | one slot's, scene's, background's or asset's status changes           |
+| GET    | `/catalog/framesets.json`                                                                                                            | every known project with its frame sets, for the link picker          |
+| GET    | `/catalog/frameset/thumb`                                                                                                            | a frame set's first frame as a thumbnail; `project`, `name`, `w`      |
+| GET    | `/catalog/export`                                                                                                                    | `format` md\                                                          |
+| GET    | `/catalog/dump`                                                                                                                      | the whole catalog as JSON                                             |
+| POST   | `/catalog/restore`                                                                                                                   | replace it from a dump; refused over content without `X-Overwrite: 1` |
+| POST   | `/catalog/{anim-types,templates,characters,areas,layer-presets,backgrounds,asset-types,assets,animations,scenes}/save` and `/remove` | create or update, and delete                                          |
+| POST   | `/catalog/anim-types/reorder`                                                                                                        | set the order                                                         |
+| POST   | `/catalog/apply-template`                                                                                                            | set a character's template, optionally clearing overrides             |
+| POST   | `/catalog/requirements/set`                                                                                                          | add, remove or default one requirement                                |
+| POST   | `/catalog/layer-presets/apply`                                                                                                       | make an area's backgrounds from a preset                              |
 
 `/catalog/animations/save` takes `directions` to set a whole cell at once. The API schema
 (`asset-workbench-api`) describes all of them (the `Catalog` tag), and its tests run the real

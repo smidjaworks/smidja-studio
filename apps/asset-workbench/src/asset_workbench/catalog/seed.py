@@ -59,6 +59,7 @@ def empty_catalog() -> dict:
         "templates": [],
         "characters": [],
         "animations": [],
+        "scenes": [],
         "areas": [],
         "backgrounds": [],
         "layer_presets": layer_presets(),

@@ -1,0 +1,24 @@
+post:
+  tags:
+  - Catalog
+  summary: Remove a scene
+  description: >-
+    Deletes the scene with its layers and cues; the slots it used stay.
+  operationId: removeCatalogScene
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Removed
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

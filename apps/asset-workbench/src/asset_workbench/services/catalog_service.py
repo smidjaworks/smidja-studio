@@ -28,7 +28,9 @@ def _with_health(data: dict, check: LinkCheck | None) -> dict:
         # Only a slot's frame set has stages; the others are pictures.
         found = stages(link) if stages is not None and marked["ok"] else None
         return {**marked, "stages": found} if found is not None else marked
-    for key, field in (("characters", "portrait"), ("animations", "source"), ("backgrounds", "source"), ("assets", "source")):
+    for key, field in (
+        ("characters", "portrait"), ("animations", "source"), ("scenes", "source"), ("backgrounds", "source"), ("assets", "source"),
+    ):
         for item in data[key]:
             item[field] = mark(item.get(field))
     for character in data["characters"]:
@@ -147,6 +149,12 @@ class CatalogService:
 
     def remove_animation(self, animation_id: str) -> None:
         self._writer.remove_animation(animation_id)
+
+    def save_scene(self, data: dict) -> dict:
+        return self._writer.save_scene(data)
+
+    def remove_scene(self, scene_id: str) -> None:
+        self._writer.remove_scene(scene_id)
 
     def save_area(self, data: dict) -> dict:
         return self._writer.save_area(data)
