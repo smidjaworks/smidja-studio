@@ -7,14 +7,15 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { Segmented, SelectBox, TextField } from "../../ui/components.js";
+import { SelectBox, TextField } from "../../ui/components.js";
 import { IconPlus, IconX } from "../../ui/icons.js";
 import { Drawer } from "../../ui/drawer.js";
-import { Avatar, PRIORITIES, STATUS_OPTIONS, StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
+import { Avatar, StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import { useLibrary } from "./portrait.js";
 import * as api from "../../lib/api.js";
 import { plural } from "../../lib/format.js";
+import { Field, NotesField, PriorityField, StatusField } from "./fields.js";
 
 const ms = (n) => `${n} ms`;
 const gain = (db) => (db ? `${db > 0 ? "+" : "−"}${Math.abs(db)} dB` : "0 dB");
@@ -52,15 +53,12 @@ function SceneDrawer({ data, scene, character, act, onClose }) {
       <button type="button" class="btn filled" disabled=${!form.name.trim()} onClick=${save}>save</button>`}>
     <${TextField} label="name" value=${form.name} onInput=${(e) => set({ name: e.currentTarget.value })} />
     <div class="cat-grid2">
-      <div class="knob cat-field"><span class="knob-label">status</span>
-        <${SelectBox} label="status" value=${form.status} options=${STATUS_OPTIONS} onChange=${(e) => set({ status: e.currentTarget.value })} /></div>
-      <div class="knob cat-field"><span class="knob-label">priority</span>
-        <${Segmented} wide label="priority" value=${form.priority} onChange=${(id) => set({ priority: id })}
-          options=${PRIORITIES.map((p) => [p.id, p.label])} /></div>
+      <${StatusField} value=${form.status} onChange=${(status) => set({ status })} />
+      <${PriorityField} wide value=${form.priority} onChange=${(priority) => set({ priority })} />
     </div>
     <${LinkField} label="composed file" kinds=${["animation"]} title="Choose the composed file" value=${form.source}
       onChange=${(source) => set({ source })} />
-    <div class="knob cat-field"><span class="knob-label">layers <span class="hint">bottom to top</span></span>
+    <${Field} label="layers" hint="bottom to top">
       <div class="cat-scene-list">
         ${form.layers.map((layer, i) => html`<div key=${i} class="cat-scene-layer">
           <span class="grow">${layer.animation_id ? named.get(layer.animation_id) || "a slot" : layer.label}</span>
@@ -75,8 +73,8 @@ function SceneDrawer({ data, scene, character, act, onClose }) {
             onClick=${() => { set({ layers: [...form.layers, { animation_id: null, label: label.trim() }] }); setLabel(""); }}>add</button>
         </div>
       </div>
-    </div>
-    <div class="knob cat-field"><span class="knob-label">sound cues <span class="hint">written by compose's save; the file is the truth</span></span>
+    <//>
+    <${Field} label="sound cues" hint="written by compose's save; the file is the truth">
       ${scene.cues.length === 0
         ? html`<p class="hint">No sounds yet. Add them on compose's sound row and save it into this scene.</p>`
         : html`<div class="cat-cues" role="table" aria-label="sound cues">
@@ -86,9 +84,8 @@ function SceneDrawer({ data, scene, character, act, onClose }) {
               <span role="cell" class="mono">${ms(cue.at_ms)}</span><span role="cell" class="mono">${cue.frame == null ? "" : "#" + cue.frame}</span>
               <span role="cell">♪ ${cue.label || cue.track_ref}</span><span role="cell" class="mono">${gain(cue.gain_db)}</span></div>`)}
           </div>`}
-    </div>
-    <label class="knob cat-field"><span class="knob-label">notes</span>
-      <textarea class="cat-notes" rows="2" aria-label="notes" value=${form.notes} onInput=${(e) => set({ notes: e.currentTarget.value })}></textarea></label>
+    <//>
+    <${NotesField} rows=${2} value=${form.notes} onChange=${(notes) => set({ notes })} />
   </${Drawer}>`;
 }
 

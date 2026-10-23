@@ -9,7 +9,7 @@ import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
 import { Segmented } from "../../ui/components.js";
 import { StatusTag, directionLabel, statusMeta } from "../../shared/catalog_status.js";
-import { AssignDialog } from "../../shared/assign_dialog.js";
+import { useAssign } from "../../shared/assign_dialog.js";
 import { useLibrary } from "./portrait.js";
 import * as api from "../../lib/api.js";
 import { folderName } from "../../lib/format.js";
@@ -42,7 +42,7 @@ function FileLine({ slot, row, byId, show, onAssign }) {
 export function SheetsView({ data, matrix, character, act }) {
   const { byId } = useLibrary();
   const [show, setShow] = useState("play");
-  const [assigning, setAssigning] = useState(null); // {animTypeId, directions} or {} for any type
+  const { dialog, assign } = useAssign(act);
   const row = matrix.rows.find((r) => r.character_id === character.id);
   const rows = new Map(data.animations.map((a) => [a.id, a]));
   const columns = matrix.anim_types.filter((a) => row && row.cells[a.id]);
@@ -59,13 +59,11 @@ export function SheetsView({ data, matrix, character, act }) {
           return html`<div key=${a.id} class=${"cat-sheet-card " + meta.cls}>
             <div class="cat-row"><b class="grow">${a.name}</b><${StatusTag} status=${cell.status} /></div>
             ${cell.slots.map((slot) => html`<${FileLine} key=${slot.direction} slot=${slot} row=${rows.get(slot.animation_id)} byId=${byId} show=${show}
-              onAssign=${(direction) => setAssigning({ animTypeId: a.id, directions: [direction] })} />`)}
+              onAssign=${(direction) => assign({ character, animTypeId: a.id, directions: [direction] })} />`)}
           </div>`;
         })}</div>`}
-    <button type="button" class="cat-sheet-more" onClick=${() => setAssigning({ animTypeId: "", directions: null })}>
+    <button type="button" class="cat-sheet-more" onClick=${() => assign({ character, animTypeId: "", directions: null })}>
       + assign to any anim type, one the template lacks too (it is added as an extra)</button>
-    ${assigning && html`<${AssignDialog} owner=${{ character_id: character.id }} animTypeId=${assigning.animTypeId}
-      directions=${assigning.directions} onClose=${() => setAssigning(null)}
-      onDone=${(slots) => { setAssigning(null); act(Promise.resolve(slots), `assigned to ${character.name}`); }} />`}
+    ${dialog}
   </div>`;
 }

@@ -18,6 +18,7 @@ import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { plural } from "../../lib/format.js";
 import { useAnswer } from "../../lib/hooks.js";
+import { Field } from "./fields.js";
 
 // The scopes the list and the export both offer: the whole catalog, one character, one area, the assets.
 export function scopeOptions(data) {
@@ -152,8 +153,8 @@ export function GapsTab({ data, matrix, open }) {
 }
 
 function Choice({ label, value, options, onChange }) {
-  return html`<div class="knob cat-field"><span class="knob-label">${label}</span>
-    <${Segmented} wide label=${label} value=${value} options=${options} onChange=${onChange} /></div>`;
+  return html`<${Field} label=${label}>
+    <${Segmented} wide label=${label} value=${value} options=${options} onChange=${onChange} /><//>`;
 }
 
 // The hand-off for an artist, with a preview of the file before it is downloaded.
@@ -180,11 +181,11 @@ export function ExportCatalog({ data, scope: start = "project", onClose }) {
           <${Choice} label="format" value=${format} options=${[["md", "Markdown"], ["csv", "CSV"]]} onChange=${setFormat} />
           <${Choice} label="group by" value=${group} options=${[["character", "character"], ["area", "area"], ["none", "none"]]} onChange=${setGroup} />
           <${Choice} label="include" value=${include} options=${[["gaps", "gaps only"], ["all", "everything"]]} onChange=${setInclude} />
-          <div class="knob cat-field"><span class="knob-label">scope</span>
-            <${SelectBox} label="export scope" value=${scope} options=${scopeOptions(data)} onChange=${(e) => setScope(e.currentTarget.value)} /></div>
+          <${Field} label="scope">
+            <${SelectBox} label="export scope" value=${scope} options=${scopeOptions(data)} onChange=${(e) => setScope(e.currentTarget.value)} /><//>
         </div>
-        <div class="knob cat-field"><span class="knob-label">preview</span>
-          <pre class="cat-preview" aria-label="preview">${preview === null ? "reading…" : preview}</pre></div>
+        <${Field} label="preview">
+          <pre class="cat-preview" aria-label="preview">${preview === null ? "reading…" : preview}</pre><//>
       </div>
       <div class="dialog-footer">
         <button type="button" class="btn tonal" disabled=${!preview} onClick=${copy}>copy</button>

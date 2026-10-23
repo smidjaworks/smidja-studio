@@ -9,6 +9,10 @@ import { useBanner } from "../../ui/banner.js";
 import * as api from "../../lib/api.js";
 import { pref, setPref } from "../../lib/prefs.js";
 
+// A number for a form field ("" for none), and back (null for an empty field).
+export const text = (value) => (value == null ? "" : String(value));
+export const whole = (value) => (String(value ?? "").trim() === "" ? null : Number(value));
+
 // A shared preference: there is one catalog for every project.
 const TAB_PREF = "catalog.tab";
 

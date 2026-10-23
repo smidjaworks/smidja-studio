@@ -7,13 +7,15 @@
 
 import { useState } from "../../vendor/hooks.module.js";
 import { html } from "../../lib/html.js";
-import { NumberField, Segmented, SelectBox } from "../../ui/components.js";
-import { Avatar, PRIORITIES, STAGES, STATUS_OPTIONS, directionLabel, nextStage, stagesOf, statusMeta } from "../../shared/catalog_status.js";
+import { NumberField } from "../../ui/components.js";
+import { Avatar, STAGES, directionLabel, nextStage, stagesOf, statusMeta } from "../../shared/catalog_status.js";
 import { LinkField } from "./link_field.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { Drawer } from "../../ui/drawer.js";
 import { useAnswer } from "../../lib/hooks.js";
+import { Field, NotesField, PriorityField, StatusField } from "./fields.js";
+import { text, whole } from "./state.js";
 
 // Compass order, clockwise from up (the server's order); the layout puts each one where it points.
 const COMPASS = {
@@ -24,7 +26,6 @@ const COMPASS = {
 };
 const ORDER = ["", "up", "up_right", "right", "down_right", "down", "down_left", "left", "up_left"];
 
-const text = (value) => (value == null ? "" : String(value));
 // A slot's file as the link field shows it: a library entry, with whether it is still there.
 const fileLink = (ref, ok) => (ref ? { kind: "library", ref, ok } : null);
 // The picked directions' one file, or "mixed" when they point at different ones.
@@ -32,7 +33,6 @@ function shared(rows, field) {
   const refs = [...new Set(rows.map((r) => (r && r[field]) || ""))];
   return refs.length > 1 ? "mixed" : refs[0] || "";
 }
-const whole = (value) => (String(value).trim() === "" ? null : Number(value));
 
 function Compass({ name, layout, rows, picked, onToggle }) {
   return html`<div class=${"cat-compass n" + layout.flat().filter(Boolean).length} role="group" aria-label="directions">
@@ -97,8 +97,7 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
     foot=${html`
       <button type="button" class="btn tonal" disabled=${!picked.some((d) => rows[d])} onClick=${reset}>reset to missing</button>
       <button type="button" class="btn filled" disabled=${picked.length === 0} onClick=${() => save()}>save${picked.length > 1 ? ` ${picked.length} directions` : ""}</button>`}>
-      ${directions.length > 1 && html`<div class="knob cat-field">
-        <span class="knob-label">directions <span class="hint">pick the ones this change is for</span></span>
+      ${directions.length > 1 && html`<${Field} label="directions" hint="pick the ones this change is for">
         <div class="cat-compass-row">
           <${Compass} name=${owner.name} layout=${layout} rows=${rows} picked=${picked} onToggle=${toggle} />
           <div class="cat-quick">
@@ -109,13 +108,10 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
             <span class="hint"><b>${picked.length}</b> of ${directions.length} picked</span>
           </div>
         </div>
-      </div>`}
+      <//>`}
       <div class="cat-grid2">
-        <div class="knob cat-field"><span class="knob-label">status</span>
-          <${SelectBox} label="status" value=${form.status} options=${STATUS_OPTIONS} onChange=${(e) => set({ status: e.currentTarget.value })} /></div>
-        <div class="knob cat-field"><span class="knob-label">priority</span>
-          <${Segmented} wide label="priority" value=${form.priority} onChange=${(id) => set({ priority: id })}
-            options=${PRIORITIES.map((p) => [p.id, p.label])} /></div>
+        <${StatusField} value=${form.status} onChange=${(status) => set({ status })} />
+        <${PriorityField} wide value=${form.priority} onChange=${(priority) => set({ priority })} />
         <${NumberField} label="frames" value=${form.frames} min=${1} onInput=${(e) => set({ frames: e.currentTarget.value })} />
         <${NumberField} label="fps" value=${form.fps} min=${1} onInput=${(e) => set({ fps: e.currentTarget.value })} />
         <${NumberField} label="frame width" value=${form.frame_w} min=${1} unit="px" stepper=${false} onInput=${(e) => set({ frame_w: e.currentTarget.value })} />
@@ -144,9 +140,7 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
           <button type="button" class="btn tonal small"
             onClick=${() => onOpenSet({ project_path: lead0.source.project, set: lead0.source.ref }, next.step)}>open in ${next.step}</button></div>`}
       </div>`}
-      <label class="knob cat-field"><span class="knob-label">notes</span>
-        <textarea class="cat-notes" rows="3" aria-label="notes" value=${form.notes}
-          onInput=${(e) => set({ notes: e.currentTarget.value })}></textarea></label>
+      <${NotesField} value=${form.notes} onChange=${(notes) => set({ notes })} />
       ${history.length > 0 && html`<div class="hint">history · ${history.slice(0, 4).map((h) => `${h.at.slice(5, 10)} ${statusMeta(h.from_status).label} to ${statusMeta(h.to_status).label}`).join(" · ")}</div>`}
   </${Drawer}>`;
 }
