@@ -126,6 +126,8 @@ export const prompts = {
   exportFile: () => getBlob("/prompts/export"),
   // The improve step of the refine loop: a better prompt from what its renders showed.
   refine: (body, progressId) => postJson("/prompts/refine", body, watching(progressId)),
+  // One prompt with only the change asked for made; `turns` is the thread so far.
+  chatEdit: (body, progressId) => postJson("/prompts/chat-edit", body, watching(progressId)),
   // The copy of that picture kept in the project, by its `references/<name>` path.
   referenceUrl: (file, w) => `/prompts/reference/${encodeURIComponent(String(file).split("/").pop())}/thumb${query({ w })}`,
 };

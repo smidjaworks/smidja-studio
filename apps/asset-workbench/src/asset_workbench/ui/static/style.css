@@ -1464,6 +1464,16 @@ video.lbx-img { background: #000; }
 .regen { margin-top: 10px; padding: 10px 12px; background: var(--bg-app, transparent); border: 1px solid var(--border-subtle); border-radius: 8px; }
 .regen .field { margin: 0 0 10px; }
 .regen-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.regen > .fseg { margin-bottom: 10px; }
+.regen > .cap { margin-bottom: 8px; }
+/* Editing a prompt by talking to the writer (shared/prompt_chat.js): what was asked, and the latest answer as a diff. */
+.pchat-thread { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.pchat-turn { display: flex; gap: 10px; align-items: baseline; font-size: 13px; }
+.pchat-turn + .pchat-turn { margin-top: 6px; }
+.pchat-who { flex: 0 0 44px; font-size: 12px; color: var(--text-secondary); }
+.pchat-answer { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.pchat-answer .pdiff { margin-bottom: 0; }
+.pchat .field input { width: 100%; box-sizing: border-box; }
 /* The refine panel: what you want on the left, the round on the right. */
 .dialog.wide.rf { width: min(1120px, 94vw); }
 .dd.rf-auto { min-width: 4.5em; }

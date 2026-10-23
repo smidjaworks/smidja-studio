@@ -437,6 +437,72 @@ RefineBody:
     - prompt
     - seen
 
+ChatTurn:
+  type: object
+  description: One earlier change of a chat-edit thread.
+  properties:
+    ask:
+      type: string
+      description: What was asked.
+    prompt:
+      type: string
+      description: The prompt that change gave.
+  required:
+    - ask
+    - prompt
+
+ChatEditBody:
+  type: object
+  description: >
+    One prompt, the change asked for now and the thread so far. The service names whatever is
+    too big (1000 characters an ask, 12 earlier changes, 4000 characters a prompt).
+  properties:
+    prompt:
+      type: string
+      description: The text the thread started from.
+    ask:
+      type: string
+    turns:
+      type: array
+      default: []
+      description: The earlier changes, oldest first; the answer builds on the last one's prompt.
+      items:
+        $ref: '#/ChatTurn'
+    target_model:
+      type:
+        - string
+        - 'null'
+      default: null
+      description: The model the prompt is written for; the writer's default when absent.
+    rules:
+      type: string
+      default: ''
+  required:
+    - prompt
+    - ask
+
+ChatEdit:
+  type: object
+  description: The prompt with the change asked for made.
+  properties:
+    prompt:
+      type: string
+      description: The whole edited prompt.
+    note:
+      type: string
+      description: What the writer says it changed.
+    unchanged:
+      type: boolean
+      description: True when the answer is the latest prompt of the thread as it was.
+    format_note:
+      type: string
+      description: Set when the model ignored the answer format and its whole reply became the prompt.
+  required:
+    - prompt
+    - note
+    - unchanged
+    - format_note
+
 Proposal:
   type: object
   description: The writer's proposal for one prompt, line by line against the target.

@@ -94,7 +94,7 @@ function PromptDetail({ entry, facets, revision, onChanged, onPick }) {
     ${entry.parent_id && html`<div class="hint">a variation of another saved prompt ·
       <${Chip} onClick=${makeRoot}>make it a prompt of its own<//></div>`}
 
-    <${PromptText} entry=${entry} draft=${draft} setDraft=${setDraft} onSaved=${onChanged} className="pdetail-text" rows="4" />
+    <${PromptText} entry=${entry} draft=${draft} setDraft=${setDraft} onSaved=${onChanged} className="pdetail-text" rows="4" chat=${true} />
 
     <${TagEditor} tags=${tags} suggestions=${facets.tags.map(([tag]) => tag)}
       onAdd=${(tag) => retag({ add_tags: [tag] })} onRemove=${(tag) => retag({ remove_tags: [tag] })} />

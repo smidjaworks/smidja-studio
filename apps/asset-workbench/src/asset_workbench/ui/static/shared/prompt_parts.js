@@ -14,6 +14,7 @@ import { useBanner } from "../ui/banner.js";
 import { QueryInput, TextField } from "../ui/components.js";
 import { IconX } from "../ui/icons.js";
 import { Chip } from "../ui/chip.js";
+import { PromptChat } from "./prompt_chat.js";
 
 const PAGE = 100; // how many saved prompts show before "show more"
 export const SEARCH_DELAY = 150; // ms of quiet after typing before the library is asked
@@ -113,13 +114,19 @@ export function ShowMore({ search }) {
 }
 
 // A saved prompt's text, or the box it is edited in (`draft` not null). Saving keeps the old text as a version.
-export function PromptText({ entry, draft, setDraft, onSaved, className = "plib-text", rows }) {
+// With `chat`, the writer can be asked to change the box's text (shared/prompt_chat.js).
+export function PromptText({ entry, draft, setDraft, onSaved, className = "plib-text", rows, chat = false }) {
   const showBanner = useBanner();
   if (draft === null) return html`<div class=${className}>${entry.prompt}</div>`;
   const save = () =>
     api.promptLibrary.edit(entry.id, draft).then(() => { setDraft(null); onSaved(); }).catch((e) => showBanner(e, true));
   return html`<label class="field">
       <textarea aria-label="edit the saved prompt" rows=${rows} value=${draft} onInput=${(e) => setDraft(e.currentTarget.value)}></textarea></label>
+    ${chat && html`<section class="regen" aria-label="ask the writer">
+      <div class="cap">ask the writer</div>
+      <${PromptChat} prompt=${draft} useLabel="put in the text box" onUse=${setDraft} />
+      <span class="hint">Changes only what you ask. Nothing is saved until you press save, and the old text is kept as a version.</span>
+    </section>`}
     <div class="plib-meta"><span class="grow"></span>
       <button type="button" class="btn filled small" disabled=${draft.trim() === ""} onClick=${save}>save</button>
       <button type="button" class="btn tonal small" onClick=${() => setDraft(null)}>cancel</button></div>`;

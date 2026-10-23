@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Prompts
+  summary: Edit one prompt as asked, keeping the rest of its words
+  description: >-
+    Editing a prompt by talking to the writer: the page keeps the thread and sends it with every
+    ask, and the answer is the whole prompt with only the change asked for made.
+  operationId: chatEditPrompt
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/ProgressId
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompts.yaml#/ChatEditBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompts.yaml#/ChatEdit
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream
