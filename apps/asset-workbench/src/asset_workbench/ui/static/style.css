@@ -2446,7 +2446,6 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
   background: rgba(20, 22, 26, .78); color: #e6e6e8; border: 1px solid rgba(255, 255, 255, .22); }
 .bd.big:hover { background: rgba(20, 22, 26, .95); }
 .bd.kind { left: 8px; bottom: 8px; height: 22px; padding: 0 9px; font-weight: 500; background: rgba(20, 22, 26, .78); color: #e6e6e8; border: 1px solid rgba(255, 255, 255, .18); }
-.bd.chk { right: 8px; bottom: 8px; width: 24px; height: 24px; padding: 0; background: var(--accent-info); color: #fff; border-radius: 50%; }
 
 /* The list's round mark becomes the portrait; a small star when it is starred. */
 .avw { position: relative; display: inline-flex; flex: none; }
