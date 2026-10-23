@@ -86,15 +86,22 @@ export function useProgressive(count, step = 96) {
   const [limit, setLimit] = useState(step);
   const sentinelRef = useRef(null);
   const more = () => setLimit((now) => now + step);
+  useNearEnd(sentinelRef, more, limit < count, [limit, count]);
+  return { limit, more, sentinelRef, held: Math.max(0, count - limit) };
+}
+
+// `more()` whenever the element `ref` holds (a sentinel after the last item drawn) scrolls within
+// 600px of the bottom of its scrolling container, while `active`. Watched again when `deps`
+// change (every render when none are given), so a batch that left it in view asks for the next.
+export function useNearEnd(ref, more, active, deps) {
   useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el || limit >= count || typeof IntersectionObserver === "undefined") return undefined;
+    const el = ref.current;
+    if (!active || !el || typeof IntersectionObserver === "undefined") return undefined;
     const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) more(); },
       { root: scroller(el), rootMargin: "0px 0px 600px 0px" });
     watch.observe(el);
     return () => watch.disconnect();
-  }, [limit, count]);
-  return { limit, more, sentinelRef, held: Math.max(0, count - limit) };
+  }, deps);
 }
 
 // The look is two choices: the everyday theme, picked in settings (plum dusk or light), and
