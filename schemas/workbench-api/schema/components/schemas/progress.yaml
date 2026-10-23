@@ -109,6 +109,9 @@ JobItem:
     from_id:
       type: [string, 'null']
       description: The render this one is more of ("more like this").
+    lyrics:
+      type: [string, 'null']
+      description: The words this track is sung with, for a music pipeline.
     media:
       $ref: './renders.yaml#/Media'
     error:

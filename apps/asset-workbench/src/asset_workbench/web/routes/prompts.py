@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
@@ -41,6 +42,9 @@ class GenerateBody(BaseModel):
     nudge: str | None = None
     # The saved library prompt the anchor came from: what is written is marked a variation of it.
     parent: str | None = Field(None, max_length=8)
+    # For the music writer: what the anchor is (an idea, the person's own lyrics) or that every
+    # song is instrumental.
+    song: Literal["idea", "lyrics", "instrumental"] | None = None
     temperature: float = 0.9
 
     @model_validator(mode="after")
@@ -82,12 +86,15 @@ def generate(
         # show the rows filling in rather than all of them at the end.
         items = [
             {"index": v.index, "label": v.label, "prompt": v.prompt,
+             **({"lyrics": v.lyrics} if v.lyrics is not None else {}),
              "axes": list(v.axes), "status": "done"}
             for v in done
         ]
         if writing is not None:
             items.append({"index": len(done), "label": writing["label"],
-                          "prompt": writing["prompt"], "axes": [], "status": "writing"})
+                          "prompt": writing["prompt"],
+                          **({"lyrics": writing["lyrics"]} if "lyrics" in writing else {}),
+                          "axes": [], "status": "writing"})
         job.set_items(items)
         job.counts(len(done), body.count)
 
@@ -104,6 +111,7 @@ def generate(
                 existing=body.existing,
                 nudge=body.nudge,
                 parent=body.parent,
+                song=body.song,
                 model=defaults["model"],
                 base_url=defaults["base_url"],
                 temperature=body.temperature,

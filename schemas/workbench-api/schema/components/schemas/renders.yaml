@@ -21,6 +21,9 @@ Render:
     prompt:
       type: string
       description: The words it was rendered from, which may differ from the batch's now.
+    lyrics:
+      type: string
+      description: The words a track was sung with, for a music pipeline; only when it had some.
     seed:
       type: [integer, 'null']
     file:
@@ -100,6 +103,9 @@ FailedRender:
       type: integer
     prompt:
       type: string
+    lyrics:
+      type: string
+      description: The words it was to be sung with, for a music pipeline.
     seed:
       type: integer
     error:

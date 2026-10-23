@@ -260,6 +260,7 @@ class GenerateStage:
         prompts: list[str],
         size: tuple[int, int] | None,
         seed: int,
+        lyrics: list[str | None] | None = None,
         seed_strategy: str,
         seed_scope: str,
         images_per_prompt: int,
@@ -277,7 +278,8 @@ class GenerateStage:
         """Render every prompt and hold the images.
 
         ``source_renders`` is :func:`source_ids` for the sources the run was given: each
-        image records the renders its prompt started from (see :meth:`_link`).
+        image records the renders its prompt started from (see :meth:`_link`). ``lyrics`` is
+        each prompt's words to sing (a music pipeline), and each track keeps the ones it sang.
 
         Each image is held, and given its id, the moment it is saved -- so the page
         can show it while the rest are still rendering, and a failure part-way
@@ -296,7 +298,7 @@ class GenerateStage:
             return self._queue(
                 client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
                 images_per_prompt, node_map_overrides, overrides, prompt_overrides,
-                source_renders, on_progress, on_event, should_stop, gate, sweep,
+                source_renders, on_progress, on_event, should_stop, gate, sweep, lyrics,
             )
         finally:
             self._rendering.release()
@@ -304,7 +306,7 @@ class GenerateStage:
     def _queue(
         self, client, workflow_path, prompts, size, seed, seed_strategy, seed_scope,
         images_per_prompt, node_map_overrides, overrides, prompt_overrides,
-        source_renders, on_progress, on_event, should_stop, gate, sweep,
+        source_renders, on_progress, on_event, should_stop, gate, sweep, lyrics=None,
     ) -> dict:
         # Forget the last outcome first: a run that dies before finishing must not
         # leave the page (and retry) showing the previous run's failures.
@@ -338,6 +340,7 @@ class GenerateStage:
         manifest = run_batch(
             graph=graph,
             prompts=prompts,
+            lyrics=lyrics,
             node_map_overrides=node_map_overrides,
             overrides=overrides,
             prompt_overrides=prompt_overrides,
@@ -358,7 +361,11 @@ class GenerateStage:
         self._skipped = manifest["settings"].get("overrides_skipped", [])
         # The text goes with each failure: the prompt list can be edited before a
         # retry, and the retry must render what actually failed.
-        failures = [{**f, "prompt": prompts[f["prompt_index"]]} for f in manifest.get("failures", [])]
+        failures = [
+            {**f, "prompt": prompts[f["prompt_index"]],
+             **({"lyrics": lyrics[f["prompt_index"]]} if lyrics and lyrics[f["prompt_index"]] is not None else {})}
+            for f in manifest.get("failures", [])
+        ]
         self._last_run = {
             "image_ids": list(run_ids),
             "failed": failures,
@@ -496,6 +503,7 @@ class GenerateStage:
                 run_batch(
                     graph=graph,
                     prompts=[item["prompt"]],
+                    lyrics=[item["lyrics"]] if item.get("lyrics") is not None else None,
                     node_map_overrides=node_map_overrides,
                     overrides=overrides,
                     # This prompt's own entry: the item is a one-prompt batch.
@@ -540,11 +548,11 @@ class GenerateStage:
             "run_image_ids": run_ids,
         }
 
-    def failed_prompt(self, prompt_index: int, image_index: int) -> str | None:
-        """The prompt text a failed image of the last run was rendered from."""
+    def failed_item(self, prompt_index: int, image_index: int) -> dict | None:
+        """``{prompt, lyrics}`` a failed image of the last run was rendered from."""
         for f in (self._last_run or {}).get("failed", []):
             if f["prompt_index"] == prompt_index and f["image_index"] == image_index:
-                return f.get("prompt")
+                return {"prompt": f.get("prompt"), "lyrics": f.get("lyrics")}
         return None
 
     def _merge_retry(self, run_ids: list[str], outcomes: list[dict], stopped_now: bool = False) -> None:
@@ -608,6 +616,7 @@ class GenerateStage:
             "id": uuid.uuid4().hex[:8],
             "prompt_index": image.get("prompt_index"),
             "prompt": image.get("prompt", ""),
+            **({"lyrics": image["lyrics"]} if image.get("lyrics") else {}),
             "seed": image.get("seed"),
             "file": image.get("saved_as", ""),
             "media": image.get("media") or media_of(image.get("saved_as", "")),

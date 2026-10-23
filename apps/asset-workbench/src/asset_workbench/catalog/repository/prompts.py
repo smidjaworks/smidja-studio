@@ -18,6 +18,7 @@ from .. import prompt_query
 from ..db import LibraryCollection, LibraryEntry, PromptStyle, PromptTag, PromptVersion, SavedPrompt, SavedSearch
 
 MAX_PROMPT_LENGTH = 4000
+MAX_LYRICS_LENGTH = 8000
 MAX_NAME = 60
 MAX_QUERY = 500
 
@@ -76,6 +77,7 @@ class PromptRepository:
             "id": row.id, "prompt": row.prompt, "label": row.label,
             "project": row.project, "tags": tags, "created": row.created,
             "parent_id": row.parent_id, "variations": variations, "versions": versions,
+            **({"lyrics": row.lyrics} if row.lyrics else {}),
         }
 
     def _parent_for(self, parent_id: str | None, own_id: str | None) -> str | None:
@@ -190,7 +192,8 @@ class PromptRepository:
         A prompt that was already there still takes any new tags it comes with, so
         tagging a saved prompt is saving it again. An item may carry ``parent_id``, the saved
         prompt it is a variation of: a new prompt takes it, one already saved takes it only
-        if it had no parent, and one that would make a loop is saved without it.
+        if it had no parent, and one that would make a loop is saved without it. A song's
+        ``lyrics`` are kept with it the same way: one already saved takes them only if it had none.
 
         ``ids`` is the saved id of each item in order (``None`` for a blank one), the new
         ones and the ones already there alike, so a page can chain the next variation on it.
@@ -213,6 +216,9 @@ class PromptRepository:
             ).first()
             wanted = item.get("parent_id")
             wanted = wanted if isinstance(wanted, str) else None
+            lyrics = item.get("lyrics") if isinstance(item.get("lyrics"), str) and item["lyrics"].strip() else None
+            if lyrics is not None and len(lyrics) > MAX_LYRICS_LENGTH:
+                raise ValueError(f"saved lyrics can be at most {MAX_LYRICS_LENGTH} characters")
             if row is not None:
                 seen[key] = row
                 already += 1
@@ -221,14 +227,15 @@ class PromptRepository:
                 merged = clean_tags([*old, *tags])
                 if merged != old:
                     self._set_tags(row.id, merged)
-                if row.parent_id is None:
-                    row.parent_id = self._parent_for(wanted, row.id)
+                if row.parent_id is None or (row.lyrics is None and lyrics):
+                    row.parent_id = row.parent_id or self._parent_for(wanted, row.id)
+                    row.lyrics = row.lyrics or lyrics
                     self.session.add(row)
                 continue
             row = SavedPrompt(
                 prompt=text, key=key, label=str(item.get("label", "")), project=project,
                 position=self._next(SavedPrompt), created=stamp(),
-                parent_id=self._parent_for(wanted, None),
+                parent_id=self._parent_for(wanted, None), lyrics=lyrics,
             )
             self.session.add(row)
             self.session.flush()

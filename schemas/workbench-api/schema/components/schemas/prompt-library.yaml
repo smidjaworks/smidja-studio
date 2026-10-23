@@ -21,6 +21,9 @@ LibraryPrompt:
     parent_id:
       type: [string, 'null']
       description: The saved prompt this one is a variation of; null for a prompt that is not a variation.
+    lyrics:
+      type: string
+      description: A song's words, saved with its caption (a music prompt); only when it has some.
     variations:
       type: integer
       minimum: 0
@@ -198,6 +201,10 @@ AddPromptsBody:
             description: >
               The saved prompt this one is a variation of. A new prompt takes it, a prompt already
               saved takes it only if it had none, and one that would make a loop is saved without it.
+          lyrics:
+            type: [string, 'null']
+            maxLength: 8000
+            description: A song's words, kept with it; a prompt already saved takes them only if it had none.
         required:
           - prompt
         additionalProperties: true

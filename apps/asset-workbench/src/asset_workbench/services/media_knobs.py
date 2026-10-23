@@ -10,6 +10,11 @@ Two shapes are understood. ComfyUI's MiniMax H3 template sets its size with a
 length with a float primitive titled "duration", in seconds, which a math node turns into
 H3's legal frame counts (5, 22, 39 ... at 24 fps). A Wan or Hunyuan graph types its width,
 height and frame count straight into its latent node.
+
+A music pipeline has knobs of its own, under ``track``. ComfyUI's MiniMax Music 3 template
+caps a song's length with ``max_duration`` on its text encoder (the song ends sooner when its
+lyrics run out), and picks a tiled audio decode (less memory for a long song) with an if/else
+switch between the tiled and the plain decode node.
 """
 
 from __future__ import annotations
@@ -151,12 +156,48 @@ def _steps(graph: dict) -> dict | None:
     return {"node": node_id, "widget": "steps", "value": int(value), "source": _title(graph, node_id)}
 
 
+# A song's length cap, by the widget names an audio model's nodes use, most telling first.
+TRACK_LENGTH_WIDGETS = ("max_duration", "duration", "seconds", "audio_length")
+# Longest song Music 3 makes; a graph without a known model gets no ceiling.
+TRACK_MAX_SECONDS = 300
+
+
+def _track_length(graph: dict) -> dict | None:
+    for widget in TRACK_LENGTH_WIDGETS:
+        for node_id in sorted(graph):
+            value = _number((graph[node_id].get("inputs") or {}).get(widget))
+            if value is not None:
+                return {"node": node_id, "widget": widget, "value": value,
+                        "max": TRACK_MAX_SECONDS, "source": _title(graph, node_id)}
+    return None
+
+
+def _tiled(graph: dict) -> dict | None:
+    """The switch that picks the tiled audio decode: ``on`` is the switch value that means tiled."""
+    for node_id, node in graph.items():
+        inputs = node.get("inputs") or {}
+        if not isinstance(inputs.get("switch"), bool):
+            continue
+        for branch, on in (("on_true", True), ("on_false", False)):
+            link = inputs.get(branch)
+            if _is_link(link) and "tiled" in graph.get(str(link[0]), {}).get("class_type", "").lower():
+                return {"node": node_id, "widget": "switch", "value": inputs["switch"] == on,
+                        "on": on, "source": _title(graph, str(link[0]))}
+    return None
+
+
+def track_knobs(graph: dict) -> dict:
+    """``{length, tiled}`` of a music pipeline, each as the graph holds it, or None."""
+    return {"length": _track_length(graph), "tiled": _tiled(graph)}
+
+
 def media_knobs(graph: dict, object_info: dict | None = None) -> dict:
-    """``{size, duration, frames, fps, steps}``, each the knob as the graph holds it, or None.
+    """``{size, duration, frames, fps, steps, track}``, each the knob as the graph holds it, or None.
 
     ``duration`` (seconds, with ``snap`` when the graph rounds it to legal frame counts) and
     ``frames`` exclude each other. ``fps`` is shown, not set: a model renders at its own.
+    ``track`` is :func:`track_knobs`, for a music pipeline.
     """
     duration, frames = _length(graph)
     return {"size": _size(graph, object_info), "duration": duration, "frames": frames,
-            "fps": _fps(graph), "steps": _steps(graph)}
+            "fps": _fps(graph), "steps": _steps(graph), "track": track_knobs(graph)}

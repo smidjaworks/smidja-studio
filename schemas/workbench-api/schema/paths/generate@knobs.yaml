@@ -1,15 +1,16 @@
 get:
   tags:
   - Workflows
-  summary: A video pipeline's own knobs
+  summary: A video or music pipeline's own knobs
   description: >-
     Where the preset's graph holds what a clip is: its size (a resolution selector's aspect
     ratio and megapixels, or a latent's width and height), its length (a primitive titled
     duration, in seconds, with the frame counts a math node rounds it to; or a frame count
     typed into a node), its frame rate (shown, not set) and its steps. Each names its node
     and widget, so a change is sent as an override with the render. A value wired from
-    elsewhere is left out, never guessed. ComfyUI is asked for the aspect ratios it offers;
-    offline only the saved one is, and `live` is false.
+    elsewhere is left out, never guessed. A music pipeline's length cap and tiled decode are
+    under `track`. ComfyUI is asked for the aspect ratios it offers; offline only the saved
+    one is, and `live` is false.
   operationId: getMediaKnobs
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/WorkflowRef
