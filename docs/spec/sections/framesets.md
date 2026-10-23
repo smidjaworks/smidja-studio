@@ -23,7 +23,7 @@ build half still works on one open set ([build](build.md)); this is the overview
   the set bar's *this set ▾ → manage sets…* opens the place on the open project, with a
   *← back to <project>* link.
 - **Keys**, as the library's: arrows move, `x` selects, `del` removes (the selection, else the
-  cursor's set, else the drawer's), `enter` opens the drawer, `esc` clears the selection, `- =` size.
+  cursor's set, else the drawer's), `enter` opens the drawer, `esc` closes the drawer, then clears the selection, `- =` size.
   The key hints sit at the bottom of the view however few cards there are (shared with the library
   and gallery: a body holding `.key-hints` is a column and the bar takes the space left).
 - **Viewer** (`shared/frameviewer.js`), the enlarge view's shape: every frame of the set at full

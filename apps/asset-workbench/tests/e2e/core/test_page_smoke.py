@@ -813,7 +813,7 @@ def test_a_saved_prompt_can_be_edited_and_an_earlier_version_compared_and_restor
     expect(drawer.locator(".plib-text")).to_have_text("a stag in the snow")
 
     drawer.get_by_role("button", name="v2").click()
-    dialog = page.get_by_role("dialog")
+    dialog = page.get_by_role("dialog", name="versions of a saved prompt")
     changes = dialog.get_by_label("what changed from this version to now")
     expect(changes.locator("del")).to_have_text("deer")
     expect(changes.locator("ins")).to_have_text("stag")

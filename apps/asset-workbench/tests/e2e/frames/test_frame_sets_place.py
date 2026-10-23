@@ -75,12 +75,16 @@ def test_the_keys_select_open_and_remove_as_in_the_library(workbench, page, tmp_
     expect(page.get_by_role("dialog", name="about this frame set")).to_be_visible()
     page.keyboard.press("x")
     expect(page.get_by_role("group", name="selected frame sets")).to_contain_text("1 selected")
+    page.keyboard.press("Escape")  # closes the drawer first
+    expect(page.get_by_role("dialog", name="about this frame set")).to_have_count(0)
+    expect(page.get_by_role("group", name="selected frame sets")).to_contain_text("1 selected")
     page.keyboard.press("Escape")
     expect(page.get_by_role("group", name="selected frame sets")).to_have_count(0)
 
     page.keyboard.press("=")
     expect(page.locator(".gallery-grid.tiles-l")).to_have_count(1)
 
+    page.keyboard.press("ArrowRight")  # Escape dropped the cursor; Delete takes the tile under it
     page.keyboard.press("Delete")
     sheet = page.get_by_role("dialog", name="remove frame sets")
     sheet.get_by_role("button", name="remove set").click()
