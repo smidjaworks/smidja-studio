@@ -5,7 +5,8 @@
 // clip's own class (their sizing differs), `src` the full-size file.
 
 import { html } from "../lib/html.js";
-import { PipelineIcon, mediaOf } from "./pipeline_kind.js";
+import { mediaOf } from "./pipeline_kind.js";
+import { TrackPlayer } from "./track_player.js";
 
 export function Media({ item, src, className }) {
   const media = mediaOf(item);
@@ -13,9 +14,8 @@ export function Media({ item, src, className }) {
     return html`<video key=${src} class=${className} src=${src} controls loop preload="metadata"
       aria-label=${item.prompt || "a video clip"}></video>`;
   if (media === "audio")
-    return html`<div class="lbx-audio k-audio">
-      <span class="lbx-audio-icon"><${PipelineIcon} type="audio" size=${48} /></span>
-      <audio key=${src} src=${src} controls preload="metadata" aria-label=${item.prompt || "an audio track"}></audio>
+    return html`<div class="lbx-audio">
+      <${TrackPlayer} key=${src} src=${src} label=${item.prompt || "an audio track"} />
     </div>`;
   return html`<img class=${className} src=${src} alt=${item.prompt || ""} />`;
 }

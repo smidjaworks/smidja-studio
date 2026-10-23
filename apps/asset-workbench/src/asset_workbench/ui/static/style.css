@@ -1495,9 +1495,25 @@ i.seg { display: inline-block; width: 10px; height: 10px; margin-right: 6px; bor
 .lbx-stage { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 24px; }
 .lbx-img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); }
 video.lbx-img { background: #000; }
-.lbx-audio { display: flex; flex-direction: column; align-items: center; gap: 18px; width: min(480px, 100%); }
-.lbx-audio-icon { color: var(--kind); display: inline-flex; }
-.lbx-audio audio { width: 100%; }
+.lbx-audio { display: flex; flex-direction: column; align-items: stretch; width: min(720px, 100%); }
+
+/* A track's player (shared/track_player.js): in the lightbox its waveform is the seek bar,
+   drawn in the theme's colours; on a tile, a play button and the length over the thumbnail. */
+.track-player { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-sm);
+  background: var(--bg-panel); border: 1px solid var(--border-strong); }
+.track-wave { position: relative; height: 120px; cursor: pointer; touch-action: none; border-radius: var(--radius-sm); }
+.track-wave:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
+.track-wave svg { width: 100%; height: 100%; display: block; }
+.track-wave rect { fill: var(--text-tertiary); opacity: .55; }
+.track-wave rect.played { fill: var(--kind-audio); opacity: 1; }
+.track-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--text-primary); pointer-events: none; }
+.track-controls { display: flex; align-items: center; gap: 8px; }
+.track-time { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+.track-play { position: absolute; left: 8px; bottom: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px 2px 2px; border-radius: 999px; background: var(--bg-panel); border: 1px solid var(--border-strong); }
+.track-play .icon-btn { width: 26px; height: 26px; }
+.track-play.on .icon-btn { color: var(--kind-audio); }
+.track-play .track-time { font-size: 11px; }
 .lbx-nav { position: absolute; top: 50%; margin-top: -16px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; padding: 0; }
 .lbx-nav.prev { left: 16px; }
 .lbx-nav.next { right: 16px; }
@@ -1510,7 +1526,7 @@ video.lbx-img { background: #000; }
 .lbx-body { flex: 1; min-height: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 16px; }
 .lbx-block-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .lbx-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); }
-.lbx-text { margin: 0; color: var(--text-body); overflow-wrap: anywhere; }
+.lbx-text { margin: 0; color: var(--text-body); overflow-wrap: anywhere; white-space: pre-line; }
 .lbx-text.none { color: var(--text-tertiary); }
 .lbx-block .facts { margin-top: 6px; }
 .lbx-panel .tabstrip { padding: 0 8px; }

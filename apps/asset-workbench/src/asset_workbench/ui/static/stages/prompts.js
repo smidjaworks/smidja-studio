@@ -780,9 +780,9 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
                     onClick=${() => saveToLibrary([row])}><${IconBookmark} size=${15} /></button>
                   <button class="icon-btn" title="rewrite this prompt" disabled=${writing}
                     onClick=${() => toggle(i, "regen")}><${IconRefresh} size=${15} /></button>
-                  <button class="icon-btn" title="refine this prompt: render it, see what came out, improve it"
+                  ${!(music || row.lyrics) && html`<button class="icon-btn" title="refine this prompt: render it, see what came out, improve it"
                     aria-label="refine this prompt" disabled=${writing || !rr.ready || rr.states[i].slot == null}
-                    onClick=${() => openRefine(i)}><${IconRefine} size=${15} /></button>
+                    onClick=${() => openRefine(i)}><${IconRefine} size=${15} /></button>`}
                   <button class=${"keep" + (row.culled ? " off" : "")} title="keep / cull"
                     onClick=${() => toggle(i, "culled")}>
                     <${IconCheck} size=${13} /><span>${row.culled ? "culled" : "keep"}</span></button>

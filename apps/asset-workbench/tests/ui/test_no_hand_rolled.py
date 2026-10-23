@@ -29,6 +29,7 @@ PATTERNS = {
         "sprite:icons.js",
         "app:shared/jobpanel.js",  # the job's spinner and tick, animated by CSS
         "sprite:components.js",  # HeightBars, a chart
+        "app:shared/track_player.js",  # a track's waveform, a chart
         "sprite:stages/edit/anchors.js",  # the anchor marks drawn over the frame
     }),
     "a catalog field (fields.js Field)": (r'class="knob cat-field"', {

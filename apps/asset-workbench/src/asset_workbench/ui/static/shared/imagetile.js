@@ -18,7 +18,8 @@
 import { html } from "../lib/html.js";
 import { IconCheck, IconExpand, IconPause, IconStar, IconStop } from "../ui/icons.js";
 import { PickTick, StarButton, TagChips } from "./marks.js";
-import { MediaBadge } from "./pipeline_kind.js";
+import { MediaBadge, mediaOf } from "./pipeline_kind.js";
+import { TrackPlay } from "./track_player.js";
 
 // A caption button must not also select or focus the tile under it.
 const stopping = (fn) => (event) => {
@@ -39,8 +40,9 @@ const stopping = (fn) => (event) => {
 //   tools                the row's end: OpenIn and the item's ItemMenu, where remove… is
 //   onSelect             draws the selection tick (cards that are not selected by clicking them)
 //   onStar, onKeep
+//   playSrc              a track's file: its tile plays it in place (shared/track_player.js)
 function Card({
-  item, src, caption, selected = false, kept = false, cursor = false, className = "", at,
+  item, src, playSrc, caption, selected = false, kept = false, cursor = false, className = "", at,
   badge, overlay, tools, onClick, onOpen, dblOpen = true, onSelect, onStar, onKeep, openLabel = "enlarge and show details", openTitle = "details",
 }) {
   const classes = "gallery-tile" + (kept ? " kept" : "") + (selected ? " picked" : "") +
@@ -51,6 +53,7 @@ function Card({
       <img loading="lazy" src=${src} alt=${item.prompt} />
       ${badge === undefined ? html`<${MediaBadge} item=${item} />` : badge}
       ${overlay}
+      ${playSrc && mediaOf(item) === "audio" && html`<${TrackPlay} src=${playSrc} label=${item.label || (item.seed != null ? `seed ${item.seed}` : "the track")} />`}
       ${onSelect && html`<${PickTick} on=${selected} onClick=${onSelect} />`}
       ${onStar && html`<${StarButton} on=${item.starred} onClick=${onStar} />`}
     </div>

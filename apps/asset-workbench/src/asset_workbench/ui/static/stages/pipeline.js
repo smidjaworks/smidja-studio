@@ -34,7 +34,7 @@ const OUTCOME = {
   audio: [
     ["ok", "ComfyUI renders it", "a track per prompt"],
     ["ok", "brought back", "into this project, each with its waveform as a thumbnail"],
-    ["ok", "gallery", "plays in the viewer; keep the good ones, tag and compare them"],
+    ["ok", "gallery", "plays on its tile and in the viewer, beside its caption and lyrics"],
     ["off", "build", "sound has no frames to build from"],
   ],
   text: [
@@ -53,8 +53,10 @@ function Shape({ wf }) {
   const kind = kindOf(wf.type);
   const takes = wf.needs && wf.needs.length
     ? `a prompt + ${plural(wf.needs.length, "picture")}` : kind === "text" ? "a picture" : "a prompt";
+  // A music graph says itself what it takes (a caption + lyrics).
+  const own = (wf.shape || []).some((f) => f.label === "takes");
   const facts = [
-    { label: "takes", value: takes, source: wf.needs && wf.needs.length ? wf.needs.join(", ") : "" },
+    ...(own ? [] : [{ label: "takes", value: takes, source: wf.needs && wf.needs.length ? wf.needs.join(", ") : "" }]),
     ...(wf.shape || []),
   ];
   return html`<section class="shape" aria-label="what one render is">

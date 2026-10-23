@@ -10582,7 +10582,8 @@ components:
           type: boolean
         shape:
           type: array
-          description: What it makes, for the card (size, length, format), each naming the node it came from.
+          description: |
+            What it makes, for the card (size, length, format), each naming the node it came from. A music graph also says what it takes (`takes`, a caption + lyrics) and how its audio is decoded (`decode`).
           items:
             type: object
             properties:

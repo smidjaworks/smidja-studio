@@ -36,6 +36,8 @@ const FIELDS = [
   ["workflow", "workflow"],
 ];
 
+const TRACK_FIELDS = FIELDS.filter(([key]) => ["seed", "steps", "cfg", "render_seconds", "workflow"].includes(key));
+
 function shown(item, key) {
   const p = item.params || {};
   if (key === "seed") return item.seed;
@@ -108,6 +110,8 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   if (!item) return null;
   const copy = copyText;
   const p = item.params;
+  // A track has a caption and lyrics, and no negative prompt or size.
+  const track = mediaOf(item) === "audio";
   // One part of the panel at a time; a tab the caller gave no way to fill is not offered.
   const tabs = [["details", "details"], ...(historyOf ? [["history", "history"]] : []), ...(onMore ? [["more", "more like this"]] : [])];
   const shownTab = tabs.some(([id]) => id === tab) ? tab : "details";
@@ -142,11 +146,14 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
             ${onKeep && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
               ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}
           </div>`}
-          <${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
-          <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />
+          ${track
+            ? html`<${TextBlock} label="caption" text=${item.prompt} onCopy=${copy} />
+              <${TextBlock} label="lyrics" text=${item.lyrics} onCopy=${copy} />`
+            : html`<${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
+              <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />`}
           <section class="lbx-block">
             <div class="lbx-label">parameters</div>
-            <${Facts} className="lbx-params" none="not recorded" items=${FIELDS.map(([key, label]) => {
+            <${Facts} className="lbx-params" none="not recorded" items=${(track ? TRACK_FIELDS : FIELDS).map(([key, label]) => {
               const value = shown(item, key);
               return [label, value == null ? null : String(value), { mono: true, wide: key === "workflow" }];
             })} />

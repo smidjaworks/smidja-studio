@@ -9,6 +9,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Music pipeline (MiniMax Music 3)**. comfy-batch maps the Music 3 graph (its prompt widget is
+  `caption`) and sings each prompt's `lyrics` (`--lyrics`, or a `lyrics` field in a prompts file);
+  prompt-forge has a `music` target that writes a caption and lyrics per song. In asset-workbench
+  an audio pipeline's how card is a track card (a length cap, *fit the lyrics* up to 360 s, and
+  tiled decode; no size, palette or seed scope); the prompts step writes songs (an idea, my
+  lyrics, or instrumental) and edits caption and lyrics as two tabs with a section-tag strip;
+  lyrics are kept in prompts.json, the prompt library (catalog revision 0015) and every render.
+  Tracks play on their gallery tile, and the viewer's player is a themed waveform seek bar with
+  the caption and lyrics beside it.
 - asset-workbench: **free-form anchor outlines, and one list instead of four blocks**. A freehand
   loop or a clicked polygon is kept as drawn, concave included, up to 64 corners; *simplify*
   thins the least useful corner first, *make convex* (a check on the loop, a button on a placed
