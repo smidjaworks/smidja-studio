@@ -115,7 +115,7 @@ asset-types, assets). Bodies are in `catalog/models.py`.
   sheet or animation link, and the stage pips read the links first. Step 2b's route,
   `animations/assign`, puts a real file on an anim type. Step 4, the page: the sheets and scenes
   views, the drawer's links and the assign dialog. Still open: step 3 (compose's sound row, E1 by
-  default, writing the cues), step 5 (game export of scenes), assignment chips on library tiles,
+  default, writing the cues; postponed 2026-10-23), step 5 (game export of scenes), assignment chips on library tiles,
   *+ new type* in the dialog.
 - Readiness stages on matrix cells (c11cecb); a character's standing height as a target in pick,
   edit and normalise (01c219c, migration 0008).
