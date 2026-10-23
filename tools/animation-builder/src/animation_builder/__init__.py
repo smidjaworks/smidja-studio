@@ -1,4 +1,4 @@
-"""Build a GIF, APNG or animated WebP from a folder of frames."""
+"""Build a GIF, APNG or animated WebP from a folder of frames or a packed sheet."""
 
 from .animate import (
     build_manifest,
@@ -20,6 +20,7 @@ from .frames import (
 )
 from .images import find_images, natural_key, sort_paths
 from .seam import loop_seam
+from .sheet import cut_frames, find_animation, is_sheet, read_atlas
 from .timing import (
     Hold,
     Repeat,
@@ -38,10 +39,13 @@ __all__ = [
     "Repeat",
     "boomerang_frames",
     "build_manifest",
+    "cut_frames",
     "encode",
+    "find_animation",
     "find_images",
     "flatten",
     "frame_durations",
+    "is_sheet",
     "load",
     "loop_seam",
     "natural_key",
@@ -49,6 +53,7 @@ __all__ = [
     "parse_hold",
     "parse_repeat",
     "quantize_gif",
+    "read_atlas",
     "repeat_counts",
     "repeat_frames",
     "resolve_format",

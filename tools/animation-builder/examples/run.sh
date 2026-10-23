@@ -37,3 +37,6 @@ uv run build-animation examples/input --fps 8 --repeat 3=2 -o examples/out/repea
 
 step "7b  the same repeat, where apng keeps the copy"
 uv run build-animation examples/input --fps 8 --repeat 3=2 -o examples/out/repeated.png --force
+
+step "8  one of a packed sheet's named animations"
+uv run build-animation examples/packed/fox.png --animation run --format webp -o examples/out/fox.run.webp --force

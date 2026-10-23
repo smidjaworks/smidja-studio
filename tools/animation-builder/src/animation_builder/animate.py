@@ -26,6 +26,7 @@ from .frames import (
 )
 from .images import find_images
 from .seam import loop_seam
+from .sheet import cut_frames, find_animation, is_sheet, read_atlas
 from .timing import Hold, Repeat, frame_durations, quantize_gif, timeline
 
 FORMATS = ("gif", "apng", "webp")
@@ -285,8 +286,15 @@ def write_animation(
     sort: str = "natural",
     dry_run: bool = False,
     on_progress: Callable[[int, int], None] | None = None,
+    animation: str | None = None,
 ) -> dict:
     """Build an animation out of ``folder`` and write it to ``output``.
+
+    ``folder`` may instead be a packed sheet with its atlas beside it (see
+    :mod:`animation_builder.sheet`): its frames are cut out of it, in atlas
+    order. ``animation`` then names one of the animations the atlas carries,
+    which says which frames play, for how long and how often it loops, so the
+    timing knobs are refused beside it; reverse and boomerang still apply.
 
     Returns the manifest either way: a dry run does all of the reading and all
     of the arithmetic and stops just short of the encoder.
@@ -295,15 +303,35 @@ def write_animation(
     output = Path(output)
     fmt = resolve_format(output, fmt)
 
-    paths = find_images(folder, recursive=recursive, sort=sort)
-    if not paths:
-        raise ValueError(f"no images in {folder}")
-
-    loaded = []
-    for index, path in enumerate(paths):
-        loaded.append(load(path, index))
+    named = None
+    if is_sheet(folder):
+        atlas = read_atlas(folder)
+        loaded = cut_frames(folder, atlas)
+        if not loaded:
+            raise ValueError(f"{folder} has no frames in its atlas")
+        found = len(loaded)
         if on_progress:
-            on_progress(index + 1, len(paths))
+            on_progress(found, found)
+        if animation is not None:
+            named = find_animation(atlas, animation)
+            if fps is not None or duration is not None or durations is not None or holds or repeats:
+                raise ValueError(
+                    f"{animation!r} carries its own frames and timing; "
+                    "drop fps, duration, durations, hold and repeat"
+                )
+            loop = int(named.get("loop", 0))
+    else:
+        if animation is not None:
+            raise ValueError("an animation is named inside a sheet; give the sheet, not a folder")
+        paths = find_images(folder, recursive=recursive, sort=sort)
+        if not paths:
+            raise ValueError(f"no images in {folder}")
+        found = len(paths)
+        loaded = []
+        for index, path in enumerate(paths):
+            loaded.append(load(path, index))
+            if on_progress:
+                on_progress(index + 1, len(paths))
 
     sizes = {frame.size for frame in loaded}
     if len(sizes) > 1 and resize is None:
@@ -324,9 +352,13 @@ def write_animation(
     if background is not None:
         loaded = flatten(loaded, background)
 
-    spans = frame_durations(
-        len(loaded), fps=fps, duration=duration, durations=durations, holds=holds
-    )
+    if named is not None:
+        loaded = [loaded[index] for index in named["frames"]]
+        spans = [round(ms) for ms in named["durations"]]
+    else:
+        spans = frame_durations(
+            len(loaded), fps=fps, duration=duration, durations=durations, holds=holds
+        )
     if repeats:
         loaded, spans = repeat_frames(loaded, spans, repeats)
     if reverse:
@@ -364,7 +396,7 @@ def write_animation(
         fmt=fmt,
         size=size,
         loop=loop,
-        found=len(paths),
+        found=found,
         stored=stored,
         settings={
             "fps": fps,
@@ -388,6 +420,8 @@ def write_animation(
             "dry_run": dry_run,
         },
     )
+    if is_sheet(folder):
+        manifest["sheet"] = {"file": folder.name, "animation": animation}
 
     # Does the loop jump where it starts again? Measured on what is played.
     manifest["loop_seam"] = loop_seam(
