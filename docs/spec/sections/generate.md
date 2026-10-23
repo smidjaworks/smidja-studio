@@ -16,7 +16,9 @@ can become frames to build with.
   gallery, but only pictures become frames.
 - `GET /generate/compat` says what a workflow needs of the server; the ComfyUI health check
   (`/comfy/health`) warns while it does not answer and renders are refused at once.
-- A **describe** pipeline (vision) is a separate preset, chosen in the describe dialogs.
+- A **describe** pipeline (vision) is a separate preset, chosen in the describe dialogs. The one a
+  describe was asked to use is saved as the `describe_workflow` setting, so every later describe
+  (the dialogs, likeness, describe-from-image) starts from it; settings has no field of its own.
 
 ## Generate step
 - **How card**: size (`WxH`), seed and seed strategy (`increment`, ...), seed scope, images per

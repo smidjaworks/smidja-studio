@@ -93,6 +93,15 @@ ROUTERS = (
 )
 
 
+# POSTs that change nothing: a preview, a plan or a test, sent as POST only because of what
+# rides along. The knob-driven ones fire on every knob change, so they would flood the log.
+NOT_CHANGES = (
+    "/build/pack/layout", "/build/pack/preview", "/build/pack/snap-preview", "/build/pick/group",
+    "/build/animate/plan", "/build/compose/plan", "/build/edit/resize", "/build/edit/size",
+    "/catalog/export/game/plan", "/settings/test",
+)
+
+
 def create_app(
     *,
     registry: Registry,
@@ -131,9 +140,10 @@ def create_app(
 
     app = FastAPI(title="asset-workbench", redirect_slashes=False, lifespan=lifespan)
     install_middleware(app)
-    # Only requests that change something are recorded. Quitting, and the page remembering its
-    # own choices (a filter, a pane's size), are not worth a line.
-    app.add_middleware(AuditMiddleware, project=open_project, skip=("/quit", "/preferences"))
+    # Only requests that change something are recorded. Quitting, the page remembering its own
+    # choices (a filter, a pane's size), and the POSTs that only preview (NOT_CHANGES) are not
+    # worth a line.
+    app.add_middleware(AuditMiddleware, project=open_project, skip=("/quit", "/preferences", *NOT_CHANGES))
     app.state.registry = registry
     app.state.gallery = gallery_service
     app.state.lineage = LineageService(registry, gallery_service)

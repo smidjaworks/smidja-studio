@@ -139,6 +139,8 @@ def test_a_pipeline_named_in_the_request_wins_over_the_saved_one_and_the_first_f
 
     assert status == 200 and data["workflow"] == "starter:describe-qwen3vl.json"
     assert get_json(workbench.base, "/events.json")["events"][0]["workflow"] == "starter:describe-qwen3vl.json"
+    # ... and is the one the next describe starts from: the dialog's choice is the setting.
+    assert get_json(workbench.base, "/settings.json")["describe_workflow"] == "starter:describe-qwen3vl.json"
 
 
 def test_a_pipeline_named_in_the_request_that_is_gone_is_refused_by_name(workbench):

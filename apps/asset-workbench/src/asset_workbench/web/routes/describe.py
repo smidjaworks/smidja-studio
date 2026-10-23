@@ -81,7 +81,8 @@ def describe_pipeline(
         wanted = override or settings.get().get("describe_workflow")
         if wanted:
             raise ValueError(f"no describe pipeline named {wanted} is set up any more; choose another")
-        raise ValueError("no describe pipeline is set up; add one in settings")
+        raise ValueError("no describe pipeline is set up; import a workflow with a Generate Text node"
+                         " from the pipeline step, or use the bundled starter")
     graph = load_workflow(chosen["path"])
     problem = describe_workflow_ok(graph)
     if problem:
@@ -200,6 +201,10 @@ def describe_picture(
         count=len(result["items"]),
         snippet=(result["items"][0]["text"] if result["items"] else "")[:160],
     ))
+    # The pipeline a describe was asked to use is the one every later describe starts from
+    # (the dialogs, the likeness check, describe-from-image); there is no other place to set it.
+    if body.workflow and settings.get().get("describe_workflow") != chosen["ref"]:
+        settings.update({"describe_workflow": chosen["ref"]})
     return {**result, "workflow": chosen["ref"], "reference": reference}
 
 

@@ -44,6 +44,17 @@ def test_a_change_is_one_entry_and_a_read_none(workbench):
     assert '"anchor": "a deer"' in entry["detail"]["body"]
 
 
+def test_a_post_that_only_previews_is_not_logged(workbench):
+    from asset_workbench.web.app import NOT_CHANGES
+
+    paths = get_json(workbench.base, "/openapi.json")["paths"]
+    assert all("post" in paths.get(path, {}) for path in NOT_CHANGES)
+    post_json(workbench.base, "/settings/test", {})
+    post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 1})
+    found = until(workbench, lambda es: any(e["source"] == "request" for e in es), source="request")
+    assert [e["action"] for e in found] == ["POST /prompts/generate"]
+
+
 def test_the_writers_call_is_filed_under_the_request_that_made_it(workbench):
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 2})
     found = until(workbench, lambda es: len(es) >= 2)
