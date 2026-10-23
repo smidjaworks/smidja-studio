@@ -172,6 +172,7 @@ def _manifest(
                 "index": v.index,
                 "label": v.label,
                 "prompt": v.prompt,
+                **({"lyrics": v.lyrics} if v.lyrics is not None else {}),
                 "axes": list(v.axes),
             }
             for v in variations

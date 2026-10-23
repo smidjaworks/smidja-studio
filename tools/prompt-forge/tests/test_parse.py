@@ -92,3 +92,33 @@ def test_text_that_is_not_json_yields_nothing_until_it_is_complete():
 
     assert parse_partial("Fawn\n```\na small fawn\n```") == ([], None)
     assert parse_partial("") == ([], None)
+
+
+def test_a_song_s_caption_is_its_prompt_and_its_lyrics_ride_along():
+    reply = '{"variations": [{"label": "Boss — fast", "caption": "A driving boss theme.", "lyrics": "[intro]\\n[outro]", "axes": ["Energy"]}]}'
+
+    (song,) = parse_variations(reply)
+
+    assert (song.prompt, song.lyrics, song.axes) == ("A driving boss theme.", "[intro]\n[outro]", ("Energy",))
+
+
+def test_the_music_skill_s_caption_and_lyrics_blocks_pair_up_into_songs():
+    reply = (
+        "Variant A — acoustic take\nCaption\n```text\nA calm harp theme.\n```\nLyrics\n```text\n[intro]\n[outro]\n```\n"
+        "Variant B — choir\nCaption\n```text\nA choir hymn.\n```\nLyrics\n```text\n[verse]\nlight on the hill\n```\n"
+    )
+
+    songs = parse_variations(reply)
+
+    assert [(s.label, s.prompt, s.lyrics) for s in songs] == [
+        ("Variant A — acoustic take", "A calm harp theme.", "[intro]\n[outro]"),
+        ("Variant B — choir", "A choir hymn.", "[verse]\nlight on the hill"),
+    ]
+
+
+def test_a_song_still_arriving_shows_its_caption_and_lyrics_so_far():
+    from prompt_forge.parse import parse_partial
+
+    done, writing = parse_partial('{"variations": [{"label": "A", "caption": "A harp theme", "lyrics": "[intro]\\nla')
+
+    assert done == [] and writing == {"label": "A", "prompt": "A harp theme", "lyrics": "[intro]\nla"}

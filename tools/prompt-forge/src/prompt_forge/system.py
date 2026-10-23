@@ -4,6 +4,9 @@ The system prompt is built from three embedded pieces: the variation *method*, t
 *axis catalogue*, and the selected target model's *output contract*. prompt-forge
 overrides the skills' single-block output with a machine-readable JSON contract, so
 a batch comes back as one parseable object rather than prose.
+
+A song is not a picture: the ``music`` target brings its own method and axes (in its
+contract file) in place of the sprite ones, and each variation is a caption plus lyrics.
 """
 
 from __future__ import annotations
@@ -15,7 +18,11 @@ from importlib import resources
 TARGET_MODELS = {
     "qwen": ("qwen.md", "the local open-weight Qwen image family"),
     "h3": ("h3.md", "MiniMax H3 (Hailuo 3.0), the open-weight video+audio model"),
+    "music": ("music.md", "MiniMax Music 3, the open-weight text-to-music model"),
 }
+# Targets whose contract file carries its own method and axes, and whose variations are
+# a caption and lyrics rather than one prompt.
+SONG_TARGETS = frozenset({"music"})
 
 
 def _resource(name: str) -> str:
@@ -32,6 +39,17 @@ def system_prompt(target_model: str = "qwen", *, count: int = 8) -> str:
             f"not {target_model!r}"
         )
     contract_file, model_name = TARGET_MODELS[target_model]
+    if target_model in SONG_TARGETS:
+        return "\n\n".join(
+            (
+                f"You are a prompt engineer for {model_name}. You take one anchor "
+                "idea for a game's music and fan it out into a batch of distinct "
+                "songs, each a caption and its lyrics. Follow the method, choose from "
+                "the axes, and format every song to the output contract below.",
+                _resource(contract_file),
+                _song_contract(count),
+            )
+        )
 
     return "\n\n".join(
         (
@@ -59,6 +77,22 @@ def _output_contract(count: int) -> str:
         "rule above.\n"
         '- "axes": an array of the axis names this variation used.\n\n'
         "Every \"prompt\" must be complete on its own, never a diff or a "
+        '"same as above but…". Do not ask questions; pick the axes and generate.'
+    )
+
+
+def _song_contract(count: int) -> str:
+    return (
+        "# How to reply\n\n"
+        "Return ONLY a single JSON object and nothing else — no prose before or "
+        "after it, no code fence. The object has one key, \"variations\", whose "
+        f"value is an array of exactly {count} items. Each item is an object with:\n"
+        '- "label": a short "Name — what changed" line.\n'
+        '- "caption": the complete caption for this song, obeying every caption rule above.\n'
+        '- "lyrics": the complete lyrics, each section tag and each sung line on its own '
+        "line (newlines as \\n in the JSON string).\n"
+        '- "axes": an array of the axis names this variation used.\n\n'
+        "Every song must be complete on its own, never a diff or a "
         '"same as above but…". Do not ask questions; pick the axes and generate.'
     )
 
