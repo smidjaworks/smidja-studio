@@ -8,7 +8,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { copyText } from "../lib/download.js";
-import { IconCheck, IconCopy, IconMore, IconStar, IconX } from "../ui/icons.js";
+import { IconCheck, IconCopy, IconMore, IconStar } from "../ui/icons.js";
 import { MenuButton, Tabs } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import { TagEditor, tagsOf, useMarked } from "./marks.js";
@@ -19,6 +19,7 @@ import { OpenIn } from "./open_in.js";
 import * as api from "../lib/api.js";
 import { useKeys } from "../lib/keys.js";
 import { sizeText } from "../lib/format.js";
+import { closeOnSelf, StageNav, useViewerKeys, ViewerShell } from "./viewer_shell.js";
 
 // [key in params, label shown]; a value the render did not record reads "not recorded".
 const FIELDS = [
@@ -39,12 +40,6 @@ function shown(item, key) {
   if (key === "size") return sizeText(p.width, p.height) || null;
   if (key === "render_seconds") return p.render_seconds == null ? null : `${p.render_seconds} s`;
   return p[key];
-}
-
-function Chevron({ dir }) {
-  return html`<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-    stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d=${dir < 0 ? "M10 3 5 8l5 5" : "m6 3 5 5-5 5"} /></svg>`;
 }
 
 function TextBlock({ label, text, onCopy }) {
@@ -87,14 +82,10 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
 
   // A modal layer: a dialog under the viewer (a picker) hears nothing, Escape included. Typing
   // a tag does not step images or toggle the star; Escape still closes.
-  useKeys((event, key) => {
-    if (key === "escape") { onClose(); return true; }
-    if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  useViewerKeys({ onClose, step: go, active: !!item, keys: (event, key) => {
     const target = event.target;
-    if (key === "arrowleft") go(-1);
-    else if (key === "arrowright") go(1);
     // Enter on a focused button already presses it.
-    else if (onUse && item && key === "enter" && !(target && /^(BUTTON|A)$/.test(target.tagName))) onUse(item);
+    if (onUse && item && key === "enter" && !(target && /^(BUTTON|A)$/.test(target.tagName))) onUse(item);
     else if (onKeep && item && key === "k") onKeep(item);
     else if (onDelete && item && (key === "delete" || key === "backspace")) { event.preventDefault(); onDelete(item); }
     else if (onMark && item && key === "s") onMark(item, { starred: !item.starred });
@@ -110,7 +101,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
       else focusTag.current = true;
     } else return false;
     return true;
-  }, { modal: true, typing: "escape", active: !!item });
+  } });
 
   if (!item) return null;
   const copy = copyText;
@@ -118,20 +109,12 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   // One part of the panel at a time; a tab the caller gave no way to fill is not offered.
   const tabs = [["details", "details"], ...(historyOf ? [["history", "history"]] : []), ...(onMore ? [["more", "more like this"]] : [])];
   const shownTab = tabs.some(([id]) => id === tab) ? tab : "details";
-  return html`<div class="lbx-scrim" role="dialog" aria-modal="true" aria-label="image details"
-    onClick=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <div class="lbx-stage" onClick=${(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <button class="btn tonal small lbx-nav prev" aria-label="previous image"
-        disabled=${index === 0} onClick=${() => go(-1)}><${Chevron} dir=${-1} /></button>
+  const main = html`<div class="lbx-stage" onClick=${closeOnSelf(onClose)}>
       <${Media} item=${item} src=${item.fullSrc || item.src} className="lbx-img" />
-      <button class="btn tonal small lbx-nav next" aria-label="next image"
-        disabled=${index === last} onClick=${() => go(1)}><${Chevron} dir=${1} /></button>
+      <${StageNav} index=${index} last=${last} onGo=${(at) => onIndex(at)} />
       <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onDelete ? "del deletes · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
-    </div>
-    <aside class="lbx-panel" aria-label="image details">
-      <div class="lbx-head">
-        <span class="lbx-title">${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${index + 1} of ${items.length}</span>
-        <span class="grow"></span>
+    </div>`;
+  const tools = html`
         ${onMark && html`<button type="button" class=${"icon-btn" + (item.starred ? " on" : "")} aria-pressed=${!!item.starred}
           aria-label=${item.starred ? "starred" : "star"} title=${item.starred ? "starred (s)" : "star (s)"}
           onClick=${() => onMark(item, { starred: !item.starred })}><${IconStar} size=${14} filled=${!!item.starred} /></button>`}
@@ -141,11 +124,15 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
             { id: "full", label: "open full file" },
             ...(onDelete ? ["divider", { id: "delete", label: "delete", danger: true }] : []),
           ]}
-          onPick=${(id) => (id === "full" ? window.open(item.fullSrc || item.src, "_blank", "noopener") : onDelete(item))} />
-        <button class="icon-btn" aria-label="close" onClick=${onClose}><${IconX} size=${14} /></button>
-      </div>
-      ${tabs.length > 1 && html`<${Tabs} label="image details" tabs=${tabs} value=${shownTab} onChange=${setTab} />`}
-      <div class="lbx-body">
+          onPick=${(id) => (id === "full" ? window.open(item.fullSrc || item.src, "_blank", "noopener") : onDelete(item))} />`;
+  const foot = (onUse || (onKeep && !onMark)) && html`
+        <span class="grow"></span>
+        ${onUse && html`<button class="btn filled" onClick=${() => onUse(item)}>${useLabel}</button>`}
+        ${onKeep && !onMark && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
+          ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}`;
+  return html`<${ViewerShell} label="image details" main=${main} onClose=${onClose} tools=${tools} foot=${foot}
+    title=${`${heading || unitOf(mediaOf(item), 1)} ${heading ? "· " : ""}${index + 1} of ${items.length}`}
+    tabs=${tabs.length > 1 && html`<${Tabs} label="image details" tabs=${tabs} value=${shownTab} onChange=${setTab} />`}>
         ${shownTab === "details" && html`
           ${onMark && html`<div class="lbx-marks">
             <${TagEditor} key=${item.id} tags=${tagsOf(item)} suggestions=${knownTags} inputRef=${tagInput}
@@ -169,15 +156,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
           </section>`}
         ${shownTab === "history" && html`<${History} key=${item.id} ...${historyOf(item)} />`}
         ${shownTab === "more" && html`<${MoreCard} item=${item} onMore=${onMore} buttonRef=${moreButton} />`}
-      </div>
-      ${(onUse || (onKeep && !onMark)) && html`<div class="lbx-foot">
-        <span class="grow"></span>
-        ${onUse && html`<button class="btn filled" onClick=${() => onUse(item)}>${useLabel}</button>`}
-        ${onKeep && !onMark && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
-          ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}
-      </div>`}
-    </aside>
-  </div>`;
+  <//>`;
 }
 
 // The button that hands this image's prompt to the prompts step. `onMore(item)` opens it;

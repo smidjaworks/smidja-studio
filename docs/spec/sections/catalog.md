@@ -70,8 +70,9 @@ clock (`usePlayback`, `PlayBar`: play, step, speed, zoom with *fit*, what is beh
 Where the browser cannot decode, a sprite is the file in an `<img>`, on its own clock. A click on a
 reel tile or a line-up sprite opens the **player** (`shared/anim_player.js`, wrapped for a slot by
 `slot_player.js`): one file big, frame by frame, onion skin, pixel grid, there and back, a strip of
-the frames with their ms, *try a speed* (preview only), the character's other animations and
-directions, and *open the slot*, *assign another file…*, *open in animate*.
+the frames with their ms that scrolls to keep the one shown in view, *try a speed* (preview only), the character's other animations and
+directions, and *open the slot*, *assign another file…*, *open in animate*. It is built on
+`shared/viewer_shell.js`, as the lightbox and the frame set viewer are.
 
 **Assign to the catalog** (`shared/assign_dialog.js`, `AssignDialog`): a library sheet or animation
 becomes a character's (or an asset's) anim type, for the directions chosen. Opened from a library
