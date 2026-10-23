@@ -37,10 +37,14 @@ export function Dialog({ label, onClose, wide = false, className = "", scrimClas
   </div>`;
 }
 
-// The dialog's title row with its close button. `disabled` holds the button while a job runs.
-export function DialogHeader({ title, onClose, disabled = false }) {
+// The dialog's title row with its close button. `disabled` holds the button while a job runs;
+// `step` is a quieter line after the title ("1 of 2 · choose a picture"); `children` sit between
+// the title and the close button (a view switch, a row of rounds; a `.grow` among them places them);
+// `closeTitle` says more than "close" where closing does something.
+export function DialogHeader({ title, step, onClose, disabled = false, closeTitle = "close", children }) {
   return html`<div class="dialog-header">
-    <span>${title}</span>
-    <button type="button" class="icon-btn" title="close" aria-label="close" disabled=${disabled} onClick=${onClose}><${IconX} size=${15} /></button>
+    <span>${title}${step && html`<span class="dsc-step">${step}</span>`}</span>
+    ${children}
+    <button type="button" class="icon-btn" title=${closeTitle} aria-label="close" disabled=${disabled} onClick=${onClose}><${IconX} size=${15} /></button>
   </div>`;
 }

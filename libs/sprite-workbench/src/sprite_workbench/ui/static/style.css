@@ -551,14 +551,14 @@ canvas.pixels {
   box-shadow: 0 0 0 1px var(--accent-brand), 0 12px 40px rgba(0, 0, 0, .6);
 }
 .hud.bottom-centre { left: 50%; bottom: 10px; transform: translateX(-50%); pointer-events: auto; }
-.size-toggle {
+.fseg.size-toggle {
   gap: 2px;
   background: rgba(24, 26, 31, .9);
   border: 1px solid var(--border-strong);
   border-radius: 4px;
   padding: 2px;
 }
-.size-toggle button {
+.fseg.size-toggle button {
   background: none;
   border: none;
   border-radius: 3px;
@@ -568,7 +568,7 @@ canvas.pixels {
   padding: 4px 8px;
   cursor: pointer;
 }
-.size-toggle button.on { background: var(--rail-on-bg); color: var(--rail-on-fg); }
+.fseg.size-toggle button.on { background: var(--rail-on-bg); color: var(--rail-on-fg); }
 /* The saved size on the canvas opens the panel's size section. */
 .hud-chip.saved-size { border-color: var(--accent-brand); pointer-events: auto; cursor: pointer; line-height: inherit; }
 .hud-chip.saved-size:hover { color: var(--text-primary); }

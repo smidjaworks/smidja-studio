@@ -20,7 +20,7 @@ The gallery page's own selection is not a picker (it selects to act on, with `Im
 ## What the person sees
 Chosen design: **B** (a dialog with a detail pane) for dialogs, **C** (the same grid, inline) for the
 filmstrip and compose.
-- **Tabs** for where the pictures are (`Segmented`, with counts): renders, library, frame sets, from disk,
+- **Tabs** for where the pictures are (the shared `Tabs`, with counts): renders, library, frame sets, from disk,
   only the ones the picker offers. It opens on the first with something in it unless the person chose.
 - **Filters**: the shared `FilterBar` (search, all / starred, tags) on every tab, and `ScopeBar` (pipeline,
   run) on renders. Renders sit under their run, newest first; the library can lead with its starred
@@ -52,7 +52,8 @@ filmstrip and compose.
 - One body for dialogs and inline: the filmstrip and compose gained search, the tabs and enlarge.
 - The pane's height is fixed in a dialog (`.pkr-main`), or the dialog re-centres under the pointer as the
   pane changes.
-- Tabs are `Segmented` buttons (`aria-pressed`), not a `tablist`.
+- Tabs are the shared `Tabs` (`role=tab`, arrow keys move); they were a `Segmented` until `Tabs` took a
+  node label for the count (2026-10-23).
 
 ## Open
 - Not eyeballed on real data beyond the test fixtures.

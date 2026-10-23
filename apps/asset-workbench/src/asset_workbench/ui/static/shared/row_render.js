@@ -11,6 +11,7 @@ import { useProgress } from "../state/progress.js";
 import { SelectBox } from "../ui/components.js";
 import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
+import { plural } from "../lib/format.js";
 
 export const COUNTS = [1, 2, 4, 8];
 
@@ -63,7 +64,7 @@ export function useRowRender({ rows, apply, onChanged }) {
       .then((result) => {
         const made = (result.run_image_ids || []).length;
         const wanted = slots.length * per;
-        showBanner(made === wanted ? `rendered ${made} image${made === 1 ? "" : "s"}` : `rendered ${made} of ${wanted} images`);
+        showBanner(made === wanted ? `rendered ${plural(made, "image")}` : `rendered ${made} of ${wanted} images`);
         onChanged && onChanged();
       })
       .catch((e) => e.cancelled || showBanner(e, true))
@@ -92,7 +93,7 @@ export function StaleNote({ rr }) {
   return html`<div class="stale-note" role="status">
     <span class="stale-mark">!</span>
     <span class="stale-text">
-      <b>${[changed && `${changed} prompt${changed === 1 ? "" : "s"} changed`, fresh && `${fresh} never rendered`].filter(Boolean).join(", ") || "prompt order changed"}</b>
+      <b>${[changed && `${plural(changed, "prompt")} changed`, fresh && `${fresh} never rendered`].filter(Boolean).join(", ") || "prompt order changed"}</b>
       <span class="hint">renders use the last run's settings: ${recipe.size || "the preset's size"} · ${recipe.workflow} · ${recipe.images_per_prompt || 1} each</span>
       ${rr.coverage.moved && html`<span class="hint">some prompts moved to another number; a set built from these would be ordered differently.</span>`}
     </span>
@@ -113,7 +114,7 @@ export function RowRender({ rr, at }) {
     <span class=${"render-state " + s.state}>${STATE_TEXT[s.state]}</span>
     <button type="button" class=${"btn small " + (s.state === "current" ? "tonal" : "filled")}
       disabled=${rr.rendering}
-      aria-label=${`render prompt ${at + 1}, ${rr.per} image${rr.per === 1 ? "" : "s"}`}
+      aria-label=${`render prompt ${at + 1}, ${plural(rr.per, "image")}`}
       onClick=${() => rr.renderOne(at)}>render ×${rr.per}</button>
   </span>`;
 }
@@ -126,6 +127,6 @@ export function RowTakes({ rr, at, onOpen }) {
   return html`<div class="row-takes">
     ${s.takes.map((id) => html`<${Thumb} key=${id} item=${renderRef(id)} w=${80} alt="a render of this prompt" />`)}
     <button type="button" class="btn text small" onClick=${onOpen}>
-      ${s.takes.length ? `${s.takes.length} take${s.takes.length === 1 ? "" : "s"}` : "earlier takes only"}${s.earlier && s.takes.length ? ` · ${s.earlier} before the edit` : ""} · open in the gallery</button>
+      ${s.takes.length ? `${plural(s.takes.length, "take")}` : "earlier takes only"}${s.earlier && s.takes.length ? ` · ${s.earlier} before the edit` : ""} · open in the gallery</button>
   </div>`;
 }

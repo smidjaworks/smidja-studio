@@ -1006,7 +1006,7 @@ def test_a_file_from_disk_can_be_described_and_a_question_saved_as_a_preset(work
     open_stage(page, workbench, "prompts")
     page.get_by_role("button", name="from an image").click()
     dialog = page.get_by_role("dialog", name="describe an image")
-    dialog.get_by_role("button", name="from disk").click()
+    dialog.get_by_role("tab", name="from disk").click()
     dialog.get_by_label("choose an image file").set_input_files(str(picture))
     # A file from disk is final as soon as it is read, so the dialog moves on to the question.
     expect(dialog.locator(".dsc-picked")).to_contain_text("fox.png")

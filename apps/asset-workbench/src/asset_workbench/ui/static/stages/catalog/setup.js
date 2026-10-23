@@ -12,6 +12,7 @@ import { saveBlob } from "../../lib/download.js";
 import { TagRules } from "./tag_rules.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
+import { plural } from "../../lib/format.js";
 
 const CATEGORIES = ["movement", "combat", "reaction", "interaction", "emote"];
 const LAYER_TYPES = ["parallax", "scene", "tileset", "skybox", "overlay"];
@@ -84,7 +85,7 @@ function TemplateForm({ data, item, act, onDone }) {
   const users = item.id ? data.characters.filter((c) => c.template_id === item.id).length : 0;
   const save = () =>
     act(api.catalog.templates.save({ ...(item.id ? { id: item.id } : {}), name: d.name, notes: d.notes, anim_type_ids: d.anim_type_ids }),
-      users ? `saved ${d.name}; ${users} character${users === 1 ? "" : "s"} now require${users === 1 ? "s" : ""} the new set` : `saved ${d.name}`).then((ok) => ok && onDone());
+      users ? `saved ${d.name}; ${plural(users, "character")} now require${users === 1 ? "s" : ""} the new set` : `saved ${d.name}`).then((ok) => ok && onDone());
   const remove = () => act(api.catalog.templates.remove(item.id), `removed ${item.name}; its characters keep their work`).then((ok) => ok && onDone());
   return html`<div class="cat-inline">
     <${TextField} label="name" value=${d.name} placeholder="Basic Enemy" onInput=${(e) => setD({ ...d, name: e.currentTarget.value })} />
@@ -95,7 +96,7 @@ function TemplateForm({ data, item, act, onDone }) {
       <button type="button" class="btn filled" disabled=${!d.name.trim()} onClick=${save}>save</button>
       <button type="button" class="btn text" onClick=${onDone}>cancel</button>
       ${item.id && html`<button type="button" class="btn tonal" onClick=${remove}>delete</button>`}
-      ${users > 0 && html`<span class="hint">${users} character${users === 1 ? "" : "s"} use${users === 1 ? "s" : ""} this</span>`}
+      ${users > 0 && html`<span class="hint">${plural(users, "character")} use${users === 1 ? "s" : ""} this</span>`}
     </div>
   </div>`;
 }

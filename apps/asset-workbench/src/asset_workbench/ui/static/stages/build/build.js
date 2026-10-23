@@ -24,6 +24,7 @@ import { ComposeGallery } from "./compose_gallery.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { useAction } from "../../ui/action.js";
 import { AssignDialog } from "../../shared/assign_dialog.js";
+import { folderName, plural } from "../../lib/format.js";
 
 // One frame of the pick grid, named by its position in the open set.
 const PickOpenIn = ({ index }) => html`<${OpenIn} target=${{ kind: "pick", index }} />`;
@@ -58,7 +59,7 @@ function sendOverwrite(on) {
 // exists" and where. The save is held until the person answers.
 function ReplaceAsk({ message, onAnswer }) {
   const [what, ...rest] = message.split(";")[0].split(" already exists");
-  const leaf = what.split(/[\\/]/).pop();
+  const leaf = folderName(what);
   return html`<div class="replace-ask" role="alert">
     <div class="replace-ask-text">
       <b>${leaf} already exists</b>
@@ -78,7 +79,7 @@ function NewerRenders({ ids, set, onAdd, onChoose }) {
   const add = () => run(onAdd).then(() => setShown(false));
   return html`<span class="newer">
     <button type="button" class="newer-chip" aria-expanded=${shown} onClick=${() => setShown(!shown)}>
-      +${ids.length} kept render${ids.length === 1 ? "" : "s"} not in the set ▾</button>
+      +${plural(ids.length, "kept render")} not in the set ▾</button>
     ${shown && html`<div class="newer-pop" role="dialog" aria-label="kept renders not in the frame set">
       <span class="newer-label">kept, and not in ${set}</span>
       <div class="newer-thumbs">
@@ -312,7 +313,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
     onDone=${(result) => {
       setImporting(null);
       fresh.current = true;
-      showBanner(`imported ${result.name}: ${result.frames.length} frame${result.frames.length === 1 ? "" : "s"}` +
+      showBanner(`imported ${result.name}: ${plural(result.frames.length, "frame")}` +
         (result.notes.length ? ` · ${result.notes.join("; ")}` : ""));
       setTick((t) => t + 1);
       if (onSaved) onSaved();
@@ -372,7 +373,7 @@ export function BuildStage({ name, version, onSaved, onContinue, onNewSet, onSta
         if (onSaved) onSaved();
       }} />`}
     ${assigning && html`<${AssignDialog} entry=${assigning} onClose=${() => setAssigning(null)}
-      onDone=${(slots) => { setAssigning(null); showBanner(`assigned to ${slots.length} slot${slots.length === 1 ? "" : "s"} in the catalog`); }} />`}
+      onDone=${(slots) => { setAssigning(null); showBanner(`assigned to ${plural(slots.length, "slot")} in the catalog`); }} />`}
     ${mirroring && html`<${MirrorSheet} set=${state.active} taken=${taken}
       onClose=${() => setMirroring(false)}
       onDone=${(result) => {

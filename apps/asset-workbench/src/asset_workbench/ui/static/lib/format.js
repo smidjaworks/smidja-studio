@@ -2,9 +2,10 @@
 
 // Small text and number helpers the pages share.
 
-// The last segment of a path, either slash style; the path itself if it has none.
+// The last segment of a path, either slash style; the path itself if it has none, "" for none.
 export function folderName(path) {
-  return String(path).split(/[\\/]/).filter(Boolean).pop() || String(path);
+  const text = path == null ? "" : String(path);
+  return text.split(/[\\/]/).filter(Boolean).pop() || text;
 }
 
 // "3 prompts", "1 prompt".

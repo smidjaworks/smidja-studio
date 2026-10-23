@@ -6,13 +6,13 @@
 
 import { useEffect, useRef } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { pad, plural } from "../lib/format.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LEVELS = 4;
 
 // Local dates, since a day is the user's: Date.parse("2026-10-20") would be UTC midnight.
 export function isoDay(date) {
-  const pad = (n) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
@@ -128,7 +128,7 @@ export function ActivityGrid({ days, weeks = 26, selected = null, onPick, label 
             const on = cell.date === selected;
             return html`<button type="button" key=${d} class=${"activity-cell l" + level(cell.total, max) + (on ? " on" : "")}
               aria-pressed=${on} aria-label=${`${cell.total} events, ${dayLabel(cell.date)}`}
-              title=${`${cell.total} event${cell.total === 1 ? "" : "s"}, ${dayLabel(cell.date)}`}
+              title=${`${plural(cell.total, "event")}, ${dayLabel(cell.date)}`}
               onClick=${() => onPick && onPick(on ? null : cell.date)}></button>`;
           })}
         </div>`)}

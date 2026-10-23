@@ -14,6 +14,7 @@ import { NumberField, Segmented } from "../ui/components.js";
 import * as api from "../lib/api.js";
 import { usePref } from "../lib/prefs.js";
 import { useAction } from "../ui/action.js";
+import { plural } from "../lib/format.js";
 
 const WAYS = [
   { id: "zip", title: "Download a zip", body: "The images and a manifest.json with prompt, seed, star and tags." },
@@ -100,7 +101,7 @@ export function ExportDialog({ count, onClose, onZip, onFolder, onBuild, onConta
       : onBuild()), { onDone: (ok) => ok !== false && onClose() });
 
   return html`<${Dialog} label=${`export ${count} images`} onClose=${onClose}>
-      <${DialogHeader} title=${`export ${count} image${count === 1 ? "" : "s"}`} onClose=${onClose} />
+      <${DialogHeader} title=${`export ${plural(count, "image")}`} onClose=${onClose} />
       <div class="dialog-body exp-body">
         <div class="exp-ways" role="radiogroup" aria-label="how to export">
           ${ways.map((w) => html`<button type="button" key=${w.id} role="radio" aria-checked=${way === w.id}

@@ -24,6 +24,7 @@ import { KindTag, PipelineIcon, UNITS, isPicture, kindOf } from "../shared/pipel
 import * as api from "../lib/api.js";
 import { ownPref, pref, setPref, usePref } from "../lib/prefs.js";
 import { paramKind } from "../shared/param_kinds.js";
+import { pad } from "../lib/format.js";
 
 // Suggestions only: the size box accepts any WxH.
 const SIZES = ["512x512", "768x768", "1024x1024", "768x1152", "1152x768"];
@@ -388,7 +389,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
     const c = slot(m.node);
     return c.mode === "each" ? prompts.map((_, i) => i).filter((i) => !imageOf(c.many[i])) : [];
   });
-  const numbers = [...new Set(gapList)].sort((a, b) => a - b).map((i) => String(i + 1).padStart(2, "0"));
+  const numbers = [...new Set(gapList)].sort((a, b) => a - b).map((i) => pad(i + 1));
   const blocker = !pipeline ? "choose a pipeline in the pipeline step first"
     : prompts.length === 0 ? "write prompts in the prompts step first"
     : paletteBlocker(palette, hasPaletteSlot) ? paletteBlocker(palette, hasPaletteSlot)

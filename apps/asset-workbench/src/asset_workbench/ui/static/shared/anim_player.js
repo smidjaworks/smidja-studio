@@ -12,16 +12,11 @@ import { useKeys } from "../lib/keys.js";
 import { usePref } from "../lib/prefs.js";
 import { Segmented, Switch } from "../ui/components.js";
 import { IconPause, IconPlay, IconStepBack, IconStepForward, IconX } from "../ui/icons.js";
-import { BEHIND, Sprite, behindClass, drawFrame, standsOf, useAnim } from "./anim_play.js";
+import { BEHIND, Sprite, behindClass, drawFrame, sequence, standsOf, useAnim } from "./anim_play.js";
 
 const ZOOMS = ["fit", 4, 8, 16];
 const TRY = [["file", "file"], [6, "6"], [8, "8"], [10, "10"], [12, "12"], [15, "15"]];
 const STRIP = 64;
-
-function order(count, pingpong) {
-  const there = Array.from({ length: count }, (_, i) => i);
-  return pingpong && count > 2 ? [...there, ...there.slice(1, -1).reverse()] : there;
-}
 
 // url: the animation file. title, status (a node) and facts ([[label, value]]) are the caller's;
 // head is put beside the title (other animations of the same character); actions fill the foot.
@@ -40,7 +35,7 @@ export function AnimPlayer({ url, title, status = null, facts = [], head = null,
   const canvas = useRef(null);
 
   const count = anim ? anim.frames.length : 0;
-  const plays = order(count, pingpong);
+  const plays = sequence(count, pingpong);
   const index = count ? plays[pos % plays.length] : 0;
   const ms = (i) => (fps === "file" ? anim.frames[i].ms : 1000 / fps);
 

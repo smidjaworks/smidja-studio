@@ -18,6 +18,7 @@ import { DescribePipelineSelect } from "./describe_pick.js";
 import * as api from "../lib/api.js";
 import { Thumb, renderRef } from "./thumb.js";
 import { useAction } from "../ui/action.js";
+import { plural } from "../lib/format.js";
 
 const ROLES = ["player", "npc", "enemy", "boss", "other"].map((role) => [role, role]);
 const QUESTION = "Describe this character's appearance for an image prompt: hair, eyes, skin, clothing, " +
@@ -61,7 +62,7 @@ export function MakeCharacter({ images, onClose, onMade }) {
       { onDone: (saved) => onMade({ id: saved.id, name: clean }) });
 
   return html`<${Dialog} wide label="make character" onClose=${onClose} locked=${busy}>
-    <${DialogHeader} title=${`make a character from ${chosen.length} image${chosen.length === 1 ? "" : "s"}`} onClose=${onClose} />
+    <${DialogHeader} title=${`make a character from ${plural(chosen.length, "image")}`} onClose=${onClose} />
     <div class="dialog-body make-character">
       <div class="handoff-main">
         <div class="mc-top">

@@ -45,7 +45,7 @@ def test_a_file_from_disk_is_the_start_frame_and_can_be_added_to_the_gallery(wor
 
     page.get_by_role("button", name="choose from gallery").click()
     dialog = page.get_by_role("dialog", name=re.compile("^choose"))
-    dialog.get_by_role("button", name="from disk").click()
+    dialog.get_by_role("tab", name="from disk").click()
     dialog.get_by_label("choose an image file").set_input_files(str(picture))
 
     expect(dialog).to_have_count(0)

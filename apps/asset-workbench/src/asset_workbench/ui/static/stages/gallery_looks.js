@@ -15,6 +15,7 @@ import { clock, useJob, useProgress } from "../state/progress.js";
 import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "../shared/describe_pick.js";
 import { isPicture } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
+import { plural } from "../lib/format.js";
 
 const MIN = 3;
 const MAX = 32;
@@ -37,7 +38,7 @@ export function useLooks(onMarks) {
     setLooks(data.looks);
     if (data.images && data.images.length && onMarks) onMarks(data.images);
     const n = data.untagged ? data.untagged.length : 0;
-    if (n) showBanner(`${n} render${n === 1 ? "" : "s"} not tagged with ${n === 1 ? "its" : "their"} look: ${
+    if (n) showBanner(`${plural(n, "render")} not tagged with ${n === 1 ? "its" : "their"} look: ${
       n === 1 ? "it has" : "they have"} the most tags allowed already`, true);
   };
   // `add` files the renders under the looks already made instead of grouping afresh.
@@ -165,7 +166,7 @@ export function LookGroups({ state, shown, laid, tile, ordered, selected, onClea
       <div class="look-head">
         <span class="look-name">${g.name}</span>
         <${LookTag} tag=${g.tag} onRename=${(tag) => state.rename(g.at, tag)} />
-        <span class="hint look-summary">${g.items.length} image${g.items.length === 1 ? "" : "s"}${g.summary ? ` · ${g.summary}` : ""}</span>
+        <span class="hint look-summary">${plural(g.items.length, "image")}${g.summary ? ` · ${g.summary}` : ""}</span>
         <span class="grow"></span>
         <button type="button" class="btn tonal small" onClick=${() => onKeep(g.items)}>keep all ${g.items.length}</button>
         ${onCharacter && html`<button type="button" class="btn tonal small" onClick=${() => onCharacter(g.items)}>make character</button>`}
@@ -178,7 +179,7 @@ export function LookGroups({ state, shown, laid, tile, ordered, selected, onClea
     ${ungrouped.length > 0 && html`<section class="look-group later" aria-label="not grouped yet">
       <div class="look-head">
         <span class="look-name">not grouped yet</span>
-        <span class="hint">${ungrouped.length} image${ungrouped.length === 1 ? "" : "s"} rendered or shown since the grouping</span>
+        <span class="hint">${plural(ungrouped.length, "image")} rendered or shown since the grouping</span>
         <span class="grow"></span>
         ${addTarget.note && html`<span class="hint">${addTarget.note}</span>`}
         <button type="button" class="btn tonal small" disabled=${state.running || state.pick.none || !addTarget.ids.length}

@@ -19,6 +19,8 @@ import { FolderBrowser, useFolder } from "../../shared/folder_browser.js";
 import { Thumb, renderRef } from "../../shared/thumb.js";
 import { ProgressBar } from "../../shared/jobpanel.js";
 import { useAction } from "../../ui/action.js";
+import { folderName } from "../../lib/format.js";
+import { NumberField } from "../../ui/components.js";
 
 const SOURCES = [
   { id: "folder", label: "a folder of images", pick: "folder", hint: "every image in it, in natural order (frame_2 before frame_10)" },
@@ -31,8 +33,7 @@ const MODES = [
 ];
 
 function leafName(path) {
-  const parts = (path || "").split(/[\\/]+/).filter(Boolean);
-  const leaf = parts[parts.length - 1] || "";
+  const leaf = folderName(path);
   return leaf.replace(/\.[A-Za-z0-9]{2,4}$/, "").replace(/[^A-Za-z0-9 _.-]+/g, "-").replace(/^[^A-Za-z0-9]+/, "");
 }
 
@@ -142,12 +143,12 @@ export function ImportSheet({ source: first = "folder", sets: given, render = nu
           </div>
           ${source === "video" && html`<div class="handoff-field">
             <span class="card-label">range (optional)</span>
-            <div class="handoff-choices">
-              <input class="select text" style="width:84px" aria-label="start seconds" placeholder="start s"
+            <div class="handoff-choices handoff-range">
+              <${NumberField} label="start" unit="s" min=${0} step=${0.1} stepper=${false} placeholder="0"
                 value=${start} onInput=${(e) => setStart(e.currentTarget.value)} />
-              <input class="select text" style="width:84px" aria-label="end seconds" placeholder="end s"
+              <${NumberField} label="end" unit="s" min=${0} step=${0.1} stepper=${false} placeholder="the end"
                 value=${end} onInput=${(e) => setEnd(e.currentTarget.value)} />
-              <input class="select text" style="width:96px" aria-label="max frames" placeholder="max frames"
+              <${NumberField} label="max frames" min=${1} stepper=${false} placeholder="all"
                 value=${cap} onInput=${(e) => setCap(e.currentTarget.value)} />
             </div>
           </div>`}

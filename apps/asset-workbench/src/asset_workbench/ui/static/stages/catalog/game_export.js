@@ -15,6 +15,7 @@ import { FolderField } from "../../shared/exportdialog.js";
 import { usePref } from "../../lib/prefs.js";
 import * as api from "../../lib/api.js";
 import { useAction } from "../../ui/action.js";
+import { folderName, plural } from "../../lib/format.js";
 
 const ENGINES = [["godot", "Godot"], ["unity", "Unity"], ["plain", "plain"]];
 const WHICH = [["approved", "approved"], ["review", "+ review"], ["all", "all"]];
@@ -55,9 +56,9 @@ export function GameExport({ onClose }) {
   const go = () =>
     run(() => api.catalog.gameExport({ ...body, only: chosen }), {
       say: (done) => {
-        const where = done.manifest ? ` and ${done.manifest.split(/[\\/]/).pop()}` : "";
+        const where = done.manifest ? ` and ${folderName(done.manifest)}` : "";
         const left = done.skipped.length ? `; skipped ${done.skipped.map((s) => `${s.id} (${s.why})`).join(", ")}` : "";
-        return `wrote ${done.written.length} sheet${done.written.length === 1 ? "" : "s"}${where} to ${body.folder}${left}`;
+        return `wrote ${plural(done.written.length, "sheet")}${where} to ${body.folder}${left}`;
       },
       onDone: onClose,
     });
@@ -116,7 +117,7 @@ export function GameExport({ onClose }) {
       <span class="hint game-foot">a file that is already there is skipped, unless you replace</span>
       <button type="button" class="btn tonal" onClick=${onClose}>cancel</button>
       <button type="button" class="btn filled" disabled=${busy || !body.folder || chosen.length === 0} onClick=${go}>
-        export ${chosen.length} sheet${chosen.length === 1 ? "" : "s"}</button>
+        export ${plural(chosen.length, "sheet")}</button>
     </div>
   </${Dialog}>`;
 }

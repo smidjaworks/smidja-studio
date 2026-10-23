@@ -8,7 +8,7 @@
 import { useEffect } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { Dialog } from "../ui/dialog.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
 import { IconFolder } from "../ui/icons.js";
 import { FolderBrowser, useFolder } from "../shared/folder_browser.js";
 import { useAction } from "../ui/action.js";
@@ -26,7 +26,7 @@ export function OpenDialog({ intent, closed = [], onOpened, onOpenedForFrames, o
   const openFolder = (then) => run(() => api.projects.openPath(path), { onDone: ([data, id]) => then(data, id) });
 
   return html`<${Dialog} wide label="open a project" onClose=${onClose}>
-    <div class="dialog-header"><span>open a project</span></div>
+    <${DialogHeader} title="open a project" onClose=${onClose} />
     <div class="dialog-body handoff open-dialog">
       <div class="handoff-main">
         <${FolderBrowser} folder=${folder}

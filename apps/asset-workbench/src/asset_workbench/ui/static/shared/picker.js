@@ -13,7 +13,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { Segmented } from "../ui/components.js";
+import { Segmented, Tabs } from "../ui/components.js";
 import { Dialog, DialogHeader } from "../ui/dialog.js";
 import * as api from "../lib/api.js";
 import { Lightbox } from "./lightbox.js";
@@ -24,11 +24,11 @@ import { PickDetail, usePointed } from "./pickdetail.js";
 import { keyOf, sourceOf } from "./sources.js";
 import { Thumb, thumbRef } from "./thumb.js";
 import { TileSize, tileClass, useTileSize } from "./tilesize.js";
+import { folderName, plural } from "../lib/format.js";
 
 const NO_KEPT = new Set();
 const TABS = { renders: ["renders", "render"], library: ["library", "library"], frameset: ["frame sets", "frameset"], disk: ["from disk", null] };
 
-const baseName = (path) => String(path || "").split(/[\\/]/).pop();
 
 // ---- what there is to choose from ----------------------------------------------------------------
 
@@ -97,7 +97,7 @@ function groupsOf(tab, shown, starredFirst) {
   if (tab === "renders") {
     return groupByRun(shown).map((g) => ({
       id: g.id || "none", title: g.id ? runLabel(g.id) : "other renders",
-      hint: `${[...g.pipelines].join(", ") || "unknown pipeline"} · ${g.items.length} image${g.items.length === 1 ? "" : "s"}`, items: g.items,
+      hint: `${[...g.pipelines].join(", ") || "unknown pipeline"} · ${plural(g.items.length, "image")}`, items: g.items,
     }));
   }
   if (tab === "frameset") {
@@ -112,10 +112,10 @@ function groupsOf(tab, shown, starredFirst) {
 }
 
 // A render is told by its seed; a picture added to the gallery from disk has none and goes by its name.
-const captionOf = (img) => (img.from === "render" && img.seed != null ? "seed " + img.seed : img.label || img.project || baseName(img.file) || img.id);
-const subOf = (img) => (img.from === "frameset" ? `${img.count} frame${img.count === 1 ? "" : "s"}`
+const captionOf = (img) => (img.from === "render" && img.seed != null ? "seed " + img.seed : img.label || img.project || folderName(img.file) || img.id);
+const subOf = (img) => (img.from === "frameset" ? `${plural(img.count, "frame")}`
   : img.from === "library" && img.kind && img.kind !== "still" ? img.kind : "");
-export const nameOf = (img) => img.label || img.prompt || baseName(img.file) || img.id;
+export const nameOf = (img) => img.label || img.prompt || folderName(img.file) || img.id;
 
 // ---- the body --------------------------------------------------------------------------------------
 //
@@ -180,8 +180,8 @@ export function PickerBody({
       onEnlarge=${() => setOpen(flat.indexOf(img))} pointer=${pointed.handlers(img.key)} />`;
   };
 
-  const tabs = places.length > 1 && html`<${Segmented} label="where the pictures are" value=${tab} onChange=${choose}
-    options=${places.map((id) => ({ value: id, label: html`${TABS[id][0]}<span class="mono">${counted(id)}</span>` }))} />`;
+  const tabs = places.length > 1 && html`<${Tabs} className="pkr-tabs" label="where the pictures are" value=${tab} onChange=${choose}
+    tabs=${places.map((id) => [id, html`${TABS[id][0]} <span class="mono">${counted(id)}</span>`])} />`;
 
   return html`<div class=${"pkr " + tileClass(size) + (inline ? " inline" : "")}
       onPaste=${onTake ? (e) => { const f = imageFileOf(e); if (f) { e.preventDefault(); onTake(f); } } : undefined}

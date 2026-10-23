@@ -10,6 +10,7 @@ import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
 import { sourceOf } from "./sources.js";
 import { Thumb as Picture } from "./thumb.js";
+import { plural } from "../lib/format.js";
 
 export const OPEN_ITEM_EVENT = "open-history-item";
 
@@ -32,7 +33,7 @@ const nameOf = (node) => sourceOf(node).name(node);
 // How a step was used, as the rail says it: "start frame", "8 frames of", "packed from · picked, cut out".
 function roleWords(link) {
   const role = link.role || link.op || "made from";
-  const counted = link.count && role === "frames of" ? `${link.count} frame${link.count === 1 ? "" : "s"} of` : role;
+  const counted = link.count && role === "frames of" ? `${plural(link.count, "frame")} of` : role;
   return link.detail ? `${counted} · ${link.detail}` : counted;
 }
 
@@ -126,7 +127,7 @@ function forward(role) {
 
 const PLURALS = { "frame set": "frame sets", still: "stills", clip: "clips", track: "tracks", sheet: "sheets", animation: "animations" };
 
-function plural(node, n) {
+function nounOf(node, n) {
   const word = kindWord(node);
   const noun = n === 1 ? word : PLURALS[word] || word + "s";
   const home = sourceOf(node).home;
@@ -173,7 +174,7 @@ export function History({ kind, id, project = null, onOpen = openHistoryItem, em
   const folded = !unfolded && levels.length > FOLD_AFTER;
   const shownLevels = folded ? levels.slice(0, FOLD_AFTER - 1) : levels;
   const summary = [
-    levels.length ? `${levels.length} step${levels.length === 1 ? "" : "s"} back` : "",
+    levels.length ? `${plural(levels.length, "step")} back` : "",
     made.length ? `${made.length} made from it` : "",
   ].filter(Boolean).join(" · ");
   const prompt = !folded && root && root !== item && root.kind === "render" && root.prompt;
@@ -198,7 +199,7 @@ export function History({ kind, id, project = null, onOpen = openHistoryItem, em
       <div class="lbx-label">made from this</div>
       ${groupsOf(made).map((group) => html`<div class="hist-group" key=${group.key}>
         <span class="hist-group-label"><span class="hist-role">${forward(group.role)}</span>
-          <b>${group.links.length} ${plural(group.links[0].node, group.links.length)}</b></span>
+          <b>${group.links.length} ${nounOf(group.links[0].node, group.links.length)}</b></span>
         <ul class="hist-strip">
           ${group.links.slice(0, MADE_SHOWN).map((link) => html`<li key=${link.node.key}>
             <button type="button" class=${"hist-tile" + (link.node.state === "gone" ? " gone" : "")}

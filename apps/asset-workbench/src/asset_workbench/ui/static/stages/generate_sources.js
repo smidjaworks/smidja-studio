@@ -17,6 +17,7 @@ import { isStartPicture } from "../shared/imagepicker.js";
 import * as api from "../lib/api.js";
 import { ChipGroup } from "../ui/chip.js";
 import { Thumb as Picture, renderRef } from "../shared/thumb.js";
+import { bytesText, pad } from "../lib/format.js";
 
 // The largest file kept as a source picture, as the server refuses a larger one.
 const MAX_BYTES = 12 * 1024 * 1024;
@@ -33,7 +34,7 @@ export function useKeptSources() {
   };
   const keepFile = (file) => {
     if (file.size > MAX_BYTES) {
-      return Promise.reject(new Error(`${file.name} is ${(file.size / 1048576).toFixed(0)} MB; a source image is at most 12 MB`));
+      return Promise.reject(new Error(`${file.name} is ${bytesText(file.size)}; a source image is at most 12 MB`));
     }
     return readImageFile(file).then((f) => api.generate.keepSource({ upload: { name: f.name, data: f.data } })).then(add);
   };
@@ -44,7 +45,7 @@ export function useKeptSources() {
 }
 
 const keptWord = (image) => (image.from === "library" ? "from library" : "from disk");
-const padded = (index) => String(index + 1).padStart(2, "0");
+const padded = (index) => pad(index + 1);
 
 // A render by its id, a kept picture by its copy in the project.
 function Shown({ image, w }) {

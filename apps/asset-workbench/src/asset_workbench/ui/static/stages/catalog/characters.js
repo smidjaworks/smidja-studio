@@ -19,6 +19,7 @@ import { ReelView } from "./reel.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
+import { plural } from "../../lib/format.js";
 
 const ROLES = ["player", "npc", "enemy", "boss", "other"];
 const DIRECTIONS = [1, 2, 4, 8];
@@ -56,7 +57,7 @@ function SpriteSize({ draft, set, character, inherited }) {
       title="how tall the character stands in the game's own pixels; pick, edit and normalise bring frames to it"
       onInput=${(e) => set({ standing_height: e.currentTarget.value })} />
     ${id && html`<span class=${"badge" + (drifts ? " warn" : sets.length ? " ok" : "")} title=${title || "no linked frame set has been measured yet"}>
-      ${sets.length ? `${sets.length} set${sets.length === 1 ? "" : "s"} · ${spread}` : "no linked sets measured"}</span>`}
+      ${sets.length ? `${plural(sets.length, "set")} · ${spread}` : "no linked sets measured"}</span>`}
     ${id && html`<button type="button" class="btn tonal small" disabled=${!sets.length}
       title="set the standing height to the median of the linked sets"
       onClick=${() => set({ standing_height: String(sizes.median) })}>use median</button>`}

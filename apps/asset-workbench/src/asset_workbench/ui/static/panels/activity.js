@@ -11,15 +11,16 @@
 import { useEffect, useMemo, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import * as api from "../lib/api.js";
-import { bytesText } from "../lib/format.js";
+import { bytesText, plural } from "../lib/format.js";
 import { BatchView } from "./batchview.js";
 import { clock, useLiveJob } from "../state/progress.js";
 import { ProgressBar } from "../shared/jobpanel.js";
 import {
   IconArrowRight, IconCheck, IconChevronDown, IconClock, IconExpand, IconFilm, IconFolder,
-  IconImage, IconLibrary, IconPencil, IconPin, IconTrash, IconX,
+  IconImage, IconLibrary, IconPencil, IconPin, IconStop, IconTrash, IconX,
 } from "../ui/icons.js";
 import { Thumb, renderRef } from "../shared/thumb.js";
+import { Segmented } from "../ui/components.js";
 
 const THUMBS = 4;
 
@@ -59,7 +60,7 @@ function clockTime(iso) {
 const SHAPES = {
   prompts: (e) => ({
     icon: IconPencil,
-    label: `wrote ${e.count} prompt${e.count === 1 ? "" : "s"}`,
+    label: `wrote ${plural(e.count, "prompt")}`,
     chips: [e.target].filter(Boolean),
     quote: e.snippet || "",
     stage: "prompts",
@@ -67,7 +68,7 @@ const SHAPES = {
   }),
   described: (e) => ({
     icon: IconImage,
-    label: `read ${e.count} thing${e.count === 1 ? "" : "s"} off a picture`,
+    label: `read ${plural(e.count, "thing")} off a picture`,
     chips: [e.workflow].filter(Boolean),
     quote: e.snippet || "",
     stage: "prompts",
@@ -90,7 +91,7 @@ const SHAPES = {
   }),
   deleted: (e) => ({
     icon: IconTrash,
-    label: `deleted ${e.count} render${e.count === 1 ? "" : "s"}`,
+    label: `deleted ${plural(e.count, "render")}`,
     chips: [],
     stage: null,
   }),
@@ -99,7 +100,7 @@ const SHAPES = {
     icon: IconFolder,
     tint: "build",
     label: `built a set of ${e.count}`,
-    chips: [e.set, `from ${e.count} render${e.count === 1 ? "" : "s"}`].filter(Boolean),
+    chips: [e.set, `from ${plural(e.count, "render")}`].filter(Boolean),
     stage: "pick",
     open: "open pick",
   }),
@@ -130,7 +131,7 @@ const SHAPES = {
   },
   grouped: (e) => ({
     icon: IconImage,
-    label: `grouped ${e.count} renders into ${e.groups} look${e.groups === 1 ? "" : "s"}`,
+    label: `grouped ${e.count} renders into ${plural(e.groups, "look")}`,
     chips: [e.workflow].filter(Boolean),
     stage: "gallery",
     open: "open gallery",
@@ -138,7 +139,7 @@ const SHAPES = {
   picked: (e) => ({
     icon: IconCheck,
     tint: "build",
-    label: `picked ${e.count} frame${e.count === 1 ? "" : "s"}`,
+    label: `picked ${plural(e.count, "frame")}`,
     chips: [e.set].filter(Boolean),
     stage: "pick",
     open: "open pick",
@@ -146,7 +147,7 @@ const SHAPES = {
   cutout: (e) => ({
     icon: IconExpand,
     tint: "build",
-    label: `cut out ${e.count} frame${e.count === 1 ? "" : "s"}`,
+    label: `cut out ${plural(e.count, "frame")}`,
     chips: [e.set].filter(Boolean),
     stage: "edit",
     open: "open edit",
@@ -208,7 +209,7 @@ function LiveCard({ job, cancel }) {
       <span class="mono rl-live-time">${clock(job.elapsed_ms)}</span>
       <button class="rl-stop" title="stop" aria-label=${"stop " + job.label}
         disabled=${job.cancelling} onClick=${cancel}>
-        <svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor"><rect width="10" height="10" rx="1.5" /></svg>
+        <${IconStop} size=${11} filled />
       </button>
     </div>
     <${ProgressBar} job=${job} />
@@ -317,13 +318,10 @@ export function ActivityRail({ version, pinned, onPin, onClose, onJump }) {
       <button class="icon-btn" title="close activity" aria-label="close activity" onClick=${onClose}>
         <${IconX} size=${15} /></button>
     </div>
-        ${events.length > 0 && html`<div class="rl-filter" role="group" aria-label="filter activity">
-          ${FILTERS.map((f) => html`<button key=${f.id} class=${"rl-count" + (filter === f.id ? " on" : "")}
-            aria-pressed=${filter === f.id} onClick=${() => setFilter(f.id)}>
+        ${events.length > 0 && html`<${Segmented} className="rl-filter" label="filter activity" value=${filter} onChange=${setFilter}
+          options=${FILTERS.map((f) => ({ value: f.id, className: "rl-count", label: html`
             <span class=${"mono" + (f.id === "kept" ? " ok" : "")}>${counts[f.id]}</span>
-            <span>${f.label}</span>
-          </button>`)}
-        </div>`}
+            <span>${f.label}</span>` }))} />`}
         ${live && html`<${LiveCard} job=${live} cancel=${cancel} />`}
         ${events.length === 0
           ? html`<div class="rail-empty">

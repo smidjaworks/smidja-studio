@@ -12,12 +12,12 @@ import { isPicture } from "./pipeline_kind.js";
 import { pref, setPref } from "../lib/prefs.js";
 import { PickerBody, readImageFile } from "./picker.js";
 import { isSendable, keyOf, sourceOf } from "./sources.js";
+import { folderName } from "../lib/format.js";
 
 // A shared preference, as the library's pictures are; a render's id is only found in its own project.
 const RECENT_PREF = "picture_picker.recent";
 const RECENT_MAX = 6;
 
-const baseName = (path) => String(path || "").split(/[\\/]/).pop();
 
 function readRecent() {
   const list = pref(RECENT_PREF, []);
@@ -35,10 +35,10 @@ function pickOf(img) {
   const kind = img.from;
   if (kind === "render") {
     const detail = ["renders", pipelineOf(img), runLabel(runOf(img)), img.seed != null ? "seed " + img.seed : null].filter(Boolean);
-    return { kind, id: img.id, name: baseName(img.file) || img.id, detail: detail.join(" · "), preview: sourceOf(kind).thumbUrl(img, 200) };
+    return { kind, id: img.id, name: folderName(img.file) || img.id, detail: detail.join(" · "), preview: sourceOf(kind).thumbUrl(img, 200) };
   }
   const made = img.created ? new Date(img.created).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : null;
-  return { kind, id: img.id, name: baseName(img.file) || img.id, detail: ["library", img.project, made].filter(Boolean).join(" · "), preview: sourceOf(kind).thumbUrl(img, 200) };
+  return { kind, id: img.id, name: folderName(img.file) || img.id, detail: ["library", img.project, made].filter(Boolean).join(" · "), preview: sourceOf(kind).thumbUrl(img, 200) };
 }
 
 const EMPTY = {

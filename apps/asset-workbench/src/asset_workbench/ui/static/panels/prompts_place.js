@@ -13,6 +13,7 @@ import { StylesPane, matching } from "../shared/prompt_panes.js";
 import { PromptsBrowser } from "./prompts_browser.js";
 import * as api from "../lib/api.js";
 import { pref, setPref } from "../lib/prefs.js";
+import { plural } from "../lib/format.js";
 
 // Shared preferences: the place belongs to no project.
 const SCOPE_PREF = "prompts_place.scope";
@@ -36,7 +37,7 @@ function ProjectPane({ project, saved, onSaved }) {
     api.projects.savePromptsToLibrary(project.id, prompts)
       .then((r) => {
         const n = r.added.length;
-        showBanner(n ? `saved ${n} prompt${n === 1 ? "" : "s"} to the library` : "already in the library");
+        showBanner(n ? `saved ${plural(n, "prompt")} to the library` : "already in the library");
         return onSaved();
       })
       .catch((e) => showBanner(e, true));

@@ -25,6 +25,7 @@ import {
   usePromptSearch,
   usePromptVersions,
 } from "./prompt_parts.js";
+import { plural } from "../lib/format.js";
 
 // Every word typed has to appear in the prompt, its label, its tags or the project it came
 // from. The library itself is searched by the server (see PromptsPane); this is for the lists
@@ -98,7 +99,7 @@ function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace,
     </div>`}
     <div class="plib-meta">
       ${expandable && html`<${Chip} expanded=${open} title=${open ? "hide the variations" : "show the variations"}
-        onClick=${() => setOpen(!open)}>${open ? "▾" : "▸"} ${entry.variations} variation${entry.variations === 1 ? "" : "s"}<//>`}
+        onClick=${() => setOpen(!open)}>${open ? "▾" : "▸"} ${plural(entry.variations, "variation")}<//>`}
       ${entry.versions > 0 && html`<${Chip} title="see the earlier texts of this prompt"
         onClick=${() => setTimeline(true)}>v${entry.versions + 1}<//>`}
       ${!nested && entry.parent_id && html`<span class="hint">a variation</span>`}

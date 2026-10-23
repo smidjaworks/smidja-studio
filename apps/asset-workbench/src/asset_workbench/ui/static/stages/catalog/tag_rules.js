@@ -8,6 +8,7 @@ import { html } from "../../lib/html.js";
 import { SelectBox, TextField } from "../../ui/components.js";
 import { IconPlus } from "../../ui/icons.js";
 import * as api from "../../lib/api.js";
+import { plural } from "../../lib/format.js";
 
 const FIELDS = [["prompt", "prompt"], ["label", "label"], ["project", "project"], ["kind", "kind"], ["size", "size"]];
 const KINDS = ["still", "clip", "track", "sheet", "animation"];
@@ -52,7 +53,7 @@ export function TagRules({ data, act }) {
   const rules = data.tag_rules || [];
   const run = () =>
     act(api.catalog.tagRules.apply(), undefined).then((done) => {
-      if (done) setNote(`${done.tagged} of ${done.entries} library image${done.entries === 1 ? "" : "s"} gained a tag`);
+      if (done) setNote(`${done.tagged} of ${plural(done.entries, "library image")} gained a tag`);
     });
   const [note, setNote] = useState("");
   return html`<section class="cat-section panel">

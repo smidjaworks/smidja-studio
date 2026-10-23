@@ -5,17 +5,15 @@
 
 import { html } from "../../lib/html.js";
 import { TABS } from "./state.js";
+import { Tabs } from "../../ui/components.js";
 
 export function CatalogTabs({ catalog }) {
   const { data, tab, setTab } = catalog;
   const counts = data
     ? { characters: data.characters.length, backgrounds: data.backgrounds.length, assets: data.assets.length, gaps: data.summary.gaps }
     : {};
-  return html`<div class="cat-tabs" role="tablist" aria-label="catalog">
-      ${TABS.map(([id, name]) => html`<button type="button" role="tab" key=${id} aria-selected=${tab === id}
-        class=${tab === id ? "on" : ""} onClick=${() => setTab(id)}>
-        ${name}${counts[id] != null && html`<span class="n mono">${counts[id]}</span>`}</button>`)}
-    </div>
+  return html`<${Tabs} className="cat-tabs" label="catalog" value=${tab} onChange=${setTab}
+      tabs=${TABS.map(([id, name]) => [id, html`${name}${counts[id] != null && html`<span class="n mono">${counts[id]}</span>`}`])} />
     <span class="grow"></span>
     ${data && (data.summary.gaps > 0
       ? html`<button type="button" class="cat-todo" title="open the gap list" onClick=${() => setTab("gaps")}>

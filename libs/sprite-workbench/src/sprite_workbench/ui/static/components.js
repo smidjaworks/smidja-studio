@@ -11,7 +11,10 @@ import { useKeys } from "./keys.js";
 
 // The general controls are asset-workbench's (controls.js is a copy of its ui/components.js,
 // compared by its tests/ui/test_copies.py); a stage imports them from here or from there.
-export { Check, ColorBox, MenuButton, NumberField, Segmented, Select, SelectBox, Switch, TextField } from "./controls.js";
+export {
+  Check, ColorBox, Combo, ComboBox, KeyHints, MenuButton, NumberField, QueryInput, Segmented, Select, SelectBox, Switch, Tabs,
+  TextField,
+} from "./controls.js";
 
 // A slider with its value, in one of the three rows it sits in: `knob` (pick's knob row),
 // `option` (the edit options bar, the value in a chip) and `row` (a panel row: label, track,
