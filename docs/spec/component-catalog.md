@@ -92,7 +92,7 @@ StepBack, StepForward, Stop, Check, ArrowRight, Trash, Folder, ArrowUp, Refine, 
 Copy, Activity, Alert, Ring, Info, Warn, Image, Text, Film, Audio, Comfy, ChevronDown, ChevronLeft,
 ChevronRight, Minus, Expand, External, More, Refresh, Dice, Star, Pin, Bookmark, Checklist, Disk,
 Terminal, Library, and for the edit stage Hand, Brush, Eraser, Palette, Wand, Pipette, Undo, Redo,
-Contrast, Grid, Anchor (`tests/ui/test_spec_icons.py` keeps this list whole). sprite-workbench's
+Contrast, Grid, Anchor, and for the players Repeat, Volume, Mute, Fullscreen, First, Last (`tests/ui/test_spec_icons.py` keeps this list whole). sprite-workbench's
 `icons.js` is a copy of this file that the import map replaces with it. `IconStar`, `IconPin` and `IconStop` take `filled`. A missing icon is added to `ui/icons.js` as a Lucide path, not drawn inline.
 
 `Segmented` is for views of one thing, `Tabs` for different parts of a dialog; they differ

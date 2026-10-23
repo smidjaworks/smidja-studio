@@ -11,6 +11,7 @@ import { useBanner } from "../ui/banner.js";
 import { IconArrowRight, IconImage } from "../ui/icons.js";
 import { EmptyState } from "../ui/empty.js";
 import { ImageTile } from "../shared/imagetile.js";
+import { toggleTrack } from "../shared/track_player.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { offerPrompt } from "../state/prompt_offer.js";
 import { OpenIn } from "../shared/open_in.js";
@@ -45,6 +46,7 @@ const KEYS = [
   ["k", "keep"],
   ["s", "star"],
   ["x", "select"],
+  ["p", "play a track"],
   ["del", "remove"],
   ["click", "select"],
   ["shift-click", "select a range"],
@@ -225,6 +227,7 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
       if (key === "k" || (key === " " && !onButton)) { event.preventDefault(); toggle(img.id); }
       else if (key === "s") renders.apply([img.id], { starred: !img.starred });
       else if (key === "x") renders.toggleSelected(img.id);
+      else if (key === "p") toggleTrack(img.id);
       else if (key === "enter" && !onButton) setOpen(at);
     },
   });

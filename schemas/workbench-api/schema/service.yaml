@@ -304,6 +304,8 @@ paths:
     $ref: ./paths/generate@delete.yaml
   /generate/thumb/{image_id}:
     $ref: ./paths/generate@thumb@{image_id}.yaml
+  /generate/peaks/{image_id}:
+    $ref: ./paths/generate@peaks@{image_id}.yaml
   /generate/image/{image_id}:
     $ref: ./paths/generate@image@{image_id}.yaml
   /generate/export:

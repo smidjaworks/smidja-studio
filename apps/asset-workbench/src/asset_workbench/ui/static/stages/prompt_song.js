@@ -8,6 +8,7 @@
 import { html } from "../lib/html.js";
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { Segmented } from "../ui/components.js";
+import { sectionsOf, sungLines } from "../shared/song.js";
 
 // The section tags Music 3 knows, in the order a song usually runs.
 export const SONG_TAGS = ["intro", "verse", "pre-chorus", "chorus", "bridge", "hook", "inst", "solo", "outro"];
@@ -18,16 +19,6 @@ export const SONG_MODES = [
   ["lyrics", "my lyrics", "the anchor is your lyrics: kept word for word, only their tags repaired"],
   ["instrumental", "instrumental", "no singing: lyrics of section tags only"],
 ];
-
-const TAG = /^\s*\[([^\]]+)\]\s*$/;
-
-// The song's sections, in order (`[verse]` -> "verse").
-export const sectionsOf = (lyrics) =>
-  (lyrics || "").split("\n").map((l) => TAG.exec(l)).filter(Boolean).map((m) => m[1].trim().toLowerCase());
-
-// How many lines are sung: those that are not a tag.
-export const sungLines = (lyrics) =>
-  (lyrics || "").split("\n").filter((l) => l.trim() && !TAG.test(l)).length;
 
 // The line under a song's caption: its sections as chips, and whether anything is sung.
 export function SongLine({ lyrics }) {

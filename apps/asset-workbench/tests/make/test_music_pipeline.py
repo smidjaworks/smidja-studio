@@ -117,3 +117,18 @@ def test_lyrics_survive_an_edit_and_a_save(workbench):
     post_json(workbench.base, "/prompts/save", {})
 
     assert [p.get("lyrics") for p in get_json(workbench.base, "/prompts.json")["prompts"]] == [BALLAD, None]
+
+
+def test_a_track_s_peaks_are_its_length_and_its_loudness_in_steps(workbench, tmp_path):
+    _music(workbench, tmp_path)
+    _songs(workbench)
+    capture_comfy(workbench, TrackComfyClient)
+    _, data = post_json(workbench.base, "/generate/queue", {"workflow": "project:music3.json"})
+
+    found = get_json(workbench.base, f"/generate/peaks/{data['images'][-1]['id']}?bars=24")
+
+    assert len(found["peaks"]) == 24
+    assert max(found["peaks"]) == 1 and min(found["peaks"]) >= 0
+    # The stand-in track swells from silence, so it is louder at its end than at its start.
+    assert found["peaks"][-1] > found["peaks"][0]
+    assert found["seconds"] == 0.5

@@ -28,7 +28,7 @@ from ...services.references import resolve_reference, store_reference
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
 from ..deps import get_backgrounds, get_catalog, get_comfy, get_gallery, get_studio, get_thumb_cache, progress_id
-from ..imaging import image_response, thumb_response
+from ..imaging import image_response, peaks_response, thumb_response
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
 from ..wire import FolderExportBody, IdsBody, MarkBody, zip_response
 from .describe import MAX_UPLOAD_BYTES, Upload
@@ -426,6 +426,18 @@ def thumb(
 ) -> Response:
     image = studio.generate.image(image_id)
     return thumb_response(image["file"], image_id, w, cache)
+
+
+@router.get("/generate/peaks/{image_id}")
+def track_peaks(
+    image_id: str,
+    bars: int = Query(default=160),
+    studio: Studio = Depends(get_studio),
+    cache: ThumbCache = Depends(get_thumb_cache),
+) -> Response:
+    """A track's length and its loudness in ``bars`` steps, for the page to draw its waveform."""
+    image = studio.generate.image(image_id)
+    return peaks_response(image["file"], image_id, bars, cache)
 
 
 @router.get("/generate/image/{image_id}")

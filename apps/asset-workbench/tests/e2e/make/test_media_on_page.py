@@ -48,9 +48,11 @@ def test_a_track_plays_in_the_viewer_with_its_waveform_as_the_thumbnail(workbenc
     # The player is the track's waveform as a seek bar, a play button and the time.
     expect(viewer.get_by_role("slider", name="position in the track")).to_be_visible()
     expect(viewer.get_by_role("button", name="play", exact=True)).to_be_visible()
-    # A track is a caption and lyrics: no negative prompt, no size.
-    expect(viewer.locator(".lbx-label", has_text="caption")).to_have_count(1)
-    expect(viewer.locator(".lbx-label", has_text="lyrics")).to_have_count(1)
+    # Its caption is on the stage, under the player; nothing is sung, so it says so and has no lyrics.
+    song = viewer.get_by_role("region", name="the song")
+    expect(song).to_contain_text("a sprite variation")
+    expect(song).to_contain_text("instrumental: nothing is sung")
+    expect(song.locator(".track-lyrics")).to_have_count(0)
     expect(viewer.get_by_text("negative prompt")).to_have_count(0)
 
 
@@ -59,6 +61,8 @@ def test_a_track_plays_on_its_tile_without_opening_it(workbench, page):
     open_stage(page, workbench, "gallery")
 
     tile = page.locator(".gallery-tile").first
+    expect(tile.locator(".track-sung")).to_have_text("instrumental")
+    tile.hover()
     tile.get_by_role("button", name=re.compile("^play ")).click()
 
     expect(tile.get_by_role("button", name=re.compile("^pause "))).to_be_visible()
@@ -117,3 +121,13 @@ def test_a_kept_clip_is_a_clip_in_the_library(workbench, page):
     expect(page.locator(".lib-kinds .fchip", has_text="tracks")).to_have_count(0)
     clips.click()
     expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(1)
+
+
+def test_p_plays_the_track_under_the_cursor(workbench, page):
+    _render(workbench, TrackComfyClient)
+    open_stage(page, workbench, "gallery")
+    page.locator(".gallery-tile").first.click()
+
+    page.keyboard.press("p")
+
+    expect(page.locator(".gallery-tile").first.get_by_role("button", name=re.compile("^pause "))).to_be_visible()

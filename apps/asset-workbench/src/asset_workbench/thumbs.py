@@ -73,8 +73,8 @@ def video_poster(path: Path) -> Image.Image:
     raise UnidentifiedImageError(f"the video {Path(path).name} has no frames")
 
 
-def waveform(path: Path) -> Image.Image:
-    """A track's loudness over time, drawn as bars mirrored about the middle."""
+def _samples(path: Path) -> array:
+    """A track's samples, mono 16-bit at WAVE_RATE."""
     import av
 
     samples = array("h")
@@ -86,6 +86,28 @@ def waveform(path: Path) -> Image.Image:
                     samples.frombytes(bytes(out.planes[0])[: out.samples * 2])
     except (av.error.FFmpegError, IndexError, OSError) as exc:
         raise UnidentifiedImageError(f"cannot read the audio {Path(path).name}") from exc
+    return samples
+
+
+def peaks(path: Path, bars: int) -> dict:
+    """``{"seconds", "peaks"}``: a track's length and its loudness in ``bars`` steps, each 0 to 1
+    against the loudest, for the page to draw a waveform in the theme's own colours."""
+    samples = _samples(path)
+    seconds = len(samples) / WAVE_RATE
+    if not samples:
+        return {"seconds": 0.0, "peaks": [0.0] * bars}
+    step = len(samples) / bars
+    found = [
+        max((abs(v) for v in samples[int(i * step):max(int(i * step) + 1, int((i + 1) * step))]), default=0)
+        for i in range(bars)
+    ]
+    loudest = max(found) or 1
+    return {"seconds": round(seconds, 2), "peaks": [round(v / loudest, 3) for v in found]}
+
+
+def waveform(path: Path) -> Image.Image:
+    """A track's loudness over time, drawn as bars mirrored about the middle."""
+    samples = _samples(path)
     width, height = WAVE_SIZE
     picture = Image.new("RGB", WAVE_SIZE, WAVE_BACKGROUND)
     draw = ImageDraw.Draw(picture)

@@ -110,13 +110,13 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   if (!item) return null;
   const copy = copyText;
   const p = item.params;
-  // A track has a caption and lyrics, and no negative prompt or size.
+  // A track has no negative prompt or size; its caption and lyrics are on the stage, under its player.
   const track = mediaOf(item) === "audio";
   // One part of the panel at a time; a tab the caller gave no way to fill is not offered.
   const tabs = [["details", "details"], ...(historyOf ? [["history", "history"]] : []), ...(onMore ? [["more", "more like this"]] : [])];
   const shownTab = tabs.some(([id]) => id === tab) ? tab : "details";
   const main = html`<div class="lbx-stage" onClick=${closeOnSelf(onClose)}>
-      <${Media} item=${item} src=${item.fullSrc || item.src} className="lbx-img" />
+      <${Media} item=${item} src=${item.fullSrc || item.src} className="lbx-img" song=${true} />
       <${StageNav} index=${index} last=${last} onGo=${(at) => onIndex(at)} />
       <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onDelete ? "del removes · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
     </div>`;
@@ -146,10 +146,7 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
             ${onKeep && html`<button class=${"btn " + (kept ? "tonal on" : "filled")} onClick=${() => onKeep(item)}>
               ${kept ? html`<${IconCheck} size=${13} /> kept` : "keep"}</button>`}
           </div>`}
-          ${track
-            ? html`<${TextBlock} label="caption" text=${item.prompt} onCopy=${copy} />
-              <${TextBlock} label="lyrics" text=${item.lyrics} onCopy=${copy} />`
-            : html`<${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
+          ${!track && html`<${TextBlock} label="prompt" text=${item.prompt} onCopy=${copy} />
               <${TextBlock} label="negative prompt" text=${p && p.negative} onCopy=${copy} />`}
           <section class="lbx-block">
             <div class="lbx-label">parameters</div>

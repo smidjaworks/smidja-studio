@@ -19,7 +19,7 @@ import { html } from "../lib/html.js";
 import { IconCheck, IconExpand, IconPause, IconStar, IconStop } from "../ui/icons.js";
 import { PickTick, StarButton, TagChips } from "./marks.js";
 import { MediaBadge, mediaOf } from "./pipeline_kind.js";
-import { TrackPlay } from "./track_player.js";
+import { TrackTile } from "./track_player.js";
 
 // A caption button must not also select or focus the tile under it.
 const stopping = (fn) => (event) => {
@@ -40,7 +40,7 @@ const stopping = (fn) => (event) => {
 //   tools                the row's end: OpenIn and the item's ItemMenu, where remove… is
 //   onSelect             draws the selection tick (cards that are not selected by clicking them)
 //   onStar, onKeep
-//   playSrc              a track's file: its tile plays it in place (shared/track_player.js)
+//   playSrc              a track's file: its tile is its waveform and plays it in place (shared/track_player.js)
 function Card({
   item, src, playSrc, caption, selected = false, kept = false, cursor = false, className = "", at,
   badge, overlay, tools, onClick, onOpen, dblOpen = true, onSelect, onStar, onKeep, openLabel = "enlarge and show details", openTitle = "details",
@@ -50,10 +50,12 @@ function Card({
   const hasTools = onOpen || tools;
   return html`<div class=${classes} data-at=${at} onClick=${onClick}>
     <div class="thumb" onDblClick=${onOpen && dblOpen ? (e) => { if (!e.target.closest("button, input")) onOpen(); } : undefined}>
-      <img loading="lazy" src=${src} alt=${item.prompt} />
+      ${playSrc && mediaOf(item) === "audio"
+        ? html`<${TrackTile} id=${item.id} src=${playSrc} lyrics=${item.lyrics}
+            label=${item.label || (item.seed != null ? `seed ${item.seed}` : "the track")} />`
+        : html`<img loading="lazy" src=${src} alt=${item.prompt} />`}
       ${badge === undefined ? html`<${MediaBadge} item=${item} />` : badge}
       ${overlay}
-      ${playSrc && mediaOf(item) === "audio" && html`<${TrackPlay} src=${playSrc} label=${item.label || (item.seed != null ? `seed ${item.seed}` : "the track")} />`}
       ${onSelect && html`<${PickTick} on=${selected} onClick=${onSelect} />`}
       ${onStar && html`<${StarButton} on=${item.starred} onClick=${onStar} />`}
     </div>
