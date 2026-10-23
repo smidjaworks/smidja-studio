@@ -74,7 +74,7 @@ def test_the_export_menu_plans_the_sheets_holds_back_the_drifting_one_and_writes
         go.click()
     assert answer.value.status == 200, answer.value.text()
     expect(dialog).to_have_count(0)
-    expect(page.locator(".snackbar")).to_contain_text("wrote 1 sheet and assets.json")
+    expect(page.locator(".toast", has_text="wrote 1 sheet and assets.json")).to_be_visible()
     assert sorted(p.name for p in (game / "moss_imp").iterdir()) == ["idle.json", "idle.png", "idle.tres"]
     manifest = json.loads((game / "assets.json").read_text(encoding="utf-8"))
     assert manifest["moss_imp"]["idle"]["default"]["sheet"] == "moss_imp/idle.png"

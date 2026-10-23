@@ -127,7 +127,7 @@ asset-types, assets). Bodies are in `catalog/models.py`.
 ## Code map
 - `static/stages/catalog/*`, `static/shared/catalog_status.js` (statuses, rings, pips, roles, layer types)
 - `static/stages/catalog/fields.js`: what every form is made of (captioned field, status, priority,
-  notes, tags, the delete (`ConfirmButton`, `usedBy`), save / cancel, the setup lists); `shared/assign_dialog.js`
+  notes, tags, the red-text *remove…* (`ConfirmButton`, `usedBy`), save / cancel, the setup lists); `shared/assign_dialog.js`
   `useAssign` opens the assign dialog from the reel, line-up, sheets and the slot player
 - `catalog/` (`db/`, `repository/`, `coverage.py`, `export.py`, `vocab.py`, `seed.py`, `tag_rules.py`,
   `models.py`, `migrations/`)
@@ -167,3 +167,6 @@ asset-types, assets). Bodies are in `catalog/models.py`.
   character its animations and variants, an area its backgrounds, an asset type its assets, a
   background or asset its linked file, a scene its layers and sounds. Layer presets and tag rules
   are used by nothing once applied, so they go at once (6B; A "always ask" and C "undo" not picked).
+- 2026-10-23, TODO canvas (https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV), 4A: every catalog remove is a red-text *remove…*
+  that asks with the shared `ConfirmDialog`, saying what uses the item and what goes with it;
+  the two-press inline confirm and the at-once delete of an unused item (6B above) are gone.

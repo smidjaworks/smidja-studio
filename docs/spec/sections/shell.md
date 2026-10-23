@@ -49,7 +49,15 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 - **The look** (`useTheme` in `lib/hooks.js`): the everyday theme from settings, and dark mode, the
   title bar's moon, which shows the dark theme over it while on. Picking a theme in settings turns dark
   mode off, so the pick shows. `<html data-theme>` is the one painted: `dusk`, `light` or `dark`.
-- A banner for messages and errors (`ui/banner.js`).
+- **Running jobs** (`JobsPill` in `state/progress.js`): a pill in the title bar's row, before
+  *activity*, while a job runs on a step you are not looking at, or ended with a problem: a ring
+  with its progress, what it is and `done / total` (or *waiting*, *paused*, *needs a look* in red),
+  `+N` for more. A click opens the jobs' strips under it; outside or Escape closes them. It is an
+  item of the bar's row, so it never covers a page, the log or the activity button.
+- **Toasts** (`ui/banner.js`, `useBanner()`): messages drop from under the title bar, top centre,
+  over the page. Info and done leave after 6 s, warn after 10 s, an error stays until its × (hover
+  holds them all). One may carry an action (*undo*, *show*). The same message again counts up
+  (×N); past three the oldest fold into *+N more · clear all*.
 
 ## State
 - **The address** is the route: `#/projects[/<id>]/workflow[/<step>]`, `#/catalog[/<tab>]`,
@@ -115,3 +123,10 @@ prompts), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py
   pinned-tab option A was superseded). Redesign A (scope groups) built.
 - Open step removed; B (`+ open` on the tabs, projects only) with an open dialog and closed projects built.
 - Activity rail slide: A built (7026a22).
+- 2026-10-23, TODO canvas (https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV): the job strip along the bottom covered the pick and
+  gallery grids and the log, so running jobs became a pill in the title bar's row (1C, placed in the
+  row rather than over it), and the one-at-a-time snackbar became toasts under the title bar (7):
+  kinds, ×, an action, a count, errors kept. Refine's notice and the prompts' undo are toasts now.
+- 2026-10-23, same canvas (5A): dialogs come in three sizes, small 480 × auto, medium 880 and
+  large 1120, both min(640px, 84vh) tall on every tab; settings and export are medium, the
+  picker, describe, refine, paste prompts and normalise large.

@@ -27,10 +27,8 @@ def test_a_tile_opens_a_copy_in_the_editor_chosen_from_its_list(workbench, page)
     _gallery(workbench, page)
     tile = page.locator(".gallery-tile").nth(1)
     _open_in(tile).click()
-    # Each editor's two-letter mark is drawn in front of its name.
-    expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("Aseprite$"), re.compile("Photoshop$"), "make character…", "delete"]
-    )
+    # Each editor's two-letter mark is drawn in front of its name; the menu only opens.
+    expect(page.get_by_role("menuitem")).to_have_text([re.compile("Aseprite$"), re.compile("Photoshop$")])
 
     page.get_by_role("menuitem", name="Photoshop").click()
 
@@ -57,28 +55,30 @@ def test_the_editor_used_last_is_where_the_list_opens_so_enter_repeats_it(workbe
     ]
 
 
-def test_with_one_editor_found_the_list_holds_it_beside_make_character(workbench, page):
+def test_with_one_editor_found_the_icon_opens_it_and_make_character_is_in_the_item_menu(workbench, page):
     workbench.editors.found.pop("photoshop")
     post_json(workbench.base, "/editors/scan", {})
     _gallery(workbench, page)
 
-    _open_in(page.locator(".gallery-tile").first).click()
-    expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("Aseprite$"), "make character…", "delete"]
-    )
-    page.get_by_role("menuitem", name="Aseprite").click()
+    tile = page.locator(".gallery-tile").first
+    tile.locator(".item-menu button").click()
+    expect(page.get_by_role("menuitem")).to_have_text(["make character…", "remove…"])
+    page.keyboard.press("Escape")
+    tile.get_by_role("button", name="open a copy in Aseprite").click()
 
     expect(page.get_by_text("opened a copy in Aseprite")).to_be_visible()
     assert len(workbench.editors.launched) == 1
 
 
-def test_with_no_editor_found_the_icon_still_offers_make_character_and_no_program(workbench, page):
+def test_with_no_editor_found_there_is_no_icon_and_the_item_menu_still_offers_make_character(workbench, page):
     workbench.editors.found.clear()
     post_json(workbench.base, "/editors/scan", {})
     _gallery(workbench, page)
-    _open_in(page.locator(".gallery-tile").first).click()
+    tile = page.locator(".gallery-tile").first
+    expect(tile.locator(".open-in")).to_have_count(0)
+    tile.locator(".item-menu button").click()
 
-    expect(page.get_by_role("menuitem")).to_have_text(["make character…", "delete"])
+    expect(page.get_by_role("menuitem")).to_have_text(["make character…", "remove…"])
 
 
 def test_the_viewer_has_the_same_choice_in_its_foot(workbench, page):
@@ -181,8 +181,5 @@ def test_an_editor_switched_off_in_settings_leaves_the_list(workbench, page):
     expect(dialog.get_by_role("checkbox", name="show").nth(1)).not_to_be_checked()
     dialog.locator(".dialog-footer").get_by_role("button", name="close").click()
 
-    # Only Aseprite is left, with make character beside it.
-    _open_in(page.locator(".gallery-tile").first).click()
-    expect(page.get_by_role("menuitem")).to_have_text(
-        [re.compile("Aseprite$"), "make character…", "delete"]
-    )
+    # Only Aseprite is left, so the icon opens it straight away.
+    expect(page.locator(".gallery-tile").first.get_by_role("button", name="open a copy in Aseprite")).to_be_visible()

@@ -102,7 +102,7 @@ def test_pause_holds_the_render_after_its_image_and_resume_finishes_it(workbench
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts", timeout=15000)
 
 
-def test_the_strip_on_another_stage_shows_a_paused_render_and_resumes_it(workbench, page):
+def test_the_title_bar_pill_on_another_stage_shows_a_paused_render_and_resumes_it(workbench, page):
     seed_prompts(workbench)
     choose_pipeline(workbench)
     reached, release = hold_comfy(workbench, at=2)
@@ -114,7 +114,9 @@ def test_the_strip_on_another_stage_shows_a_paused_render_and_resumes_it(workben
     expect(page.locator(".job-title")).to_contain_text("Paused")
 
     open_stage(page, workbench, "gallery")
-    strip = page.locator(".jstrip")
+    expect(page.locator(".jobs-pill")).to_contain_text("paused")
+    page.locator(".jobs-pill").click()
+    strip = page.locator(".jobs-pop .jstrip")
     expect(strip).to_contain_text("paused")
     strip.get_by_role("button", name="resume rendering").click()
 

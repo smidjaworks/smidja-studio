@@ -172,11 +172,13 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
     api.promptLibrary.styles().then((d) => setStyles(d.styles)).catch((e) => showBanner(e, true));
   useEffect(() => { loadSaved(); loadStyles(); }, []);
 
-  // Dismiss the undo after a while; its rows are only worth keeping briefly.
+  // The undo is a toast with the button; it and the rows it keeps go after a while, the rows
+  // being only worth keeping briefly.
   useEffect(() => {
     if (!undo) return undefined;
+    const close = showBanner(undo.message, { kind: "done", ms: UNDO_MS, action: { label: "undo", onClick: undoReplace } });
     const t = setTimeout(() => setUndo(null), UNDO_MS);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); close(); };
   }, [undo]);
 
   // Every row has a stable `rid` for the page's own bookkeeping; it is not sent to the server.
@@ -798,11 +800,6 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
       ${describeOpen && html`<${DescribeDialog} initial=${describeOpen === "again" ? reference : null}
         onInsert=${insertDescribed} onClose=${() => setDescribeOpen(null)} />`}
 
-      ${undo && html`<div class="toast" role="status">
-        <span>${undo.message}</span>
-        <button class="btn filled small" onClick=${undoReplace}>undo</button>
-        <span class="hint">stays for 30 s</span>
-      </div>`}
     </div>
   `;
 }

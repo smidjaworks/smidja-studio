@@ -16,6 +16,7 @@ import { createContext } from "../vendor/preact.module.js";
 import { useCallback, useContext, useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useJobs, useProgress } from "./progress.js";
+import { useBanner } from "../ui/banner.js";
 import * as api from "../lib/api.js";
 
 export const MAX_AUTO = 5;
@@ -103,7 +104,13 @@ export function RefineProvider({ children }) {
   const { jobs } = useJobs();
   const sessions = useRef([]);
   const [, tick] = useState(0);
-  const [notice, setNotice] = useState(null);
+  // How to close the toast the last loop that ended unwatched put up.
+  const notice = useRef(null);
+  const showBanner = useBanner();
+  const setNotice = (next) => {
+    if (notice.current) notice.current();
+    notice.current = next && showBanner(next.text, { ms: NOTICE_MS, action: { label: "show", onClick: () => show(next.id) } });
+  };
   const opener = useRef(null);
   const followed = useRef(new Map()); // job id -> how to settle its tracked promise
   const project = useRef(0); // bumped on a switch, so an answer for the last project is dropped
@@ -112,12 +119,6 @@ export function RefineProvider({ children }) {
     Object.assign(s, patch);
     tick((n) => n + 1);
   }, []);
-
-  useEffect(() => {
-    if (!notice) return undefined;
-    const t = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(t);
-  }, [notice]);
 
   // A loop that ended with nobody watching says so wherever the user is.
   const ended = (s) => {
@@ -271,11 +272,6 @@ export function RefineProvider({ children }) {
   };
   return html`<${RefineContext.Provider} value=${value}>
     ${children}
-    ${notice && html`<div class="toast rf-notice" role="status">
-      <span>${notice.text}</span>
-      <button class="btn text small" onClick=${() => show(notice.id)}>show</button>
-      <button class="icon-btn" title="dismiss" aria-label="dismiss" onClick=${() => setNotice(null)}>×</button>
-    </div>`}
   <//>`;
 }
 

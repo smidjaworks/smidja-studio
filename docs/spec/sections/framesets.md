@@ -35,11 +35,11 @@ build half still works on one open set ([build](build.md)); this is the overview
 - **Drawer** (`ui/drawer.js`, as the library's): it floats over the grid's right edge on a light
   scrim that still takes clicks (a click on another card shows that one), Escape closes it. Head:
   name, `N frames · size`, `project · updated`; then the set's `History` (which says what it was
-  made from), *used by* (the catalog entries linking to the set), and a foot: *open in pick*,
-  *show frames*, *remove…*.
+  made from), *used by* (the catalog entries linking to the set), and a foot: a red-text
+  *remove…* at its start, then *show frames* and *open in pick*.
 - **Remove** asks first (`shared/removeset.js`, the dialog the set bar uses too): the counts of
   frames, picks, cutouts, sheets and animations, the size, and the sets made from it that stay.
-  Several sets can be ticked and removed together, across projects; their bar floats above the
+  Several sets can be ticked and removed together, across projects; their bar ends with a red *remove N…* and floats above the
   key hints, as the gallery's, so ticking moves no card.
 - A folder of frames opened as it is (an *external* set) is listed but cannot be removed here.
 

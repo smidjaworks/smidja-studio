@@ -243,7 +243,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
   const starting = rounds.length === 0;
   const diff = shown ? diffWords(shown.prompt, proposalText) : [];
 
-  return html`<${Dialog} wide className="rf" label="refine a prompt" onClose=${close}>
+  return html`<${Dialog} size="large" className="rf" label="refine a prompt" onClose=${close}>
       <${DialogHeader} title=${`Refine “${row.label}”`} onClose=${close}
         step=${(starting ? "say what you want, then start" : `round ${rounds.length + (busy ? 1 : 0)}`) + (auto ? ` · auto-run, ${auto} left` : "")}
         closeTitle=${busy ? "close; the round carries on, and shows on the row" : "close"}>
@@ -358,7 +358,7 @@ export function RefinePanel({ row, slot, rules, onUse, onSave, onClose }) {
                 ${failure ? "try again" : starting ? "start round 1" : `run round ${rounds.length + 1}`}</button>`}
       </div>
     </${Dialog}>
-    ${choosing && html`<${Dialog} wide scrimClass="rf-picker" label="choose the picture to match" onClose=${() => setChoosing(null)}>
+    ${choosing && html`<${Dialog} size="large" scrimClass="rf-picker" label="choose the picture to match" onClose=${() => setChoosing(null)}>
         <${DialogHeader} title="The picture to match" onClose=${() => setChoosing(null)} />
         <div class="dialog-body"><${PicturePicker} picked=${choosing.picked} onPick=${(p) => setChoosing({ picked: p })}
           onUse=${(p) => { setPicture(p); setChoosing(null); }} /></div>

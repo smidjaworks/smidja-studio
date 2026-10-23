@@ -45,7 +45,7 @@ function AnimTypeForm({ data, item, act, onDone }) {
     <${NumberField} label="frames" value=${d.frames} min=${1} onInput=${(e) => set({ frames: e.currentTarget.value })} />
     <${NumberField} label="fps" value=${d.fps} min=${1} onInput=${(e) => set({ fps: e.currentTarget.value })} />
     <${FormActions} canSave=${d.name.trim()} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<${ConfirmButton} onConfirm=${remove} used=${usedBy([
+      ${item.id && html`<${ConfirmButton} what="this animation type" onConfirm=${remove} used=${usedBy([
         [data.animations.filter((a) => a.anim_type_id === item.id).length, "animation"],
         [data.templates.filter((t) => t.anim_type_ids.includes(item.id)).length, "template"],
       ])} />`}
@@ -83,7 +83,7 @@ function TemplateForm({ data, item, act, onDone }) {
       <div class="cat-chips">${data.anim_types.map((a) => html`<${Chip} key=${a.id} on=${d.anim_type_ids.includes(a.id)}
         onClick=${() => toggle(a.id)}>${a.name}<//>`)}</div><//>
     <${FormActions} canSave=${d.name.trim()} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<${ConfirmButton} onConfirm=${remove} used=${usedBy([[users, "character"]])} />`}
+      ${item.id && html`<${ConfirmButton} what="this template" onConfirm=${remove} used=${usedBy([[users, "character"]])} />`}
     <//>
   </div>`;
 }
@@ -118,7 +118,7 @@ function PresetForm({ item, act, onDone }) {
       <button type="button" class="btn text small" onClick=${() => setD({ ...d, layers: [...d.layers, { name: "", type: "parallax" }] })}><${IconPlus} size=${13} /> layer</button>
     </div>
     <${FormActions} canSave=${d.name.trim()} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<${ConfirmButton} onConfirm=${remove} />`}
+      ${item.id && html`<${ConfirmButton} what="this preset" onConfirm=${remove} />`}
     <//>
   </div>`;
 }

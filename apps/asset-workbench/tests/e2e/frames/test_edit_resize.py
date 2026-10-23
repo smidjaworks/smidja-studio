@@ -68,7 +68,7 @@ def test_a_size_shows_the_resized_frame_and_resize_makes_a_new_set_at_it(workben
         with Image.open(path) as frame:
             sizes.add(frame.size)
     assert sizes == {(14, 16)}
-    expect(page.locator(".banner, .snackbar").first).to_contain_text("made deer-nobg-art at 14×16")
+    expect(page.locator(".toast", has_text="made deer-nobg-art at 14×16")).to_be_visible()
     expect(page.locator(".setbar-from")).to_have_text("↩ from deer-nobg")
     # The set it all began with was never written to; the way back is one click.
     assert {p.name: p.read_bytes() for p in source.iterdir()} == before

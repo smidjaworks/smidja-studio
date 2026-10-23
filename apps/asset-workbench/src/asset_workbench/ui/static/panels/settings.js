@@ -130,7 +130,7 @@ export function Settings({ settings, tab: wanted, onSaved, onChanged, onClose })
     run(() => api.settings.update(patch), { say: "settings saved", onDone: onSaved });
   };
 
-  return html`<${Dialog} label="settings" className="settings" onClose=${onClose}>
+  return html`<${Dialog} size="medium" label="settings" className="settings" onClose=${onClose}>
       <${DialogHeader} title="settings" onClose=${onClose} />
       <${Tabs} label="settings sections" value=${tab} onChange=${setTab}
         tabs=${TABS.map((id) => [id, id, dirty[id]])} />

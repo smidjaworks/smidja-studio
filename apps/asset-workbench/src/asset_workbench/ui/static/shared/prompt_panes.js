@@ -10,9 +10,9 @@ import * as api from "../lib/api.js";
 import { useAnswer } from "../lib/hooks.js";
 import { useBanner } from "../ui/banner.js";
 import { Chip, TagChip } from "../ui/chip.js";
-import { MenuButton, TextField } from "../ui/components.js";
+import { TextField } from "../ui/components.js";
 import { Dialog } from "../ui/dialog.js";
-import { IconMore, IconTrash } from "../ui/icons.js";
+import { IconTrash } from "../ui/icons.js";
 import {
   PromptDiff,
   PromptSearch,
@@ -28,6 +28,8 @@ import {
 import { plural } from "../lib/format.js";
 import { Loading } from "../ui/empty.js";
 import { PromptRow } from "./prompt_row.js";
+import { ItemMenu } from "./item_menu.js";
+import { ConfirmDialog } from "./confirm.js";
 
 // Every word typed has to appear in the prompt, its label, its tags or the project it came
 // from. The library itself is searched by the server (see PromptsPane); this is for the lists
@@ -86,12 +88,12 @@ function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace,
 
   const [draft, setDraft] = useState(null); // the text being edited in place, or null
   const [timeline, setTimeline] = useState(false);
+  const [asking, setAsking] = useState(false);
   const menu = [
-    { id: "edit", label: "edit", desc: "change the text; the old one is kept as a version" },
-    { id: "file", label: "variation of…", desc: "file it under another saved prompt" },
-    { id: "root", label: "make a root", desc: "take it out from under its prompt", disabled: !entry.parent_id },
+    { id: "edit", label: "edit", desc: "change the text; the old one is kept as a version", onPick: () => setDraft(entry.prompt) },
+    { id: "file", label: "variation of…", desc: "file it under another saved prompt", onPick: () => onFile(entry) },
+    { id: "root", label: "make a root", desc: "take it out from under its prompt", disabled: !entry.parent_id, onPick: () => onRoot(entry) },
   ];
-  const pick = (id) => (id === "edit" ? setDraft(entry.prompt) : id === "file" ? onFile(entry) : onRoot(entry));
   return html`<${PromptRow} className=${"plib-item" + (nested && entry.parent_id ? " kid" : "")} render=${entry.render}
     body=${html`<${PromptText} entry=${entry} draft=${draft} setDraft=${setDraft} onSaved=${onChanged} />`}
     tags=${(entry.tags || []).length > 0 && html`<div class="tag-row">
@@ -109,10 +111,9 @@ function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace,
       <button type="button" class="btn tonal small" disabled=${!replaceable}
         title=${replaceable ? "swap the prompt you are editing for this one" : "open a prompt for editing first"}
         onClick=${() => onReplace(entry)}>replace</button>`}
-      <${MenuButton} icon=${html`<${IconMore} size=${14} />`} label=${"more for " + entry.prompt.slice(0, 40)} items=${menu}
-        onPick=${pick} />
-      <button type="button" class="icon-btn" aria-label=${"remove from the library: " + entry.prompt.slice(0, 40)}
-        title="remove from the library" onClick=${() => onRemove(entry)}><${IconTrash} size=${14} /></button>`}>
+      <${ItemMenu} label=${"more for " + entry.prompt.slice(0, 40)} items=${menu} onRemove=${() => setAsking(true)} />`}>
+    ${asking && html`<${ConfirmDialog} title="remove this saved prompt?" body="It is taken out of the prompt library."
+      action="remove" onConfirm=${() => onRemove(entry)} onClose=${() => setAsking(false)} />`}
     ${timeline && html`<${VersionsDialog} entry=${entry} onChanged=${onChanged} onClose=${() => setTimeline(false)} />`}
     ${open && expandable && kids && html`<div class="plib-kids">
       ${kids.map((kid) => html`<${PromptItem} key=${kid.id} entry=${kid} nested=${true} revision=${revision}

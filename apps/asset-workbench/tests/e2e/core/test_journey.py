@@ -41,7 +41,7 @@ def test_from_a_folder_of_images_to_a_packed_sheet_in_the_library(workbench, bro
 
         # Start with nothing but a folder of images.
         page.get_by_role("button", name="from a folder of images").click()
-        sheet = page.locator(".dialog.wide")
+        sheet = page.locator(".dialog.medium")
         sheet.get_by_label("path").fill(str(pics))
         sheet.get_by_label("path").press("Enter")
         expect(sheet.get_by_label("frame set name")).to_have_value("walk")
@@ -132,7 +132,7 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     for index in range(3):
         tiles.nth(index).locator(".thumb img").click()
     page.locator(".bulk-build").click()
-    sheet = page.locator(".dialog.wide")
+    sheet = page.locator(".dialog.medium")
     expect(sheet).to_contain_text("build sprites from 3 images")
     expect(sheet.locator(".handoff-free")).to_have_text("free")
     sheet.get_by_label("frame set name").fill("deer-run")

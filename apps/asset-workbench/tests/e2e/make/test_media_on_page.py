@@ -73,7 +73,7 @@ def test_clips_chosen_together_are_left_out_with_a_word_on_why(workbench, page):
     page.locator(".gallery-tile").nth(1).locator(".thumb img").click(modifiers=["Control"])
     page.get_by_role("button", name=re.compile("build sprites")).click()
 
-    expect(page.locator(".snackbar")).to_contain_text("choose a clip on its own to extract its frames")
+    expect(page.locator(".toast", has_text="choose a clip on its own to extract its frames")).to_be_visible()
     expect(page.get_by_role("dialog", name=re.compile("build|import"))).to_have_count(0)
 
 

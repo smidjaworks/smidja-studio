@@ -153,7 +153,7 @@ function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onV
         ${!fresh && html`<div class="hint">${draft.role} · ${draft.directions === 1 ? "1 direction" : draft.directions + " directions"}${row && row.total ? ` · ${row.done} of ${row.total} approved` : ""}</div>`}</div>
       ${!fresh && html`<${Segmented} label="show" className="cat-views" value=${view} onChange=${onView} options=${views(data, live, row)} />`}
       ${!fresh && !draft.variant_of && html`<button type="button" class="btn tonal" onClick=${() => onVariant(draft.id)}>make a variant</button>`}
-      ${!fresh && html`<${ConfirmButton} confirm="delete it and its animations" onConfirm=${remove} used=${usedBy([
+      ${!fresh && html`<${ConfirmButton} what="this character" also="Its animations go with it" onConfirm=${remove} used=${usedBy([
         [data.animations.filter((a) => a.character_id === draft.id).length, "animation"],
         [data.characters.filter((c) => c.variant_of === draft.id).length, "variant"],
       ])} />`}

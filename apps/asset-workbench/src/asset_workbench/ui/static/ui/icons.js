@@ -171,6 +171,34 @@ export function IconAlert({ size = 18 }) {
   <//>`;
 }
 
+// How far something has come, as a ring: a track and the part done (classes -track and -fill on
+// `className`, coloured by CSS); `spin` turns a third of it round while there is no count.
+export function IconRing({ percent = 0, spin = false, size = 16, className = "ring" }) {
+  const r = 6;
+  const round = 2 * Math.PI * r;
+  return html`<svg class=${className + (spin ? " spin" : "")} width=${size} height=${size} viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="8" r=${r} class=${className + "-track"} />
+    <circle cx="8" cy="8" r=${r} class=${className + "-fill"} transform="rotate(-90 8 8)"
+      stroke-dasharray=${`${spin ? round * 0.3 : (round * percent) / 100} ${round}`} />
+  </svg>`;
+}
+
+export function IconInfo({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 16v-4" />
+    <path d="M12 8h.01" />
+  <//>`;
+}
+
+export function IconWarn({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+    <path d="M12 9v4" />
+    <path d="M12 17h.01" />
+  <//>`;
+}
+
 // The three pipeline kinds a ComfyUI preset can be, told apart at a glance.
 export function IconImage({ size = 18 }) {
   return html`<${Icon} size=${size}>

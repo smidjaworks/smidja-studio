@@ -8,14 +8,15 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { copyText } from "../lib/download.js";
-import { IconCheck, IconCopy, IconMore, IconStar } from "../ui/icons.js";
-import { MenuButton, Tabs } from "../ui/components.js";
+import { IconCheck, IconCopy, IconStar } from "../ui/icons.js";
+import { Tabs } from "../ui/components.js";
 import { useBanner } from "../ui/banner.js";
 import { TagEditor, tagsOf, useMarked } from "./marks.js";
 import { mediaOf, unitOf } from "./pipeline_kind.js";
 import { Media } from "./media.js";
 import { History } from "./history.js";
 import { OpenIn } from "./open_in.js";
+import { ItemMenu } from "./item_menu.js";
 import * as api from "../lib/api.js";
 import { useKeys } from "../lib/keys.js";
 import { sizeText } from "../lib/format.js";
@@ -63,7 +64,7 @@ function TextBlock({ label, text, onCopy }) {
 // heading replaces the "image" in the title ("portrait for Fox Girl · 1 of 8").
 // historyOf(item) names the item for its history ({kind, id, project?}); without it the panel has none.
 // editorOf(item) names the image for opening in another program ({kind, id}, or null); without it there is no such button.
-// alsoOf(item) adds the workbench's own actions to that menu (see OpenIn's `also`).
+// alsoOf(item) adds the workbench's own actions to its ⋯ menu (shared/item_menu.js), before remove….
 // onDelete(item) adds a delete button and the Delete key; the caller asks first and does the work.
 export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark, onUse, onMore, onDelete, historyOf, editorOf, alsoOf, knownTags = [], useLabel = "use this one", heading = "" }) {
   const item = items[index];
@@ -113,19 +114,18 @@ export function Lightbox({ items, index, onIndex, onClose, onKeep, kept, onMark,
   const main = html`<div class="lbx-stage" onClick=${closeOnSelf(onClose)}>
       <${Media} item=${item} src=${item.fullSrc || item.src} className="lbx-img" />
       <${StageNav} index=${index} last=${last} onGo=${(at) => onIndex(at)} />
-      <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onDelete ? "del deletes · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
+      <div class="lbx-hint">left / right step · ${onKeep ? "k keeps · " : ""}${onMark ? "s stars · t adds a tag · " : ""}${onMore ? "m more like this · " : ""}${onDelete ? "del removes · " : ""}${onUse ? `enter: ${useLabel} · ` : ""}esc closes</div>
     </div>`;
   const tools = html`
         ${onMark && html`<button type="button" class=${"icon-btn" + (item.starred ? " on" : "")} aria-pressed=${!!item.starred}
           aria-label=${item.starred ? "starred" : "star"} title=${item.starred ? "starred (s)" : "star (s)"}
           onClick=${() => onMark(item, { starred: !item.starred })}><${IconStar} size=${14} filled=${!!item.starred} /></button>`}
-        ${editorOf && editorOf(item) && html`<${OpenIn} key=${item.id} target=${editorOf(item)} also=${alsoOf ? alsoOf(item) : []} wide />`}
-        <${MenuButton} icon=${html`<${IconMore} size=${14} />`} label="more actions" title="more actions"
-          items=${[
-            { id: "full", label: "open full file" },
-            ...(onDelete ? ["divider", { id: "delete", label: "delete", danger: true }] : []),
+        ${editorOf && editorOf(item) && html`<${OpenIn} key=${item.id} target=${editorOf(item)} wide />`}
+        <${ItemMenu} items=${[
+            { id: "full", label: "open full file", onPick: () => window.open(item.fullSrc || item.src, "_blank", "noopener") },
+            ...(alsoOf ? alsoOf(item) : []),
           ]}
-          onPick=${(id) => (id === "full" ? window.open(item.fullSrc || item.src, "_blank", "noopener") : onDelete(item))} />`;
+          onRemove=${onDelete ? () => onDelete(item) : null} />`;
   const foot = (onUse || (onKeep && !onMark)) && html`
         <span class="grow"></span>
         ${onUse && html`<button class="btn filled" onClick=${() => onUse(item)}>${useLabel}</button>`}

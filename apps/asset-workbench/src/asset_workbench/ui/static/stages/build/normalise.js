@@ -138,7 +138,7 @@ export function NormaliseDialog({ character, standing, frames, revision, hands, 
   const goal = survey ? survey.median : "?";
   const hasCell = survey && survey.cell;
 
-  return html`<${Dialog} label="normalise character size" wide locked=${busy} onClose=${onClose} className="norm-dialog">
+  return html`<${Dialog} label="normalise character size" size="large" locked=${busy} onClose=${onClose} className="norm-dialog">
     <${DialogHeader} onClose=${onClose} disabled=${busy}
       title=${html`normalise character size <span class="hint norm-sub">${frames.length} frames · opens from the size strip and from this set ▾</span>`} />
     <div class="dialog-body norm-body">

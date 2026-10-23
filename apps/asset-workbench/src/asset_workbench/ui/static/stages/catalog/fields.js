@@ -10,6 +10,7 @@ import { TagEditor } from "../../shared/marks.js";
 import { PRIORITIES, STATUS_OPTIONS } from "../../shared/catalog_status.js";
 import { IconPlus } from "../../ui/icons.js";
 import { plural } from "../../lib/format.js";
+import { ConfirmDialog } from "../../shared/confirm.js";
 
 // A control under its caption, `hint` beside the caption. `as="label"` when it holds one input.
 export function Field({ label, hint = "", as = "div", children }) {
@@ -45,16 +46,17 @@ export function TagsField({ tags, onChange, clean = (tag) => tag }) {
       onAdd=${(tag) => onChange([...new Set([...tags, clean(tag)])])} onRemove=${(tag) => onChange(tags.filter((t) => t !== tag))} /><//>`;
 }
 
-// A catalog delete. One that nothing uses goes at once; one with `used` (what uses it, said
-// beside the question) takes two presses: `label`, then `confirm` in red. `keep` offers a way
-// back where nothing beside it cancels.
-export function ConfirmButton({ label = "delete", confirm = "delete it", used, onConfirm, keep = true }) {
+// remove… for a catalog item (canvas 2026-10-23, 4A): red text at the start of a drawer's foot or
+// after a form's save and cancel, asking with the shared ConfirmDialog. `what` names it in the
+// question ("this character"); `used` says what uses it and `also` what goes with it, both shown
+// in the dialog.
+export function ConfirmButton({ what = "this", used = "", also = "", onConfirm }) {
   const [asking, setAsking] = useState(false);
-  if (!used) return html`<button type="button" class="btn tonal" onClick=${onConfirm}>${label}</button>`;
-  return asking
-    ? html`<span class="hint">${used}</span><button type="button" class="btn filled danger" onClick=${onConfirm}>${confirm}</button>${keep
-      && html`<button type="button" class="btn text" onClick=${() => setAsking(false)}>keep</button>`}`
-    : html`<button type="button" class="btn tonal" onClick=${() => setAsking(true)}>${label}</button>`;
+  const body = [used && used[0].toUpperCase() + used.slice(1) + ".", also && also + ".", "It cannot be undone."]
+    .filter(Boolean).join(" ");
+  return html`<button type="button" class="btn text remove" onClick=${() => setAsking(true)}>remove…</button>
+    ${asking && html`<${ConfirmDialog} title=${`remove ${what}?`} body=${body} action="remove"
+      onConfirm=${onConfirm} onClose=${() => setAsking(false)} />`}`;
 }
 
 // What uses a catalog item, as the confirm says it ("3 animations use it"), or "" when nothing

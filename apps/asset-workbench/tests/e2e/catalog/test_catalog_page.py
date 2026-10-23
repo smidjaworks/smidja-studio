@@ -92,7 +92,7 @@ def test_a_character_added_in_the_page_shows_in_the_matrix_and_editing_a_cell_mo
     page.get_by_role("group", name="directions").get_by_role("button", name="2").click()
     pick(page, "template", "Basic Enemy")
     page.get_by_role("button", name="add", exact=True).click()
-    expect(page.locator(".snackbar")).to_contain_text("added Moss Imp")
+    expect(page.locator(".toast", has_text="added Moss Imp")).to_be_visible()
     expect(page.get_by_role("heading", name="Moss Imp")).to_be_visible()
 
     page.get_by_role("tab", name=re.compile(r"^Coverage")).click()
@@ -185,7 +185,7 @@ def test_a_layer_preset_applied_to_an_area_fills_the_backgrounds_grid_and_a_cell
 
     page.get_by_role("button", name="edit Whispering Woods").click()
     pick(page, "apply a preset to Whispering Woods", "Parallax forest")
-    expect(page.locator(".snackbar")).to_contain_text("layers added to Whispering Woods")
+    expect(page.locator(".toast", has_text="layers added to Whispering Woods")).to_be_visible()
     expect(page.locator(".cat-r.head [role=columnheader]")).to_contain_text(["sky", "far hills", "mid trees", "near trees", "foreground"], use_inner_text=True)
     row = page.locator(".cat-r[role=row]").filter(has_text="Whispering Woods")
     expect(row.locator(".cat-pct")).to_contain_text("0 / 5")
@@ -256,7 +256,7 @@ def test_an_auto_tag_rule_is_added_in_setup_and_run_on_what_the_library_already_
     expect(page.locator(".cat-line").filter(has_text="prompt contains sprite")).to_contain_text("sprites")
 
     page.get_by_role("button", name="run on the library").click()
-    expect(page.get_by_role("status")).to_contain_text("1 of 1 library image gained a tag")
+    expect(page.locator(".hint[role=status]")).to_contain_text("1 of 1 library image gained a tag")
     assert get_json(workbench.base, "/library.json")["entries"][0]["tags"] == ["sprites"]
 
 

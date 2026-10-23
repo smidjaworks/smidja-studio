@@ -140,7 +140,7 @@ def test_a_name_typed_before_the_suggestion_arrives_is_not_overwritten(workbench
     open_stage(page, workbench, "gallery")
     page.locator(".gallery-tile .thumb img").first.click()
     page.locator(".bulk-build").click()
-    name = page.locator(".dialog.wide").get_by_label("frame set name")
+    name = page.locator(".dialog.medium").get_by_label("frame set name")
     name.fill("deer-walk")
     # Route handlers only run while the page is being driven, so wait through it.
     for _ in range(100):
@@ -163,7 +163,7 @@ def test_the_sheet_refuses_a_taken_name_until_add_or_replace_is_chosen(workbench
     page.locator(".gallery-tile .thumb img").nth(2).click()
     page.locator(".bulk-build").click()
 
-    sheet = page.locator(".dialog.wide")
+    sheet = page.locator(".dialog.medium")
     name = sheet.get_by_label("frame set name")
     build = sheet.locator(".dialog-footer .btn.filled")
     # The suggestion steps past the taken name; typing the taken one is blocked.
@@ -331,7 +331,7 @@ def test_a_video_imports_from_the_page(workbench, page, tmp_path):
 
     open_stage(page, workbench, "pick")
     page.get_by_role("button", name="from a video").click()
-    sheet = page.locator(".dialog.wide")
+    sheet = page.locator(".dialog.medium")
     sheet.get_by_label("path").fill(str(tmp_path))
     sheet.get_by_label("path").press("Enter")
     sheet.locator(".import-list button", has_text="clip.mp4").click()
@@ -457,14 +457,15 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
     page.get_by_role("button", name=re.compile(r"add \d+ prompts")).click()
     assert prompts_reached.wait(10)
 
-    # Both jobs are live and neither is on screen, so each has its own strip.
+    # Both jobs are live and neither is on screen, so the title bar's pill lists both.
     page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^pipeline$"))).click()
-    expect(page.locator(".jstrips .jstrip")).to_have_count(2)
+    page.locator(".jobs-pill").click()
+    expect(page.locator(".jobs-pop .jstrip")).to_have_count(2)
 
     release_prompts.set()
-    expect(page.locator(".jstrips .jstrip")).to_have_count(1)  # the prompts finished; the render goes on
+    expect(page.locator(".jobs-pop .jstrip")).to_have_count(1)  # the prompts finished; the render goes on
     release_render.set()
-    expect(page.locator(".jstrips .jstrip")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_count(0)
     page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^generate$"))).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     expect(page.locator(".rbox img")).to_have_count(8)
@@ -772,7 +773,9 @@ def test_prompts_can_be_saved_to_the_library_and_inserted_or_swapped_back_in(wor
     drawer.get_by_role("button", name="replace").last.click()
     expect(rows.nth(2).locator(".ptext")).to_have_text(first_text)
 
-    drawer.get_by_role("button", name=re.compile("remove from the library")).first.click()
+    drawer.locator(".plib-item .item-menu button").first.click()
+    page.get_by_role("menuitem", name="remove…").click()
+    page.get_by_role("alertdialog").get_by_role("button", name="remove").click()
     expect(drawer.locator(".plib-item")).to_have_count(7)
     assert len(get_json(workbench.base, "/prompt-library.json")["entries"]) == 7
 
@@ -925,7 +928,8 @@ def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_pro
 
     before = page.locator(".prow .ptext").all_inner_texts()
     drawer.get_by_role("button", name="append to all").click()
-    expect(page.get_by_role("status")).to_contain_text("Added “Flat bg” to 8 prompts")
+    undo = page.locator(".toast", has_text="Added “Flat bg” to 8 prompts")
+    expect(undo).to_be_visible()
     after = page.locator(".prow .ptext").all_inner_texts()
     assert all(a == b.rstrip(" .,;") + ", flat white background" for a, b in zip(after, before))
 
@@ -933,7 +937,7 @@ def test_the_rules_can_be_saved_as_a_style_and_applied_to_the_rules_or_every_pro
     drawer.get_by_role("button", name="append to all").click()
     assert page.locator(".prow .ptext").all_inner_texts() == after
 
-    page.get_by_role("status").get_by_role("button", name="undo").click()
+    undo.get_by_role("button", name="undo").click()
     assert page.locator(".prow .ptext").all_inner_texts() == before
 
     rules.fill("keep it short")
@@ -1394,15 +1398,16 @@ def test_a_render_from_a_prompt_row_keeps_the_list_and_shows_its_progress_on_gen
     rows.first.get_by_role("button", name=re.compile("render prompt 1")).click()
     assert reached.wait(10)
 
-    # The list stays while it renders, and the strip says a render is going.
+    # The list stays while it renders, and the title bar's pill says a render is going.
     expect(page.locator(".prow")).to_have_count(count)
-    expect(page.locator(".jstrips .jstrip")).to_have_count(1)
+    expect(page.locator(".jobs-pill")).to_be_visible()
+    expect(page.locator(".jobs-more")).to_have_count(0)
 
     # Generate shows it in full, as it does for a render started there.
     page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^generate$"))).click()
     expect(page.locator(".job-title")).to_be_visible()
     release.set()
-    expect(page.locator(".jstrips .jstrip")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_count(0)
 
 
 # ---- refining a prompt -------------------------------------------------------
@@ -1555,9 +1560,9 @@ def test_closing_the_refine_panel_hands_the_prompts_stage_its_jobs_back(workbenc
     page.get_by_role("button", name=re.compile(r"add \d+ prompts")).click()
     assert reached.wait(10)
 
-    # The stage is on screen, so its panel shows the job and the strip stays out of the way.
+    # The stage is on screen, so its panel shows the job and the title bar has no pill for it.
     expect(page.locator(".job-title, .jobpanel").first).to_be_visible()
-    expect(page.locator(".jstrips .jstrip")).to_have_count(0)
+    expect(page.locator(".jobs-pill")).to_have_count(0)
     release.set()
 
 
@@ -1576,7 +1581,7 @@ def test_a_refine_round_carries_on_with_its_panel_closed_and_its_proposal_waits_
     waiting = row.get_by_role("status", name="refine proposal")
     expect(waiting).to_contain_text("proposal ready · 1 round", timeout=15000)
     expect(waiting.locator(".rf-w.add").filter(has_text="forest-green")).to_have_count(1)
-    expect(page.locator(".rf-notice")).to_contain_text("V1: the writer has a new prompt")
+    expect(page.locator(".toast", has_text="V1: the writer has a new prompt")).to_be_visible()
 
     waiting.get_by_role("button", name="use it").click()
     expect(row.locator(".ptext")).to_have_text("a sprite variation 1, forest-green cloak")
@@ -1598,8 +1603,8 @@ def test_show_on_a_refine_notice_brings_back_the_prompts_step_with_the_round_ope
     page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^gallery$"))).click()
     expect(page.locator(".prow")).to_have_count(0)
     release.set()
-    notice = page.locator(".rf-notice")
-    expect(notice).to_contain_text("V1: the writer has a new prompt", timeout=15000)
+    notice = page.locator(".toast", has_text="V1: the writer has a new prompt")
+    expect(notice).to_be_visible(timeout=15000)
 
     notice.get_by_role("button", name="show").click()
     reopened = page.get_by_role("dialog", name="refine a prompt")
@@ -1625,7 +1630,7 @@ def test_a_refine_round_stopped_from_its_row_leaves_the_row_as_it_was(workbench,
     release.set()
     expect(row.get_by_role("status")).to_have_count(0, timeout=15000)
     expect(row.locator(".ptext")).to_have_text("a sprite variation 1")
-    expect(page.locator(".rf-notice")).to_have_count(0)
+    expect(page.locator(".toast", has_text="V1:")).to_have_count(0)
     expect(row.get_by_role("button", name=re.compile("^refined"))).to_have_count(0)
 
 

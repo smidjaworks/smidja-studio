@@ -209,7 +209,9 @@ def test_the_prompts_place_lists_saved_prompts_without_insert_and_removes_one(wo
     items.filter(has_text="stone bridge").click()
     detail = page.locator(".pdetail")
     expect(detail).to_contain_text("a stone bridge at dawn")
-    detail.get_by_role("button", name=re.compile("remove from the library")).click()
+    detail.locator(".item-menu button").click()
+    page.get_by_role("menuitem", name="remove…").click()
+    page.get_by_role("alertdialog").get_by_role("button", name="remove").click()
     expect(items).to_have_count(1)
     expect(items.first).to_contain_text("misty forest")
     expect(detail).to_contain_text("a deer in a misty forest")
@@ -292,7 +294,7 @@ def test_settings_are_saved_and_shown_again_after_a_reload(workbench, page):
     dialog.get_by_role("tab", name="llm").click()
     dialog.get_by_label("LLM model").fill("qwen3-writer")
     dialog.get_by_role("button", name="save", exact=True).click()
-    expect(page.locator(".snackbar")).to_have_text("settings saved")
+    expect(page.locator(".toast", has_text="settings saved")).to_be_visible()
     expect(dialog).to_have_count(0)
 
     saved = get_json(workbench.base, "/settings.json")
@@ -344,7 +346,7 @@ def test_a_tab_with_unsaved_edits_is_marked_and_one_save_covers_every_tab(workbe
     expect(dialog.get_by_role("tab", name="library").locator(".tabstrip-dot")).to_have_count(1)
     expect(dialog.get_by_role("tab", name="llm").locator(".tabstrip-dot")).to_have_count(0)
     dialog.get_by_role("button", name="save", exact=True).click()
-    expect(page.locator(".snackbar")).to_have_text("settings saved")
+    expect(page.locator(".toast", has_text="settings saved")).to_be_visible()
     saved = get_json(workbench.base, "/settings.json")
     assert saved["comfy_host"] == "http://other:8188" and saved["library_path"].endswith("kept-images")
 
@@ -393,7 +395,7 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
 
     dialog.get_by_label(re.compile("^LLM API key")).fill("sk-test-123")
     dialog.get_by_role("button", name="save", exact=True).click()
-    expect(page.locator(".snackbar")).to_have_text("settings saved")
+    expect(page.locator(".toast", has_text="settings saved")).to_be_visible()
     assert workbench.key_store.get("openai") == "sk-test-123"
     shown = get_json(workbench.base, "/settings.json")
     assert shown["keys_set"]["openai"] is True and "sk-test-123" not in str(shown)
@@ -403,7 +405,7 @@ def test_an_api_key_is_kept_in_the_keyring_never_shown_back_and_can_be_removed(w
     expect(dialog.get_by_label(re.compile("^LLM API key"))).to_have_value("")
     expect(dialog).to_contain_text("LLM API key (write-only) (set)")
     dialog.get_by_role("button", name="remove stored openai key").click()
-    expect(page.locator(".snackbar")).to_have_text("key removed")
+    expect(page.locator(".toast", has_text="key removed")).to_be_visible()
     assert workbench.key_store.get("openai") in (None, "")
 
 

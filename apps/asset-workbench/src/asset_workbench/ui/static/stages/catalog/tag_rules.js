@@ -41,7 +41,7 @@ function RuleForm({ item, act, onDone }) {
       <${TextField} label="rule tag" value=${d.tag} placeholder="fox" onInput=${(e) => set({ tag: e.currentTarget.value })} />
     </div>
     <${FormActions} canSave=${d.value.trim() && d.tag.trim()} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<${ConfirmButton} onConfirm=${remove} />`}
+      ${item.id && html`<${ConfirmButton} what="this rule" onConfirm=${remove} />`}
     <//>
   </div>`;
 }

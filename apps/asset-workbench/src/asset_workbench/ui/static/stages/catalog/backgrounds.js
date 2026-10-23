@@ -36,7 +36,7 @@ function AreaForm({ item, backgrounds, presets, act, onDone, onApply }) {
       <${SelectBox} label=${`apply a preset to ${item.name}`} placeholder="choose a preset…" value="" options=${presets}
         onChange=${(e) => onApply(item, e.currentTarget.value)} /><//>`}
     <${FormActions} canSave=${d.name.trim()} saveLabel=${item.id ? "save" : "add area"} onSave=${save} onCancel=${onDone}>
-      ${item.id && html`<${ConfirmButton} confirm="delete it and its backgrounds" keep=${false} onConfirm=${remove}
+      ${item.id && html`<${ConfirmButton} what="this area" also="Its backgrounds go with it" onConfirm=${remove}
         used=${usedBy([[backgrounds.filter((b) => b.area_id === item.id).length, "background"]])} />`}
     <//>
   </div>`;
