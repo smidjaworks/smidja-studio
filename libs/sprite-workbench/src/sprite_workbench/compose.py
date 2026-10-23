@@ -14,8 +14,14 @@ The document, one per base frame set::
         "flip": false, "visible": true, "dx": 0, "dy": 0, "rot": 0,
         "frames": {"walk_2": {"dx": 3, "dy": -2, "rot": 32, "z": "behind"}}}]}
 
-``set`` is a frame set of the project, or ``image:<name>``: pictures imported into compose itself
-(a sword from the gallery), kept beside ``compose.json`` so the layer outlives the gallery.
+The base is one named animation of the open set's saved sheet (the document's ``base``; the
+sheet's first animation when it names none, every frame of the sheet when it has none): its
+frames in its played order, at its own milliseconds.
+
+``set`` is a frame set of the project, ``anim:<name>`` / ``anim:<set>:<name>``: an animation of
+the open set's or another set's saved sheet, played in its order and at its own timing, or
+``image:<name>``: pictures imported into compose itself (a sword from the gallery), kept beside
+``compose.json`` so the layer outlives the gallery.
 ``use`` is an optional ``[first, last]`` window of the set's frames; every number below that
 counts the set's frames (``start``, ``pin``) counts the window's.
 
@@ -32,6 +38,9 @@ How the layer's own frames line up with the base's positions is its ``mode``:
 - ``once``: it plays from position ``at`` and then rests (``before`` and ``after`` say how:
   ``first``, ``last`` or ``hidden``).
 - ``pin``: each position names the frame it shows (``pin``), ``null`` hides the layer there.
+- ``time``: it plays at its own milliseconds (a sheet animation's) against the base's, from
+  ``start`` and ``speed`` times as fast; each position shows the frame playing as it begins.
+  Without both timings it runs one frame a position.
 """
 
 from __future__ import annotations
@@ -50,12 +59,13 @@ from . import anchors as anchor_marks
 
 FILE = "compose.json"
 IMAGE = "image:"
+ANIM = "anim:"
 MAX_IMAGE_BYTES = 32 * 1024 * 1024
 MAX_IMAGE_SIDE = 4096
 VERSION = 1
 MAX_LAYERS = 8
 MAX_LENGTH = 96
-MODES = ("runs", "fit", "once", "pin")
+MODES = ("runs", "fit", "once", "pin", "time")
 BETWEEN = ("hold", "linear", "ease")
 MISSING = ("hold", "interpolate", "hide")
 ORDERS = ("front", "behind")
@@ -75,6 +85,11 @@ class Layers(Protocol):
         """Where the set's finished frames are. KeyError when there is no such set."""
         ...
 
+    def sheet(self, name: str) -> Path:
+        """The set's saved sheet (its atlas beside it). KeyError when it has none. A host
+        without the method offers no other sheets' animations."""
+        ...
+
 
 class NoLayers:
     """A host with one folder of frames has nothing to attach."""
@@ -83,6 +98,9 @@ class NoLayers:
         return []
 
     def folder(self, name: str) -> Path:
+        raise KeyError(name)
+
+    def sheet(self, name: str) -> Path:
         raise KeyError(name)
 
 
@@ -100,6 +118,9 @@ class WithImages:
 
     def names(self) -> list[str]:
         return [*self.host.names(), *self._own()]
+
+    def sheet(self, name: str) -> Path:
+        return _host_sheet(self.host, name)
 
     def folder(self, name: str) -> Path:
         if not name.startswith(IMAGE):
@@ -131,17 +152,58 @@ class WithImages:
         return {"set": IMAGE + name, "count": count + 1}
 
 
-class Sheet:
-    """A folder of frames as compose sees it: names, sizes and anchors, no pixels."""
+def _host_sheet(host: Layers, name: str) -> Path:
+    find = getattr(host, "sheet", None)
+    if find is None:
+        raise KeyError(name)
+    return find(name)
 
-    def __init__(self, folder: str | Path, paths: Sequence[Path]) -> None:
+
+def sheet_animations(sheet: Path | None) -> list[dict]:
+    """The animations a saved sheet's atlas carries; none when there is no sheet to read."""
+    if sheet is None:
+        return []
+    from animation_builder.sheet import read_atlas
+
+    try:
+        return read_atlas(sheet).get("animations") or []
+    except (OSError, ValueError, KeyError):
+        return []
+
+
+def played(folder: Path, sheet: Path, animation: dict | None) -> tuple[list[Path], list[int] | None, int]:
+    """What an animation of ``sheet`` plays: the frames it was packed from (in ``folder``) in its
+    order, its milliseconds and its loop. ``None`` is every frame of the sheet, untimed."""
+    from animation_builder.sheet import read_atlas
+
+    files = [folder / (frame.get("file") or frame["name"]) for frame in read_atlas(sheet)["frames"]]
+    if any(not path.is_file() for path in files):
+        raise ValueError(f"the frames {sheet.name} was packed from are not in {folder} any more; save the sheet again")
+    if animation is None:
+        return files, None, 0
+    return [files[i] for i in animation["frames"]], [int(ms) for ms in animation["durations"]], int(animation.get("loop", 0))
+
+
+class Sheet:
+    """A folder of frames as compose sees it: names, sizes and anchors, no pixels.
+
+    ``durations`` is how long each frame plays when it is a sheet animation's (a frame may come
+    more than once), None for plain frames that have no timing of their own.
+    """
+
+    def __init__(self, folder: str | Path, paths: Sequence[Path], durations: Sequence[int] | None = None, loop: int = 0) -> None:
         self.folder = Path(folder)
         self.paths = list(paths)
         self.stems = [p.stem for p in self.paths]
+        self.durations = list(durations) if durations is not None else None
+        self.loop = loop
         self.sizes: list[tuple[int, int]] = []
+        seen: dict[Path, tuple[int, int]] = {}
         for path in self.paths:
-            with Image.open(path) as opened:
-                self.sizes.append(opened.size)
+            if path not in seen:
+                with Image.open(path) as opened:
+                    seen[path] = opened.size
+            self.sizes.append(seen[path])
         self.anchors = anchor_marks.read(self.folder)
 
     def __len__(self) -> int:
@@ -153,8 +215,9 @@ class Sheet:
             return self
         first, last = use
         kept = object.__new__(Sheet)
-        kept.folder, kept.anchors = self.folder, self.anchors
+        kept.folder, kept.anchors, kept.loop = self.folder, self.anchors, self.loop
         kept.paths, kept.stems, kept.sizes = self.paths[first:last + 1], self.stems[first:last + 1], self.sizes[first:last + 1]
+        kept.durations = self.durations[first:last + 1] if self.durations is not None else None
         return kept
 
     def point(self, index: int, name: str) -> tuple[float, float] | None:
@@ -185,6 +248,11 @@ def empty() -> dict:
     return {"version": VERSION, "layers": []}
 
 
+def _kept(document: dict) -> dict:
+    """The document as it is written: ``base`` only when one is chosen."""
+    return {key: value for key, value in document.items() if key != "base" or value}
+
+
 def read(path: str | Path) -> dict:
     """The saved document; an empty one when there is none or it cannot be read."""
     try:
@@ -193,16 +261,19 @@ def read(path: str | Path) -> dict:
         return empty()
     if not isinstance(raw, dict) or not isinstance(raw.get("layers"), list):
         return empty()
-    return {"version": VERSION, "layers": [layer for layer in raw["layers"] if isinstance(layer, dict)]}
+    document = {"version": VERSION, "layers": [layer for layer in raw["layers"] if isinstance(layer, dict)]}
+    if isinstance(raw.get("base"), str):
+        document["base"] = raw["base"]
+    return document
 
 
 def write(path: str | Path, document: dict) -> None:
     path = Path(path)
-    if not document["layers"]:
+    if not document["layers"] and not document.get("base"):
         path.unlink(missing_ok=True)
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(document, indent=2), encoding="utf-8")
+    path.write_text(json.dumps(_kept(document), indent=2), encoding="utf-8")
 
 
 def _number(value: object, what: str, low: float, high: float, whole: bool = False) -> float:
@@ -232,16 +303,23 @@ def _window(value: object, what: str, count: int) -> list[int] | None:
     return None if (first, last) == (0, count - 1) else [first, last]
 
 
-def clean(raw: object, base: Sheet, sets: dict[str, int]) -> dict:
+def clean(
+    raw: object, base: Sheet, sets: dict[str, int], animations: Sequence[str] = (), *, stems: Sequence[str] | None = None
+) -> dict:
     """The page's document checked against the base frames and the sets a layer can use.
 
-    ``sets`` is every set name a layer may name and how many frames it has. Every complaint
+    ``sets`` is every set name a layer may name and how many frames it has; ``animations`` the
+    names the open sheet's animations go by, one of which may be the ``base``; ``stems`` every
+    frame a key may name (the whole sheet's, so keys outlive a change of base). Every complaint
     is a ValueError naming the layer and the field.
     """
     if raw is None:
         return empty()
     if not isinstance(raw, dict) or not isinstance(raw.get("layers", []), list):
         raise ValueError("compose must be an object with a list of layers")
+    chosen = raw.get("base") or None
+    if chosen is not None and chosen not in animations:
+        raise ValueError(f"the sheet has no animation called {chosen!r} to compose on")
     layers = []
     for entry in raw.get("layers", []):
         if not isinstance(entry, dict):
@@ -265,7 +343,8 @@ def clean(raw: object, base: Sheet, sets: dict[str, int]) -> dict:
             "mode": _choice(entry.get("mode", "fit"), f"{who} mode", MODES),
             "speed": _number(entry.get("speed", 1), f"{who} speed", 0.1, 16),
             "start": _number(entry.get("start", 0), f"{who} start", 0, max(count - 1, 0), True),
-            "at": _number(entry.get("at", 0), f"{who} at", 0, max(len(base) - 1, 0), True),
+            # A shorter base (another animation chosen) moves a late start back onto its last frame.
+            "at": min(_number(entry.get("at", 0), f"{who} at", 0, MAX_LENGTH, True), max(len(base) - 1, 0)),
             "before": _choice(entry.get("before", "first"), f"{who} before", BEFORE),
             "after": _choice(entry.get("after", "first"), f"{who} after", AFTER),
             "between": _choice(entry.get("between", "linear"), f"{who} between", BETWEEN),
@@ -292,9 +371,9 @@ def clean(raw: object, base: Sheet, sets: dict[str, int]) -> dict:
             layer["pin"][str(int(position))] = (
                 None if shown is None else _number(shown, f"{who} pin {position}", 0, max(count - 1, 0), True)
             )
-        stems = set(base.stems)
+        known = set(stems) if stems is not None else set(base.stems)
         for stem, key in (entry.get("frames") or {}).items():
-            if stem not in stems:
+            if stem not in known:
                 raise ValueError(f"{who}: no base frame {stem} to key")
             if not isinstance(key, dict):
                 raise ValueError(f"{who}: the key on {stem} must be an object")
@@ -309,21 +388,57 @@ def clean(raw: object, base: Sheet, sets: dict[str, int]) -> dict:
         layers.append(layer)
         if len(layers) > MAX_LAYERS:
             raise ValueError(f"at most {MAX_LAYERS} layers")
-    return {"version": VERSION, "layers": layers}
+    document = {"version": VERSION, "layers": layers}
+    if chosen:
+        document["base"] = chosen
+    return document
 
 
 # ---- which of a layer's frames is shown where ---------------------------------------------
 
 
-def schedule(layer: dict, positions: int, count: int) -> tuple[list[int | None], int]:
+def _timed(layer: dict, base_ms: Sequence[int], own_ms: Sequence[int]) -> tuple[list[int], int]:
+    """``time``: the frame of the layer playing as each base position begins, both on their own
+    milliseconds, over as many base cycles as it takes for the layer to come round again."""
+    positions, base_total = len(base_ms), sum(base_ms)
+    speed = layer["speed"]
+    starts = [0]
+    for ms in own_ms:
+        starts.append(starts[-1] + ms)
+    own_total = starts[-1]
+    offset = starts[layer["start"]]
+    cycles = 1
+    for k in range(1, MAX_LENGTH // positions + 1):
+        moved = k * base_total * speed
+        if moved == int(moved) and int(moved) % own_total == 0:
+            cycles = k
+            break
+    begins = [0]
+    for ms in base_ms[:-1]:
+        begins.append(begins[-1] + ms)
+    shown = []
+    for i in range(positions * cycles):
+        t = (offset + ((i // positions) * base_total + begins[i % positions]) * speed) % own_total
+        shown.append(next(j for j in range(len(own_ms)) if starts[j] <= t < starts[j + 1]))
+    return shown, positions * cycles
+
+
+def schedule(
+    layer: dict, positions: int, count: int, base_ms: Sequence[int] | None = None, own_ms: Sequence[int] | None = None
+) -> tuple[list[int | None], int]:
     """The layer's frame at each of the composed positions, and how many positions there are.
 
-    ``positions`` is the base's frame count; only ``runs`` can make the animation longer, by
-    as many whole base cycles as it takes for the layer to come round to where it began.
+    ``positions`` is the base's frame count; only ``runs`` and ``time`` can make the animation
+    longer, by as many whole base cycles as it takes for the layer to come round to where it
+    began. ``base_ms`` and ``own_ms`` are the base's and the layer's milliseconds, for ``time``.
     """
     mode = layer["mode"]
     if count == 0:
         return [None] * positions, positions
+    if mode == "time":
+        if base_ms and own_ms and len(base_ms) == positions and len(own_ms) == count:
+            return _timed(layer, base_ms, own_ms)
+        mode = "runs"
     if mode == "runs":
         speed, start = layer["speed"], layer["start"]
         cycles = 1
@@ -411,7 +526,7 @@ def resolve(document: dict, base: Sheet, children: dict[str, Sheet]) -> dict:
     plans = []
     for layer in document["layers"]:
         child = children[layer["set"]].window(layer.get("use"))
-        shown, length = schedule(layer, n, len(child))
+        shown, length = schedule(layer, n, len(child), base.durations, child.durations)
         lengths.append(length)
         plans.append(shown)
     length = max(lengths, default=n)
@@ -572,12 +687,14 @@ def _paste(canvas: Image.Image, image: Image.Image, left: int, top: int) -> None
 
 
 class ComposeStage:
-    """The base frame set, the layers attached to it, and the animation they make together.
+    """The base animation, the layers attached to it, and the animation they make together.
 
-    ``folder`` is the base's finished frames (what animate reads), ``store`` where its
-    ``compose.json`` is kept and ``cache`` where the composed frames are drawn for the
-    animate stage to time and encode. ``layers`` names the sets a layer may be made from;
-    ``images`` is where pictures imported for a layer are kept.
+    ``folder`` is the frames the open set's sheet is packed from and ``sheet`` that saved sheet:
+    the base is one of its animations (``base`` in the document). ``store`` is where the
+    ``compose.json`` is kept and ``cache`` where the composed frames are drawn for the animate
+    stage to time and encode. ``layers`` names the sets a layer may be made from, and their
+    sheets; ``images`` is where pictures imported for a layer are kept. Without a sheet the
+    base is every frame of ``folder``, timed by the knobs.
     """
 
     def __init__(
@@ -587,12 +704,14 @@ class ComposeStage:
         cache: str | Path,
         layers: Layers,
         *,
+        sheet: str | Path | None = None,
         images: str | Path | None = None,
         recursive: bool = False,
         sort: str = "natural",
         force: bool = False,
     ) -> None:
         self.folder = Path(folder)
+        self.sheet = Path(sheet) if sheet else None
         self.store = Path(store)
         self.cache = Path(cache)
         self.images = WithImages(layers, Path(images)) if images else None
@@ -607,8 +726,90 @@ class ComposeStage:
 
         return Sheet(folder, find_images(folder, recursive=self.recursive, sort=self.sort))
 
-    def base(self) -> Sheet:
-        return self._sheet(self.folder)
+    # ---- the base: one of the sheet's animations
+
+    def animations(self) -> list[dict]:
+        return sheet_animations(self.sheet)
+
+    def base_name(self, document: dict | None = None) -> str | None:
+        """The animation the base is: the document's, else the sheet's first; None for none."""
+        names = [a["name"] for a in self.animations()]
+        chosen = (self.document() if document is None else document).get("base")
+        return chosen if chosen in names else (names[0] if names else None)
+
+    def base(self, document: dict | None = None) -> Sheet:
+        if self.sheet is None:
+            return self._sheet(self.folder)
+        name = self.base_name(document)
+        animation = next((a for a in self.animations() if a["name"] == name), None)
+        files, durations, loop = played(self.folder, self.sheet, animation)
+        return Sheet(self.folder, files, durations, loop)
+
+    def base_paths(self) -> list[Path]:
+        """The base's frames in its played order, without opening them: what the page shows."""
+        if self.sheet is None:
+            from animation_builder import find_images
+
+            return find_images(self.folder, recursive=self.recursive, sort=self.sort)
+        name = self.base_name()
+        animation = next((a for a in self.animations() if a["name"] == name), None)
+        return played(self.folder, self.sheet, animation)[0]
+
+    def _every(self) -> Sheet:
+        """Every frame of the sheet (or the folder), the ones a key may name."""
+        if self.sheet is None:
+            return self._sheet(self.folder)
+        return Sheet(self.folder, played(self.folder, self.sheet, None)[0])
+
+    # ---- what a layer can be made from
+
+    def _source(self, name: str) -> tuple[Path, Path, dict]:
+        """``anim:<name>`` (the open sheet's) or ``anim:<set>:<name>``: its frames' folder, its
+        sheet and the animation. KeyError when any of them is not there."""
+        rest = name[len(ANIM):]
+        if ":" in rest:
+            owner, rest = rest.rsplit(":", 1)
+            folder, sheet = self.layers.folder(owner), _host_sheet(self.layers, owner)
+        elif self.sheet is not None:
+            folder, sheet = self.folder, self.sheet
+        else:
+            raise KeyError(name)
+        found = next((a for a in sheet_animations(sheet) if a["name"] == rest), None)
+        if found is None:
+            raise KeyError(name)
+        return folder, sheet, found
+
+    def _sources(self) -> list[tuple[str, str, dict]]:
+        """Every sheet animation a layer may play: (its name here, its sheet's set, the animation)."""
+        found = [(ANIM + a["name"], "", a) for a in self.animations()]
+        for owner in self.layers.names():
+            if owner.startswith(IMAGE):
+                continue
+            try:
+                sheet = _host_sheet(self.layers, owner)
+            except (KeyError, OSError):
+                continue
+            found += [(f"{ANIM}{owner}:{a['name']}", owner, a) for a in sheet_animations(sheet)]
+        return found
+
+    def child(self, name: str) -> Sheet:
+        """The frames a layer named ``name`` plays. KeyError when there is no such source."""
+        if name.startswith(ANIM):
+            folder, sheet, animation = self._source(name)
+            return Sheet(folder, *played(folder, sheet, animation))
+        return self._sheet(self.layers.folder(name))
+
+    def paths_of(self, name: str) -> list[Path]:
+        """A source's frames in the order it plays them, without opening them."""
+        if name.startswith(ANIM):
+            folder, sheet, animation = self._source(name)
+            return played(folder, sheet, animation)[0]
+        from animation_builder import find_images
+
+        return find_images(self.layers.folder(name), recursive=self.recursive, sort=self.sort)
+
+    def folder_of(self, name: str) -> Path:
+        return self._source(name)[0] if name.startswith(ANIM) else self.layers.folder(name)
 
     def sets(self) -> dict[str, int]:
         from animation_builder import find_images
@@ -619,6 +820,8 @@ class ComposeStage:
                 counts[name] = len(find_images(self.layers.folder(name), recursive=self.recursive, sort=self.sort))
             except (KeyError, OSError):
                 continue
+        for name, _, animation in self._sources():
+            counts[name] = len(animation["frames"])
         return counts
 
     def add_image(self, name: str, data: bytes) -> dict:
@@ -628,51 +831,89 @@ class ComposeStage:
 
     def _points(self, name: str) -> list[str]:
         """The named points a set's anchors list, for a layer to be held by."""
-        marks = anchor_marks.read(self.layers.folder(name))
+        marks = anchor_marks.read(self.folder_of(name))
         return sorted({n for entry in marks["frames"].values() for n in entry.get("points", {})} | set(marks["points"]))
 
     def document(self) -> dict:
         return read(self.store)
 
     def children(self, document: dict) -> dict[str, Sheet]:
-        return {name: self._sheet(self.layers.folder(name)) for name in {layer["set"] for layer in document["layers"]}}
+        return {name: self.child(name) for name in {layer["set"] for layer in document["layers"]}}
 
     def _usable(self, document: dict, sets: dict[str, int]) -> dict:
         """The layers whose sets still exist; the others stay in the document, shown as gone."""
         return {**document, "layers": [layer for layer in document["layers"] if layer["set"] in sets]}
 
+    def _listed(self, sets: dict[str, int]) -> list[dict]:
+        """Every source a layer may name, as the page lists them: the sheet animations first."""
+        animations = {name: (owner, a) for name, owner, a in self._sources()}
+        listed = []
+        for name, count in sets.items():
+            item = {"name": name, "count": count, "points": self._points(name)}
+            if name in animations:
+                owner, animation = animations[name]
+                item.update(kind="animation", sheet=owner, animation=animation["name"],
+                            ms=sum(animation["durations"]), loop=animation.get("loop", 0))
+            else:
+                item["kind"] = "pictures" if name.startswith(IMAGE) else "set"
+            listed.append(item)
+        return sorted(listed, key=lambda item: item["kind"] != "animation")
+
     def state(self) -> dict:
-        base = self.base()
         document = self.document()
+        base = self.base(document)
         sets = self.sets()
         usable = self._usable(document, sets)
         marked = {n for entry in base.anchors["frames"].values() for n in entry.get("points", {})}
         return {
             "folder": str(self.folder),
+            "sheet": str(self.sheet) if self.sheet else None,
             "document": document,
             "gone": [layer["id"] for layer in document["layers"] if layer["set"] not in sets],
-            "sets": [{"name": name, "count": count, "points": self._points(name)} for name, count in sets.items()],
+            "sets": self._listed(sets),
             "base": {
+                "animation": self.base_name(document),
+                "animations": [
+                    {"name": a["name"], "count": len(a["frames"]), "ms": sum(a["durations"]), "loop": a.get("loop", 0)}
+                    for a in self.animations()
+                ],
                 "count": len(base),
                 "stems": base.stems,
                 "sizes": [list(size) for size in base.sizes],
+                "durations": base.durations,
+                "loop": base.loop,
                 "points": sorted(marked | set(base.anchors["points"])),
             },
             "plan": resolve(usable, base, self.children(usable)) if len(base) else None,
         }
 
     def set_document(self, raw: object) -> dict:
-        """Check and keep the page's layers; the state as it is afterwards."""
-        document = clean(raw, self.base(), self.sets())
+        """Check and keep the page's layers and base; the state as it is afterwards."""
+        chosen = raw.get("base") if isinstance(raw, dict) else None
+        names = [a["name"] for a in self.animations()]
+        document = clean(raw, self.base({"base": chosen}), self.sets(), names, stems=self._every().stems)
         write(self.store, document)
         return self.state()
 
     def _ready(self) -> tuple[dict, Sheet, dict]:
-        base = self.base()
+        document = self.document()
+        base = self.base(document)
         if not len(base):
             raise ValueError("the base set has no frames")
-        document = self._usable(self.document(), self.sets())
+        document = self._usable(document, self.sets())
         return document, base, resolve(document, base, self.children(document))
+
+    def _timed(self, knobs: dict, base: Sheet, layout: dict) -> dict:
+        """The knobs with the base animation's own timing in place of theirs: each composed
+        position plays as long as its base frame does in the animation, and loops as it does."""
+        from .animate import TIMING_KNOBS
+
+        if base.durations is None:
+            return knobs
+        kept = {key: value for key, value in knobs.items() if key not in TIMING_KNOBS}
+        kept["durations"] = ",".join(str(base.durations[b]) for b in layout["base"])
+        kept["loop"] = base.loop
+        return kept
 
     def _frames(self, knobs: dict, document: dict, base: Sheet, layout: dict):
         """The animate stage over the composed frames, drawn again only when something changed."""
@@ -682,7 +923,7 @@ class ComposeStage:
         resample = str(knobs.get("resample", "nearest"))
         files = [p for sheet in (base, *children.values()) for p in sheet.paths]
         stamp = json.dumps(
-            [document, resample, [[str(p), p.stat().st_size, p.stat().st_mtime_ns] for p in files]],
+            [document, resample, base.stems, [[str(p), p.stat().st_size, p.stat().st_mtime_ns] for p in files]],
             sort_keys=True,
         )
         if stamp != self._drawn or not self.cache.is_dir():
@@ -693,7 +934,8 @@ class ComposeStage:
     def plan(self, knobs: dict) -> dict:
         """What Save would write: where the layers stand, and the animation's timing."""
         document, base, layout = self._ready()
-        return {"layout": layout, "animate": self._frames(knobs, document, base, layout).plan(knobs)}
+        stage = self._frames(knobs, document, base, layout)
+        return {"layout": layout, "animate": stage.plan(self._timed(knobs, base, layout))}
 
     def save(self, knobs: dict, output: str | Path, *, force: bool | None = None) -> dict:
         """Encode the composed frames and write the layers file beside the result."""
@@ -703,8 +945,11 @@ class ComposeStage:
         sidecar = output.with_name(output.stem + ".layers.json")
         if not (self.force if force is None else force) and sidecar.exists():
             raise FileExistsError(f"{sidecar} already exists; save with overwrite on to replace it")
-        manifest = stage.save(knobs, output, force=force)
-        sidecar.write_text(json.dumps(layers_file(document, base, layout), indent=2), encoding="utf-8")
+        manifest = stage.save(self._timed(knobs, base, layout), output, force=force)
+        kept = layers_file(document, base, layout)
+        if self.sheet is not None:
+            kept.update(sheet=self.sheet.name, animation=self.base_name(document))
+        sidecar.write_text(json.dumps(kept, indent=2), encoding="utf-8")
         return {**manifest, "layers_file": str(sidecar)}
 
 

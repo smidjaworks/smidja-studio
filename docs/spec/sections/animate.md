@@ -61,8 +61,9 @@ too), `animate/save` (`{name, previous, knobs}`), `animate/remove` (`{name}`),
 ## Decisions and open
 - 2026-10-23, canvas *pack · animate · compose*: 0B (one sheet page) + B1 (list + player) picked;
   animate needs a saved sheet ("pack first"); many animations per sheet.
-- Open: D (compose based on a sheet animation, a "sheet animations" layer source), E (a catalog
-  slot points at sheet + animation name; the assign dialog picks the animation; game export of
-  every animation per sheet).
-- Attaching one sprite to another lives in [compose](compose.md); compose borrows the timing
-  knobs, plan and encoder.
+- D built: compose rides one of the sheet's animations, and any saved sheet's animation is a
+  layer source (see [compose](compose.md)).
+- Open: E (a catalog slot points at sheet + animation name; the assign dialog picks the
+  animation; game export of every animation per sheet).
+- Attaching one sprite to another lives in [compose](compose.md); compose borrows the plan and
+  encoder, and the timing knobs only when the sheet has no animation yet.

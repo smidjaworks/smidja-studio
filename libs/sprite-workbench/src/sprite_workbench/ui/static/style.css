@@ -1557,6 +1557,23 @@ button.size-chip:hover { color: var(--text-primary); }
 .cs-tile { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 6px; border: 2px solid transparent; border-radius: var(--radius-sm); background: var(--bg-panel-raised); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .cs-tile.on { border-color: var(--accent-brand); }
 .cs-tile img { width: 100%; aspect-ratio: 1; object-fit: contain; image-rendering: pixelated; }
+.cs-sets > .note { grid-column: 1 / -1; margin: 0; }
+/* Four tabs in a narrow column: they wrap rather than scroll one out of sight. */
+.tabstrip.cs-tabs { flex-wrap: wrap; padding: 0; overflow: visible; }
+.cs-tabs .tabstrip-tab { padding: 6px 8px; }
+/* The sheets tab: each saved sheet's animations, one row each. */
+.cs-anims { display: flex; flex-direction: column; gap: 10px; max-height: 300px; overflow: auto; }
+.cs-anims > .note { margin: 0; }
+.cs-group { display: flex; flex-direction: column; gap: 4px; }
+.cs-owner { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-anim { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-panel-raised); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cs-anim.on { border-color: var(--accent-brand); background: var(--rail-on-bg); }
+.cs-anim img { width: 28px; height: 28px; flex: none; object-fit: contain; image-rendering: pixelated; border-radius: 3px; background: var(--bg-app); }
+.cs-anim .cs-name { flex: 1; min-width: 0; font-size: 13px; }
+.cs-anim .count { flex: none; }
+/* Compose's line in place of the timing knobs: the base animation's own timing. */
+.compose-timing { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; color: var(--text-secondary); }
+.compose-timing b { color: var(--text-primary); font-weight: 500; }
 .cs-name { color: var(--text-primary); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-drop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px; border: 2px dashed var(--border-strong); border-radius: var(--radius-sm); }
 .cs-drop.over { border-color: var(--accent-brand); }

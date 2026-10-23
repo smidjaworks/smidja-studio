@@ -1,8 +1,9 @@
 """The frame sets a layer can be attached from: the project's other sets, as their stages left them.
 
-sprite-workbench's compose stage names a set and asks where its finished frames are; this answers
-for the open project. A set's finished frames are the cutouts when it has been through edit, else
-its picks, else the set itself, which is where `Workbench` aims the pack and animate stages too.
+sprite-workbench's compose stage names a set and asks where its finished frames are, and where its
+saved sheet is (whose animations a layer may play); this answers for the open project. A set's
+finished frames are the cutouts when it has been through edit, else its picks, else the set
+itself, which is where `Workbench` aims the pack stage too.
 No bench is built for it: that measures every frame, and a layer only needs to read them.
 """
 
@@ -33,3 +34,11 @@ class StudioLayers:
             if _has_files(held):
                 return held
         return source
+
+    def sheet(self, name: str) -> Path:
+        """The set's saved sheet, named as `Workbench` names it: after the folder pack reads.
+        KeyError when it has none, so its animations are not offered."""
+        sheet = Path(self._studio.output_root) / "sheets" / f"{self.folder(name).name}.png"
+        if not (sheet.is_file() and sheet.with_suffix(".json").is_file()):
+            raise KeyError(name)
+        return sheet

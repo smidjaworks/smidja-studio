@@ -11,7 +11,8 @@ line chain uses: ``<root>/picked/<name>/``, ``<root>/cutouts/<name>/``,
 
 Animations are made on the saved sheet: the animate stage is the sheet's
 frames and the named animations its atlas carries, and there is none until a
-sheet is saved. Compose still draws on the frames pack reads.
+sheet is saved. Compose is made on it too: its base is one of those
+animations, played from the frames pack reads (where the anchors are).
 """
 
 from __future__ import annotations
@@ -204,7 +205,8 @@ class Workbench:
                     "animations": self.animate.animations if self.animate else [],
                     "revision": self.stage_revision("animate"),
                 },
-                # Compose reads the frames pack does; its layers come from the host.
+                # Compose rides one of the sheet's animations, over the frames pack reads;
+                # its layers come from the host.
                 "compose": {
                     "input": str(self.pack.folder),
                     "count": self.pack.count,

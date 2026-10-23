@@ -1,10 +1,12 @@
 "use strict";
 
-// The compose stage: sprites attached to the open set -- a weapon on a hand -- each moving on
-// its own frames, and the animation they make together. The points a layer rides are the ones
-// edit's anchors tool placed. The server works out where every layer stands on every position
-// (compose.py) and the page only draws it, so nothing is encoded until Save; Save writes the
-// composed animation and a layers file, beside the plain animation animate makes.
+// The compose stage: sprites attached to one animation of the open set's saved sheet -- a weapon
+// on a hand -- each moving on its own frames, and the animation they make together. The base
+// plays the sheet animation's own order and timing; a layer may be another sheet's animation,
+// at its own timing too. The points a layer rides are the ones edit's anchors tool placed. The
+// server works out where every layer stands on every position (compose.py) and the page only
+// draws it, so nothing is encoded until Save; Save writes the composed animation and a layers
+// file, beside the sheet animation's own preview.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../html.js";
@@ -19,12 +21,15 @@ import { ComposePlayer } from "./compose_player.js";
 import { Timeline } from "./compose_timeline.js";
 import { Inspector } from "./compose_inspector.js";
 import { SourceDrawer, filesOf } from "./compose_sources.js";
-import { duplicate, freeId, framesOf, keyed, mapLayer, newLayer, offsetOf, reach, unkeyed, windowed } from "./compose_model.js";
+import { duplicate, freeId, framesOf, keyed, mapLayer, newLayer, offsetOf, reach, sourceLabel, unkeyed, windowed } from "./compose_model.js";
+import { pace } from "./compose_sources.js";
 import { useKeys } from "../keys.js";
 
 // `Gallery` is the host's tab of pictures for the source drawer: ({picked, onToggle}) with each
 // picture as {key, label, src}, src a URL or a File. Without it the drawer has no gallery tab.
-export function ComposeStage({ stage, onSaved, Gallery }) {
+// `onStep(name)` takes the person to another step ("pack" for the sheet, "animate" for its
+// animations); without it the page only says where to go.
+export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
   const showBanner = useBanner();
   const [data, setData] = useState(null);
   const [doc, setDoc] = useState({ layers: [] });
@@ -55,7 +60,7 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
       setData(state);
       setDoc(state.document);
       setSelected((now) => (state.document.layers.some((l) => l.id === now) ? now : state.document.layers[0]?.id ?? null));
-      await replan(live.current.knobs);
+      if (state.sheet) await replan(live.current.knobs);
     } catch (error) {
       showBanner(error, true);
     }
@@ -64,9 +69,9 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
 
   // The layers go to the server a moment after the last change; what comes back is where
   // everything stands now, and the timing is worked out again for it.
-  const send = useDebounced(async (layers) => {
+  const send = useDebounced(async (next) => {
     try {
-      setData(await api.compose.setLayers(layers));
+      setData(await api.compose.setLayers(next.layers, next.base));
       await replan(live.current.knobs);
     } catch (error) {
       showBanner(error, true);
@@ -76,11 +81,11 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
   const commit = (next, group) => {
     history.record({ doc: live.current.doc }, group);
     setDoc(next);
-    send(next.layers);
+    send(next);
   };
   const restore = (state) => {
     setDoc(state.doc);
-    send(state.doc.layers);
+    send(state.doc);
   };
   useUndoKeys(
     () => { const state = history.undo({ doc: live.current.doc }); if (state) restore(state); },
@@ -90,10 +95,9 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
   const layout = data && data.plan;
   const order = plan ? plan.animate.order : layout ? layout.base.map((_, p) => p) : [];
   const durations = plan ? plan.animate.effective : [];
+  const { at: k, setAt: setK, playing, setPlaying } = usePlayer(order.length, (i) => durations[i], { playing: false });
   const position = order.length ? order[Math.min(k, order.length - 1)] : 0;
   const base = layout ? layout.base[position] : 0;
-
-  const { at: k, setAt: setK, playing, setPlaying } = usePlayer(order.length, (i) => durations[i], { playing: false });
 
   const seek = (p) => {
     setPlaying(false);
@@ -142,9 +146,10 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
   const attach = async (source) => {
     try {
       const name = source.kind === "images" ? await keep(source.pictures) : source.name;
+      const timed = source.kind === "animation" ? { mode: "time" } : {};
       const use = source.kind === "set" ? source.use : null;
       if (drawer === "replace" && layer) {
-        commit(mapLayer(doc, layer.id, { set: name, start: 0, pin: {}, use: use || undefined }));
+        commit(mapLayer(doc, layer.id, { set: name, start: 0, pin: {}, use: use || undefined, ...timed }));
       } else {
         const added = newLayer(name, doc.layers, data.base.points, use, source.point);
         commit({ ...doc, layers: [...doc.layers, added] });
@@ -197,25 +202,46 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
   };
 
   if (!data) return html`<div class="stage"><div class="empty">loading…</div></div>`;
+  if (!data.sheet) {
+    return html`<div class="stage compose"><div class="anim-empty" role="note">
+      <b>Compose is made on a sheet</b>
+      <span>This set has no saved sheet yet. Save the sheet first; the layers then ride one of its
+        animations, with its frames and timing as the game gets them.</span>
+      ${onStep && html`<button class="btn filled" onClick=${() => onStep("pack")}>back to the sheet</button>`}
+    </div></div>`;
+  }
   const notes = [...(layout ? layout.notes : []), ...(plan ? plan.animate.notes : [])];
   const set = (name, value) => setKnob(name, value);
+  const sheet = data.sheet.split(/[\\/]/).pop().replace(/\.png$/i, "");
+  const animations = data.base.animations;
+  const on = data.base.animation;
+  const chosen = animations.find((a) => a.name === on) || null;
 
   return html`<div class="stage compose">
     <${StageHead} title="compose"
-      count=${plan ? `${plan.animate.played} frames · ${plan.animate.total_ms}ms · ${plan.animate.size[0]}×${plan.animate.size[1]} · ${doc.layers.length} ${doc.layers.length === 1 ? "layer" : "layers"}` : `${stage.count} frames`}
+      count=${plan ? `${plan.animate.played} positions · ${plan.animate.total_ms}ms · ${plan.animate.size[0]}×${plan.animate.size[1]} · ${doc.layers.length} ${doc.layers.length === 1 ? "layer" : "layers"}` : `${stage.count} frames`}
       folder=${stage.input}
       actions=${html`<button class="btn tonal" disabled=${!plan || order.length < 2} onClick=${() => setPlaying((p) => !p)}>
           ${playing ? "pause" : "play"}</button>
-        <button class="btn filled" disabled=${!plan} onClick=${save}>save composed animation</button>`} />
+        <button class="btn filled" disabled=${!plan} onClick=${save}>save composed animation</button>`}>
+      ${animations.length > 0 && html`<${Select} label=${`on ${sheet} ›`} title="the sheet animation the layers ride"
+        value=${on} options=${animations.map((a) => [a.name, a.name, pace(a)])}
+        onChange=${(e) => commit({ ...doc, base: e.currentTarget.value })} />`}
+    <//>
     <div class="knobs">
       <${Select} label="format" value=${knobs.format} options=${["gif", "apng", "webp"]}
         onChange=${(e) => set("format", e.currentTarget.value)} />
-      <${NumberField} label="fps" min="0.1" step="0.5" value=${knobs.fps}
-        onInput=${(e) => set("fps", e.currentTarget.value)} />
-      <${NumberField} label="loop" title="times to repeat, 0 for forever" min="0" value=${knobs.loop}
-        onInput=${(e) => set("loop", e.currentTarget.value)} />
-      <${Switch} label="reverse" checked=${knobs.reverse} onChange=${(e) => set("reverse", e.currentTarget.checked)} />
-      <${Switch} label="boomerang" checked=${knobs.boomerang} onChange=${(e) => set("boomerang", e.currentTarget.checked)} />
+      ${chosen
+        ? html`<div class="compose-timing">timing <b>${on}'s own · ${pace(chosen)} · ${chosen.loop ? `plays ${chosen.loop + 1}×` : "loops"}</b>
+            ${onStep && html`<button class="btn text small" onClick=${() => onStep("animate")}>change it on the sheet →</button>`}</div>`
+        : html`<${NumberField} label="fps" min="0.1" step="0.5" value=${knobs.fps}
+            onInput=${(e) => set("fps", e.currentTarget.value)} />
+          <${NumberField} label="loop" title="times to repeat, 0 for forever" min="0" value=${knobs.loop}
+            onInput=${(e) => set("loop", e.currentTarget.value)} />
+          <${Switch} label="reverse" checked=${knobs.reverse} onChange=${(e) => set("reverse", e.currentTarget.checked)} />
+          <${Switch} label="boomerang" checked=${knobs.boomerang} onChange=${(e) => set("boomerang", e.currentTarget.checked)} />
+          <span class="compose-timing">every frame of ${sheet}, timed here
+            ${onStep && html`<button class="btn text small" onClick=${() => onStep("animate")}>make an animation on the sheet →</button>`}</span>`}
       <${NumberField} label="scale" step="0.1" value=${knobs.scale} placeholder="1"
         onInput=${(e) => set("scale", e.currentTarget.value)} />
       <${Select} label="resample" value=${knobs.resample} options=${["nearest", "bilinear", "bicubic"]}
@@ -227,7 +253,8 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
       <div class="card compose-layers">
         <div class="card-label">layers</div>
         <div class="cl-list" role="list">
-          <div class="cl-item base" role="listitem"><span class="cl-name">base</span><span class="count">${data.base.count} frames</span></div>
+          <div class="cl-item base" role="listitem"><span class="cl-name">base</span>
+            <span class="count">${on ? `${sheet} › ${on} · ${data.base.count}` : `${data.base.count} frames`}</span></div>
           ${doc.layers.map((l) => html`<div key=${l.id} role="listitem"
               class=${"cl-item" + (l.id === selected ? " on" : "") + (data.gone.includes(l.id) ? " gone" : "")}>
             <${Check} label="" title="show it" checked=${l.visible}
@@ -236,13 +263,13 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
               ${!data.gone.includes(l.id) && html`<img class="cl-thumb" alt="" draggable="false" src=${api.compose.layerUrl(l.set, l.use ? l.use[0] : 0, stage.revision)} />`}
               <span class="cl-text">
                 <span class="cl-name">${l.id}</span>
-                <span class="count">${data.gone.includes(l.id) ? "its set is gone" : `${l.set.replace(/^image:/, "")}${l.use ? ` ${l.use[0] + 1}–${l.use[1] + 1}` : ""} · on ${l.to}`}</span>
+                <span class="count">${data.gone.includes(l.id) ? "its set is gone" : `${sourceLabel(l.set, sheet)}${l.use ? ` ${l.use[0] + 1}–${l.use[1] + 1}` : ""} · on ${l.to}`}</span>
               </span>
             </button>
           </div>`)}
         </div>
         ${drawer
-          ? html`<${SourceDrawer} data=${data} Gallery=${Gallery} replacing=${drawer === "replace"}
+          ? html`<${SourceDrawer} data=${data} sheet=${sheet} Gallery=${Gallery} replacing=${drawer === "replace"}
               onAdd=${attach} onClose=${() => setDrawer(null)} />`
           : html`<button class="btn tonal" disabled=${doc.layers.length >= 8} onClick=${() => setDrawer("add")}>+ add layer</button>`}
         <p class="note">A layer rides a point of the base, placed in edit's anchors tool, by its own grip. Drop a picture on the preview to add it.</p>
@@ -272,7 +299,7 @@ export function ComposeStage({ stage, onSaved, Gallery }) {
 
       <div class="card compose-inspector">
         ${layer
-          ? html`<${Inspector} layer=${layer} data=${data} row=${row} position=${position}
+          ? html`<${Inspector} layer=${layer} data=${data} sheet=${sheet} row=${row} position=${position}
               scope=${scope} onScope=${setScope} onPatch=${patch} onKey=${(change) => place(layer.id, change)}
               onClearKey=${clearKey} onRemove=${remove} onPin=${pin} onWindow=${window_}
               onReplace=${() => setDrawer("replace")}

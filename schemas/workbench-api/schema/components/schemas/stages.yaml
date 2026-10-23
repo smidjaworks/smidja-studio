@@ -1126,8 +1126,9 @@ ComposeLayer:
     set:
       type: string
       description: >-
-        The frame set it is made from, or `image:<name>` for pictures imported with
-        `POST /build/compose/images/{name}`.
+        The frame set it is made from; `anim:<name>` (an animation of the open set's sheet) or
+        `anim:<set>:<name>` (of another set's), played in its order at its own timing; or
+        `image:<name>` for pictures imported with `POST /build/compose/images/{name}`.
     use:
       type: array
       minItems: 2
@@ -1147,7 +1148,7 @@ ComposeLayer:
       description: '`pivot`, or a point of its own frames.'
     mode:
       type: string
-      enum: [fit, runs, once, pin]
+      enum: [fit, runs, once, pin, time]
       default: fit
     speed:
       type: number
@@ -1155,7 +1156,7 @@ ComposeLayer:
       maximum: 16
     start:
       type: integer
-      description: '`runs`: the frame it starts on.'
+      description: '`runs` and `time`: the frame it starts on.'
     at:
       type: integer
       description: '`once`: the position it starts from.'
@@ -1288,11 +1289,20 @@ ComposeState:
   properties:
     folder:
       type: string
+      description: The frames the open set's sheet is packed from.
+    sheet:
+      type: [string, 'null']
+      description: >-
+        The open set's saved sheet, which compose is made on; null before it is saved, when
+        every other compose route is refused (409).
     document:
       type: object
       properties:
         version:
           type: integer
+        base:
+          type: string
+          description: The sheet animation the layers ride; left out, the sheet's first.
         layers:
           type: array
           items:
@@ -1305,21 +1315,64 @@ ComposeState:
         type: string
     sets:
       type: array
+      description: What a layer may be made from, the sheet animations first.
       items:
         type: object
         properties:
           name:
             type: string
+          kind:
+            type: string
+            enum: [animation, set, pictures]
           count:
             type: integer
+            description: Frames it plays (an animation's played positions).
           points:
             type: array
             items:
               type: string
-        required: [name, count, points]
+          sheet:
+            type: string
+            description: '`animation`: the set whose sheet it is on; empty for the open set''s.'
+          animation:
+            type: string
+            description: '`animation`: its name on the sheet.'
+          ms:
+            type: integer
+            description: '`animation`: how long one pass plays, in milliseconds.'
+          loop:
+            type: integer
+            description: '`animation`: times it repeats, 0 for forever.'
+        required: [name, kind, count, points]
     base:
       type: object
+      description: The sheet animation the layers ride, as the frames it plays.
       properties:
+        animation:
+          type: [string, 'null']
+          description: Its name; null when the sheet has no animation and the base is every frame.
+        animations:
+          type: array
+          description: The sheet's animations, any of which can be the base.
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              count:
+                type: integer
+              ms:
+                type: integer
+              loop:
+                type: integer
+            required: [name, count, ms, loop]
+        durations:
+          type: [array, 'null']
+          description: Milliseconds of each played position; null when the knobs time it.
+          items:
+            type: integer
+        loop:
+          type: integer
         count:
           type: integer
         stems:
@@ -1336,9 +1389,9 @@ ComposeState:
           type: array
           items:
             type: string
-      required: [count, stems, sizes, points]
+      required: [animation, animations, count, stems, sizes, durations, loop, points]
     plan:
       oneOf:
         - $ref: '#/ComposePlan'
         - type: 'null'
-  required: [folder, document, gone, sets, base, plan]
+  required: [folder, sheet, document, gone, sets, base, plan]

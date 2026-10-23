@@ -3,9 +3,11 @@ get:
   - Compose
   summary: The layers, the sets that can be attached and where everything stands
   description: >-
-    The saved layers of the open set, the project's other sets a layer may be made from (with
-    the points their anchors name), the base's own points, and the plan: where each layer
-    stands on every composed position, which the page only draws.
+    The saved layers of the open set, what a layer may be made from (every saved sheet's
+    animations, the project's other sets and imported pictures, with the points their anchors
+    name), the base (the sheet animation the layers ride, and the sheet's others), and the
+    plan: where each layer stands on every composed position, which the page only draws.
+    `sheet` is null before the open set's sheet is saved.
   operationId: getComposeState
   responses:
     '200':

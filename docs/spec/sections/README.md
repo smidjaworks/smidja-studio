@@ -18,7 +18,7 @@ the decisions already made without re-reading the whole app.
 | edit      | [edit.md](edit.md)           | paint, remove background, resize, normalise, anchors                |
 | pack      | [pack.md](pack.md)           | the sheet step: sheet, atlas, pixel snap, engine exports            |
 | animate   | [animate.md](animate.md)     | the sheet's named animations: timing, loop seam, preview files      |
-| compose   | [compose.md](compose.md)     | layers attached to points of the open set                           |
+| compose   | [compose.md](compose.md)     | layers riding one of the open sheet's animations                    |
 | catalog   | [catalog.md](catalog.md)     | the catalog page, game export (data model: `../catalog.md`)         |
 | log       | [log.md](log.md)             | the audit trail: what is recorded, `@audited`, the bottom dock      |
 

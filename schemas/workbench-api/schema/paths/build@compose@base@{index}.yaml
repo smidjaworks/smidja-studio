@@ -2,7 +2,9 @@ get:
   tags:
   - Compose
   summary: A frame of the base
-  description: The frames the sheet is packed from (the cutouts, else the picks, else the set).
+  description: >-
+    The base animation's frame at played position `index`: one of the frames the sheet is
+    packed from (the cutouts, else the picks, else the set).
   operationId: getComposeBaseFrame
   parameters:
   - $ref: ../components/parameters/parameters.yaml#/FrameIndex

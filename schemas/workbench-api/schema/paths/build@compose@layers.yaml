@@ -3,9 +3,9 @@ put:
   - Compose
   summary: Keep the layers
   description: >-
-    Replaces the open set's layers, checked against its frames and the other sets; an empty
-    list removes the file. A layer whose set has since been removed stays in the file and is
-    left out of the plan (`gone`).
+    Replaces the open set's layers, checked against its frames and the other sets, and the
+    sheet animation they ride (`base`). A layer whose set has since been removed stays in the
+    file and is left out of the plan (`gone`). Refused (409) before the sheet is saved.
   operationId: putComposeLayers
   requestBody:
     required: true
@@ -18,6 +18,11 @@ put:
               type: array
               items:
                 $ref: ../components/schemas/stages.yaml#/ComposeLayer
+            base:
+              type: [string, 'null']
+              description: >-
+                One of the sheet's animations; null for the sheet's first. Left out, the one
+                chosen before stays.
           required: [layers]
   responses:
     '200':

@@ -1,0 +1,54 @@
+"""Compose on the saved sheet: the base is one of its animations, at that animation's timing, and
+another set's sheet animation is a layer that keeps its own."""
+
+from __future__ import annotations
+
+import re
+
+from playwright.sync_api import expect
+
+from conftest import post_json
+from e2e.conftest import open_stage
+from e2e.frames.test_animate_seam import dot_set, dot_sheet
+
+
+def store(workbench, name, **knobs):
+    status, stored = post_json(workbench.base, "/build/animate/save", {"name": name, "knobs": knobs})
+    assert status == 200, stored
+
+
+def test_compose_rides_a_sheet_animation_and_adds_another_sheets_animation(workbench, page, tmp_path):
+    dot_sheet(workbench, tmp_path, [20, 40, 60], "sword")
+    store(workbench, "swing", fps=10)
+    dot_sheet(workbench, tmp_path, [20, 30, 40, 50], "hero")
+    store(workbench, "walk", fps=8)
+    store(workbench, "idle", fps=4, frames=[0, 1])
+
+    open_stage(page, workbench, "compose")
+    base = page.get_by_role("combobox", name=re.compile(r"^on hero ›"))
+    expect(base).to_contain_text("walk")
+    expect(page.locator(".compose-timing")).to_contain_text("walk's own · 4 · 8 fps · loops")
+    expect(page.get_by_role("spinbutton", name="fps")).to_have_count(0)
+
+    page.get_by_role("button", name="+ add layer").click()
+    expect(page.get_by_role("tab", name="sheets")).to_have_attribute("aria-selected", "true")
+    swords = page.get_by_role("group", name="sword")
+    swords.get_by_role("option", name=re.compile(r"^swing")).click()
+    expect(page.locator(".cs-foot")).to_contain_text("sword › swing: its own frames and timing")
+    page.locator(".cs-foot").get_by_role("button", name="add layer").click()
+    expect(page.locator(".cl-item").filter(has_text="swing")).to_contain_text("sword › swing")
+    expect(page.locator(".compose-inspector")).to_contain_text("it plays at its own milliseconds")
+
+    base.click()
+    page.get_by_role("option", name=re.compile(r"^idle")).click()
+    expect(page.locator(".cl-item.base")).to_contain_text("hero › idle · 2")
+    expect(page.locator(".compose-timing")).to_contain_text("idle's own · 2 · 4 fps")
+
+
+def test_compose_without_a_sheet_sends_you_back_to_the_sheet(workbench, page, tmp_path):
+    dot_set(workbench, tmp_path, [20, 40], "bare")
+    open_stage(page, workbench, "compose")
+    note = page.get_by_role("note").filter(has_text="Compose is made on a sheet")
+    expect(note).to_be_visible()
+    note.get_by_role("button", name="back to the sheet").click()
+    expect(page.get_by_role("button", name=re.compile(r"^save sheet"))).to_be_visible()
