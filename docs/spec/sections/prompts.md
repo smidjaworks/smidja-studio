@@ -27,6 +27,12 @@ written for from pictures; a video pipeline without one takes words written for 
   into the anchor or the rules. It only reads; the stage owns the batch. Uses the describe pipeline.
 - **Clip prompts** (`clip_sources.js`): choose renders (`SourcesPicker`, `pickers.md`); each becomes one clip prompt written from
   the prompt that made it, keeping the render as the row's `source` so generate starts the clip from it.
+  The pictures may also come from the library or disk: the picker's tabs (several files at once, kept
+  in the order given), a drop on the panel, or a paste. They are kept in the project (`POST
+  /generate/sources/keep`, `shared/kept_sources.js`) and sent by their `ref:` id with their names
+  (`labels`); having no prompt, such a picture's clip is written from the base typed for it, else from
+  what the describe pipeline reads off it. The row's `source` keeps the `ref:` id and its `label`
+  ("from fox-run.png"); a row's "change picture" offers the same three places.
 - **Library drawer** (`prompt_library.js`, `shared/prompt_panes.js`): prompts and styles saved from any
   project, to search and put into this batch. Applying a style adds its line after a prompt as one
   more clause (`withStyle`). Variations are nested under the prompt they came from.

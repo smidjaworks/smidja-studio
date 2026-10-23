@@ -10,7 +10,8 @@ import { RenderJob, RenderResult, WaitingRenders } from "../shared/jobpanel.js";
 import { Lightbox } from "../shared/lightbox.js";
 import { tagsOf, useMarked } from "../shared/marks.js";
 import { ImagePicker } from "../shared/imagepicker.js";
-import { SourceField, useKeptSources } from "./generate_sources.js";
+import { SourceField } from "./generate_sources.js";
+import { isKeptId, keptPicture, useKeptSources } from "../shared/kept_sources.js";
 import { RenderBar } from "./generate_bar.js";
 import { CharacterBar, useCharacters } from "./generate_character.js";
 import { PALETTE_OFF, PaletteButton, isPaletteSlot, paletteBlocker, paletteBody, validPalette } from "./generate_palette.js";
@@ -173,8 +174,10 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
   }, [pipeline]);
   // What was chosen for a node: one image for every prompt, or one for each.
   const slot = (node) => chosen[node] || { mode: "all", one: null, many: {} };
-  // A render only while it is in the gallery; a kept picture while the page is open.
-  const imageOf = (id) => images.find((i) => i.id === id) || keep.kept[id] || null;
+  // A render only while it is in the gallery; a kept picture by its id, named as this page kept it
+  // or as the prompt written from it says.
+  const keptLabel = (id) => prompts.map((p) => p.source).find((s) => s && s.render_id === id)?.label;
+  const imageOf = (id) => images.find((i) => i.id === id) || keep.kept[id] || (isKeptId(id) ? keptPicture(id, keptLabel(id)) : null);
   const gaps = (s) => {
     const c = slot(s.node);
     return c.mode === "all" ? (imageOf(c.one) ? 0 : 1) : prompts.filter((_, i) => !imageOf(c.many[i])).length;
@@ -430,7 +433,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
                 pasteHere=${n === 0 && !picking}
                 fromPrompts=${sources.length === 1 && promptPictures ? fromPrompts : null}
                 onMode=${(mode) => setMode(src.node, mode)}
-                onChoose=${() => setPicking({ node: src.node, index: null })}
+                onChoose=${(index) => setPicking({ node: src.node, index: index ?? null })}
                 onMany=${(many) => setMany(src.node, many)} />`)}
               ${missing.length > 0 && html`<p class="hint">${"this workflow starts from a picture; choose "
                 + (missing.some((m) => slot(m.node).mode === "each") ? "an image for every prompt" : "one")

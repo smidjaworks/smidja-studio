@@ -16,6 +16,7 @@ from ...services.describe_service import DescribeService
 from ...services.llm_service import LlmService
 from ...services.motion_service import MAX_NOTE, MAX_STILL, write_motion
 from ...services.progress import ProgressBoard
+from ...services.references import resolve_reference
 from ...services.refine_service import improve
 from ...services.settings_service import SettingsService
 from ...studio import Studio
@@ -199,8 +200,11 @@ def improve_prompt(llm: LlmService, board: ProgressBoard, watch: str | None, *, 
 
 
 class FromSourcesBody(BaseModel):
-    # This project's renders, one clip prompt each, in this order.
+    # This project's renders, one clip prompt each, in this order. An id `ref:<name>` is a
+    # picture kept in the project from disk or the library (POST /generate/sources/keep).
     render_ids: list[str] = Field(min_length=1, max_length=64)
+    # {kept picture's id: the name it is shown by}, kept on the row's source.
+    labels: dict[str, str] | None = None
     # What should happen in every clip; optional.
     note: str = Field("", max_length=MAX_NOTE)
     rules: str | None = None
@@ -269,6 +273,14 @@ def from_sources(
     # costs nothing.
     images = []
     for render_id in body.render_ids:
+        if render_id.startswith("ref:"):
+            try:
+                file = resolve_reference(studio.folder, render_id[4:])
+            except KeyError:
+                # A FileNotFoundError is a 404 that keeps its message (an HTTPException 404 reads "no such endpoint").
+                raise FileNotFoundError("a picture you chose is no longer stored in the project") from None
+            images.append({"id": render_id, "prompt": "", "file": str(file)})
+            continue
         try:
             images.append(studio.generate.picture(render_id, "a clip starts from a picture"))
         except KeyError:
@@ -300,8 +312,10 @@ def from_sources(
             # edited base does not change which picture it is.
             own = image.get("prompt") or ""
             label = f"{labels[own]} · clip" if own in labels else made["label"]
-            written.append({"label": label, "prompt": made["prompt"], "axes": [],
-                            "source": {"render_id": image["id"], "prompt": still}})
+            source = {"render_id": image["id"], "prompt": still}
+            if (body.labels or {}).get(image["id"]):
+                source["label"] = body.labels[image["id"]]
+            written.append({"label": label, "prompt": made["prompt"], "axes": [], "source": source})
             show(at, status="done", label=label, prompt=made["prompt"])
             job.counts(at + 1, len(images))
     except Exception as e:

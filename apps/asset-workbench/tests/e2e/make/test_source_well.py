@@ -90,3 +90,65 @@ def test_several_files_dropped_on_a_row_fill_it_and_the_empty_rows_after_it_with
 
     note.get_by_role("button", name="undo").click()
     expect(states.filter(has_text="from disk")).to_have_count(0)
+
+
+def test_files_from_disk_on_the_prompts_step_become_clip_prompts_that_generate_starts_from(workbench, page, tmp_path):
+    _renders(workbench)
+    _choose(workbench, tmp_path, "wan-i2v.json")
+    files = []
+    for i, name in enumerate(["fox-a.png", "fox-b.png"]):
+        (tmp_path / name).write_bytes(_png(60 + 80 * i))
+        files.append(str(tmp_path / name))
+    open_stage(page, workbench, "prompts")
+    panel = page.get_by_role("region", name="source pictures")
+
+    panel.get_by_role("button", name="choose pictures").click()
+    dialog = page.get_by_role("dialog", name="choose source pictures")
+    dialog.get_by_role("tab", name="from disk").click()
+    dialog.get_by_label("choose image files").set_input_files(files)
+    expect(dialog).to_contain_text("2 from disk")
+    dialog.get_by_role("button", name="use 2 pictures").click()
+
+    expect(panel.locator(".clip-cap")).to_have_text(["from disk · fox-a.png", "from disk · fox-b.png"])
+    for n in (1, 2):
+        panel.get_by_role("button", name="base prompt").nth(n - 1).click()
+        panel.get_by_label(f"base prompt for picture {n}").fill(f"a fox girl, pose {n}")
+    page.get_by_role("button", name="write 2 clip prompts").click()
+    rows = page.locator(".prow")
+    expect(rows.locator(".row-source-tag")).to_have_text(["from fox-a.png", "from fox-b.png"])
+    page.get_by_role("button", name="save prompts").click()
+
+    open_stage(page, workbench, "generate")
+    expect(page.locator(".source-from")).to_have_text(re.compile(r"filled from prompts · 2 of \d+"))
+    expect(page.get_by_text("from prompt", exact=True)).to_have_count(2)
+    thumbs = page.get_by_role("list", name="prompts").locator("img[src*='/prompts/reference/']")
+    expect(thumbs).to_have_count(2)
+
+
+def test_a_file_dropped_on_the_source_pictures_panel_is_added(workbench, page, tmp_path):
+    _renders(workbench)
+    _choose(workbench, tmp_path, "wan-i2v.json")
+    open_stage(page, workbench, "prompts")
+    panel = page.get_by_role("region", name="source pictures")
+
+    _drop(page, panel, ["dropped.png"])
+
+    expect(panel.locator(".clip-cap")).to_have_text(["from disk · dropped.png"])
+
+
+def test_the_filmstrip_opens_the_picker_dialog_for_the_selected_prompt(workbench, page, tmp_path):
+    _renders(workbench)
+    _choose(workbench, tmp_path, "wan-i2v.json")
+    picture = tmp_path / "row.png"
+    picture.write_bytes(_png(120))
+    open_stage(page, workbench, "generate")
+    page.get_by_role("radio", name="one per prompt").click()
+    page.get_by_role("list", name="prompts").get_by_role("button").nth(2).click()
+
+    page.get_by_role("button", name="choose prompt 03's picture…").click()
+    dialog = page.get_by_role("dialog", name="choose start frame for prompt 3")
+    dialog.get_by_role("tab", name="from disk").click()
+    dialog.get_by_label("choose an image file").set_input_files(str(picture))
+
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_role("list", name="prompts").locator(".source-state").nth(2)).to_have_text("from disk")

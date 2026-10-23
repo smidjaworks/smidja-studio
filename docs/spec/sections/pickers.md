@@ -6,14 +6,14 @@ set, or a file from disk) is one component, `PickerBody` (`shared/picker.js`). B
 hand-built pickers with four tile markups, three thumbnail sizes and three kinds of search.
 
 ## Where a picture is chosen
-| place                                          | file                                                 | what it does                                                 | picks       | from                                                 |
-| ---------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ | ----------- | ---------------------------------------------------- |
-| describe an image, refine's "picture to match" | `shared/picturepicker.js` (`PicturePicker`)          | choose, then use; keeps the six used last                    | one         | renders, library, disk                               |
-| generate: source image, prompt's start picture | `shared/imagepicker.js` (`ImagePicker`)              | a click picks and closes                                     | one         | renders (generate's source image: library, disk too) |
-| prompts: clip sources                          | `shared/sourcespicker.js` (`SourcesPicker`)          | clicks numbered in order, shift-click a range; clips refused | several     | renders                                              |
-| generate: "one per prompt" filmstrip           | `stages/generate_sources.js` (`SourceField`)         | a click puts the picture on the selected prompt row; inline  | one per row | renders, library, disk                               |
-| compose: gallery tab of the source drawer      | `stages/build/compose_gallery.js` (`ComposeGallery`) | numbered in pick order; inline                               | several     | renders, library                                     |
-| catalog: portrait, references, item sources    | `stages/catalog/link_field.js` (`LinkDialog`)        | choose, then "use"; returns a pointer, not an image          | one         | library, frame sets                                  |
+| place                                          | file                                                 | what it does                                                 | picks       | from                                      |
+| ---------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------ | ----------- | ----------------------------------------- |
+| describe an image, refine's "picture to match" | `shared/picturepicker.js` (`PicturePicker`)          | choose, then use; keeps the six used last                    | one         | renders, library, disk                    |
+| generate: source image, prompt's start picture | `shared/imagepicker.js` (`ImagePicker`)              | a click picks and closes                                     | one         | renders, library, disk (palette: renders) |
+| prompts: clip sources                          | `shared/sourcespicker.js` (`SourcesPicker`)          | clicks numbered in order, shift-click a range; clips refused | several     | renders, library, disk                    |
+| generate: "one per prompt" filmstrip           | `stages/generate_sources.js` (`SourceField`)         | a click puts the picture on the selected prompt row; inline  | one per row | renders, library, disk                    |
+| compose: gallery tab of the source drawer      | `stages/build/compose_gallery.js` (`ComposeGallery`) | numbered in pick order; inline                               | several     | renders, library                          |
+| catalog: portrait, references, item sources    | `stages/catalog/link_field.js` (`LinkDialog`)        | choose, then "use"; returns a pointer, not an image          | one         | library, frame sets                       |
 
 The gallery page's own selection is not a picker (it selects to act on, with `ImageTile` cards).
 

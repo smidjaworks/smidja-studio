@@ -10,7 +10,7 @@ from pathlib import Path
 
 from comfy_batch import load_workflow, media_of
 from comfy_batch.client import ComfyError
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from PIL import Image
 from pydantic import BaseModel, Field
@@ -216,7 +216,8 @@ def keep_source(
     else:
         entry = gallery.entry(body.library_id)
         if entry is None:
-            raise HTTPException(status_code=404, detail="no such image in the library")
+            # A FileNotFoundError is a 404 that keeps its message (an HTTPException 404 reads "no such endpoint").
+            raise FileNotFoundError("no such image in the library")
         file = Path(entry["file"])
         if entry.get("kind") == "animation" or media_of(file.name) != "image":
             raise ValueError("a source image has to be a picture, and that is not one")
@@ -245,7 +246,7 @@ def source_to_gallery(body: ToGalleryBody, studio: Studio = Depends(get_studio))
     try:
         file = resolve_reference(studio.folder, body.id[4:])
     except KeyError:
-        raise HTTPException(status_code=404, detail="that picture is no longer stored in the project") from None
+        raise FileNotFoundError("that picture is no longer stored in the project") from None
     return {"image": studio.generate.add_picture(file, body.label or file.name)}
 
 

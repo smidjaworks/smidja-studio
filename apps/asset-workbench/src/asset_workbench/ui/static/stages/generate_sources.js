@@ -8,79 +8,22 @@
 // gallery, the selected row's picture with the prompt its clip was written from (the base).
 //
 // A picture need not be a render: a file dropped or pasted on the field, or one from the
-// library, is kept in the project (useKeptSources) and chosen by its `ref:` id like a render's.
+// library, is kept in the project (shared/kept_sources.js) and chosen by its `ref:` id like a render's.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
-import { PickerBody, dragsFiles, imageFilesOf, readImageFile } from "../shared/picker.js";
+import { PickerBody, imageFilesOf } from "../shared/picker.js";
 import { isStartPicture } from "../shared/imagepicker.js";
-import * as api from "../lib/api.js";
+import { SourcePicture as Shown, keptWord, useFileDrop } from "../shared/kept_sources.js";
 import { ChipGroup } from "../ui/chip.js";
-import { Thumb as Picture, renderRef } from "../shared/thumb.js";
-import { bytesText, pad } from "../lib/format.js";
+import { pad } from "../lib/format.js";
 
-// The largest file kept as a source picture, as the server refuses a larger one.
-const MAX_BYTES = 12 * 1024 * 1024;
-
-// Source pictures that are not renders, copied into the project's references/ by the server and
-// chosen by their `ref:` id: {id: {id, label, from: "disk" | "library", file, kept: true}}. They
-// last as long as the page; the choice they are in does too.
-export function useKeptSources() {
-  const [kept, setKept] = useState({});
-  const add = (answer) => {
-    const pic = { id: answer.id, label: answer.label, from: answer.from, file: answer.file, kept: true };
-    setKept((now) => ({ ...now, [pic.id]: pic }));
-    return pic;
-  };
-  const keepFile = (file) => {
-    if (file.size > MAX_BYTES) {
-      return Promise.reject(new Error(`${file.name} is ${bytesText(file.size)}; a source image is at most 12 MB`));
-    }
-    return readImageFile(file).then((f) => api.generate.keepSource({ upload: { name: f.name, data: f.data } })).then(add);
-  };
-  const keepLibrary = (item) => api.generate.keepSource({ library_id: item.id }).then(add);
-  // Several files keep their order; one that is refused refuses the drop.
-  const keepFiles = (files) => Promise.all(files.map(keepFile));
-  return { kept, keepFile, keepFiles, keepLibrary };
-}
-
-const keptWord = (image) => (image.from === "library" ? "from library" : "from disk");
 const padded = (index) => pad(index + 1);
-
-// A render by its id, a kept picture by its copy in the project.
-function Shown({ image, w }) {
-  return image.kept
-    ? html`<${Picture} src=${api.prompts.referenceUrl(image.file, w)} alt=${image.label} lazy=${false} />`
-    : html`<${Picture} item=${renderRef(image.id)} w=${w} alt=${image.prompt} lazy=${false} />`;
-}
 
 function Thumb({ image, text }) {
   return html`<div class=${"source-thumb" + (image ? " has" : "")}>
     ${image ? html`<${Shown} image=${image} w=${128} />` : text || "none"}
   </div>`;
-}
-
-// Where files may be dropped: `over` while a drag of files is above it.
-function useFileDrop(onFiles, disabled) {
-  const [over, setOver] = useState(false);
-  const handlers = {
-    onDragOver: (e) => {
-      if (disabled || !dragsFiles(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setOver(true);
-    },
-    onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); },
-    onDrop: (e) => {
-      if (disabled || !dragsFiles(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setOver(false);
-      const files = imageFilesOf(e);
-      if (files.length) onFiles(files);
-    },
-  };
-  return [over, handlers];
 }
 
 // The selected row's picture, its prompt, and the base it was written from: the picture's own
@@ -225,11 +168,15 @@ export function SourceField({
               onSelect=${() => setSelected(index)} onFiles=${(files) => takeRows(index, files)} />`)}
           </ul>
           <div class=${"filmstrip-side source-drop" + (overSide ? " over" : "")} ...${dropSide}>
+            <div class="source-choose">
+              <button class="btn tonal" disabled=${disabled || !prompts[at]} onClick=${() => onChoose(at)}>
+                ${many[at] ? "change" : "choose"} prompt ${padded(at)}'s picture…</button>
+              <span class="source-hint">or click one below, or drop or paste pictures from disk</span>
+            </div>
             ${prompts[at] && html`<${SourceDetail} index=${at} prompt=${prompts[at]} image=${imageOf(many[at])}
               asWritten=${asWritten(at)} />`}
             ${note && html`<div class="source-note" role="status">${note.text}
               <button type="button" class="btn text small" onClick=${() => { onMany(note.before); setNote(null); }}>undo</button></div>`}
-            <div class="source-hint">click an image to put it on prompt ${at + 1}, or drop or paste pictures from disk</div>
             <fieldset class="source-pick" disabled=${disabled} aria-label=${"use an image for prompt " + (at + 1)}>
               <${PickerBody} inline place="picker.inline" places=${["renders", "library", "disk"]} given=${{ renders: images }} detail=${false}
                 keep=${(img) => img.from !== "library" || isStartPicture(img)}
@@ -251,7 +198,7 @@ export function SourceField({
 // several, on the empty rows after it).
 function FilmRow({ index, prompt, image, on, disabled, asWritten, onSelect, onFiles }) {
   const [over, drop] = useFileDrop(onFiles, disabled);
-  const state = image ? (image.kept ? keptWord(image) : asWritten ? "from prompt" : "chosen") : on ? "choosing…" : "needs an image";
+  const state = image ? (asWritten ? "from prompt" : image.kept ? keptWord(image) : "chosen") : on ? "choosing…" : "needs an image";
   return html`<li ...${drop}>
     <button type="button" class=${"source-row pick" + (on ? " on" : "") + (over ? " over" : "")} aria-pressed=${on}
       disabled=${disabled} onClick=${onSelect}
@@ -259,7 +206,7 @@ function FilmRow({ index, prompt, image, on, disabled, asWritten, onSelect, onFi
       <span class="source-n">${padded(index)}</span>
       <${Thumb} image=${image} text=${over ? "drop" : on ? "…" : "none"} />
       <span class="source-text" title=${prompt.prompt}>${over ? `drop to put on prompt ${padded(index)}` : prompt.label || prompt.prompt}</span>
-      <span class=${"source-state " + (image ? (image.kept ? "kept" : "ok") : "warn")}>${state}</span>
+      <span class=${"source-state " + (image ? (image.kept && !asWritten ? "kept" : "ok") : "warn")}>${state}</span>
     </button>
   </li>`;
 }

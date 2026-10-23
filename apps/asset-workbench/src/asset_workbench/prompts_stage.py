@@ -129,13 +129,19 @@ def clean_refine(value) -> dict | None:
 def clean_source(value) -> dict | None:
     """The render a clip prompt was written from (``render_id``, and the picture's own prompt),
     or None if it is not usable. Only the id is trusted to find the picture; the prompt is kept
-    so the row can say what the picture was even after the render is discarded."""
+    so the row can say what the picture was even after the render is discarded. A picture kept
+    in the project (``ref:<name>``, from disk or the library) also keeps its ``label``, the name
+    it is shown by."""
     if not isinstance(value, dict) or not isinstance(value.get("render_id"), str):
         return None
     render_id = value["render_id"][:MAX_ID]
     if not render_id:
         return None
-    return {"render_id": render_id, "prompt": _text(value.get("prompt")) or ""}
+    cleaned = {"render_id": render_id, "prompt": _text(value.get("prompt")) or ""}
+    label = _text(value.get("label"))
+    if label:
+        cleaned["label"] = label[:MAX_ID]
+    return cleaned
 
 
 class PromptsStage:
