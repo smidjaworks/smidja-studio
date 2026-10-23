@@ -228,12 +228,6 @@ function App() {
   const logErrors = useLogErrors(showLog, logOpen);
 
   useEffect(() => { api.settings.read().then(setSettings).catch(() => {}); }, []);
-  // The open-in menus end with "editors in settings…", which has no way to reach this state.
-  useEffect(() => {
-    const show = (e) => { setSettingsTab(e.detail?.tab ?? null); setShowSettings(true); };
-    window.addEventListener("workbench:settings", show);
-    return () => window.removeEventListener("workbench:settings", show);
-  }, []);
   useEffect(() => { refreshProjects(); }, [version]);
   useEffect(() => {
     api.projects.closed().then((d) => setClosedProjects(d.entries)).catch(() => setClosedProjects([]));

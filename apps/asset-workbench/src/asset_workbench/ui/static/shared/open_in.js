@@ -3,7 +3,8 @@
 // Open an image in another program (the ones built in and those in editors.yaml): the icon a tile,
 // a lightbox and a pick frame carry. The server looks for the programs when it starts and
 // the page asks once, here; an editor not installed, or hidden in settings, is not offered,
-// and with none to offer there is no icon at all. The program is started on a copy of the
+// and with none to offer there is no icon at all. Which programs are offered is set in
+// settings › programs only; the menu holds no way there. The program is started on a copy of the
 // image, so what is saved there never reaches the render or its thumbnail.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
@@ -101,7 +102,6 @@ export function OpenIn({ target, label, wide = false, also = [], remove = null }
       .then((answer) => showBanner(`opened a copy in ${answer.editor}`))
       .catch((error) => showBanner(error, true));
   };
-  const toSettings = () => window.dispatchEvent(new CustomEvent("workbench:settings", { detail: { tab: "programs" } }));
 
   // A click or double click here is about the editor, not the tile or frame under it.
   const apart = (event) => event.stopPropagation();
@@ -116,12 +116,11 @@ export function OpenIn({ target, label, wide = false, also = [], remove = null }
     ...offered.map((row) => ({ id: row.id, label: row.name, mark: markOf(row), on: row.id === last.id })),
     ...(also.length > 0 && offered.length > 0 ? ["divider"] : []),
     ...also.map((item) => ({ id: item.id, label: item.label })),
-    ...(offered.length > 0 ? ["divider", { id: "settings", label: "manage programs in settings…" }] : []),
     ...(remove ? ["divider", { id: "delete", label: remove.label, icon: html`<${IconTrash} size=${14} />`, danger: true }] : []),
   ];
   return html`<span class="open-in" onClick=${apart} onDblClick=${apart}>
     <${MenuButton} icon=${wide ? null : icon} label=${wide ? html`${icon} open in` : label}
       title=${extra ? "open a copy in another program, or make a character" : "open a copy in another program"} items=${items}
-      onPick=${(id) => (id === "settings" ? toSettings() : id === "delete" ? remove.onPick() : own.has(id) ? own.get(id).onPick() : open(id))} />
+      onPick=${(id) => (id === "delete" ? remove.onPick() : own.has(id) ? own.get(id).onPick() : open(id))} />
   </span>`;
 }
