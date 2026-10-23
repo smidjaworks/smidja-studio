@@ -13,6 +13,7 @@ import { CharactersTab } from "./characters.js";
 import { CoverageTab } from "./coverage.js";
 import { GapsTab } from "./gaps.js";
 import { ItemDrawer } from "./item_drawer.js";
+import { LineupTab } from "./lineup.js";
 import { SetupTab } from "./setup.js";
 
 export function CatalogView({ catalog, onOpenSet }) {
@@ -28,6 +29,7 @@ export function CatalogView({ catalog, onOpenSet }) {
     <div class="cat-body">
       ${tab === "coverage" && html`<${CoverageTab} ...${ctx} onGo=${go} />`}
       ${tab === "characters" && html`<${CharactersTab} ...${ctx} />`}
+      ${tab === "lineup" && html`<${LineupTab} ...${ctx} />`}
       ${tab === "backgrounds" && html`<${BackgroundsTab} ...${ctx} />`}
       ${tab === "assets" && html`<${AssetsTab} ...${ctx} />`}
       ${tab === "gaps" && html`<${GapsTab} ...${ctx} />`}

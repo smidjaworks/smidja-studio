@@ -15,6 +15,7 @@ const TAB_PREF = "catalog.tab";
 export const TABS = [
   ["coverage", "Coverage"],
   ["characters", "Characters"],
+  ["lineup", "Line-up"],
   ["backgrounds", "Backgrounds"],
   ["assets", "Assets"],
   ["gaps", "Gaps"],

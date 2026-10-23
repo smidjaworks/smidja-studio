@@ -1,0 +1,66 @@
+"use strict";
+
+// The player (shared/anim_player.js) on a character's slot: the animation file the slot points at,
+// with its status, the files it names and where it was made from, the character's other animations
+// and directions to go to, and the ways on (animate, another file, the slot's drawer). Opened from
+// a tile of the reel and a sprite of the line-up.
+
+import { useState } from "../../vendor/hooks.module.js";
+import { html } from "../../lib/html.js";
+import { Segmented } from "../../ui/components.js";
+import { ChipGroup } from "../../ui/chip.js";
+import { AnimPlayer } from "../../shared/anim_player.js";
+import { AssignDialog, DIRECTIONS } from "../../shared/assign_dialog.js";
+import { StatusTag, directionLabel } from "../../shared/catalog_status.js";
+import { useLibrary } from "./portrait.js";
+import * as api from "../../lib/api.js";
+
+const fileName = (entry) => (entry ? entry.file.split(/[\\/]/).pop() : "");
+
+// The file a slot plays: its own animation, when it has one that is still there.
+export const playsOf = (slot) => (slot && slot.anim_ref && slot.anim_ok !== false ? slot.anim_ref : null);
+
+export function slotOf(data, character, typeId, direction) {
+  return data.animations.find((a) => a.character_id === character.id && a.anim_type_id === typeId && a.direction === direction);
+}
+
+export function SlotPlayer({ data, character, typeId: startType, direction: startDirection, act, open, onOpenSet, onClose }) {
+  const { byId } = useLibrary();
+  const [typeId, setTypeId] = useState(startType);
+  const [direction, setDirection] = useState(startDirection);
+  const [assigning, setAssigning] = useState(false);
+  const slot = slotOf(data, character, typeId, direction);
+  const ref = playsOf(slot);
+  const type = data.anim_types.find((a) => a.id === typeId);
+  const names = DIRECTIONS[character.directions] || [""];
+  const playable = (t, d) => !!playsOf(slotOf(data, character, t, d));
+  const types = data.anim_types.filter((a) => names.some((d) => playable(a.id, d)));
+
+  if (assigning) {
+    return html`<${AssignDialog} owner=${{ character_id: character.id }} animTypeId=${typeId} directions=${[direction]}
+      onClose=${() => setAssigning(false)}
+      onDone=${() => { setAssigning(false); act(Promise.resolve(), `assigned to ${character.name}`); }} />`;
+  }
+  const title = [character.name, type ? type.name : "", directionLabel(direction)].filter(Boolean).join(" · ");
+  const source = slot && slot.source && slot.source.kind === "frameset" ? slot.source : null;
+  const facts = [
+    ["animation", html`<span class="mono">${fileName(byId.get(ref)) || ref || "none"}</span>`],
+    ...(slot && slot.sheet_ref ? [["sheet", html`<span class="mono">${fileName(byId.get(slot.sheet_ref)) || slot.sheet_ref}</span>`]] : []),
+    ...(slot && slot.fps ? [["the slot says", `${slot.frames ? slot.frames + " frames at " : ""}${slot.fps} fps`]] : []),
+    ...(source ? [["made from", `${source.ref}${source.ok === false ? " (gone)" : ""}`]] : []),
+  ];
+  const head = html`
+    <${ChipGroup} label="animation" value=${typeId} className="cat-chips"
+      onChange=${(id) => { setTypeId(id); if (!playable(id, direction)) setDirection(names.find((d) => playable(id, d)) ?? direction); }}
+      options=${types.map((a) => ({ value: a.id, label: a.name }))} />
+    ${names.length > 1 && html`<${Segmented} label="direction" value=${direction} onChange=${setDirection}
+      options=${names.map((d) => ({ value: d, label: directionLabel(d), disabled: !playable(typeId, d) }))} />`}`;
+  const actions = html`
+    <button type="button" class="btn tonal" onClick=${() => { onClose(); open({ kind: "cell", ownerId: character.id, typeId }); }}>open the slot</button>
+    <button type="button" class="btn tonal" onClick=${() => setAssigning(true)}>assign another file…</button>
+    <span class="grow"></span>
+    ${source && onOpenSet && source.ok !== false && html`<button type="button" class="btn filled"
+      onClick=${() => { onClose(); onOpenSet({ project_path: source.project, set: source.ref }, "animate"); }}>open in animate</button>`}`;
+  return html`<${AnimPlayer} key=${ref} url=${ref ? api.library.imageUrl(ref) : null} title=${title}
+    status=${slot ? html`<${StatusTag} status=${slot.status} />` : null} facts=${facts} head=${head} actions=${actions} onClose=${onClose} />`;
+}

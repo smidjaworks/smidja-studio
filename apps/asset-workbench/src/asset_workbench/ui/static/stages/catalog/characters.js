@@ -15,6 +15,7 @@ import { LinkField } from "./link_field.js";
 import { linkThumb, useLibrary } from "./portrait.js";
 import { SheetsView } from "./sheets.js";
 import { ScenesView } from "./scenes.js";
+import { ReelView } from "./reel.js";
 import * as api from "../../lib/api.js";
 import { Chip } from "../../ui/chip.js";
 import { Thumb } from "../../shared/thumb.js";
@@ -122,15 +123,16 @@ function References({ character, act }) {
 let wanted = null;
 export const showCharacter = (id) => { wanted = id; };
 
-// A character is seen three ways: its details (this form), its sheets and its scenes.
+// A character is seen four ways: its details (this form), its sheets, its scenes, and its reel
+// (every animation playing).
 function views(data, character, row) {
   const slots = data.animations.filter((a) => a.character_id === character.id && (a.sheet_ref || a.anim_ref)).length;
   const scenes = data.scenes.filter((s) => s.character_id === character.id).length;
   return [["details", "details"], ["sheets", html`sheets <span class="n">${slots}${row && row.total ? "/" + row.total : ""}</span>`],
-    ["scenes", html`scenes <span class="n">${scenes}</span>`]];
+    ["scenes", html`scenes <span class="n">${scenes}</span>`], ["reel", "▶ reel"]];
 }
 
-function CharacterForm({ data, matrix, start, act, onSaved, onVariant, view, onView }) {
+function CharacterForm({ data, matrix, start, act, open, onOpenSet, onSaved, onVariant, view, onView }) {
   const [draft, setDraft] = useState(start);
   const [confirming, setConfirming] = useState(false);
   const tagBox = useRef(null);
@@ -166,6 +168,7 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant, view, onV
     </div>
     ${!fresh && view === "sheets" ? html`<${SheetsView} data=${data} matrix=${matrix} character=${live} act=${act} />`
       : !fresh && view === "scenes" ? html`<${ScenesView} data=${data} character=${live} act=${act} />`
+      : !fresh && view === "reel" ? html`<${ReelView} data=${data} matrix=${matrix} character=${live} act=${act} open=${open} onOpenSet=${onOpenSet} />`
       : details()}
   </div>`;
 
@@ -215,7 +218,7 @@ function CharacterForm({ data, matrix, start, act, onSaved, onVariant, view, onV
   }
 }
 
-export function CharactersTab({ data, matrix, act }) {
+export function CharactersTab({ data, matrix, act, open, onOpenSet }) {
   const { byId } = useLibrary();
   const [chosen, setChosen] = useState(() => {
     const first = data.characters.some((c) => c.id === wanted) ? wanted : data.characters[0]?.id ?? "new";
@@ -248,6 +251,7 @@ export function CharactersTab({ data, matrix, act }) {
         </button>`)}</div>`}
     </div>
     <${CharacterForm} key=${chosen + variantOf + (selected ? selected.updated : "")} data=${data} matrix=${matrix} start=${start} act=${act}
+      open=${open} onOpenSet=${onOpenSet}
       view=${view} onView=${setView}
       onSaved=${(id) => { setVariantOf(""); setChosen(id || data.characters.find((c) => c.id !== chosen)?.id || "new"); }}
       onVariant=${(id) => { setVariantOf(id); setChosen("new"); }} />

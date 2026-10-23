@@ -2773,3 +2773,53 @@ section:first-of-type > .cat-gh { border-top: 1px solid var(--border-subtle); }
 .assign-fields .knob { display: flex; flex-direction: column; gap: 6px; }
 .assign-taken { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 8px; background: rgba(224, 169, 59, .12); }
 @media (max-width: 720px) { .assign-dialog { grid-template-columns: 1fr; } }
+
+/* Animations playing (shared/anim_play.js, anim_player.js; the catalog's reel and line-up). */
+.anim-sprite { display: block; image-rendering: pixelated; }
+.anim-sprite.loading { width: 48px; height: 48px; }
+.flip { transform: scaleX(-1); }
+.anim-behind-checker { background-color: var(--bg-panel); background-image:
+  linear-gradient(45deg, var(--bg-panel-hover) 25%, transparent 25%, transparent 75%, var(--bg-panel-hover) 75%),
+  linear-gradient(45deg, var(--bg-panel-hover) 25%, transparent 25%, transparent 75%, var(--bg-panel-hover) 75%);
+  background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+.anim-behind-dark { background: #101012; }
+.anim-behind-light { background: #f1f1ee; }
+.anim-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.anim-transport { display: inline-flex; gap: 4px; }
+.anim-play { color: var(--accent-brand-text); background: var(--accent-brand); border-color: var(--accent-brand); }
+
+.cat-reel { display: flex; flex-direction: column; gap: 12px; }
+.anim-reel { display: grid; gap: 10px; align-items: stretch; }
+.anim-reel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.anim-reel-side { align-self: center; white-space: nowrap; }
+.anim-tile { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 120px; padding: 26px 8px 10px;
+  border: 1px solid var(--border-strong); border-radius: 8px; cursor: pointer; overflow: hidden; color: inherit; font: inherit; }
+.anim-tile:hover { border-color: var(--accent-info); }
+.anim-tile.mirrored .anim-sprite { opacity: .55; }
+.anim-tile.empty { flex-direction: column; align-items: center; justify-content: center; gap: 8px; border-style: dashed; cursor: default; background: none; }
+.anim-tile-say { position: absolute; left: 8px; top: 6px; font-size: 11px; color: var(--text-secondary); }
+.anim-tile-say.end { left: auto; right: 8px; }
+
+.anim-player .anim-stage { margin: 16px 24px 0; border-radius: 10px; overflow: hidden; }
+.anim-stage-say { position: absolute; left: 12px; top: 10px; font-size: 11.5px; color: var(--text-secondary); }
+.anim-fallback { max-width: 100%; max-height: 100%; }
+.anim-player .fsv-bar { flex-wrap: wrap; }
+.anim-strip .anim-cell { width: auto; min-width: 64px; height: auto; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px; }
+.anim-cell .mono { font-size: 10.5px; color: var(--text-secondary); background: var(--bg-panel); border-radius: 4px; padding: 0 4px; }
+.anim-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 12.5px; }
+.anim-facts dt { color: var(--text-secondary); }
+.anim-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.anim-actions { flex-wrap: wrap; gap: 8px; }
+
+.cat-lineup { display: flex; flex-direction: column; gap: 12px; }
+.anim-scroll { overflow-x: auto; }
+.anim-lineup { width: max-content; min-width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.anim-stage-floor { position: relative; border-radius: 10px; overflow: hidden; }
+.anim-floor { position: absolute; left: 0; right: 0; height: 1px; background: var(--text-secondary); }
+.anim-ruler { position: absolute; left: 0; right: 0; border-top: 1px dashed color-mix(in srgb, var(--text-secondary) 35%, transparent); }
+.anim-ruler .mono { position: absolute; left: 8px; top: 2px; font-size: 10.5px; color: var(--text-secondary); }
+.anim-cast { position: relative; display: grid; gap: 0; }
+.anim-actor { display: flex; align-items: flex-end; justify-content: center; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
+.anim-actor:hover .anim-sprite { outline: 1px dashed var(--accent-info); outline-offset: 4px; }
+.anim-actor.none { flex-direction: column; justify-content: center; align-items: center; gap: 8px; cursor: default; }
+.anim-name { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 0 6px; }
