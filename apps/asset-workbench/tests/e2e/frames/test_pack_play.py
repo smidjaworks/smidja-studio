@@ -36,7 +36,7 @@ def test_the_sheet_plays_through_its_atlas_and_says_what_it_found(workbench, pag
     held = at.inner_text()
     page.wait_for_timeout(300)
     expect(at).to_have_text(held)
-    player.get_by_title("next frame").click()
+    player.get_by_role("button", name="a frame on").click()
     expect(at).not_to_have_text(held)
     expect(player.locator(".sheet-now")).to_have_count(1)
 

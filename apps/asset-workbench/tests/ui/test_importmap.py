@@ -43,6 +43,7 @@ def test_there_is_something_remapped():
         "/build-ui/vendor/htm.module.js",
         "/build-ui/html.js",
         "/build-ui/banner.js",
+        "/build-ui/icons.js",
     }
 
 
