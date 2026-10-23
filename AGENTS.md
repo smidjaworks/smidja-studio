@@ -86,7 +86,7 @@ samples/                  fox-girl.mp4, the clip the documented runs use
   shared component.
 - A change to asset-workbench's routes, bodies or answers changes
   `schemas/workbench-api/schema/` in the same commit. `openapi.yaml` and
-  `docs/api.html` are generated (`bundle-schema.sh`, `generate-docs.sh`), never
+  `docs/api.html` are generated and untracked (`bundle-schema.sh`, `generate-docs.sh`), never
   hand-edited.
 - Output folders (`frames/`, `picked/`, `cutouts/`, `anims/`, `sheets/`,
   `prompts/`, `renders/`, `out/`) are gitignored everywhere. Never name a

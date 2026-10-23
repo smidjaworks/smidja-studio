@@ -154,7 +154,7 @@ exists, and writes the list of what an artist still owes you.
 
 The API between asset-workbench's page and its server is described in
 [`workbench-api`](schemas/workbench-api/README.md): an OpenAPI 3.1 schema of
-every route, with a Redoc page (`docs/api.html`) and tests that check it against
+every route, with a Redoc page (`docs/api.html`, built by `generate-docs.sh`) and tests that check it against
 the running app.
 
 ## Layout
