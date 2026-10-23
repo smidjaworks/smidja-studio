@@ -21,6 +21,7 @@ import { PromptLibrary, withStyle } from "./prompt_library.js";
 import { PromptChat } from "../shared/prompt_chat.js";
 import { ClipPanel, KindChip, RowSource, TARGET_FOR_KIND, picturesOf, usePipelineShape } from "./clip_sources.js";
 import { SourcesPicker } from "../shared/sourcespicker.js";
+import { isKeptId, useKeptSources } from "../shared/kept_sources.js";
 import { ImagePicker } from "../shared/imagepicker.js";
 import { isPicture } from "../shared/pipeline_kind.js";
 import { copyText, saveBlob } from "../lib/download.js";
@@ -103,6 +104,17 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   // The project's renders, for choosing pictures: "clips" picks the list, a number re-picks one row's.
   const [images, setImages] = useState([]);
   const [picking, setPicking] = useState(null);
+  // Source pictures from disk or the library, kept in the project and chosen by a `ref:` id.
+  const keep = useKeptSources();
+  const showError = (e) => showBanner(e, true);
+  // The names kept pictures are shown by, for the rows written from them.
+  const labelsOf = (ids) => {
+    const named = ids.filter(isKeptId).map((id) => [id, keep.kept[id]?.label]).filter(([, label]) => label);
+    return named.length ? Object.fromEntries(named) : null;
+  };
+  const addClipFiles = (files) => keep.keepFiles(files)
+    .then((pics) => setClipPics((now) => [...now, ...pics.map((p) => p.id).filter((id) => !now.includes(id))]))
+    .catch(showError);
   const [kindNoteShut, setKindNoteShut] = useState(false);
   const fromPictures = shape.fromPictures && !wordsOpen;
 
@@ -244,7 +256,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
     const edited = Object.fromEntries(ids.filter((id) => bases[id] != null).map((id) => [id, bases[id]]));
     const body = {
       render_ids: ids, note: motion.trim(), rules: rules.trim() || null, existing: replacing ? null : rows.map(plain),
-      bases: Object.keys(edited).length ? edited : null,
+      bases: Object.keys(edited).length ? edited : null, labels: labelsOf(ids),
     };
     track("writing clip prompts", (id) => api.prompts.fromSources(body, id), {
       stage: "prompts",
@@ -264,7 +276,9 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
   // Another picture for one clip prompt; its words stay, and say what the old picture was until rewritten.
   const changePicture = (index, id) => {
     const img = images.find((i) => i.id === id);
-    setRows((rs) => rs.map((r, i) => (i === index ? { ...r, source: { render_id: id, prompt: img ? img.prompt : "" } } : r)));
+    const label = keep.kept[id]?.label;
+    setRows((rs) => rs.map((r, i) => (i === index
+      ? { ...r, source: { render_id: id, prompt: img ? img.prompt : "", ...(label ? { label } : {}) } } : r)));
   };
 
   // Rewrite one row. The old text stays on the row until the new one arrives, so
@@ -293,6 +307,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
     const body = {
       render_ids: [row.source.render_id], note: [motion.trim(), (row.nudge || "").trim()].filter(Boolean).join("\n"),
       rules: rules.trim() || null, existing: rows.map(plain),
+      labels: row.source.label ? { [row.source.render_id]: row.source.label } : null,
     };
     track("rewriting a clip prompt", (id) => api.prompts.fromSources(body, id), { stage: "prompts" })
       .then((data) => {
@@ -551,6 +566,7 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
             return next;
           })}
           disabled=${writing} onChoose=${() => { loadImages(); setPicking("clips"); }}
+          kept=${keep.kept} onFiles=${addClipFiles}
           onRemove=${(id) => setClipPics((now) => now.filter((x) => x !== id))} />
           <button type="button" class="btn text small words-fold" aria-expanded=${wordsOpen}
             onClick=${() => setWordsOpen(!wordsOpen)}>${wordsOpen ? "back to pictures" : "or start from words (anchor prompt, from an image)"}</button>`}
@@ -775,12 +791,15 @@ export function PromptsStage({ pipeline, onChanged, onContinue, onGallery }) {
         rules=${rules} onUse=${(text, refine) => useRefined(refineAt, text, refine)}
         onSave=${(refine) => saveRefine(refineAt, refine)} onClose=${() => setRefineRid(null)} />`}
 
-      ${picking === "clips" && html`<${SourcesPicker} images=${images} initial=${clipPics}
+      ${picking === "clips" && html`<${SourcesPicker} images=${images} initial=${clipPics} keep=${keep} onError=${showError}
         onUse=${(ids) => { setClipPics(ids); setPicking(null); }} onClose=${() => setPicking(null)} />`}
       ${typeof picking === "number" && rows[picking] && html`<${ImagePicker} images=${images.filter(isPicture)}
         title=${"choose the picture prompt " + (picking + 1) + " starts from"}
         current=${rows[picking].source && rows[picking].source.render_id}
-        onPick=${(id) => { changePicture(picking, id); setPicking(null); }} onClose=${() => setPicking(null)} />`}
+        onPick=${(id) => { changePicture(picking, id); setPicking(null); }}
+        onLibrary=${(item) => keep.keepLibrary(item).then((pic) => { changePicture(picking, pic.id); setPicking(null); }).catch(showError)}
+        onTake=${(file) => file && keep.keepFile(file).then((pic) => { changePicture(picking, pic.id); setPicking(null); }).catch(showError)}
+        onClose=${() => setPicking(null)} />`}
 
       ${describeOpen && html`<${DescribeDialog} initial=${describeOpen === "again" ? reference : null}
         onInsert=${insertDescribed} onClose=${() => setDescribeOpen(null)} />`}

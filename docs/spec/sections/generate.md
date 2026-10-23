@@ -39,7 +39,10 @@ can become frames to build with.
   or `from library`. **add to gallery** holds it in the gallery too (`POST /generate/sources/to-gallery`,
   under `renders/imported/`, `imported`, no seed or prompt, captioned by its name), and the gallery
   image takes its place in the choice. Kept pictures are remembered for the page's life, as the
-  choice is.
+  choice is. A `ref:` picture a clip prompt was written from on the prompts step fills its row
+  ("from prompt") by its id, named by the prompt's `source.label`.
+  On the filmstrip, **choose prompt NN's picture…** opens the same dialog for the selected row; the
+  inline gallery below stays.
 - **Generate with a character** (`generate_character.js`): a catalog character's description goes
   before every prompt (`prompt_prefix`), and for a picture-starting pipeline its references become the
   source pictures (a picture chosen by hand wins). The pick is the project's and remembered; the

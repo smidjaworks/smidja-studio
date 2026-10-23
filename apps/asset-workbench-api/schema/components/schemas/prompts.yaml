@@ -42,8 +42,9 @@ ClipSource:
   type: object
   description: >
     The render a clip prompt starts from (written by `POST /prompts/from-sources`), which
-    generate uses as that prompt's start frame. `prompt` is the picture's own prompt, kept so
-    the row can say what the picture was.
+    generate uses as that prompt's start frame, or a picture kept in the project from disk or
+    the library (`ref:<name>`). `prompt` is the picture's own prompt, or the base it was written
+    from, kept so the row can say what the picture was.
   properties:
     render_id:
       type: string
@@ -51,6 +52,10 @@ ClipSource:
       maxLength: 80
     prompt:
       type: string
+    label:
+      type: string
+      maxLength: 80
+      description: A kept picture's name (its file's), to show it by.
   required:
     - render_id
     - prompt
@@ -345,14 +350,22 @@ GenerateBody:
 FromSourcesBody:
   type: object
   description: >
-    The renders to write clip prompts from, one each, in this order. Without `existing` the
-    batch is replaced; with it, those prompts are kept and the new ones go after them.
+    The renders to write clip prompts from, one each, in this order. An id `ref:<name>` is a
+    picture kept in the project (`POST /generate/sources/keep`); it has no prompt, so its clip
+    is written from its base, or from what the describe pipeline reads off it. Without
+    `existing` the batch is replaced; with it, those prompts are kept and the new ones go after
+    them. A kept picture no longer stored is a 404.
   properties:
     render_ids:
       type: array
       minItems: 1
       maxItems: 64
       items:
+        type: string
+    labels:
+      type: [object, 'null']
+      description: '`{kept picture id: name}`, kept as the row''s `source.label`.'
+      additionalProperties:
         type: string
     note:
       type: string

@@ -76,15 +76,17 @@ export function readImageFile(file) {
   });
 }
 
-function Disk({ onTake }) {
+// `multi`: a picker that picks several takes every file dropped or chosen, in order, one onTake each.
+function Disk({ onTake, multi }) {
   const fileInput = useRef(null);
+  const take = (files) => (multi ? files : files.slice(0, 1)).forEach((file) => onTake(file));
   return html`<div class="pkr-drop" onDragOver=${(e) => e.preventDefault()}
-      onDrop=${(e) => { e.preventDefault(); onTake(imageFileOf(e)); }}>
-    <strong>Drop an image here</strong>
-    <span class="hint">or paste one, up to 12 MB</span>
+      onDrop=${(e) => { e.preventDefault(); multi ? take(imageFilesOf(e)) : onTake(imageFileOf(e)); }}>
+    <strong>${multi ? "Drop images here" : "Drop an image here"}</strong>
+    <span class="hint">or paste ${multi ? "them" : "one"}, up to 12 MB ${multi ? "each" : ""}</span>
     <button type="button" class="btn tonal" onClick=${() => fileInput.current.click()}>Browse</button>
-    <input ref=${fileInput} type="file" accept="image/*" hidden aria-label="choose an image file"
-      onChange=${(e) => { onTake(e.currentTarget.files[0]); e.currentTarget.value = ""; }} />
+    <input ref=${fileInput} type="file" accept="image/*" multiple=${multi} hidden aria-label=${multi ? "choose image files" : "choose an image file"}
+      onChange=${(e) => { take([...e.currentTarget.files]); e.currentTarget.value = ""; }} />
     <span class="hint">A file from disk is used once and is not remembered.</span>
   </div>`;
 }
@@ -192,7 +194,7 @@ export function PickerBody({
       ${bar}
       <${TileSize} value=${size} onChange=${setSize} />
     </div>
-    ${tab === "disk" ? html`<${Disk} onTake=${onTake} />` : html`
+    ${tab === "disk" ? html`<${Disk} onTake=${onTake} multi=${multi} />` : html`
       ${all.length > 0 && html`<${FilterBar} items=${narrowed} filter=${filter} onChange=${setFilter} shown=${shown.length} searchable=${true} />
         ${tab === "renders" && (pipelinesOf(all).length > 1 || runsOf(all, NO_KEPT).length > 1) && html`<${ScopeBar} images=${all} kept=${NO_KEPT} scope=${scope} onChange=${setScope} showKept=${false} />`}`}
       ${lead.length > 0 && html`<div class="pkr-recent"><span class="hint">used before</span>

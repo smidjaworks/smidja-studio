@@ -690,6 +690,8 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
   border-radius: 999px; color: var(--text-body); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .source-kept-text { color: var(--text-secondary); }
 .source-state.kept { color: var(--text-body); }
+/* The filmstrip's way into the picker dialog for the selected row. */
+.source-choose { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .source-note { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; padding: 6px 10px;
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-panel); }
 .gallery-grid { display: grid; gap: var(--tile-gap, 16px); grid-template-columns: repeat(auto-fill, minmax(var(--tile, 160px), 1fr)); }

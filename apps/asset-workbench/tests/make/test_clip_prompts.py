@@ -163,3 +163,34 @@ def test_a_base_too_long_or_for_a_render_not_chosen_is_refused(workbench):
 
     assert too_long == 400 and "longer than" in data["error"]
     assert stray == 400 and "not chosen" in other["error"]
+
+
+def _kept(workbench, name="fox-run.png"):
+    import base64
+
+    from conftest import PNG_1x1
+    status, kept = post_json(workbench.base, "/generate/sources/keep",
+                             {"upload": {"name": name, "data": base64.b64encode(PNG_1x1).decode()}})
+    assert status == 200, kept
+    return kept
+
+
+def test_a_kept_picture_from_disk_is_written_from_its_base_and_the_row_keeps_its_name(workbench):
+    kept = _kept(workbench)
+
+    status, data = post_json(workbench.base, "/prompts/from-sources", {
+        "render_ids": [kept["id"]], "bases": {kept["id"]: "a fox girl in a red cloak"},
+        "labels": {kept["id"]: "fox-run.png"},
+    })
+
+    assert status == 200, data
+    assert data["prompts"][0]["source"] == {"render_id": kept["id"], "prompt": "a fox girl in a red cloak", "label": "fox-run.png"}
+    post_json(workbench.base, "/prompts/save", {})
+    assert get_json(workbench.base, "/prompts.json")["prompts"][0]["source"]["label"] == "fox-run.png"
+
+
+def test_a_kept_picture_no_longer_stored_is_not_found(workbench):
+    status, data = post_json(workbench.base, "/prompts/from-sources",
+                             {"render_ids": ["ref:000000000000.png"], "bases": {"ref:000000000000.png": "a fox"}})
+
+    assert status == 404 and "no longer stored" in data["error"]
