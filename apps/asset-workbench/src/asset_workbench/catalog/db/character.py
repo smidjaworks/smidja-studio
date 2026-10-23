@@ -172,6 +172,10 @@ class Animation(SQLModel, table=True):
     fps: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     frame_w: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
     frame_h: int | None = Field(default=None, sa_column=Column(Integer, nullable=True))
+    # The files the slot is made of: library entry ids (a sheet, an animation). No foreign key:
+    # the library is not part of a catalog dump, and a removed entry shows as a broken link.
+    sheet_ref: str | None = Field(default=None, sa_column=Column(VARCHAR(40), nullable=True))
+    anim_ref: str | None = Field(default=None, sa_column=Column(VARCHAR(40), nullable=True))
     notes: str = Field(default="", sa_column=Column(VARCHAR(2048), nullable=False))
     created: str = Field(
         default_factory=now, sa_column=Column(VARCHAR(20), nullable=False)

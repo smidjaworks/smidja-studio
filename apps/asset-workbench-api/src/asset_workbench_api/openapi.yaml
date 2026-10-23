@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 6.1.0
+  version: 6.2.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -5062,6 +5062,56 @@ paths:
       summary: Put a slot back to missing
       description: Deletes the row; the slot reads as missing again.
       operationId: removeCatalogAnimation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IdBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Removed'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CatalogUnreadable'
+  /catalog/scenes/save:
+    post:
+      tags:
+        - Catalog
+      summary: Make or change a scene
+      description: A scene is several sprites animated together, with sound cues along the way. Sending `layers` or `cues` replaces that list; leaving it out keeps it. A change of status is kept in the scene's history.
+      operationId: saveCatalogScene
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SceneBody'
+      responses:
+        '200':
+          description: OK.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scene'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CatalogUnreadable'
+  /catalog/scenes/remove:
+    post:
+      tags:
+        - Catalog
+      summary: Remove a scene
+      description: Deletes the scene with its layers and cues; the slots it used stay.
+      operationId: removeCatalogScene
       requestBody:
         required: true
         content:
@@ -10451,6 +10501,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Animation'
+        scenes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scene'
         areas:
           type: array
           items:
@@ -10485,6 +10539,7 @@ components:
         - templates
         - characters
         - animations
+        - scenes
         - areas
         - backgrounds
         - layer_presets
@@ -12861,6 +12916,16 @@ components:
           type:
             - integer
             - 'null'
+        sheet_ref:
+          type:
+            - string
+            - 'null'
+          description: The library entry of the slot's sheet; filled by a pack save of its frame set, or by hand.
+        anim_ref:
+          type:
+            - string
+            - 'null'
+          description: The library entry of the slot's animation; filled by an animate save of its frame set, or by hand.
         notes:
           type: string
         created:
@@ -12882,9 +12947,132 @@ components:
         - fps
         - frame_w
         - frame_h
+        - sheet_ref
+        - anim_ref
         - notes
         - created
         - updated
+    SceneLayer:
+      type: object
+      description: One sprite in a scene, bottom to top. A slot, or only a label for a sprite that is no slot of its own.
+      properties:
+        id:
+          type: string
+        scene_id:
+          type: string
+        position:
+          type: integer
+        animation_id:
+          type:
+            - string
+            - 'null'
+          description: The slot; null once that slot is removed.
+        label:
+          type: string
+      required:
+        - id
+        - scene_id
+        - position
+        - animation_id
+        - label
+    SceneCue:
+      type: object
+      description: One sound in a scene and when it starts.
+      properties:
+        id:
+          type: string
+        scene_id:
+          type: string
+        position:
+          type: integer
+        track_ref:
+          type:
+            - string
+            - 'null'
+          description: A library entry of kind track; null for a sound kept only beside the composed file.
+        label:
+          type: string
+        at_ms:
+          type: integer
+          minimum: 0
+        frame:
+          type:
+            - integer
+            - 'null'
+          description: The composed frame it falls on.
+        gain_db:
+          type: number
+          minimum: -60
+          maximum: 24
+      required:
+        - id
+        - scene_id
+        - position
+        - track_ref
+        - label
+        - at_ms
+        - frame
+        - gain_db
+    Scene:
+      type: object
+      description: |
+        Several sprites animated together, with sound cues along the way; owned by a character or an asset. The composed file it links to is the truth; its layers and cues are a copy.
+      properties:
+        id:
+          type: string
+        character_id:
+          type:
+            - string
+            - 'null'
+        asset_id:
+          type:
+            - string
+            - 'null'
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        length_ms:
+          type:
+            - integer
+            - 'null'
+        source:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/Link'
+        notes:
+          type: string
+        created:
+          type: string
+          format: date-time
+        updated:
+          type: string
+          format: date-time
+        layers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SceneLayer'
+        cues:
+          type: array
+          description: By time.
+          items:
+            $ref: '#/components/schemas/SceneCue'
+      required:
+        - id
+        - character_id
+        - asset_id
+        - name
+        - status
+        - priority
+        - length_ms
+        - source
+        - notes
+        - created
+        - updated
+        - layers
+        - cues
     Area:
       type: object
       description: A level, a biome or a screen, which backgrounds belong to.
@@ -14108,6 +14296,16 @@ components:
           type: integer
         frame_h:
           type: integer
+        sheet_ref:
+          type:
+            - string
+            - 'null'
+          description: A library entry id; blank or null takes the link away.
+        anim_ref:
+          type:
+            - string
+            - 'null'
+          description: A library entry id; blank or null takes the link away.
         notes:
           type: string
     AnimationsAnswer:
@@ -14119,6 +14317,70 @@ components:
             $ref: '#/components/schemas/Animation'
       required:
         - animations
+    SceneBody:
+      type: object
+      description: |
+        Found by `id`, or made for its owner (`character_id` or `asset_id`). Sending `layers` or `cues` replaces that list; leaving it out keeps it. A change of status is kept in the scene's history.
+      properties:
+        id:
+          type: string
+        character_id:
+          type: string
+        asset_id:
+          type: string
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status'
+        priority:
+          $ref: '#/components/schemas/Priority'
+        length_ms:
+          type: integer
+        source:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/LinkInput'
+        notes:
+          type: string
+        layers:
+          type: array
+          items:
+            type: object
+            description: A slot, or a label.
+            properties:
+              animation_id:
+                type:
+                  - string
+                  - 'null'
+              label:
+                type:
+                  - string
+                  - 'null'
+        cues:
+          type: array
+          items:
+            type: object
+            description: A track, or a label.
+            properties:
+              track_ref:
+                type:
+                  - string
+                  - 'null'
+              label:
+                type:
+                  - string
+                  - 'null'
+              at_ms:
+                type: integer
+                minimum: 0
+              frame:
+                type:
+                  - integer
+                  - 'null'
+              gain_db:
+                type: number
+                minimum: -60
+                maximum: 24
     ApplyPresetBody:
       type: object
       properties:

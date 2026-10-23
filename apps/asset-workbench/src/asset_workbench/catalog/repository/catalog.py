@@ -18,7 +18,7 @@ from ...marks import clean_tags
 from .. import tag_rules, vocab
 from ..db import (
     AnimType, Animation, Area, Asset, AssetType, Background, Character, CharacterRef, CharacterReq,
-    LayerPreset, LayerPresetLayer, StatusLog, Tag, TagRule, Template, TemplateAnim,
+    LayerPreset, LayerPresetLayer, Scene, SceneCue, SceneLayer, StatusLog, Tag, TagRule, Template, TemplateAnim,
 )
 from ..db.base import new_id, now
 from .mapper import link_fields, link_of, row
@@ -26,7 +26,7 @@ from .mapper import link_fields, link_of, row
 # Every table in dependency order (a parent before its children): the order a restore inserts in.
 TABLES: tuple[type[SQLModel], ...] = (
     AnimType, Template, TemplateAnim, Character, CharacterRef, CharacterReq, Area, LayerPreset, LayerPresetLayer,
-    Background, AssetType, Asset, Animation, Tag, StatusLog, TagRule,
+    Background, AssetType, Asset, Animation, Scene, SceneLayer, SceneCue, Tag, StatusLog, TagRule,
 )
 
 CHARACTER_FIELDS = (
@@ -34,7 +34,8 @@ CHARACTER_FIELDS = (
 )
 BACKGROUND_FIELDS = ("area_id", "name", "type", "depth", "w", "h", "tileable", "variant", "status", "priority", "artist", "license", "notes")
 ASSET_FIELDS = ("name", "type_id", "status", "priority", "w", "h", "artist", "license", "notes")
-ANIMATION_FIELDS = ("status", "priority", "frames", "fps", "frame_w", "frame_h", "notes")
+ANIMATION_FIELDS = ("status", "priority", "frames", "fps", "frame_w", "frame_h", "sheet_ref", "anim_ref", "notes")
+SCENE_FIELDS = ("name", "status", "priority", "length_ms", "notes")
 
 
 def _name(data: dict, what: str) -> str:
@@ -56,6 +57,14 @@ def _one_of(value, allowed, what: str):
     if value not in allowed:
         raise ValueError(f"{what} must be one of {', '.join(map(str, allowed))}")
     return value
+
+
+def _entry_ref(value, what: str) -> str | None:
+    """A library entry's id, or None when blank: what a slot's sheet and animation and a cue's track keep."""
+    ref = str(value or "").strip()
+    if len(ref) > 40:
+        raise ValueError(f"{what} is a library entry id")
+    return ref or None
 
 
 def _count(data: dict, key: str) -> int | None:
@@ -152,6 +161,7 @@ class CatalogRepository:
                 for c in characters
             ],
             "animations": [row(a, "source") for a in s.exec(select(Animation)).all()],
+            "scenes": self._scenes(),
             "areas": [row(a) for a in s.exec(select(Area).order_by(col(Area.position), col(Area.name))).all()],
             "backgrounds": [
                 row(b, "source", tags=tags[("background", b.id)])
@@ -170,7 +180,7 @@ class CatalogRepository:
 
     def is_empty(self) -> bool:
         """True while nothing has been added: only the seeded lists exist."""
-        for model in (Character, Area, Background, Asset, Animation):
+        for model in (Character, Area, Background, Asset, Animation, Scene):
             if self._s.exec(select(model).limit(1)).first() is not None:
                 return False
         return True
@@ -341,6 +351,9 @@ class CatalogRepository:
         for key in ("frames", "fps", "frame_w", "frame_h"):
             if key in data:
                 data[key] = _count(data, key)
+        for key in ("sheet_ref", "anim_ref"):
+            if key in data:
+                data[key] = _entry_ref(data[key], key)
         item = None
         if data.get("id"):
             item = self._get(Animation, data["id"], "animation")
@@ -386,6 +399,99 @@ class CatalogRepository:
         item = self._get(Animation, animation_id, "animation")
         self._log("animation", item.id, self._owner_label(item), item.status, "missing")
         self._s.delete(item)
+
+    # ---- scenes ---------------------------------------------------------------------
+
+    def _scenes(self) -> list[dict]:
+        layers: dict[str, list[dict]] = defaultdict(list)
+        for layer in self._s.exec(select(SceneLayer).order_by(col(SceneLayer.position))).all():
+            layers[layer.scene_id].append(row(layer))
+        cues: dict[str, list[dict]] = defaultdict(list)
+        for cue in self._s.exec(select(SceneCue).order_by(col(SceneCue.at_ms), col(SceneCue.position))).all():
+            cues[cue.scene_id].append(row(cue))
+        return [
+            row(s, "source", layers=layers[s.id], cues=cues[s.id])
+            for s in self._s.exec(select(Scene).order_by(col(Scene.name))).all()
+        ]
+
+    def _scene_row(self, scene: Scene) -> dict:
+        return next(s for s in self._scenes() if s["id"] == scene.id)
+
+    def save_scene(self, data: dict) -> dict:
+        """Create or update a scene; sending ``layers`` or ``cues`` replaces that list, leaving it out keeps it."""
+        creating = not data.get("id")
+        data = _named(self._get, Scene, data)
+        data["name"] = _name(data, "scene")
+        if creating:
+            character_id, asset_id = data.get("character_id"), data.get("asset_id")
+            if bool(character_id) == bool(asset_id):
+                raise ValueError("a scene belongs to a character or an asset")
+            if character_id:
+                self._get(Character, character_id, "character")
+            else:
+                self._get(Asset, asset_id, "asset")
+            item = Scene(character_id=character_id or None, asset_id=asset_id or None, name=data["name"])
+        else:
+            item = self._get(Scene, data["id"], "scene")
+        for field, allowed in (("status", vocab.STATUSES), ("priority", vocab.PRIORITIES)):
+            if field in data:
+                _one_of(data[field], allowed, field)
+        if "length_ms" in data:
+            data["length_ms"] = _count(data, "length_ms")
+        before = "missing" if creating else item.status
+        self._apply(item, data, SCENE_FIELDS)
+        if "source" in data:
+            for key, value in link_fields(data["source"], "source").items():
+                setattr(item, key, value)
+        self._s.add(item)
+        self._flush("scene", item.name)
+        if data.get("layers") is not None:
+            self._set_layers(item.id, data["layers"])
+        if data.get("cues") is not None:
+            self._set_cues(item.id, data["cues"])
+        self._log("scene", item.id, item.name, before, item.status)
+        return self._scene_row(item)
+
+    def _set_layers(self, scene_id: str, layers: list) -> None:
+        self._s.exec(delete(SceneLayer).where(col(SceneLayer.scene_id) == scene_id))
+        for position, layer in enumerate(layers):
+            animation_id = layer.get("animation_id") or None
+            label = " ".join(str(layer.get("label") or "").split())[:64]
+            if animation_id:
+                self._get(Animation, animation_id, "animation")
+            elif not label:
+                raise ValueError("a scene layer is a slot or has a label")
+            self._s.add(SceneLayer(scene_id=scene_id, position=position, animation_id=animation_id, label=label))
+        self._s.flush()
+
+    def _set_cues(self, scene_id: str, cues: list) -> None:
+        self._s.exec(delete(SceneCue).where(col(SceneCue.scene_id) == scene_id))
+        for position, cue in enumerate(cues):
+            track_ref = _entry_ref(cue.get("track_ref"), "track_ref")
+            label = " ".join(str(cue.get("label") or "").split())[:128]
+            if not track_ref and not label:
+                raise ValueError("a sound cue names a track or has a label")
+            try:
+                at_ms = int(cue.get("at_ms") or 0)
+                gain_db = float(cue.get("gain_db") or 0)
+                frame = None if cue.get("frame") in (None, "") else int(cue["frame"])
+            except (TypeError, ValueError):
+                raise ValueError("a cue's at_ms and frame are whole numbers, its gain_db a number") from None
+            if at_ms < 0 or (frame is not None and frame < 0):
+                raise ValueError("a cue starts at 0 ms or later")
+            if not -60 <= gain_db <= 24:
+                raise ValueError("a cue's gain_db is between -60 and 24")
+            self._s.add(SceneCue(
+                scene_id=scene_id, position=position, track_ref=track_ref, label=label,
+                at_ms=at_ms, frame=frame, gain_db=gain_db,
+            ))
+        self._s.flush()
+
+    def remove_scene(self, scene_id: str) -> None:
+        item = self._get(Scene, scene_id, "scene")
+        self._log("scene", item.id, item.name, item.status, "missing")
+        self._s.delete(item)
+        self._flush("scene")
 
     # ---- areas, presets, backgrounds ---------------------------------------------------
 

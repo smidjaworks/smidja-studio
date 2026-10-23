@@ -588,3 +588,104 @@ def test_an_id_pattern_cannot_climb_out_of_the_game_folder(workbench, tmp_path):
     _, done = post_json(workbench.base, "/catalog/export/game", {"folder": str(game), "pattern": "../../{character}/{animation}"})
     assert [w["id"] for w in done["written"]] == ["moss_imp/idle"]
     assert (game / "moss_imp" / "idle.png").is_file() and not (tmp_path / "moss_imp").exists()
+
+
+# ---- a slot's files and scenes ---------------------------------------------------------
+
+
+def test_a_slot_keeps_its_sheet_and_animation_and_a_blank_takes_them_away(workbench):
+    _, character, t = enemy(workbench)
+    _, saved = post_json(
+        workbench.base, "/catalog/animations/save",
+        {"character_id": character, "anim_type_id": t["idle"], "direction": "left", "sheet_ref": "e1", "anim_ref": "e2"},
+    )
+    slot = saved["animations"][0]
+    assert (slot["sheet_ref"], slot["anim_ref"]) == ("e1", "e2")
+
+    post_json(workbench.base, "/catalog/animations/save", {"id": slot["id"], "status": "approved"})
+    kept = get_json(workbench.base, "/catalog.json")["animations"][0]
+    assert (kept["sheet_ref"], kept["anim_ref"], kept["status"]) == ("e1", "e2", "approved")
+
+    post_json(workbench.base, "/catalog/animations/save", {"id": slot["id"], "sheet_ref": ""})
+    assert get_json(workbench.base, "/catalog.json")["animations"][0]["sheet_ref"] is None
+
+
+def _scene(wb):
+    _, character, t = enemy(wb)
+    _, saved = post_json(wb.base, "/catalog/animations/save", {"character_id": character, "anim_type_id": t["attack"], "direction": "right"})
+    slot = saved["animations"][0]["id"]
+    status, scene = post_json(wb.base, "/catalog/scenes/save", {
+        "character_id": character, "name": "sword swing", "status": "in_progress", "length_ms": 520,
+        "source": {"kind": "library", "ref": "c1"},
+        "layers": [{"animation_id": slot}, {"label": "sword"}],
+        "cues": [{"track_ref": "t2", "at_ms": 195, "frame": 2}, {"track_ref": "t1", "label": "grunt", "at_ms": 60, "gain_db": -3}],
+    })
+    assert status == 200, scene
+    return character, slot, scene
+
+
+def test_a_scene_keeps_its_layers_in_order_and_its_cues_by_time(workbench):
+    _, slot, scene = _scene(workbench)
+
+    assert [(l["animation_id"], l["label"]) for l in scene["layers"]] == [(slot, ""), (None, "sword")]
+    assert [(c["at_ms"], c["track_ref"], c["gain_db"]) for c in scene["cues"]] == [(60, "t1", -3.0), (195, "t2", 0.0)]
+    listed = get_json(workbench.base, "/catalog.json")["scenes"]
+    assert [s["name"] for s in listed] == ["sword swing"]
+    assert listed[0]["source"]["kind"] == "library" and listed[0]["source"]["ok"] is False
+
+
+def test_saving_a_scene_without_its_lists_keeps_them_and_sending_one_replaces_it(workbench):
+    _, _, scene = _scene(workbench)
+
+    _, kept = post_json(workbench.base, "/catalog/scenes/save", {"id": scene["id"], "status": "approved"})
+    assert len(kept["layers"]) == 2 and len(kept["cues"]) == 2 and kept["name"] == "sword swing"
+
+    _, replaced = post_json(workbench.base, "/catalog/scenes/save", {"id": scene["id"], "cues": [{"label": "thud", "at_ms": 400}]})
+    assert [(c["label"], c["at_ms"]) for c in replaced["cues"]] == [("thud", 400)] and len(replaced["layers"]) == 2
+
+    history = get_json(workbench.base, f"/catalog/history.json?kind=scene&id={scene['id']}")["history"]
+    assert {(h["from_status"], h["to_status"]) for h in history} == {("missing", "in_progress"), ("in_progress", "approved")}
+
+
+def test_a_removed_slot_leaves_its_layer_and_a_removed_character_takes_its_scenes(workbench):
+    character, slot, scene = _scene(workbench)
+
+    post_json(workbench.base, "/catalog/animations/remove", {"id": slot})
+    layers = get_json(workbench.base, "/catalog.json")["scenes"][0]["layers"]
+    assert [l["animation_id"] for l in layers] == [None, None]
+
+    post_json(workbench.base, "/catalog/characters/remove", {"id": character})
+    assert get_json(workbench.base, "/catalog.json")["scenes"] == []
+
+
+def test_a_scene_is_refused_in_words(workbench):
+    character, _, scene = _scene(workbench)
+    for body, code, why in (
+        ({"name": "x"}, 400, "belongs to a character or an asset"),
+        ({"character_id": character}, 400, "needs a name"),
+        ({"character_id": character, "name": "sword swing"}, 400, "already a scene named"),
+        ({"character_id": "nobody", "name": "x"}, 404, "no such"),
+        ({"id": scene["id"], "status": "done"}, 400, "status must be one of"),
+        ({"id": scene["id"], "layers": [{}]}, 400, "a slot or has a label"),
+        ({"id": scene["id"], "layers": [{"animation_id": "nope"}]}, 404, "no such item"),
+        ({"id": scene["id"], "cues": [{"at_ms": 5}]}, 400, "names a track or has a label"),
+        ({"id": scene["id"], "cues": [{"label": "x", "at_ms": -1}]}, 400, "0 ms or later"),
+        ({"id": scene["id"], "cues": [{"label": "x", "gain_db": 40}]}, 400, "between -60 and 24"),
+    ):
+        status, answer = post_json(workbench.base, "/catalog/scenes/save", body)
+        assert status == code and why in answer["error"], (body, answer)
+
+
+def test_scenes_go_out_with_a_dump_and_come_back_with_a_restore(workbench):
+    _, _, scene = _scene(workbench)
+    dump = get_json(workbench.base, "/catalog/dump")
+    assert {"scenes", "scene_layers", "scene_cues"} <= set(dump["tables"])
+
+    post_json(workbench.base, "/catalog/scenes/remove", {"id": scene["id"]})
+    request = urllib.request.Request(
+        workbench.base + "/catalog/restore", data=json.dumps(dump).encode(), method="POST",
+        headers={"Content-Type": "application/json", "X-Overwrite": "1"},
+    )
+    urllib.request.urlopen(request).close()
+    back = get_json(workbench.base, "/catalog.json")["scenes"]
+    assert [(s["name"], len(s["layers"]), len(s["cues"])) for s in back] == [("sword swing", 2, 2)]

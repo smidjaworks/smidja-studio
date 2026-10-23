@@ -25,6 +25,7 @@ from ...catalog.models import (
     ApplyTemplateBody,
     RequirementBody,
     AnimationBody,
+    SceneBody,
     AreaBody,
     LayerBody,
     LayerPresetBody,
@@ -296,6 +297,17 @@ def save_animation(body: AnimationBody, service: CatalogService = Depends(get_ca
 @router.post("/catalog/animations/remove")
 def remove_animation(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
     service.remove_animation(body.id)
+    return {"removed": body.id}
+
+
+@router.post("/catalog/scenes/save")
+def save_scene(body: SceneBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    return service.save_scene(_sent(body))
+
+
+@router.post("/catalog/scenes/remove")
+def remove_scene(body: IdBody, service: CatalogService = Depends(get_catalog_writer)) -> dict:
+    service.remove_scene(body.id)
     return {"removed": body.id}
 
 

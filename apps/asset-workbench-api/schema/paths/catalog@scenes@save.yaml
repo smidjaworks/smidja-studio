@@ -1,0 +1,28 @@
+post:
+  tags:
+  - Catalog
+  summary: Make or change a scene
+  description: >-
+    A scene is several sprites animated together, with sound cues along the way. Sending `layers`
+    or `cues` replaces that list; leaving it out keeps it. A change of status is kept in the
+    scene's history.
+  operationId: saveCatalogScene
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/catalog.yaml#/SceneBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/catalog.yaml#/Scene
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable

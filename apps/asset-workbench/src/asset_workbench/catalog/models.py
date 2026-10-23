@@ -91,7 +91,40 @@ class AnimationBody(BaseModel):
     fps: int | None = None
     frame_w: int | None = None
     frame_h: int | None = None
+    # The slot's files, library entry ids; blank takes the link away.
+    sheet_ref: str | None = None
+    anim_ref: str | None = None
     notes: str | None = None
+
+
+class SceneLayerBody(BaseModel):
+    # A slot of the catalog, or only a label for a sprite that is no slot of its own.
+    animation_id: str | None = None
+    label: str | None = None
+
+
+class SceneCueBody(BaseModel):
+    # A library track, or only a label for a sound kept beside the composed file.
+    track_ref: str | None = None
+    label: str | None = None
+    at_ms: int = 0
+    frame: int | None = None
+    gain_db: float = 0.0
+
+
+class SceneBody(BaseModel):
+    id: str | None = None
+    character_id: str | None = None
+    asset_id: str | None = None
+    name: str | None = None
+    status: str | None = None
+    priority: str | None = None
+    length_ms: int | None = None
+    source: Link | None = None
+    notes: str | None = None
+    # Sent, the list is replaced; left out, it is kept.
+    layers: list[SceneLayerBody] | None = None
+    cues: list[SceneCueBody] | None = None
 
 
 class AreaBody(BaseModel):
