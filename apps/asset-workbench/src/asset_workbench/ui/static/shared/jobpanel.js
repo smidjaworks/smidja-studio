@@ -140,7 +140,8 @@ function eta(items, elapsed) {
 function Tile({ item, prompt, skipping, onOpen }) {
   const done = item.status === "done" && item.image_id;
   return html`<${ImageTile} compact status=${item.status} item=${item} skipping=${skipping}
-    src=${done ? api.generate.thumbUrl(item.image_id, 260) : undefined} alt=${prompt} error=${item.error}
+    src=${done ? api.generate.thumbUrl(item.image_id, 260) : undefined} playSrc=${done ? api.generate.imageUrl(item.image_id) : undefined}
+    alt=${prompt} error=${item.error}
     caption=${item.status === "done" ? `seed ${item.seed}` : `image ${item.image_index + 1}`}
     onOpen=${onOpen && (() => onOpen(item.image_id))} />`;
 }
@@ -210,7 +211,7 @@ export function RenderResult({ images, prompts, failed, stopped, unfinished = []
         <div class="rtext-col"><div class="rtext">${p ? p.prompt : mine[0]?.prompt}</div><${WrittenFrom} p=${p} /></div>
         <div class="rtiles">
           ${mine.map((img) => html`<${ImageTile} compact key=${img.id} item=${img}
-            src=${api.generate.thumbUrl(img.id, 260)} alt=${img.prompt} caption=${`seed ${img.seed}`}
+            src=${api.generate.thumbUrl(img.id, 260)} playSrc=${api.generate.imageUrl(img.id)} alt=${img.prompt} caption=${`seed ${img.seed}`}
             onOpen=${() => onOpen(img.id)} onStar=${onStar && (() => onStar(img))} />`)}
           ${lost.map((f) => html`<${ImageTile} compact key=${"f" + f.index} status="failed" error=${f.error}
             caption=${`image ${f.image_index + 1}`}

@@ -134,6 +134,21 @@ def test_a_track_s_peaks_are_its_length_and_its_loudness_in_steps(workbench, tmp
     assert found["seconds"] == 0.5
 
 
+def test_a_library_track_s_peaks_are_read_as_a_render_s_are(workbench, tmp_path):
+    _music(workbench, tmp_path)
+    _songs(workbench)
+    capture_comfy(workbench, TrackComfyClient)
+    _, data = post_json(workbench.base, "/generate/queue", {"workflow": "project:music3.json"})
+    track = data["images"][-1]["id"]
+    post_json(workbench.base, "/gallery/keep", {"id": track})
+    post_json(workbench.base, "/gallery/save", {})
+    entry = next(e for e in get_json(workbench.base, "/library.json")["entries"] if e.get("render_id") == track)
+
+    found = get_json(workbench.base, f"/library/peaks/{entry['id']}?bars=24")
+
+    assert found == get_json(workbench.base, f"/generate/peaks/{track}?bars=24")
+
+
 def test_a_clip_s_facts_and_any_of_its_frames(workbench, monkeypatch):
     monkeypatch.setattr(MediaComfyClient, "_bytes", {"video": (SAMPLES / "fox-girl.mp4").read_bytes()})
     capture_comfy(workbench, MediaComfyClient)

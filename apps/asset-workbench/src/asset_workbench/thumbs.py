@@ -16,12 +16,12 @@ from pathlib import Path
 from comfy_batch import media_of
 from PIL import Image, ImageDraw, UnidentifiedImageError
 
-# A waveform is drawn this size, then shrunk like any picture; the colours are the
-# audio kind's teal on the dark panel, so a track reads as sound in either theme.
+# A waveform is drawn this size, then shrunk like any picture. It is a PNG of grey bars on
+# nothing, so it sits on whatever the theme puts under it, as the page's own waveforms
+# (shared/track_player.js) do; the page draws those wherever it knows a picture is a track.
 WAVE_SIZE = (640, 360)
 WAVE_BARS = 96
-WAVE_BACKGROUND = (27, 30, 36)
-WAVE_COLOUR = (95, 212, 200)
+WAVE_COLOUR = (128, 128, 136, 200)
 # Decoded at a low rate: only the loudness of each bar is wanted.
 WAVE_RATE = 8000
 
@@ -47,14 +47,28 @@ def jpeg_thumbnail(image: Image.Image, width: int) -> bytes:
     return buffer.getvalue()
 
 
+def png_thumbnail(image: Image.Image, width: int) -> bytes:
+    """A PNG of ``image`` shrunk to ``width``, keeping its aspect and its transparency."""
+    height = max(1, round(image.height * width / image.width))
+    shrunk = image.resize((width, height), Image.Resampling.BILINEAR)
+    buffer = BytesIO()
+    shrunk.save(buffer, "PNG", optimize=True)
+    return buffer.getvalue()
+
+
+def thumbnail_type(body: bytes) -> str:
+    """The media type of a thumbnail: a track's is a PNG, everything else a JPEG."""
+    return "image/png" if body.startswith(b"\x89PNG") else "image/jpeg"
+
+
 def thumbnail_of_file(path: Path, width: int) -> bytes:
-    """A JPEG thumbnail of a render: an image (animated formats use their first
-    frame), a video clip's first frame, or an audio track's waveform."""
+    """A thumbnail of a render: a JPEG of an image (animated formats use their first
+    frame) or of a video clip's first frame, or a PNG of an audio track's waveform."""
     media = media_of(Path(path).name)
     if media == "video":
         return jpeg_thumbnail(video_poster(path), width)
     if media == "audio":
-        return jpeg_thumbnail(waveform(path), width)
+        return png_thumbnail(waveform(path), width)
     with Image.open(path) as opened:
         opened.seek(0)
         return jpeg_thumbnail(flatten_over_white(opened), width)
@@ -149,7 +163,7 @@ def waveform(path: Path) -> Image.Image:
     """A track's loudness over time, drawn as bars mirrored about the middle."""
     samples = _samples(path)
     width, height = WAVE_SIZE
-    picture = Image.new("RGB", WAVE_SIZE, WAVE_BACKGROUND)
+    picture = Image.new("RGBA", WAVE_SIZE, (0, 0, 0, 0))
     draw = ImageDraw.Draw(picture)
     middle = height // 2
     if not samples:

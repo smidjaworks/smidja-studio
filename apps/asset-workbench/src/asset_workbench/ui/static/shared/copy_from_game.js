@@ -14,6 +14,8 @@ import { useBanner } from "../ui/banner.js";
 import { useAnswer } from "../lib/hooks.js";
 import { plural } from "../lib/format.js";
 import { EmptyState, Loading } from "../ui/empty.js";
+import { ImageTile } from "./imagetile.js";
+import { Thumb } from "./thumb.js";
 
 const KINDS = {
   library: {
@@ -74,13 +76,12 @@ export function CopyFromGame({ kind, onCopied, onClose }) {
             : entries.length === 0
             ? html`<${EmptyState} inline>Nothing ${query.trim() ? "matches" : "saved there yet"}.<//>`
             : kind === "library"
-            ? html`<ul class="copy-grid">
-                ${entries.map((e) => html`<li key=${e.id}><label class=${"copy-tile" + (chosen.has(e.id) ? " on" : "")}
-                    title=${e.prompt || e.label || ""}>
-                  <img src=${api.games.libraryThumb(game, e.id)} alt=${e.label || e.prompt || ""} loading="lazy" />
-                  <${Check} ariaLabel=${`copy ${e.label || e.id}`} checked=${chosen.has(e.id)} onChange=${() => toggle(e.id)} />
-                </label></li>`)}
-              </ul>`
+            ? html`<div class="pkr-grid copy-grid">
+                ${entries.map((e) => html`<${ImageTile} pick key=${e.id} on=${chosen.has(e.id)}
+                  thumb=${html`<${Thumb} src=${api.games.libraryThumb(game, e.id)} alt=${e.label || e.prompt || ""} fallback="" />`}
+                  caption=${e.label || e.kind || "still"} title=${e.prompt || e.label || ""}
+                  label=${`copy ${e.label || e.id}`} onClick=${() => toggle(e.id)} />`)}
+              </div>`
             : html`<ul class="copy-list">
                 ${entries.map((p) => html`<li key=${p.id}>
                   <${Check} label=${p.label || p.prompt} checked=${chosen.has(p.id)} onChange=${() => toggle(p.id)} />

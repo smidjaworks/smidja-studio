@@ -6,7 +6,7 @@
 // passes its handler, so a page asks for exactly what it supports and the markup
 // (and its classes, which the tests and style.css find it by) stays the same everywhere.
 //
-// Three shapes:
+// Four shapes:
 //   the card (default): `.gallery-tile`, a bordered card with its caption inside it.
 //   the compact tile: `.rtile`, the square in a render list. It also draws the states
 //   a render passes through (queued, held, running, failed, interrupted), so it is one
@@ -14,12 +14,14 @@
 //   the pick tile (`pick`): `.ptile`, the one tile every picker draws (shared/picker.js): a
 //   square picture and a caption under it, a star, a full-size button and, when several are
 //   chosen in order, the number it was chosen as.
+//   the mini tile (`pick mini`): `.ptile-mini`, a small square toggle of a picture alone, in a row
+//   of them (a picker's "used before", a character's references); `className` sets its size.
 
 import { html } from "../lib/html.js";
 import { IconCheck, IconExpand, IconPause, IconStar, IconStop } from "../ui/icons.js";
 import { PickTick, StarButton, TagChips } from "./marks.js";
 import { MediaBadge, mediaOf } from "./pipeline_kind.js";
-import { TrackTile } from "./track_player.js";
+import { TrackTile, TrackWave } from "./track_player.js";
 
 // A caption button must not also select or focus the tile under it.
 const stopping = (fn) => (event) => {
@@ -78,16 +80,17 @@ function Card({
 //                        purpose, not a failure; skipped: never sent, its prompt was stopped)
 //   item                 what the badge and the running bar read (media, node, step, steps)
 //   src, alt             the thumbnail, once done
+//   playSrc              a track's file: its square is its waveform (TrackWave) instead of the thumbnail
 //   caption              under the square ("seed 3", "image 2")
 //   skipping             the run is stopping: queued tiles read "not rendered"
 //   error, onRetry, retryLabel   the failed state's message and its retry button
 //   onOpen               click or Enter enlarges (done only); onStar draws the star (done only)
-function Compact({ status = "done", item = {}, src, alt, caption, skipping = false, error, onRetry, retryLabel, onOpen, onStar }) {
+function Compact({ status = "done", item = {}, src, playSrc, alt, caption, skipping = false, error, onRetry, retryLabel, onOpen, onStar }) {
   const cls = "rbox " + ((status === "queued" && skipping) || status === "skipped" ? "skip" : status);
   let body = html`<span class="rbox-note">${(skipping && status === "queued") || status === "skipped" ? "not rendered" : "queued"}</span>`;
   if (status === "held") body = html`<span class="rbox-note"><${IconPause} size=${18} />held</span>`;
   else if (status === "aborted") body = html`<span class="rbox-note"><${IconStop} size=${16} />interrupted</span>`;
-  if (status === "done" && src) body = html`<img src=${src} alt=${alt} /><${MediaBadge} item=${item} />`;
+  if (status === "done" && src) body = html`${playSrc && mediaOf(item) === "audio" ? html`<${TrackWave} src=${playSrc} title=${alt} />` : html`<img src=${src} alt=${alt} />`}<${MediaBadge} item=${item} />`;
   else if (status === "running")
     body = html`<div class="rrun">
       <span class="rnode">${item.node || "starting"}</span>
@@ -139,7 +142,13 @@ function Pick({ thumb, caption, sub, on = false, order = null, refused = null, s
   </div>`;
 }
 
-export function ImageTile({ compact = false, pick = false, ...props }) {
-  if (pick) return html`<${Pick} ...${props} />`;
+// Mini props: thumb, on, title, label, className, onClick, onDblClick (as Pick's).
+function Mini({ thumb, on = false, title, label, className = "", onClick, onDblClick }) {
+  return html`<button type="button" class=${"ptile-mini" + (on ? " on" : "") + (className ? " " + className : "")}
+    aria-pressed=${on} aria-label=${label} title=${title} onClick=${onClick} onDblClick=${onDblClick}>${thumb}</button>`;
+}
+
+export function ImageTile({ compact = false, pick = false, mini = false, ...props }) {
+  if (pick) return mini ? html`<${Mini} ...${props} />` : html`<${Pick} ...${props} />`;
   return compact ? html`<${Compact} ...${props} />` : html`<${Card} ...${props} />`;
 }

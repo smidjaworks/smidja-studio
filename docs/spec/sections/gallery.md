@@ -22,8 +22,14 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   tags, a busy-background warning (the border is not one flat colour, so removing the background
   will leave fringes; measured once per render by `services/backgrounds.py`).
 - **Tracks** (`shared/track_player.js`, players canvas 2026-10-23, A2 + A3). The waveform is
-  drawn by the page from the track's peaks (`GET /generate/peaks/{id}`; a library file is decoded
-  in the browser): the part heard in the accent, the rest grey, never the audio kind's teal.
+  drawn by the page from the track's peaks (`GET /generate/peaks/{id}`, `GET /library/peaks/{id}`;
+  any other file is decoded in the browser): the part heard in the accent, the rest grey, never
+  the audio kind's teal.
+  - Everywhere a track is a picture: the library grid and the batch viewer are the tile below;
+    the render lists' squares, the library drawer, pickers, a character's references and any
+    other `Thumb` whose item names its media are `TrackWave`, the bars still. Where the page only
+    has an id (the activity rail, a row's takes, a saved prompt's row, the landing cards) the
+    server's thumbnail is a PNG of grey bars on nothing, so the theme shows through it.
   - Tile: the waveform fills it; *sung* or *instrumental* top left (sung = its lyrics have a
     line that is not a section tag, `shared/song.js`), its length bottom right, a play button on
     hover; `p` plays the track under the cursor. While it plays, the part heard is lit, its time

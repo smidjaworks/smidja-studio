@@ -100,7 +100,7 @@ function LineageDrawer({ entry, onClose, onOpenSet, onOpenRenders }) {
   const prompt = entry.prompt || (lineage && lineage.frames && lineage.frames[0] && lineage.frames[0].prompt) || "";
   const canOpen = lineage && lineage.project_path && lineage.set;
   return html`<${Drawer} className="lib-drawer" label="where this came from" scrim onClose=${onClose}
-    lead=${html`<${Thumb} item=${libraryRef(entry.id)} lazy=${false} />`}
+    lead=${html`<${Thumb} item=${libraryRef(entry.id, entry.kind)} lazy=${false} />`}
     title=${entry.label || kindOf(entry) || "image"} titleTip=${entry.file}
     meta=${[
       html`<span class="mono">${kindOf(entry)}${entry.count ? ` · ${entry.count} frames` : ""}${
@@ -375,7 +375,7 @@ export function LibraryView({ game, onOpenSet, onOpenRenders }) {
                 narrowing=${narrowingAny} onClear=${clearAll} />`
             : html`<div class=${"gallery-grid " + tileClass(tiles)} ref=${gridRef}>
                 ${shown.map((entry, at) => html`<${ImageTile} key=${entry.id} item=${entry} at=${at} cursor=${at === cursor}
-                  src=${api.library.thumbUrl(entry.id, 320)}
+                  src=${api.library.thumbUrl(entry.id, 320)} playSrc=${api.library.imageUrl(entry.id)}
                   className=${"static" + (entry.exists === false ? " missing" : "") + (focus === entry.id ? " focus" : "")}
                   selected=${marked.selected.has(entry.id)}
                   onClick=${() => setFocus(focus === entry.id ? null : entry.id)}

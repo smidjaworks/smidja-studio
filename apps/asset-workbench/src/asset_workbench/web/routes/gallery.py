@@ -17,7 +17,7 @@ from ...services.saves import SaveFlow
 from ...services.thumbs_cache import ThumbCache
 from ...studio import Studio
 from ..deps import get_gallery, get_progress_board, get_save_flow, get_studio, get_thumb_cache, progress_id
-from ..imaging import image_response, thumb_response
+from ..imaging import image_response, peaks_response, thumb_response
 from ..wire import FolderExportBody, IdBody, IdsBody, MarkBody, zip_response
 
 router = APIRouter()
@@ -142,6 +142,20 @@ def library_thumb(
     if entry is None:
         raise KeyError(entry_id)
     return thumb_response(entry["file"], entry_id, w, cache)
+
+
+@router.get("/library/peaks/{entry_id}")
+def library_peaks(
+    entry_id: str,
+    bars: int = Query(default=160),
+    gallery: GalleryService = Depends(get_gallery),
+    cache: ThumbCache = Depends(get_thumb_cache),
+) -> Response:
+    """A library track's length and loudness in ``bars`` steps, as /generate/peaks has a render's."""
+    entry = gallery.entry(entry_id)
+    if entry is None:
+        raise KeyError(entry_id)
+    return peaks_response(entry["file"], entry_id, bars, cache)
 
 
 @router.get("/library/image/{entry_id}")

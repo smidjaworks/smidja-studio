@@ -4,7 +4,7 @@ import pytest
 from conftest import write_clip, write_track
 from PIL import Image, UnidentifiedImageError
 
-from asset_workbench.thumbs import flatten_over_white, jpeg_thumbnail, thumbnail_of_file
+from asset_workbench.thumbs import flatten_over_white, jpeg_thumbnail, thumbnail_of_file, thumbnail_type
 
 
 def test_transparency_is_flattened_over_white():
@@ -38,16 +38,19 @@ def test_a_clips_thumbnail_is_its_first_frame(tmp_path):
     assert g > 120 and r < 80 and b < 100
 
 
-def test_a_tracks_thumbnail_is_its_waveform_in_the_audio_colour(tmp_path):
+def test_a_tracks_thumbnail_is_its_waveform_in_grey_on_nothing(tmp_path):
     track = write_track(tmp_path / "song.wav")
 
-    thumb = Image.open(io.BytesIO(thumbnail_of_file(track, 320))).convert("RGB")
+    body = thumbnail_of_file(track, 320)
+    thumb = Image.open(io.BytesIO(body))
 
-    # Every bar crosses the middle row, in teal; the corner above them is the dark panel.
-    middle = [thumb.getpixel((x, 90)) for x in range(320)]
-    assert max(g for _, g, _ in middle) > 180
-    assert all(r < g for r, g, _ in middle if g > 120)
-    assert max(thumb.getpixel((2, 2))) < 60
+    # A PNG, so the theme shows through: bars cross the middle row in a grey, with no hue of
+    # their own; the corner above them is transparent.
+    assert thumb.format == "PNG" and thumbnail_type(body) == "image/png"
+    rgba = thumb.convert("RGBA")
+    bars = [rgba.getpixel((x, 90)) for x in range(320) if rgba.getpixel((x, 90))[3] > 100]
+    assert bars and all(max(p[:3]) - min(p[:3]) < 16 for p in bars)
+    assert rgba.getpixel((2, 2))[3] == 0
 
 
 def test_an_unreadable_clip_is_refused_as_an_unreadable_picture(tmp_path):

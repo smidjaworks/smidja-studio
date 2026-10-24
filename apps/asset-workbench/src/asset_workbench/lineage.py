@@ -144,13 +144,14 @@ class Lineage:
         """
         if not file or not Path(file).is_file():
             return None
-        from .thumbs import thumbnail_of_file
+        from .thumbs import thumbnail_of_file, thumbnail_type
 
         try:
             body = thumbnail_of_file(Path(file), SNAPSHOT_WIDTH)
         except Exception:  # noqa: BLE001 -- an unreadable file just has no snapshot
             return None
-        name = hashlib.sha256(body).hexdigest()[:20] + ".jpg"
+        suffix = ".png" if thumbnail_type(body) == "image/png" else ".jpg"  # a track's waveform
+        name = hashlib.sha256(body).hexdigest()[:20] + suffix
         target = self.thumbs / name
         if not target.is_file():
             target.parent.mkdir(parents=True, exist_ok=True)

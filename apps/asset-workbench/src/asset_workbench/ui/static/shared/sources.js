@@ -60,6 +60,9 @@ export function sourceOf(it) {
   return SOURCES[typeof it === "string" ? it : it && it.kind] || SOURCES.render;
 }
 
+// Whether a picture is an audio track, whose thumbnail is drawn as its waveform (Thumb).
+export const isTrack = (it) => !!it && it.kind !== "frameset" && sourceOf(it).media(it) === "audio";
+
 // Whether a kind is one of the pictures a request can be sent (a render, a library file).
 export const isSendable = (kind) => !!(SOURCES[kind] && SOURCES[kind].field);
 

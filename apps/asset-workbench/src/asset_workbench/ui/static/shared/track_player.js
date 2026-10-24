@@ -1,8 +1,8 @@
 "use strict";
 
 // Playing a track. The waveform is drawn by the page in the theme's colours from the track's
-// peaks (`GET /generate/peaks/{id}`; a file with no such route, a library entry, is decoded in
-// the browser instead): the part heard in the accent, the rest in a quiet grey.
+// peaks (`GET /generate/peaks/{id}`, `/library/peaks/{id}`; a file with no such route is decoded
+// in the browser instead): the part heard in the accent, the rest in a quiet grey.
 //
 // `TrackTile` is a track's tile in the gallery: its waveform, its length, sung or instrumental,
 // a play button on hover and, while it plays, the part heard lit and a bar along its foot.
@@ -86,10 +86,10 @@ function useAudio(ref) {
   return { state, toggle, seekTo, nudge, loop, setLoop, speed, nextSpeed, muted, setMuted };
 }
 
-// The peaks route for a render's file, or null for a file served from elsewhere.
+// The peaks route for a render's or a library entry's file, or null for a file served from elsewhere.
 const peaksUrl = (src, bars) => {
-  const m = /^\/generate\/image\/([^/?#]+)/.exec(src || "");
-  return m ? `/generate/peaks/${m[1]}?bars=${bars}` : null;
+  const m = /^\/(generate|library)\/image\/([^/?#]+)/.exec(src || "");
+  return m ? `/${m[1]}/peaks/${m[2]}?bars=${bars}` : null;
 };
 
 // `{peaks, seconds}` of a track, null until read; `peaks` is empty when it cannot be read.
@@ -255,6 +255,14 @@ export function TrackStage({ item, src, song = true }) {
       </div>`}
     </section>`}
   </div>`;
+}
+
+// A track where only its picture is wanted (a strip of takes, a picker's tile, a render list's
+// square): its waveform in the theme's colours, still; nothing plays.
+export function TrackWave({ src, className = "", title }) {
+  const found = usePeaks(src, 32);
+  return html`<span class=${"thumb-wave" + (className ? " " + className : "")} title=${title} aria-hidden="true">
+    <${Bars} peaks=${found && found.peaks} bars=${32} /></span>`;
 }
 
 // A track anywhere else a render is shown at size (compare, assign): the player alone.

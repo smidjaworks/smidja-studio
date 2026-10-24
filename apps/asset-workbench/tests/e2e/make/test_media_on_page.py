@@ -123,6 +123,21 @@ def test_a_kept_clip_is_a_clip_in_the_library(workbench, page):
     expect(page.locator(".gallery-grid .gallery-tile")).to_have_count(1)
 
 
+def test_a_kept_track_is_its_waveform_in_the_library_and_its_drawer(workbench, page):
+    track = _render(workbench, TrackComfyClient)[-1]["id"]
+    post_json(workbench.base, "/gallery/keep-all", {"ids": [track]})
+    post_json(workbench.base, "/gallery/save", {})
+    open_stage(page, workbench, "gallery")
+    page.locator(".place-library").click()
+
+    tile = page.locator(".gallery-grid .gallery-tile").first
+    # Drawn by the page in the theme's colours from the track's peaks, and playable in place.
+    expect(tile.locator(".track-tile .wave-bars")).to_have_count(1)
+    expect(tile.locator(".thumb img")).to_have_count(0)
+    tile.locator(".cap").first.click()
+    expect(page.locator(".lib-drawer .thumb-wave .wave-bars")).to_have_count(1)
+
+
 def test_p_plays_the_track_under_the_cursor(workbench, page):
     _render(workbench, TrackComfyClient)
     open_stage(page, workbench, "gallery")

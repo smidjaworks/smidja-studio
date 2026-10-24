@@ -222,10 +222,9 @@ export function PickerBody({
       ${all.length > 0 && html`<${FilterBar} items=${narrowed} filter=${filter} onChange=${setFilter} shown=${shown.length} searchable=${true} />
         ${tab === "renders" && (pipelinesOf(all).length > 1 || runsOf(all, NO_KEPT).length > 1) && html`<${ScopeBar} images=${all} kept=${NO_KEPT} scope=${scope} onChange=${setScope} showKept=${false} />`}`}
       ${lead.length > 0 && html`<div class="pkr-recent"><span class="hint">used before</span>
-        ${lead.map((img) => html`<button type="button" key=${img.key} class=${"ptile-mini" + (chosen.includes(img.key) ? " on" : "")}
-          aria-label=${"use again: " + nameOf(img)} title=${img.prompt || nameOf(img)}
-          onClick=${(e) => click(img, e)} onDblClick=${onUse ? () => onUse(img) : undefined}>
-          <${Thumb} item=${thumbRef(img)} w=${120} /></button>`)}</div>`}
+        ${lead.map((img) => html`<${ImageTile} pick mini key=${img.key} on=${chosen.includes(img.key)}
+          label=${"use again: " + nameOf(img)} title=${img.prompt || nameOf(img)} thumb=${html`<${Thumb} item=${thumbRef(img)} w=${120} />`}
+          onClick=${(e) => click(img, e)} onDblClick=${onUse ? () => onUse(img) : undefined} />`)}</div>`}
       <div class="pkr-main">
         <div class="pkr-scroll">
           ${loading ? html`<${Loading} inline />`

@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, Response
 from PIL import UnidentifiedImageError
 
 from ..services.thumbs_cache import ThumbCache
-from ..thumbs import clip_frame, clip_info, jpeg_thumbnail, peaks, thumbnail_of_file
+from ..thumbs import clip_frame, clip_info, jpeg_thumbnail, peaks, thumbnail_of_file, thumbnail_type
 from .wire import CONTENT_TYPES, IMAGE_CACHE
 
 
@@ -29,7 +29,7 @@ def thumb_response(path: str, entry_id: str, width: int, cache: ThumbCache) -> R
         except UnidentifiedImageError:
             raise ValueError(f"not a readable image: {file.name}") from None
         cache.put(key, body)
-    return Response(body, media_type="image/jpeg", headers={"Cache-Control": IMAGE_CACHE})
+    return Response(body, media_type=thumbnail_type(body), headers={"Cache-Control": IMAGE_CACHE})
 
 
 def peaks_response(path: str, entry_id: str, bars: int, cache: ThumbCache) -> Response:
