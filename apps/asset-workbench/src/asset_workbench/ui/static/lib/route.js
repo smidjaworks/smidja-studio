@@ -1,12 +1,13 @@
 // The address bar's half of "where you are". A hash, so every relative asset URL and the server's
 // 404s stay as they are:
 //
-//   #/projects[/<id>]/workflow[/<step>]      #/catalog[/<tab>]
-//   #/library                                #/prompts                  #/framesets   #/disk
-//   #/levels[?level=<area id>]
+//   #/projects[/<id>]/generate[/<step>]      #/projects[/<id>]/compose[/<step>]
+//   #/catalog[/<tab>]   #/library   #/prompts   #/framesets   #/disk   #/levels[?level=<area id>]
 //
-// The catalog was once a view of a project (#/projects[/<id>]/catalog[/<tab>]); such a link still
-// opens it, now as the place it is.
+// Generate and compose are the two halves of a project's steps; a step is named as the stepper
+// names it (the generate step is "render", the compose step "scene"). Older links still open:
+// #/projects[/<id>]/workflow[/<step>] with a step's id, and the catalog as a view of a project
+// (#/projects[/<id>]/catalog[/<tab>]), now the place it is.
 //
 // then `?key=value` for what a page keeps on top of that (the open image, the library's filters).
 // The path is the App's; the query belongs to whichever page wrote it, and a new path drops it.
@@ -28,11 +29,20 @@ export function hashPath(hash) {
 // The places whose route is their name alone; the catalog adds a tab, projects a project and a step.
 const PLAIN_PLACES = ["library", "prompts", "framesets", "disk", "levels"];
 
-export function formatRoute({ place, projectId = null, stage, tab = null }) {
+// The project's two places, by the half of the chain they hold, and back.
+const VIEW_OF_HALF = { make: "generate", build: "compose" };
+const HALF_OF_VIEW = { generate: "make", compose: "build", workflow: null };
+// A step whose name in the address is not its id (the stepper's name for it), and back.
+const SEGMENT_OF_STEP = { generate: "render", compose: "scene" };
+const STEP_OF_SEGMENT = { render: "generate", scene: "compose" };
+
+// `half` says which of the project's places a step-less address names (make unless told).
+export function formatRoute({ place, projectId = null, stage, tab = null, half = null }) {
   if (PLAIN_PLACES.includes(place)) return `#/${place}`;
   if (place === "catalog") return tab ? `#/catalog/${tab}` : "#/catalog";
   const base = projectId ? `#/projects/${encodeURIComponent(projectId)}` : "#/projects";
-  return stage ? `${base}/workflow/${stage}` : `${base}/workflow`;
+  const view = VIEW_OF_HALF[half] || "generate";
+  return stage ? `${base}/${view}/${SEGMENT_OF_STEP[stage] || stage}` : `${base}/${view}`;
 }
 
 // Null for a hash that names nothing known, so the caller falls back to resuming.
@@ -41,7 +51,7 @@ export function parseRoute(hash, stepNames, tabNames = []) {
   const { path, query } = split(hash);
   const parts = path.replace(/^\/?/, "").split("/").filter(Boolean);
   const params = Object.fromEntries(query);
-  const route = (fields) => ({ place: "projects", projectId: null, stage: null, tab: null, params, ...fields });
+  const route = (fields) => ({ place: "projects", projectId: null, stage: null, tab: null, half: null, params, ...fields });
   const catalog = (tab) => (tab && !tabNames.includes(tab) ? null : route({ place: "catalog", tab: tab || null }));
   if (PLAIN_PLACES.includes(parts[0]) && parts.length === 1) return route({ place: parts[0] });
   if (parts[0] === "catalog" && parts.length <= 2) return catalog(parts[1]);
@@ -49,14 +59,17 @@ export function parseRoute(hash, stepNames, tabNames = []) {
   // A project id sits before the view; the old shapes without one name the active project.
   let rest = parts.slice(1);
   let projectId = null;
-  if (rest.length && rest[0] !== "workflow" && rest[0] !== "catalog") {
+  if (rest.length && !Object.hasOwn(HALF_OF_VIEW, rest[0]) && rest[0] !== "catalog") {
     try { projectId = decodeURIComponent(rest[0]); } catch (error) { return null; }
     rest = rest.slice(1);
   }
   if (rest[0] === "catalog" && rest.length <= 2) return catalog(rest[1]);
-  if (rest[0] === "workflow" && rest.length <= 2) {
-    if (rest.length === 1) return route({ projectId });
-    return stepNames.includes(rest[1]) ? route({ projectId, stage: rest[1] }) : null;
+  if (Object.hasOwn(HALF_OF_VIEW, rest[0]) && rest.length <= 2) {
+    const half = HALF_OF_VIEW[rest[0]];
+    if (rest.length === 1) return route({ projectId, half });
+    // The old address used a step's id; the new one its name. Both open it.
+    const stage = rest[0] === "workflow" ? rest[1] : STEP_OF_SEGMENT[rest[1]] || rest[1];
+    return stepNames.includes(stage) ? route({ projectId, stage, half }) : null;
   }
   return rest.length === 0 && projectId ? route({ projectId }) : null;
 }

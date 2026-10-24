@@ -37,7 +37,7 @@ def test_the_bar_is_absent_with_no_character_and_puts_the_description_before_eve
     expect(bar).to_contain_text("only the description is used")
 
     before = len(get_json(workbench.base, "/generate/images.json")["images"])
-    page.get_by_role("button", name=re.compile(r"^render \d+ images$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images$")).click()
     eventually(lambda: len(get_json(workbench.base, "/generate/images.json")["images"]) > before)
     made = get_json(workbench.base, "/generate/images.json")["images"][before:]
     assert made

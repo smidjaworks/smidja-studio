@@ -27,6 +27,7 @@ def test_duplicate_copies_the_open_set_under_a_free_name_and_opens_it(workbench,
     open_stage(page, workbench, "pick")
     page.get_by_role("combobox", name="frame set").click()
     page.get_by_role("option", name="deer").click()
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer")
 
     pick_this_set(page, "duplicate")
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer-copy")
@@ -41,6 +42,7 @@ def test_remove_says_what_goes_then_deletes_and_opens_the_next_set(workbench, pa
     open_stage(page, workbench, "pick")
     page.get_by_role("combobox", name="frame set").click()
     page.get_by_role("option", name="deer").click()
+    expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer")
 
     pick_this_set(page, "remove set")
     sheet = page.get_by_role("dialog", name="remove frame set")

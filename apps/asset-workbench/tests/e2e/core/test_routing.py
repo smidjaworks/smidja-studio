@@ -11,10 +11,10 @@ from e2e.conftest import open_stage
 
 def test_changing_the_step_writes_it_into_the_address_a_reload_keeps_it_and_back_returns_to_the_previous_step(workbench, page):
     open_stage(page, workbench, "gallery")
-    page.wait_for_url(re.compile(r"#/projects/workflow/gallery$"))
+    page.wait_for_url(re.compile(r"#/projects/generate/gallery$"))
 
     page.get_by_role("navigation", name="stages").get_by_role("button", name="prompts").click()
-    page.wait_for_url(re.compile(r"#/projects/workflow/prompts$"))
+    page.wait_for_url(re.compile(r"#/projects/generate/prompts$"))
     page.reload()
 
     expect(page.get_by_role("navigation", name="stages").get_by_role("button", name="prompts")).to_have_attribute("aria-current", "step")
@@ -22,7 +22,7 @@ def test_changing_the_step_writes_it_into_the_address_a_reload_keeps_it_and_back
     # Back returns to the previous step.
     page.go_back()
 
-    page.wait_for_url(re.compile(r"#/projects/workflow/gallery$"))
+    page.wait_for_url(re.compile(r"#/projects/generate/gallery$"))
     expect(page.get_by_role("navigation", name="stages").get_by_role("button", name="gallery")).to_have_attribute("aria-current", "step")
 
 

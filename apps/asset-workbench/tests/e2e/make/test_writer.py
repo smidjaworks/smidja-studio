@@ -127,7 +127,7 @@ def test_a_prompt_removed_and_left_without_applying_stays_removed_on_generate_an
     rows.first.get_by_role("button", name="remove this prompt").click()
     rows.nth(1).get_by_title("keep / cull").click()
     expect(rows).to_have_count(7)
-    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile("^generate$"))).click()
+    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile("^render$"))).click()
 
     expect(page.get_by_text("6 prompts ready")).to_be_visible()
     page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile("^prompts$"))).click()

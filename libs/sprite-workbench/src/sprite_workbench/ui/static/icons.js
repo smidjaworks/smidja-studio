@@ -107,6 +107,22 @@ export function IconFolder({ size = 18 }) {
   <//>`;
 }
 
+// The rail's two places that make things: generate (renders) and compose (frames into sheets).
+export function IconSparkles({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z" />
+    <path d="M19 16l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z" />
+  <//>`;
+}
+
+export function IconLayers({ size = 18 }) {
+  return html`<${Icon} size=${size}>
+    <path d="M12 3l9 5-9 5-9-5Z" />
+    <path d="M3 13l9 5 9-5" />
+    <path d="M3 17l9 5 9-5" />
+  <//>`;
+}
+
 export function IconArrowUp({ size = 18 }) {
   return html`<${Icon} size=${size}>
     <path d="m5 12 7-7 7 7" />

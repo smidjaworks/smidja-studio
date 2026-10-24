@@ -63,9 +63,9 @@ def test_a_render_sends_the_clip_s_knobs_to_their_nodes(workbench, page, tmp_pat
     page.get_by_role("button", name="choose from gallery").click()
     page.get_by_role("dialog", name=re.compile("^choose")).locator(".ptile-pick").first.click()
 
-    page.get_by_role("button", name=re.compile(r"^render \d+ clips?$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ clips?$")).click()
 
-    expect(page.get_by_role("button", name=re.compile(r"^render \d+ clips?$"))).to_be_enabled(timeout=15000)
+    expect(page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ clips?$"))).to_be_enabled(timeout=15000)
     graph = next(c.graphs[0] for c in clients if c.graphs)
     assert graph["105:111"]["inputs"]["value"] == 6
     assert graph["115"]["inputs"]["megapixels"] == 0.75

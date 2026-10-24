@@ -107,21 +107,21 @@ def test_from_an_idea_to_kept_renders_and_a_frame_set_on_pick(bare_workbench, pa
     dialog = page.locator(".dialog[aria-label='choose a pipeline']")
     dialog.get_by_role("button", name=re.compile("flux.json")).click()
     dialog.get_by_role("button", name="use this pipeline").click()
-    expect(step(page, "generate")).to_be_disabled()
+    expect(step(page, "render")).to_be_disabled()
     page.get_by_role("button", name=re.compile("continue to prompts")).click()
 
     # The writer turns the anchor into a batch, which is saved.
     expect(page.locator(".step.on .step-name")).to_have_text("prompts")
     page.get_by_label("anchor prompt (or a rough idea)").fill("a 2D pixel art deer, side view")
-    page.get_by_role("button", name="generate", exact=True).click()
+    page.get_by_role("main").get_by_role("button", name="generate", exact=True).click()
     expect(page.locator(".prow")).to_have_count(8)
     expect(page.locator(".ptext").first).to_have_text("a sprite variation 1")
     page.get_by_role("button", name="save prompts").click()
-    expect(step(page, "generate")).to_be_enabled()
-    step(page, "generate").click()
+    expect(step(page, "render")).to_be_enabled()
+    step(page, "render").click()
 
     # Every prompt renders once.
-    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     expect(page.locator(".rbox img")).to_have_count(8)
     step(page, "gallery").click()

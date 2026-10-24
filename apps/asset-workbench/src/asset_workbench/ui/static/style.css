@@ -433,8 +433,8 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .step.on .step-dot { background: var(--accent-brand); color: var(--accent-brand-text); }
 .step-link { width: 28px; height: 1px; background: var(--border-strong); margin: 0 4px; }
 
-/* The two halves of the chain: make (orange) and build (blue), one seam between.
-   Nine steps are wider than a narrow window, so the band scrolls rather than wraps. */
+/* One half of the chain per place: generate (orange) and compose (blue), labelled by the place.
+   On a narrow window the band scrolls rather than wraps. */
 .stepper { overflow-x: auto; }
 .step-group {
   display: inline-flex; align-items: center; gap: 6px; margin: 0 8px 0 4px; flex: none;
@@ -444,7 +444,17 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .step-group i { width: 6px; height: 6px; border-radius: 50%; display: block; }
 .step-group.make i { background: var(--accent-brand); }
 .step-group.build i { background: var(--accent-info); }
-.step-seam { width: 1px; height: 22px; background: var(--accent-info); opacity: .7; margin: 0 14px; flex: none; }
+/* Generate ends on a hand-off to compose: a dashed link to a dashed button saying what waits there. */
+.stepper .handoff-link { width: 22px; background: none; border-top: 1px dashed var(--border-strong); }
+.step-handoff {
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px; flex: none; white-space: nowrap; text-align: left;
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: none;
+  color: var(--text-secondary); font: inherit; font-weight: 600; cursor: pointer; transition: color .15s, border-color .15s;
+}
+.step-handoff:hover { color: var(--text-primary); border-color: var(--accent-info); }
+.step-handoff .step-note { max-width: 24ch; }
+.step-handoff svg { color: var(--accent-info); }
+.step-handoff:focus-visible { outline: 2px solid var(--accent-info); outline-offset: 2px; }
 .step-slot .step { white-space: nowrap; }
 /* The band spans the whole window, above the stage and the rail, so the steps
    keep room and the one rule under it runs across both. */
@@ -460,7 +470,7 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 /* The clock lives in the rail's own header; the title bar only shows it where the
    rail is off-screen (narrow windows). */
 
-/* The places rail: projects, library and prompts, down the left edge under the project tabs.
+/* The places rail: generate, compose and the shared places, down the left edge under the project tabs.
    The stepper and the stage sit in the column beside it. */
 .shell-body { flex: 1; min-height: 0; display: flex; }
 .shell-col { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -477,6 +487,10 @@ label.field > span, div.field > span { display: block; color: var(--text-seconda
 .place.on { color: var(--accent-brand); }
 .place.on::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent-brand); }
 .place-label { font-size: 10.5px; font-weight: 600; }
+/* A count on a place: frame sets waiting in compose. */
+.place-badge { position: absolute; top: 4px; right: 7px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box;
+  border-radius: 8px; font-size: 9.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-info); color: var(--bg-app); }
 .place:focus-visible { outline: 2px solid var(--accent-info); outline-offset: -2px; }
 
 /* The build steps: a bar of frame sets above sprite-workbench's own page (which

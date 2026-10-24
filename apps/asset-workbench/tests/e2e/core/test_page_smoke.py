@@ -43,9 +43,11 @@ def test_the_pick_page_mounts_in_the_shell_with_its_frames(built, page):
     expect(page.locator(".project.build-scope")).to_be_visible()
     expect(page.get_by_text("pick candidates")).to_be_visible()
     expect(page.locator(PICK_THUMBS)).to_have_count(3)
-    # The shell around it: both halves of the chain, the seam, the set bar and the rail.
-    for selector in (".step-group.make", ".step-group.build", ".step-seam", ".setbar-select", ".place-library"):
+    # The shell around it: compose's half of the chain, the set bar and the rail, compose lit.
+    for selector in (".step-group.build", ".setbar-select", ".place-library"):
         expect(page.locator(selector)).to_be_visible()
+    expect(page.locator(".step-group.make")).to_have_count(0)
+    expect(page.locator(".place-compose")).to_have_attribute("aria-current", "page")
 
 
 def test_with_no_frame_set_the_build_steps_open_a_start_page(workbench, page):
@@ -55,7 +57,7 @@ def test_with_no_frame_set_the_build_steps_open_a_start_page(workbench, page):
     for door in ("from a folder of images", "from a video", "from your renders"):
         expect(page.get_by_role("button", name=door)).to_be_visible()
     # No build step is locked: the build half can be entered with nothing made first.
-    for step in ("pick", "edit", "sheet", "compose"):
+    for step in ("pick", "edit", "sheet", "scene"):
         expect(page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(rf"^{step}$")))).to_be_enabled()
 
 
@@ -405,7 +407,7 @@ def test_the_generate_page_shows_only_the_latest_runs_images_grouped_by_prompt(w
     expect(page.locator(".rbox img")).to_have_count(8)
     expect(page.locator(".empty-line")).to_have_count(0)
 
-    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     expect(page.locator(".rprompt")).to_have_count(8)
     expect(page.locator(".rbox img")).to_have_count(8)
@@ -420,7 +422,7 @@ def test_a_failed_tile_can_be_retried_and_joins_the_run(workbench, page):
     workbench.fakes.comfy = lambda: FakeComfyClient(fail={3})
 
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 7 of 8: 1 failed")
     expect(page.locator(".rbox.failed")).to_have_count(1)
 
@@ -455,7 +457,7 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
     workbench.fakes.llm = lambda: StreamingCompleter(on_chunk=hold_the_first_chunk)
 
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     assert render_reached.wait(10)
 
     # Off to the prompts step, and write more while the render is held mid-way.
@@ -472,7 +474,7 @@ def test_writing_prompts_while_a_render_runs_leaves_the_render_and_its_result_al
     expect(page.locator(".jobs-pop .jstrip")).to_have_count(1)  # the prompts finished; the render goes on
     release_render.set()
     expect(page.locator(".jobs-pill")).to_have_count(0)
-    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^generate$"))).click()
+    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^render$"))).click()
     expect(page.locator(".job-title")).to_contain_text("Rendered 8 images from 8 prompts")
     expect(page.locator(".rbox img")).to_have_count(8)
 
@@ -517,7 +519,7 @@ def test_a_long_error_still_leaves_the_retry_button_inside_its_tile(workbench, p
     workbench.fakes.comfy = lambda: Wordy()
 
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     tile = page.locator(".rbox.failed")
     expect(tile).to_have_count(1)
     box, retry = tile.bounding_box(), tile.get_by_role("button", name=re.compile("Retry")).bounding_box()
@@ -556,7 +558,7 @@ def test_a_workflow_that_starts_from_a_picture_renders_once_one_is_chosen_from_t
     workbench.fakes.comfy = lambda: (clients.append(FakeComfyClient()), clients[-1])[1]
 
     open_stage(page, workbench, "generate")
-    render = page.get_by_role("button", name=re.compile(r"^render \d+ images?$"))
+    render = page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$"))
     expect(page.get_by_text("starts from a picture")).to_be_visible()
     expect(render).to_be_disabled()
 
@@ -581,7 +583,7 @@ def test_a_source_image_can_be_chosen_for_each_prompt_and_switched_back_to_one_f
     workbench.fakes.comfy = lambda: (clients.append(FakeComfyClient()), clients[-1])[1]
 
     open_stage(page, workbench, "generate")
-    render = page.get_by_role("button", name=re.compile(r"^render \d+ images?$"))
+    render = page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$"))
     page.get_by_role("radio", name="one per prompt").click()
     expect(page.locator(".source-list li")).to_have_count(8)
     expect(render).to_be_disabled()
@@ -669,7 +671,7 @@ def test_the_filmstrip_helpers_fill_the_rest_cycle_the_gallery_and_clear(workben
     expect(states.filter(has_text="chosen")).to_have_count(8)
 
 
-def test_each_step_says_what_it_holds_and_a_failed_render_marks_generate(workbench, page):
+def test_each_step_says_what_it_holds_and_a_failed_render_marks_the_render_step(workbench, page):
     from conftest import FakeComfyClient
 
     seed_prompts(workbench)
@@ -682,13 +684,15 @@ def test_each_step_says_what_it_holds_and_a_failed_render_marks_generate(workben
         has=page.locator(".step-name", has_text=re.compile(f"^{name}$"))).locator(".step-note")
     expect(note("pipeline")).to_have_text("flux")
     expect(note("prompts")).to_have_text("8 prompts")
-    expect(note("generate")).to_have_text("1 failed, retry")
-    expect(page.locator(".step.attention .step-name")).to_have_text("generate")
-    expect(note("pick")).to_have_text("needs frames")
+    expect(note("render")).to_have_text("1 failed, retry")
+    expect(page.locator(".step.attention .step-name")).to_have_text("render")
+    # Pick is compose's; generate's own hand-off says nothing waits there yet.
+    expect(note("pick")).to_have_count(0)
+    expect(page.locator(".step-handoff .step-note")).to_have_text("no frame sets yet")
 
     workbench.fakes.comfy = lambda: FakeComfyClient()
     page.get_by_role("button", name="render the failed one again").click()
-    expect(note("generate")).to_have_text("8 images")
+    expect(note("render")).to_have_text("8 images")
     expect(page.locator(".step.attention")).to_have_count(0)
 
 
@@ -963,7 +967,7 @@ def test_the_activity_button_shows_a_blue_dot_while_a_job_of_this_page_runs(work
     open_stage(page, workbench, "generate")
     button = page.get_by_role("button", name=re.compile(r"^activity"))
     expect(button.locator(".jdot")).to_have_count(0)
-    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     assert reached.wait(10)
     expect(button.locator(".jdot")).to_have_count(1)
     expect(button).to_have_attribute("aria-label", re.compile("a job is running"))
@@ -1150,7 +1154,7 @@ def test_a_pasted_numbered_list_is_split_and_a_repeated_prompt_is_left_out(workb
 def test_replace_all_warns_about_your_own_prompts_and_variations_start_from_one(workbench, page):
     open_stage(page, workbench, "prompts")
     page.get_by_label("anchor prompt (or a rough idea)").fill("a fox")
-    page.get_by_role("button", name="generate", exact=True).click()
+    page.get_by_role("main").get_by_role("button", name="generate", exact=True).click()
     expect(page.locator(".prow")).to_have_count(8)
     page.get_by_role("button", name="add my own").click()
     box = page.get_by_label("your prompt")
@@ -1413,7 +1417,7 @@ def test_a_render_from_a_prompt_row_keeps_the_list_and_shows_its_progress_on_gen
     expect(page.locator(".jobs-more")).to_have_count(0)
 
     # Generate shows it in full, as it does for a render started there.
-    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^generate$"))).click()
+    page.locator(".step").filter(has=page.locator(".step-name", has_text=re.compile(r"^render$"))).click()
     expect(page.locator(".job-title")).to_be_visible()
     release.set()
     expect(page.locator(".jobs-pill")).to_have_count(0)
@@ -1530,7 +1534,7 @@ def test_stopping_a_refine_round_that_is_waiting_for_the_queue_leaves_the_runnin
     reached, release = hold_comfy(workbench, at=2)
     workbench.fakes.llm = Proposes
     open_stage(page, workbench, "generate")
-    page.get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
+    page.get_by_role("main").get_by_role("button", name=re.compile(r"^render \d+ images?$")).click()
     assert reached.wait(10)
 
     # The batch render holds the line, so the refine render waits behind it.
@@ -1723,7 +1727,7 @@ def test_a_project_opens_on_its_first_unfinished_step(workbench, page):
 
     seed_prompts(workbench, 3)
     page.goto(f"{workbench.base}/")
-    expect(current_step(page)).to_have_text("generate")
+    expect(current_step(page)).to_have_text("render")
 
     post_json(workbench.base, "/generate/queue", {"workflow": "flux.json"})
     page.goto(f"{workbench.base}/")

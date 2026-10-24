@@ -161,7 +161,7 @@ const SHAPES = {
     label: `composed ${e.name || "an animation"}`,
     chips: [e.set].filter(Boolean),
     stage: "compose",
-    open: "open compose",
+    open: "open the scene",
   }),
 };
 

@@ -1,4 +1,7 @@
-# Compose
+# Compose (the scene step)
+
+The last step of the rail's *compose* place. Its id is still `compose`; the stepper and the address name
+it "scene", so the place and the step do not share a word (see [shell](shell.md)).
 
 ## Purpose
 Sprites attached to one animation of the open set's saved sheet (a weapon on a hand), each moving
