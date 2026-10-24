@@ -23,7 +23,8 @@ libs/
   workbench-audit/        the audit trail's marks: @audited, the call's
                           context, request middleware, the sink (stdlib only)
 docs/                     design/ (design system), spec/ (conventions), demos/
-samples/                  fox-girl.mp4, the clip the documented runs use
+samples/                  fox-girl.mp4, the clip the documented runs use;
+                          workflows/, real ComfyUI exports the tests load
 site/                     the public project page: static HTML + CSS, no build
                           step, not published yet
 ```
