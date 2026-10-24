@@ -29,7 +29,7 @@ import { plural } from "../lib/format.js";
 import { Loading } from "../ui/empty.js";
 import { PromptRow } from "./prompt_row.js";
 import { ItemMenu } from "./item_menu.js";
-import { ConfirmDialog } from "./confirm.js";
+import { RemoveDialog } from "./remove_dialog.js";
 
 // Every word typed has to appear in the prompt, its label, its tags or the project it came
 // from. The library itself is searched by the server (see PromptsPane); this is for the lists
@@ -112,8 +112,8 @@ function PromptItem({ entry, nested, revision, replaceable, onInsert, onReplace,
         title=${replaceable ? "swap the prompt you are editing for this one" : "open a prompt for editing first"}
         onClick=${() => onReplace(entry)}>replace</button>`}
       <${ItemMenu} label=${"more for " + entry.prompt.slice(0, 40)} items=${menu} onRemove=${() => setAsking(true)} />`}>
-    ${asking && html`<${ConfirmDialog} title="remove this saved prompt?" body="It is taken out of the prompt library."
-      action="remove" onConfirm=${() => onRemove(entry)} onClose=${() => setAsking(false)} />`}
+    ${asking && html`<${RemoveDialog} what="this saved prompt" kind="prompt" stays="Renders made from it stay."
+      onConfirm=${() => onRemove(entry)} onClose=${() => setAsking(false)} />`}
     ${timeline && html`<${VersionsDialog} entry=${entry} onChanged=${onChanged} onClose=${() => setTimeline(false)} />`}
     ${open && expandable && kids && html`<div class="plib-kids">
       ${kids.map((kid) => html`<${PromptItem} key=${kid.id} entry=${kid} nested=${true} revision=${revision}
@@ -179,8 +179,8 @@ export function StylesPane({ styles, rules, hasPrompts, onSave, onAddToRules, on
   const [name, setName] = useState("");
   const [removing, setRemoving] = useState(null);
   const canSave = name.trim() !== "" && (rules || "").trim() !== "";
-  return html`${removing && html`<${ConfirmDialog} title=${`remove the style “${removing.name}”?`}
-      body="It is taken out of the styles for every project; prompts it was added to keep their text." action="remove"
+  return html`${removing && html`<${RemoveDialog} what=${`the style “${removing.name}”`} kind="style"
+      stays="It goes from the styles of every game; prompts it was added to keep their text."
       onConfirm=${() => onRemove(removing)} onClose=${() => setRemoving(null)} />`}
     <div class="plib-list">
       ${styles.length === 0 && html`<div class="hint">No styles yet. Write the rules for the writer

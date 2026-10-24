@@ -206,3 +206,5 @@ asset-types, assets). Bodies are in `catalog/models.py`.
 - 2026-10-23, TODO canvas (https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV), 4A: every catalog remove is a red-text *remove…*
   that asks with the shared `ConfirmDialog`, saying what uses the item and what goes with it;
   the two-press inline confirm and the at-once delete of an unused item (6B above) are gone.
+- 2026-10-24, canvas 1A: that question is the shared `RemoveDialog` (`ConfirmButton` builds it; the
+  button says *remove character*, *remove reference*, ...). An area removed here is a level gone too.

@@ -60,6 +60,7 @@ PATTERNS = {
     "a facts list (Facts)": (r'<dl', {"app:ui/facts.js", "app:stages/pipeline.js"}),  # pipeline: its shape card
     "a pick tile (ImageTile pick, pick mini)": (r'class=\$?\{?"(ptile-pick|ptile-mini|copy-tile|mc-thumb|char-ref)', {"app:shared/imagetile.js"}),
     "a thumbnail drawn as a bare <img> (Thumb)": (r'<img\b[^>]*src=\$\{api\.(generate|library|games|projects)\.(thumbUrl|libraryThumb|previewUrl)\(', set()),
+    "a remove asked with ConfirmDialog (RemoveDialog)": (r'<\$\{ConfirmDialog\}\s+title=\$?\{?[`"]remove', set()),
     "a format helper of its own (lib/format.js)": (r"\bfunction (pad|plural|folderName)\b|\bconst (pad|plural|folderName) = ", {
         "app:lib/format.js",
         "sprite:format.js",

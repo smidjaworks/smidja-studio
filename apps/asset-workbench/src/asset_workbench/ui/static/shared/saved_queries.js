@@ -9,6 +9,7 @@ import { html } from "../lib/html.js";
 import { Chip } from "../ui/chip.js";
 import { TextField } from "../ui/components.js";
 import { IconX } from "../ui/icons.js";
+import { RemoveDialog } from "./remove_dialog.js";
 
 // A value as a search term spells it: quoted when it holds a space.
 export const term = (key, value) => `${key}:${/\s/.test(value) ? `"${value}"` : value}`;
@@ -27,8 +28,10 @@ export const suggestionsOf = ({ tags = [], projects = [] }) => [
 // The typed query, not kept yet, is offered as `saveLabel`; it is named in a line under the row and
 // `onSave(name)` keeps it (a promise of true once it is). `noun` names one in the remove button
 // ("saved search"), `name` in the naming line ("search": "name this search", "save search").
+// Its × asks first, with the shared RemoveDialog (canvas 2026-10-24, 1A).
 export function SavedQueries({ label, kept, query, onPick, onRemove, onSave, noun, name, saveLabel, className = "" }) {
   const [naming, setNaming] = useState(null); // the name being typed, or null
+  const [removing, setRemoving] = useState(null);
   const typed = query.trim();
   const offer = typed !== "" && !kept.some((k) => k.query === typed) && naming === null;
   const save = () => onSave(naming).then((done) => { if (done) setNaming(null); });
@@ -37,7 +40,7 @@ export function SavedQueries({ label, kept, query, onPick, onRemove, onSave, nou
       ${kept.map((k) => html`<span class="saved-query" key=${k.id}>
         <${Chip} on=${k.query === typed} title=${k.query} count=${k.count} onClick=${() => onPick(k)}>${k.name}<//>
         <button type="button" class="icon-btn" aria-label=${`remove the ${noun} ${k.name}`}
-          title=${`remove this ${noun}`} onClick=${() => onRemove(k)}><${IconX} size=${10} /></button>
+          title=${`remove this ${noun}…`} onClick=${() => setRemoving(k)}><${IconX} size=${10} /></button>
       </span>`)}
       ${offer && html`<${Chip} onClick=${() => setNaming("")}>${saveLabel}<//>`}
     </div>`}
@@ -45,5 +48,8 @@ export function SavedQueries({ label, kept, query, onPick, onRemove, onSave, nou
       <${TextField} label=${`name this ${name}`} value=${naming} placeholder="name" onInput=${(e) => setNaming(e.currentTarget.value)} />
       <button type="button" class="btn filled small" disabled=${naming.trim() === ""} onClick=${save}>save ${name}</button>
       <button type="button" class="btn text small" onClick=${() => setNaming(null)}>cancel</button>
-    </div>`}`;
+    </div>`}
+    ${removing && html`<${RemoveDialog} what=${`the ${noun} “${removing.name}”`} kind=${noun}
+      stays=${`Only its name goes: what it finds stays, and ${removing.query} can be typed again.`}
+      onConfirm=${() => onRemove(removing)} onClose=${() => setRemoving(null)} />`}`;
 }

@@ -17,7 +17,7 @@ import { Segmented, SelectBox, Switch, Tabs, TARGET_MODELS, TextField } from "..
 import { THEMES, useTheme } from "../lib/hooks.js";
 import { IconActivity, IconAlert, IconCheck } from "../ui/icons.js";
 import { EditorsSection } from "./editors.js";
-import { ConfirmDialog } from "../shared/confirm.js";
+import { RemoveDialog } from "../shared/remove_dialog.js";
 
 // Settings grouped by what they drive: the renderer (ComfyUI), the prompt
 // writer (LLM), and where kept images land (library). Each group is a tab.
@@ -168,8 +168,8 @@ export function Settings({ settings, tab: wanted, onChanged, onClose }) {
             <${SelectBox} label="target model" value=${form.target_model ?? "qwen"} options=${TARGET_MODELS}
               onChange=${(e) => { const v = e.currentTarget.value; setForm((f) => ({ ...f, target_model: v })); keep({ target_model: v }); }} />
           </div>
-          ${forgetting && html`<${ConfirmDialog} title=${`remove the stored ${provider} key?`}
-            body=${`It is deleted from the system keyring; to use ${provider} again, paste the key in once more.`} action="remove"
+          ${forgetting && html`<${RemoveDialog} what=${`the stored ${provider} key`} kind="key"
+            stays=${`It is deleted from the system keyring; to use ${provider} again, paste the key in once more.`}
             onConfirm=${clearKey} onClose=${() => setForgetting(false)} />`}
           ${needsKey && !keyStored && !key &&
           html`<p class="hint">${provider} needs an API key; enter one above.</p>`}

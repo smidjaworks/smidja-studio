@@ -3,7 +3,7 @@
 // One thing's own menu, the ⋯ beside it (canvas 2026-10-23, 4A): the workbench's actions on it
 // (make character, assign to the catalog, ...) and, always last after a line, a red "remove…".
 // Every tile, card, row and viewer that can be removed offers it here and nowhere else on
-// the item; what removing does is asked by the caller's ConfirmDialog. Opening the picture
+// the item; what removing does is asked by the caller's RemoveDialog. Opening the picture
 // in another program is OpenIn's, beside it.
 
 import { html } from "../lib/html.js";

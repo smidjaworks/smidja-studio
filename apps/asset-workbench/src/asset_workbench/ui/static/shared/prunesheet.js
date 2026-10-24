@@ -71,7 +71,7 @@ export function PruneSheet({ project, onClose, onDone }) {
     <div class="dialog-footer">
       <span class="hint grow">${plan && plan.length > 0 ? `frees ${bytesText(bytes)}` : ""}</span>
       <button type="button" class="btn text" onClick=${onClose}>cancel</button>
-      <button type="button" class="btn danger" disabled=${busy || bytes === 0} onClick=${prune}>${busy ? "removing…" : bytes > 0 ? `remove ${bytesText(bytes)}` : "remove"}</button>
+      <button type="button" class="btn filled danger" disabled=${busy || bytes === 0} onClick=${prune}>${busy ? "removing…" : bytes > 0 ? `remove ${bytesText(bytes)}` : "remove"}</button>
     </div>
   </${Dialog}>`;
 }

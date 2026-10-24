@@ -16,6 +16,7 @@ import { FolderBrowser, useFolder } from "./folder_browser.js";
 import { useAction } from "../ui/action.js";
 import { useBanner } from "../ui/banner.js";
 import { plural } from "../lib/format.js";
+import { RemoveDialog } from "./remove_dialog.js";
 
 function SourceRow({ icon: Icon, label, kind, path, what, onRemove, busy }) {
   return html`<li class="src-row">
@@ -26,7 +27,7 @@ function SourceRow({ icon: Icon, label, kind, path, what, onRemove, busy }) {
     </span>
     <span class="src-what">${what}</span>
     ${onRemove && html`<button type="button" class="btn text small" disabled=${busy} title="stop reading this folder; nothing in it is deleted"
-      onClick=${onRemove}>remove</button>`}
+      onClick=${onRemove}>remove…</button>`}
   </li>`;
 }
 
@@ -38,6 +39,7 @@ export function SourcesPanel({ adding: startAdding = false, onChanged, onBusy })
   const showBanner = useBanner();
   const [listing, setListing] = useState(null);
   const [adding, setAdding] = useState(startAdding);
+  const [removing, setRemoving] = useState(null);
   const folder = useFolder("folder");
   const { busy, run } = useAction();
 
@@ -47,7 +49,7 @@ export function SourcesPanel({ adding: startAdding = false, onChanged, onBusy })
 
   const changed = (answer) => { setListing(answer); onChanged && onChanged(); };
   const add = () => run(() => api.sources.add(folder.path), { onDone: (answer) => { changed(answer); setAdding(false); } });
-  const remove = (id) => run(() => api.sources.remove(id), { onDone: changed });
+  const remove = (id) => api.sources.remove(id).then(changed).catch((e) => { showBanner(e, true); return false; });
 
   return html`<div class="src-body">
     <p class="hint">The folders this game reads. The main folder keeps the game's prompts, renders, library and
@@ -56,8 +58,12 @@ export function SourcesPanel({ adding: startAdding = false, onChanged, onBusy })
       <${SourceRow} icon=${IconFolder} label=${listing.main.label} kind="main folder" path=${listing.main.path}
         what=${plural(listing.main.sets, "set")} />
       ${listing.sources.map((s) => html`<${SourceRow} key=${s.id || s.path} icon=${IconFilm} label=${s.label} kind="footage"
-        path=${s.path} what=${plural(s.sets, "set")} busy=${busy} onRemove=${s.id ? () => remove(s.id) : null} />`)}
+        path=${s.path} what=${plural(s.sets, "set")} busy=${busy} onRemove=${s.id ? () => setRemoving(s) : null} />`)}
     </ul>`}
+    ${removing && html`<${RemoveDialog} what=${`the footage folder ${removing.label}`} kind="source"
+      goes=${[["frame sets this game stops listing", removing.sets]]}
+      stays="Nothing in the folder is deleted: its frames and what was built from them stay on disk, and the folder can be added again."
+      onConfirm=${() => remove(removing.id)} onClose=${() => setRemoving(null)} />`}
     ${adding
       ? html`<div class="src-add">
           <${FolderBrowser} folder=${folder} className="import-list" />

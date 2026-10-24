@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from PIL import Image
 from playwright.sync_api import expect
 
@@ -45,7 +47,7 @@ def test_remove_says_what_goes_then_deletes_and_opens_the_next_set(workbench, pa
     expect(page.get_by_role("combobox", name="frame set")).to_have_attribute("data-value", "deer")
 
     pick_this_set(page, "remove set")
-    sheet = page.get_by_role("dialog", name="remove frame set")
+    sheet = page.get_by_role("alertdialog", name=re.compile(r"^remove "))
     expect(sheet).to_contain_text("remove deer?")
     expect(sheet.get_by_role("row", name="frames 3")).to_be_visible()
     page.keyboard.press("Escape")

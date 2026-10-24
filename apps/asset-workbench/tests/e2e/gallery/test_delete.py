@@ -129,7 +129,7 @@ def test_delete_in_the_library_removes_the_focused_item_after_asking(workbench, 
 
     tiles.nth(0).locator(".cap").first.click()  # opens its drawer: the focused item
     page.keyboard.press("Delete")
-    page.get_by_role("alertdialog", name="remove from the library?").get_by_role("button", name="remove").click()
+    page.get_by_role("alertdialog", name=re.compile(r"from the library\?$")).get_by_role("button", name="remove").click()
 
     expect(tiles).to_have_count(2)
     assert len(get_json(workbench.base, "/library.json")["entries"]) == 2

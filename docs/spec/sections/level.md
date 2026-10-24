@@ -12,7 +12,10 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
 ## What the person sees
 - A **place** on the rail (*levels*, `panels/places.js`, route `#/levels`), under the catalog. The list
   (`panels/levels.js`) is a card per area, its drawn layers stacked as the picture, its size and
-  screens, chips for its layer count, missing layers and who stands in it. `+ level` opens a small
+  screens, chips for its layer count, missing layers and who stands in it. Its ⋯ menu has *open* and
+  *remove…*, which asks with the shared `RemoveDialog` (the area, its backgrounds, placed sprites and
+  markers go; the library's pictures and a scene already exported to Godot stay) and removes the
+  catalog area (`/catalog/areas/remove`). `+ level` opens a small
   `Dialog` (name, kind, layer preset, width, height, tile) that makes the area, applies the preset (one
   background per layer, status missing) and saves its level; the editor opens on it.
 - The **editor** (`panels/level_editor.js`, `?level=<area id>`): a head (back to *levels*, the name,

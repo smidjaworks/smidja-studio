@@ -87,7 +87,8 @@ the work leaves for the build half (build sprites) or the catalog (make characte
 Every image kept in the open game (`panels/library.js`), outside the steps.
 Search by prompt, tag, project and label with the same query terms as the prompt library (`tag:`,
 `project:`, `label:`, `-tag:`, `-project:`, quoted phrases; plus `kind:`, `starred:yes`,
-`missing:yes`), sort, a kinds toggle, and **collections**: a named query saved
+`missing:yes`), sort, a kinds toggle, and **collections** (a collection's × asks with the shared
+`RemoveDialog`, as do removing renders and library items): a named query saved
 with live counts. The star / tag filter, bulk bar and viewer work as in the gallery. A drawer shows
 where an image came from: the shared `Drawer`, floating over the grid on a light scrim that
 still takes clicks, Escape closes it, its *open the frame set* / *the renders* in its foot. A sheet's or an animation's tile menu has *assign to catalog…*, which

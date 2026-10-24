@@ -22,7 +22,7 @@ import { BuildSheet } from "../shared/handoff.js";
 import { MakeCharacter } from "../shared/character_dialog.js";
 import { ImportSheet } from "./build/framesource.js";
 import { ExportDialog } from "../shared/exportdialog.js";
-import { ConfirmDialog } from "../shared/confirm.js";
+import { RemoveDialog } from "../shared/remove_dialog.js";
 import { KEPT, NO_SCOPE, SORTS, ScopeBar, applyScope, groupByPrompt, isScoped, sortImages } from "../shared/gallery_scope.js";
 import { KeyHints, Segmented, SelectBox as Dropdown } from "../ui/components.js";
 import { saveBlob } from "../lib/download.js";
@@ -490,11 +490,12 @@ export function GalleryStage({ onChanged, onOpenLibrary, onBuilt, onToPrompts, o
         kept=${kept} onClose=${() => setComparing(null)}
         onKeep=${(img, keep) => setKeptFor([img], keep)}
         onStar=${(img) => renders.apply([img.id], { starred: !img.starred })} />`}
-      ${deleting && html`<${ConfirmDialog}
-        title=${deleting.length === 1 ? "remove this render?" : `remove ${deleting.length} renders?`}
-        body=${"The file" + (deleting.length === 1 ? " is" : "s are") + " deleted from the project's renders folder. " +
+      ${deleting && html`<${RemoveDialog}
+        what=${deleting.length === 1 ? "this render" : `${deleting.length} renders`}
+        action=${deleting.length === 1 ? "remove render" : `remove ${deleting.length} renders`}
+        stays=${"The file" + (deleting.length === 1 ? " is" : "s are") + " deleted from the game's renders folder. " +
           "Copies already saved to the library stay."}
-        action="remove" onConfirm=${() => deleteRenders(deleting)} onClose=${() => setDeleting(null)} />`}
+        onConfirm=${() => deleteRenders(deleting)} onClose=${() => setDeleting(null)} />`}
       ${building && html`<${BuildSheet} images=${building} onClose=${() => setBuilding(null)}
         onBuilt=${(result, then) => { setBuilding(null); onBuilt(result, then); }} />`}
       ${characterFor && html`<${MakeCharacter} images=${characterFor} onClose=${() => setCharacterFor(null)}
