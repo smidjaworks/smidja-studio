@@ -41,6 +41,61 @@ def pytest_collection_modifyitems(items):
             item.add_marker(getattr(pytest.mark, parts[0]))
 
 
+def pytest_configure(config):
+    """Run below normal priority (each xdist worker too, and the Chrome it starts), so a test
+    run takes the cores the desktop and other work leave rather than the desktop's.
+    AW_TEST_PRIORITY=normal keeps the usual priority."""
+    if os.environ.get("AW_TEST_PRIORITY", "").lower() == "normal":
+        return
+    if os.name == "nt":
+        import ctypes
+
+        below_normal = 0x4000
+        kernel32 = ctypes.windll.kernel32
+        kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), below_normal)
+    elif not hasattr(config, "workerinput"):  # niceness adds up; the workers inherit it
+        os.nice(5)
+
+
+@pytest.fixture(scope="session")
+def _migrated_files(tmp_path_factory):
+    """A catalog and an audit file brought to the newest revision once per worker, to copy."""
+    from asset_workbench.audit import store
+    from asset_workbench.catalog.db import open_engine, upgrade
+
+    folder = tmp_path_factory.mktemp("migrated")
+    files = {"catalog": folder / "catalog.sqlite3", "audit": folder / "audit.sqlite3"}
+    engines = [open_engine(files["catalog"]), store.open_engine(files["audit"])]
+    upgrade(engines[0], files["catalog"])
+    store.upgrade(engines[1])
+    for engine in engines:
+        with engine.begin() as connection:  # into the file itself, out of the -wal beside it
+            connection.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
+        engine.dispose()
+    return files
+
+
+@pytest.fixture(autouse=True)
+def _copy_migrated_files(_migrated_files, monkeypatch):
+    """A new catalog or audit file starts as a copy of one already migrated: running every
+    migration again cost a tenth of a second of CPU in most tests. A file that is already
+    there (an old one to bring forward, one newer than the app) still goes through Alembic."""
+    from asset_workbench.audit import store
+    from asset_workbench.services import catalog_database
+
+    def copying(kind, real):
+        def upgrade(engine, *rest):
+            target = Path(engine.url.database)
+            if target.is_file() and target.stat().st_size:
+                return real(engine, *rest)
+            shutil.copyfile(_migrated_files[kind], target)
+
+        return upgrade
+
+    monkeypatch.setattr(catalog_database, "upgrade", copying("catalog", catalog_database.upgrade))
+    monkeypatch.setattr(store, "upgrade", copying("audit", store.upgrade))
+
+
 @pytest.fixture(autouse=True)
 def _no_real_workbench_home(tmp_path, monkeypatch):
     """Point the workbench's home at the test's own folder, for every test.

@@ -38,7 +38,7 @@ class LocalServer:
                 opened.discard(self)
                 super().connection_lost(exc)
 
-        self._uvicorn = uvicorn.Server(
+        self._uvicorn = _PromptServer(
             uvicorn.Config(
                 app,
                 host="127.0.0.1",
@@ -68,21 +68,65 @@ class LocalServer:
         # it knew of. Abort each one once it is connected, and let the closes finish
         # before the loop does, or their sockets are left to the collector.
         for _ in range(100):
-            await asyncio.sleep(0.01)
             if not self._open:
                 break
             for protocol in list(self._open):
                 if getattr(protocol, "transport", None) is not None:
                     protocol.transport.abort()
+            await asyncio.sleep(0.01)
 
     def request_stop(self) -> None:
         self._uvicorn.should_exit = True
+        self._uvicorn.wake()
 
     def shutdown(self) -> None:
         self.request_stop()
 
     def server_close(self) -> None:
         self._socket.close()
+
+
+class _PromptServer(uvicorn.Server):
+    """uvicorn that stops when asked, not on its next tick.
+
+    uvicorn looks at ``should_exit`` every tenth of a second and, stopping, waits a further
+    tenth for connections it has asked to close, even when there are none. A quit, and every
+    test's server, paid both.
+    """
+
+    _loop: asyncio.AbstractEventLoop | None = None
+    _wakeup: asyncio.Event | None = None
+
+    async def main_loop(self) -> None:
+        self._loop = asyncio.get_running_loop()
+        self._wakeup = asyncio.Event()
+        counter = 0
+        while not await self.on_tick(counter):
+            counter = (counter + 1) % 864000
+            try:
+                await asyncio.wait_for(self._wakeup.wait(), 0.1)
+            except asyncio.TimeoutError:
+                pass
+
+    def wake(self) -> None:
+        """Have the loop look at ``should_exit`` now (from any thread)."""
+        if self._loop is not None and self._wakeup is not None:
+            try:
+                self._loop.call_soon_threadsafe(self._wakeup.set)
+            except RuntimeError:  # the loop has already finished
+                pass
+
+    async def shutdown(self, sockets: list[socket.socket] | None = None) -> None:
+        if self.server_state.connections or self.server_state.tasks:
+            await super().shutdown(sockets)
+            return
+        # Nothing to wait for: what uvicorn's shutdown does once its waits are over.
+        for server in self.servers:
+            server.close()
+        for sock in sockets or []:
+            sock.close()
+        if not self.force_exit:
+            await self.lifespan.shutdown()
 
 
 def close_reset_sockets(loop: asyncio.AbstractEventLoop, context: dict) -> None:

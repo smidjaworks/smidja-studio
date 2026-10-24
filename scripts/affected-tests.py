@@ -16,6 +16,7 @@ from the "Tests:" and code-map lines of docs/spec/sections/ and the dependency
 graph in CLAUDE.md; keep them in step with both.
 """
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -31,8 +32,8 @@ SRC = f"{WB}/src/asset_workbench/"
 AREAS = ("catalog", "core", "frames", "gallery", "llm", "make", "refine", "ui")
 
 # Workers for asset-workbench: each browser test holds a Chrome page, so cap the
-# count rather than take every core.
-WORKERS = "4"
+# count rather than take every core. AW_TEST_WORKERS=2 when two runs share the machine.
+WORKERS = os.environ.get("AW_TEST_WORKERS", "4")
 
 # Paths under asset-workbench/src/asset_workbench/ -> the areas they can break.
 # First match wins, so a narrow rule goes above the folder it sits in.
