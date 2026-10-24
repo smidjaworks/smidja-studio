@@ -129,26 +129,26 @@ def test_the_open_menu_is_in_every_place(workbench, page):
 
 
 @pytest.mark.allow_problems
-def test_the_library_opens_with_no_project_open(bare_workbench, page):
-    page.goto(f"{bare_workbench.base}/")
-    expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
+def test_with_no_game_open_a_library_link_lands_on_the_games_with_no_rail(bare_workbench, page):
+    page.goto(f"{bare_workbench.base}/#/library")
 
-    page.locator(".place-library").click()
-    expect(page.locator(".place-library")).to_have_attribute("aria-current", "page")
-    expect(page.get_by_text("nothing saved yet")).to_be_visible()
-    expect(page.locator(".stepper")).to_have_count(0)
+    expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
+    expect(page.locator(".places")).to_have_count(0)
+    expect(page.locator(".tabs-bar")).to_have_count(0)
+    expect(page.get_by_text("start a new game")).to_be_visible()
     assert problems_beyond_no_project(page) == []
 
 
 @pytest.mark.allow_problems
-def test_the_landing_page_shows_no_project_tabs_but_the_other_places_still_do(bare_workbench, page):
+def test_the_landing_page_lists_the_games_and_opening_one_brings_the_rail(bare_workbench, page, tmp_path):
+    add_project(bare_workbench, tmp_path / "forest")
     page.goto(f"{bare_workbench.base}/")
-    expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
-    expect(page.locator(".tabs-bar")).to_have_count(0)
+    expect(page.get_by_text("your games")).to_be_visible()
+    expect(page.locator(".places")).to_have_count(0)
 
-    page.locator(".place-library").click()
+    page.locator(".proj-card", has_text="forest").click()
+    expect(page.locator(".places")).to_be_visible()
     expect(page.locator(".tabs-bar")).to_be_visible()
-    assert problems_beyond_no_project(page) == []
 
 
 def test_the_tabs_stay_lit_in_every_place_and_going_back_finds_the_step_as_left(workbench, page):
@@ -279,43 +279,26 @@ def test_the_prompts_place_edits_a_prompt_and_compares_its_versions(workbench, p
 
 
 @pytest.mark.allow_problems
-def test_the_prompts_place_lists_a_projects_prompts_and_saves_them_to_the_library(bare_workbench, page, tmp_path):
+def test_the_prompts_place_copies_prompts_from_another_game(bare_workbench, page, tmp_path):
     wb = bare_workbench
-    add_project(wb, tmp_path / "forest", prompts=True)
-    page.goto(f"{wb.base}/")
-    # The project has no pipeline, so it opens with the chooser up; put it aside to reach the rail.
-    page.locator(".dialog[aria-label='choose a pipeline']").get_by_role("button", name="cancel").click()
-    page.locator(".place-prompts").click()
-    # Nothing is saved globally yet.
-    expect(page.locator(".plib-page .plib-item")).to_have_count(0)
+    meadow = add_project(wb, tmp_path / "meadow")
+    post_json(wb.base, "/projects/open", {"id": meadow})
+    post_json(wb.base, "/prompt-library/add", {"prompts": [{"prompt": "a meadow at noon", "label": "noon", "tags": []}]})
+    forest = add_project(wb, tmp_path / "forest")
+    post_json(wb.base, "/projects/open", {"id": forest})
+    page.goto(f"{wb.base}/#/prompts")
+    expect(page.get_by_text("saved in forest")).to_be_visible()
+    expect(page.locator(".plib-page .pitem")).to_have_count(0)
 
-    page.get_by_role("group", name="whose prompts").get_by_role("button", name="project").click()
-    items = page.locator(".plib-page .plib-item")
-    expect(items).to_have_count(8)
-    expect(page.get_by_text("8 saved in forest")).to_be_visible()
-    expect(page.get_by_role("button", name="insert")).to_have_count(0)
+    page.get_by_role("button", name="copy from another game…").click()
+    dialog = page.get_by_role("dialog", name="copy prompts from another game")
+    expect(dialog.get_by_role("combobox", name="game")).to_have_text("meadow")
+    dialog.get_by_role("checkbox", name="noon").check()
+    dialog.get_by_role("button", name="copy 1 prompt").click()
 
-    items.first.get_by_role("button", name="save to library").click()
-    expect(items.first.locator(".plib-saved")).to_have_text("in the library")
-    page.get_by_role("button", name="save 7 to the library").click()
-    expect(page.locator(".plib-saved")).to_have_count(8)
-    expect(page.get_by_role("button", name="save 0 to the library")).to_be_disabled()
-
-    # Back to global: all eight are there, filed under the project they came from.
-    page.get_by_role("group", name="whose prompts").get_by_role("button", name="global").click()
-    expect(page.locator(".plib-page .pitem")).to_have_count(8)
-    expect(page.locator(".pdetail")).to_contain_text("forest")
-    assert [e["project"] for e in get_json(wb.base, "/prompt-library.json")["entries"]] == ["forest"] * 8
-    assert problems_beyond_no_project(page) == []
-
-
-def test_the_prompts_place_remembers_which_scope_it_was_left_on(workbench, page):
-    open_stage(page, workbench, "prompts")
-    page.locator(".place-prompts").click()
-    page.get_by_role("group", name="whose prompts").get_by_role("button", name="project").click()
-    page.reload()
-    page.locator(".place-prompts").click()
-    expect(page.get_by_role("group", name="whose prompts").get_by_role("button", name="project")).to_have_attribute("aria-pressed", "true")
+    expect(dialog).to_have_count(0)
+    expect(page.locator(".plib-page .pitem")).to_have_count(1)
+    expect(page.locator(".plib-page .pitem")).to_contain_text("a meadow at noon")
 
 
 # ---- settings ----------------------------------------------------------------

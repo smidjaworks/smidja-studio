@@ -69,7 +69,7 @@ def test_a_leading_angle_lists_actions_only_and_runs_one(built, page):
 @pytest.mark.allow_problems
 def test_settings_open_on_the_tab_asked_for_and_escape_closes_the_palette(bare_workbench, page):
     page.goto(f"{bare_workbench.base}/")
-    expect(page.locator(".places")).to_be_visible()
+    expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
     page.keyboard.press("Control+k")
     box = palette(page)
     box.get_by_label("search everything").fill(">settings › llm")

@@ -1,6 +1,6 @@
 "use strict";
 
-// The disk place: what every project the workbench knows takes on disk, by project, by set and by
+// The disk place: what the open game takes on disk, by source (its folder, each footage folder), by set and by
 // what holds the bytes (the set's frames, picks, cutouts, sheets and animations), and what a prune
 // could free. Which rules decide that is the server's (services/prune.py); this page draws
 // whatever rows come back.
@@ -35,7 +35,7 @@ function FreeCell({ ready, way }) {
   </span>`;
 }
 
-export function DiskPlace({ version, onChanged }) {
+export function DiskPlace({ game, version, onChanged }) {
   const showBanner = useBanner();
   const [data, , load] = useAnswer(() => api.disk.overview(), [version], { onError: (e) => showBanner(e, true) });
   const [pruning, setPruning] = useState(null); // {project?} while the sheet is open
@@ -60,19 +60,19 @@ export function DiskPlace({ version, onChanged }) {
   };
 
   return html`<div class="stage">
-    <${PageHead} title="disk" count=${data !== null && `${bytesText(total)} · ${plural(projects.length, "project")}`}
-      hint="what each project takes, and what can be made again">
+    <${PageHead} title="disk" count=${data !== null && `${bytesText(total)} · ${plural(projects.length, "source")}`}
+      hint=${`what ${game || "this game"} takes, and what can be made again`}>
       <button type="button" class="btn filled small" disabled=${data === null} onClick=${() => setPruning({})}>prune…</button>
     <//>
     <div class="stage-body">
       ${data === null
         ? html`<${Loading} />`
         : projects.length === 0
-        ? html`<${EmptyState} icon=${IconDisk} title="no projects yet">Each project's frames, picks, cutouts and sheets
+        ? html`<${EmptyState} icon=${IconDisk} title="nothing on disk yet">The game's frames, picks, cutouts and sheets
             show here with the room they take.<//>`
-        : html`<table class="disk-table" aria-label="disk use by project and frame set">
+        : html`<table class="disk-table" aria-label="disk use by source and frame set">
             <thead><tr>
-              <th scope="col">project / set</th><th scope="col" class="num">frames</th><th scope="col" class="num">picks</th>
+              <th scope="col">source / set</th><th scope="col" class="num">frames</th><th scope="col" class="num">picks</th>
               <th scope="col" class="num">cutouts</th><th scope="col" class="num">sheet</th><th scope="col" class="num">total</th>
               <th scope="col">can be made again</th>
             </tr></thead>

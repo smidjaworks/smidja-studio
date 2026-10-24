@@ -90,9 +90,6 @@ export const projects = {
   // What was done on each recent day across the saved projects: counts by kind, and which projects.
   activity: (days) => getJson(`/projects/activity.json${query({ days })}`),
   // The prompts a saved project holds, read from its folder (it need not be open).
-  prompts: (id) => getJson(`/projects/${encodeURIComponent(id)}/prompts.json`),
-  savePromptsToLibrary: (id, prompts) =>
-    postJson(`/projects/${encodeURIComponent(id)}/prompts/save-to-library`, { prompts }),
   previewUrl: (id, index, w, v) =>
     `/projects/${encodeURIComponent(id)}/preview/${index}${query({ w, v })}`,
   open: (id) => beforeChange().then(() => postJson("/projects/open", { id }))
@@ -125,6 +122,12 @@ export const sources = {
 export const games = {
   proposal: () => getJson("/games/merge.json"),
   merge: (becomes, restTo = null) => postJson("/games/merge", { becomes, rest_to: restTo }),
+  // Another game's library and prompts, to copy from into the open one.
+  library: (id, q = "") => getJson(`/games/${encodeURIComponent(id)}/library.json${query({ q: q || undefined })}`),
+  libraryThumb: (id, entry, w = 200) => `/games/${encodeURIComponent(id)}/library/thumb/${encodeURIComponent(entry)}?w=${w}`,
+  copyLibrary: (id, ids) => postJson("/library/copy", { game: id, ids }),
+  prompts: (id, q = "") => getJson(`/games/${encodeURIComponent(id)}/prompts.json${query({ q: q || undefined })}`),
+  copyPrompts: (id, ids) => postJson("/prompt-library/copy", { game: id, ids }),
 };
 
 export const prompts = {
