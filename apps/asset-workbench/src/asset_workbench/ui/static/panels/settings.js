@@ -31,7 +31,7 @@ const LLM_FIELDS = [
 ];
 const LIBRARY_FIELDS = [["library_path", "library folder"]];
 const TEXT_FIELDS = [...COMFY_FIELDS, ...LLM_FIELDS, ...LIBRARY_FIELDS];
-const TABS = ["comfyui", "llm", "library", "programs", "appearance", "log"];
+export const TABS = ["comfyui", "llm", "library", "programs", "appearance", "log"];
 // How long "saved ✓" stays by a field.
 const SAVED_MS = 1800;
 

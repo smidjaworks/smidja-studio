@@ -354,6 +354,9 @@ export const framesets = {
   remove: (project, name) => sendJson("DELETE", "/framesets" + query({ project, name })),
 };
 
+// The ctrl+K palette: projects, catalog names, frame sets, library and prompts that fit `q`.
+export const search = (q, { limit } = {}) => getJson("/search.json" + query({ q, limit }));
+
 // The disk place: what every project takes, and the prune plan (rules and their items).
 // `prune` takes `{project, rule, key}` items, as the plan lists them.
 export const disk = {

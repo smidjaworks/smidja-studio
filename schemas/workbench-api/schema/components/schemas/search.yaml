@@ -1,0 +1,43 @@
+SearchHits:
+  type: object
+  description: What fits the palette's question, a few of each kind, best match first.
+  properties:
+    q:
+      type: string
+      description: The question as it was asked.
+    hits:
+      type: array
+      items:
+        $ref: '#/SearchHit'
+  required: [q, hits]
+  additionalProperties: false
+
+SearchHit:
+  type: object
+  description: >
+    One thing that fits. `kind` says what it is and how the page opens it: a project by its
+    id, a character or asset by its catalog id, a frame set by its name in `project` (a
+    folder), a library entry or a saved prompt by its id.
+  properties:
+    kind:
+      type: string
+      enum: [project, character, asset, frameset, library, prompt]
+    id:
+      type: string
+    label:
+      type: string
+      description: What the palette shows; a library entry without a label shows its prompt.
+    detail:
+      type: string
+      description: The quieter line beside it (`frame set · forest · 8 frames`).
+    path:
+      type: string
+      description: A project's folder.
+    project:
+      type: string
+      description: The folder of the project a frame set belongs to.
+    text:
+      type: string
+      description: A saved prompt's text.
+  required: [kind, id, label, detail]
+  additionalProperties: false

@@ -1,0 +1,37 @@
+get:
+  tags:
+  - Search
+  summary: Everything that fits, for the ctrl+K palette
+  description: >
+    One question asked of everything the workbench keeps: the known projects, the catalog's
+    characters and assets, the frame sets of every project (open or not), the library and
+    the saved prompts. Names are matched as typed, the whole name first, then its start, the
+    start of a word in it, then anywhere in it; the library and the prompts are asked in their
+    own query language, so `tag:idle` works as it does in their places. At most `limit` of
+    each kind, in that order. Needs no project open; a blank `q` has no hits.
+  operationId: search
+  parameters:
+  - name: q
+    in: query
+    required: false
+    description: What to look for.
+    schema:
+      type: string
+      maxLength: 200
+      default: ''
+  - name: limit
+    in: query
+    required: false
+    description: At most this many hits of each kind.
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 20
+      default: 5
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/search.yaml#/SearchHits

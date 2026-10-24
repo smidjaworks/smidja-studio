@@ -63,6 +63,18 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   with its progress, what it is and `done / total` (or *waiting*, *paused*, *needs a look* in red),
   `+N` for more. A click opens the jobs' strips under it; outside or Escape closes them. It is an
   item of the bar's row, so it never covers a page, the log or the activity button.
+- **ctrl+K** (`panels/command.js`, feature ideas canvas 2026-10-23, 13A): a box near the top that goes
+  anywhere and does anything, from any place, a field included (cmd+K too; a dialog open over the
+  page keeps its keys). What is typed is asked of the server (`GET /search.json`: projects, catalog
+  characters and assets, every project's frame sets, the library, saved prompts, a few of each)
+  and of what the page offers now (`lib/commands.js`: a part of the page calls `useCommands(group,
+  list)` while it is drawn; the shell offers the places, catalog tabs, the open project's steps,
+  activity, dark mode, the log and each settings tab, a build step its set bar's *this set ▾* and
+  *+ import…* items under "on <set>"). ↑↓ move, ↵ opens, Tab lists what can be done on the
+  highlighted hit (a set or a project: open in pick, edit, sheet or compose), a leading `>` lists
+  only what can be done. A library entry or a prompt opens its place narrowed by what was typed,
+  with that one open (the address is written before the place is drawn again). What was opened
+  from here is kept (`command.recent`, shared) and shown first with nothing typed.
 - **Toasts** (`ui/banner.js`, `useBanner()`): messages drop from under the title bar, top centre,
   over the page. Info and done leave after 6 s, warn after 10 s, an error stays until its × (hover
   holds them all). One may carry an action (*undo*, *show*). The same message again counts up
@@ -103,10 +115,12 @@ until the API's `events.yaml` is regenerated from it.
 ## Routes
 `web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, another project's
 prompts), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py`, `editors.py`,
-`browse.py`, `quit.py`, `static.py`, `build_ui.py`, `audit.py` ([log](log.md)).
+`browse.py`, `quit.py`, `static.py`, `build_ui.py`, `audit.py` ([log](log.md)), `search.py` (the
+palette's `/search.json`).
 
 ## Code map
-- `static/app.js`, `static/lib/{route,prefs,api,hooks}.js`, `static/panels/*`, `static/stages/{landing,open}.js`
+- `static/app.js`, `static/lib/{route,prefs,api,hooks,commands}.js`, `static/panels/*` (`command.js` the
+  palette), `static/stages/{landing,open}.js`
 - `static/state/progress.js` (job tracking), `static/ui/*` (dialog, banner, icons, components)
 - `projects.py`, `projectdir.py`, `events.py`, `activity_days.py`, `keystore.py`, `settings.py`,
   `preferences.py`, `services/{registry,settings_service,progress,fsbrowse,editors}.py`
@@ -141,3 +155,7 @@ prompts), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py
 - 2026-10-23, same canvas (5A): dialogs come in three sizes, small 480 × auto, medium 880 and
   large 1120, both min(640px, 84vh) tall on every tab; settings and export are medium, the
   picker, describe, refine, paste prompts and normalise large.
+- 2026-10-24, feature ideas canvas (13A): ctrl+K built. The search is a union of the searches
+  there were, not an index of its own; names rank whole > start > word start > anywhere, the
+  library and prompts keep their own order. Edit's *remove background* (inside sprite-workbench's
+  edit page) is not offered yet: only what the app itself draws registers commands.
