@@ -21,7 +21,7 @@ from ..db import (
     AnimType, Animation, Area, Asset, AssetType, Background, Character, CharacterRef, CharacterReq,
     LayerPreset, LayerPresetLayer, Level, Scene, SceneCue, SceneLayer, StatusLog, Tag, TagRule, Template, TemplateAnim,
 )
-from ..db.base import new_id, now
+from ..db.base import now
 from .mapper import link_fields, link_of, row
 
 # Every table in dependency order (a parent before its children): the order a restore inserts in.

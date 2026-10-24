@@ -27,7 +27,7 @@ from pathlib import Path
 
 from workbench_core.jsonstore import JsonFile
 
-from .. import projects, sources
+from .. import sources
 from ..generate_stage import Busy
 from ..studio import project_sets
 from .catalog_database import FILENAME, CatalogDatabase, for_project

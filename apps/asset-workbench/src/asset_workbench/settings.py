@@ -13,6 +13,8 @@ from pathlib import Path
 
 from workbench_core.jsonstore import JsonFile
 
+from .providers import DEFAULT_PROVIDER
+
 # Only what a feature needs: where ComfyUI is, which LLM provider and endpoint
 # to reach and which model it serves, which model's formatting rules to prompt
 # for, the folder of workflow templates, the library folder that collects kept
@@ -20,7 +22,7 @@ from workbench_core.jsonstore import JsonFile
 # tab. The LLM key is not here -- it lives in the OS keyring (see keystore.py).
 DEFAULTS = {
     "comfy_host": "http://127.0.0.1:8188",
-    "llm_provider": "local",
+    "llm_provider": DEFAULT_PROVIDER,
     "llm_base_url": "http://127.0.0.1:11434/v1",
     "llm_model": "",
     # Seconds one request to the writer's model may take before it is called unreachable.

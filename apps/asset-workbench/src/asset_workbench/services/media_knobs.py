@@ -107,7 +107,11 @@ def _snap(graph: dict, node_id: str) -> dict | None:
 
 
 def frames_for(seconds: float, snap: dict) -> int:
-    """The frame count a duration becomes under ``snap``, as the graph's math node works it out."""
+    """The frame count a duration becomes under ``snap``, as the graph's math node works it out.
+
+    Nothing here calls it: the page works it out as the length is typed (``framesFor`` in
+    generate_knobs.js). It is kept as the reference that copy follows, with its tests.
+    """
     frames = max(snap["min"], round(seconds * snap["per_second"]))
     step = snap["step"]
     return frames + (snap["min"] - frames % step) % step if step > 1 else frames

@@ -20,7 +20,7 @@ export const MAX_CELLS = 48;
 const SEEDS = new Set(["seed", "noise_seed"]);
 
 // "3, 5, 7" -> [3, 5, 7]; anything that is not a number is dropped, repeats are kept once.
-export function parseValues(text, kind) {
+function parseValues(text, kind) {
   const out = [];
   for (const part of String(text || "").split(/[,\s]+/)) {
     if (part === "" || Number.isNaN(Number(part))) continue;

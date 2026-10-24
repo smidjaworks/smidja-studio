@@ -17,7 +17,7 @@ const SHORT_WORDS = 3;
 export const MODES = [["blank", "blank line"], ["lines", "one per line"], ["numbered", "numbered list"]];
 
 // What a pasted block most likely is, so the common cases need no choosing.
-export function detectMode(text) {
+function detectMode(text) {
   const lines = text.split(/\r?\n/).filter((line) => line.trim());
   if (lines.filter((line) => LEAD.test(line)).length >= 2) return "numbered";
   if (/\n\s*\n/.test(text.trim())) return "blank";
@@ -26,7 +26,7 @@ export function detectMode(text) {
 
 // The prompts in a pasted text. In "blank" mode a prompt may run over several lines,
 // and in "numbered" mode a line without a number continues the one above it.
-export function splitPasted(text, mode, strip = true) {
+function splitPasted(text, mode, strip = true) {
   const raw = text.replace(/\r\n/g, "\n");
   let items;
   if (mode === "blank") {
@@ -46,7 +46,7 @@ export function splitPasted(text, mode, strip = true) {
 }
 
 const same = (text) => text.toLowerCase().replace(/\s+/g, " ").trim();
-export const wordCount = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
+const wordCount = (text) => (text.trim() ? text.trim().split(/\s+/).length : 0);
 
 // Each pasted prompt with what is wrong with it, if anything: `skip` ones are left
 // out (already in the batch, or repeated above); `short` ones are kept with a warning.

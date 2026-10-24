@@ -31,18 +31,6 @@ import { PromptRow } from "./prompt_row.js";
 import { ItemMenu } from "./item_menu.js";
 import { RemoveDialog } from "./remove_dialog.js";
 
-// Every word typed has to appear in the prompt, its label, its tags or the project it came
-// from. The library itself is searched by the server (see PromptsPane); this is for the lists
-// the page already holds whole, such as one project's prompts.
-export function matching(entries, query, picked = []) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return entries.filter((entry) => {
-    const tags = entry.tags || [];
-    const text = `${entry.prompt}\n${entry.label || ""}\n${entry.project || ""}\n${tags.join(" ")}`.toLowerCase();
-    return words.every((word) => text.includes(word)) && picked.every((tag) => tags.includes(tag));
-  });
-}
-
 // The saved prompts, searched by the library as the box is typed in. `revision` goes up when the
 // page changed the library (a prompt saved, tagged or removed), so the answer is asked for again;
 // `prefKey` remembers the last search. With no `onInsert` (the prompts page, which has no batch)

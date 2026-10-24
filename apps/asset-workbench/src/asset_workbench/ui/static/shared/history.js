@@ -15,7 +15,7 @@ import { agoText, dayText, plural } from "../lib/format.js";
 export const OPEN_ITEM_EVENT = "open-history-item";
 
 // Ask the App to go to an item of a history: a render, a library entry or a frame set.
-export function openHistoryItem(node) {
+function openHistoryItem(node) {
   window.dispatchEvent(new CustomEvent(OPEN_ITEM_EVENT, { detail: node }));
 }
 
@@ -24,7 +24,7 @@ const FOLD_AFTER = 4;
 const MADE_SHOWN = 12;
 
 // What a node is, in a word or two: a still, a clip, a frame set, a sheet in the library.
-export function kindWord(node) {
+function kindWord(node) {
   return sourceOf(node).word(node);
 }
 

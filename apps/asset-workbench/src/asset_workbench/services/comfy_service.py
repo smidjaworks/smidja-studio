@@ -224,11 +224,6 @@ def _song_shape(path: Path) -> list[dict]:
     return shape
 
 
-def pipeline_type(path: Path) -> str:
-    """The kind :func:`guess_kind` reads off the graph, without the reason."""
-    return guess_kind(path)[0]
-
-
 def _kind_file(path: Path) -> Path:
     return path.with_name(path.name + _KIND_SUFFIX)
 

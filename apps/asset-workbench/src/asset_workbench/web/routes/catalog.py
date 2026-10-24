@@ -18,7 +18,6 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from ...catalog.models import (
-    Link,
     AnimTypeBody,
     TemplateBody,
     CharacterBody,
@@ -29,7 +28,6 @@ from ...catalog.models import (
     AssignBody,
     SceneBody,
     AreaBody,
-    LayerBody,
     LayerPresetBody,
     ApplyPresetBody,
     TagRuleBody,

@@ -11,7 +11,7 @@ tools do not depend on it.
 | --------------- | ------------------------------------------------------------------------- |
 | `server.py`     | `LocalServer` (uvicorn bound to 127.0.0.1 on construction) and `serve()`  |
 | `middleware.py` | `install_middleware(app)`: the loopback-only guard and `//` collapsing    |
-| `jsonstore.py`  | `write_atomic`, `read_list`, `write_list`, with the Windows replace retry |
+| `jsonstore.py`  | `JsonFile` (a JSON document read and changed under a lock), `write_atomic` and `write_atomic_bytes`, with the Windows replace retry |
 
 The loopback-only guard refuses any request whose `Host` is not loopback (DNS
 rebinding), and any state change whose `Origin` is not the page the server

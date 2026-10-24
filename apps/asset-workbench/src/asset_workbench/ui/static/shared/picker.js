@@ -63,7 +63,7 @@ export function usePictures(places, given = {}) {
 
 // Every image file a drop or a paste carries, in the order given; `imageFileOf` is the first.
 export const imageFilesOf = (event) => [...((event.clipboardData || event.dataTransfer)?.files || [])].filter((f) => f.type.startsWith("image/"));
-export const imageFileOf = (event) => imageFilesOf(event)[0];
+const imageFileOf = (event) => imageFilesOf(event)[0];
 // Whether a drag carries files at all (their types are hidden until the drop).
 export const dragsFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
 

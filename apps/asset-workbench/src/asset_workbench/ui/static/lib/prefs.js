@@ -38,7 +38,7 @@ export function pref(key, fallback, valid) {
 
 // Only what every project shares, for a choice of how things are looked at (a zoom), which
 // belongs to no project even where a project once kept one of its own.
-export function globalPref(key, fallback) {
+function globalPref(key, fallback) {
   const value = held.global[key];
   return value === undefined || value === null ? fallback : value;
 }

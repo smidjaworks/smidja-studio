@@ -3,7 +3,7 @@ import json
 import pytest
 from conftest import PNG_1x1, get_bytes, get_json, post_json
 
-from asset_workbench.summary import saved_prompts, summarize
+from asset_workbench.summary import summarize
 
 
 def _render(folder, name):
@@ -99,27 +99,6 @@ def test_a_preview_past_the_last_one_is_a_404(workbench, listed):
     with pytest.raises(urllib.error.HTTPError) as caught:
         get_bytes(workbench.base, f"/projects/{listed['id']}/preview/2")
     assert caught.value.code == 404
-
-
-def _prompts_file(folder, text):
-    (folder / ".asset-workbench").mkdir(exist_ok=True)
-    (folder / ".asset-workbench" / "prompts.json").write_text(text, encoding="utf-8")
-
-
-def test_a_projects_saved_prompts_are_its_labels_and_texts_in_order(tmp_path):
-    _prompts_file(tmp_path, json.dumps({"prompts": [
-        {"label": "Deer", "prompt": "a deer", "axes": ["pose"]},
-        {"prompt": "a fox"},
-        {"label": "no text"},
-        "junk",
-    ]}))
-    assert saved_prompts(tmp_path) == [{"label": "Deer", "prompt": "a deer"}, {"label": "", "prompt": "a fox"}]
-
-
-def test_a_missing_or_broken_prompts_file_reads_as_no_prompts(tmp_path):
-    assert saved_prompts(tmp_path) == []
-    _prompts_file(tmp_path, "[")
-    assert saved_prompts(tmp_path) == []
 
 
 def test_a_project_opened_on_a_folder_of_frames_counts_them(tmp_path):

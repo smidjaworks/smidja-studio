@@ -10,7 +10,7 @@ from __future__ import annotations
 from fastapi import HTTPException, Request
 
 from ..chain import Workbench
-from ..compose import ComposeStage, Layers, NoLayers
+from ..compose import Layers, NoLayers
 from ..services.saves import SaveFlow
 
 
