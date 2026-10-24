@@ -55,7 +55,8 @@ per project (`freed`, `rules`) and drops the open project's cached stages for th
 - `services/prune.py` (rules, `scan`, `prune`), `services/set_admin.py` (`breakdown`, `path_bytes`),
   `web/routes/disk.py`
 - `libs/workbench-events/.../kinds.py` (`Pruned`), `static/panels/activity.js` (`pruned` shape)
-- Tests: none yet (open): the place, the footprint and prune are untested.
+- Tests: `tests/frames/test_disk.py` (each rule's finds, prune deleting only those and never a
+  root, registering, the three routes and the `pruned` event).
 
 ## Decisions and open
 - Canvas of 2026-10-22 (https://claude.ai/artifact/8NAShhTNnpm8nUZpVFgWQP): A (a usage strip on the
