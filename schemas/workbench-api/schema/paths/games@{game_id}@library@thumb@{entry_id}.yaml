@@ -1,0 +1,21 @@
+get:
+  tags:
+  - Games
+  summary: A thumbnail of another game's library entry
+  operationId: getGameLibraryThumb
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/GameId
+  - $ref: ../components/parameters/parameters.yaml#/EntryId
+  - $ref: ../components/parameters/parameters.yaml#/ThumbWidth
+  responses:
+    '200':
+      description: A JPEG thumbnail, flattened over white.
+      content:
+        image/jpeg:
+          schema:
+            type: string
+            format: binary
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

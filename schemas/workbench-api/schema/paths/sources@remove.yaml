@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Sources
+  summary: Stop reading a footage folder
+  description: Its frames and what was built from them stay on disk.
+  operationId: removeSource
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/common.yaml#/IdBody
+  responses:
+    '200':
+      description: The source removed, and the sources as they are now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/games.yaml#/RemovedSource
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

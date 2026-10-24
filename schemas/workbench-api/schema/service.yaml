@@ -65,7 +65,11 @@ servers:
 security: []
 tags:
   - name: Projects
-    description: The saved projects, the open one, and its activity.
+    description: The saved games (a project is a game), the open one, and its activity.
+  - name: Sources
+    description: The footage folders the open game reads frames from, beside its own folder.
+  - name: Games
+    description: Splitting the shared catalog into games once, and reading another game's library and prompts to copy from.
   - name: Settings
     description: The workbench's settings, the prompt writer's LLM keys (kept in the OS keyring), and the choices the page remembers.
   - name: Editors
@@ -92,7 +96,7 @@ tags:
   - name: Gallery
     description: Choosing which renders to keep, and checking whether they show the same character.
   - name: Library
-    description: Everything kept or built, across every project.
+    description: Everything kept or built in the open game.
   - name: History
     description: What each render, library entry and frame set was made from, and what was made from it, across every project.
   - name: Catalog
@@ -130,10 +134,22 @@ paths:
     $ref: ./paths/projects@activity.json.yaml
   /projects/summaries.json:
     $ref: ./paths/projects@summaries.json.yaml
-  /projects/{entry_id}/prompts.json:
-    $ref: ./paths/projects@{entry_id}@prompts.json.yaml
-  /projects/{entry_id}/prompts/save-to-library:
-    $ref: ./paths/projects@{entry_id}@prompts@save-to-library.yaml
+  /sources.json:
+    $ref: ./paths/sources.json.yaml
+  /sources/add:
+    $ref: ./paths/sources@add.yaml
+  /sources/remove:
+    $ref: ./paths/sources@remove.yaml
+  /games/merge.json:
+    $ref: ./paths/games@merge.json.yaml
+  /games/merge:
+    $ref: ./paths/games@merge.yaml
+  /games/{game_id}/library.json:
+    $ref: ./paths/games@{game_id}@library.json.yaml
+  /games/{game_id}/library/thumb/{entry_id}:
+    $ref: ./paths/games@{game_id}@library@thumb@{entry_id}.yaml
+  /games/{game_id}/prompts.json:
+    $ref: ./paths/games@{game_id}@prompts.json.yaml
   /projects/{entry_id}/preview/{index}:
     $ref: ./paths/projects@{entry_id}@preview@{index}.yaml
   /projects/add:
@@ -224,6 +240,8 @@ paths:
     $ref: ./paths/prompt-library@restore.yaml
   /prompt-library/add:
     $ref: ./paths/prompt-library@add.yaml
+  /prompt-library/copy:
+    $ref: ./paths/prompt-library@copy.yaml
   /prompt-library/tag:
     $ref: ./paths/prompt-library@tag.yaml
   /prompt-library/remove:
@@ -346,6 +364,8 @@ paths:
     $ref: ./paths/library@mark.yaml
   /library/remove:
     $ref: ./paths/library@remove.yaml
+  /library/copy:
+    $ref: ./paths/library@copy.yaml
   /library/export:
     $ref: ./paths/library@export.yaml
   /library/export-folder:

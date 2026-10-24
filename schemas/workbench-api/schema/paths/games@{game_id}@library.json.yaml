@@ -1,0 +1,33 @@
+get:
+  tags:
+  - Games
+  summary: Another game's library
+  description: Newest first, to copy from. `q` narrows it as the library's own search does.
+  operationId: getGameLibrary
+  parameters:
+  - $ref: ../components/parameters/parameters.yaml#/GameId
+  - name: q
+    in: query
+    required: false
+    schema:
+      type: string
+      maxLength: 500
+  - name: limit
+    in: query
+    required: false
+    schema:
+      type: integer
+      minimum: 1
+      maximum: 1000
+      default: 120
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/gallery.yaml#/LibraryEntries
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

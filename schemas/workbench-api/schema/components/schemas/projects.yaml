@@ -69,6 +69,10 @@ ProjectSummary:
     sheets:
       type: integer
       minimum: 0
+    sources:
+      type: integer
+      minimum: 0
+      description: The footage folders the game reads frames from.
     stage:
       type: string
       enum: [prompts, renders, frames, sheet]

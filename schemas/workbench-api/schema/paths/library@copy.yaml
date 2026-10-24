@@ -1,0 +1,25 @@
+post:
+  tags:
+  - Library
+  summary: Copy entries of another game's library into the open game's
+  description: >-
+    The same file, prompt, stars and tags. An entry for a file the open game already holds is
+    left as it is.
+  operationId: copyLibraryEntries
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/games.yaml#/CopyBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/games.yaml#/CopiedEntries
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

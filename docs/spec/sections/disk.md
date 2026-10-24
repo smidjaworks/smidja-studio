@@ -1,13 +1,13 @@
 # Disk (the place)
 
 ## Purpose
-See what every project takes on disk, by frame set and by what holds the bytes, and free what can
+See what the open game and its footage folders take on disk, by frame set and by what holds the bytes, and free what can
 be made again. The [frame sets place](framesets.md) says what one set is; this one says where the
 room went.
 
 ## What the person sees
 - A **place** on the rail (*disk*, `panels/places.js`, route `#/disk`), a page of one table
-  (`panels/disk.js`). A project is a raised row with its total and a `prune N MB…` button; its
+  (`panels/disk.js`). A source (the game's folder, each footage folder) is a raised row with its total and a `prune N MB…` button; its
   sets sit under it, largest first, one column each for *frames*, *picks*, *cutouts*, *sheet*
   (sheets and animations), *total*, then *can be made again*. A set that holds nothing in a column
   shows `–`; a folder opened as it is shows `a folder`. A last row, *caches the stages keep*, holds
@@ -18,7 +18,7 @@ room went.
   found something: label, hint (what redoing it costs), item count, size, a tick. Rules whose risk
   is `way-back` start unticked and dashed. The solid red button ("remove 3 MB") says what it frees and removes only what
   is ticked; afterwards a banner says how much went and the table re-reads. The sheet is scoped to
-  one project when opened from that project's row.
+  one source when opened from that source's row.
 
 ## Prune rules (the part meant to grow)
 A rule is one `@rule(id, label, hint, risk)` function in `services/prune.py`. It only *scans*: it
@@ -41,8 +41,8 @@ Nothing of its own. Bytes are read from disk on each load (`services/set_admin.b
 (`services/catalog_links.sets_of`, `web/routes/framesets.project_root`).
 
 ## Routes
-`web/routes/disk.py`, prefix `/disk`: `overview.json` (`?project=<folder>` narrows it; every known
-project otherwise, open or not), `prune-plan` (same narrowing; rules that found something, with
+`web/routes/disk.py`, prefix `/disk`: `overview.json` (`?project=<folder>` narrows it; otherwise the
+open game and its sources, `registry.known()`), `prune-plan` (same narrowing; rules that found something, with
 their items), `POST prune {items: [{project, rule, key}]}`. Nothing but those three comes from the
 request: the server scans again and deletes only candidates the rule finds under that key, and
 `prune.prune` refuses a path outside the project's folder or output root. A whole set goes through
@@ -61,6 +61,8 @@ per project (`freed`, `rules`) and drops the open project's cached stages for th
 - Canvas of 2026-10-22 (https://claude.ai/artifact/8NAShhTNnpm8nUZpVFgWQP): A (a usage strip on the
   frame sets place) and B (a place of its own) were drawn; B was built. A drawer block per set (C)
   and a card chip were not; the table's last column says the same.
+- 2026-10-24, project = game (https://claude.ai/artifact/3bsctbMVcF6YnRjPmXVsRh): the place is the open game's, a footage folder a row
+  of its own.
 - Rules are code, not settings: the person ticks what a prune does, not which things count.
 - Open: unkept renders, finished refine sessions and orphaned library thumbnails as rules; a
   per-set prune button in the frame sets drawer; sorting the table by a column.

@@ -16,10 +16,10 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   opens that project and keeps the place shown.
 - **Places rail** down the left edge (`panels/places.js`): *generate* and *compose* (the open
   project's steps, one half each; compose carries a count of the frame sets no pick was saved for,
-  read from the latest events), the *frame
-  sets* of every project ([frame sets](framesets.md)), the *library* of saved images, the *prompts*
-  saved from any project, the *catalog* of what the game needs, and the *levels* its areas are drawn
-  as ([levels](level.md)).
+  read from the latest events), the game's *frame sets* from every source ([frame sets](framesets.md)),
+  its *library* of saved images, its saved *prompts*, the *catalog* of what the game needs, and the
+  *levels* its areas are drawn as ([levels](level.md)). Every place belongs to the open game, so with
+  no game open there is no rail and every address lands on the landing page.
 - **Stepper** joined by hairlines, the half of the place shown: generate's (pipeline, prompts, render,
   gallery) or compose's (pick, edit, sheet, scene; the sheet step is pack and names the sheet's
   animations, see [animate](animate.md)). Each place numbers from 1. A step's id stays what the
@@ -35,10 +35,19 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   (`stages/open.js`): a folder browser on the left, closed projects on the right; open the folder as
   a project, or straight onto the build steps (footage door). Closing a tab keeps the project in a
   closed list that the dialog can reopen. Cancel leaves no half-made tab.
-- **Landing page** (`stages/landing.js`), with no project open: saved projects first, newest opened
-  on top, each card previewing its latest renders and saying where it stands; a dashed card is the way
-  in for something new, by idea or by footage; an activity calendar by day, drawn as a coloured bar
-  with a legend, quiet projects dimmed.
+- **Landing page** (`stages/landing.js`), with no game open and no rail: *your games* first, newest
+  opened on top, each card previewing its latest renders and saying where it stands (and how many
+  footage folders it reads); a dashed *start a new game* card is the way in, by idea or by footage;
+  an activity calendar by day, drawn as a coloured bar with a legend, quiet games dimmed.
+- **A game and its sources**: a project is a game, its folder the main one. The tab's ▾ (*this game*)
+  has *sources…* (`shared/games.js`, `SourcesDialog`): the main folder and each footage folder the
+  game reads, with how many frame sets each brings, *+ add footage folder* and *remove* (nothing on
+  disk is touched). The set bar's dropdown groups its sets by source and ends on *+ add footage…*.
+  A footage folder opens as an external set named after it, built into its own `out/`.
+- **Merge into games** (`MergeDialog`), offered once when the shared catalog of before still holds
+  rows: each saved project as a game or as footage of the project whose folder holds it (suggested
+  from the folders), who takes the catalog, and the counts that move. Applying backs up the home
+  catalog first and leaves its rows in place.
 - **Activity rail** (`panels/activity.js`): closed until asked for; the title bar's button slides it in
   from under the title bar over a light scrim (no blur). A pin docks it beside the stage. Timeline of
   what the project has done (prompts saved, batches rendered, images kept, picks, cutouts, packs...),
@@ -100,11 +109,13 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
   `pipeline.json`, `refine.json`, `preferences.json`. Declared once in `projectdir.STATE`; projects from
   before the folder existed are adopted. See `projectdir.py`.
 - **The game's** `catalog.sqlite3` and `lineage-thumbs/`, in its `.asset-workbench/`: the catalog, the
-  prompt library, the library and item history (`GameDatabase` follows the open project).
+  prompt library, the library and item history (`GameDatabase` follows the open project), and
+  `sources.json`, its footage folders (`sources.py`).
 - **The home** (`ASSET_WORKBENCH_HOME` moves it): settings, `projects.json`,
   `audit.sqlite3` (the audit trail, [log](log.md)),
   `catalog.sqlite3` (every project's activity log, `activity_events` keyed by project folder, see
-  *Events* below; and the catalog files' tables for when no game is open), shared preferences.
+  *Events* below; and the catalog files' tables for when no game is open, plus the shared rows of
+  before games, kept after the merge), `games.json` (the merge is done), shared preferences.
 - **Preferences** (`GET/POST /preferences`, `lib/prefs.js`) hold what is shared across projects (the
   pin, the catalog tab, view modes, what the activity bar has shown per project: `activity.seen`);
   `localStorage` is only read where a choice was kept before it moved to the server. The colour
@@ -126,8 +137,9 @@ class there plus a `SHAPES` entry here; `tests/core/test_events.py` fails until 
 until the API's `events.yaml` is regenerated from it.
 
 ## Routes
-`web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, another project's
-prompts), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py`, `editors.py`,
+`web/routes/`: `projects.py` (list, closed, summaries, activity, add, remove, open, the merge into
+games), `sources.py` (the open game's footage folders), `games.py` (another game's library and
+prompts, to copy from), `state.py`, `events.py`, `progress.py`, `settings.py`, `preferences.py`, `editors.py`,
 `browse.py`, `quit.py`, `static.py`, `build_ui.py`, `audit.py` ([log](log.md)), `search.py` (the
 palette's `/search.json`).
 
@@ -164,8 +176,11 @@ palette's `/search.json`).
 - 2026-10-24, project = game canvas (https://claude.ai/artifact/3bsctbMVcF6YnRjPmXVsRh): the
   *projects* place split into **generate** and **compose** with a hand-off and a count (R-C), the
   steps renamed render and scene (N1). The tabs and the activity button are live in every place.
-  Next: every place scoped to the open project, which becomes a game with footage folders as
-  sources (G1-G4, S1-S3); the library, prompts and catalog are still shared until then.
+  Then the project became a game (G1-G4): every place is scoped to the open game, the catalog, library,
+  prompts and history live in the game's own `catalog.sqlite3` (not a project column in a shared
+  one: no table rebuilds, no filter to forget), footage folders are its sources, the landing has no
+  rail, and a one-off merge splits the old shared catalog. Row S as drawn: the library, frame sets
+  and prompts show one game, with *copy from another game…* in the library and prompts.
 - 2026-10-23, TODO canvas (https://claude.ai/artifact/HgppAxDjc6D1BtUgLLUATV): the job strip along the bottom covered the pick and
   gallery grids and the log, so running jobs became a pill in the title bar's row (1C, placed in the
   row rather than over it), and the one-at-a-time snackbar became toasts under the title bar (7):
