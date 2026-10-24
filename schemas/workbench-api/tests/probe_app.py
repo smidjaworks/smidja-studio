@@ -338,6 +338,9 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/levels/save", body={"area_id": area["id"], "export": {"folder": "", "live": False}})
     s.call("GET", "/levels/level.json", f"/levels/level.json?area={area['id']}")
     s.call("GET", "/levels/level.json", "/levels/level.json?area=nope")  # 404
+    s.call("POST", "/levels/save", body={"area_id": area["id"], "budget_mb": 16})
+    s.call("GET", "/levels/budget.json", f"/levels/budget.json?area={area['id']}")
+    s.call("GET", "/levels/budget.json", "/levels/budget.json?area=nope")  # 404
     s.call("POST", "/levels/save", body={"area_id": area["id"], "tile": 1})  # 400
     made = s.call("POST", "/levels/new", body={"name": "Moss Cave", "preset_id": preset["id"], "w": 1280})
     s.call("POST", "/levels/new", body={"name": "Moss Cave"})  # 400: the name is taken

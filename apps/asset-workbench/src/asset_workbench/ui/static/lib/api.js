@@ -367,6 +367,8 @@ export const levels = {
   // Into a Godot game: what a write would do to each file, and the write (`conflicts`: keep or replace
   // a file changed in Godot). A save with the live link on also writes, and says so as `exported`.
   exportPlan: (body) => postJson("/levels/export/plan", body),
+  // What the level loads in memory, biggest first, against its budget.
+  budget: (area) => getJson("/levels/budget.json" + query({ area })),
   export: (body) => postJson("/levels/export", body),
 };
 

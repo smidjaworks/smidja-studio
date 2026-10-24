@@ -41,6 +41,8 @@ SCENE_FIELDS = ("name", "status", "priority", "length_ms", "notes")
 LEVEL_LIMITS = {"w": (16, 65536), "h": (16, 65536), "view_w": (16, 8192), "view_h": (16, 8192), "tile": (4, 256), "actor_h": (4, 2048)}
 LEVEL_MAX_ITEMS = 2000
 LEVEL_MAX_TILE_LAYERS = 16
+# The memory a level may load, in MB, until the user sets another.
+LEVEL_BUDGET_MB = 32
 LEVEL_MAX_CELLS = 200_000
 # What a tile layer's solid tiles are to the game: a wall, a floor stood on from above, or nothing.
 TILE_COLLISIONS = ("solid", "one_way", "none")
@@ -742,6 +744,7 @@ class CatalogRepository:
         for key in ("sprites", "markers", "tiles"):
             data[key] = doc.get(key) or []
         data["export"] = {"folder": "", "live": False, **(doc.get("export") or {})}
+        data["budget_mb"] = int(doc.get("budget_mb") or LEVEL_BUDGET_MB)
         return data
 
     def level(self, area_id: str) -> dict:
@@ -777,6 +780,14 @@ class CatalogRepository:
             doc["markers"] = self._level_markers(data["markers"])
         if data.get("tiles") is not None:
             doc["tiles"] = self._level_tiles(area_id, data["tiles"], item.tile)
+        if data.get("budget_mb") is not None:
+            try:
+                mb = int(data["budget_mb"])
+            except (TypeError, ValueError):
+                raise ValueError("budget_mb must be a whole number") from None
+            if not 1 <= mb <= 65536:
+                raise ValueError("budget_mb is between 1 and 65536")
+            doc["budget_mb"] = mb
         if data.get("export") is not None:
             folder = str(data["export"].get("folder") or "").strip()
             if len(folder) > 1024:

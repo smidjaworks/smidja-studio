@@ -7,7 +7,8 @@
 // A sprite is a slot of the catalog; "+ sprite" lists every slot that has a sheet. Selecting a tile
 // layer turns the pointer into its paint tool (panels/level_tiles.js). Ctrl+Z steps back through the
 // level's changes (not a layer's, which are its background's). *Play* runs a character through the
-// level instead (panels/level_play.js); nothing is changed while playing.
+// level instead (panels/level_play.js); nothing is changed while playing. *Budget* weighs what it
+// loads in memory (panels/level_budget.js).
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -23,6 +24,7 @@ import * as api from "../lib/api.js";
 import { LevelCanvas, ScreenStrip } from "./level_canvas.js";
 import { LevelExportDialog } from "./level_export.js";
 import { PlayPanel, findings, playable, slotFor, usePlay } from "./level_play.js";
+import { BudgetMain, BudgetPanel, useBudget } from "./level_budget.js";
 import { COLLISIONS, TILE_TOOLS, TILE_TOOL_KEYS, TilePalette, cellList, cellMap, seams, useTileset } from "./level_tiles.js";
 
 const NUMBERS = [
@@ -352,6 +354,7 @@ export function LevelEditor({ areaId, version, onBack }) {
   const owners = playable(slots);
   const owner = owners.has(playAs) ? playAs : [...owners.keys()][0] || "";
   const ownSlots = owners.get(owner) || [];
+  const budget = useBudget(areaId, mode === "budget", (e) => showBanner(e, true));
   const frame = usePlay({ on: mode === "play" && !!level && ownSlots.length > 0, level, run: playing.run, jump: playing.jump, slow: playing.slow, onExit: () => setMode("edit") });
 
   if (!data || !level) return html`<div class="stage"><${Loading} /></div>`;
@@ -375,7 +378,7 @@ export function LevelEditor({ areaId, version, onBack }) {
       <h1 class="lv-title">${data.area.name}</h1>
       <span class="hint">${data.area.kind} · ${level.w} × ${level.h} · ${plural(screens, "screen")} · ${level.tile} px tiles</span>
       <span class=${"hint lv-saved" + (saved === "not saved" ? " warn" : "")} role="status">${saved}</span>
-      <${Segmented} label="mode" value=${mode} options=${[["edit", "edit"], ["play", "▶ play"]]}
+      <${Segmented} label="mode" value=${mode} options=${[["edit", "edit"], ["play", "▶ play"], ["budget", "budget"]]}
         onChange=${(next) => { setMode(next); if (next === "play") { setSelection(null); document.activeElement?.blur?.(); } }} />
       <button type="button" class=${"btn small" + (level.export.live ? " lv-live" + (written?.error ? " warn" : "") : "")}
         title=${level.export.live ? (written?.error ? `not written: ${written.error}` : `every save is written into ${level.export.folder}`) : ""}
@@ -415,7 +418,7 @@ export function LevelEditor({ areaId, version, onBack }) {
             on=${selection?.kind === "marker" && selection.index === i} onClick=${() => setSelection({ kind: "marker", index: i })} />`)}
         </div>
       </div>
-      <div class="lv-main">
+      ${mode === "budget" ? html`<div class="lv-main"><${BudgetMain} budget=${budget} budgetMb=${level.budget_mb} /></div>` : html`<div class="lv-main">
         ${play ? html`<div class="lv-tools"><span class="hint">${`${owner ? `playing as ${owner}` : "nobody to play"} from ${
             level.markers.find((m) => m.name.toLowerCase() === "spawn") ? "spawn" : level.markers[0]?.name || "the left"}`}</span>
           <span class="grow"></span>
@@ -456,9 +459,11 @@ export function LevelEditor({ areaId, version, onBack }) {
           : paint
           ? [["drag", "paint"], ["alt-click", "pick a tile"], ["b r f e", "brush, box, fill, erase"], ["ctrl+z", "undo"], ["esc", "stop painting"]]
           : [["drag", "move"], ["← → ↑ ↓", "nudge, shift a tile"], ["del", "remove"], ["ctrl+z", "undo"], ["esc", "deselect"]]} />
-      </div>
+      </div>`}
       <div class="lv-side right" aria-label="inspector">
-        ${play
+        ${mode === "budget"
+          ? html`<${BudgetPanel} budget=${budget} level=${level} onChange=${change} />`
+          : play
           ? html`<${PlayPanel} owners=${owners} owner=${owner} onOwner=${setPlayAs} settings=${playing}
               onSettings=${(patch) => setPlaying({ ...playing, ...patch })} found=${findings(level, ownSlots, owner, playing.jump)} frame=${frame} />`
           : selection?.kind === "sprite" && selected

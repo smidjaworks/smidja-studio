@@ -16,7 +16,7 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   `Dialog` (name, kind, layer preset, width, height, tile) that makes the area, applies the preset (one
   background per layer, status missing) and saves its level; the editor opens on it.
 - The **editor** (`panels/level_editor.js`, `?level=<area id>`): a head (back to *levels*, the name,
-  size, screens, tile, *saved* / *saving…* / *not saved*, a `Segmented` *edit* / *▶ play*, and
+  size, screens, tile, *saved* / *saving…* / *not saved*, a `Segmented` *edit* / *▶ play* / *budget*, and
   *export to Godot*, which reads
   *● live · Godot* in green while the live link is on, amber when its last write failed), then three
   columns.
@@ -75,6 +75,15 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
   a slot that has a sheet), run (px/s), jump (tiles), *boxes*, *slow ×0.25*, the state and position,
   and **what playing found**: a state with no slot, a slot not approved, left played mirrored, no
   standing height, how high the jump lifts. Nothing is saved; edit's tools, strip and grid are hidden.
+- **Budget** (`panels/level_budget.js`, *budget* in the head): what the level keeps in memory in the
+  game, measured by the server each time the mode opens. The middle: the total against the budget
+  (*fits · n left* or *over by n*), a bar by kind (sprite sheets, backgrounds, tilesets) with a mark
+  where the budget ends when over, and **biggest costs**: each picture with its size and bytes. A
+  picture costs four bytes a pixel (Godot keeps a 2D texture whole, no mipmaps); a background counts
+  when drawn, a tileset once for the tile layers using it, a sheet once for the sprites playing it.
+  The right column: the *budget* (`NumberField`, MB, 1 to 65536, kept with the level, 32 until set)
+  and **to save room**: each sheet drawn under half its packed size (its frames' height × the
+  sprite's scale against `actor_h`), with what packing it at twice the game size would take.
 - **Undo**: Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) and the two buttons step through the level's changes,
   up to 100; typing in a field is one step, a drag or a stroke is one. A layer's scroll and repeat are
   its background's, saved at once, and not undone here.
@@ -115,7 +124,8 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
 every slot with a sheet), `POST save` (numbers sent change; `sprites` / `markers` / `tiles` sent replace
 the list; with the live link on, the level is then written and `exported` says what was written or
 the error), `POST new` (area + preset + level), `POST export/plan` (each file's state, what is held
-back; writes nothing), `POST export` (writes, `conflicts` ask / keep / replace; remembers the folder).
+back; writes nothing), `POST export` (writes, `conflicts` ask / keep / replace; remembers the folder),
+`budget.json?area=` (what the level keeps in memory, biggest first; `budget_mb` goes through `save`).
 A layer's scroll goes through `/catalog/backgrounds/save`.
 Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
 
@@ -125,17 +135,20 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   `spriteScale`, `spriteRect`, painting), `static/panels/level_tiles.js` (`useTileset`, `seams`, the
   paint tools `stampAt` / `boxOf` / `fillFrom` / `eraseAt`, `TileLayerCanvas`, `TilePalette`),
   `static/panels/level_export.js` (`LevelExportDialog`, `exportFolder`), `static/panels/level_play.js`
-  (`usePlay`, `slotFor`, `playable`, `findings`, `PlayPanel`), `static/lib/api.js`
+  (`usePlay`, `slotFor`, `playable`, `findings`, `PlayPanel`), `static/panels/level_budget.js`
+  (`useBudget`, `BudgetMain`, `BudgetPanel`), `static/lib/api.js`
   (`levels`), `IconLevel`
 - `services/levels.py` (`drawing`, `slot_info`, `layers`, `view`, `overview`),
-  `services/level_export.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`), and in
+  `services/level_export.py` (`files_for`, `plan`, `write`, `picture_files`, `game_folder`),
+  `services/level_budget.py` (`budget`), and in
   sprite-packer `godot_scene.py` (`godot_level_scene`, `godot_tileset`, `tile_map_data`), `catalog/repository/
   catalog.py` (`level`, `save_level`, `_level_tiles`), `catalog/db/level.py`, migration `0016_levels.py`
 - Tests: `tests/catalog/test_levels.py` (routes, defaults, lists kept and replaced, removed slot and
   area, tile layers and their refusals, refusals, drawing from an atlas),
   `tests/catalog/test_level_export.py` (plan, write, the scene's nodes, changed files kept or
-  replaced, the live link, refusals), `tests/e2e/catalog/test_levels_place.py` (make, sprite, marker,
-  drag, card; paint a row, fill, undo; export and the live link; play: land on a solid row, run, Esc).
+  replaced, the live link, refusals), `tests/catalog/test_level_budget.py` (a sheet counted once,
+  bytes, what a smaller sheet takes, the budget kept and refused), `tests/e2e/catalog/test_levels_place.py` (make, sprite, marker,
+  drag, card; paint a row, fill, undo; export and the live link; play: land on a solid row, run, Esc; budget: costs, fits, over).
 
 ## Decisions and open
 - Canvas 2026-10-24 (https://claude.ai/artifact/7qqafGHjtDRHsr8Py29Cs5), boards L1–L8. The user
@@ -162,5 +175,9 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   feet-slide measure (it needs the stride read from the run's frames), *taller than planned* (drawn
   height against the character's planned size), and the findings' buttons (*try 14 fps*, *open the
   sheet*, *open in catalog*).
-- Not yet: patrol paths, a placed catalog Scene, the budget mode. The
+- Budget (L7, step 5): measured, not packed: the level's pictures as they are, with a tip where a
+  sheet is far bigger than drawn. It counts every placed sprite's sheet, approved or not (the export
+  takes only approved ones). Not built from L7: shared atlases across levels, packing per budget, the
+  *pack it at 48 px* and *compare downscales* actions.
+- Not yet: patrol paths, a placed catalog Scene. The
   layers-apart and seams views of L3 are not built; the eye and the strip stand in for them.

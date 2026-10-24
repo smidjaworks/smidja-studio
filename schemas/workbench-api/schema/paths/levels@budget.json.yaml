@@ -1,0 +1,28 @@
+get:
+  tags:
+  - Levels
+  summary: What a level keeps in memory
+  description: >-
+    Each picture the level loads in the game (drawn backgrounds, the tilesets its tile layers use,
+    the sheets its sprites play, counted once each) at four bytes a pixel, biggest first, against the
+    level's budget, and for a sheet drawn under half its packed size what packing it at twice the
+    game size would take. Reads the pictures on every call.
+  operationId: getLevelBudget
+  parameters:
+  - name: area
+    in: query
+    required: true
+    description: The area's id.
+    schema:
+      type: string
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/levels.yaml#/LevelBudget
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound
+    '409':
+      $ref: ../components/responses/errors.yaml#/CatalogUnreadable
