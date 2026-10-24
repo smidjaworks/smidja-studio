@@ -74,9 +74,11 @@ function Layer({ layer, level, cameraX }) {
 // `selection` is {kind: "sprite"|"marker", index}; `onMove(kind, index, x, y)` while dragging,
 // `onDone()` when let go (a drag or a paint stroke). `tileImage(layer)` is a tile layer's tileset
 // picture. `paint`, while a tile layer is selected, turns the pointer into its tool: {index, tool,
-// stamp, onEdit(fn(map, bounds)), onPick(stamp)}; `onBegin()` before a drag or a stroke changes anything; alt-click picks the tile under it.
+// stamp, onEdit(fn(map, bounds)), onPick(stamp)}; `onBegin()` before a drag or a stroke changes anything.
+// `player` (play mode) is the body being played, {x, y, facing, ms, box, slot, mirrored, boxes}: the
+// stage then shows only the camera's view, following it, and takes no pointer.; alt-click picks the tile under it.
 export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect, onMove, onDone, zoom, cameraX, grid, snap, animate,
-  tileImage, paint, showSeams, onBegin }) {
+  tileImage, paint, showSeams, onBegin, player }) {
   const [ms, setMs] = useState(0);
   const [hover, setHover] = useState(null);
   const drag = useRef(null);
@@ -163,10 +165,17 @@ export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect
     ? { left: Math.min(stroke.current.x, hover[0]), top: Math.min(stroke.current.y, hover[1]),
         w: Math.abs(hover[0] - stroke.current.x) + 1, h: Math.abs(hover[1] - stroke.current.y) + 1 }
     : { left: hover[0], top: hover[1], w: paint.tool === "erase" || !paint.stamp ? 1 : paint.stamp.w, h: paint.tool === "erase" || !paint.stamp ? 1 : paint.stamp.h });
-  return html`<div class=${"lv-stage" + (painting ? " painting" : "")} style=${`width:${level.w * zoom}px;height:${level.h * zoom}px`}
-    onPointerDown=${painting ? paintDown : () => onSelect(null)} onPointerMove=${painting ? (e) => paintMove(e) : move}
+  const top = Math.max(0, level.h - level.view_h);
+  const stage = player
+    ? `width:${level.view_w * zoom}px;height:${Math.min(level.view_h, level.h) * zoom}px`
+    : `width:${level.w * zoom}px;height:${level.h * zoom}px`;
+  const world = player
+    ? `transform:scale(${zoom}) translate(${-cameraX}px, ${-top}px)`
+    : `transform:scale(${zoom})`;
+  return html`<div class=${"lv-stage" + (painting ? " painting" : "") + (player ? " playing" : "")} style=${stage}
+    onPointerDown=${player ? null : painting ? paintDown : () => onSelect(null)} onPointerMove=${player ? null : painting ? (e) => paintMove(e) : move}
     onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${() => painting && !stroke.current && setHover(null)}>
-    <div class="lv-world" style=${`width:${level.w}px;height:${level.h}px;transform:scale(${zoom})`}>
+    <div class="lv-world" style=${`width:${level.w}px;height:${level.h}px;${world}`}>
       ${drawn.map((l) => html`<${Layer} key=${l.id} layer=${l} level=${level} cameraX=${cameraX} />`)}
       ${(level.tiles || []).map((layer, i) => !hidden.has(`tiles:${i}`) && html`<${TileLayerCanvas} key=${"t" + i} layer=${layer}
         level=${level} image=${tileImage(layer)} showSeams=${showSeams && (!painting || paint.index === i)} />`)}
@@ -180,7 +189,10 @@ export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect
         class=${"lv-marker" + (selection?.kind === "marker" && selection.index === i ? " on" : "")}
         style=${`left:${m.x}px;top:${m.y}px`} onPointerDown=${down("marker", i, m)} title=${`${m.name} · ${m.x}, ${m.y}`}>
         <span>${m.name}</span></div>`)}
-      <div class="lv-camera" style=${`left:${cameraX}px;width:${level.view_w}px;height:${Math.min(level.view_h, level.h)}px;top:${Math.max(0, level.h - level.view_h)}px`}></div>
+      ${player && player.slot && html`<${Sprite} level=${level} slot=${player.slot} ms=${player.ms}
+        sprite=${{ x: player.x, y: player.y, scale: 1, flip: player.mirrored, name: player.slot.owner }} />`}
+      ${player && player.boxes && html`<div class="lv-box" style=${`left:${player.box.left}px;top:${player.box.top}px;width:${player.box.width}px;height:${player.box.height}px`}></div>`}
+      ${!player && html`<div class="lv-camera" style=${`left:${cameraX}px;width:${level.view_w}px;height:${Math.min(level.view_h, level.h)}px;top:${Math.max(0, level.h - level.view_h)}px`}></div>`}
     </div>
   </div>`;
 }

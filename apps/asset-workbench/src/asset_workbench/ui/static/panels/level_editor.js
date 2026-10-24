@@ -6,7 +6,8 @@
 // after it is made: the level through /levels/save, a layer's scroll and repeat as that background.
 // A sprite is a slot of the catalog; "+ sprite" lists every slot that has a sheet. Selecting a tile
 // layer turns the pointer into its paint tool (panels/level_tiles.js). Ctrl+Z steps back through the
-// level's changes (not a layer's, which are its background's).
+// level's changes (not a layer's, which are its background's). *Play* runs a character through the
+// level instead (panels/level_play.js); nothing is changed while playing.
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -21,6 +22,7 @@ import { Loading } from "../ui/empty.js";
 import * as api from "../lib/api.js";
 import { LevelCanvas, ScreenStrip } from "./level_canvas.js";
 import { LevelExportDialog } from "./level_export.js";
+import { PlayPanel, findings, playable, slotFor, usePlay } from "./level_play.js";
 import { COLLISIONS, TILE_TOOLS, TILE_TOOL_KEYS, TilePalette, cellList, cellMap, seams, useTileset } from "./level_tiles.js";
 
 const NUMBERS = [
@@ -197,6 +199,9 @@ export function LevelEditor({ areaId, version, onBack }) {
   const [stamp, setStamp] = useState(null); // {tx, ty, w, h} of the tileset
   const [marking, setMarking] = useState(false);
   const [showSeams, setShowSeams] = useState(true);
+  const [mode, setMode] = useState("edit");
+  const [playAs, setPlayAs] = useState("");
+  const [playing, setPlaying] = useState({ run: 140, jump: 3, boxes: false, slow: false });
   const [exporting, setExporting] = useState(false);
   // What the live link last did: null, or the save's `exported` (what was written, or an error).
   const [written, setWritten] = useState(null);
@@ -220,7 +225,7 @@ export function LevelEditor({ areaId, version, onBack }) {
   for (const sprite of data ? data.level.sprites : []) if (sprite.slot && !known.has(sprite.slot.id)) known.set(sprite.slot.id, sprite.slot);
   const slotOf = (id) => (id ? known.get(id) || null : null);
 
-  const fit = useFitZoom(viewRef, level ? level.w : 1);
+  const fit = useFitZoom(viewRef, level ? (mode === "play" ? level.view_w : level.w) : 1);
   const zoom = zoomMode === "fit" ? fit : Number(zoomMode);
 
   const store = useDebounced((next) => {
@@ -321,6 +326,11 @@ export function LevelEditor({ areaId, version, onBack }) {
 
   useKeys((event, key) => {
     if (!level || adding) return false;
+    if (mode === "play") {
+      if (key !== "escape") return false;
+      setMode("edit");
+      return true;
+    }
     if (key === "escape" && selection) { setSelection(null); return true; }
     if ((event.ctrlKey || event.metaKey) && (key === "z" || key === "y")) {
       event.preventDefault();
@@ -339,6 +349,11 @@ export function LevelEditor({ areaId, version, onBack }) {
     return true;
   }, { active: !!level });
 
+  const owners = playable(slots);
+  const owner = owners.has(playAs) ? playAs : [...owners.keys()][0] || "";
+  const ownSlots = owners.get(owner) || [];
+  const frame = usePlay({ on: mode === "play" && !!level && ownSlots.length > 0, level, run: playing.run, jump: playing.jump, slow: playing.slow, onExit: () => setMode("edit") });
+
   if (!data || !level) return html`<div class="stage"><${Loading} /></div>`;
 
   const selected = selection?.kind === "sprite" || selection?.kind === "marker" ? level[listOf(selection.kind)][selection.index] : null;
@@ -351,6 +366,8 @@ export function LevelEditor({ areaId, version, onBack }) {
     onPick: (picked) => { setStamp(picked); if (tool === "erase") setTool("brush"); },
   };
   const h = history.current;
+  const play = mode === "play";
+  const player = play && frame && { ...frame, ...slotFor(ownSlots, frame.state, frame.facing), boxes: playing.boxes };
   const screens = Math.ceil(level.w / level.view_w);
   return html`<div class="stage lv-editor">
     <div class="lv-head">
@@ -358,6 +375,8 @@ export function LevelEditor({ areaId, version, onBack }) {
       <h1 class="lv-title">${data.area.name}</h1>
       <span class="hint">${data.area.kind} · ${level.w} × ${level.h} · ${plural(screens, "screen")} · ${level.tile} px tiles</span>
       <span class=${"hint lv-saved" + (saved === "not saved" ? " warn" : "")} role="status">${saved}</span>
+      <${Segmented} label="mode" value=${mode} options=${[["edit", "edit"], ["play", "▶ play"]]}
+        onChange=${(next) => { setMode(next); if (next === "play") { setSelection(null); document.activeElement?.blur?.(); } }} />
       <button type="button" class=${"btn small" + (level.export.live ? " lv-live" + (written?.error ? " warn" : "") : "")}
         title=${level.export.live ? (written?.error ? `not written: ${written.error}` : `every save is written into ${level.export.folder}`) : ""}
         onClick=${() => setExporting(true)}>${level.export.live ? "● live · Godot" : "export to Godot"}</button>
@@ -397,7 +416,11 @@ export function LevelEditor({ areaId, version, onBack }) {
         </div>
       </div>
       <div class="lv-main">
-        <div class="lv-tools">
+        ${play ? html`<div class="lv-tools"><span class="hint">${`${owner ? `playing as ${owner}` : "nobody to play"} from ${
+            level.markers.find((m) => m.name.toLowerCase() === "spawn") ? "spawn" : level.markers[0]?.name || "the left"}`}</span>
+          <span class="grow"></span>
+          <${Segmented} label="zoom" value=${zoomMode} options=${[["fit", "fit"], ["1", "1×"], ["2", "2×"], ["4", "4×"]]} onChange=${setZoomMode} />
+        </div>` : html`<div class="lv-tools">
           <button type="button" class="icon-btn" aria-label="undo" title="undo (ctrl+z)" disabled=${!h.past.length} onClick=${undo}>
             <${IconUndo} size=${15} /></button>
           <button type="button" class="icon-btn" aria-label="redo" title="redo (ctrl+shift+z)" disabled=${!h.future.length} onClick=${redo}>
@@ -411,28 +434,34 @@ export function LevelEditor({ areaId, version, onBack }) {
           ${level.tiles.length > 0 && html`<${Switch} label="edge check" checked=${showSeams} onChange=${(e) => setShowSeams(e.currentTarget.checked)} />`}
           <span class="grow"></span>
           <${Segmented} label="zoom" value=${zoomMode} options=${[["fit", "fit"], ["1", "1×"], ["2", "2×"], ["4", "4×"]]} onChange=${setZoomMode} />
-        </div>
+        </div>`}
         <div class="lv-view" ref=${viewRef}>
           <${LevelCanvas} level=${level} layers=${layers} hidden=${hidden} slotOf=${slotOf} selection=${selection}
-            onSelect=${setSelection} zoom=${zoom} cameraX=${cameraX} grid=${grid} snap=${snap} animate=${animate}
-            tileImage=${tileImage} paint=${paint} showSeams=${showSeams} onBegin=${() => remember(latest.current)}
+            onSelect=${setSelection} zoom=${zoom} cameraX=${player ? player.cameraX : cameraX} grid=${grid && !play} snap=${snap}
+            animate=${animate || play} tileImage=${tileImage} paint=${play ? null : paint} showSeams=${showSeams && !play}
+            player=${player || null} onBegin=${() => remember(latest.current)}
             onMove=${(kind, index, x, y) => {
               const key = listOf(kind);
               setLevel((now) => ({ ...now, [key]: now[key].map((item, i) => (i === index ? { ...item, x, y } : item)) }));
             }}
             onDone=${() => { setSaved("saving…"); store(latest.current); }} />
         </div>
-        <div class="lv-strip-row">
+        ${!play && html`<div class="lv-strip-row">
           <span class="cap">camera</span>
           <${ScreenStrip} level=${level} layers=${layers} cameraX=${cameraX} onCamera=${setCameraX} />
           <span class="hint mono">${cameraX} px</span>
-        </div>
-        <${KeyHints} keys=${paint
+        </div>`}
+        <${KeyHints} keys=${play
+          ? [["← →", "run"], ["space", "jump"], ["x", "attack"], ["esc", "back to edit"]]
+          : paint
           ? [["drag", "paint"], ["alt-click", "pick a tile"], ["b r f e", "brush, box, fill, erase"], ["ctrl+z", "undo"], ["esc", "stop painting"]]
           : [["drag", "move"], ["← → ↑ ↓", "nudge, shift a tile"], ["del", "remove"], ["ctrl+z", "undo"], ["esc", "deselect"]]} />
       </div>
       <div class="lv-side right" aria-label="inspector">
-        ${selection?.kind === "sprite" && selected
+        ${play
+          ? html`<${PlayPanel} owners=${owners} owner=${owner} onOwner=${setPlayAs} settings=${playing}
+              onSettings=${(patch) => setPlaying({ ...playing, ...patch })} found=${findings(level, ownSlots, owner, playing.jump)} frame=${frame} />`
+          : selection?.kind === "sprite" && selected
           ? html`<${SpriteInspector} sprite=${selected} slot=${slotOf(selected.animation_id)} slots=${slots}
               onChange=${(patch) => patchItem("sprite", selection.index, patch)} onRemove=${() => removeItem("sprite", selection.index)} />`
           : selection?.kind === "marker" && selected
