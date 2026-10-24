@@ -111,6 +111,54 @@ def test_a_level_is_refused_in_words(workbench):
     assert status == 400
 
 
+def _tileset(wb, area, **body):
+    status, saved = post_json(wb.base, "/catalog/backgrounds/save", {"area_id": area, "name": "woods tiles", "type": "tileset", **body})
+    assert status == 200, saved
+    return saved["id"]
+
+
+def test_tile_layers_keep_their_cells_once_each_and_their_solid_tiles(workbench):
+    area = _level(workbench)
+    tileset = _tileset(workbench, area)
+
+    status, saved = post_json(workbench.base, "/levels/save", {"area_id": area, "tiles": [{
+        "name": "ground", "tileset_id": tileset, "src": 32, "collision": "solid",
+        "cells": [[3, 21, 1, 0], [2, 21, 0, 0], [3, 21, 2, 0]], "solid": [[1, 0], [0, 0], [1, 0]],
+    }]})
+    assert status == 200, saved
+    ground = saved["tiles"][0]
+    # The last paint of a cell wins, and the cells are kept row by row.
+    assert ground["cells"] == [[2, 21, 0, 0], [3, 21, 2, 0]] and ground["solid"] == [[0, 0], [1, 0]]
+    assert ground["src"] == 32 and ground["collision"] == "solid"
+    _, kept = post_json(workbench.base, "/levels/save", {"area_id": area, "markers": []})
+    assert kept["tiles"] == saved["tiles"]
+    # The tileset is listed as a layer, not drawn behind the level.
+    layer = next(l for l in get_json(workbench.base, f"/levels/level.json?area={area}")["layers"] if l["id"] == tileset)
+    assert layer["drawn"] is False
+
+    post_json(workbench.base, "/catalog/backgrounds/remove", {"id": tileset})
+    _, again = post_json(workbench.base, "/levels/save", {"area_id": area, "tiles": saved["tiles"]})
+    assert again["tiles"][0]["tileset_id"] is None and len(again["tiles"][0]["cells"]) == 2
+
+
+def test_a_tile_layer_is_refused_in_words(workbench):
+    area = _level(workbench)
+    other = _level(workbench, name="Moss Cave")
+    theirs = _tileset(workbench, other)
+    _, picture = post_json(workbench.base, "/catalog/backgrounds/save", {"area_id": area, "name": "sky", "type": "skybox"})
+    for layer, why in (
+        ({"name": "ground", "tileset_id": theirs}, "same area"),
+        ({"name": "ground", "tileset_id": picture["id"]}, "tileset background"),
+        ({"name": "ground", "collision": "bouncy"}, "collision is one of"),
+        ({"name": "ground", "src": 0}, "between 1 and 1024"),
+        ({"name": "ground", "cells": [[-1, 0, 0, 0]]}, "a cell is at"),
+        ({"name": " "}, "needs a name"),
+    ):
+        status, answer = post_json(workbench.base, "/levels/save", {"area_id": area, "tiles": [layer]})
+        assert status == 400, (layer, answer)
+        assert why in json.dumps(answer)
+
+
 def test_a_sprite_draws_its_slots_animation_from_the_sheets_atlas(tmp_path):
     atlas = {
         "sheet": {"file": "imp.png", "width": 64, "height": 32},

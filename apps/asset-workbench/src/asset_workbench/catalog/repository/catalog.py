@@ -40,6 +40,10 @@ SCENE_FIELDS = ("name", "status", "priority", "length_ms", "notes")
 # A level's numbers: (smallest, largest) each may be.
 LEVEL_LIMITS = {"w": (16, 65536), "h": (16, 65536), "view_w": (16, 8192), "view_h": (16, 8192), "tile": (4, 256), "actor_h": (4, 2048)}
 LEVEL_MAX_ITEMS = 2000
+LEVEL_MAX_TILE_LAYERS = 16
+LEVEL_MAX_CELLS = 200_000
+# What a tile layer's solid tiles are to the game: a wall, a floor stood on from above, or nothing.
+TILE_COLLISIONS = ("solid", "one_way", "none")
 
 
 def _name(data: dict, what: str) -> str:
@@ -770,6 +774,8 @@ class CatalogRepository:
             doc["sprites"] = self._level_sprites(data["sprites"])
         if data.get("markers") is not None:
             doc["markers"] = self._level_markers(data["markers"])
+        if data.get("tiles") is not None:
+            doc["tiles"] = self._level_tiles(area_id, data["tiles"], item.tile)
         item.doc = json.dumps(doc, separators=(",", ":"))
         item.updated = now()
         self._s.add(item)
@@ -808,6 +814,42 @@ class CatalogRepository:
             except (TypeError, ValueError):
                 raise ValueError("a marker's x and y are whole numbers") from None
             out.append({"name": _name(marker, "marker")[:64], "x": x, "y": y})
+        return out
+
+    def _level_tiles(self, area_id: str, layers, tile: int) -> list[dict]:
+        if len(layers) > LEVEL_MAX_TILE_LAYERS:
+            raise ValueError(f"a level holds at most {LEVEL_MAX_TILE_LAYERS} tile layers")
+        out, total = [], 0
+        for layer in layers:
+            # A tileset is one of the area's tileset backgrounds; one removed since leaves the cells, drawn as nothing.
+            tileset = layer.get("tileset_id") or None
+            if tileset is not None:
+                found = self._s.get(Background, tileset)
+                if found is None:
+                    tileset = None
+                elif found.area_id != area_id or found.type != "tileset":
+                    raise ValueError("a tile layer's tileset is a tileset background of the same area")
+            collision = layer.get("collision") or "none"
+            if collision not in TILE_COLLISIONS:
+                raise ValueError(f"a tile layer's collision is one of {', '.join(TILE_COLLISIONS)}")
+            try:
+                src = int(tile if layer.get("src") is None else layer["src"])
+                cells = {(int(c[0]), int(c[1])): (int(c[2]), int(c[3])) for c in layer.get("cells") or []}
+                solid = sorted({(int(t[0]), int(t[1])) for t in layer.get("solid") or []})
+            except (TypeError, ValueError, IndexError):
+                raise ValueError("a tile layer's cells are [x, y, tile x, tile y] and its solid tiles [tile x, tile y], whole numbers") from None
+            if not 1 <= src <= 1024:
+                raise ValueError("a tileset's tile is between 1 and 1024 px")
+            if any(min(*at, *t) < 0 or max(at) > 16383 or max(t) > 1023 for at, t in cells.items()):
+                raise ValueError("a cell is at 0 to 16383 and names a tile at 0 to 1023")
+            total += len(cells)
+            if total > LEVEL_MAX_CELLS:
+                raise ValueError(f"a level holds at most {LEVEL_MAX_CELLS} painted cells")
+            out.append({
+                "name": _name(layer, "tile layer")[:64], "tileset_id": tileset, "src": src, "collision": collision,
+                "cells": [[x, y, *cells[(x, y)]] for x, y in sorted(cells, key=lambda at: (at[1], at[0]))],
+                "solid": [list(t) for t in solid if min(t) >= 0],
+            })
         return out
 
     # ---- asset types and assets -----------------------------------------------------

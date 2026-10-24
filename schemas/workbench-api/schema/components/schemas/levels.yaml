@@ -25,6 +25,36 @@ LevelMarker:
     y: {type: integer}
   required: [name, x, y]
 
+LevelTileLayer:
+  type: object
+  description: >-
+    A layer of tiles: cells of the level's grid, each printed with a tile of the tileset (one of the
+    area's tileset backgrounds, cut into `src` px tiles; null once that background is gone).
+    `solid` tiles are walls and floors to the game, or floors stood on from above when `collision`
+    is `one_way`.
+  properties:
+    name: {type: string}
+    tileset_id: {type: [string, 'null']}
+    src: {type: integer, description: A tile of the tileset in its own pixels (1 to 1024).}
+    collision: {type: string, enum: [solid, one_way, none]}
+    cells:
+      type: array
+      description: '[x, y, tile x, tile y], in tiles; once per cell, row by row.'
+      items:
+        type: array
+        items: {type: integer}
+        minItems: 4
+        maxItems: 4
+    solid:
+      type: array
+      description: '[tile x, tile y] of the tileset.'
+      items:
+        type: array
+        items: {type: integer}
+        minItems: 2
+        maxItems: 2
+  required: [name, tileset_id, src, collision, cells, solid]
+
 Level:
   type: object
   description: >-
@@ -49,7 +79,7 @@ Level:
       items: {$ref: '#/LevelMarker'}
     tiles:
       type: array
-      items: {type: object}
+      items: {$ref: '#/LevelTileLayer'}
     created: {type: string, format: date-time}
     updated: {type: string, format: date-time}
   required: [id, area_id, w, h, view_w, view_h, tile, actor_h, sprites, markers, tiles, created, updated]
@@ -215,7 +245,9 @@ LevelsOverview:
 
 LevelBody:
   type: object
-  description: The numbers sent are changed; a list sent replaces the level's, one left out is kept.
+  description: >-
+    The numbers sent are changed; a list sent replaces the level's, one left out is kept. A tile
+    layer sent needs only its name; the rest default (src: the level's tile, collision: none).
   properties:
     area_id: {type: string}
     w: {type: integer}
@@ -230,6 +262,9 @@ LevelBody:
     markers:
       type: array
       items: {$ref: '#/LevelMarker'}
+    tiles:
+      type: array
+      items: {$ref: '#/LevelTileLayerBody'}
   required: [area_id]
 
 NewLevelBody:
@@ -241,4 +276,24 @@ NewLevelBody:
     w: {type: integer}
     h: {type: integer}
     tile: {type: integer}
+  required: [name]
+
+LevelTileLayerBody:
+  type: object
+  description: A tile layer as sent; left out, `src` is the level's tile and `collision` is none.
+  properties:
+    name: {type: string}
+    tileset_id: {type: [string, 'null']}
+    src: {type: integer}
+    collision: {type: string, enum: [solid, one_way, none]}
+    cells:
+      type: array
+      items:
+        type: array
+        items: {type: integer}
+    solid:
+      type: array
+      items:
+        type: array
+        items: {type: integer}
   required: [name]
