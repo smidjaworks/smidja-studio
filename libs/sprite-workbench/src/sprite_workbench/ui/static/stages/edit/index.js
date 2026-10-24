@@ -278,9 +278,10 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
   // The character in every frame. The hand work goes up with it, since the silhouette is what
   // the cut leaves; the server measures a frame once per state of its work, so only what was
   // touched since the last look costs anything. After a pause, as a stroke comes in bursts.
+  // Not while busy: a set being made from this one changes the frames under the look.
   const characterKey = JSON.stringify(normaliseKnobs(settings.character, {}, standing));
   useEffect(() => {
-    if (!frames.length || !measure) return undefined;
+    if (!frames.length || !measure || busy) return undefined;
     let cancelled = false;
     const timer = setTimeout(() => {
       api.edit
@@ -292,7 +293,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [characterKey, frames.length, tick, measure]);
+  }, [characterKey, frames.length, tick, measure, busy]);
 
   // Picks saved with "normalise on save" come here once, to the dialog for them.
   useEffect(() => {

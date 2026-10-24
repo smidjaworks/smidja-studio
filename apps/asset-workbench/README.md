@@ -247,7 +247,7 @@ opens the catalog on that tab. Opening an image pushes a history entry (Back clo
    says how many.
 
    The **prompt library** button opens a drawer of prompts saved from any project
-   (in the catalog, `~/.asset-workbench/catalog.sqlite3`). The bookmark on a row saves that prompt, and
+   (in the game's catalog, `<game>/.asset-workbench/catalog.sqlite3`). The bookmark on a row saves that prompt, and
    **save kept to library** saves every prompt you have not culled; a prompt already
    saved, ignoring case and spacing, is not saved twice and the banner says how many
    were skipped. In the drawer a search box matches the prompt, its label and the
@@ -745,7 +745,7 @@ A link is recorded when the thing is made: a render whose pipeline takes a pictu
 `LoadImage` node's title names the role, e.g. "start frame"), **more like this**, keeping to
 the library, building a set from renders, decoding a clip into a set, mirroring a set, and
 packing or animating one (the pick and edit steps between are named). Links live in the
-catalog (`~/.asset-workbench/catalog.sqlite3`), child to parent across every project, and each made item
+game's catalog (`<game>/.asset-workbench/catalog.sqlite3`), child to parent, and each made item
 carries its own as `origin` too. Every item in a link keeps a snapshot (a small thumbnail in
 `lineage-thumbs/`, its prompt, seed and workflow), so a parent that was removed from the
 library, or fell out of its project's newest 500 renders, still shows: as **gone**, or as
@@ -779,10 +779,9 @@ sprite-workbench no longer runs on its own (its last standalone version is tagge
 ## The catalog
 
 Making and building answer "how do I get this asset"; the **catalog** answers "what does the game
-need, and which of it do I have". It is a place in the rail of its own, and there is one for the whole
-workbench: every project sees the same characters, backgrounds and assets, and it opens with no project
-open. Its tabs sit where a project's steps would. It has six tabs. It is kept in
-`~/.asset-workbench/catalog.sqlite3`, made by the first change.
+need, and which of it do I have". It is a place in the rail of its own, and each game keeps its own:
+switching the tab switches the characters, backgrounds and assets shown. Its tabs sit where a project's steps would. It has six tabs. It is kept in
+the game's `.asset-workbench/catalog.sqlite3`, made by the first change (the home's with no game open).
 
 - **Coverage** — characters down the side, animations across the top. A cell is the lowest status
   among that animation's directions, with a square per direction under it, and a row ends in how much
@@ -946,9 +945,10 @@ and for each started render how it is made and where each image stands, so a res
 resume it; an older project's `waiting.json` is taken into it once). A project from before that folder existed has
 its loose files moved in the first time it is opened; nothing is overwritten.
 Kept images are copied into the library folder and indexed, with saved prompts, styles and
-searches, in the catalog (`~/.asset-workbench/catalog.sqlite3`), as is the activity log behind the rail
-(prompts saved, batches rendered, images kept); so is what was made from what,
-with its snapshots in `lineage-thumbs/` (an older `lineage.json` is imported once and left alone). Projects and settings live in
+searches, in the game's catalog (`<game>/.asset-workbench/catalog.sqlite3`), and so is what was made
+from what, with its snapshots in the game's `lineage-thumbs/`. The activity log behind the rail
+(prompts saved, batches rendered, images kept) is in the home's `~/.asset-workbench/catalog.sqlite3`,
+so the landing calendar counts every game. Projects and settings live in
 `~/.asset-workbench/` too (moved by `ASSET_WORKBENCH_HOME`).
 
 The **activity** button in the title bar opens a rail listing those recent events

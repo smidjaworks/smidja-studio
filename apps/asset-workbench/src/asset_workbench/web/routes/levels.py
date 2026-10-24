@@ -238,7 +238,10 @@ def split(
     if area is None:
         raise KeyError(f"no area {body.area_id}")
     studio = registry.active()
-    graph = load_workflow(comfy.resolve_workflow(body.workflow, studio.folder if studio else None))
+    game = studio.folder if studio else None
+    # The run takes minutes: its pictures go to this game's library even if another opens meanwhile.
+    gallery = gallery.pinned(game)
+    graph = load_workflow(comfy.resolve_workflow(body.workflow, game))
     data, filename, parent_id = _split_picture(body, registry, gallery)
     comfy.require_reachable()
     job = board.job(watch, "splitting into layers", total=1)
@@ -253,7 +256,7 @@ def split(
     for at, raw in enumerate(answered):
         img = level_layers.opened(raw)
         entry = level_layers.keep(gallery, folder, img, label=f"{area['name']} layer {at + 1}",
-                                  params={"workflow": body.workflow}, parent_id=parent_id, op="split")
+                                  params={"workflow": body.workflow}, parent_id=parent_id, op="split", game=game)
         layers.append({"entry_id": entry["id"], "w": img.width, "h": img.height, "cover": level_layers.cover(img)})
     return {"workflow": body.workflow, "layers": layers}
 

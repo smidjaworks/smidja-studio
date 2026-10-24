@@ -20,7 +20,7 @@ from . import lineage, projects, settings
 from .audit import FILENAME as AUDIT_FILENAME, AuditLog
 from .keystore import KeyringStore, KeyStore
 from .catalog.repository import CatalogRepository
-from .services.catalog_database import FILENAME as CATALOG_FILENAME, shared as shared_catalog
+from .services.catalog_database import FILENAME as CATALOG_FILENAME, GameDatabase, shared as shared_catalog
 from .services.comfy_service import ComfyService
 from .services.editors import EditorService
 from .services.gallery_service import GalleryService
@@ -79,12 +79,17 @@ def studio_server(
     home = gallery_path.parent if gallery_path else settings.home()
     # The history of what was made from what, too: renders record it from their own thread.
     lineage.keep_in(gallery_path.parent if gallery_path else None)
-    # One catalog for every project: what the game needs and which of it exists, the
-    # prompts worth keeping and the kept images.
-    # Shared, so the studios' activity logs (activity_days.default_db) use this same file.
-    catalog_db = shared_catalog(home / CATALOG_FILENAME)
-    # The history of earlier versions, brought into the catalog once.
-    lineage.default().import_json(lineage.default_path())
+    # Each game's own catalog: what the game needs and which of it exists, the prompts worth
+    # keeping and the kept images, in the open project's folder. The home's file, shared so the
+    # studios' activity logs (activity_days.default_db) use it too, spans every game.
+    home_db = shared_catalog(home / CATALOG_FILENAME)
+
+    def active_folder() -> Path | None:
+        studio = registry.active()
+        return None if studio is None else studio.folder
+
+    catalog_db = GameDatabase(active_folder, home_db)
+    lineage.use_games(active_folder)
     gallery_service = GalleryService(catalog_db)
 
     def tag_rules() -> list[dict]:

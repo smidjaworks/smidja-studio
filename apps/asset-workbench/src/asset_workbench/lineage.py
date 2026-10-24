@@ -7,12 +7,11 @@ item that was made also carries the link itself (its ``origin``), so a copied
 index entry still says where it came from; the history is what answers the other
 way round, "what was made from this?", across every project.
 
-The links are rows of the home's catalog (``lineage_items`` and ``lineage_links``,
-see ``catalog/repository/lineage.py``). Each item keeps a small snapshot -- a
+The links are rows of each game's catalog (``lineage_items`` and ``lineage_links``,
+see ``catalog/repository/lineage.py``), in the game's ``.asset-workbench/``. Each item keeps a small snapshot -- a
 thumbnail and the prompt, seed and workflow -- so a parent that is later deleted,
 or drops out of its project's newest renders, still shows in the history of what
 was made from it. The thumbnails are files in ``lineage-thumbs/`` beside the catalog.
-The ``lineage.json`` of earlier versions is brought in once, at the first start.
 """
 
 from __future__ import annotations
@@ -59,16 +58,26 @@ def home() -> Path:
     return _home or settings.home()
 
 
-def default_path() -> Path:
-    """The ``lineage.json`` of earlier versions."""
-    return home() / "lineage.json"
+# Which game is open, for a record that names none: set by the server (`use_games`).
+_active = None
 
 
-def default() -> Lineage:
-    """The history in the workbench home, as it is now (the home can change under tests)."""
-    from .services.catalog_database import FILENAME, shared
+def use_games(active) -> None:
+    """Keep each game's history in its own folder; ``active()`` names the open one (or None)."""
+    global _active
+    _active = active
 
-    return Lineage(shared(home() / FILENAME), home() / "lineage-thumbs")
+
+def default(project: str | Path | None = None) -> Lineage:
+    """The history of ``project``'s game, or of the open one: its catalog file and thumbnails
+    in the game's ``.asset-workbench/``. With no game at all, the workbench home's."""
+    from .projectdir import state_dir
+    from .services.catalog_database import FILENAME, for_project, shared
+
+    folder = project if project is not None else (_active() if _active is not None else None)
+    if folder is None:
+        return Lineage(shared(home() / FILENAME), home() / "lineage-thumbs")
+    return Lineage(for_project(folder), state_dir(folder) / "lineage-thumbs")
 
 
 def now() -> str:

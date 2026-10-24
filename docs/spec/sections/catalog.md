@@ -5,8 +5,9 @@ This file is the page on top of it, and the things around it (game export, tag r
 
 ## Purpose
 Say what the game needs and what is done about it: characters and their animations, backgrounds
-per area, props and other assets, what is still to do, and a way to hand the work on. One global
-`catalog.sqlite3` in the home folder, a place in the rail (global since v6.0), needing no project open.
+per area, props and other assets, what is still to do, and a way to hand the work on. Each game
+keeps its own: `catalog.sqlite3` in the game's `.asset-workbench/` (since 2026-10-24; global in v6.0),
+a place in the rail. With no game open it reads and writes the home's file.
 
 ## What the person sees
 A row of tabs with counts where a project's steps would be (`row.js`; `CatalogTabs`), and a `to do`

@@ -1,6 +1,6 @@
 """An item's history as the page shows it: what it came from, what came of it.
 
-The links are rows of the home's catalog (see ``asset_workbench.lineage``); this
+The links are rows of the open game's catalog (see ``asset_workbench.lineage``); this
 walks them from one item, both ways, and says of every item on the way whether it can
 still be opened. A render past its project's newest 500, or one whose project is
 not open, is "on disk" when its file is still there; anything else that went is
@@ -27,7 +27,7 @@ _THUMB_NAME = re.compile(r"^[0-9a-f]{20}\.jpg$")
 
 
 class LineageService:
-    """Reads the history in the workbench home for the routes."""
+    """Reads the open game's history for the routes."""
 
     def __init__(self, registry: Registry, gallery: GalleryService) -> None:
         self._registry = registry
