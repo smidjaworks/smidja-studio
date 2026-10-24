@@ -24,6 +24,8 @@ libs/
                           context, request middleware, the sink (stdlib only)
 docs/                     design/ (design system), spec/ (conventions), demos/
 samples/                  fox-girl.mp4, the clip the documented runs use
+site/                     the public project page: static HTML + CSS, no build
+                          step, published to GitHub Pages from main
 ```
 
 ## Dependencies
@@ -51,6 +53,9 @@ samples/                  fox-girl.mp4, the clip the documented runs use
   regenerated `events.yaml` in workbench-api (see that lib's README);
   a test fails until both are done. Change a kind's shape by raising its `v`
   and registering an `upgrader`, never by editing old rows.
+- `site/` links into the repo; nothing in the repo links to or imports from it.
+  Its media are copies under `site/assets/` (see its README for where each came
+  from), since `docs/demos/` and the examples' `out/` folders are not tracked.
 - `[tool.uv] native-tls = true` stays in every `pyproject.toml`. This machine
   is behind a TLS-inspecting proxy.
 
