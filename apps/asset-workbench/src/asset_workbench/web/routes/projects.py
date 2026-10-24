@@ -7,13 +7,12 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, field_validator
 
-from ... import activity_days
+from ... import activity_days, sources
 from ...services.game_merge import GameMerge
-from ...services.prompt_library import PromptLibrary
 from ...services.registry import Registry
 from ...services.thumbs_cache import ThumbCache
-from ...summary import preview_files, saved_prompts, summarize
-from ..deps import get_prompt_library_writer, get_registry, get_thumb_cache
+from ...summary import preview_files, summarize
+from ..deps import get_registry, get_thumb_cache
 from ..imaging import thumb_response
 from ..wire import IdBody
 
@@ -47,9 +46,11 @@ def closed_projects(registry: Registry = Depends(get_registry)) -> dict:
 
 @router.get("/projects/summaries.json")
 def summaries(registry: Registry = Depends(get_registry)) -> dict:
-    """What each saved project holds, by id, for the landing page's cards."""
+    """What each game holds, by id, for the landing page's cards: its own folder's counts and
+    how many footage folders it reads."""
     return {
-        entry["id"]: summarize(Path(entry["path"]), entry.get("output_root"), entry.get("frames"))
+        entry["id"]: {**summarize(Path(entry["path"]), entry.get("output_root"), entry.get("frames")),
+                      "sources": len(sources.load(entry["path"]))}
         for entry in registry.entries()
     }
 
@@ -75,17 +76,6 @@ def activity(days: int = 182, registry: Registry = Depends(get_registry)) -> dic
     }
 
 
-@router.get("/projects/{entry_id}/prompts.json")
-def project_prompts(entry_id: str, registry: Registry = Depends(get_registry)) -> dict:
-    """The prompts a saved project holds, for the prompts place; read from its folder, so
-    the project need not be open."""
-    entry = next((e for e in registry.entries() if e["id"] == entry_id), None)
-    if entry is None:
-        raise KeyError(entry_id)  # reaches the page as a 404
-    prompts = saved_prompts(Path(entry["path"]))
-    return {"project": entry["label"], "count": len(prompts), "prompts": prompts}
-
-
 def merger(request: Request) -> GameMerge:
     return GameMerge(request.app.state.registry, request.app.state.home)
 
@@ -108,29 +98,6 @@ class MergeBody(BaseModel):
 def merge(body: MergeBody, request: Request) -> dict:
     """Split the shared catalog into the games chosen, and file footage under its game."""
     return merger(request).apply(body.becomes, body.rest_to)
-
-
-class LibraryBody(BaseModel):
-    # Each {prompt, label, tags}; tags are optional.
-    prompts: list[dict]
-
-
-@router.post("/projects/{entry_id}/prompts/save-to-library")
-def save_project_prompts(
-    entry_id: str,
-    body: LibraryBody,
-    registry: Registry = Depends(get_registry),
-    library: PromptLibrary = Depends(get_prompt_library_writer),
-) -> dict:
-    """Save some of a project's prompts to the shared library, filed under that project.
-
-    The prompts place can do this for a project that is not open, which
-    /prompt-library/add (the open project's own bookmark) cannot.
-    """
-    entry = next((e for e in registry.entries() if e["id"] == entry_id), None)
-    if entry is None:
-        raise KeyError(entry_id)  # reaches the page as a 404
-    return library.add(body.prompts, project=entry["label"])
 
 
 @router.get("/projects/{entry_id}/preview/{index}")

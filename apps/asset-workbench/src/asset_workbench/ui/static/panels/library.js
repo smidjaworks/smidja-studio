@@ -34,10 +34,11 @@ import { SavedQueries, suggestionsOf, term } from "../shared/saved_queries.js";
 import { EmptyState, Loading } from "../ui/empty.js";
 import { PageHead } from "../ui/page_head.js";
 import { Drawer } from "../ui/drawer.js";
+import { CopyFromGame } from "../shared/copy_from_game.js";
 
 const PAGE = 120;
 const SEARCH_DELAY = 150; // ms of quiet after typing before the server is asked
-const QUERY_KEYS = ["tag", "project", "label", "kind", "starred", "missing"];
+const QUERY_KEYS = ["tag", "label", "kind", "starred", "missing"];
 
 const SORTS = [
   { id: "newest", label: "newest first" },
@@ -170,26 +171,26 @@ function useLibraryPages(q, sort, showBanner) {
 // Calls `more` as the element `ref` holds scrolls near.
 const NO_FACETS = { total: 0, kinds: {}, projects: [], tags: [], missing: 0, matched: { count: 0, starred: 0, tags: [] } };
 
-export function LibraryView({ onOpenSet, onOpenRenders }) {
+export function LibraryView({ game, onOpenSet, onOpenRenders }) {
   const showBanner = useBanner();
   const fail = (e) => showBanner(e, true);
-  // The filters and the open image are kept in the address (?kind=&q=&project=&sort=&missing=1&item=<id>),
+  // The filters and the open image are kept in the address (?kind=&q=&sort=&missing=1&item=<id>),
   // so a reload or a pasted link brings the same view back.
   const asked = hashParams();
   const [kind, setKind] = useState(asked.kind || "all");
   const [focus, setFocus] = useState(null); // the entry whose lineage the drawer shows
   const [query, setQuery] = useState(asked.q || "");
-  const [project, setProject] = useState(asked.project || "all");
+  const [copying, setCopying] = useState(false);
   const [sort, setSort] = useState(asked.sort || "newest");
   // The library belongs to no project, so its tile size is remembered for the whole workbench.
   const [tiles, setTiles] = useTileSize("library", "global");
   const [missingOnly, setMissingOnly] = useState(asked.missing === "1");
   useEffect(() => {
     setHashParams({
-      kind: kind === "all" ? null : kind, q: query, project: project === "all" ? null : project,
+      kind: kind === "all" ? null : kind, q: query,
       sort: sort === "newest" ? null : sort, missing: missingOnly ? "1" : null,
     });
-  }, [kind, query, project, sort, missingOnly]);
+  }, [kind, query, sort, missingOnly]);
   // The star and tag bar's picks, held here because they go to the server with the search.
   const filterState = useState(NO_FILTER);
   const [filter] = filterState;
@@ -198,8 +199,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   // within them), then the bar's own.
   const needle = query.trim();
   const narrowing = [
-    needle, kind !== "all" && `kind:${kind}`, project !== "all" && term("project", project),
-    missingOnly && "missing:yes",
+    needle, kind !== "all" && `kind:${kind}`, missingOnly && "missing:yes",
   ].filter(Boolean).join(" ");
   const searched = [
     narrowing, filter.starredOnly && "starred:yes", ...filter.tags.map((t) => term("tag", t)),
@@ -231,7 +231,6 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
 
   const all = pages.entries || [];
   const counts = facets || NO_FACETS;
-  const projects = counts.projects.map(([name]) => name);
   const missing = counts.missing;
   // What the star and tag bar counts: what the narrowing picks leave.
   const totals = { all: counts.matched.count, starred: counts.matched.starred, tags: counts.matched.tags };
@@ -239,9 +238,9 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
   // A star or a tag changes the counts; the list itself is changed in place.
   const mark = (ids, change) => api.library.mark(ids, change).then((r) => { changed(); return r; });
   const marked = useMarked(all, pages.setEntries, mark, showBanner, filterState);
-  const narrowingAny = kind !== "all" || project !== "all" || missingOnly || needle !== "";
+  const narrowingAny = kind !== "all" || missingOnly || needle !== "";
   const clearAll = () => {
-    setQuery(""); setKind("all"); setProject("all"); setMissingOnly(false); marked.setFilter(NO_FILTER);
+    setQuery(""); setKind("all"); setMissingOnly(false); marked.setFilter(NO_FILTER);
   };
   const saveCollection = (name) =>
     api.library.saveCollection(name, needle)
@@ -252,7 +251,7 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
       })
       .catch(fail);
   const dropCollection = (c) => api.library.removeCollection(c.id).then(changed).catch(fail);
-  const suggestions = suggestionsOf({ tags: counts.tags, projects });
+  const suggestions = suggestionsOf({ tags: counts.tags });
   const kindCount = (id) => (id === "all" ? counts.total : counts.kinds[id] || 0);
   const focused = focus && all.find((e) => e.id === focus);
 
@@ -337,28 +336,29 @@ export function LibraryView({ onOpenSet, onOpenRenders }) {
     onDelete=${setRemoving} />`;
 
   return html`<div class="stage library">
-    <${PageHead} title="library" hint="stills, sheets and animations saved from any project"
-      count=${`${plural(counts.total, "image")}${projects.length > 0 ? ` · ${plural(projects.length, "project")}` : ""}`} />
+    <${PageHead} title="library" hint=${`stills, sheets and animations saved in ${game || "this game"}`}
+      count=${plural(counts.total, "image")}>
+      <button type="button" class="btn tonal small" onClick=${() => setCopying(true)}>copy from another game…</button>
+    <//>
+    ${copying && html`<${CopyFromGame} kind="library" onCopied=${() => { changed(); pages.reload(); }}
+      onClose=${() => setCopying(false)} />`}
     <div class="lib-split">
     <div class="stage-body">
       ${pages.entries === null || facets === null
         ? html`<${Loading} />`
         : counts.total === 0
-        ? html`<${EmptyState} icon=${IconLibrary} title="nothing saved yet">Keep images in a project's gallery and press
-            save kept; they land here for every project to use.<//>`
+        ? html`<${EmptyState} icon=${IconLibrary} title="nothing saved yet">Keep images in the gallery and press
+            save kept; they land here, in this game's library.<//>`
         : html`
           <${ChipGroup} className="lib-kinds" label="kind" value=${kind} onChange=${setKind}
             options=${KINDS.filter((k) => !k.ifAny || kindCount(k.id) > 0 || kind === k.id)
               .map((k) => ({ value: k.id, label: k.label, count: kindCount(k.id) }))} />
           <div class="lib-tools">
             <div class="lib-search">
-              <${QueryInput} label="search prompts, tags and projects" value=${query} onChange=${setQuery}
+              <${QueryInput} label="search prompts and tags" value=${query} onChange=${setQuery}
                 keys=${QUERY_KEYS} suggestions=${suggestions}
                 placeholder="search, or tag:fox starred:yes kind:sheet" />
             </div>
-            <div class="lib-pick"><span>project</span>
-              <${Dropdown} label="project" value=${project} onChange=${(e) => setProject(e.currentTarget.value)}
-                options=${[["all", "all projects"], ...projects.map((p) => [p, p])]} /></div>
             <div class="lib-pick"><span>sort</span>
               <${Dropdown} label="sort" value=${sort} onChange=${(e) => setSort(e.currentTarget.value)}
                 options=${SORTS.map((s) => [s.id, s.label])} /></div>

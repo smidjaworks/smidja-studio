@@ -599,7 +599,6 @@ function App() {
       // Narrowed by what was typed, so the entry is among what the library shows, and opened.
       visitPlace("library", { q: hit.q, item: hit.id });
     } else if (hit.kind === "prompt") {
-      setPref("prompts_place.scope", "global", { scope: "global" });
       setPref("prompts_place.query", hit.q || "", { scope: "global" });
       visitPlace("prompts", { item: hit.id });
     }
@@ -657,7 +656,9 @@ function App() {
   const showProject = hasFolder === true;
   const showEmpty = hasFolder === false;
   // The landing page lists the projects itself, so tabs above it would only repeat it.
-  const onLanding = inProjects && showEmpty;
+  // With no game open there is no rail: every place belongs to one, so the landing shows whatever
+  // place the address named.
+  const onLanding = showEmpty;
   const activeTab = activeId;
   // Which of the rail's places is lit: generate or compose by the step shown, none on the landing.
   const half = halfOf(stage);
@@ -778,24 +779,26 @@ function App() {
         setStage(activeId, then);
       }} />`,
   };
+  // The open game's name, as its tab shows it.
+  const gameLabel = (tabs.find((t) => t.id === activeId) || {}).label;
   const buildView = () => html`<${BuildStage} name=${stage} version=${version} onSaved=${bump}
     animationsAsk=${animationsAsk}
     onContinue=${() => {
       const next = BUILD_NAMES[BUILD_NAMES.indexOf(stage) + 1];
       if (next) setStage(activeId, next);
     }}
-    onManage=${() => { pendingParams.current = { project: activeId }; setPlace("framesets"); }}
+    onManage=${() => setPlace("framesets")}
     onFootage=${activeId ? () => setSourcesAsk({ adding: true }) : null}
     game=${(tabs.find((t) => t.id === activeId) || {}).label}
     onNewSet=${() => setStage(activeId, "gallery")}
     onStart=${(step) => setStage(activeId, step)} />`;
   // What each place of the rail (panels/places.js) draws.
   const placeViews = {
-    library: () => html`<${LibraryView} key=${"library:" + visit} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`,
-    prompts: () => html`<${PromptsPlace} key=${"prompts:" + visit} />`,
-    framesets: () => html`<${FrameSetsPlace} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
+    library: () => html`<${LibraryView} key=${"library:" + visit + ":" + activeId} game=${gameLabel} onOpenSet=${openFrameSet} onOpenRenders=${openRenders} />`,
+    prompts: () => html`<${PromptsPlace} key=${"prompts:" + visit + ":" + activeId} game=${gameLabel} />`,
+    framesets: () => html`<${FrameSetsPlace} game=${gameLabel} version=${version} onChanged=${bump} onOpenSet=${openFrameSet}
       onBack=${() => setPlace("projects")} />`,
-    disk: () => html`<${DiskPlace} version=${version} onChanged=${bump} />`,
+    disk: () => html`<${DiskPlace} game=${gameLabel} version=${version} onChanged=${bump} />`,
     levels: () => html`<${LevelsPlace} version=${version} onChanged=${bump} />`,
     catalog: () => html`<div class="project"><${CatalogView} key=${"catalog:" + visit} catalog=${catalog} onOpenSet=${openFrameSet} onUseProject=${useProjectAt} /></div>`,
     projects: () => (showProject
@@ -898,13 +901,13 @@ function App() {
       </div>`}
 
       <div class="shell-body">
-      <${PlacesRail} place=${railPlace} onPlace=${goPlace} badges=${badges} />
+      ${showProject && html`<${PlacesRail} place=${railPlace} onPlace=${goPlace} badges=${badges} />`}
       <div class="shell-col">
 
       ${inProjects && showProject &&
       html`<${Stepper} half=${half || "make"} active=${stage} done=${done} disabled=${blocked} why=${why} notes=${notes} attention=${attention}
         handoff=${half === "build" ? null : handoff} onStep=${(name) => setStage(activeId, name)} />`}
-      ${catalogOpen && html`<nav class="cat-nav" aria-label="catalog"><${CatalogTabs} catalog=${catalog} /></nav>`}
+      ${catalogOpen && showProject && html`<nav class="cat-nav" aria-label="catalog"><${CatalogTabs} catalog=${catalog} /></nav>`}
 
       ${inProjects && showProject && leftOver.length > 0 &&
       html`<div class="waiting-note held" role="status">
@@ -922,7 +925,7 @@ function App() {
 
       <main>
         <div class="work-main">
-        ${(placeViews[place] || placeViews.projects)()}
+        ${((showProject && placeViews[place]) || placeViews.projects)()}
         </div>
         ${showProject && pinned && html`
           <${ActivityRail} version=${version} pinned=${pinned}

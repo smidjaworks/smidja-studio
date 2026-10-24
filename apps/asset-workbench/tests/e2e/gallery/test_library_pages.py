@@ -47,7 +47,7 @@ def test_the_library_comes_a_page_at_a_time_and_counts_on_the_server(workbench, 
     expect(page.get_by_role("button", name=re.compile(r"clear filters, show all"))).to_contain_text(str(COUNT))
 
     page.get_by_role("button", name=re.compile(r"clear filters, show all")).click()
-    box = page.get_by_label("search prompts, tags and projects")
+    box = page.get_by_label("search prompts and tags")
     box.fill("number 7")
     expect(tiles).to_have_count(22)  # each word anywhere: every prompt with a 7 in it
     box.fill('"number 7"')

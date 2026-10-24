@@ -1,10 +1,10 @@
 "use strict";
 
-// The frame sets place: the sets of every project the workbench knows, open or not, with what
-// each takes on disk, what was made from it and which catalog entries use it. It narrows to one
-// project (?project=<id>, which the set bar's "manage sets…" sets), and a set can be opened in
-// its build step or removed from here, in any project. Laid out as the library is: the same
-// toolbar, cards, keys and a drawer for the one in focus.
+// The frame sets place: the open game's sets, from its own folder and each footage folder it
+// reads (canvas 2026-10-24, S2), with what each takes on disk, what was made from it and which
+// catalog entries use it. It narrows to one source (?project=<id>), and a set can be opened in
+// its build step or removed from here. Laid out as the library is: the same toolbar, cards, keys
+// and a drawer for the one in focus.
 
 import { useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -79,9 +79,9 @@ function SetDrawer({ set, onClose, onOpen, onShow, onRemove }) {
   <//>`;
 }
 
-export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
+export function FrameSetsPlace({ game, version, onChanged, onOpenSet, onBack }) {
   const showBanner = useBanner();
-  // The project the list is narrowed to (its id), kept in the address; none lists every project.
+  // The source the list is narrowed to (its id), kept in the address; none lists every source.
   const projectId = useHashParam("project");
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
@@ -176,30 +176,33 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
     <//>`;
 
   return html`<div class="stage library">
-    <${PageHead} title="frame sets" hint="the sets of every project, open or not"
+    <${PageHead} title="frame sets" hint=${`the sets of ${game || "this game"}, from every source`}
       count=${data !== null && `${plural(all.length, "set")}${bytes > 0 ? ` · ${bytesText(bytes)}` : ""}${!narrowed && projects.length > 1
-        ? ` · ${plural(projects.length, "project")}` : ""}`}>
-      ${narrowed && data.active && narrowed.id === data.active.id && html`<button type="button" class="btn text small" onClick=${onBack}>← back to ${narrowed.label}</button>`}
+        ? ` · ${plural(projects.length, "source")}` : ""}`}>
+      ${data && data.active && data.active.set && html`<button type="button" class="btn text small" onClick=${onBack}>← back to ${data.active.set}</button>`}
     <//>
     <div class="lib-split">
     <div class="stage-body">
       ${data === null
         ? html`<${Loading} />`
         : all.length === 0 && !narrowed
-        ? html`<${EmptyState} icon=${IconFilm} title="no frame sets yet">Build one from kept renders in a project's
-            gallery, or import a folder or a video.<//>`
+        ? html`<${EmptyState} icon=${IconFilm} title="no frame sets yet">Build one from kept renders in the
+            gallery, import a folder or a video, or add footage to the game from its tab.<//>`
         : html`
           <${ChipGroup} className="lib-kinds" label="which sets" value=${filter} onChange=${setFilter}
             options=${FILTERS.map((f) => ({ value: f.id, label: f.label, count: countOf(f) }))} />
           <div class="lib-tools">
             <div class="lib-search">
               <${QueryInput} label="search frame sets" value=${query} onChange=${setQuery} keys=${[]} suggestions=${[]}
-                placeholder="search a name, project or the set it was made from" />
+                placeholder="search a name, source or the set it was made from" />
             </div>
-            <div class="lib-pick"><span>project</span>
-              <${Dropdown} label="project" value=${narrowed ? narrowed.id : "all"}
+            ${projects.length > 1 && html`<div class="lib-pick"><span>source</span>
+              <${Dropdown} label="source" value=${narrowed ? narrowed.id : "all"}
                 onChange=${(e) => setHashParams({ project: e.currentTarget.value === "all" ? null : e.currentTarget.value })}
-                options=${[["all", "all projects"], ...projects.map((p) => [p.id, p.label])]} /></div>
+                options=${[
+                  { value: "all", label: "all sources", detail: `everything in ${game || "this game"}` },
+                  ...projects.map((p, i) => ({ value: p.id, label: p.label, detail: i === 0 ? "the main folder" : "footage folder" })),
+                ]} /></div>`}
             <div class="lib-pick"><span>sort</span>
               <${Dropdown} label="sort" value=${sort} onChange=${(e) => setSort(e.currentTarget.value)}
                 options=${SORTS.map((s) => [s.id, s.label])} /></div>
@@ -207,8 +210,8 @@ export function FrameSetsPlace({ version, onChanged, onOpenSet, onBack }) {
           </div>
           ${shown.length === 0
             ? html`${bulkBar}<${EmptyState} icon=${IconFilm}
-                title=${all.length === 0 ? "no frame sets in this project" : "no set matches"}>${all.length === 0
-                  ? "Pick all projects, or build one in this project's gallery." : "Clear the search or pick another filter."}<//>`
+                title=${all.length === 0 ? "no frame sets from this source" : "no set matches"}>${all.length === 0
+                  ? "Pick all sources." : "Clear the search or pick another filter."}<//>`
             : html`<div class=${"gallery-grid " + tileClass(tiles)} ref=${gridRef}>
                 ${shown.map((s, at) => html`<${ImageTile} key=${keyOf(s)} item=${{ prompt: s.name }} at=${at} cursor=${at === cursor}
                   src=${api.catalog.framesetThumbUrl(s.project_path, s.name, 320)} badge=${badgeOf(s)}

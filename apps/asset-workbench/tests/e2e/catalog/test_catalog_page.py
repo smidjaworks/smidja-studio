@@ -56,11 +56,12 @@ def test_the_catalog_is_a_place_in_the_rail_whose_tabs_sit_where_the_steps_were(
 
 
 @pytest.mark.allow_problems
-def test_the_catalog_opens_with_no_project_open(bare_workbench, page):
-    page.goto(f"{bare_workbench.base}/")
-    page.locator(".place-catalog").click()
+def test_with_no_game_open_a_catalog_link_lands_on_the_games(bare_workbench, page):
+    page.goto(f"{bare_workbench.base}/#/catalog")
 
-    expect(page.get_by_role("heading", name="No characters yet")).to_be_visible()
+    expect(page.get_by_role("heading", name="make something worth animating")).to_be_visible()
+    expect(page.locator(".places")).to_have_count(0)
+    expect(page.locator(".cat-nav")).to_have_count(0)
     assert problems_beyond_no_project(page) == []
 
 

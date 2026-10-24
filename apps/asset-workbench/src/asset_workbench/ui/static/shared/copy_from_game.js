@@ -1,0 +1,99 @@
+"use strict";
+
+// "copy from another game…" (canvas 2026-10-24, S1 and S3): each game keeps its own library and
+// saved prompts, so this is how one game's pictures or prompts reach the open one. Pick the game,
+// tick what to bring, copy. The library copies index rows only: the files stay where they are.
+
+import { useEffect, useState } from "../vendor/hooks.module.js";
+import { html } from "../lib/html.js";
+import * as api from "../lib/api.js";
+import { Dialog, DialogHeader } from "../ui/dialog.js";
+import { Check, SelectBox, TextField } from "../ui/components.js";
+import { useAction } from "../ui/action.js";
+import { useBanner } from "../ui/banner.js";
+import { useAnswer } from "../lib/hooks.js";
+import { plural } from "../lib/format.js";
+import { EmptyState, Loading } from "../ui/empty.js";
+
+const KINDS = {
+  library: {
+    noun: "image", ask: (game, q) => api.games.library(game, q), copy: (game, ids) => api.games.copyLibrary(game, ids),
+  },
+  prompts: {
+    noun: "prompt", ask: (game, q) => api.games.prompts(game, q), copy: (game, ids) => api.games.copyPrompts(game, ids),
+  },
+};
+
+// `kind` is "library" or "prompts"; `onCopied()` after a copy (the place reads its list again).
+export function CopyFromGame({ kind, onCopied, onClose }) {
+  const showBanner = useBanner();
+  const how = KINDS[kind];
+  const [games, setGames] = useState(null);
+  const [game, setGame] = useState("");
+  const [query, setQuery] = useState("");
+  const [chosen, setChosen] = useState(() => new Set());
+  const { busy, run } = useAction();
+
+  useEffect(() => {
+    api.projects.list().then((d) => {
+      const others = d.entries.filter((e) => !e.is_active);
+      setGames(others);
+      if (others.length) setGame(others[0].id);
+    }).catch((e) => showBanner(e, true));
+  }, []);
+  const [found] = useAnswer(() => game && how.ask(game, query.trim()), [game, query],
+    { delay: 200, onError: (e) => showBanner(e, true), empty: null });
+  useEffect(() => setChosen(new Set()), [game]);
+
+  const entries = found ? found.entries : [];
+  const toggle = (id) => setChosen((was) => { const next = new Set(was); next.has(id) ? next.delete(id) : next.add(id); return next; });
+  const copy = () => run(() => how.copy(game, [...chosen]), {
+    onDone: () => {
+      showBanner(`copied ${plural(chosen.size, how.noun)}`);
+      onCopied && onCopied();
+      onClose();
+    },
+  });
+
+  return html`<${Dialog} wide label=${`copy ${kind} from another game`} locked=${busy} onClose=${onClose}>
+    <${DialogHeader} title=${`copy from another game`} step=${kind} disabled=${busy} onClose=${onClose} />
+    <div class="dialog-body copy-body">
+      ${games === null
+        ? html`<${Loading} inline />`
+        : games.length === 0
+        ? html`<${EmptyState} inline>There is no other game to copy from.<//>`
+        : html`
+          <div class="copy-tools">
+            <${SelectBox} label="game" value=${game} options=${games.map((g) => ({ value: g.id, label: g.label }))}
+              onChange=${(e) => setGame(e.currentTarget.value)} />
+            <${TextField} bare type="search" label=${`search its ${kind}`} placeholder=${`search its ${kind}`} value=${query}
+              onInput=${(e) => setQuery(e.currentTarget.value)} />
+          </div>
+          ${found === null
+            ? html`<${Loading} inline />`
+            : entries.length === 0
+            ? html`<${EmptyState} inline>Nothing ${query.trim() ? "matches" : "saved there yet"}.<//>`
+            : kind === "library"
+            ? html`<ul class="copy-grid">
+                ${entries.map((e) => html`<li key=${e.id}><label class=${"copy-tile" + (chosen.has(e.id) ? " on" : "")}
+                    title=${e.prompt || e.label || ""}>
+                  <img src=${api.games.libraryThumb(game, e.id)} alt=${e.label || e.prompt || ""} loading="lazy" />
+                  <${Check} ariaLabel=${`copy ${e.label || e.id}`} checked=${chosen.has(e.id)} onChange=${() => toggle(e.id)} />
+                </label></li>`)}
+              </ul>`
+            : html`<ul class="copy-list">
+                ${entries.map((p) => html`<li key=${p.id}>
+                  <${Check} label=${p.label || p.prompt} checked=${chosen.has(p.id)} onChange=${() => toggle(p.id)} />
+                  ${p.label && html`<span class="hint">${p.prompt}</span>`}
+                </li>`)}
+              </ul>`}`}
+    </div>
+    <div class="dialog-footer">
+      <span class="hint">${kind === "library" ? "the pictures stay where they are; the open game's library lists them too" : "saved in the open game's library"}</span>
+      <span class="grow"></span>
+      <button type="button" class="btn text" disabled=${busy} onClick=${onClose}>cancel</button>
+      <button type="button" class="btn filled" disabled=${busy || chosen.size === 0} onClick=${copy}>
+        ${chosen.size ? `copy ${plural(chosen.size, how.noun)}` : "copy"}</button>
+    </div>
+  </${Dialog}>`;
+}

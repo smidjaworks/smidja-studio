@@ -1,9 +1,9 @@
 "use strict";
 
-// The landing page: what shows with no project open. Saved projects come first,
-// newest opened on top, since most visits are a return; each card previews its
-// latest renders and says what it holds and where it stands. The dashed card
-// beside them is the way in for something new, by idea or by footage.
+// The landing page: what shows with no game open, and with no rail, since every place belongs
+// to a game (canvas 2026-10-24, G1). The games come first, newest opened on top, since most
+// visits are a return; each card previews its latest renders and says what it holds and where
+// it stands. The dashed card beside them is the way in for a new game, by idea or by footage.
 
 import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
@@ -37,6 +37,7 @@ function Counts({ summary }) {
     ["prompts", summary.prompts],
     ["renders", summary.renders],
     ["frames", summary.frames],
+    ...(summary.sources ? [["footage", summary.sources]] : []),
   ];
   return html`<span class="proj-counts">
     ${cells.map(([label, n]) => html`<span key=${label} class=${n === 0 ? "none" : ""}>
@@ -105,7 +106,7 @@ export function Landing({ entries, onOpen, onNew }) {
 
     ${days.length > 0 && html`<${Activity} days=${days} picked=${picked} onPick=${setPicked} />`}
 
-    ${recent.length > 0 && html`<div class="landing-label">recent projects</div>`}
+    ${recent.length > 0 && html`<div class="landing-label">your games</div>`}
     <div class="proj-grid">
       ${recent.map((entry, i) => {
         const summary = summaries[entry.id];
@@ -124,7 +125,7 @@ export function Landing({ entries, onOpen, onNew }) {
         </button>`;
       })}
       <div class="proj-card new">
-        <span class="proj-name">start something new</span>
+        <span class="proj-name">start a new game</span>
         <button class="door" onClick=${() => onNew("idea")}>
           <span class="proj-icon"><${IconText} size=${16} /></span>
           <span class="door-text"><b>from an idea</b><span>prompts, then renders</span></span>
