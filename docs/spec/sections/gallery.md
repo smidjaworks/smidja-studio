@@ -78,20 +78,22 @@ the work leaves for the build half (build sprites) or the catalog (make characte
   already in the library is left out, and the banner says how many were.
 
 ## Library (a place in the rail)
-Every kept image from any project (`panels/library.js`), outside the steps, with no project needed.
+Every image kept in the open game (`panels/library.js`), outside the steps.
 Search by prompt, tag, project and label with the same query terms as the prompt library (`tag:`,
 `project:`, `label:`, `-tag:`, `-project:`, quoted phrases; plus `kind:`, `starred:yes`,
-`missing:yes`), a project filter, sort, a kinds toggle, and **collections**: a named query saved
+`missing:yes`), sort, a kinds toggle, and **collections**: a named query saved
 with live counts. The star / tag filter, bulk bar and viewer work as in the gallery. A drawer shows
 where an image came from: the shared `Drawer`, floating over the grid on a light scrim that
 still takes clicks, Escape closes it, its *open the frame set* / *the renders* in its foot. A sheet's or an animation's tile menu has *assign to catalog…*, which
-puts it on a character's anim type (`AssignDialog`, [catalog](catalog.md)).
+puts it on a character's anim type (`AssignDialog`, [catalog](catalog.md)). *copy from another
+game…* (`shared/copy_from_game.js`) shows another game's library to tick and copy here (`POST
+/library/copy`: the same file, prompt, stars and tags).
 
 The server searches, sorts, pages and counts (`catalog/library_query.py`); the page parses nothing.
 Every pick (kind, project, file missing, the star and tag filter) is a term added to the search text,
 so a collection is the same query the box holds. The list comes 120 at a time, the next page as the
 end is scrolled near, or when the viewer or a deep `item=` link goes past what is loaded. The counts
-(kinds, projects, missing, suggestions; the star and tag filter's counts within the other picks) come
+(kinds, missing, suggestions; the star and tag filter's counts within the other picks) come
 from `GET /library/facets`, each collection's from `/library-collections.json`. Selection and the
 bulk bar work on what is loaded.
 A tile's caption says what the image is (its size when known, else its seed, frames or kind) and

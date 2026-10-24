@@ -1,0 +1,23 @@
+post:
+  tags:
+  - Prompt library
+  summary: Save prompts of another game in the open game's library
+  description: A prompt already saved is not saved twice.
+  operationId: copyLibraryPrompts
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/games.yaml#/CopyBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompt-library.yaml#/AddedPrompts
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '404':
+      $ref: ../components/responses/errors.yaml#/NotFound

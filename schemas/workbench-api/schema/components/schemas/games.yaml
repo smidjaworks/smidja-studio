@@ -1,0 +1,236 @@
+Source:
+  type: object
+  description: A footage folder the open game reads frames from. Nothing in it is copied.
+  properties:
+    id:
+      type: string
+    label:
+      type: string
+      description: Its folder's name unless one was given.
+    path:
+      type: string
+    output_root:
+      type: string
+      description: Where the build half writes for it; the folder's `out/` unless one was given.
+    sets:
+      type: integer
+      minimum: 0
+      description: The frame sets it brings (a folder of frames is one set). Only in a listing.
+  required:
+    - id
+    - label
+    - path
+    - output_root
+
+Sources:
+  type: object
+  description: The open game's own folder, then each footage folder it reads.
+  properties:
+    main:
+      type: object
+      properties:
+        label:
+          type: string
+        path:
+          type: string
+        sets:
+          type: integer
+          minimum: 0
+          description: The frame sets built in the game's own folder.
+      required:
+        - label
+        - path
+        - sets
+    sources:
+      type: array
+      items:
+        $ref: '#/Source'
+  required:
+    - main
+    - sources
+
+SourceBody:
+  type: object
+  properties:
+    path:
+      type: string
+      description: A folder of frames or videos.
+    label:
+      type: [string, 'null']
+    output_root:
+      type: [string, 'null']
+      description: Where the build half writes for it; the folder's `out/` when omitted.
+  required:
+    - path
+
+AddedSource:
+  allOf:
+    - $ref: '#/Sources'
+    - type: object
+      properties:
+        source:
+          $ref: '#/Source'
+      required:
+        - source
+
+RemovedSource:
+  allOf:
+    - $ref: '#/Sources'
+    - type: object
+      properties:
+        removed:
+          $ref: '#/Source'
+      required:
+        - removed
+
+MergeProposal:
+  type: object
+  description: >-
+    What splitting the shared catalog into games would do: each saved project with what it holds
+    and what it would become, and the counts that move.
+  properties:
+    needed:
+      type: boolean
+      description: >-
+        True until the split is done, while there are saved projects and either rows to split or a
+        project inside another's folder.
+    rows:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+          label:
+            type: string
+          path:
+            type: string
+          library:
+            type: integer
+            minimum: 0
+          prompts:
+            type: integer
+            minimum: 0
+          sets:
+            type: integer
+            minimum: 0
+          becomes:
+            type: [string, 'null']
+            description: >-
+              The id of the project whose folder holds this one, which it would join as footage;
+              null for a game of its own.
+        required:
+          - id
+          - label
+          - path
+          - library
+          - prompts
+          - sets
+          - becomes
+    rest:
+      type: array
+      description: Saved rows filed under a project that is no longer listed, by its label.
+      items:
+        type: object
+        properties:
+          label:
+            type: string
+          library:
+            type: integer
+            minimum: 0
+          prompts:
+            type: integer
+            minimum: 0
+        required:
+          - label
+          - library
+          - prompts
+    moves:
+      type: object
+      properties:
+        library:
+          type: integer
+          minimum: 0
+        prompts:
+          type: integer
+          minimum: 0
+        catalog:
+          type: object
+          description: Rows per catalog table (characters, areas, backgrounds, assets, levels, scenes).
+          additionalProperties:
+            type: integer
+            minimum: 0
+        history:
+          type: integer
+          minimum: 0
+          description: Lineage items.
+      required:
+        - library
+        - prompts
+        - catalog
+        - history
+  required:
+    - needed
+    - rows
+    - rest
+    - moves
+
+MergeBody:
+  type: object
+  properties:
+    becomes:
+      type: object
+      description: >-
+        Project id to the id of the game it joins as footage, or null to stay a game. A project
+        left out stays a game.
+      additionalProperties:
+        type: [string, 'null']
+    rest_to:
+      type: [string, 'null']
+      description: The game that takes the catalog and the rows of no listed project; the first game when omitted.
+  required:
+    - becomes
+
+Merged:
+  type: object
+  properties:
+    games:
+      type: array
+      description: The ids of the projects that are games now.
+      items:
+        type: string
+    footage:
+      type: array
+      description: Each project filed as footage, and the game it joined.
+      items:
+        type: object
+    backup:
+      type: [string, 'null']
+      description: The copy of the home catalog taken first; null when there was none to copy.
+  required:
+    - games
+    - footage
+    - backup
+
+CopyBody:
+  type: object
+  properties:
+    game:
+      type: string
+      description: The id of the game to copy from; not the open one.
+    ids:
+      type: array
+      items:
+        type: string
+  required:
+    - game
+    - ids
+
+CopiedEntries:
+  type: object
+  properties:
+    copied:
+      type: integer
+      minimum: 0
+  required:
+    - copied

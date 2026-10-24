@@ -1,0 +1,15 @@
+get:
+  tags:
+  - Sources
+  summary: The open game's sources
+  description: Its own folder, with the frame sets built there, then each footage folder it reads.
+  operationId: listSources
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/games.yaml#/Sources
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

@@ -130,11 +130,12 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/projects/open", body={})  # 400
     s.call("GET", "/projects.json")
     s.call("GET", "/projects/summaries.json")
-    s.call("GET", "/projects/{entry_id}/prompts.json", f"/projects/{entry['id']}/prompts.json")
-    s.call("GET", "/projects/{entry_id}/prompts.json", "/projects/nobody/prompts.json")  # 404
-    s.call("POST", "/projects/{entry_id}/prompts/save-to-library", f"/projects/{entry['id']}/prompts/save-to-library",
-           body={"prompts": [{"prompt": "a fox", "label": "fox"}]})
-    s.call("POST", "/projects/{entry_id}/prompts/save-to-library", "/projects/nobody/prompts/save-to-library", body={"prompts": []})  # 404
+    s.call("GET", "/games/merge.json")
+    s.call("GET", "/sources.json")
+    footage = s.call("POST", "/sources/add", body={"path": str(walk)})
+    s.call("POST", "/sources/add", body={"path": str(root / "gone")})  # 400
+    s.call("POST", "/sources/remove", body={"id": footage["source"]["id"]})
+    s.call("POST", "/sources/remove", body={"id": "nobody"})  # 404
     s.call("GET", "/state.json")
     s.call("GET", "/events.json")
 
@@ -387,6 +388,18 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/catalog/templates/remove", body={"id": template["id"]})
     s.call("POST", "/catalog/areas/remove", body={"id": area["id"]})
     s.call("POST", "/catalog/assets/remove", body={"id": chest["id"]})
+
+    (root / "other").mkdir()
+    other = s.call("POST", "/projects/add", body={"path": str(root / "other")})
+    s.call("GET", "/games/{game_id}/library.json", f"/games/{other['id']}/library.json?q=fox")
+    s.call("GET", "/games/{game_id}/library.json", f"/games/{entry['id']}/library.json")  # 400: the open game
+    s.call("GET", "/games/{game_id}/library/thumb/{entry_id}", f"/games/{other['id']}/library/thumb/nobody")  # 404
+    s.call("POST", "/library/copy", body={"game": other["id"], "ids": []})
+    s.call("GET", "/games/{game_id}/prompts.json", f"/games/{other['id']}/prompts.json")
+    s.call("POST", "/prompt-library/copy", body={"game": other["id"], "ids": []})
+    s.call("POST", "/prompt-library/copy", body={"game": "nobody", "ids": []})  # 404
+    s.call("POST", "/games/merge", body={"becomes": {other["id"]: other["id"]}})  # 400: a game is not its own footage
+    s.call("POST", "/games/merge", body={"becomes": {}})
 
     s.call("POST", "/projects/remove", body={"id": entry["id"]})
     s.call("GET", "/projects/closed.json")  # the project just closed

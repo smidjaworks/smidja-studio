@@ -1,7 +1,7 @@
 # Frame sets (the place)
 
 ## Purpose
-See and manage the frame sets of every project in one place, without opening each project: how
+See and manage the open game's frame sets, from its own folder and every footage folder it reads: how
 big a set is on disk, what was made from it, which catalog entries use it, and remove it. The
 build half still works on one open set ([build](build.md)); this is the overview beside it.
 
@@ -11,17 +11,17 @@ build half still works on one open set ([build](build.md)); this is the overview
   `lib-drawer` for the one in focus. Loading keeps the head; with no sets at all only the empty
   message shows.
 - **Card**: the set's first frame, its name on a line of its own and `N frames · size` under it
-  (so sets sharing a long prefix stay apart; the full name, the project and the set it was made
+  (so sets sharing a long prefix stay apart; the full name, the source and the set it was made
   from in the tooltip), a badge top right (`↩ <set>` when made from another, *folder* for an
   external set), and a tick for selecting. The action row is icons only, as the library's: ↗ on
   the left opens the **viewer**, one `⋯` menu on the right with *show frames*, *open in pick*
   (through `openFrameSet`) and *remove…*, so remove is offered once. A click on the card opens
   the drawer.
 - **Chips** (all / made from another / unused), a **search** (`QueryInput`, plain words), a
-  **project** select, **sort** (newest first, largest first, name) and **size** (S / M / L,
-  remembered for the workbench). The project is kept in the address (`#/framesets?project=<id>`);
-  the set bar's *this set ▾ → manage sets…* opens the place on the open project, with a
-  *← back to <project>* link.
+  **source** select (only when the game has footage: *all sources*, the main folder, each footage
+  folder), **sort** (newest first, largest first, name) and **size** (S / M / L, remembered for the
+  workbench). The source is kept in the address (`#/framesets?project=<id>`); the set bar's
+  *this set ▾ → manage sets…* opens the place, with a *← back to <set>* link.
 - **Keys**, as the library's: arrows move, `x` selects, `del` removes (the selection, else the
   cursor's set, else the drawer's), `enter` opens the drawer, `esc` closes the drawer, then clears the selection, `- =` size.
   The key hints sit at the bottom of the view however few cards there are (shared with the library
@@ -39,7 +39,7 @@ build half still works on one open set ([build](build.md)); this is the overview
   *remove…* at its start, then *show frames* and *open in pick*.
 - **Remove** asks first (`shared/removeset.js`, the dialog the set bar uses too): the counts of
   frames, picks, cutouts, sheets and animations, the size, and the sets made from it that stay.
-  Several sets can be ticked and removed together, across projects; their bar ends with a red *remove N…* and floats above the
+  Several sets can be ticked and removed together, across sources; their bar ends with a red *remove N…* and floats above the
   key hints, as the gallery's, so ticking moves no card.
 - A folder of frames opened as it is (an *external* set) is listed but cannot be removed here.
 
@@ -51,9 +51,10 @@ references, animation / background / asset sources); library sheets and animatio
 are counted in the remove dialog, not in *used by*.
 
 ## Routes
-`web/routes/framesets.py`, prefix `/framesets`: `overview.json` (every known project's sets, sized,
-with `used_by`; `?project=<folder>` narrows it), `footprint?project&name`, `DELETE ?project&name`.
-Any known project works, open or not; an unknown folder is a 404. Removing in the open project goes
+`web/routes/framesets.py`, prefix `/framesets`: `overview.json` (the open game's sets and its
+sources', sized, with `used_by`; `?project=<folder>` narrows it), `footprint?project&name`,
+`DELETE ?project&name`. What is known is `registry.known()`: the open game and its sources (with no
+game open, every game and theirs); an unknown folder is a 404. Removing in the open project goes
 through its `Studio.remove_set` (stage caches, activity log, the open set moves on); in another
 project it goes straight to the folder (`services/set_admin.py`, which both share) and logs a
 `removed` event there. `GET /catalog/frameset/thumb` takes `index` for the n-th frame. Contract:
@@ -67,6 +68,8 @@ project it goes straight to the folder (`services/set_admin.py`, which both shar
 - Tests: `tests/frames/test_framesets_place.py`, `tests/e2e/frames/test_frame_sets_place.py`.
 
 ## Decisions and open
+- 2026-10-24, project = game (https://claude.ai/artifact/3bsctbMVcF6YnRjPmXVsRh), S2: the place shows the open game only, narrowed by
+  source rather than project; another game's sets are reached by opening it.
 - Canvas of 2026-10-22: the dropdown stays in the set bar and gains *manage sets…* in its menu
   (not a rich dropdown with thumbnails); the place shows the same list for one project or all.
   Drawn as a table with a detail panel; built as the library's cards and drawer so it reuses

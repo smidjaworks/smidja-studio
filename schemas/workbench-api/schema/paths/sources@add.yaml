@@ -1,0 +1,21 @@
+post:
+  tags:
+  - Sources
+  summary: Read frames from a footage folder too
+  description: The folder opens as a frame set named after it. Nothing is copied.
+  operationId: addSource
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/games.yaml#/SourceBody
+  responses:
+    '200':
+      description: The source added, and the sources as they are now.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/games.yaml#/AddedSource
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest

@@ -82,8 +82,17 @@ edge picks the **place**: **generate** (pipeline, prompts, render, gallery) and 
 edit, sheet, scene), the open project's steps in two halves, then the **library** of everything
 saved, **prompts**, and the **catalog**. Generate ends on an **on to compose** button, and compose
 shows how many frame sets wait for a pick. The open project's tab and its activity button stay lit
-in every place; choosing another tab keeps the place. The library, prompts and catalog are shared
-by every project and work with none open.
+in every place; choosing another tab keeps the place.
+
+A project is a **game**: its folder is the main one, and it can read frames from **footage
+folders** too (the tab's ▾ › **sources…**, or **+ add footage…** at the end of the set bar's
+dropdown); a footage folder opens as a frame set named after it and nothing is copied. Every place
+belongs to the open game: its library, prompts, frame sets, disk and catalog are its own, kept in
+`<game>/.asset-workbench/catalog.sqlite3`. With no game open there is no rail, only the landing page
+of your games. The library and prompts places have **copy from another game…** to bring pictures or
+prompts across. A workbench from before games offers once to **merge** its shared catalog: each
+project becomes a game or footage of the game whose folder holds it; the home catalog is backed up
+first and kept.
 
 The address follows the page, so a reload, Back or a pasted link lands where you were:
 
@@ -246,7 +255,7 @@ opens the catalog on that tab. Opening an image pushes a history entry (Back clo
    batch** and **refill culled** keep your prompts; **replace all** throws them away too, and
    says how many.
 
-   The **prompt library** button opens a drawer of prompts saved from any project
+   The **prompt library** button opens a drawer of the game's saved prompts
    (in the game's catalog, `<game>/.asset-workbench/catalog.sqlite3`). The bookmark on a row saves that prompt, and
    **save kept to library** saves every prompt you have not culled; a prompt already
    saved, ignoring case and spacing, is not saved twice and the banner says how many
@@ -807,8 +816,8 @@ the game's `.asset-workbench/catalog.sqlite3`, made by the first change (the hom
   whole catalog (download it as JSON; restoring over a catalog that has content asks first).
 
 A status is `missing`, `planned`, `in progress`, `review` or `approved`; a required slot with no row is
-missing without anyone having set it. A link points at a library entry or a frame set in any project the workbench
-knows (the link records the project's folder, and the picker groups the sets by project) and is never a copy: when its target goes, the link says so rather than disappearing. A character's
+missing without anyone having set it. A link points at a library entry or a frame set of the open game, from its own folder or a footage
+folder (the link records the folder, and the picker groups the sets by source) and is never a copy: when its target goes, the link says so rather than disappearing. A character's
 portrait shows as a picture beside its form, with a *starred* badge when the library entry is starred and a
 button for the full-size viewer; the list shows it in place of the initials. *Change* opens a grid of large
 pictures, starred ones first under their own heading, with a *starred only* filter; a click chooses (a blue

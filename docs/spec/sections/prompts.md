@@ -3,7 +3,7 @@
 ## Purpose
 From an anchor (or an idea, a picture, or nothing but your own words) the LLM writes a batch of
 variation prompts the person edits and culls before saving; the batch is what generate renders.
-Prompts worth keeping go to a library that spans projects. The step follows the chosen pipeline's
+Prompts worth keeping go to the game's library. The step follows the chosen pipeline's
 kind: an image pipeline is written for in words; a video pipeline that starts from a picture is
 written for from pictures; a video pipeline without one takes words written for a clip.
 
@@ -33,8 +33,8 @@ written for from pictures; a video pipeline without one takes words written for 
   (`labels`); having no prompt, such a picture's clip is written from the base typed for it, else from
   what the describe pipeline reads off it. The row's `source` keeps the `ref:` id and its `label`
   ("from fox-run.png"); a row's "change picture" offers the same three places.
-- **Library drawer** (`prompt_library.js`, `shared/prompt_panes.js`): prompts and styles saved from any
-  project, to search and put into this batch. It is the shared `Drawer`, floating over the step on a
+- **Library drawer** (`prompt_library.js`, `shared/prompt_panes.js`): the game's saved prompts and styles,
+  to search and put into this batch. It is the shared `Drawer`, floating over the step on a
   light scrim; Escape closes it. Each saved prompt is a `PromptRow` card: the newest image kept in
   the library with the same text (the search's `render`; an empty square without one), the text,
   tags, and a meta line with its actions. Applying a style adds its line after a prompt as one
@@ -48,8 +48,9 @@ written for from pictures; a video pipeline without one takes words written for 
   full-width page: the saved prompts as a list beside the one picked (`panels/prompts_browser.js`),
   with its text (edit in place), tags, versions with the diff and restore (an edit keeps the earlier
   text), and its variations. While the text is edited, *ask the writer* sits under the box (the same
-  thread as a row's *edit this one*); *put in the text box* fills it, and save makes a version. Searches can be saved by name. Styles and one project's prompts keep a
-  narrow column. Scope is *global* or *project*.
+  thread as a row's *edit this one*); *put in the text box* fills it, and save makes a version. Searches can be saved by name. Styles keep a
+  narrow column. It is one list, the open game's (*saved in <game>*); *copy from another game…*
+  (`shared/copy_from_game.js`) picks a game, ticks its prompts and saves them here.
 - Removing a saved prompt, a style or a describe preset is asked first with a `ConfirmDialog`. A
   describe question is saved as a preset by naming it in place (no browser prompt).
 
@@ -78,7 +79,8 @@ written for from pictures; a video pipeline without one takes words written for 
 `web/routes/`: `prompts.py` (`prompts.json`, generate, refine, chat-edit, from-sources, motion (one clip prompt, not
 added to the batch), edit, export, save),
 `prompt_library.py` (library, facets, add, tag, parent, edit, versions, restore, styles, searches,
-remove, collections), `refine.py`, `describe.py`, `projects.py` (another project's prompts).
+remove, collections, copy from another game), `refine.py`, `describe.py`, `games.py` (another game's
+prompts).
 
 ## Code map
 - `static/stages/prompts.js`, `own_prompts.js`, `describe_dialog.js`, `clip_sources.js`,
@@ -94,6 +96,9 @@ remove, collections), `refine.py`, `describe.py`, `projects.py` (another project
   `tests/e2e/make/test_song_prompts.py`, `tests/make/test_music_pipeline.py`.
 
 ## Decisions and open
+- 2026-10-24, project = game (https://claude.ai/artifact/3bsctbMVcF6YnRjPmXVsRh), S3: the library is the game's, in its own
+  `catalog.sqlite3`; the *global / project* scope and "save this project's prompts" went, and
+  *copy from another game…* replaced them.
 - Library canvas: 1C, 2A, 3B, 4C picked. Steps 1 (SQLite + query search), 2 (variations) and 3
   (versions) are on main; **4C** (a renders link on each prompt) is still to plan.
 - Prompts place redesign (canvas 2026-10-22): B (list and detail) picked and built. Left out until
