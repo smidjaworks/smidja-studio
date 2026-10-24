@@ -30,7 +30,7 @@ from ...studio import Studio
 from ..deps import get_backgrounds, get_catalog, get_comfy, get_gallery, get_studio, get_thumb_cache, progress_id
 from ..imaging import clip_response, frame_response, image_response, peaks_response, thumb_response
 from ..render_jobs import MoreBody, PromptsBody, QueueBody, RetryBody, prompt_texts
-from ..wire import FolderExportBody, IdsBody, MarkBody, zip_response
+from ..wire import FolderExportBody, IdsBody, MarkBody, attachment, zip_response
 from .describe import MAX_UPLOAD_BYTES, Upload
 
 router = APIRouter()
@@ -331,10 +331,7 @@ def export_contact(body: ContactBody, studio: Studio = Depends(get_studio)) -> R
     png, _ = contact_sheet(
         chosen, source=studio.folder.name, columns=body.columns, tile=body.tile, caption=body.caption
     )
-    return Response(
-        png, media_type="image/png",
-        headers={"Content-Disposition": 'attachment; filename="contact-sheet.png"'},
-    )
+    return attachment(png, "image/png", "contact-sheet.png")
 
 
 @router.post("/generate/export-folder")

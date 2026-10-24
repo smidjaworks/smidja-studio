@@ -15,8 +15,8 @@ from pathlib import Path
 from PIL import Image
 from sprite_workbench.size import Measure, measure, median_height
 
-from ..studio import IMAGE_SUFFIXES
-from .catalog_links import known_project, same_path, sets_of
+from .. import frameset
+from .catalog_links import known_project, same_path, set_named
 from .registry import Registry
 
 SIDE = 320  # px: frames are measured on a copy this long on its longest side
@@ -28,7 +28,7 @@ _measured: dict[tuple, list[Measure]] = {}
 
 def _frames_of(folder: Path) -> list[Path]:
     try:
-        return sorted(f for f in folder.iterdir() if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES)
+        return frameset.image_files(folder)
     except OSError:
         return []
 
@@ -81,7 +81,7 @@ def character_sizes(snapshot: dict, character_id: str, registry: Registry) -> di
             project = known_project(registry, project_path)
         except KeyError:
             continue
-        held = next((s for s in sets_of(project) if s["name"] == name), None)
+        held = set_named(project, name)
         found = set_size(Path(held["path"])) if held else None
         if found:
             sets.append({"name": name, "project": project_path, "label": project["label"], **found})

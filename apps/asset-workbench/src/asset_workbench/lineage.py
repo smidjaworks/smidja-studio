@@ -17,12 +17,13 @@ was made from it. The thumbnails are files in ``lineage-thumbs/`` beside the cat
 from __future__ import annotations
 
 import hashlib
-import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from sqlalchemy.exc import SQLAlchemyError
+from workbench_core.jsonstore import write_atomic_bytes
+
+from . import clock
 
 if TYPE_CHECKING:
     from .services.catalog_database import CatalogDatabase
@@ -79,8 +80,6 @@ def default(project: str | Path | None = None) -> Lineage:
     return Lineage(for_project(folder), state_dir(folder) / "lineage-thumbs")
 
 
-def now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def ref(kind: str, project: str | Path | None, item_id: str) -> dict:
@@ -173,7 +172,7 @@ class Lineage:
                 item["thumb"] = self.snapshot(item.get("file"))
         try:
             with self.db.writing() as session:
-                return LineageRepository(session).record(child, parents, op=op, at=now(), detail=detail)
+                return LineageRepository(session).record(child, parents, op=op, at=clock.now(), detail=detail)
         except SQLAlchemyError as exc:
             raise OSError(f"could not record the history: {exc}") from exc
 
@@ -188,9 +187,3 @@ class Lineage:
         return [e for e in data["edges"] if e["parent"] == key]
 
 
-def write_atomic_bytes(path: Path, body: bytes) -> None:
-    """Write through a temporary name, so a crash never leaves half a thumbnail."""
-    # A name of its own: two renders of the same picture may snapshot it at once.
-    partial = path.with_name(f"{path.name}.{uuid.uuid4().hex[:8]}.part")
-    partial.write_bytes(body)
-    partial.replace(path)

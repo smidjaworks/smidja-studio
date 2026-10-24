@@ -9,24 +9,23 @@ same picture is never stored twice. ``prompts.json`` points at it by that name.
 from __future__ import annotations
 
 import hashlib
-import os
 from pathlib import Path
 
+from workbench_core.jsonstore import write_atomic_bytes
+
+from ..frameset import IMAGE_SUFFIXES
+
 FOLDER = "references"
-_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
 
 
 def store_reference(project: Path, data: bytes, suffix: str) -> str:
     """Keep a copy of a picture; returns its path relative to the project (``references/ab12.png``)."""
-    suffix = suffix.lower() if suffix.lower() in _SUFFIXES else ".png"
+    suffix = suffix.lower() if suffix.lower() in IMAGE_SUFFIXES else ".png"
     name = hashlib.sha256(data).hexdigest()[:12] + suffix
     target = Path(project) / FOLDER / name
     if not target.is_file():
-        target.parent.mkdir(parents=True, exist_ok=True)
         # Written beside the target and renamed, so a crash never leaves half a picture under a good name.
-        scratch = target.with_name(name + ".part")
-        scratch.write_bytes(data)
-        os.replace(scratch, target)
+        write_atomic_bytes(target, data)
     return f"{FOLDER}/{name}"
 
 

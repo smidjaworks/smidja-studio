@@ -8,10 +8,11 @@ only remembers where they are, not their contents.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 
 from workbench_core.jsonstore import JsonFile
+
+from . import clock
 
 
 def default_path() -> Path:
@@ -36,7 +37,7 @@ def make_entry(
         # Where the build half writes (picked, cutouts, sheets, anims); older
         # entries have none and read as <folder>/out.
         "output_root": str(output_root.resolve()) if output_root else str(folder / "out"),
-        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "created": clock.now(),
         "last_opened": None,
     }
 
@@ -57,5 +58,5 @@ def save(entries: list[dict], path: Path) -> None:
 
 
 def touch(entry: dict) -> dict:
-    entry["last_opened"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    entry["last_opened"] = clock.now()
     return entry

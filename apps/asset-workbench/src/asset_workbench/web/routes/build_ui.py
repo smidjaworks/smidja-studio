@@ -21,6 +21,7 @@ from fastapi.responses import JSONResponse, Response
 
 from ..scopecss import scope
 from ..wire import CONTENT_TYPES
+from .static import file_inside, serve_file
 
 router = APIRouter(prefix="/build-ui")
 
@@ -40,17 +41,6 @@ def scoped_stylesheet() -> str:
     return str(_scoped["css"])
 
 
-def _file(url_path: str) -> Path | None:
-    relative = url_path.lstrip("/")
-    if not relative:
-        return None
-    root = SPRITE_STATIC.resolve()
-    target = (SPRITE_STATIC / relative).resolve()
-    if not target.is_relative_to(root) or not target.is_file():
-        return None
-    return target
-
-
 @router.get("/style.css", include_in_schema=False)
 def stylesheet() -> Response:
     try:
@@ -62,11 +52,7 @@ def stylesheet() -> Response:
 
 @router.get("/{url_path:path}", include_in_schema=False)
 def module(url_path: str) -> Response:
-    page = _file(url_path)
+    page = file_inside(SPRITE_STATIC, url_path)
     if page is None:
         return JSONResponse({"error": f"no /build-ui/{url_path}"}, status_code=404)
-    try:
-        body = page.read_bytes()
-    except OSError:
-        return JSONResponse({"error": f"{page.name} is missing from the install"}, status_code=500)
-    return Response(body, media_type=CONTENT_TYPES.get(page.suffix.lower(), "application/octet-stream"))
+    return serve_file(page)

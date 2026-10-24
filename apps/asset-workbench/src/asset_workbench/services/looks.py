@@ -13,10 +13,10 @@ says which tags go where (``retag``); the caller writes them through the renders
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from pathlib import Path
 
 
+from .. import clock
 from ..marks import clean_tags
 from ..projectdir import project_file
 
@@ -60,7 +60,7 @@ def read(folder: Path, held: set[str]) -> dict | None:
 def save(folder: Path, workflow: str | None, groups: list[dict], made: str | None = None) -> dict:
     looks = {
         "workflow": workflow,
-        "made": made or datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "made": made or clock.now(),
         "groups": [{"summary": g["summary"], "ids": list(g["ids"]), "tag": g.get("tag")} for g in groups],
     }
     project_file(folder, "looks").write(looks)

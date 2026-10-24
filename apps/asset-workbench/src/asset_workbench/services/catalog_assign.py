@@ -13,7 +13,9 @@ from .gallery_service import GalleryService
 FIELDS = {"sheet": "sheet_ref", "animation": "anim_ref"}
 
 
-def _manifest(entry: dict) -> dict:
+def manifest_of(entry: dict) -> dict:
+    """The manifest saved beside a library entry's file (a sheet's atlas, an animation's
+    timing); empty when there is none or it cannot be read."""
     try:
         manifest = json.loads(Path(entry.get("manifest_file") or "").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -21,8 +23,9 @@ def _manifest(entry: dict) -> dict:
     return manifest if isinstance(manifest, dict) else {}
 
 
-def _fps(animation: dict) -> int | None:
-    durations = animation.get("durations") or []
+def fps_of(durations: list | None) -> int | None:
+    """The frame rate a run of frame durations (milliseconds) plays at; None when they add up to nothing."""
+    durations = durations or []
     return max(1, round(len(durations) * 1000 / sum(durations))) if durations and sum(durations) else None
 
 
@@ -33,7 +36,7 @@ def sheet_animations(entry: dict) -> list[dict]:
         raise ValueError("only a sheet has animations")
     return [
         {"name": a["name"], "count": len(a.get("frames") or []), "ms": sum(a.get("durations") or []), "loop": a.get("loop", 0)}
-        for a in _manifest(entry).get("animations") or []
+        for a in manifest_of(entry).get("animations") or []
         if isinstance(a, dict) and a.get("name")
     ]
 
@@ -43,7 +46,7 @@ def what_it_says(entry: dict, animation: str | None = None) -> dict:
     set it was built from. Read from the entry and the manifest beside its file; what neither
     says is left out. ``animation`` is the sheet animation the slot is: its frames and fps."""
     found: dict = {"frames": entry.get("count")}
-    manifest = _manifest(entry)
+    manifest = manifest_of(entry)
     if entry["kind"] == "animation":
         found["frame_w"], found["frame_h"] = entry.get("width"), entry.get("height")
         timing = manifest.get("animation") or {}
@@ -57,10 +60,10 @@ def what_it_says(entry: dict, animation: str | None = None) -> dict:
             chosen = next((a for a in named if a.get("name") == animation), None)
             if chosen is None:
                 raise ValueError(f"the sheet has no animation called {animation!r}")
-            found["frames"], found["fps"] = len(chosen.get("frames") or []), _fps(chosen)
+            found["frames"], found["fps"] = len(chosen.get("frames") or []), fps_of(chosen.get("durations"))
         # Else the sheet's first animation; a sheet saved before they had names carries one "animation".
-        elif named and _fps(named[0]):
-            found["fps"] = _fps(named[0])
+        elif named and fps_of(named[0].get("durations")):
+            found["fps"] = fps_of(named[0].get("durations"))
         else:
             found["fps"] = (manifest.get("animation") or {}).get("fps")
     provenance = entry.get("provenance") or {}

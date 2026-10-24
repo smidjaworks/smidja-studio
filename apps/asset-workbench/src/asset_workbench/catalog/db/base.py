@@ -21,7 +21,8 @@ SQLModel.metadata.naming_convention = {
 
 
 def now() -> str:
-    """An ISO-8601 UTC stamp to the second, as the rest of the app writes them."""
+    """An ISO-8601 UTC stamp to the second, ``Z``-suffixed, for the catalog's rows (the JSON files
+    take ``clock.now``'s ``+00:00``; both parse with ``fromisoformat``)."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 

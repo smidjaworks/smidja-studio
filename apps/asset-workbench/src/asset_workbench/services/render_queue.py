@@ -28,10 +28,10 @@ import copy
 import threading
 import uuid
 from collections.abc import Callable
-from datetime import datetime, timezone
 from pathlib import Path
 
 
+from .. import clock
 from ..projectdir import project_file
 
 # What the runner knows how to render. ``items`` is a list of exact images (prompt, words,
@@ -51,10 +51,6 @@ UNFINISHED = ("queued", "running")
 ITEM_KEYS = ("prompt_index", "image_index", "seed", "prompt", "lyrics", "from_id")
 # How often a wait for a render looks whether its caller gave up on it (a refine loop stopped).
 WAIT_S = 0.25
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def _is_entry(e) -> bool:
@@ -175,7 +171,7 @@ class RenderQueue:
             "body": body,
             "label": str(label or "rendering")[:MAX_LABEL],
             "state": "waiting",
-            "asked_at": _now(),
+            "asked_at": clock.now(),
             "started_at": None,
             "ended_at": None,
             "plan": None,
@@ -343,7 +339,7 @@ class RenderQueue:
                     self._end(entry, "stopped")
                     self._save()
                     continue
-                entry.update(state="running", started_at=_now())
+                entry.update(state="running", started_at=clock.now())
                 kind, body, entry_id = entry["kind"], copy.deepcopy(entry["body"]), entry["id"]
                 self._save()
                 self._changed.notify_all()
@@ -398,7 +394,7 @@ class RenderQueue:
     # ---- keeping ------------------------------------------------------------------
 
     def _end(self, entry: dict, state: str, *, result: dict | None = None, error: str | None = None) -> None:
-        entry.update(state=state, ended_at=_now())
+        entry.update(state=state, ended_at=clock.now())
         if result is not None:
             entry["result"] = result
         if error is not None:

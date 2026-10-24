@@ -30,7 +30,7 @@ from .services import set_admin
 from .services.render_queue import RenderQueue
 
 
-IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
+IMAGE_SUFFIXES = frameset.IMAGE_SUFFIXES
 
 
 class Stopped(Exception):
@@ -241,10 +241,7 @@ class Studio:
         folder = Path(path)
         if not folder.is_dir():
             raise ValueError(f"no such folder: {path}")
-        files = sorted(
-            (f for f in folder.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES and f.is_file()),
-            key=lambda f: frameset.natural_key(f.name),
-        )
+        files = frameset.image_files(folder)
         if not files:
             raise ValueError(f"{path} holds no images")
         built = frameset.import_set(

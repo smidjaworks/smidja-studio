@@ -20,13 +20,14 @@ from __future__ import annotations
 
 import copy
 import io
-import re
 import secrets
 from pathlib import Path
 
 from PIL import Image
+from workbench_core.jsonstore import write_atomic_bytes
 
 from .. import gallery, lineage
+from .exporter import UNSAFE_IN_NAMES
 
 # Mean ΔE down the seam under which the edges read as one: about where a difference starts to show.
 SEAM_DELTA = 5.0
@@ -34,7 +35,6 @@ SEAM_DELTA = 5.0
 SEAM_ROWS = 256
 STRIP_MIN, STRIP_MAX = 4, 1024
 GREY = (128, 128, 128)
-_UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
 
 
 def _lab(rgb: tuple[int, int, int]) -> tuple[float, float, float]:
@@ -124,7 +124,7 @@ def split(client, graph: dict, data: bytes, filename: str, *, seed: int | None =
 
 def folder_for(library_root: Path | None, home: Path, area_id: str) -> Path:
     """Where a level's made pictures are kept."""
-    return (library_root if library_root else home) / "levels" / _UNSAFE.sub("_", area_id)
+    return (library_root if library_root else home) / "levels" / UNSAFE_IN_NAMES.sub("_", area_id)
 
 
 def keep(gallery_service, folder: Path, img: Image.Image, *, label: str, params: dict,
@@ -132,11 +132,11 @@ def keep(gallery_service, folder: Path, img: Image.Image, *, label: str, params:
     """The picture as a new library entry (a PNG in `folder`), linked to the one it came from
     in `game`'s history (the open game's when None)."""
     folder.mkdir(parents=True, exist_ok=True)
-    stem = _UNSAFE.sub("_", label).strip("_") or "layer"
+    stem = UNSAFE_IN_NAMES.sub("_", label).strip("_") or "layer"
     file = folder / f"{stem}-{secrets.token_hex(4)}.png"
-    partial = file.with_name(file.name + ".part")
-    img.save(partial, "PNG")
-    partial.replace(file)
+    buffer = io.BytesIO()
+    img.save(buffer, "PNG")
+    write_atomic_bytes(file, buffer.getvalue())
     entry = gallery.make_entry({"label": label, "params": params}, file, project_label="levels")
     parent = gallery_service.entry(parent_id) if parent_id else None
     if parent is not None:

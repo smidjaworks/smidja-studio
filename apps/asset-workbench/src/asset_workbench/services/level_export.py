@@ -25,17 +25,18 @@ from __future__ import annotations
 import hashlib
 import io
 import json
-import os
 import re
 from collections.abc import Callable
 from pathlib import Path
 
 from PIL import Image
 from sprite_packer import godot_level_scene, godot_sprite_frames, godot_tileset
+from workbench_core.jsonstore import write_atomic_bytes
 
-from ..studio import IMAGE_SUFFIXES
+from .. import frameset
 from . import levels
-from .catalog_links import known_project, sets_of
+from .catalog_assign import manifest_of
+from .catalog_links import known_project, set_named
 
 LEDGER = ".workbench.json"
 # The picture files Godot imports as they are.
@@ -44,6 +45,8 @@ CONFLICTS = ("ask", "keep", "replace")
 
 
 def slug(text: str, fallback: str = "level") -> str:
+    """Lowercase letters and digits joined by underscores: a file or node name Godot and the
+    game export both take; ``fallback`` when nothing is left."""
     return re.sub(r"[^a-z0-9]+", "_", str(text).lower()).strip("_") or fallback
 
 
@@ -77,11 +80,10 @@ def picture_files(registry, gallery) -> Callable[[dict | None], Path | None]:
             path = Path(entry["file"]) if entry and entry.get("file") else None
             return path if path and path.is_file() else None
         try:
-            held = next((s for s in sets_of(known_project(registry, link.get("project") or "")) if s["name"] == link.get("ref")), None)
-            frames = [f for f in Path(held["path"]).iterdir() if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES] if held else []
+            held = set_named(known_project(registry, link.get("project") or ""), link.get("ref"))
+            frames = frameset.image_files(Path(held["path"])) if held else []
         except (KeyError, OSError):
             return None
-        frames.sort(key=lambda f: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", f.name.lower())])
         return frames[0] if frames else None
 
     return find
@@ -178,7 +180,10 @@ def files_for(snapshot: dict, level: dict, area_id: str, picture_of: Callable[[d
         ref = slot["sheet_ref"]
         if ref not in sheets:
             entry = entry_of(ref)
-            atlas = json.loads(Path(entry["manifest_file"]).read_text(encoding="utf-8"))
+            atlas = manifest_of(entry) if entry else {}
+            if not isinstance(atlas.get("sheet"), dict):  # gone since the slot was read
+                held.append({"name": label, "why": "no sheet"})
+                continue
             png = copy("sprites", f"{info['owner']} {info['animation']}", Path(entry["file"]))
             exported = {**atlas, "sheet": {**atlas["sheet"], "file": "res://" + png}}
             if atlas.get("animations"):
@@ -238,13 +243,6 @@ def plan(folder: str, scene: str, files: dict[str, bytes], held: list[dict]) -> 
     return {"folder": str(root), "scene": "res://" + scene, "rows": rows, "counts": counts, "held": held}
 
 
-def _write(path: Path, data: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    temp.write_bytes(data)
-    os.replace(temp, path)
-
-
 def write(folder: str, scene: str, files: dict[str, bytes], held: list[dict], conflicts: str = "ask") -> dict:
     """Write the level into the game. A file changed in Godot stops the write (``ask``), is left as it
     is (``keep``) or is written over (``replace``). Answers the plan and what was written."""
@@ -261,8 +259,8 @@ def write(folder: str, scene: str, files: dict[str, bytes], held: list[dict], co
             if row["state"] == "unchanged":
                 ledger[row["path"]] = _hash(files[row["path"]])
             continue
-        _write(root / row["path"], files[row["path"]])
+        write_atomic_bytes(root / row["path"], files[row["path"]])
         ledger[row["path"]] = _hash(files[row["path"]])
         written.append(row["path"])
-    _write((root / scene).parent / LEDGER, json.dumps({"files": ledger}, indent=1, sort_keys=True).encode())
+    write_atomic_bytes((root / scene).parent / LEDGER, json.dumps({"files": ledger}, indent=1, sort_keys=True).encode())
     return {**answer, "written": written, "stopped": False}

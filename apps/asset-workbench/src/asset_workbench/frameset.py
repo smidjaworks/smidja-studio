@@ -26,6 +26,7 @@ from workbench_core.jsonstore import write_atomic
 
 FRAMES_DIR = "frames"
 MANIFEST = "frameset.json"
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
 ORDERS = ("given", "prompt", "seed")
 MODES = ("new", "add", "replace")
@@ -67,19 +68,22 @@ def slug(name: str, room: int = 40) -> str:
     return (text[:room].rstrip(" .-_")) or "set"
 
 
-def folder_frames(folder: Path) -> list[dict]:
-    """The frames of a folder opened as a set, which has no manifest: its images in
-    natural order, each recording only its file name."""
-    from .studio import IMAGE_SUFFIXES
-
-    files = sorted(
+def image_files(folder: Path) -> list[Path]:
+    """A folder's images in natural order (frame_2 before frame_10). Raises OSError when
+    the folder cannot be listed."""
+    return sorted(
         (f for f in Path(folder).iterdir() if f.suffix.lower() in IMAGE_SUFFIXES and f.is_file()),
         key=lambda f: natural_key(f.name),
     )
+
+
+def folder_frames(folder: Path) -> list[dict]:
+    """The frames of a folder opened as a set, which has no manifest: its images in
+    natural order, each recording only its file name."""
     return [
         {"file": f.name, "render_id": None, "seed": None, "prompt": "", "prompt_index": None,
          "starred": False, "tags": [], "source_file": f.name}
-        for f in files
+        for f in image_files(folder)
     ]
 
 

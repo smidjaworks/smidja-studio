@@ -108,7 +108,7 @@ def preview(
     registry: Registry = Depends(get_registry),
     cache: ThumbCache = Depends(get_thumb_cache),
 ):
-    entry = next((e for e in registry.entries() if e["id"] == entry_id), None)
+    entry = registry.entry(entry_id)
     files = preview_files(Path(entry["path"])) if entry else []
     if not 0 <= index < len(files):
         raise KeyError(entry_id)  # reaches the page as a 404

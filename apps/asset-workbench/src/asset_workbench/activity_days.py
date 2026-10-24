@@ -15,6 +15,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import lineage
+from .clock import day_of
 from .catalog.repository import ActivityRepository
 from .services.catalog_database import FILENAME, CatalogDatabase, shared
 
@@ -22,14 +23,6 @@ from .services.catalog_database import FILENAME, CatalogDatabase, shared
 def default_db() -> CatalogDatabase:
     """The catalog beside the history, so a server pointed somewhere else keeps both there."""
     return shared(lineage.home() / FILENAME)
-
-
-def day_of(stamp: str) -> str | None:
-    """The local calendar day of an event's UTC timestamp, as YYYY-MM-DD."""
-    try:
-        return datetime.fromisoformat(stamp).astimezone().date().isoformat()
-    except (TypeError, ValueError):
-        return None
 
 
 def window(folders: list[Path], days: int, db: CatalogDatabase | None = None) -> list[dict]:

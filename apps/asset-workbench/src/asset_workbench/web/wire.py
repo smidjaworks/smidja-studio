@@ -52,22 +52,19 @@ class FolderExportBody(BaseModel):
     folder: str
 
 
+def attachment(body: bytes | str, media_type: str, filename: str) -> Response:
+    """A file the browser saves under ``filename`` instead of showing."""
+    return Response(body, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
 def zip_response(body: bytes, filename: str) -> Response:
     """A zip the browser saves under ``filename`` instead of showing."""
-    return Response(
-        body,
-        media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return attachment(body, "application/zip", filename)
 
 
 def json_attachment(text: str, filename: str) -> Response:
     """A JSON document the browser saves under ``filename`` instead of showing."""
-    return Response(
-        text,
-        media_type="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return attachment(text, "application/json", filename)
 
 
 class MarkBody(BaseModel):

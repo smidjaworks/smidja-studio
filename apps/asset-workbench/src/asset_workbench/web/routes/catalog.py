@@ -9,8 +9,6 @@ the first write; it needs no project open.
 
 from __future__ import annotations
 
-import json
-import re
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -38,7 +36,7 @@ from ...catalog.models import (
 )
 from ...catalog.repository import CatalogRepository
 from ...services.catalog_database import CatalogDatabase
-from ...services.catalog_links import known_project, link_check, sets_of
+from ...services.catalog_links import known_project, link_check, set_named, sets_of
 from ...services import catalog_assign, game_export
 from ...services.character_sizes import character_sizes, standing_for
 from ...services.catalog_service import CatalogService
@@ -46,10 +44,11 @@ from ...services.gallery_service import GalleryService
 from ...services.registry import Registry
 from ...services.saves import SaveFlow
 from ...services.thumbs_cache import ThumbCache
-from ...studio import IMAGE_SUFFIXES, Studio
+from ... import frameset
+from ...studio import Studio
 from ..deps import get_catalog, get_catalog_db, get_catalog_writer, get_gallery, get_registry, get_save_flow, get_studio, get_thumb_cache
 from ..imaging import thumb_response
-from ..wire import IdBody, IdsBody
+from ..wire import IdBody, IdsBody, attachment
 
 router = APIRouter()
 
@@ -92,17 +91,15 @@ def frameset_thumb(
 ) -> Response:
     """A frame set's first frame (the ``index``-th, the last if past the end), for a portrait that
     points at the set rather than at one picture and for the frame sets place's strips."""
-    held = next((s for s in sets_of(known_project(registry, project)) if s["name"] == name), None)
+    held = set_named(known_project(registry, project), name)
     if held is None:
         raise KeyError(name)
     try:
-        files = [f for f in Path(held["path"]).iterdir() if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES]
+        files = frameset.image_files(Path(held["path"]))
     except OSError:  # the set is listed but its folder has gone: the same 404 as a set that is not there
         raise KeyError(name) from None
     if not files:
         raise KeyError(name)
-    # Natural order, so frame_2 comes before frame_10 as everywhere else.
-    files.sort(key=lambda f: [int(p) if p.isdigit() else p for p in re.split(r"(\d+)", f.name.lower())])
     chosen = files[min(index, len(files) - 1)]
     return thumb_response(str(chosen), f"frameset:{held['path']}:{index}", w, cache)
 
@@ -152,9 +149,7 @@ def export(
 ) -> Response:
     text, extension = service.export("", format, group, include, scope)
     media = "text/markdown; charset=utf-8" if extension == "md" else "text/csv; charset=utf-8"
-    return Response(
-        text, media_type=media, headers={"Content-Disposition": f'attachment; filename="hand-off.{extension}"'},
-    )
+    return attachment(text, media, f"hand-off.{extension}")
 
 
 class GameExportBody(BaseModel):
@@ -179,10 +174,7 @@ def _atlas_of(gallery: GalleryService):
         entry = gallery.entry(entry_id)
         if entry is None or entry.get("kind") != "sheet":
             return None
-        try:
-            return json.loads(Path(entry.get("manifest_file") or "").read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return None
+        return catalog_assign.manifest_of(entry) or None
 
     return read
 

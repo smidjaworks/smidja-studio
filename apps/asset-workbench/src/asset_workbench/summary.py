@@ -10,11 +10,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .frameset import IMAGE_SUFFIXES
 from .projectdir import readable
 
 # How many renders a card previews.
 PREVIEWS = 4
-_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
 # The four milestones a card shows, in the order a project reaches them.
 MILESTONES = ("prompts", "renders", "frames", "sheet")
@@ -55,7 +55,7 @@ def _prompt_count(folder: Path) -> int:
 def _sheet_count(output_root: Path) -> int:
     sheets = output_root / "sheets"
     try:
-        return sum(1 for f in sheets.iterdir() if f.suffix.lower() in _IMAGE_SUFFIXES)
+        return sum(1 for f in sheets.iterdir() if f.suffix.lower() in IMAGE_SUFFIXES)
     except OSError:
         return 0
 
