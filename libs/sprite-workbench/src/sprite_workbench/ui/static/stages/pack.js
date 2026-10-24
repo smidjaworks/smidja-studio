@@ -18,6 +18,7 @@ import { NumberField, Segmented, Select, Switch, TextField } from "../components
 import { SheetPlayer } from "./pack_play.js";
 import { FrameData } from "./pack_data.js";
 import { SheetAnimations } from "./animate.js";
+import { folderName } from "../format.js";
 
 const DEFAULTS = {
   mode: "grid",
@@ -135,7 +136,7 @@ export function PackStage({ stage, onSaved, startView = "sheet" }) {
     set("exports", on ? [...knobs.exports.filter((e) => e !== engine), engine]
       : knobs.exports.filter((e) => e !== engine));
   const exporting = knobs.exports.length;
-  const name = (stage.input || "").split(/[\\/]/).filter(Boolean).pop() || "sheet";
+  const name = folderName(stage.input) || "sheet";
 
   const snapped = layout && layout.pixel_snap;
 

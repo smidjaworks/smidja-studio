@@ -516,7 +516,7 @@ export function GenerateStage({ pipeline, onChanged, goGallery }) {
       ${!job && runImages.length === 0 && failed.length === 0 && images.length > 0 &&
       html`<div class="stage-body">
         <div class="empty-line">
-          <span><b>${images.length} ${images.length === 1 ? "image" : "images"}</b> in this project</span>
+          <span><b>${plural(images.length, "image")}</b> in this project</span>
           <span class="grow"></span>
           <button class="btn tonal" onClick=${goGallery}>review in gallery <${IconArrowRight} size=${14} /></button>
         </div>

@@ -16,7 +16,7 @@ import { Chip } from "../../ui/chip.js";
 import { EditTiles, forgetEdit, startEdit, useEditRun } from "../../shared/edit_render.js";
 import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
-import { plural } from "../../lib/format.js";
+import { clamp, plural } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
 
 // Instructions to start from, and the name each suggests for the new set.
@@ -69,7 +69,7 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
   }
 
   const frames = mode === "one" ? [frame] : [...Array(count).keys()];
-  const perFrame = mode === "one" ? Math.min(8, Math.max(1, Number(seeds) || 1)) : 1;
+  const perFrame = mode === "one" ? clamp(Number(seeds) || 1, 1, 8) : 1;
   const total = frames.length * perFrame;
   const ready = workflow && instruction.trim() && (workflows || []).some((w) => w.ref === workflow);
   const choose = ([, text, name]) => { setInstruction(text); setSuffix(name); };
@@ -79,12 +79,12 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
     <div class="dialog-body fedit-body">
       <div class="fedit-in">
         <span class="fedit-cap">what goes in</span>
-        <img class="fedit-big" src=${`/build/pick/thumb/${frame}?w=320`} alt=${`frame ${frame + 1} of ${set}`} />
+        <img class="fedit-big" src=${api.build.pickThumbUrl(frame, 320)} alt=${`frame ${frame + 1} of ${set}`} />
         <span class="hint">frame ${frame + 1} of ${set}</span>
         ${mode === "one" && html`<div class="fedit-strip" role="listbox" aria-label="the frame to send">
           ${[...Array(count).keys()].map((i) => html`<button type="button" key=${i} role="option" aria-selected=${i === frame}
             class=${"fedit-frame" + (i === frame ? " on" : "")} title=${`frame ${i + 1}`} onClick=${() => setFrame(i)}>
-            <img src=${`/build/pick/thumb/${i}?w=96`} alt=${`frame ${i + 1}`} loading="lazy" /></button>`)}
+            <img src=${api.build.pickThumbUrl(i, 96)} alt=${`frame ${i + 1}`} loading="lazy" /></button>`)}
         </div>`}
       </div>
       <div class="fedit-form">

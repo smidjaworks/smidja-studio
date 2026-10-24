@@ -7,6 +7,7 @@
 // places them is index.js's, like every other tool's.
 
 import { html } from "../../html.js";
+import { plural } from "../../format.js";
 
 export const PLACES = [
   ["pivot", "pivot"],
@@ -307,7 +308,7 @@ export function summary(held, index) {
   if (entry.hurtbox) parts.push("hurtbox");
   if (entry.hitbox) parts.push("hitbox");
   const n = Object.keys(entry.points || {}).length;
-  if (n) parts.push(`${n} point${n === 1 ? "" : "s"}`);
+  if (n) parts.push(`${plural(n, "point")}`);
   return parts.join(" · ");
 }
 
@@ -374,7 +375,7 @@ export function AnchorLayer({ entry, draft, draftKind, draftShape = "rect", corn
     ${entry.hurtbox && html`<span class="size-chip ok mark-chip" style=${at(boundsOf(entry.hurtbox)[0], boundsOf(entry.hurtbox)[1])}>${label("hurtbox", entry.hurtbox)}</span>`}
     ${entry.hitbox && html`<span class="size-chip warn mark-chip" style=${at(boundsOf(entry.hitbox)[0], boundsOf(entry.hitbox)[1])}>${label("hitbox", entry.hitbox)}</span>`}
     ${draft && html`<span class="size-chip mark-chip" style=${at(draft[0], draft[1])}>${draft[2]}×${draft[3]}</span>`}
-    ${corners && corners.length > 0 && html`<span class="size-chip warn mark-chip" style=${at(corners[0][0], corners[0][1])}>${ring ? "click the ring to close" : `${corners.length} point${corners.length === 1 ? "" : "s"}`}</span>`}
+    ${corners && corners.length > 0 && html`<span class="size-chip warn mark-chip" style=${at(corners[0][0], corners[0][1])}>${ring ? "click the ring to close" : `${plural(corners.length, "point")}`}</span>`}
     ${entry.pivot && html`<span class="size-chip mark-chip below" style=${at(entry.pivot[0], entry.pivot[1])}>pivot ${entry.pivot[0]}, ${entry.pivot[1]}</span>`}
     ${Object.entries(entry.points || {}).map(([name, p]) => html`<span key=${name} class="size-chip warn mark-chip side" style=${at(p[0], p[1])}>${name} ${p[0]}, ${p[1]}</span>`)}
   </div>`;

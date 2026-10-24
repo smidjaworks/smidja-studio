@@ -17,6 +17,9 @@ import { copyText } from "../lib/download.js";
 import { IconCopy, IconMute, IconPause, IconPlay, IconRepeat, IconVolume } from "../ui/icons.js";
 import { blocksOf, isSung, sectionsOf, sungLines } from "./song.js";
 import { usePlayerKeys } from "./player_keys.js";
+import { clamp, playText } from "../lib/format.js";
+import { along } from "./clip_player.js";
+import * as api from "../lib/api.js";
 
 let playing = null;
 // Each tile's play toggle by render id, so the gallery's `p` plays the track under its cursor.
@@ -35,11 +38,6 @@ function playOnly(audio) {
   return audio.play();
 }
 
-export const clock = (s) => {
-  if (!(s >= 0) || !Number.isFinite(s)) return "–:––";
-  const whole = Math.floor(s);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
-};
 
 const SPEEDS = [1, 1.25, 1.5, 0.75];
 
@@ -76,20 +74,21 @@ function useAudio(ref) {
   };
   const seekTo = (fraction) => {
     const audio = ref.current;
-    if (audio && audio.duration > 0) audio.currentTime = Math.min(1, Math.max(0, fraction)) * audio.duration;
+    if (audio && audio.duration > 0) audio.currentTime = clamp(fraction, 0, 1) * audio.duration;
   };
   const nudge = (seconds) => {
     const audio = ref.current;
-    if (audio && audio.duration > 0) audio.currentTime = Math.min(audio.duration, Math.max(0, audio.currentTime + seconds));
+    if (audio && audio.duration > 0) audio.currentTime = clamp(audio.currentTime + seconds, 0, audio.duration);
   };
   const nextSpeed = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]);
   return { state, toggle, seekTo, nudge, loop, setLoop, speed, nextSpeed, muted, setMuted };
 }
 
-// The peaks route for a render's or a library entry's file, or null for a file served from elsewhere.
-const peaksUrl = (src, bars) => {
+// The peaks of a render's or a library entry's file, asked of the server; null for a file served
+// from elsewhere, which the page decodes itself.
+const askPeaks = (src, bars) => {
   const m = /^\/(generate|library)\/image\/([^/?#]+)/.exec(src || "");
-  return m ? `/${m[1]}/peaks/${m[2]}?bars=${bars}` : null;
+  return m ? api[m[1]].peaks(m[2], bars) : null;
 };
 
 // `{peaks, seconds}` of a track, null until read; `peaks` is empty when it cannot be read.
@@ -99,10 +98,9 @@ function usePeaks(src, bars) {
     let alive = true;
     setFound(null);
     const done = (value) => alive && setFound(value);
-    const url = peaksUrl(src, bars);
-    if (url) {
-      fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(r)))
-        .then(done).catch(() => done({ peaks: [], seconds: NaN }));
+    const asked = askPeaks(src, bars);
+    if (asked) {
+      asked.then(done).catch(() => done({ peaks: [], seconds: NaN }));
       return () => { alive = false; };
     }
     const Context = window.AudioContext || window.webkitAudioContext;
@@ -143,11 +141,6 @@ function Bars({ peaks, bars, done = 0, lit = false }) {
 }
 
 // Where along an element a pointer is, 0 to 1.
-const along = (e) => {
-  const box = e.currentTarget.getBoundingClientRect();
-  return (e.clientX - box.left) / box.width;
-};
-
 // A track's tile in the gallery. Its buttons stop the click there, so playing a track neither
 // selects nor opens its tile; while it plays, clicking the waveform seeks.
 export function TrackTile({ id, src, lyrics, label }) {
@@ -169,13 +162,13 @@ export function TrackTile({ id, src, lyrics, label }) {
     <div class="track-tile-wave" onClick=${heard ? (e) => { stop(e); p.seekTo(along(e)); } : undefined}>
       <${Bars} peaks=${found && found.peaks} bars=${48} done=${done} lit=${heard} />
     </div>
-    <span class="track-len">${clock(length)}</span>
+    <span class="track-len">${playText(length)}</span>
     <span class="track-sung" title=${sung ? `${sungLines(lyrics)} lines sung` : "nothing sung"}>${sung ? "sung" : "instrumental"}</span>
     ${heard
       ? html`<span class="track-pill" onClick=${stop} onDblClick=${stop}>
           <button type="button" class="track-btn small" aria-label=${state.on ? `pause ${label}` : `play ${label}`}
             onClick=${p.toggle}>${state.on ? html`<${IconPause} size=${11} />` : html`<${IconPlay} size=${11} />`}</button>
-          <span class="track-time">${clock(state.at)}</span>
+          <span class="track-time">${playText(state.at)}</span>
         </span>
         <span class="track-foot"><span style=${`width: ${done * 100}%`}></span></span>`
       : html`<button type="button" class="track-btn big" aria-label=${`play ${label}`} title="play here (p)"
@@ -210,19 +203,19 @@ export function TrackStage({ item, src, song = true }) {
       <audio ref=${audio} src=${src} preload="metadata" aria-label=${item.prompt || "an audio track"}></audio>
       <div class="track-wave" role="slider" tabindex="0" aria-label="position in the track"
         aria-valuemin="0" aria-valuemax=${Math.round(state.length) || 0} aria-valuenow=${Math.round(state.at)}
-        aria-valuetext=${`${clock(state.at)} of ${clock(state.length)}`}
+        aria-valuetext=${`${playText(state.at)} of ${playText(state.length)}`}
         onPointerDown=${(e) => { e.currentTarget.setPointerCapture(e.pointerId); p.seekTo(along(e)); }}
-        onPointerMove=${(e) => { setHover(Math.min(1, Math.max(0, along(e)))); if (e.buttons & 1) p.seekTo(along(e)); }}
+        onPointerMove=${(e) => { setHover(along(e)); if (e.buttons & 1) p.seekTo(along(e)); }}
         onPointerLeave=${() => setHover(null)} onKeyDown=${keys}>
         <${Bars} peaks=${found && found.peaks} bars=${200} done=${done} lit=${true} />
         <span class="track-head" style=${`left: ${done * 100}%`}></span>
         ${hover != null && state.length > 0 && html`<span class="track-hover" style=${`left: ${hover * 100}%`}>
-          <span>${clock(hover * state.length)}</span></span>`}
+          <span>${playText(hover * state.length)}</span></span>`}
       </div>
       <div class="track-controls">
         <button type="button" class="track-btn big" aria-label=${state.on ? "pause" : "play"} title=${state.on ? "pause" : "play"}
           onClick=${p.toggle}>${state.on ? html`<${IconPause} size=${16} />` : html`<${IconPlay} size=${16} />`}</button>
-        <span class="track-time">${clock(state.at)} / ${clock(state.length > 0 ? state.length : found && found.seconds)}</span>
+        <span class="track-time">${playText(state.at)} / ${playText(state.length > 0 ? state.length : found && found.seconds)}</span>
         <span class="grow"></span>
         <button type="button" class=${"icon-btn" + (p.loop ? " on" : "")} aria-pressed=${p.loop} aria-label="loop"
           title="loop" onClick=${() => p.setLoop(!p.loop)}><${IconRepeat} size=${15} /></button>

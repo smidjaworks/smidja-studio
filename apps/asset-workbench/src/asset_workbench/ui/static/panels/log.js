@@ -16,7 +16,7 @@ import { usePref } from "../lib/prefs.js";
 import { Segmented, TextField } from "../ui/components.js";
 import { ChipGroup } from "../ui/chip.js";
 import { IconChevronDown, IconCopy, IconPause, IconPlay, IconTerminal, IconX } from "../ui/icons.js";
-import { folderName, msText, timeText } from "../lib/format.js";
+import { clamp, folderName, msText, timeText } from "../lib/format.js";
 import { copyText } from "../lib/download.js";
 import { EmptyState } from "../ui/empty.js";
 import { Facts } from "../ui/facts.js";
@@ -29,7 +29,7 @@ const PAGE = 200;
 const KEEP = 2000;
 const MIN_HEIGHT = 140;
 
-const clock = (at) => timeText(at, { ms: true }) || at;
+const logTime = (at) => timeText(at, { ms: true }) || at;
 const many = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}k` : String(n));
 const took = msText;
 
@@ -118,7 +118,7 @@ function Detail({ entry, onFind }) {
 function Row({ entry, open, onToggle, onFind }) {
   return html`<div class=${"log-entry " + entry.level + (open ? " open" : "")} data-id=${entry.id}>
     <button type="button" class="log-row" aria-expanded=${open} onClick=${onToggle}>
-      <span class="log-at">${clock(entry.at)}</span>
+      <span class="log-at">${logTime(entry.at)}</span>
       <span class="log-level">${entry.level}</span>
       <span class=${"log-source log-src-" + entry.source}>${entry.source}</span>
       <span class="log-job" title=${entry.job_id || ""}>${entry.job_id ? "#" + entry.job_id.slice(-6) : ""}</span>
@@ -231,7 +231,7 @@ export function LogDock({ project, onClose }) {
     const startY = down.clientY;
     const startH = height;
     const max = Math.round(window.innerHeight * 0.75);
-    const move = (e) => setHeight(Math.max(MIN_HEIGHT, Math.min(max, startH + startY - e.clientY)));
+    const move = (e) => setHeight(clamp(startH + startY - e.clientY, MIN_HEIGHT, max));
     const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -247,7 +247,7 @@ export function LogDock({ project, onClose }) {
         <span class="log-title">log</span>
         <span class=${"log-live" + (live ? " on" : "")}></span>
         ${newest
-          ? html`<span class="log-at">${clock(newest.at)}</span>
+          ? html`<span class="log-at">${logTime(newest.at)}</span>
               <span class=${"log-source log-src-" + newest.source}>${newest.source}</span>
               <span class="log-strip-text">${newest.action}${newest.status ? " · " + newest.status : ""}${newest.duration_ms != null ? " · " + took(newest.duration_ms) : ""}</span>`
           : html`<span class="log-strip-text">nothing yet</span>`}

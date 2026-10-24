@@ -56,6 +56,7 @@ import { useKeys } from "../../keys.js";
 import { Filmstrip } from "./filmstrip.js";
 import { CompareView, VARIANTS } from "./compare.js";
 import { ResizedView } from "./resized.js";
+import { plural } from "../../format.js";
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 32;
@@ -748,7 +749,7 @@ export function EditStage({ stage, onSaved, onContinue, onDerive, Normalise = nu
       if (!n) return;
       snapshot();
       setHeld(marks.clearKind(held, scope, here ? [a] : undefined));
-      showBanner(`removed ${n} mark${n === 1 ? "" : "s"}${here ? ` from frame ${a + 1}` : ""}; ctrl+z brings ${n === 1 ? "it" : "them"} back`);
+      showBanner(`removed ${plural(n, "mark")}${here ? ` from frame ${a + 1}` : ""}; ctrl+z brings ${n === 1 ? "it" : "them"} back`);
     },
     // Del takes the mark the tool is set to; Shift+Del every mark on the frame.
     deleteMark: (whole) => {

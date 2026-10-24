@@ -33,6 +33,15 @@ export function sizeText(width, height) {
   return width && height ? `${width}×${height}` : "";
 }
 
+// "1:05" (with `cents`, "1:05.23"): a place in a clip or a track, given in seconds; "–:––"
+// while it is not known.
+export function playText(s, { cents = false } = {}) {
+  if (!(s >= 0) || !Number.isFinite(s)) return "–:––";
+  const whole = Math.floor(s);
+  const text = `${Math.floor(whole / 60)}:${pad(whole % 60)}`;
+  return cents ? `${text}.${pad(Math.floor((s - whole) * 100))}` : text;
+}
+
 // "1.2 s" or "340 ms", how long something took; "" for nothing measured.
 export function msText(ms) {
   if (ms == null) return "";

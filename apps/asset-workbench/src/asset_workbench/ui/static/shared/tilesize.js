@@ -8,6 +8,7 @@
 import { html } from "../lib/html.js";
 import { usePref } from "../lib/prefs.js";
 import { Segmented } from "../ui/components.js";
+import { clamp } from "../lib/format.js";
 
 const SIZES = [["s", "S"], ["m", "M"], ["l", "L"]];
 const ORDER = SIZES.map(([id]) => id);
@@ -26,7 +27,7 @@ export function tileSizeKey(event, size, setSize) {
   const step = { "-": -1, "=": 1, "+": 1 }[event.key];
   if (step === undefined) return false;
   event.preventDefault();
-  setSize(ORDER[Math.min(ORDER.length - 1, Math.max(0, ORDER.indexOf(size) + step))]);
+  setSize(ORDER[clamp(ORDER.indexOf(size) + step, 0, ORDER.length - 1)]);
   return true;
 }
 

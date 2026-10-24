@@ -5,12 +5,12 @@
 // open set of the open project; the frame sets place asks it for any number of sets, each in
 // its own project, open or not.
 
-import { useEffect, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
 import { bytesText } from "../lib/format.js";
 import * as api from "../lib/api.js";
 import { RemoveDialog } from "./remove_dialog.js";
+import { useAnswer } from "../lib/hooks.js";
 
 const ROWS = [
   ["frames", "frames"],
@@ -28,16 +28,9 @@ const removeOne = ({ name, project }) => (project ? api.framesets.remove(project
 // The question is the shared RemoveDialog's, with the footprint as what goes with it.
 export function RemoveSheet({ sets, onClose, onDone }) {
   const showBanner = useBanner();
-  const [found, setFound] = useState(null);
   const key = sets.map((s) => `${s.project || ""}/${s.name}`).join("\n");
-
-  useEffect(() => {
-    let current = true;
-    Promise.all(sets.map(footprint))
-      .then((all) => { if (current) setFound(all); })
-      .catch((e) => { if (current) { showBanner(e, true); onClose(); } });
-    return () => { current = false; };
-  }, [key]);
+  const [found] = useAnswer(() => Promise.all(sets.map(footprint)), [key],
+    { onError: (e) => { showBanner(e, true); onClose(); } });
 
   const remove = async () => {
     const results = [];

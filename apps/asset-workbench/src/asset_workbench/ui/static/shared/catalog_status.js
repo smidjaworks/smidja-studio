@@ -8,6 +8,7 @@
 import { html } from "../lib/html.js";
 import { IconStar } from "../ui/icons.js";
 import { Thumb } from "./thumb.js";
+import { clamp } from "../lib/format.js";
 
 // Lowest first, as the server orders them: a cell shows the lowest among its directions.
 export const STATUSES = [
@@ -108,6 +109,6 @@ export function Avatar({ name, size = "m", src = "", starred = false }) {
 
 // How much of a row is approved, as a ring.
 export function Ring({ percent, label }) {
-  return html`<span class="ring" style=${`--p:${Math.max(0, Math.min(100, percent))}`} role="img"
+  return html`<span class="ring" style=${`--p:${clamp(percent, 0, 100)}`} role="img"
     aria-label=${label || `${percent}% approved`}></span>`;
 }

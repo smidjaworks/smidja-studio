@@ -212,6 +212,8 @@ export const generate = {
   likeness: (body, progressId) => postJson("/generate/likeness", body, watching(progressId)),
   thumbUrl: (id, w) => `/generate/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/generate/image/${id}`,
+  // A track's waveform as `{peaks, seconds}`, `bars` loudnesses.
+  peaks: (id, bars) => getJson(`/generate/peaks/${id}${query({ bars })}`),
   // A clip's frame count, rate and size, and one of its frames (the clip player's strip).
   clip: (id) => getJson(`/generate/clip/${id}`),
   frameUrl: (id, at, w) => `/generate/frame/${id}${query({ at, w })}`,
@@ -252,6 +254,7 @@ export const library = {
   exportFolder: (ids, folder) => postJson("/library/export-folder", { ids, folder }),
   thumbUrl: (id, w) => `/library/thumb/${id}${query({ w })}`,
   imageUrl: (id) => `/library/image/${id}`,
+  peaks: (id, bars) => getJson(`/library/peaks/${id}${query({ bars })}`),
   // Saved queries over the library's renders, each with how many it matches.
   collections: () => getJson("/library-collections.json"),
   saveCollection: (name, q) => postJson("/library-collections/save", { name, query: q }),
@@ -339,6 +342,9 @@ export const settings = {
 // pages are mounted with (the pages themselves reach /build/pick, /build/edit
 // and so on through their own api.js).
 export const build = {
+  // A frame of the open set as the pick stage serves it, `w` wide; the edit stage's source frame.
+  pickThumbUrl: (index, w) => `/build/pick/thumb/${index}${query({ w })}`,
+  editSourceUrl: (index, w, v) => `/build/edit/source/${index}${query({ w, v })}`,
   state: (progressId) => getJson("/build/state.json", watching(progressId)),
   sets: () => getJson("/build/frames/sets"),
   open: (name) => postJson("/build/frames/open", { name }),

@@ -12,6 +12,7 @@ import * as api from "../api.js";
 import { Select, Tabs } from "../components.js";
 import { FrameStrip } from "./compose_strip.js";
 import { sourceLabel } from "./compose_model.js";
+import { plural } from "../format.js";
 
 const TABS = [["sheets", "sheets"], ["gallery", "gallery"], ["sets", "frame sets"], ["file", "file"]];
 
@@ -49,7 +50,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
     ? animation ? `${sourceLabel(animation.name, sheet)}: its own frames and timing, over the base` : "pick a sheet animation"
     : tab === "sets"
     ? set ? `${set.name}${range ? `, frames ${range[0] + 1}–${range[1] + 1} of ${set.count}` : `, all ${set.count} frames`}` : "pick a frame set"
-    : pictures.length ? `${pictures.length} ${pictures.length === 1 ? "picture" : "pictures"}: one layer, frames in this order` : "pick one or more pictures";
+    : pictures.length ? `${plural(pictures.length, "picture")}: one layer, frames in this order` : "pick one or more pictures";
   const add = () => {
     if (!ready) return;
     onAdd(tab === "sheets" ? { kind: "animation", name: animation.name, point }
@@ -86,7 +87,7 @@ export function SourceDrawer({ data, sheet, Gallery, replacing, onAdd, onClose }
           aria-pressed=${s.name === chosen} onClick=${() => { setChosen(s.name); setRange(null); }}>
         <img src=${api.compose.layerUrl(s.name, 0)} alt="" loading="lazy" draggable="false" />
         <span class="cs-name">${sourceLabel(s.name)}</span>
-        <span class="count">${s.count} ${s.count === 1 ? "frame" : "frames"}${s.points.length ? ` · ${s.points.join(", ")}` : ""}</span>
+        <span class="count">${plural(s.count, "frame")}${s.points.length ? ` · ${s.points.join(", ")}` : ""}</span>
       </button>`)}
     </div>
     ${set && set.count > 1 && html`<${FrameStrip} set=${set.name} count=${set.count}

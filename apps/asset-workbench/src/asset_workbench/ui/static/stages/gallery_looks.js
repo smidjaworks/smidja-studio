@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
 import { useBanner } from "../ui/banner.js";
-import { clock, useJob, useProgress } from "../state/progress.js";
+import { jobLine, useJob, useProgress } from "../state/progress.js";
 import { DescribePipelineSelect, pipelineName, useDescribePipelines } from "../shared/describe_pick.js";
 import { isPicture } from "../shared/pipeline_kind.js";
 import * as api from "../lib/api.js";
@@ -54,7 +54,7 @@ export function useLooks(onMarks) {
   const merge = (from, into) => api.gallery.merge(from, into).then(took).catch((e) => showBanner(e, true));
   const rename = (at, tag) => api.gallery.rename(at, tag).then(took).catch((e) => showBanner(e, true));
   const progress = job && job.running
-    ? [job.phase, job.elapsed_ms ? clock(job.elapsed_ms) : ""].filter(Boolean).join(" · ") : "";
+    ? jobLine(job) : "";
   return { looks, pick, running, progress, group, merge, rename, stop: () => cancel() };
 }
 

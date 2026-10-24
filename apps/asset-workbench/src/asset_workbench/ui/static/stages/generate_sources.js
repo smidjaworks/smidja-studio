@@ -15,7 +15,7 @@ import { html } from "../lib/html.js";
 import { imageFilesOf, useFileDrop } from "../shared/picker.js";
 import { SourcePicture as Shown, keptWord } from "../shared/kept_sources.js";
 import { ChipGroup } from "../ui/chip.js";
-import { pad } from "../lib/format.js";
+import { pad, plural } from "../lib/format.js";
 
 const padded = (index) => pad(index + 1);
 
@@ -111,7 +111,7 @@ export function SourceField({
     if (pics.length > 1) {
       const left = pics.length - rows.length;
       setNote({
-        text: `${rows.length} ${rows.length === 1 ? "picture" : "pictures"} from disk put on ${rows.length === 1 ? "prompt" : "prompts"} `
+        text: `${plural(rows.length, "picture")} from disk put on ${rows.length === 1 ? "prompt" : "prompts"} `
           + rows.map(padded).join(", ") + (left > 0 ? ` · ${left} more than the empty rows, not used` : ""),
         before: many,
       });

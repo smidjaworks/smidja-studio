@@ -516,7 +516,7 @@ export function LevelEditor({ areaId, version, onBack }) {
               onChange=${(patch) => patchItem("tiles", paintIndex, patch)} onRemove=${() => removeItem("tiles", paintIndex)} />`
           : selectedLayer
           ? html`<${LayerInspector} layer=${selectedLayer} onChange=${(patch) => changeLayer(selectedLayer.id, patch)}
-              onMended=${(entryId) => setLayers((now) => now.map((l) => (l.id === selectedLayer.id ? { ...l, image: `/library/image/${entryId}` } : l)))} />`
+              onMended=${(entryId) => setLayers((now) => now.map((l) => (l.id === selectedLayer.id ? { ...l, image: api.library.imageUrl(entryId) } : l)))} />`
           : html`<${LevelInspector} level=${level} onChange=${change} />`}
       </div>
     </div>

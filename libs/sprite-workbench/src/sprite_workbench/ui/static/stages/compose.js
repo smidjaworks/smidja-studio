@@ -25,6 +25,7 @@ import { SourceDrawer, filesOf } from "./compose_sources.js";
 import { duplicate, freeId, framesOf, keyed, mapLayer, newLayer, offsetOf, reach, sourceLabel, unkeyed, windowed } from "./compose_model.js";
 import { pace } from "./compose_sources.js";
 import { useKeys } from "../keys.js";
+import { folderName, plural } from "../format.js";
 
 // `Gallery` is the host's tab of pictures for the source drawer: ({picked, onToggle}) with each
 // picture as {key, label, src}, src a URL or a File. Without it the drawer has no gallery tab.
@@ -213,14 +214,14 @@ export function ComposeStage({ stage, onSaved, Gallery, onStep = null }) {
   }
   const notes = [...(layout ? layout.notes : []), ...(plan ? plan.animate.notes : [])];
   const set = (name, value) => setKnob(name, value);
-  const sheet = data.sheet.split(/[\\/]/).pop().replace(/\.png$/i, "");
+  const sheet = folderName(data.sheet).replace(/\.png$/i, "");
   const animations = data.base.animations;
   const on = data.base.animation;
   const chosen = animations.find((a) => a.name === on) || null;
 
   return html`<div class="stage compose">
     <${StageHead} title="compose"
-      count=${plan ? `${plan.animate.played} positions · ${plan.animate.total_ms} ms · ${plan.animate.size[0]}×${plan.animate.size[1]} · ${doc.layers.length} ${doc.layers.length === 1 ? "layer" : "layers"}` : `${stage.count} frames`}
+      count=${plan ? `${plan.animate.played} positions · ${plan.animate.total_ms} ms · ${plan.animate.size[0]}×${plan.animate.size[1]} · ${plural(doc.layers.length, "layer")}` : `${stage.count} frames`}
       folder=${stage.input}
       actions=${html`<button class="btn tonal" disabled=${!plan || order.length < 2} onClick=${() => setPlaying((p) => !p)}>
           ${playing ? "pause" : "play"}</button>

@@ -47,7 +47,7 @@ function Figure({ index, frame, survey, revision, after, bare = false }) {
   const move = scale
     ? `transform-origin:${cx * k}px ${ay * k}px;transform:translateY(${(survey.line - ay) * k}px) scale(${scale});`
     : "";
-  const src = `/build/edit/source/${index}?w=${Math.min(640, survey.cell[0])}&v=${revision}`;
+  const src = api.build.editSourceUrl(index, Math.min(640, survey.cell[0]), revision);
   const img = html`<img src=${src} alt=${`frame ${index + 1}, ${frame.height} px`} draggable="false"
     style=${`width:${survey.cell[0] * k}px;height:${CELL}px;${move}`} />`;
   return bare

@@ -3,7 +3,7 @@ modules are copies: the key layers (lib/keys.js), the general controls, the grid
 icons, the banner and the html tag.
 Both copies of the key layers share one stack through `window`, and the controls must look and
 behave alike, so the copies are kept the same here, apart from where their imports point. A
-helper both have (folderName) must do the same in each."""
+helper both have (folderName, plural) must do the same in each."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ COPIES = {
 }
 
 # helpers both format.js files have, which must read the same in each
-SHARED_HELPERS = ("folderName",)
+SHARED_HELPERS = ("folderName", "plural")
 # and the hooks both hooks.js files have
 SHARED_HOOKS = ("useDebounced",)
 
