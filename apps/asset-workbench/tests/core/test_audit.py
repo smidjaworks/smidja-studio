@@ -44,11 +44,21 @@ def test_a_change_is_one_entry_and_a_read_none(workbench):
     assert '"anchor": "a deer"' in entry["detail"]["body"]
 
 
-def test_a_post_that_only_previews_is_not_logged(workbench):
-    from asset_workbench.web.app import NOT_CHANGES
+def test_every_post_that_only_previews_is_a_post_route():
+    # Read off the routers as create_app mounts them, not /openapi.json: a fresh app builds the
+    # whole schema on that request, which under load took long enough for the connection to drop.
+    from sprite_workbench import STAGE_ROUTERS
 
-    paths = get_json(workbench.base, "/openapi.json")["paths"]
-    assert all("post" in paths.get(path, {}) for path in NOT_CHANGES)
+    from asset_workbench.web.app import NOT_CHANGES, ROUTERS
+
+    def posts(routers, prefix=""):
+        return {prefix + r.path for router in routers for r in router.routes if "POST" in getattr(r, "methods", ())}
+
+    mounted = posts(ROUTERS) | posts(STAGE_ROUTERS, "/build")
+    assert set(NOT_CHANGES) - mounted == set()
+
+
+def test_a_post_that_only_previews_is_not_logged(workbench):
     post_json(workbench.base, "/settings/test", {})
     post_json(workbench.base, "/prompts/generate", {"anchor": "a deer", "count": 1})
     found = until(workbench, lambda es: any(e["source"] == "request" for e in es), source="request")
