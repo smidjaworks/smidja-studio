@@ -184,6 +184,8 @@ paths:
     $ref: ./paths/prompts@chat-edit.yaml
   /prompts/from-sources:
     $ref: ./paths/prompts@from-sources.yaml
+  /prompts/motion:
+    $ref: ./paths/prompts@motion.yaml
   /refine:
     $ref: ./paths/refine.yaml
   /refine/run:
@@ -832,6 +834,10 @@ components:
       $ref: './components/schemas/renders.yaml#/Render'
     RenderEdit:
       $ref: './components/schemas/renders.yaml#/RenderEdit'
+    MotionBody:
+      $ref: './components/schemas/prompts.yaml#/MotionBody'
+    MotionPrompt:
+      $ref: './components/schemas/prompts.yaml#/MotionPrompt'
     RenderParams:
       $ref: './components/schemas/renders.yaml#/RenderParams'
     FailedRender:

@@ -43,7 +43,9 @@ Render:
       $ref: lineage.yaml#/Origin
     label:
       type: string
-      description: The file name of a picture added to the gallery from disk (`imported`), which has no seed.
+      description: >-
+        The file name of a picture added to the gallery from disk (`imported`), which has no seed;
+        or what an edit is shown as (`edit`).
     imported:
       type: boolean
       description: Added to the gallery from a kept source picture, not rendered here.
@@ -589,20 +591,21 @@ MoreBody:
 RenderEdit:
   type: object
   description: >
-    What an edit (`kind: edit` on the render line) was made from: a frame of a set, and the
-    instruction sent. Such a render has no prompt index, and its `label` is
-    `<set> · frame <n> · edited`.
+    What an edit (`kind: edit` on the render line) was made from: a frame of a set, or a held
+    picture (`image`), and the instruction sent. Such a render has no prompt index, and its
+    `label` is `<set> · frame <n> · edited` unless the edit named one.
   properties:
     set:
       type: string
     frame:
       type: integer
       minimum: 0
+    image:
+      type: string
+      description: The picture it was made from, when it was not a frame of a set.
     instruction:
       type: string
   required:
-    - set
-    - frame
     - instruction
 
 PromptsBody:

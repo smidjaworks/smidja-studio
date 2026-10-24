@@ -13,8 +13,8 @@ import { html } from "../../lib/html.js";
 import { Dialog, DialogHeader } from "../../ui/dialog.js";
 import { Check, NumberField, Segmented, SelectBox, Switch, TextField } from "../../ui/components.js";
 import { Chip } from "../../ui/chip.js";
-import { ImageTile } from "../../shared/imagetile.js";
-import { useJobs, useProgress } from "../../state/progress.js";
+import { EditTiles, forgetEdit, startEdit, useEditRun } from "../../shared/edit_render.js";
+import { useProgress } from "../../state/progress.js";
 import { usePref } from "../../lib/prefs.js";
 import { plural } from "../../lib/format.js";
 import * as api from "../../lib/api.js";
@@ -134,41 +134,23 @@ export function FrameEditSheet({ set, count, taken, onClose, onMade, onBanner })
 }
 
 // The edit on the render line, its results as they land, and the new set made from them.
+let asks = 0;
 function EditResults({ set, asked, taken, onClose, onMade, onBanner }) {
   const track = useProgress();
-  const { jobs } = useJobs();
-  const [id, setId] = useState(null);
-  const [made, setMade] = useState(null);
-  const [failed, setFailed] = useState(null);
-  // How many of the images failed or were stopped, once it has ended.
-  const [lost, setLost] = useState(0);
-  const [items, setItems] = useState([]);
+  // A key of its own per ask: this dialog's results, not an earlier one's.
+  const [key] = useState(() => `frame-edit:${set}:${++asks}`);
+  // Until the effect below has asked, it is all still to come.
+  const run = useEditRun(key) || { items: [], total: asked.total, ids: [], done: false, failed: null, lost: 0, made: null };
   const [chosen, setChosen] = useState(null);
   const [name, setName] = useState(asked.name);
   const [replace, setReplace] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    track(`editing ${set}`, null, { render: { kind: "edit", body: asked.body }, stage: "frame-edit", onId: setId })
-      .then((result) => {
-        // What it made, as tiles: the line may have ended before its items were ever seen.
-        const ids = result.run_image_ids || [];
-        const held = new Map((result.images || []).map((image) => [image.id, image]));
-        setItems((seen) => ids.map((imageId, index) => ({
-          ...(seen.find((i) => i.image_id === imageId) || {}),
-          index, status: "done", image_id: imageId, seed: (held.get(imageId) || {}).seed,
-        })));
-        setLost(asked.total - ids.length);
-        setMade(ids);
-      })
-      .catch((e) => setFailed(e.message || String(e)));
+    startEdit(track, key, asked.body, `editing ${set}`, asked.total);
+    return () => forgetEdit(key);
   }, []);
-  const job = jobs.find((j) => j.id === id);
-  // The live items, kept once the job has gone from the list.
-  useEffect(() => { if (made === null && job && job.items && job.items.length) setItems(job.items); }, [job && job.items]);
-
-  const done = made !== null;
-  const ids = done ? made : items.filter((i) => i.status === "done" && i.image_id).map((i) => i.image_id);
+  const { done, failed, lost, ids, made } = run;
   const pick = asked.one ? chosen : null;
   const use = asked.one ? (pick ? [pick] : []) : ids;
   const clash = taken.has(name.trim());
@@ -178,7 +160,6 @@ function EditResults({ set, asked, taken, onClose, onMade, onBanner }) {
       .then(onMade)
       .catch((e) => { setBusy(false); onBanner(e, true); });
   };
-  const shown = items.length ? items : [...Array(asked.total).keys()].map((i) => ({ index: i, status: "queued" }));
 
   return html`<${Dialog} label="edit with Qwen" size="medium" className="fedit" locked=${busy} onClose=${onClose}>
     <${DialogHeader} title=${asked.one ? "edit with Qwen · pick one" : "edit with Qwen"} step=${set} onClose=${onClose} />
@@ -187,16 +168,7 @@ function EditResults({ set, asked, taken, onClose, onMade, onBanner }) {
       <p class="hint">${failed ? `the edit did not run: ${failed}`
         : done ? `${plural(made.length, "result")}${lost ? `, ${lost} not made` : ""} · kept in the gallery as edits of ${set}`
         : `${ids.length} of ${asked.total} · on the render line; closing this leaves it running`}</p>
-      <div class="fedit-results">
-        ${shown.map((item) => {
-          const ready = item.status === "done" && item.image_id;
-          return html`<div key=${item.index} class=${"fedit-result" + (asked.one && ready && chosen === item.image_id ? " on" : "")}>
-            <${ImageTile} compact status=${item.status} item=${item}
-              src=${ready ? api.generate.thumbUrl(item.image_id, 260) : undefined} error=${item.error}
-              caption=${item.seed != null ? `seed ${item.seed}` : `image ${item.index + 1}`}
-              onOpen=${asked.one && ready ? () => setChosen(item.image_id) : undefined} /></div>`;
-        })}
-      </div>
+      <${EditTiles} run=${run} chosen=${chosen} onChoose=${asked.one ? setChosen : undefined} />
       ${asked.one && done && made.length > 0 && !chosen && html`<p class="hint">click the one to keep</p>`}
       <div class="fedit-make">
         <${TextField} label="new frame set" value=${name} onInput=${(e) => setName(e.currentTarget.value)} />

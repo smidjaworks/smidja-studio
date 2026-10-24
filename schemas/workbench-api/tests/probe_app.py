@@ -209,6 +209,8 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/renders/{id}/stop", "/renders/w1/stop", body={"now": True})
     s.call("POST", "/renders", body={"kind": "prompts", "body": {"indices": [0]}, "id": "w2"})  # 400: never rendered
     s.call("POST", "/renders", body={"kind": "edit", "body": {"workflow": image_ref, "set": "deer", "frames": [0], "instruction": "seen from behind"}})  # 400: takes no picture
+    s.call("POST", "/prompts/motion", body={"still": "a deer seen from behind", "note": "walking away"})
+    s.call("POST", "/prompts/motion", body={"still": ""})  # 400
     s.call("POST", "/renders", body={"kind": "queue", "body": {"workflow": image_ref}, "id": "w3"})
     s.call("DELETE", "/renders/{id}", "/renders/w3")
     s.call("DELETE", "/renders/{id}", "/renders/nope")  # 404

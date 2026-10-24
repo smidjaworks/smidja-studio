@@ -366,6 +366,34 @@ GenerateBody:
       type: number
       default: 0.9
 
+MotionBody:
+  type: object
+  properties:
+    still:
+      type: string
+      minLength: 1
+      description: What the picture shows, which the clip starts from.
+    note:
+      type: string
+      default: ''
+      description: What should happen in the clip.
+    rules:
+      type: [string, 'null']
+  required:
+    - still
+
+MotionPrompt:
+  type: object
+  properties:
+    label:
+      type: string
+    prompt:
+      type: string
+  required:
+    - label
+    - prompt
+  additionalProperties: false
+
 FromSourcesBody:
   type: object
   description: >

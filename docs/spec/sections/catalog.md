@@ -67,6 +67,32 @@ The cell drawer also has a *sheet* and an *animation* link (`kinds` narrows the 
 kind); with directions that differ it says so, and a link is sent only once changed, so saving
 several directions keeps each one's own.
 
+**Make the missing directions** (`directions.js`, `DirectionsDialog`): when a character's cell has
+a direction linked to a frame set and others with none (and not approved), its drawer offers
+*make N more ▸*. The dialog lists every direction: the ones it has, then each missing one made by
+**mirror** (its opposite flipped, `frames/mirror` with `source`; only when the opposite has a set),
+**edit + clip**, or **skip**. Edit + clip has a view instruction (`seen from behind`, `seen from the
+front`, side and three-quarter views by direction) and a clip prompt (prefilled from the character's
+description, the anim type and which way it moves; *draft with the writer* asks `POST
+/prompts/motion`), an edit pipeline (image, takes a picture; shared with edit with Qwen's pref) and a
+clip pipeline (video, takes a picture; pref `directions.clip_workflow`), a start frame (frame 1 by
+default), snap the views to the set's colours, and tag the clips. The steps:
+1. *make right, render the views*: each mirror is made at once and linked into its slot as
+   `needs_review`; each edit + clip direction puts an `edit` render on the line (the start frame, 4
+   seeds, labelled `<owner> · <type> · <direction> · view`).
+2. *you pick*: each direction's four views as they land; click one.
+3. *render N clips*: an `edit` render of the picked view through the clip pipeline, labelled
+   `<owner> · <type> · <direction>` and tagged with the three, linked to the view as its start frame;
+   the slot is set to `in_progress`.
+4. From the clip on it is the build steps by hand (build sprites, pick, cut out, the sheet onto the
+   slot), which is where the slot gets its frame set.
+
+The renders go on the line of the project the linked set is in: when another project (or none) is
+open, the dialog first offers *open <project>*, which makes it the open one and leaves the catalog
+shown (`app.js`, `useProjectAt`). Closed between steps, the dialog opens again where it was (kept by
+owner and anim type, `shared/edit_render.js` keeps each render by a key); a reload forgets the
+steps, while the renders stay in the gallery.
+
 **Playing** (`shared/anim_play.js`): the browser decodes a gif, apng or webp (`ImageDecoder`)
 into frames with their own durations and measures the opaque box; a view's sprites share one
 clock (`usePlayback`, `PlayBar`: play, step, speed, zoom with *fit*, what is behind, remembered).
@@ -134,9 +160,17 @@ asset-types, assets). Bodies are in `catalog/models.py`.
   `models.py`, `migrations/`)
 - `services/{catalog_service,catalog_database,catalog_links,character_sizes,character_use,
   game_export}.py`
-- Tests: `tests/catalog/`, `tests/e2e/catalog/`.
+- `static/stages/catalog/directions.js` (make the missing directions), `static/shared/edit_render.js`
+  (an `edit` render followed by a key, and its tiles)
+- Tests: `tests/catalog/`, `tests/e2e/catalog/` (`test_missing_directions.py`).
 
 ## Decisions and open
+- Make the missing directions (feature ideas canvas 4A·3, 2026-10-24) is built on edit with Qwen:
+  no turnaround, one edited frame starts an H3 clip, since a walk seen from behind is not the side
+  walk turned. Not built: the job pill's *needs a look* when the views wait, a pick kept in the
+  character's references, the clip's own length and loop knobs (the pipeline's saved values are
+  used), building sprites from the clip and linking the slot without a hand. Untried on a real
+  ComfyUI and LLM.
 - Catalog redesign canvas drawn, nothing picked.
 - Character references and make-character (1B menu, 1A, 1C, dialog 2B) built (09e54fb).
 - Game-asset boards 1 (size) and 2 (anchors, game export) built (81b0184); **3** (palette, style,

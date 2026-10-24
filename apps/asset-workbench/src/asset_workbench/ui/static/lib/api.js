@@ -119,6 +119,8 @@ export const prompts = {
   generate: (body, progressId) => postJson("/prompts/generate", body, watching(progressId)),
   // Clip prompts for a picture-to-video pipeline: one per render, each keeping its render as `source`.
   fromSources: (body, progressId) => postJson("/prompts/from-sources", body, watching(progressId)),
+  // One clip prompt from what a picture shows (`still`) and what should move (`note`), not added to the batch.
+  motion: (body) => postJson("/prompts/motion", body),
   // `image` is the picture the batch was made from; left undefined it is not sent, so the server keeps it.
   edit: (rows, image) => (promptsEdit = postJson("/prompts/edit", { prompts: rows, image })),
   save: () => postJson("/prompts/save", {}),
