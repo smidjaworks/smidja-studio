@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from fastapi import Depends, HTTPException, Request
 from sqlmodel import Session
@@ -28,9 +30,21 @@ from ..services.settings_service import SettingsService
 from ..services.thumbs_cache import ThumbCache
 from ..studio import Studio
 
+if TYPE_CHECKING:
+    from .refine_steps import RefineSteps
+
 
 def get_registry(request: Request) -> Registry:
     return request.app.state.registry
+
+
+def get_home(request: Request) -> Path:
+    """The workbench home: settings, the shared catalog and what is kept apart from any game."""
+    return request.app.state.home
+
+
+def get_refine_steps(request: Request) -> "RefineSteps":
+    return request.app.state.refine_steps
 
 
 def get_gallery(request: Request) -> GalleryService:

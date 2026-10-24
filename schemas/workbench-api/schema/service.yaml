@@ -50,7 +50,7 @@ info:
 
     The build stages refuse a save that would replace earlier output (409, "...
     already exists"). Sending the save again with `X-Overwrite: 1` replaces it.
-  version: 6.2.0
+  version: 7.0.0
   license:
     name: UNLICENSED
     identifier: LicenseRef-UNLICENSED
@@ -174,8 +174,6 @@ paths:
     $ref: ./paths/preferences.yaml
   /editors.json:
     $ref: ./paths/editors.json.yaml
-  /editors/scan:
-    $ref: ./paths/editors@scan.yaml
   /editors/open:
     $ref: ./paths/editors@open.yaml
   /editors/{editor_id}/scan:
@@ -632,6 +630,8 @@ components:
       $ref: './components/schemas/common.yaml#/Error'
     Ok:
       $ref: './components/schemas/common.yaml#/Ok'
+    Removed:
+      $ref: './components/schemas/common.yaml#/Removed'
     Cancelled:
       $ref: './components/schemas/common.yaml#/Cancelled'
     IdBody:
@@ -1080,8 +1080,6 @@ components:
       $ref: './components/schemas/catalog.yaml#/DumpBody'
     CatalogSavedId:
       $ref: './components/schemas/catalog.yaml#/SavedId'
-    CatalogRemoved:
-      $ref: './components/schemas/catalog.yaml#/Removed'
     CatalogAnimationsAnswer:
       $ref: './components/schemas/catalog.yaml#/AnimationsAnswer'
     CatalogReorderedTypes:

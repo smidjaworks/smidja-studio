@@ -57,7 +57,7 @@ def test_the_editor_used_last_is_where_the_list_opens_so_enter_repeats_it(workbe
 
 def test_with_one_editor_found_the_icon_opens_it_and_make_character_is_in_the_item_menu(workbench, page):
     workbench.editors.found.pop("photoshop")
-    post_json(workbench.base, "/editors/scan", {})
+    workbench.editors.service.scan()
     _gallery(workbench, page)
 
     tile = page.locator(".gallery-tile").first
@@ -72,7 +72,7 @@ def test_with_one_editor_found_the_icon_opens_it_and_make_character_is_in_the_it
 
 def test_with_no_editor_found_there_is_no_icon_and_the_item_menu_still_offers_make_character(workbench, page):
     workbench.editors.found.clear()
-    post_json(workbench.base, "/editors/scan", {})
+    workbench.editors.service.scan()
     _gallery(workbench, page)
     tile = page.locator(".gallery-tile").first
     expect(tile.locator(".open-in")).to_have_count(0)
@@ -128,7 +128,7 @@ def _programs_tab(page):
 
 def test_settings_lists_what_was_found_and_a_detect_picks_up_a_later_install(workbench, page):
     workbench.editors.found.pop("photoshop")
-    post_json(workbench.base, "/editors/scan", {})
+    workbench.editors.service.scan()
     _gallery(workbench, page)
     dialog = _programs_tab(page)
     rows = dialog.locator(".editor-row")
@@ -148,7 +148,7 @@ def test_settings_lists_what_was_found_and_a_detect_picks_up_a_later_install(wor
 
 def test_a_detect_that_finds_nothing_says_the_program_is_still_not_there(workbench, page):
     workbench.editors.found.pop("photoshop")
-    post_json(workbench.base, "/editors/scan", {})
+    workbench.editors.service.scan()
     _gallery(workbench, page)
     dialog = _programs_tab(page)
 
@@ -160,7 +160,7 @@ def test_a_detect_that_finds_nothing_says_the_program_is_still_not_there(workben
 
 def test_a_path_typed_for_a_missing_editor_makes_it_available(workbench, page):
     workbench.editors.found.pop("photoshop")
-    post_json(workbench.base, "/editors/scan", {})
+    workbench.editors.service.scan()
     _gallery(workbench, page)
     dialog = _programs_tab(page)
 

@@ -104,7 +104,7 @@ def save_style(
 @router.post("/prompt-styles/remove")
 def remove_style(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     library.remove_style(body.id)
-    return {"ok": True}
+    return {"removed": body.id}
 
 
 @router.get("/prompt-searches.json")
@@ -120,13 +120,13 @@ def save_search(body: SearchBody, library: PromptLibrary = Depends(get_prompt_li
 @router.post("/prompt-searches/remove")
 def remove_search(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     library.remove_search(body.id)
-    return {"ok": True}
+    return {"removed": body.id}
 
 
 @router.post("/prompt-library/remove")
 def remove(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     library.remove(body.id)
-    return {"ok": True}
+    return {"removed": body.id}
 
 
 @router.get("/library-collections.json")
@@ -145,4 +145,4 @@ def save_collection(body: SearchBody, library: PromptLibrary = Depends(get_promp
 @router.post("/library-collections/remove")
 def remove_collection(body: IdBody, library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     library.remove_collection(body.id)
-    return {"ok": True}
+    return {"removed": body.id}

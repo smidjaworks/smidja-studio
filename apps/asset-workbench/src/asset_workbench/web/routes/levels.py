@@ -13,7 +13,7 @@ import binascii
 from pathlib import Path
 
 from comfy_batch import load_workflow, media_of
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 
 from ...catalog.models import LevelBody, LevelMendBody, LevelSplitBody, LevelWriteBody, NewLevelBody
 from ...catalog.repository import CatalogRepository
@@ -27,6 +27,7 @@ from ...services.progress import ProgressBoard
 from ...services.registry import Registry
 from ...services.settings_service import SettingsService
 from ..deps import (
+    get_home,
     get_catalog, get_catalog_db, get_catalog_writer, get_comfy, get_gallery, get_progress_board, get_registry,
     get_settings, progress_id,
 )
@@ -157,7 +158,7 @@ def seam(
 @router.post("/mend")
 def mend(
     body: LevelMendBody,
-    request: Request,
+    home: Path = Depends(get_home),
     db: CatalogDatabase = Depends(get_catalog_db),
     registry: Registry = Depends(get_registry),
     gallery: GalleryService = Depends(get_gallery),
@@ -171,7 +172,7 @@ def mend(
     if path is None:
         raise ValueError(f"{found['name']} has no picture to mend")
     entry = level_layers.keep(
-        gallery, level_layers.folder_for(settings.library_root(), request.app.state.home, found["area_id"]),
+        gallery, level_layers.folder_for(settings.library_root(), home, found["area_id"]),
         level_layers.mended(path, body.strip), label=f"{found['name']} mended", params={"mend": {"strip": body.strip}},
         parent_id=source.get("ref") if source.get("kind") == "library" else None, op="mend")
     with db.writing() as session:
@@ -223,7 +224,7 @@ def _split_picture(body: LevelSplitBody, registry: Registry, gallery: GallerySer
 @router.post("/split")
 def split(
     body: LevelSplitBody,
-    request: Request,
+    home: Path = Depends(get_home),
     db: CatalogDatabase = Depends(get_catalog_db),
     comfy: ComfyService = Depends(get_comfy),
     registry: Registry = Depends(get_registry),
@@ -251,7 +252,7 @@ def split(
                                       on_node=lambda node: job.phase(f"running {graph.get(node, {}).get('class_type', 'node')}"))
     finally:
         job.done()
-    folder = level_layers.folder_for(settings.library_root(), request.app.state.home, area["id"])
+    folder = level_layers.folder_for(settings.library_root(), home, area["id"])
     layers = []
     for at, raw in enumerate(answered):
         img = level_layers.opened(raw)

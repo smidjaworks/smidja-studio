@@ -493,12 +493,14 @@ def _serve(tmp_path, monkeypatch, open_project: bool):
         programs=programs, launched=[],
         found={"aseprite": programs / "Aseprite.exe", "photoshop": programs / "Photoshop.exe"},
     )
+    # `service` is the server's own, so a test can make it look again after changing `found`.
+    editors.service = EditorService(
+        home / "editors.json", finder=lambda: dict(editors.found), launcher=editors.launched.append
+    )
     server = studio_server(
         Studio(project) if open_project else None,
         port=0,
-        editor_service=EditorService(
-            home / "editors.json", finder=lambda: dict(editors.found), launcher=editors.launched.append
-        ),
+        editor_service=editors.service,
         llm_factory=lambda s: fakes.llm(),
         comfy_factory=lambda s: fakes.comfy(),
         key_store=key_store,

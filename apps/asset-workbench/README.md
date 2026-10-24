@@ -910,7 +910,7 @@ A mistake in it never stops the workbench: the entry is skipped and the settings
   What is made there is the user's to bring back (import it as a frame set or a folder).
 - A choice made in settings (a path, a switch) is kept in `editors.json` in the workbench home. The editor used
   last is one of the page's remembered choices (`editor.last`).
-- `GET /editors.json`, `POST /editors/scan`, `POST /editors/{id}/path`,
+- `GET /editors.json`, `POST /editors/{id}/scan`, `POST /editors/{id}/path`,
   `POST /editors/{id}/shown` and `POST /editors/open` in the API. An image is named by what the
   page knows it by (a render's or library entry's id, a pick frame's position), never by path.
 

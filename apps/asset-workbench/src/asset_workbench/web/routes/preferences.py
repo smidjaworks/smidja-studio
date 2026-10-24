@@ -9,11 +9,12 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 
 from ...preferences import Preferences, check
-from ..deps import get_preferences
+from ...services.registry import Registry
+from ..deps import get_preferences, get_registry
 
 router = APIRouter()
 
@@ -26,8 +27,8 @@ class PreferencesBody(BaseModel):
     scope: Literal["both", "global"] = "both"
 
 
-def _payload(shared: Preferences, request: Request) -> dict:
-    studio = request.app.state.registry.active()
+def _payload(shared: Preferences, registry: Registry) -> dict:
+    studio = registry.active()
     return {
         "global": shared.get(),
         "project": studio.preferences.get() if studio is not None else None,
@@ -35,17 +36,17 @@ def _payload(shared: Preferences, request: Request) -> dict:
 
 
 @router.get("/preferences.json")
-def read(request: Request, shared: Preferences = Depends(get_preferences)) -> dict:
-    return _payload(shared, request)
+def read(shared: Preferences = Depends(get_preferences), registry: Registry = Depends(get_registry)) -> dict:
+    return _payload(shared, registry)
 
 
 @router.post("/preferences")
 def change(
-    body: PreferencesBody, request: Request, shared: Preferences = Depends(get_preferences)
+    body: PreferencesBody, shared: Preferences = Depends(get_preferences), registry: Registry = Depends(get_registry)
 ) -> dict:
     check(body.values)
     shared.update(body.values)
-    studio = request.app.state.registry.active()
+    studio = registry.active()
     if body.scope == "both" and studio is not None:
         studio.preferences.update(body.values)
-    return _payload(shared, request)
+    return _payload(shared, registry)

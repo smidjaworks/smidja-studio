@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import Response
 from pydantic import BaseModel
@@ -13,7 +15,7 @@ from ...services.gallery_service import GalleryService
 from ...services.prompt_library import PromptLibrary
 from ...services.registry import Registry
 from ...services.thumbs_cache import ThumbCache
-from ..deps import get_gallery, get_prompt_library_writer, get_registry, get_thumb_cache
+from ..deps import get_gallery, get_home, get_prompt_library_writer, get_registry, get_thumb_cache
 from ..imaging import thumb_response
 
 router = APIRouter()
@@ -31,6 +33,13 @@ def other_game(registry: Registry, game_id: str) -> dict:
 
 def library_of(entry: dict) -> GalleryService:
     return GalleryService(for_project(entry["path"]))
+
+
+def prompts_of(entry: dict, home: Path, query: str = "", limit: int | None = None) -> dict:
+    """Another game's saved prompts, as its own prompt library answers a search."""
+    with for_project(entry["path"]).reading() as session:
+        library = PromptLibrary(PromptRepository(session) if session is not None else None, home)
+        return library.search(query, limit=limit)
 
 
 class CopyBody(BaseModel):
@@ -72,21 +81,18 @@ def copy_library(body: CopyBody, registry: Registry = Depends(get_registry),
 
 
 @router.get("/games/{game_id}/prompts.json")
-def game_prompts(game_id: str, q: str = Query("", max_length=500), registry: Registry = Depends(get_registry)) -> dict:
+def game_prompts(game_id: str, q: str = Query("", max_length=500), registry: Registry = Depends(get_registry),
+                 home: Path = Depends(get_home)) -> dict:
     """Another game's saved prompts, newest first."""
-    with for_project(other_game(registry, game_id)["path"]).reading() as session:
-        if session is None:
-            return {"entries": [], "total": 0}
-        return PromptRepository(session).search(q, limit=200)
+    return prompts_of(other_game(registry, game_id), home, q, limit=200)
 
 
 @router.post("/prompt-library/copy")
-def copy_prompts(body: CopyBody, registry: Registry = Depends(get_registry),
+def copy_prompts(body: CopyBody, registry: Registry = Depends(get_registry), home: Path = Depends(get_home),
                  library: PromptLibrary = Depends(get_prompt_library_writer)) -> dict:
     """Save prompts of another game in the open game's library; one already saved is not saved twice."""
     entry = other_game(registry, body.game)
-    with for_project(entry["path"]).reading() as session:
-        found = [] if session is None else PromptRepository(session).search("", limit=None)["entries"]
+    found = prompts_of(entry, home)["entries"]
     chosen = [p for p in found if p["id"] in set(body.ids)]
     if len(chosen) != len(set(body.ids)):
         raise KeyError("a prompt chosen is not in that game")

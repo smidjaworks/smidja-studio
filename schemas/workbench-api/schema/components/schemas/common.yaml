@@ -23,6 +23,13 @@ Ok:
   required:
     - ok
 
+Removed:
+  type: object
+  description: The answer to a remove, naming what went.
+  properties:
+    removed: {type: string}
+  required: [removed]
+
 Cancelled:
   type: object
   description: >

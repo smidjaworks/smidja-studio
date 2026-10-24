@@ -153,9 +153,9 @@ def test_hiding_an_editor_is_remembered(workbench):
     assert next(r for r in answer["editors"] if r["id"] == "aseprite")["shown"] is False
 
 
-def test_scanning_again_reports_what_the_finder_sees_now(workbench):
+def test_scanning_one_again_reports_what_the_finder_sees_now(workbench):
     workbench.editors.found["clip-studio-paint"] = workbench.editors.programs / "Aseprite.exe"
-    status, answer = post_json(workbench.base, "/editors/scan", {})
+    status, answer = post_json(workbench.base, "/editors/clip-studio-paint/scan", {})
     assert status == 200
     assert next(r for r in answer["editors"] if r["id"] == "clip-studio-paint")["found"]
 
