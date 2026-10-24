@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, field_validator
 
 from ... import activity_days, sources
@@ -12,7 +12,7 @@ from ...services.game_merge import GameMerge
 from ...services.registry import Registry
 from ...services.thumbs_cache import ThumbCache
 from ...summary import preview_files, summarize
-from ..deps import get_registry, get_thumb_cache
+from ..deps import get_home, get_registry, get_thumb_cache
 from ..imaging import thumb_response
 from ..wire import IdBody
 
@@ -76,15 +76,15 @@ def activity(days: int = 182, registry: Registry = Depends(get_registry)) -> dic
     }
 
 
-def merger(request: Request) -> GameMerge:
-    return GameMerge(request.app.state.registry, request.app.state.home)
+def merger(registry: Registry = Depends(get_registry), home: Path = Depends(get_home)) -> GameMerge:
+    return GameMerge(registry, home)
 
 
 @router.get("/games/merge.json")
-def merge_proposal(request: Request) -> dict:
+def merge_proposal(merge: GameMerge = Depends(merger)) -> dict:
     """Whether the shared catalog is still to be split into games, and what each project would
     become: a game, or footage of the project whose folder it is in."""
-    return merger(request).proposal()
+    return merge.proposal()
 
 
 class MergeBody(BaseModel):
@@ -95,9 +95,9 @@ class MergeBody(BaseModel):
 
 
 @router.post("/games/merge")
-def merge(body: MergeBody, request: Request) -> dict:
+def merge(body: MergeBody, merge: GameMerge = Depends(merger)) -> dict:
     """Split the shared catalog into the games chosen, and file footage under its game."""
-    return merger(request).apply(body.becomes, body.rest_to)
+    return merge.apply(body.becomes, body.rest_to)
 
 
 @router.get("/projects/{entry_id}/preview/{index}")
@@ -127,7 +127,7 @@ def add(body: AddBody, registry: Registry = Depends(get_registry)) -> dict:
 @router.post("/projects/remove")
 def remove(body: IdBody, registry: Registry = Depends(get_registry)) -> dict:
     registry.remove(body.id)
-    return {"ok": True}
+    return {"removed": body.id}
 
 
 @router.post("/projects/open")

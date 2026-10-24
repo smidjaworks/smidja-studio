@@ -7,19 +7,15 @@ page reloads or another project is opened; it is the active project's loops that
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from ...services.progress import ProgressBoard
 from ...studio import Studio
-from ..deps import get_progress_board, get_studio
+from ..deps import get_progress_board, get_refine_steps, get_studio
 from ..refine_steps import RefineSteps
 
 router = APIRouter()
-
-
-def get_steps(request: Request) -> RefineSteps:
-    return request.app.state.refine_steps
 
 
 class Form(BaseModel):
@@ -77,7 +73,7 @@ def loops(studio: Studio = Depends(get_studio)) -> dict:
 
 
 @router.post("/refine/run")
-def run(body: RunBody, studio: Studio = Depends(get_studio), steps: RefineSteps = Depends(get_steps)) -> dict:
+def run(body: RunBody, studio: Studio = Depends(get_studio), steps: RefineSteps = Depends(get_refine_steps)) -> dict:
     return studio.refine.run(
         steps, studio, label=body.label, slot=body.slot, record=body.record,
         form=body.form.model_dump(), settings=body.settings.model_dump(), rounds=body.rounds,
@@ -91,7 +87,7 @@ def stop(body: IdBody, studio: Studio = Depends(get_studio),
 
 
 @router.post("/refine/resume")
-def resume(body: IdBody, studio: Studio = Depends(get_studio), steps: RefineSteps = Depends(get_steps)) -> dict:
+def resume(body: IdBody, studio: Studio = Depends(get_studio), steps: RefineSteps = Depends(get_refine_steps)) -> dict:
     return studio.refine.resume(steps, studio, body.id)
 
 
@@ -102,6 +98,6 @@ def discard(body: IdBody, studio: Studio = Depends(get_studio)) -> dict:
 
 @router.post("/refine/improve-again")
 def improve_again(body: ImproveBody, studio: Studio = Depends(get_studio),
-                  steps: RefineSteps = Depends(get_steps)) -> dict:
+                  steps: RefineSteps = Depends(get_refine_steps)) -> dict:
     return studio.refine.improve_again(steps, body.id, n=body.n, target=body.target, keep=body.keep,
                                        rules=body.rules)

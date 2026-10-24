@@ -17,7 +17,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: ../components/schemas/catalog.yaml#/Removed
+            $ref: ../components/schemas/common.yaml#/Removed
     '404':
       $ref: ../components/responses/errors.yaml#/NotFound
     '409':

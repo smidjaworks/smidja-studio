@@ -1202,12 +1202,6 @@ SavedId:
     id: {type: string}
   required: [id]
 
-Removed:
-  type: object
-  properties:
-    removed: {type: string}
-  required: [removed]
-
 AnimationsAnswer:
   type: object
   properties:

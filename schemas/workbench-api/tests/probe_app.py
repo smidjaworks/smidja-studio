@@ -109,7 +109,7 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/settings/clear-key", body={"provider": "openai"})
     s.call("POST", "/settings/test", body={})
     s.call("GET", "/editors.json")
-    s.call("POST", "/editors/scan")
+    s.call("POST", "/editors/{editor_id}/scan", "/editors/aseprite/scan")
     s.call("POST", "/editors/{editor_id}/shown", "/editors/aseprite/shown", body={"shown": False})
     s.call("POST", "/editors/{editor_id}/shown", "/editors/aseprite/shown", body={"shown": True})
     s.call("POST", "/editors/{editor_id}/shown", "/editors/notepad/shown", body={"shown": True})  # 400

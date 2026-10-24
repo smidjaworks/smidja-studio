@@ -106,7 +106,7 @@ def mark_library(body: MarkBody, gallery: GalleryService = Depends(get_gallery))
 @router.post("/library/remove")
 def remove(body: IdBody, gallery: GalleryService = Depends(get_gallery)) -> dict:
     gallery.remove(body.id)
-    return {"ok": True}
+    return {"removed": body.id}
 
 
 @router.post("/library/export")
