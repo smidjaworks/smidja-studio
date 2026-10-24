@@ -342,6 +342,22 @@ def from_sources(
     return result
 
 
+class MotionBody(BaseModel):
+    # What the picture shows, which the clip starts from.
+    still: str = Field(min_length=1, max_length=MAX_STILL)
+    # What should happen in the clip.
+    note: str = Field("", max_length=MAX_NOTE)
+    rules: str | None = None
+
+
+@router.post("/prompts/motion")
+def motion(body: MotionBody, llm: LlmService = Depends(get_llm)) -> dict:
+    """One clip prompt for a picture, from what it shows and what should move, without adding
+    it to the batch (catalog › make the missing directions drafts each direction's clip)."""
+    with llm.explaining():
+        return write_motion(llm.completer(), still_prompt=body.still, note=body.note, rules=body.rules or "")
+
+
 @router.post("/prompts/edit")
 def edit(body: EditBody, studio: Studio = Depends(get_studio)) -> dict:
     if "image" in body.model_fields_set:

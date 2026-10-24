@@ -86,3 +86,48 @@ def test_snap_moves_every_edit_to_the_colours_of_the_first_frame(workbench, tmp_
 
     assert done["state"] == "done" and len(done["result"]["run_image_ids"]) == 1
 
+
+
+# ---- pictures instead of frames: a picked view as the start frame of a clip -----------------
+
+
+def test_held_pictures_go_through_the_workflow_and_each_result_names_its_start_frame(workbench, tmp_path):
+    view = render(workbench)[0]["id"]
+    ref = _img2img(workbench, tmp_path)
+
+    done = _edit(workbench, workflow=ref, images=[view], instruction="she walks away from the camera",
+                 label="Fox Girl · walk · up", tags=["Fox Girl", "walk", "up"])
+
+    assert done["state"] == "done", done
+    clip_id, = done["result"]["run_image_ids"]
+    clip = next(i for i in get_json(workbench.base, "/generate/images.json")["images"] if i["id"] == clip_id)
+    assert clip["label"] == "Fox Girl · walk · up" and clip["tags"] == ["Fox Girl", "walk", "up"]
+    assert clip["edit"] == {"image": view, "instruction": "she walks away from the camera"}
+    item = get_json(workbench.base, f"/lineage.json?kind=render&id={clip_id}")["item"]
+    assert [p["node"]["id"] for p in item["parents"]] == [view]
+
+
+def test_a_set_and_pictures_are_not_both_sent(workbench, tmp_path):
+    _set(workbench, count=1)
+    ref = _img2img(workbench, tmp_path)
+    cases = [
+        ({"workflow": ref, "set": "deer-walk", "frames": [0], "images": ["x"], "instruction": "x"}, "a set and its frames, or images"),
+        ({"workflow": ref, "set": "deer-walk", "instruction": "x"}, "a set and its frames, or images"),
+        ({"workflow": ref, "images": ["nope"], "instruction": "x"}, "nope is not a picture"),
+    ]
+    for body, said in cases:
+        status, data = post_json(workbench.base, "/renders", {"kind": "edit", "body": body})
+        assert status == 400 and said in data["error"], (body, data)
+
+
+def test_the_writer_drafts_one_motion_prompt_without_touching_the_batch(workbench):
+    render(workbench)
+    before = get_json(workbench.base, "/prompts.json")["prompts"]
+
+    status, made = post_json(workbench.base, "/prompts/motion", {"still": "a fox girl seen from behind",
+                                                                 "note": "walking away from the camera, in place"})
+
+    assert status == 200, made
+    assert made["prompt"] and set(made) == {"label", "prompt"}
+    assert get_json(workbench.base, "/prompts.json")["prompts"] == before
+    assert post_json(workbench.base, "/prompts/motion", {"still": ""})[0] == 400

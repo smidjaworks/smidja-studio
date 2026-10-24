@@ -1,0 +1,27 @@
+post:
+  tags:
+  - Prompts
+  summary: Draft one clip prompt, without adding it to the batch
+  description: >-
+    One clip prompt for a picture-to-video pipeline, written by the LLM (prompt-forge's `h3`
+    contract) from what the picture shows (`still`) and what should move (`note`). Nothing is
+    kept: the catalog's missing directions draft each direction's clip with it, and the person
+    edits the answer before it is sent.
+  operationId: draftMotionPrompt
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/prompts.yaml#/MotionBody
+  responses:
+    '200':
+      description: OK.
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/prompts.yaml#/MotionPrompt
+    '400':
+      $ref: ../components/responses/errors.yaml#/BadRequest
+    '502':
+      $ref: ../components/responses/errors.yaml#/Upstream

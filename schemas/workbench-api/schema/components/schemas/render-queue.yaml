@@ -5,7 +5,7 @@ RenderKind:
     Which render: `queue`, `retry`, `more` and `prompts` take the body of
     `POST /generate/{kind}`; `items` is a list of exact images (prompt, words, seed), which
     is what a render interrupted by a restart resumes as; `edit` takes a `FrameEditBody`, frames
-    of a set through an edit pipeline (a restart asks it again whole).
+    of a set or held pictures through an edit pipeline (a restart asks it again whole).
 
 RenderEntryItem:
   type: object
@@ -177,7 +177,9 @@ FrameEditBody:
   description: >
     Frames of a set through an edit pipeline (this set ▾ › edit with Qwen…). Every picture the
     workflow takes (each Load Image node) is the frame, kept first as a reference of the project;
-    the prompt is the instruction. Each frame is rendered with the same `seeds` seeds, so the
+    the prompt is the instruction. `images` in place of `set` and `frames` sends held renders (or
+    kept `ref:` pictures) instead, each result linked to its picture as made from it: a picked view
+    as the start frame of a clip (the catalog's missing directions). Each frame is rendered with the same `seeds` seeds, so the
     frames of one seed stay alike. The results are held in the gallery under no prompt, each with
     `edit` and a `label`, recorded in the history as edited from the set, and kept out of the
     last run. Refused at once for a workflow that takes no picture, a set that is not there or a
@@ -187,17 +189,24 @@ FrameEditBody:
       type: string
       description: The pipeline, as `scope:name`.
     set:
-      type: string
+      type: [string, 'null']
       minLength: 1
       maxLength: 200
     frames:
-      type: array
+      type: [array, 'null']
       minItems: 1
       maxItems: 64
-      description: Which frames, from 0, in the order they are sent.
+      description: Which frames, from 0, in the order they are sent; with `set`.
       items:
         type: integer
         minimum: 0
+    images:
+      type: [array, 'null']
+      minItems: 1
+      maxItems: 64
+      description: Held renders or kept `ref:` pictures, instead of `set` and `frames`.
+      items:
+        type: string
     instruction:
       type: string
       minLength: 1
@@ -221,10 +230,19 @@ FrameEditBody:
       minimum: 2
       maximum: 32
       description: Move every result to this many colours of the first frame sent; left as made when out.
+    label:
+      type: [string, 'null']
+      minLength: 1
+      maxLength: 120
+      description: What every result is labelled in the gallery instead of `<set> · frame N · edited`.
+    tags:
+      type: [array, 'null']
+      maxItems: 8
+      items:
+        type: string
+      description: Tags every result is held with.
   required:
     - workflow
-    - set
-    - frames
     - instruction
   additionalProperties: false
 

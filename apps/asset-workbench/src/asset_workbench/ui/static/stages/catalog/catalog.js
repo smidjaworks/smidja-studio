@@ -17,13 +17,13 @@ import { LineupTab } from "./lineup.js";
 import { SetupTab } from "./setup.js";
 import { Loading } from "../../ui/empty.js";
 
-export function CatalogView({ catalog, onOpenSet }) {
+export function CatalogView({ catalog, onOpenSet, onUseProject }) {
   const [drawer, setDrawer] = useState(null);
   const { data, matrix, tab, setTab, act, reload } = catalog;
   if (data === null || matrix === null) return html`<${Loading}>reading the catalog…<//>`;
 
   const go = (name) => { setTab(name); setDrawer(null); };
-  const ctx = { data, matrix, act, open: setDrawer, reload, onOpenSet };
+  const ctx = { data, matrix, act, open: setDrawer, reload, onOpenSet, onUseProject };
   const close = () => setDrawer(null);
 
   return html`<div class="cat-view">

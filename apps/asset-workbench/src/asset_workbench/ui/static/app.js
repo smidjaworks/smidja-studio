@@ -476,6 +476,17 @@ function App() {
       .catch((e) => showBanner(e, true));
   }
 
+  // The project at `path` made the open one, without leaving the place shown: the catalog's
+  // missing directions render on the line of the project their frame set is in.
+  function useProjectAt(path) {
+    return api.projects.openPath(path).then(([data]) => {
+      setStudio(data);
+      setHasFolder(true);
+      refreshProjects();
+      return data;
+    });
+  }
+
   function openRenders(lineage) {
     api.projects
       .openPath(lineage.project_path)
@@ -715,7 +726,7 @@ function App() {
       onBack=${() => setPlace("projects")} />`,
     disk: () => html`<${DiskPlace} version=${version} onChanged=${bump} />`,
     levels: () => html`<${LevelsPlace} version=${version} onChanged=${bump} />`,
-    catalog: () => html`<div class="project"><${CatalogView} key=${"catalog:" + visit} catalog=${catalog} onOpenSet=${openFrameSet} /></div>`,
+    catalog: () => html`<div class="project"><${CatalogView} key=${"catalog:" + visit} catalog=${catalog} onOpenSet=${openFrameSet} onUseProject=${useProjectAt} /></div>`,
     projects: () => (showProject
       ? html`<div class="project" key=${prefsKey}>
           ${stage === null || prefsFor !== prefsKey

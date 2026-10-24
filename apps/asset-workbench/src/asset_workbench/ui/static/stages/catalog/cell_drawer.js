@@ -18,6 +18,7 @@ import { Field, NotesField, PriorityField, StatusField } from "./fields.js";
 import { text, whole } from "./state.js";
 import { plural } from "../../lib/format.js";
 import { ConfirmDialog } from "../../shared/confirm.js";
+import { DirectionsDialog } from "./directions.js";
 
 // Compass order, clockwise from up (the server's order); the layout puts each one where it points.
 const COMPASS = {
@@ -47,7 +48,7 @@ function Compass({ name, layout, rows, picked, onToggle }) {
   </div>`;
 }
 
-export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
+export function CellDrawer({ data, drawer, act, reload, onClose, onOpenSet, onUseProject }) {
   const isAsset = drawer.kind === "assetAnim";
   const owner = isAsset ? data.assets.find((a) => a.id === drawer.ownerId) : data.characters.find((c) => c.id === drawer.ownerId);
   const type = data.anim_types.find((a) => a.id === drawer.typeId);
@@ -67,6 +68,8 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
   // The files are sent only once changed, so a save of several directions keeps each one's own.
   const [files, setFiles] = useState({});
   const [resetting, setResetting] = useState(false);
+  // The missing-directions dialog, open or not.
+  const [making, setMaking] = useState(false);
   const set = (change) => setForm((f) => ({ ...f, ...change }));
 
   const lead = rows[picked[0]];
@@ -93,6 +96,10 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
     act(Promise.all(picked.filter((d) => rows[d]).map((d) => api.catalog.animations.remove(rows[d].id))),
       "set back to missing").then((ok) => { if (ok) onClose(); });
   const notApproved = directions.filter((d) => !rows[d] || rows[d].status !== "approved");
+  // Directions with no frame set, when another has one to make them from (4A·3).
+  const isSet = (d) => rows[d] && rows[d].source && rows[d].source.kind === "frameset";
+  const toMake = !isAsset && directions.length > 1 && directions.some(isSet)
+    ? directions.filter((d) => !isSet(d) && !(rows[d] && rows[d].status === "approved")) : [];
 
   const hint = `${isAsset ? "asset" : owner.role} · ${type.loops ? "loops" : "plays once"}${type.frames ? ` · suggested ${type.frames} frames` : ""}${type.fps ? ` at ${type.fps} fps` : ""}`;
   return html`<${Drawer} label=${`${owner.name} ${type.name}`} title=${`${owner.name} · ${type.name}`} hint=${hint}
@@ -100,6 +107,9 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
     foot=${html`
       <button type="button" class="btn tonal" disabled=${!picked.some((d) => rows[d])} onClick=${() => setResetting(true)}>reset to missing…</button>
       <button type="button" class="btn filled" disabled=${picked.length === 0} onClick=${() => save()}>save${picked.length > 1 ? ` ${picked.length} directions` : ""}</button>`}>
+      ${toMake.length > 0 && onUseProject && html`<div class="cat-stage-note dirs-offer">
+        <span>${toMake.map(directionLabel).join(", ")} ${toMake.length === 1 ? "has" : "have"} no frames yet; make ${toMake.length === 1 ? "it" : "them"} from ${directions.filter(isSet).map(directionLabel).join(", ")}</span>
+        <button type="button" class="btn tonal small" onClick=${() => setMaking(true)}>make ${toMake.length} more ▸</button></div>`}
       ${directions.length > 1 && html`<${Field} label="directions" hint="pick the ones this change is for">
         <div class="cat-compass-row">
           <${Compass} name=${owner.name} layout=${layout} rows=${rows} picked=${picked} onToggle=${toggle} />
@@ -148,6 +158,8 @@ export function CellDrawer({ data, drawer, act, onClose, onOpenSet }) {
       </div>`}
       <${NotesField} value=${form.notes} onChange=${(notes) => set({ notes })} />
       ${history.length > 0 && html`<div class="hint">history · ${history.slice(0, 4).map((h) => `${h.at.slice(5, 10)} ${statusMeta(h.from_status).label} to ${statusMeta(h.to_status).label}`).join(" · ")}</div>`}
+    ${making && html`<${DirectionsDialog} owner=${owner} type=${type} rows=${rows} directions=${directions}
+      act=${act} reload=${reload} onUseProject=${onUseProject} onClose=${() => setMaking(false)} />`}
     ${resetting && html`<${ConfirmDialog} title=${`reset ${owner.name} · ${type.name} to missing?`}
       body=${`The saved animation for ${plural(picked.filter((d) => rows[d]).length, "direction")} is removed: its status, notes and linked files. It cannot be undone.`}
       action="reset" onConfirm=${reset} onClose=${() => setResetting(false)} />`}

@@ -2381,6 +2381,28 @@ span.srow-thumb { background: var(--bg-panel-raised); border: 1px dashed var(--b
 .fedit-result.on { outline-color: var(--accent-brand); }
 @media (max-width: 760px) { .fedit-body { grid-template-columns: 1fr; } }
 
+/* Make the missing directions (stages/catalog/directions.js). */
+.dirs-body { display: flex; flex-direction: column; gap: 14px; }
+.dirs-steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; flex-wrap: wrap; }
+.dirs-steps li { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px;
+  color: var(--text-secondary); background: var(--bg-panel); }
+.dirs-steps li span { font-family: var(--font-mono); color: var(--text-tertiary); }
+.dirs-steps li.on { color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--accent-brand); }
+.dirs-pipes, .dirs-opts { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-end; }
+.dirs-table { display: flex; flex-direction: column; gap: 6px; }
+.dirs-row { display: grid; grid-template-columns: 90px 230px minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px; align-items: center;
+  padding: 8px 10px; border-radius: var(--radius-md); background: var(--bg-panel); }
+.dirs-row.head { background: none; padding-block: 0; font-size: 11px; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--text-tertiary); }
+.dirs-row.has { opacity: .75; }
+.dirs-row .fseg { justify-self: start; }
+.dirs-span { grid-column: span 2; }
+.dirs-clip { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dirs-clip .btn { align-self: flex-start; }
+.dirs-pick h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.dirs-pick .fedit-results { margin: 0 0 4px; }
+@media (max-width: 760px) { .dirs-row { grid-template-columns: 1fr; } .dirs-span { grid-column: auto; } }
+
 /* The gallery's sort, and the badge on a render whose border is not one flat colour. */
 .gallery-sort { display: inline-flex; align-items: center; gap: 6px; }
 .busy-badge { position: absolute; left: 6px; bottom: 6px; padding: 1px 7px; border-radius: 10px; font-size: 11px;

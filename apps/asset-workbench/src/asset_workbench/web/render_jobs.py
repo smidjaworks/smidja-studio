@@ -117,12 +117,15 @@ class ItemsBody(BaseModel):
 
 class EditBody(BaseModel):
     """Frames of a set through an edit pipeline (this set ▾ › edit with Qwen…): every picture
-    the workflow takes is the frame, and the prompt is the instruction."""
+    the workflow takes is the frame, and the prompt is the instruction. ``images`` instead of
+    ``set`` and ``frames`` sends held renders (or kept ``ref:`` pictures): a picked view as the
+    start frame of a clip (catalog › make the missing directions)."""
 
     workflow: str
-    set: str = Field(min_length=1, max_length=200)
+    set: str | None = Field(None, min_length=1, max_length=200)
     # Which frames, from 0, in the order they are sent.
-    frames: list[int] = Field(min_length=1, max_length=64)
+    frames: list[int] | None = Field(None, min_length=1, max_length=64)
+    images: list[str] | None = Field(None, min_length=1, max_length=64)
     instruction: str = Field(min_length=1, max_length=4000)
     # How many seeds each frame is rendered with; every frame takes the same ones, so the
     # frames of one seed stay alike.
@@ -131,6 +134,9 @@ class EditBody(BaseModel):
     size: str | None = None
     # How many colours of the set's first frame to move every result to; none leaves them.
     snap: int | None = Field(None, ge=2, le=32)
+    # What every result is labelled and tagged with in the gallery, instead of `<set> · frame N · edited`.
+    label: str | None = Field(None, min_length=1, max_length=120)
+    tags: list[str] | None = Field(None, max_length=8)
 
 
 BODIES = {"queue": QueueBody, "retry": RetryBody, "more": MoreBody, "prompts": PromptsBody, "items": ItemsBody,
@@ -457,6 +463,10 @@ class RenderJobs:
         wanted = studio.generate.sources(workflow_path)
         if not wanted:
             raise ValueError(f"{_name(body.workflow)} takes no picture; an edit needs a workflow with a Load Image node")
+        if (body.set is None) == (body.images is None) or (body.set is not None and body.frames is None):
+            raise ValueError("send a set and its frames, or images")
+        if body.images is not None:
+            return self._prepare_pictures(body, wanted, dry=dry)
         try:
             files = studio.frame_files(body.set)
         except KeyError:
@@ -479,7 +489,8 @@ class RenderJobs:
         items = [
             {"prompt_index": None, "image_index": at * body.seeds + k, "slot": at, "seed": base + k,
              "prompt": instruction,
-             "hold": {"label": f"{body.set} · frame {index + 1} · edited",
+             "hold": {"label": body.label or f"{body.set} · frame {index + 1} · edited",
+                      **({"tags": list(body.tags)} if body.tags else {}),
                       "edit": {"set": body.set, "frame": index, "instruction": instruction}}}
             for at, index in enumerate(frames)
             for k in range(body.seeds)
@@ -487,6 +498,39 @@ class RenderJobs:
         colors = extract(files[frames[0]], body.snap) if body.snap else None
         return {"items": items, "kind": "edit", "body": body, "colors": colors, "frames": len(frames),
                 "plan": {"workflow": body.workflow, "size": body.size, "sources": {w["node"]: refs for w in wanted}}}
+
+    def _prepare_pictures(self, body: EditBody, wanted: list[dict], *, dry: bool) -> dict:
+        """Held renders (or kept pictures) through the workflow, as frames of a set are: each is
+        every picture the workflow takes, and each result names it as what it was made from."""
+        studio = self.studio
+        images = list(dict.fromkeys(body.images))
+        for image_id in images:
+            try:
+                studio.generate.source_file(image_id)
+            except (KeyError, ValueError):
+                raise ValueError(f"{image_id} is not a picture held in this project") from None
+        parse_size(body.size)
+        if body.seed is not None and body.seed + body.seeds > 2**31:
+            raise ValueError(f"seed is too high for {body.seeds} seeds; the highest is {2**31 - body.seeds}")
+        if dry:
+            return {}
+        base = body.seed if body.seed is not None else secrets.randbelow(2**31 - body.seeds)
+        instruction = body.instruction.strip()
+        items = [
+            {"prompt_index": None, "image_index": at * body.seeds + k, "slot": at, "seed": base + k,
+             "prompt": instruction,
+             "hold": {"label": body.label or "edited",
+                      **({"tags": list(body.tags)} if body.tags else {}),
+                      "edit": {"image": image_id, "instruction": instruction}}}
+            for at, image_id in enumerate(images)
+            for k in range(body.seeds)
+        ]
+        colors = None
+        if body.snap:
+            colors = extract(studio.generate.source_file(images[0]), body.snap)
+        return {"items": items, "kind": "edit", "body": body, "colors": colors, "frames": len(images),
+                "plan": {"workflow": body.workflow, "size": body.size, "sources": {w["node"]: images for w in wanted}},
+                "source_renders": [{w["node"]: image_id for w in wanted} for image_id in images]}
 
     def _run_edit(self, entry_id: str, prepared: dict, keep) -> dict:
         """Render the edits one image at a time, each held under no prompt and recorded in the
@@ -504,7 +548,8 @@ class RenderJobs:
             job.set_items([
                 {"index": at, "prompt_index": None, "image_index": item["image_index"], "status": "queued",
                  "step": None, "steps": None, "node": None, "image_id": None, "error": None,
-                 "seed": item["seed"], "prompt": item["prompt"], "frame": item["hold"]["edit"]["frame"]}
+                 "seed": item["seed"], "prompt": item["prompt"],
+                 **({"frame": item["hold"]["edit"]["frame"]} if "frame" in item["hold"]["edit"] else {})}
                 for at, item in enumerate(items)
             ])
             keep(items=job.items())
@@ -515,6 +560,7 @@ class RenderJobs:
                 size=parse_size(plan.get("size")),
                 node_map_overrides=None,
                 prompt_overrides=prompt_overrides,
+                source_renders=prepared.get("source_renders"),
                 on_progress=lambda done, total: job.counts(done, total),
                 on_event=track(job, keep),
                 should_stop=job.should_stop,
@@ -523,7 +569,9 @@ class RenderJobs:
             )
             made = result["run_image_ids"]
             self._snap(prepared["colors"], made)
-            self._link_edits(body.set, made)
+            if body.set is not None:
+                # Pictures are linked as they are held (`source_renders`); frames of a set here.
+                self._link_edits(body.set, made)
             if made:
                 studio.events.record(Rendered(count=len(made), seed=items[0]["seed"], workflow=plan["workflow"],
                                               image_ids=made))

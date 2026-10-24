@@ -75,7 +75,8 @@ written for from pictures; a video pipeline without one takes words written for 
   turns its variations into roots. The data model is in `docs/spec/catalog.md`.
 
 ## Routes
-`web/routes/`: `prompts.py` (`prompts.json`, generate, refine, chat-edit, from-sources, edit, export, save),
+`web/routes/`: `prompts.py` (`prompts.json`, generate, refine, chat-edit, from-sources, motion (one clip prompt, not
+added to the batch), edit, export, save),
 `prompt_library.py` (library, facets, add, tag, parent, edit, versions, restore, styles, searches,
 remove, collections), `refine.py`, `describe.py`, `projects.py` (another project's prompts).
 

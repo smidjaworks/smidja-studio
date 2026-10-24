@@ -66,7 +66,9 @@ and mounts the step pages on whichever is open.
   get nothing (a clothing picture) is taken out of the workflow. The results are held under no
   prompt and out of the last run (`retry(merge=False)`), each with `edit: {set, frame,
   instruction}`, and are recorded in the history as `edited from` the set. A restart re-asks
-  an edit whole; it keeps no plan to resume from.
+  an edit whole; it keeps no plan to resume from. An edit may send held pictures (`images`)
+  instead of a set's frames, with its own `label` and `tags`: each result is then linked to its
+  picture as its start frame (the catalog's missing directions make their clips this way).
 - A set that is only a folder of frames (an "external" set) has no manifest: it can be mirrored
   but not duplicated or removed.
 - Deleting a set removes its `picked/`, `cutouts/`, `sheets/<name>.*` and `anims/<name>.*`;
