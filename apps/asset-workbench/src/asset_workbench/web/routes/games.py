@@ -21,7 +21,7 @@ router = APIRouter()
 
 def other_game(registry: Registry, game_id: str) -> dict:
     """A listed game that is not the open one. KeyError (a 404) for anything else."""
-    entry = next((e for e in registry.entries() if e["id"] == game_id), None)
+    entry = registry.entry(game_id)
     if entry is None:
         raise KeyError(f"no game {game_id}")
     if entry["id"] == registry.active_id:

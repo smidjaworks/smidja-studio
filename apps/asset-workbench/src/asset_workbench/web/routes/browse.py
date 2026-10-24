@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Query
+from sprite_workbench import VIDEO_SUFFIXES
 
 from ...services import fsbrowse
 
@@ -12,7 +13,7 @@ router = APIRouter()
 _FILES = {
     "folder": (),
     "workflow": (".json",),
-    "video": (".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"),
+    "video": tuple(sorted(VIDEO_SUFFIXES)),
 }
 
 

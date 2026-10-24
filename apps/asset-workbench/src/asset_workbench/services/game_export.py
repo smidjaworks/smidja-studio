@@ -28,9 +28,11 @@ from sprite_packer import whole_sheet
 from sprite_workbench.pack import PackStage
 from sprite_workbench.size import DEFAULT_FLAG
 
-from ..studio import IMAGE_SUFFIXES
-from .catalog_links import known_project, sets_of
+from .. import frameset
+from .catalog_assign import fps_of
+from .catalog_links import known_project, set_named
 from .character_sizes import _measures
+from .level_export import slug
 from .registry import Registry
 
 ENGINES = {"godot": (".tres",), "unity": (".png.meta",), "plain": ()}
@@ -46,10 +48,6 @@ _TOKENS = ("character", "animation", "direction")
 _STATE = {"approved": "approved", "needs_review": "review", "in_progress": "in progress", "planned": "planned", "missing": "missing"}
 
 
-def _slug(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "_", str(text).lower()).strip("_")
-
-
 def make_id(pattern: str, character: str, animation: str, direction: str) -> str:
     """The id a pattern gives: its tokens filled with slugs, empty parts and separators tidied away.
 
@@ -61,7 +59,7 @@ def make_id(pattern: str, character: str, animation: str, direction: str) -> str
         raise ValueError(f"id pattern has no {{{unknown[0]}}}; use {', '.join('{' + t + '}' for t in _TOKENS)}")
     if not used:
         raise ValueError("id pattern needs at least one of {character}, {animation}, {direction}")
-    filled = pattern.format(character=_slug(character), animation=_slug(animation), direction=_slug(direction))
+    filled = pattern.format(character=slug(character, ""), animation=slug(animation, ""), direction=slug(direction, ""))
     parts = []
     for part in filled.replace("\\", "/").split("/"):
         part = re.sub(r"[^a-z0-9_-]+", "", part.lower()).strip("_-")
@@ -95,7 +93,7 @@ def _options(body: dict) -> dict:
 
 def _frames(folder: Path) -> list[Path]:
     try:
-        return sorted(f for f in folder.iterdir() if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES)
+        return frameset.image_files(folder)
     except OSError:
         return []
 
@@ -183,12 +181,12 @@ def plan(snapshot: dict, registry: Registry, body: dict, only: list[str] | None 
         if named:
             row["sheet_animation"] = named
             row["frames_played"] = len(named["stems"])
-            if named["durations"] and sum(named["durations"]):
-                row["fps"] = max(1, round(len(named["durations"]) * 1000 / sum(named["durations"])))
+            if fps_of(named["durations"]):
+                row["fps"] = fps_of(named["durations"])
             row["loop"] = named["loop"] == 0
         held = None
         try:
-            held = next((s for s in sets_of(known_project(registry, source.get("project") or "")) if s["name"] == source["ref"]), None)
+            held = set_named(known_project(registry, source.get("project") or ""), source["ref"])
         except KeyError:
             pass
         frames = _frames(Path(held["path"])) if held else []
@@ -251,7 +249,7 @@ def _manifest(existing: dict, rows: list[dict], opts: dict) -> dict:
             for key in ("pivot", "hurtbox", "hitbox"):
                 if marks.get(key):
                     entry[key] = marks[key]
-        parts = (_slug(row["owner"]) or "owner", _slug(row["animation"]) or "animation", _slug(row["direction"]) or "default")
+        parts = (slug(row["owner"], "owner"), slug(row["animation"], "animation"), slug(row["direction"], "default"))
         node = doc
         for part in parts[:-1]:
             node = node.setdefault(part, {})

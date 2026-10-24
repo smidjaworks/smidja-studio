@@ -23,6 +23,11 @@ def known_project(registry: Registry, path: str) -> dict:
     return found
 
 
+def set_named(project: dict, name: str) -> dict | None:
+    """The set of ``project`` called ``name``, or None."""
+    return next((s for s in sets_of(project) if s["name"] == name), None)
+
+
 def sets_of(project: dict) -> list[dict]:
     return project_sets(project["path"], project["frames"])
 
@@ -99,7 +104,7 @@ def stage_check(registry: Registry, gallery: GalleryService):
             return None
         path = Path(project["path"])
         name = link["ref"]
-        found = next((s for s in sets_of(project) if s["name"] == name), None)
+        found = set_named(project, name)
         if found is None:
             return None
         out = Path(project.get("output_root") or path / "out")

@@ -9,22 +9,20 @@ names). So a walk approved in the catalog shows in every level that uses it.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
-from pathlib import Path
+
+from .catalog_assign import manifest_of
 
 # The background types drawn behind the level, back to front by depth; the others are listed only.
 DRAWN_TYPES = ("skybox", "parallax", "scene", "overlay")
 
 
 def _manifest(entry: dict | None) -> dict | None:
+    """A sheet's atlas when it has frames to draw, else None."""
     if entry is None or entry.get("kind") != "sheet":
         return None
-    try:
-        found = json.loads(Path(entry.get("manifest_file") or "").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return found if isinstance(found, dict) and isinstance(found.get("frames"), list) else None
+    found = manifest_of(entry)
+    return found if isinstance(found.get("frames"), list) else None
 
 
 def drawing(sheet_ref: str, anim_name: str | None, entry_of: Callable[[str], dict | None], fps: int | None = None) -> dict | None:

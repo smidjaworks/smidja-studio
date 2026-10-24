@@ -309,3 +309,10 @@ def test_a_folder_opened_as_a_set_can_be_mirrored_and_its_name_becomes_a_stem(tm
     assert len(frameset.slug("x" * 200)) == 40 and frameset.slug("???") == "set"
     with pytest.raises(KeyError):
         frameset.mirror_set(tmp_path, "nope", "nope-left")
+
+
+def test_a_folders_images_list_in_natural_order_and_nothing_else(tmp_path):
+    for name in ("frame_10.png", "frame_2.png", "Frame_1.jpg", "notes.txt"):
+        (tmp_path / name).write_bytes(b"")
+    (tmp_path / "frame_3.png").mkdir()
+    assert [f.name for f in frameset.image_files(tmp_path)] == ["Frame_1.jpg", "frame_2.png", "frame_10.png"]

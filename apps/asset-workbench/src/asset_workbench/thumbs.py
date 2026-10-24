@@ -15,6 +15,7 @@ from pathlib import Path
 
 from comfy_batch import media_of
 from PIL import Image, ImageDraw, UnidentifiedImageError
+from sprite_workbench.thumbs import flatten_over_white, jpeg_thumbnail
 
 # A waveform is drawn this size, then shrunk like any picture. It is a PNG of grey bars on
 # nothing, so it sits on whatever the theme puts under it, as the page's own waveforms
@@ -24,27 +25,6 @@ WAVE_BARS = 96
 WAVE_COLOUR = (128, 128, 136, 200)
 # Decoded at a low rate: only the loudness of each bar is wanted.
 WAVE_RATE = 8000
-
-
-def flatten_over_white(image: Image.Image) -> Image.Image:
-    """An RGB copy, with any transparency laid over white."""
-    has_alpha = image.mode in ("RGBA", "LA") or (
-        image.mode == "P" and "transparency" in image.info
-    )
-    if not has_alpha:
-        return image.convert("RGB")
-    rgba = image.convert("RGBA")
-    page = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-    return Image.alpha_composite(page, rgba).convert("RGB")
-
-
-def jpeg_thumbnail(image: Image.Image, width: int) -> bytes:
-    """A JPEG of ``image`` shrunk to ``width``, keeping its aspect."""
-    height = max(1, round(image.height * width / image.width))
-    shrunk = image.resize((width, height), Image.Resampling.BILINEAR)
-    buffer = BytesIO()
-    shrunk.save(buffer, "JPEG", quality=80)
-    return buffer.getvalue()
 
 
 def png_thumbnail(image: Image.Image, width: int) -> bytes:

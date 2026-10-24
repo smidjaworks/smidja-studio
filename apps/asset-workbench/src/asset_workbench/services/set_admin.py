@@ -12,7 +12,6 @@ from pathlib import Path
 
 from .. import frameset
 
-IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
 
 
 def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
@@ -29,7 +28,7 @@ def outputs(output_root: Path, name: str) -> dict[str, list[Path]]:
 
 def _files(paths: list[Path]) -> int:
     return sum(
-        len([f for f in p.iterdir() if f.is_file() and f.suffix.lower() in IMAGE_SUFFIXES]) if p.is_dir() else 1
+        len([f for f in p.iterdir() if f.is_file() and f.suffix.lower() in frameset.IMAGE_SUFFIXES]) if p.is_dir() else 1
         for p in paths
     )
 

@@ -5,10 +5,10 @@ from __future__ import annotations
 import threading
 from pathlib import Path
 
-from datetime import datetime, timezone
 
 from workbench_core.jsonstore import JsonFile
 
+from .. import clock
 from .. import projects, sources
 from ..generate_stage import Busy
 from ..studio import Studio
@@ -62,6 +62,10 @@ class Registry:
             entry["is_open"] = entry["id"] in self._open
             entry["is_active"] = entry["id"] == self.active_id
         return entries
+
+    def entry(self, entry_id: str) -> dict | None:
+        """The listed project ``entry_id`` (as ``entries`` gives it), or None."""
+        return next((e for e in self.entries() if e["id"] == entry_id), None)
 
     def known(self) -> list[dict]:
         """The folders the open game reads: its own, then each footage folder (see ``sources``),
@@ -166,7 +170,7 @@ class Registry:
             "label": entry.get("label") or Path(entry["path"]).name or entry["path"],
             "path": entry["path"],
             "output_root": entry.get("output_root"),
-            "closed": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "closed": clock.now(),
         }
         self._closed_file.write([record, *rest][: self.CLOSED_KEPT])
 

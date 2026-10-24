@@ -7,10 +7,12 @@ import json
 import re
 import shutil
 import zipfile
-from datetime import datetime, timezone
 from pathlib import Path
 
-_UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
+from .. import clock
+
+# What a file name made from a label or an id may not hold.
+UNSAFE_IN_NAMES = re.compile(r"[^A-Za-z0-9._-]+")
 
 # What the manifest keeps of an image or a library entry. Anything else (paths on
 # this machine, thumbnails' cache keys) means nothing to whoever unpacks the export.
@@ -32,13 +34,13 @@ def _present(items: list[dict]) -> tuple[list[dict], list[str]]:
 def _name(number: int, file: Path) -> str:
     """``001_deer.png``: numbered so two renders with the same name (every run reuses
     ``prompt-000_0.png``) do not overwrite one another."""
-    return f"{number:03d}_{_UNSAFE.sub('_', file.stem)}{file.suffix.lower()}"
+    return f"{number:03d}_{UNSAFE_IN_NAMES.sub('_', file.stem)}{file.suffix.lower()}"
 
 
 def _manifest(entries: list[dict], skipped: list[str], source: str) -> str:
     return json.dumps(
         {
-            "exported": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "exported": clock.now(),
             "source": source,
             "count": len(entries),
             "skipped": skipped,

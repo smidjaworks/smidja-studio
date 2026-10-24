@@ -2,73 +2,28 @@
 
 The page reads ``{"error": message}`` and the tests assert on its text, so
 every failure -- a pydantic refusal, a bad knob, a refused overwrite, a
-missing route -- is translated here, once, rather than route by route.
+missing route -- is translated here, once, rather than route by route. The
+answers the build stages already give (sprite-workbench's ``web.errors``) are
+installed first, and this app adds its own.
 """
 
 from __future__ import annotations
 
 import traceback
-from collections.abc import Sequence
-
-from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from comfy_batch.client import ComfyError
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from sprite_workbench.web.errors import install_handlers as install_stage_handlers
 from workbench_audit import MUTATING, record
 
 from ..catalog.db import CatalogUnreadable
-from sprite_workbench.chain import NoSheet, StaleStage
-
 from ..generate_stage import Busy
 from ..services.llm_service import LlmError
 
 
-def _validation_message(errors: Sequence[dict]) -> str:
-    first = errors[0]
-    kind = first["type"]
-    msg = first["msg"]
-    if kind == "value_error":
-        return msg.removeprefix("Value error, ")
-    if kind == "missing":
-        return f"{first['loc'][-1]} is required"
-    if kind in ("model_type", "model_attributes_type"):
-        return "bad request: body must be an object"
-    if kind.startswith("json_"):
-        return f"bad request: {msg.removeprefix('JSON invalid: ')}"
-    return f"bad request: {msg}"
-
-
-def _unrouted(request: Request) -> JSONResponse:
-    if request.method in ("GET", "HEAD"):
-        return JSONResponse({"error": f"no {request.url.path}"}, status_code=404)
-    return JSONResponse({"error": "no such endpoint"}, status_code=404)
-
-
 def install_handlers(app: FastAPI) -> None:
-    @app.exception_handler(RequestValidationError)
-    async def _invalid_body(request: Request, exc: RequestValidationError):
-        return JSONResponse({"error": _validation_message(exc.errors())}, status_code=400)
-
-    @app.exception_handler(StarletteHTTPException)
-    async def _http_error(request: Request, exc: StarletteHTTPException):
-        if exc.status_code in (404, 405):
-            return _unrouted(request)
-        return JSONResponse({"error": exc.detail}, status_code=exc.status_code)
-
-    @app.exception_handler(FileExistsError)
-    async def _refused_overwrite(request: Request, exc: FileExistsError):
-        return JSONResponse({"error": str(exc)}, status_code=409)
-
-    @app.exception_handler(StaleStage)
-    async def _stale_frames(request: Request, exc: StaleStage):
-        return JSONResponse({"error": str(exc)}, status_code=409)
-
-    @app.exception_handler(NoSheet)
-    async def _no_sheet(request: Request, exc: NoSheet):
-        # 409, as sprite-workbench answers it: nothing is wrong with what was asked, it is too early.
-        return JSONResponse({"error": str(exc)}, status_code=409)
+    install_stage_handlers(app)
 
     @app.exception_handler(Busy)
     async def _already_rendering(request: Request, exc: Busy):
@@ -78,14 +33,6 @@ def install_handlers(app: FastAPI) -> None:
     async def _catalog_unreadable(request: Request, exc: CatalogUnreadable):
         # The file is left alone; the message names it so it can be restored from a dump.
         return JSONResponse({"error": str(exc)}, status_code=409)
-
-    @app.exception_handler(FileNotFoundError)
-    async def _missing_directory(request: Request, exc: FileNotFoundError):
-        return JSONResponse({"error": str(exc)}, status_code=404)
-
-    @app.exception_handler(ValueError)
-    async def _bad_knob(request: Request, exc: ValueError):
-        return JSONResponse({"error": str(exc)}, status_code=400)
 
     @app.exception_handler(ComfyError)
     async def _comfy_failed(request: Request, exc: ComfyError):
@@ -98,19 +45,10 @@ def install_handlers(app: FastAPI) -> None:
         # The writer's model being unreachable or refusing the key is not this server's bug either.
         return JSONResponse({"error": str(exc)}, status_code=502)
 
-    @app.exception_handler(OSError)
-    async def _disk_error(request: Request, exc: OSError):
-        return JSONResponse({"error": str(exc)}, status_code=500)
-
     @app.exception_handler(IndexError)
     async def _no_such_frame(request: Request, exc: IndexError):
         # sprite-workbench's stages address frames by position and say so.
         return JSONResponse({"error": str(exc) or "no such frame"}, status_code=404)
-
-    @app.exception_handler(TypeError)
-    async def _wrong_kind(request: Request, exc: TypeError):
-        # The same stages refuse a frame index of the wrong type this way.
-        return JSONResponse({"error": str(exc)}, status_code=400)
 
     @app.exception_handler(KeyError)
     async def _no_such(request: Request, exc: KeyError):

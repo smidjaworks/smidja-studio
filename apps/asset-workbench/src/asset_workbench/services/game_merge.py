@@ -27,6 +27,7 @@ from pathlib import Path
 
 from workbench_core.jsonstore import JsonFile
 
+from .. import clock
 from .. import sources
 from ..generate_stage import Busy
 from ..studio import project_sets
@@ -154,7 +155,7 @@ class GameMerge:
             footage.append(entry_id)
         if footage:
             self._registry.forget(footage)
-        _marker(self._home).write({"merged": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        _marker(self._home).write({"merged": clock.now(),
                                    "games": [g["path"] for g in games], "backup": str(backup) if backup else None})
         return {"games": [g["id"] for g in games], "footage": footage, "backup": str(backup) if backup else None}
 

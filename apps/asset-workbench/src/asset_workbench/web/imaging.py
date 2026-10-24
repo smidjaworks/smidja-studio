@@ -13,61 +13,42 @@ from ..thumbs import clip_frame, clip_info, jpeg_thumbnail, peaks, thumbnail_of_
 from .wire import CONTENT_TYPES, IMAGE_CACHE
 
 
-def thumb_response(path: str, entry_id: str, width: int, cache: ThumbCache) -> Response:
-    width = max(48, min(640, width))
+def _width(width: int) -> int:
+    """A thumbnail width the cache keeps: 48 to 640 pixels."""
+    return max(48, min(640, width))
+
+
+def _cached(path: str, entry_id: str, key: str, size: int, cache: ThumbCache, make, what: str = "clip") -> bytes:
+    """``make(file)``, cached under the file's modified time; a missing file is a KeyError
+    (a 404) and one that will not decode a ValueError naming ``what`` it should be."""
     file = Path(path)
     if not file.is_file():
         raise KeyError(entry_id)  # reaches the page as a 404
     try:
-        key = (entry_id, file.stat().st_mtime_ns, width)
-    except OSError:  # gone between the is_file check and here
-        raise KeyError(entry_id) from None
-    body = cache.get(key)
-    if body is None:
-        try:
-            body = thumbnail_of_file(file, width)
-        except UnidentifiedImageError:
-            raise ValueError(f"not a readable image: {file.name}") from None
-        cache.put(key, body)
-    return Response(body, media_type=thumbnail_type(body), headers={"Cache-Control": IMAGE_CACHE})
-
-
-def peaks_response(path: str, entry_id: str, bars: int, cache: ThumbCache) -> Response:
-    """A track's waveform as numbers (``thumbs.peaks``), cached beside the thumbnails."""
-    bars = max(8, min(400, bars))
-    file = Path(path)
-    if not file.is_file():
-        raise KeyError(entry_id)
-    try:
-        key = ("peaks:" + entry_id, file.stat().st_mtime_ns, bars)
-    except OSError:
-        raise KeyError(entry_id) from None
-    body = cache.get(key)
-    if body is None:
-        try:
-            body = json.dumps(peaks(file, bars)).encode()
-        except UnidentifiedImageError:
-            raise ValueError(f"not a readable track: {file.name}") from None
-        cache.put(key, body)
-    return Response(body, media_type="application/json", headers={"Cache-Control": IMAGE_CACHE})
-
-
-def _cached(path: str, entry_id: str, key: str, size: int, cache: ThumbCache, make) -> bytes:
-    file = Path(path)
-    if not file.is_file():
-        raise KeyError(entry_id)
-    try:
         stamp = file.stat().st_mtime_ns
-    except OSError:
+    except OSError:  # gone between the is_file check and here
         raise KeyError(entry_id) from None
     body = cache.get((key, stamp, size))
     if body is None:
         try:
             body = make(file)
         except UnidentifiedImageError:
-            raise ValueError(f"not a readable clip: {file.name}") from None
+            raise ValueError(f"not a readable {what}: {file.name}") from None
         cache.put((key, stamp, size), body)
     return body
+
+
+def thumb_response(path: str, entry_id: str, width: int, cache: ThumbCache) -> Response:
+    width = _width(width)
+    body = _cached(path, entry_id, entry_id, width, cache, lambda f: thumbnail_of_file(f, width), "image")
+    return Response(body, media_type=thumbnail_type(body), headers={"Cache-Control": IMAGE_CACHE})
+
+
+def peaks_response(path: str, entry_id: str, bars: int, cache: ThumbCache) -> Response:
+    """A track's waveform as numbers (``thumbs.peaks``), cached beside the thumbnails."""
+    bars = max(8, min(400, bars))
+    body = _cached(path, entry_id, "peaks:" + entry_id, bars, cache, lambda f: json.dumps(peaks(f, bars)).encode(), "track")
+    return Response(body, media_type="application/json", headers={"Cache-Control": IMAGE_CACHE})
 
 
 def clip_response(path: str, entry_id: str, cache: ThumbCache) -> Response:
@@ -78,7 +59,7 @@ def clip_response(path: str, entry_id: str, cache: ThumbCache) -> Response:
 
 def frame_response(path: str, entry_id: str, index: int, width: int, cache: ThumbCache) -> Response:
     """Frame ``index`` of a clip as a JPEG ``width`` wide, for the player's frame strip."""
-    index, width = max(0, index), max(48, min(640, width))
+    index, width = max(0, index), _width(width)
     body = _cached(path, entry_id, f"frame:{entry_id}:{index}", width, cache,
                    lambda f: jpeg_thumbnail(clip_frame(f, index), width))
     return Response(body, media_type="image/jpeg", headers={"Cache-Control": IMAGE_CACHE})

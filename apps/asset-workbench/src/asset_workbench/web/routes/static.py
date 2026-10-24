@@ -16,19 +16,24 @@ from ..wire import CONTENT_TYPES
 router = APIRouter()
 
 STATIC = Path(__file__).resolve().parents[2] / "ui" / "static"
-ROOT = STATIC.resolve()
+
+
+def file_inside(folder: Path, url_path: str) -> Path | None:
+    """The file ``url_path`` names inside ``folder``, or None when it is no file there."""
+    relative = url_path.lstrip("/")
+    if not relative:
+        return None
+    root = folder.resolve()
+    target = (folder / relative).resolve()
+    if not target.is_relative_to(root) or not target.is_file():
+        return None
+    return target
 
 
 def _static_file(url_path: str) -> Path | None:
     if url_path == "/":
         return STATIC / "index.html"
-    relative = url_path.lstrip("/")
-    if not relative:
-        return None
-    target = (STATIC / relative).resolve()
-    if not target.is_relative_to(ROOT) or not target.is_file():
-        return None
-    return target
+    return file_inside(STATIC, url_path)
 
 
 # Each file's bytes, kept while its size and modified time stay the same: a page load asks
@@ -46,7 +51,8 @@ def _read(page: Path) -> bytes:
     return body
 
 
-def _serve(page: Path) -> Response:
+def serve_file(page: Path) -> Response:
+    """A file's bytes, typed by its suffix; a 500 when the install has lost it."""
     try:
         body = _read(page)
     except OSError:
@@ -60,7 +66,7 @@ def _serve(page: Path) -> Response:
 # async: a file already read answers without a hop to the thread pool.
 @router.get("/", include_in_schema=False)
 async def index() -> Response:
-    return _serve(_static_file("/") or STATIC / "index.html")
+    return serve_file(_static_file("/") or STATIC / "index.html")
 
 
 @router.get("/{url_path:path}", include_in_schema=False)
@@ -68,4 +74,4 @@ async def asset(url_path: str) -> Response:
     page = _static_file("/" + url_path)
     if page is None:
         return JSONResponse({"error": f"no /{url_path}"}, status_code=404)
-    return _serve(page)
+    return serve_file(page)

@@ -8,11 +8,11 @@ The entries live in the catalog's file (``services/gallery_service.py``).
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
 from pathlib import Path
 
 from comfy_batch import media_of
 
+from . import clock
 from .marks import marks_of
 
 
@@ -35,7 +35,7 @@ def make_entry(image: dict, file: Path, *, project_label: str, project_path: Pat
         "label": image.get("label", ""),
         "seed": image.get("seed"),
         "project": project_label,
-        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "created": clock.now(),
         **({"params": image["params"]} if image.get("params") else {}),
         **({"render_id": image["id"]} if image.get("id") else {}),
         **({"project_path": str(Path(project_path).resolve())} if project_path else {}),
@@ -91,7 +91,7 @@ def make_build_entry(
         "label": provenance.get("set", ""),
         "seed": None,
         "project": project_label,
-        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "created": clock.now(),
         "provenance": provenance,
         **marks_of({"tags": tags}),
     }

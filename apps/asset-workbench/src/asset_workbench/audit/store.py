@@ -29,6 +29,7 @@ from sqlalchemy.dialects.sqlite import insert
 from workbench_audit import AuditEntry
 
 from ..catalog.db.database import MIGRATING
+from ..clock import day_of
 from .schema import entries, tokens
 
 FILENAME = "audit.sqlite3"
@@ -71,10 +72,7 @@ def _row(entry: AuditEntry) -> dict:
 
 def _day(at: str) -> str:
     """The local calendar day an entry fell on (``at`` is UTC)."""
-    try:
-        return datetime.fromisoformat(at).astimezone().date().isoformat()
-    except ValueError:
-        return at[:10]
+    return day_of(at) or at[:10]
 
 
 def _counted(entry: AuditEntry) -> dict | None:
