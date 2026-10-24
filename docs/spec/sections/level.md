@@ -18,28 +18,54 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
 - The **editor** (`panels/level_editor.js`, `?level=<area id>`): a head (back to *levels*, the name,
   size, screens, tile, and *saved* / *saving…* / *not saved*), then three columns.
   - Left: **layers** front to back (an eye hides one in the page only; the detail is its scroll, or
-    *no picture*), **sprites** (`+ sprite` opens a `Drawer` listing every slot with a sheet: its first
+    *no picture*), **tiles** (`+ tile layer`: *ground*, then *platforms*, *decor*, on the area's first
+    tileset, solid; an eye; the detail is its cell count), **sprites** (`+ sprite` opens a `Drawer` listing every slot with a sheet: its first
     frame, owner, animation, direction, a status chip), **markers** (`+ marker`: *spawn*, then *exit*,
     then *marker N*, at the camera's centre near the ground).
-  - Middle: `Switch`es *grid*, *snap to tiles* (x to half a tile, y to a tile), *animate* (every sprite
-    plays its animation, each a little out of step), a `Segmented` zoom (fit, 1×, 2×, 4×); the level
+  - Middle: undo and redo, `Switch`es *grid*, *snap to tiles* (x to half a tile, y to a tile), *animate*
+    (every sprite plays its animation, each a little out of step), *edge check* (once there is a tile
+    layer), a `Segmented` zoom (fit, 1×, 2×, 4×); while a tile layer is selected, a `Segmented` paint
+    tool (brush, box, fill, erase) takes the place of snap and animate; the level
     (`panels/level_canvas.js`); a **camera strip** under it (the backmost picture, a cut per screen,
     the camera's frame dragged along it, arrows step a tile, shift a screen); `KeyHints`.
   - Right: the inspector of what is selected. A **sprite**: its slot (`SelectBox`), name in the game,
     x, y, scale (`NumberField`), flip (`Switch`), a warning when the slot is not approved or has no
     sheet, *remove from the level*. A **marker**: name, x, y, remove. A **layer**: scroll (blank uses
-    the suggested speed), *repeat across* (the background's `tileable`). **Nothing**: the level's
+    the suggested speed), *repeat across* (the background's `tileable`). A **tile layer**: name,
+    tileset (`SelectBox` of the area's tileset backgrounds; a warning when there is none, or it has
+    no picture), the size of a tile in the tileset, the **palette** (the tileset cut into tiles: click
+    a tile, drag for a block, the stamp; solid tiles hatched), *mark solid tiles* (a click then makes a
+    tile solid or not), collision (`Segmented` solid, one way, none), how many edges don't meet,
+    *remove the tile layer*. **Nothing**: the level's
     numbers (width, height, camera width and height, tile, how tall a character stands).
 - On the level: layers are drawn at the level's height, each shifted for the camera by `cameraX × (1 −
   scroll)`, so a slow far layer lags; a sprite stands on its pivot at (x, y); markers are yellow
   pins; the camera is an orange frame. Drag a sprite or a marker to move it; arrows nudge (shift a
   tile); Del removes; Esc deselects. A sprite whose slot has no sheet, or is gone, is a dashed box.
+- **Painting** (a tile layer selected): tile layers are drawn over the parallax and under the sprites,
+  which go faint and stop taking the pointer. The brush prints the stamp at each cell a drag passes
+  (no gaps on a quick drag), the box repeats it over the rectangle dragged, the fill repeats it over
+  every joined cell that held the same tile (or was empty), up to 20 000; erase clears a cell. A
+  ghost shows where the stamp lands. Alt-click picks the tile under the pointer up as the stamp; B, R,
+  F, E choose the tool. A stroke is saved when let go.
+- **Edge check**: where two painted neighbours meet, the pixels each has on that edge are compared:
+  a step across the edge much bigger than the steps just inside either tile is a seam, outlined amber
+  on the selected layer (on every layer when none is) and counted in the inspector. A tileset whose
+  pixels cannot be read is painted without the check.
+- **Undo**: Ctrl+Z / Ctrl+Shift+Z (or Ctrl+Y) and the two buttons step through the level's changes,
+  up to 100; typing in a field is one step, a drag or a stroke is one. A layer's scroll and repeat are
+  its background's, saved at once, and not undone here.
 
 ## State
 - The level is a catalog row (`levels`, revision 0016, `catalog/db/level.py`): one per area
   (`area_id` unique, removed with the area), the numbers, and a JSON `doc` of `sprites`, `markers`
-  and (later) `tiles`, read and written whole. A background's `scroll` (nullable, 0 to 4) is a
+  and `tiles`, read and written whole. A background's `scroll` (nullable, 0 to 4) is a
   column of `backgrounds` in the same revision. See `docs/spec/catalog.md`.
+- A tile layer keeps `name`, `tileset_id` (a tileset background of the same area; one removed later
+  leaves the cells, drawn as nothing, and the next save makes it null), `src` (a tile in the
+  tileset, its own pixels; drawn `tile` px in the level), `collision` (`solid`, `one_way`, `none`),
+  `cells` (`[x, y, tile x, tile y]`, once per cell, kept row by row; the last sent for a cell wins)
+  and `solid` (`[tile x, tile y]`). At most 16 layers and 200 000 cells in a level.
 - A sprite keeps `animation_id`, `name`, `x`, `y`, `scale`, `flip`. A slot removed later leaves the
   sprite where it was, pointing at nothing (a save turns an unknown slot into null; it is not refused).
 - **Size in the level.** A sprite is drawn `actor_h / standing height × scale` game pixels per sheet
@@ -53,25 +79,28 @@ catalog's Scene (sprites + sound cues, a sword swing); a level is never called a
 - A layer's suggested scroll comes from its place among the drawn types (skybox, parallax, scene,
   overlay) by depth: 0 for a skybox, 0.1 at the back to 1 at the front. A tileset background is
   listed, not drawn.
-- The page saves 500 ms after a change (a drag saves when let go); a layer's change is saved as its
-  background. Zoom, grid, snap, animate, hidden layers and the camera are the page's only, not kept.
+- The page saves 500 ms after a change (a drag or a stroke saves when let go); a layer's change is
+  saved as its background. Zoom, grid, snap, animate, edge check, the paint tool, the stamp, hidden
+  layers, the camera and the undo steps are the page's only, not kept.
 
 ## Routes
 `web/routes/levels.py`, prefix `/levels`: `overview.json` (cards and the presets), `level.json?area=`
 (the area, the level or its defaults with `id` null, layers, sprites with their slots and drawings,
-every slot with a sheet), `POST save` (numbers sent change; `sprites` / `markers` sent replace the
-list), `POST new` (area + preset + level). A layer's scroll goes through `/catalog/backgrounds/save`.
+every slot with a sheet), `POST save` (numbers sent change; `sprites` / `markers` / `tiles` sent replace
+the list), `POST new` (area + preset + level). A layer's scroll goes through `/catalog/backgrounds/save`.
 Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
 
 ## Code map
 - `static/panels/levels.js` (place, cards, new-level dialog), `static/panels/level_editor.js` (editor,
-  inspectors, slot drawer), `static/panels/level_canvas.js` (`LevelCanvas`, `ScreenStrip`,
-  `spriteScale`, `spriteRect`), `static/lib/api.js` (`levels`), `IconLevel`
+  inspectors, slot drawer, undo), `static/panels/level_canvas.js` (`LevelCanvas`, `ScreenStrip`,
+  `spriteScale`, `spriteRect`, painting), `static/panels/level_tiles.js` (`useTileset`, `seams`, the
+  paint tools `stampAt` / `boxOf` / `fillFrom` / `eraseAt`, `TileLayerCanvas`, `TilePalette`),
+  `static/lib/api.js` (`levels`), `IconLevel`
 - `services/levels.py` (`drawing`, `slot_info`, `layers`, `view`, `overview`), `catalog/repository/
-  catalog.py` (`level`, `save_level`), `catalog/db/level.py`, migration `0016_levels.py`
+  catalog.py` (`level`, `save_level`, `_level_tiles`), `catalog/db/level.py`, migration `0016_levels.py`
 - Tests: `tests/catalog/test_levels.py` (routes, defaults, lists kept and replaced, removed slot and
-  area, refusals, drawing from an atlas), `tests/e2e/catalog/test_levels_place.py` (make, sprite,
-  marker, drag, card).
+  area, tile layers and their refusals, refusals, drawing from an atlas),
+  `tests/e2e/catalog/test_levels_place.py` (make, sprite, marker, drag, card; paint a row, fill, undo).
 
 ## Decisions and open
 - Canvas 2026-10-24 (https://claude.ai/artifact/7qqafGHjtDRHsr8Py29Cs5), boards L1–L8. The user
@@ -80,5 +109,9 @@ Contract: `schemas/workbench-api/schema/` (`levels.yaml`, the `Levels` tag).
   and markers (L1, L2, part of L3, L5); then tiles (L4), the Godot export and live link (L8), play
   mode (L6), budget (L7), and the ComfyUI parts of parallax (split a picture into layers with
   Qwen-Image-Layered, mend a seam).
-- Not yet: tile layers, patrol paths, a placed catalog Scene, the edit/play/budget switch, the export.
-  The layers-apart and seams views of L3 are not built; the eye and the strip stand in for them.
+- Tiles (L4, step 2): a tileset is a catalog background of type tileset in the same area (so it has a
+  status, a picture link and tags like any other), not a sheet's tiles mode. The edge check runs in
+  the page on the tileset's pixels. Not built from L4: terrain (auto-picked edge tiles), z order,
+  *make one from a sheet…* / *render a tileset…*, Tiled `.tsx` / `.tmx`.
+- Not yet: patrol paths, a placed catalog Scene, the edit/play/budget switch, the export. The
+  layers-apart and seams views of L3 are not built; the eye and the strip stand in for them.

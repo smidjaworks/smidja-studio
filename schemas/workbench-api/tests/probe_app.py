@@ -322,6 +322,10 @@ def session(s: Session, root: Path) -> None:
     s.call("POST", "/levels/save", body={
         "area_id": area["id"], "actor_h": 40, "markers": [{"name": "spawn", "x": 32, "y": 288}],
         "sprites": [{"animation_id": cell["animations"][0]["id"], "x": 300, "y": 296, "flip": True}]})
+    tiles = s.call("POST", "/catalog/backgrounds/save", body={"area_id": area["id"], "name": "woods tiles", "type": "tileset"})
+    s.call("POST", "/levels/save", body={"area_id": area["id"], "tiles": [{"name": "ground", "tileset_id": tiles["id"], "src": 32,
+        "collision": "one_way", "cells": [[0, 21, 0, 0], [1, 21, 1, 0]], "solid": [[0, 0]]}]})
+    s.call("POST", "/levels/save", body={"area_id": area["id"], "tiles": [{"name": "ground", "collision": "bouncy"}]})  # 400
     s.call("GET", "/levels/level.json", f"/levels/level.json?area={area['id']}")
     s.call("GET", "/levels/level.json", "/levels/level.json?area=nope")  # 404
     s.call("POST", "/levels/save", body={"area_id": area["id"], "tile": 1})  # 400

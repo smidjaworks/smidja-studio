@@ -239,6 +239,15 @@ class LevelMarkerBody(BaseModel):
     y: int = 0
 
 
+class LevelTileLayerBody(BaseModel):
+    name: str
+    tileset_id: str | None = None
+    src: int | None = None
+    collision: str = "none"
+    cells: list[list[int]] = []
+    solid: list[list[int]] = []
+
+
 class LevelBody(BaseModel):
     area_id: str
     w: int | None = None
@@ -250,6 +259,7 @@ class LevelBody(BaseModel):
     # Sent, the list is replaced; left out, it is kept.
     sprites: list[LevelSpriteBody] | None = None
     markers: list[LevelMarkerBody] | None = None
+    tiles: list[LevelTileLayerBody] | None = None
 
 
 class NewLevelBody(BaseModel):

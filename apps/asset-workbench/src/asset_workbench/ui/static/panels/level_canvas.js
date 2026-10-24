@@ -10,6 +10,7 @@
 
 import { useEffect, useRef, useState } from "../vendor/hooks.module.js";
 import { html } from "../lib/html.js";
+import { TileLayerCanvas, boxOf, cellsBetween, eraseAt, fillFrom, stampAt } from "./level_tiles.js";
 
 // How many game pixels one sheet pixel of this sprite becomes.
 export function spriteScale(level, sprite, slot) {
@@ -71,10 +72,15 @@ function Layer({ layer, level, cameraX }) {
 }
 
 // `selection` is {kind: "sprite"|"marker", index}; `onMove(kind, index, x, y)` while dragging,
-// `onDone()` when let go.
-export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect, onMove, onDone, zoom, cameraX, grid, snap, animate }) {
+// `onDone()` when let go (a drag or a paint stroke). `tileImage(layer)` is a tile layer's tileset
+// picture. `paint`, while a tile layer is selected, turns the pointer into its tool: {index, tool,
+// stamp, onEdit(fn(map, bounds)), onPick(stamp)}; `onBegin()` before a drag or a stroke changes anything; alt-click picks the tile under it.
+export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect, onMove, onDone, zoom, cameraX, grid, snap, animate,
+  tileImage, paint, showSeams, onBegin }) {
   const [ms, setMs] = useState(0);
+  const [hover, setHover] = useState(null);
   const drag = useRef(null);
+  const stroke = useRef(null);
   useEffect(() => {
     if (!animate) return undefined;
     const start = performance.now();
@@ -100,6 +106,7 @@ export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect
     const dx = (e.clientX - d.px) / zoom;
     const dy = (e.clientY - d.py) / zoom;
     if (!d.moved && Math.abs(dx) + Math.abs(dy) < 2 / zoom) return;
+    if (!d.moved) onBegin();
     d.moved = true;
     const [x, y] = snapped(d.x + dx, d.y + dy);
     onMove(d.kind, d.index, Math.max(0, Math.min(level.w, x)), Math.max(0, Math.min(level.h, y)));
@@ -107,14 +114,65 @@ export function LevelCanvas({ level, layers, hidden, slotOf, selection, onSelect
   const up = () => {
     if (drag.current?.moved) onDone();
     drag.current = null;
+    if (stroke.current) {
+      const s = stroke.current;
+      stroke.current = null;
+      if (s.tool === "box" && hover) paint.onEdit((map, bounds) => boxOf(map, bounds, paint.stamp, s.x, s.y, hover[0], hover[1]));
+      onDone();
+    }
+  };
+
+  // ---- painting a tile layer ----
+  const cellAt = (e) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    return [Math.floor((e.clientX - box.left) / zoom / level.tile), Math.floor((e.clientY - box.top) / zoom / level.tile)];
+  };
+  const touch = (x, y) => {
+    if (paint.tool === "erase") paint.onEdit((map) => eraseAt(map, x, y));
+    else if (paint.tool === "brush") paint.onEdit((map, bounds) => stampAt(map, bounds, paint.stamp, x, y));
+  };
+  const paintDown = (e) => {
+    if (e.button !== 0) return;
+    const [x, y] = cellAt(e);
+    if (e.altKey) {
+      const found = level.tiles[paint.index].cells.find((c) => c[0] === x && c[1] === y);
+      if (found) paint.onPick({ tx: found[2], ty: found[3], w: 1, h: 1 });
+      return;
+    }
+    if (!paint.stamp && paint.tool !== "erase") return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    onBegin();
+    stroke.current = { tool: paint.tool, x, y, last: [x, y] };
+    setHover([x, y]);
+    if (paint.tool === "fill") paint.onEdit((map, bounds) => fillFrom(map, bounds, paint.stamp, x, y));
+    else touch(x, y);
+  };
+  const paintMove = (e) => {
+    const [x, y] = cellAt(e);
+    if (!hover || hover[0] !== x || hover[1] !== y) setHover([x, y]);
+    const s = stroke.current;
+    if (!s || (s.tool !== "brush" && s.tool !== "erase") || (s.last[0] === x && s.last[1] === y)) return;
+    for (const [cx, cy] of cellsBetween(s.last[0], s.last[1], x, y)) touch(cx, cy);
+    s.last = [x, y];
   };
 
   const drawn = layers.filter((l) => l.drawn && !hidden.has(l.id));
-  return html`<div class="lv-stage" style=${`width:${level.w * zoom}px;height:${level.h * zoom}px`}
-    onPointerDown=${() => onSelect(null)} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}>
+  const painting = !!paint;
+  const t = level.tile;
+  const ghost = painting && hover && (stroke.current?.tool === "box"
+    ? { left: Math.min(stroke.current.x, hover[0]), top: Math.min(stroke.current.y, hover[1]),
+        w: Math.abs(hover[0] - stroke.current.x) + 1, h: Math.abs(hover[1] - stroke.current.y) + 1 }
+    : { left: hover[0], top: hover[1], w: paint.tool === "erase" || !paint.stamp ? 1 : paint.stamp.w, h: paint.tool === "erase" || !paint.stamp ? 1 : paint.stamp.h });
+  return html`<div class=${"lv-stage" + (painting ? " painting" : "")} style=${`width:${level.w * zoom}px;height:${level.h * zoom}px`}
+    onPointerDown=${painting ? paintDown : () => onSelect(null)} onPointerMove=${painting ? (e) => paintMove(e) : move}
+    onPointerUp=${up} onPointerCancel=${up} onPointerLeave=${() => painting && !stroke.current && setHover(null)}>
     <div class="lv-world" style=${`width:${level.w}px;height:${level.h}px;transform:scale(${zoom})`}>
       ${drawn.map((l) => html`<${Layer} key=${l.id} layer=${l} level=${level} cameraX=${cameraX} />`)}
+      ${(level.tiles || []).map((layer, i) => !hidden.has(`tiles:${i}`) && html`<${TileLayerCanvas} key=${"t" + i} layer=${layer}
+        level=${level} image=${tileImage(layer)} showSeams=${showSeams && (!painting || paint.index === i)} />`)}
       ${grid && html`<div class="lv-grid" style=${`background-size:${level.tile}px ${level.tile}px`}></div>`}
+      ${ghost && html`<div class=${"lv-ghost" + (paint.tool === "erase" ? " erase" : "")}
+        style=${`left:${ghost.left * t}px;top:${ghost.top * t}px;width:${ghost.w * t}px;height:${ghost.h * t}px`}></div>`}
       ${!hidden.has("sprites") && level.sprites.map((sprite, i) => html`<${Sprite} key=${i} level=${level} sprite=${sprite}
         slot=${slotOf(sprite.animation_id)} ms=${animate ? ms + i * 137 : 0}
         selected=${selection?.kind === "sprite" && selection.index === i} onDown=${down("sprite", i, sprite)} />`)}

@@ -3096,3 +3096,16 @@ label.clip-note { flex: 1 1 260px; min-width: 0; margin: 0; } /* label.field wou
 .lv-slot-pic > span { display: block; background-repeat: no-repeat; image-rendering: pixelated; }
 .lv-slot-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .lv-main > .key-hints { position: static; margin: 0; flex: none; }
+.lv-tiles { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
+.lv-stage.painting { cursor: crosshair; }
+.lv-stage.painting .lv-sprite, .lv-stage.painting .lv-marker { pointer-events: none; opacity: .55; }
+.lv-ghost { position: absolute; pointer-events: none; outline: 1px solid var(--accent-brand); background: rgba(255, 255, 255, .12); }
+.lv-ghost.erase { outline-color: var(--accent-danger); background: rgba(0, 0, 0, .25); }
+.lv-palette { position: relative; max-width: 100%; border-radius: 4px; cursor: pointer; image-rendering: pixelated; background-repeat: no-repeat;
+  background-color: var(--bg-panel-raised); touch-action: none; user-select: none;
+  box-shadow: inset 0 0 0 1px var(--border-subtle); }
+.lv-palette::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .3;
+  background-image: linear-gradient(to right, var(--text-secondary) 1px, transparent 1px), linear-gradient(to bottom, var(--text-secondary) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell); }
+.lv-pal-pick { position: absolute; pointer-events: none; outline: 2px solid var(--accent-brand); outline-offset: -1px; z-index: 1; }
+.lv-pal-solid { position: absolute; pointer-events: none; background: repeating-linear-gradient(45deg, rgba(229, 176, 74, .55) 0 2px, transparent 2px 5px); }

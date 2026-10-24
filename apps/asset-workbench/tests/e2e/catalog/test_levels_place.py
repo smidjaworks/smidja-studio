@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from playwright.sync_api import expect
 
-from conftest import get_json
+from conftest import get_json, post_json
 from e2e.catalog.test_catalog_sheets import built
 
 
@@ -53,3 +53,44 @@ def test_a_level_is_made_opened_and_given_a_sprite_and_a_marker(workbench, page)
     page.locator(".lv-head").get_by_role("button", name="levels").click()
     card = page.locator(".lv-card")
     expect(card).to_contain_text("Moss Imp")
+
+
+def test_a_tile_layer_is_painted_from_the_areas_tileset_filled_and_undone(workbench, page):
+    built(workbench)
+    sheet = next(e for e in get_json(workbench.base, "/library.json")["entries"] if e["kind"] == "sheet")
+    _, made = post_json(workbench.base, "/levels/new", {"name": "Moss Cave", "w": 640, "h": 320, "tile": 32})
+    area_id = made["area_id"]
+    post_json(workbench.base, "/catalog/backgrounds/save", {
+        "area_id": area_id, "name": "cave tiles", "type": "tileset", "source": {"kind": "library", "ref": sheet["id"]},
+    })
+    page.goto(workbench.base + f"/#/levels?level={area_id}")
+
+    page.get_by_role("button", name="tile layer").click()
+    palette = page.get_by_role("grid", name="tileset")
+    expect(palette).to_be_visible()
+    box = palette.bounding_box()
+    page.mouse.click(box["x"] + 3, box["y"] + 3)
+    expect(page.locator(".lv-pal-pick")).to_have_count(1)
+
+    # A brush stroke across the level paints a row of cells, kept once let go.
+    stage = page.locator(".lv-stage").bounding_box()
+    y = stage["y"] + stage["height"] * 0.8
+    page.mouse.move(stage["x"] + 10, y)
+    page.mouse.down()
+    page.mouse.move(stage["x"] + stage["width"] * 0.5, y, steps=8)
+    page.mouse.up()
+    expect(page.locator(".lv-saved")).to_have_text("saved")
+    page.wait_for_timeout(700)
+    painted = saved_level(workbench, area_id)["tiles"][0]
+    assert painted["name"] == "ground" and painted["collision"] == "solid"
+    assert len(painted["cells"]) >= 5 and len({c[1] for c in painted["cells"]}) == 1
+
+    # Fill takes the rest of the empty level; ctrl+z gives the row back.
+    page.get_by_role("group", name="paint tool").get_by_role("button", name="fill").click()
+    page.mouse.click(stage["x"] + 10, stage["y"] + 10)
+    page.wait_for_timeout(700)
+    assert len(saved_level(workbench, area_id)["tiles"][0]["cells"]) == 20 * 10
+    page.keyboard.press("Control+z")
+    expect(page.locator(".lv-saved")).to_have_text("saved")
+    page.wait_for_timeout(700)
+    assert len(saved_level(workbench, area_id)["tiles"][0]["cells"]) == len(painted["cells"])
