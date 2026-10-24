@@ -1,6 +1,8 @@
-"""The catalog's file, opened once and lent out as sessions.
+"""The catalog's files, each opened once and lent out as sessions.
 
-The file is ``catalog.sqlite3`` in the workbench home (``~/.asset-workbench``). It is made
+Each game (a project) has its own ``catalog.sqlite3`` in its ``.asset-workbench/`` folder, and
+the workbench home (``~/.asset-workbench``) has one for what spans every game (``GameDatabase``
+picks between them). A file is made
 on the first write; until then a read has no session to use and answers the seeded lists
 from memory, leaving no file. The first time a file is opened its schema is brought up to
 date (Alembic, see ``catalog/db/database.py``), so an older file keeps working and a newer
@@ -87,6 +89,52 @@ class CatalogDatabase:
             except BaseException:
                 session.rollback()
                 raise
+
+
+class GameDatabase:
+    """The open game's catalog: ``catalog.sqlite3`` in its folder's ``.asset-workbench/``.
+
+    A game keeps its library, saved prompts, catalog, levels and item history to itself; the
+    routes and services are handed this one object and each read or write lands in the file of
+    the project that is open at that moment. With none open it is the home's file, which keeps
+    what spans every game (the activity log the landing page's calendar counts).
+
+    Work that outlives a request (a render's thread) asks ``for_folder`` for its own game's file
+    up front, so switching projects meanwhile cannot send its writes to another game.
+    """
+
+    def __init__(self, active, home: CatalogDatabase) -> None:
+        self._active = active  # () -> the open project's folder, or None
+        self.home = home
+
+    def for_folder(self, folder: str | Path | None) -> CatalogDatabase:
+        return self.home if folder is None else for_project(folder)
+
+    def current(self) -> CatalogDatabase:
+        return self.for_folder(self._active())
+
+    @property
+    def path(self) -> Path:
+        return self.current().path
+
+    def exists(self) -> bool:
+        return self.current().exists()
+
+    def reading(self):
+        return self.current().reading()
+
+    def writing(self):
+        return self.current().writing()
+
+    def close(self) -> None:
+        close_shared()
+
+
+def for_project(folder: str | Path) -> CatalogDatabase:
+    """A game's own catalog file, in its folder's ``.asset-workbench/``."""
+    from ..projectdir import state_dir
+
+    return shared(state_dir(folder) / FILENAME)
 
 
 _SHARED: dict[Path, CatalogDatabase] = {}

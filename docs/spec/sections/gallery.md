@@ -101,17 +101,17 @@ workbench (`library.tiles`, global), since the library belongs to no project.
 
 ## Item history (lineage)
 Each render, library entry and frame set records what it was made from (`lineage.py`, rows of the
-home's `catalog.sqlite3`, revision 0012; the `lineage.json` of earlier versions is brought in at the first start
-and left where it is). The viewer's *history* tab shows the chain back to the prompt that started it and a strip of
+game's `catalog.sqlite3`, revision 0012, thumbnails in the game's `.asset-workbench/lineage-thumbs/`;
+a record made for a project lands in that project's file, whichever is open). The viewer's *history* tab shows the chain back to the prompt that started it and a strip of
 what was made from it; every step opens, and one no longer held shows from the snapshot taken when
 it was used. `GET /lineage.json`.
 
 ## State
 - Kept ids live on the project's studio (`ReviewStage.kept`), so a reload shows them; marks (star,
-  tags) are on the renders. The library is two tables in `catalog.sqlite3` in the home,
+  tags) are on the renders. The library is two tables in the open game's `catalog.sqlite3`,
   `library_entries` and `library_tags` (`services/gallery_service.py` over
   `catalog/repository/library.py`; see [catalog](../catalog.md#library-revision-0010)). The gallery
-  stays in its project's folder, since it belongs to one project; the library belongs to none.
+  stays in its project's folder; the library is the game's, kept with its catalog.
   Whether a file still exists is checked per read, never stored: on the page answered, and on every
   entry for the missing count and `missing:yes`. The `library.json` of earlier versions is no longer
   read.

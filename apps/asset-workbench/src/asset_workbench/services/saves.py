@@ -160,7 +160,7 @@ def _kept_from(studio: Studio, image: dict, entry: dict) -> dict | None:
         workflow=(entry.get("params") or {}).get("workflow"), media=entry["kind"],
     )
     try:
-        return lineage.default().record(
+        return lineage.default(studio.folder).record(
             child, [{**studio.generate.history_node(image), "role": "kept from"}], op="keep"
         )
     except OSError:

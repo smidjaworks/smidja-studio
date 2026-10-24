@@ -585,7 +585,7 @@ class RenderJobs:
         parent = {**studio.set_node(name), "role": "edited from"}
         for image_id in image_ids:
             try:
-                lineage.default().record(studio.generate.history_node(studio.generate.image(image_id)),
+                lineage.default(studio.folder).record(studio.generate.history_node(studio.generate.image(image_id)),
                                          [parent], op="edit")
             except (KeyError, OSError):
                 continue  # the history is a record beside the image; the image stands without it

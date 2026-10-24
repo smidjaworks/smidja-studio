@@ -308,7 +308,7 @@ def test_a_linked_frame_set_shows_its_stages_in_the_cell_and_the_drawer_and_name
     expect(page.get_by_role("navigation", name="stages").locator("[aria-current=step] .step-name")).to_have_text("edit")
 
 
-def test_the_catalog_is_one_file_in_the_workbench_home_and_comes_back_after_a_reload(workbench, page):
+def test_the_catalog_is_a_file_in_the_games_folder_and_comes_back_after_a_reload(workbench, page):
     enemy(workbench)
     open_catalog(workbench, page)
     expect(page.locator(".cat-r[role=row]").filter(has_text="Moss Imp")).to_be_visible()
@@ -316,5 +316,4 @@ def test_the_catalog_is_one_file_in_the_workbench_home_and_comes_back_after_a_re
     page.reload()
 
     expect(page.locator(".cat-r[role=row]").filter(has_text="Moss Imp")).to_be_visible()
-    assert (workbench.home / "catalog.sqlite3").is_file()
-    assert not (workbench.project / ".asset-workbench" / "catalog.sqlite3").exists()
+    assert (workbench.project / ".asset-workbench" / "catalog.sqlite3").is_file()

@@ -693,7 +693,7 @@ class GenerateStage:
             return None
         op = "more" if all(role == "more like" for _, role in made_from) else "render"
         try:
-            return lineage.default().record(self.history_node(entry), parents, op=op)
+            return lineage.default(self.folder).record(self.history_node(entry), parents, op=op)
         except OSError:
             # The history is a record beside the render, not part of it: a home that
             # cannot be written to must not lose the image that was just made.

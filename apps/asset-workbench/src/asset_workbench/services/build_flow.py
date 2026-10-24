@@ -205,7 +205,7 @@ class BuildFlow(SaveFlow):
         )
         role = "packed from" if entry["kind"] == "sheet" else "animated from"
         try:
-            return lineage.default().record(
+            return lineage.default(studio.folder).record(
                 child, [{**studio.set_node(provenance["set"]), "role": role, "count": entry.get("count")}],
                 op="pack" if entry["kind"] == "sheet" else "animate",
                 detail=", ".join(done) or None,

@@ -1,7 +1,8 @@
 """The library behind the routes: reads, removals, recording.
 
-The kept images of every project live in the workbench catalog (``catalog.sqlite3`` in the
-home), beside the prompt library, so a star or a tag writes one row and not the whole list.
+The kept images of a game live in its catalog (``catalog.sqlite3`` in the game's
+``.asset-workbench/``), beside the prompt library, so a star or a tag writes one row and not the
+whole list.
 Whether a file still exists is checked per read, never stored.
 
 The service is the app's, not a request's: each call opens its own session, so it must not
@@ -107,6 +108,16 @@ class GalleryService:
         """The entry that holds ``file`` (as an entry records it: resolved), if one does."""
         with self._db.reading() as session:
             return None if session is None else LibraryRepository(session).id_of(str(file))
+
+    def pinned(self, folder: str | Path | None) -> "GalleryService":
+        """This library held to ``folder``'s game, for work that may outlast the open project
+        (a switch meanwhile must not send its entries to another game)."""
+        for_folder = getattr(self._db, "for_folder", None)
+        if for_folder is None:
+            return self
+        pinned = GalleryService(for_folder(folder))
+        pinned._rules = self._rules
+        return pinned
 
     def use_rules(self, rules) -> None:
         """Where the catalog's auto-tag rules come from (a callable); entries recorded after this carry their tags."""

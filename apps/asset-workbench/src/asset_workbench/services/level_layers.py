@@ -128,8 +128,9 @@ def folder_for(library_root: Path | None, home: Path, area_id: str) -> Path:
 
 
 def keep(gallery_service, folder: Path, img: Image.Image, *, label: str, params: dict,
-         parent_id: str | None = None, op: str = "edit") -> dict:
-    """The picture as a new library entry (a PNG in `folder`), linked to the one it came from."""
+         parent_id: str | None = None, op: str = "edit", game: Path | None = None) -> dict:
+    """The picture as a new library entry (a PNG in `folder`), linked to the one it came from
+    in `game`'s history (the open game's when None)."""
     folder.mkdir(parents=True, exist_ok=True)
     stem = _UNSAFE.sub("_", label).strip("_") or "layer"
     file = folder / f"{stem}-{secrets.token_hex(4)}.png"
@@ -140,7 +141,7 @@ def keep(gallery_service, folder: Path, img: Image.Image, *, label: str, params:
     parent = gallery_service.entry(parent_id) if parent_id else None
     if parent is not None:
         try:
-            entry["origin"] = lineage.default().record(
+            entry["origin"] = lineage.default(game).record(
                 lineage.node(lineage.ref("library", None, entry["id"]), file=entry["file"], label=label, media="image"),
                 [{**lineage.node(lineage.ref("library", None, parent_id), file=parent.get("file"),
                                  label=parent.get("label"), media="image"), "role": "made from"}],

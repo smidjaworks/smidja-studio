@@ -29,15 +29,14 @@ def test_a_catalog_that_added_nothing_answers_the_seeded_lists_and_makes_no_file
 
     assert data["exists"] is False and len(data["anim_types"]) == 7
     assert data["summary"]["gaps"] == 0
-    assert not (workbench.home / "catalog.sqlite3").exists()
+    assert not (workbench.project / ".asset-workbench" / "catalog.sqlite3").exists()
 
 
-def test_the_first_save_makes_one_file_in_the_workbench_home_and_none_in_the_project(workbench):
+def test_the_first_save_makes_the_games_own_file_in_its_folder(workbench):
     status, area = post_json(workbench.base, "/catalog/areas/save", {"name": "Whispering Woods", "kind": "biome"})
 
     assert status == 200 and len(area["id"]) == 8
-    assert (workbench.home / "catalog.sqlite3").is_file()
-    assert not (workbench.project / ".asset-workbench" / "catalog.sqlite3").exists()
+    assert (workbench.project / ".asset-workbench" / "catalog.sqlite3").is_file()
     assert get_json(workbench.base, "/catalog.json")["exists"] is True
 
 
@@ -50,7 +49,7 @@ def test_with_no_project_open_the_catalog_is_read_and_written_all_the_same(bare_
     assert [a["name"] for a in get_json(bare_workbench.base, "/catalog.json")["areas"]] == ["Whispering Woods"]
 
 
-def test_what_one_project_adds_is_seen_from_another(bare_workbench, tmp_path):
+def test_each_game_keeps_its_own_catalog(bare_workbench, tmp_path):
     ids = []
     for name in ("forest", "meadow"):
         (tmp_path / name).mkdir()
@@ -59,7 +58,9 @@ def test_what_one_project_adds_is_seen_from_another(bare_workbench, tmp_path):
     post_json(bare_workbench.base, "/catalog/areas/save", {"name": "Whispering Woods"})
 
     post_json(bare_workbench.base, "/projects/open", {"id": ids[1]})
+    assert get_json(bare_workbench.base, "/catalog.json")["areas"] == []
 
+    post_json(bare_workbench.base, "/projects/open", {"id": ids[0]})
     assert [a["name"] for a in get_json(bare_workbench.base, "/catalog.json")["areas"]] == ["Whispering Woods"]
 
 
@@ -280,7 +281,8 @@ def test_a_dump_can_be_restored_but_only_over_content_when_told_to(workbench):
 
 
 def test_a_catalog_file_that_cannot_be_read_is_a_409_naming_it_and_is_left_alone(workbench):
-    folder = workbench.home
+    folder = workbench.project / ".asset-workbench"
+    folder.mkdir(exist_ok=True)
     (folder / "catalog.sqlite3").write_bytes(b"not a database, only prose " * 20)
 
     try:

@@ -23,7 +23,7 @@ ids), frame sets (the source of an animation) and library entries of
 | ------------------ | ----------------------------------------------------------------------------------------------- |
 | Where in the app   | A place in the rail of its own, beside Projects, Library and Prompts. It needs no project open. |
 | How it is reached  | The rail's **catalog**; its tabs sit in a row where a project's steps would be.                 |
-| Storage            | One SQLite file for the workbench: `~/.asset-workbench/catalog.sqlite3`.                        |
+| Storage            | One SQLite file per game: `<game>/.asset-workbench/catalog.sqlite3` (the home's with none open). |
 | How it is built    | SQLModel entities, a repository over a session, Alembic migrations (as `novel-codex-service`).  |
 | Link to real files | Manual. The user attaches a library entry or frame set. Status is set by hand.                  |
 | Status automation  | None. Building a sheet does not move a status; the drawer only offers "mark approved".          |
@@ -210,8 +210,12 @@ Tags (the rules of `marks.clean_tags`: 24 characters, 12 per item), notes, artis
 
 ## Storage
 
-File: `catalog.sqlite3` in the workbench home (`~/.asset-workbench`, or beside the library a
-test points the server at). It is the one state file that is not JSON, because the data is
+File: `catalog.sqlite3` in the open game's `.asset-workbench/` folder (`GameDatabase` in
+`services/catalog_database.py` picks it per call, so switching the tab switches the file; work that
+outlasts a request pins its own game's file). With no game open it is the one in the workbench home
+(`~/.asset-workbench`, or beside the library a test points the server at), which also keeps every
+game's activity log for the landing calendar. Every file runs the same migrations. It is the one
+state file that is not JSON, because the data is
 relational and edited a cell at a time. It follows `novel-codex-service`'s way of using a
 database, with the differences a local file needs:
 

@@ -438,7 +438,7 @@ class Studio:
     def _link_set(self, built: dict, parents: list[dict], *, op: str, detail: str | None = None) -> None:
         """Record what a set was made from. The set stands whether or not the home can be written."""
         try:
-            lineage.default().record(self.set_node(built["name"]), parents, op=op, detail=detail)
+            lineage.default(self.folder).record(self.set_node(built["name"]), parents, op=op, detail=detail)
         except OSError:
             pass
 

@@ -99,10 +99,12 @@ and each make step draws is a table there (`placeViews`, `makeViews`), the build
 - **Per project**, in `<project>/.asset-workbench/`: `prompts.json`, `render_queue.json`, `images.json`, `recipe.json`, `looks.json`,
   `pipeline.json`, `refine.json`, `preferences.json`. Declared once in `projectdir.STATE`; projects from
   before the folder existed are adopted. See `projectdir.py`.
-- **The home** (`ASSET_WORKBENCH_HOME` moves it): settings, `projects.json`, the lineage thumbnails (`lineage-thumbs/`),
+- **The game's** `catalog.sqlite3` and `lineage-thumbs/`, in its `.asset-workbench/`: the catalog, the
+  prompt library, the library and item history (`GameDatabase` follows the open project).
+- **The home** (`ASSET_WORKBENCH_HOME` moves it): settings, `projects.json`,
   `audit.sqlite3` (the audit trail, [log](log.md)),
-  `catalog.sqlite3` (the catalog, the prompt library, the library, item history and every project's activity
-  log, `activity_events` keyed by project folder; see *Events* below), shared preferences.
+  `catalog.sqlite3` (every project's activity log, `activity_events` keyed by project folder, see
+  *Events* below; and the catalog files' tables for when no game is open), shared preferences.
 - **Preferences** (`GET/POST /preferences`, `lib/prefs.js`) hold what is shared across projects (the
   pin, the catalog tab, view modes, what the activity bar has shown per project: `activity.seen`);
   `localStorage` is only read where a choice was kept before it moved to the server. The colour
